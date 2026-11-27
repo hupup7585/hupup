@@ -39,6 +39,8 @@ beforeAll(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   process.env.TWILIO_PHONE_NUMBER = "+18454157585";
   await db.insert(schema.musicTracks).values({ name: "2 Phone Holding Music", pieces: 3, pieceSeconds: 8, complete: true });
+  // the caller's call row (deep check 06:00 M42/M43: the ring rounds and the press-1 claim are saved on it)
+  await db.insert(schema.callSessions).values({ callSid: "CAhold", fromNumber: "+18455550616" });
   await saveSetting("staffHoldMusicOn", true);
   await saveSetting("ringTargets0" as never, "Office | +18455550101 | 20" as never);
   await saveSetting("ringMode0" as never, "sequential" as never);

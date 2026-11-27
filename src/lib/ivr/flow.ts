@@ -1,3 +1,4 @@
+import type { CallData } from "@/lib/db/schema";
 import bcrypt from "bcryptjs";
 import twilio from "twilio";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, notLike, sql } from "drizzle-orm";
@@ -792,10 +793,8 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const from = process.env.TWILIO_PHONE_NUMBER;
   if (!client || !from) return false;
   const s = await getSession(callerSid);
-  const self = toE164(s?.fromNumber);
   const list = ringListFor(settings, k);
-  const others = list.targets.filter((t) => toE164(t.phone) !== self);
-  const targets = others.length ? others : list.targets;
+  const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
   const ring = list.mode === "simultaneous" ? targets : [targets[i % targets.length]];
   const legs: string[] = [];
@@ -817,18 +816,38 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
     }
   }
   if (!legs.length) return false;
-  if (s) await updateSession(callerSid, { data: { staffLegs: legs, staffBridged: undefined, ringStart: Date.now() } }, s);
+  if (!s) return true;
+  // Deep check 06:00 M42 (Nov 27, 2026): the new round's legs are saved under the row lock, never from the copy read
+  // before ringing, and a leg that already ended while the calls were being placed (a wrong number fails in a second)
+  // is left out; when every leg of the round already ended, the next round starts here (it never stalls)
+  const live = await db.transaction(async (tx) => {
+    const r = await tx.execute(sql`SELECT data FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
+    const data = ((r.rows[0] as { data?: CallData } | undefined)?.data ?? {}) as CallData;
+    const ended = new Set(data.endedLegs ?? []);
+    const keep = legs.filter((x) => !ended.has(x));
+    const { staffBridged: _b, ...rest } = data;
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now() })}::jsonb WHERE call_sid = ${callerSid}`);
+    return keep;
+  });
+  if (s.data) {
+    s.data.staffLegs = live;
+    delete s.data.staffBridged;
+  }
+  if (!live.length) await nextStaffRound(callerSid, k, i);
   return true;
 }
 
 /** The staff member takes the call: joined to the waiting caller; every other ringing staff phone stops. */
 async function bridgeStaff(vr: VR, callerSid: string, legSid: string): Promise<VR> {
-  const s = await getSession(callerSid);
-  if (!s || s.data?.staffBridged) {
+  // Deep check 06:00 M43 (Nov 27, 2026): one database step claims the call, so when two staff press 1 at the same
+  // moment exactly one is joined (before, both could claim it and each hung up the other's phone)
+  const r = await db.execute(sql`
+    UPDATE call_sessions SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{staffBridged}', to_jsonb(${legSid}::text))
+    WHERE call_sid = ${callerSid} AND COALESCE(data->>'staffBridged', '') = '' AND status <> 'completed' RETURNING call_sid`);
+  if (!r.rows.length) {
     vr.hangup(); // someone else already took it, or the caller is gone
     return vr;
   }
-  await updateSession(callerSid, { data: { staffBridged: legSid } }, s);
   await endStaffLegs(callerSid, legSid).catch(() => undefined);
   vr.dial().queue(staffQueueName(callerSid));
   return vr;
@@ -850,13 +869,24 @@ async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: s
   if (!s || s.data?.staffBridged || s.status === "completed") return;
   // Deep check Nov 27 (item 25): the leg is taken out of the list in one database step, so two legs ending at the
   // same moment both come off (a read-then-write could put the other one back, and the next round never started)
-  const r = await db.execute(sql`
-    UPDATE call_sessions SET data = jsonb_set(data, '{staffLegs}', COALESCE((SELECT jsonb_agg(x) FROM jsonb_array_elements(COALESCE(data->'staffLegs', '[]'::jsonb)) x WHERE x <> to_jsonb(${legSid}::text)), '[]'::jsonb))
-    WHERE call_sid = ${callerSid} RETURNING jsonb_array_length(data->'staffLegs') AS n`);
-  if (Number((r.rows[0] as { n?: number } | undefined)?.n ?? 0) > 0) return;
+  // Deep check 06:00 M42: the ended leg is also remembered, and a leg that is not (yet) in the list never starts the
+  // next round (its round is still being saved, which leaves it out and moves on itself)
+  const left = await db.transaction(async (tx) => {
+    const r = await tx.execute(sql`SELECT data FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
+    const data = ((r.rows[0] as { data?: CallData } | undefined)?.data ?? {}) as CallData;
+    const legs = data.staffLegs ?? [];
+    const ended = [...new Set([...(data.endedLegs ?? []), legSid])];
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...data, staffLegs: legs.filter((x) => x !== legSid), endedLegs: ended })}::jsonb WHERE call_sid = ${callerSid}`);
+    return legs.includes(legSid) ? legs.length - 1 : -1;
+  });
+  if (left !== 0) return;
+  await nextStaffRound(callerSid, k, i);
+}
+
+/** Every leg of round i ended and nobody took the call: the next round, or the extension's voicemail. */
+async function nextStaffRound(callerSid: string, k: RingKey, i: number) {
   const settings = await getSettings();
-  const list = ringListFor(settings, k);
-  const steps = (list.mode === "simultaneous" ? 1 : list.targets.length) * ringAttempts(settings, k);
+  const steps = ringSteps(settings, k, (await getSession(callerSid))?.fromNumber);
   if (i + 1 < steps && (await lineRingsNowFor(k, settings)) && (await startStaffLegs(callerSid, k, i + 1, settings))) return;
   // nobody answered on any number or round: the caller leaves the queue to the extension's voicemail, as today
   await updateSession(callerSid, { data: { missed: "no_answer" } }); // read fresh (the leg list changed above)
@@ -1515,13 +1545,26 @@ export async function renewPaymentHold(ids: number[], minutes: number): Promise<
   return taken;
 }
 
+/** The numbers a caller's ring list really rings: a staff phone calling in is never rung itself (Hark's bug 12), unless
+ *  it is the only number. Deep check 06:00 M47: the ring steps are counted on this list too. */
+function ringableTargets(list: ReturnType<typeof ringListFor>, from?: string | null) {
+  const self = toE164(from);
+  const others = list.targets.filter((t) => toE164(t.phone) !== self);
+  return others.length ? others : list.targets;
+}
+
+/** How many ring steps a caller's list has: every number (one after another) or one step (everyone at once), times the
+ *  rounds. */
+function ringSteps(settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from?: string | null) {
+  const list = ringListFor(settings, k);
+  return (list.mode === "simultaneous" ? 1 : ringableTargets(list, from).length) * ringAttempts(settings, k);
+}
+
 /** Ring one step of a key's list (one after another) or everyone at once. */
 function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i: number, from?: string | null): VR {
   const simultaneous = list.mode === "simultaneous";
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
-  const self = toE164(from);
-  const others = list.targets.filter((t) => toE164(t.phone) !== self);
-  const targets = others.length ? others : list.targets;
+  const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
   const ring = simultaneous ? targets : [targets[i % targets.length]];
   const dial = vr.dial({
@@ -5400,7 +5443,7 @@ const handlers: Record<string, Handler> = {
     const list = ringListFor(settings, k);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
     const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + Number(settings.timerStaffAccept ?? 8) + Number(settings.timerStaffAcceptAgain ?? 6) + 10;
-    const most = perRound * (list.mode === "simultaneous" ? 1 : Math.max(1, list.targets.length)) * ringAttempts(settings, k) + 60;
+    const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
       return vr;
@@ -5500,11 +5543,12 @@ const handlers: Record<string, Handler> = {
     const list = ringListFor(settings, k);
     const i = Number(ctx.query.get("i") ?? -1);
     const next = i + 1;
-    const steps = (list.mode === "simultaneous" ? 1 : list.targets.length) * ringAttempts(settings, k);
+    const steps = ringSteps(settings, k, ctx.from);
     // Customer service (Abraham, Nov 25, 2026, 4:14 PM): every call lasts its full ring time; a call that ends early
     // (rejected, key 2, busy, failed) is waited out with the same ringing, then a new call
     if (k === "4" && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
-      const ring = list.mode === "simultaneous" ? list.targets : [list.targets[i % list.targets.length]];
+      const can = ringableTargets(list, ctx.from);
+      const ring = list.mode === "simultaneous" ? can : [can[i % can.length]];
       const perCall = Math.max(...ring.map((t) => t.ringSeconds));
       const started = Number(ctx.session?.data.ringStart ?? 0);
       const elapsed = started ? Math.floor((Date.now() - started) / 1000) : perCall;
@@ -6077,7 +6121,7 @@ function callerPhoneOf(ctx: { session?: { fromNumber?: string | null } | null; f
   return toE164(ctx.session?.fromNumber ?? ctx.from ?? "") || null;
 }
 
-const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-status", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
+const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-wait", "pay-leg-status", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
 
 /** What a key set in Admin does (Nov 26, 2026). */
 async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
