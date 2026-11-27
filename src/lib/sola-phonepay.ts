@@ -348,7 +348,9 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
 
 /** Deep check 06:00 M26: did this call count the payment (not only find it already counted)? Then the paid notice goes out. */
 function newlyCounted(rows: object[]): boolean {
-  return rows.some((r) => !("duplicate" in r && r.duplicate));
+  // Deep check 09:00 P28: money on an order already paid in full (a second payment) is an overpayment: the Owner is
+  // emailed to refund it and the customer gets no new "paid" notice (as on the Sola notice path)
+  return rows.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
 }
 
 /** Make sure the payments subaccount's call to Sola is fully hung up (and anything it dialed). Best effort, quiet. */
