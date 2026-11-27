@@ -98,4 +98,12 @@ describe("Shabbes cut-off", () => {
     expect(xml).toContain("<Record");
     process.env.HUP_CALENDAR_NOW = PINNED;
   });
+  it("deep check 06:00 M45: browsing started before the cut-off, first item added after it: no hold, the closed greeting", async () => {
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 10 * 60_000).toISOString();
+    await ensureSession("CAcut45", FROM);
+    const xml = await call("CAcut45", "add", {}, `p=${pid}&d=${EVENT}`);
+    expect(said(xml)).toContain("We are closed now for Shabbes");
+    expect(await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAcut45"))).toHaveLength(0);
+    process.env.HUP_CALENDAR_NOW = PINNED;
+  });
 });
