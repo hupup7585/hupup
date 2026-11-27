@@ -114,6 +114,11 @@ confirmation itself when Twilio doesn't. Nothing was changed, so a customer neve
     everywhere, the same as the New booking screen. Say if it should be 1 instead.
 22. **Same-day cut-off during checkout (deep check M66):** the cut-off is checked at the date step only. Re-checking at
     checkout needs the `same_day_closed` words (still waiting) so the caller hears why.
+23. **Old laser lines (deep check M44):** a laser tag set whose catalog name has no gun count (for example "Laser Tag
+    Set" instead of "6 Laser Guns") still gets the retired lines "second laser" / "second set" / "third set". Easiest:
+    keep the gun count (6 or 4) in every laser set's name (Catalog), then the approved lines play. Or say which line it should
+    hear. (The other retired lines in that check, the phone number and directions questions, are on steps no caller
+    reaches today.)
 
 ## Invoice page description (deep check 06:00, Nov 27, 2026)
 
