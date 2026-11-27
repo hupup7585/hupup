@@ -89,7 +89,10 @@ async function handle(req: Request): Promise<Response> {
   // Deep check 06:00 M26: two copies of the same notice at the same moment: the second finds the payment already
   // counted (duplicate) and sends nothing
   if (updated.length && updated.every((u) => "duplicate" in u && u.duplicate)) return new Response("ok (already recorded)");
-  await recordPaymentResult(days.map((d) => d.order.id), "approved", last4Of(fields), field(fields, "xRefNum") || null);
+  // Deep check 06:00 M40 (Nov 27, 2026): "approved" goes only on the days this payment was put on, never on a day staff
+  // cancelled or a released day that got none of it
+  const paidIds = updated.map((u) => u.id).filter((id) => days.some((d) => d.order.id === id));
+  await recordPaymentResult(paidIds, "approved", last4Of(fields), field(fields, "xRefNum") || null);
   if (!updated.length && fresh) return new Response("unknown order", { status: 404 });
   // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
   if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);
