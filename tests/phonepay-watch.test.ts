@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* Sola PhonePay safety (Abraham, Nov 17, 2026, Missing Items 4 and 5). In-memory database; Sola and Twilio are stand-ins. */
@@ -10,18 +10,13 @@ vi.mock("@/lib/db", async () => {
 const h = vi.hoisted(() => ({ emails: [] as string[] }));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendEmail: async (_to: string, subject: string) => (h.emails.push(subject), { sent: true }), sendSms: async () => ({ sent: true }) }));
 
-import { eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { classifyTry, isPhonePayInvoice, type SolaTxn } from "@/lib/sola-phonepay";
 import { blockIfTooManyDeclines, isPhonePayBlocked, phonePayLimits, runWatchChunk, unlockNumber, verifyWatch, watchDecision, watchUrl, WATCH_STOP_MS } from "@/lib/phonepay-watch";
 
 const start = new Date("2026-11-18T15:00:00Z");
 const txn = (o: Partial<SolaTxn>): SolaTxn => ({ refNum: "R1", amountCents: 15000, at: new Date(start.getTime() + 30_000), invoice: "8454157585", last4: "4242", cardType: "Visa", approved: true, ...o });
-
-// Deep check 06:00 M38: an earlier test's card try is a finished call (still-open tries of the same amount are other callers)
-beforeEach(async () => {
-  await db.update(schema.phonepayAttempts).set({ endedAt: new Date() }).where(isNull(schema.phonepayAttempts.endedAt));
-});
 
 beforeAll(() => {
   process.env.ADMIN_EMAIL = "owner@example.com";
@@ -47,11 +42,15 @@ describe("watching Sola while the call to Sola is up", () => {
     expect(watchDecision(a, [txn({ approved: false })], new Date(start.getTime() + 40_000))).toBe("declined");
     expect(watchDecision(a, [txn({})], new Date(start.getTime() + 40_000))).toBe("approved");
   });
-  it("deep check 06:00 M38: another caller's open try of the same amount: one decline could be theirs, so wait; two = one is ours", () => {
+  it("deep check 06:00 M38: another caller's charge of the same amount never cuts this call short", () => {
     const now = new Date(start.getTime() + 40_000);
-    expect(watchDecision(a, [txn({ approved: false })], now, new Set(), 1)).toBe("wait");
-    expect(watchDecision(a, [txn({ approved: false }), txn({ refNum: "R2", approved: false })], now, new Set(), 1)).toBe("declined");
-    expect(watchDecision(a, [txn({ approved: false })], new Date(start.getTime() + WATCH_STOP_MS), new Set(), 1)).toBe("stop");
+    const mineA = { ...a, callerPhone: "+18455550111" };
+    // the same amount from another caller at the same time: not certain, so this line is not cut
+    expect(watchDecision(mineA, [txn({ approved: false })], now, new Set(), false)).toBe("declined");
+    expect(watchDecision(mineA, [txn({ approved: false })], now, new Set(), true)).toBe("wait");
+    // a charge carrying this caller's own phone is certain even then; another caller's phone next to it is left out
+    expect(watchDecision(mineA, [txn({ refNum: "R2", invoice: "8455550222" }), txn({ invoice: "8455550111", approved: false })], now, new Set(), true)).toBe("declined");
+    expect(watchDecision(mineA, [txn({ invoice: "8455550111" })], now, new Set(), true)).toBe("approved");
   });
   it("other amounts, our order numbers, older charges and used refs are ignored; no 4-minute timer (Nov 18, 2026)", () => {
     const now = new Date(start.getTime() + 40_000);
@@ -392,5 +391,20 @@ describe("deep check Nov 27, item 18: the helper needs its key", () => {
     expect(urls).toEqual([]);
     expect(await tellHelper(7, fetcher, { SOLA_LISTEN_KEY: SECRET })).toBe(true);
     expect(urls).toEqual([`https://hupup-sola-listen.hupup-attractions.workers.dev/result/7/${listenKey(7, { SOLA_LISTEN_KEY: SECRET })}`]);
+  });
+});
+
+describe("deep check 06:00 M38: two callers paying the same amount at once", () => {
+  it("found only for a different known phone, not ended, within 15 minutes", async () => {
+    const { sameAmountElsewhere } = await import("@/lib/phonepay-watch");
+    const t0 = new Date("2026-11-27T15:00:00Z");
+    const [me] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAm38a", amountCents: 7777, startedAt: t0, callerPhone: "+18455550301" }).returning();
+    expect(await sameAmountElsewhere(me)).toBe(false);
+    await db.insert(schema.phonepayAttempts).values({ callSid: "CAm38same", amountCents: 7777, startedAt: t0, callerPhone: "+18455550301" }); // my own earlier try
+    expect(await sameAmountElsewhere(me)).toBe(false);
+    const [other] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAm38b", amountCents: 7777, startedAt: new Date(t0.getTime() + 60_000), callerPhone: "+18455550302" }).returning();
+    expect(await sameAmountElsewhere(me)).toBe(true);
+    await db.update(schema.phonepayAttempts).set({ endedAt: new Date() }).where(eq(schema.phonepayAttempts.id, other.id));
+    expect(await sameAmountElsewhere(me)).toBe(false);
   });
 });
