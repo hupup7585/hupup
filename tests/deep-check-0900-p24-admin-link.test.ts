@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 /* Deep check Nov 27, 9:00 AM, P24: Admin "Send payment link" on an order waiting for payment set a fresh hold even when
    the hold had already run out and someone else had booked an item meanwhile; the customer could then pay and the order
-   was confirmed: a double booking. Now an ended hold is held again only when the whole order is still free. */
+   was confirmed: a double booking. Now an ended hold is held again only when the whole order is still free. P26: no
+   link for an order the payment page does not take payment for (confirmed, Needs attention). */
 const h = vi.hoisted(() => ({ texts: [] as string[] }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -55,5 +56,24 @@ describe("deep check 09:00 P24: Admin Send payment link after the hold ran out",
   it("the hold is still on: the link goes out as before", async () => {
     const { o } = await waiting("2403", false);
     expect((await sendPayLinkAction(o.id)).ok).toBe(true);
+  });
+});
+
+describe("deep check 09:00 P26: no link the payment page cannot take", () => {
+  it("a confirmed 'Pay on delivery' order with a balance: no link texted (the page would say 'not waiting for payment')", async () => {
+    const { o } = await waiting("2601", false);
+    await db.update(schema.orders).set({ status: "CONFIRMED", holdExpiresAt: null }).where(eq(schema.orders.id, o.id));
+    h.texts.length = 0;
+    const r = await sendPayLinkAction(o.id);
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("Record payment");
+    expect(h.texts).toEqual([]);
+  });
+  it("a Needs attention order with a deposit: no link texted", async () => {
+    const { o } = await waiting("2602", false);
+    await db.update(schema.orders).set({ status: "NEEDS_ATTENTION", paidCents: 15000, holdExpiresAt: null }).where(eq(schema.orders.id, o.id));
+    h.texts.length = 0;
+    expect((await sendPayLinkAction(o.id)).ok).toBe(false);
+    expect(h.texts).toEqual([]);
   });
 });
