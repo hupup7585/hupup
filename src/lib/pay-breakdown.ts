@@ -76,7 +76,10 @@ function chargeLines(d: BreakdownDay): Line[] {
     lines.push({ label: `Sales tax (${o.taxPercent ?? "0"}%)`, cents: o.taxCents });
   }
   // Every day adds up (an Owner custom charge with no item lines, or a total set by hand): the rest as one line
-  const shown = lines.reduce((n, l) => n + l.cents, 0) - o.offerDiscountCents;
+  // Deep check 09:00 P25: only a real discount (above 0) is listed under "Discount"; an extra charge saved as a negative
+  // offer (Thursday to Sunday, a closed day booked from the day before, Friday plus Mutze Shabbes) is part of this day's
+  // charges, so it shows in the "Rentals" line below and the lines add up to Total due
+  const shown = lines.reduce((n, l) => n + l.cents, 0) - Math.max(0, o.offerDiscountCents);
   const total = o.totalCents ?? o.subtotalCents;
   if (shown !== total) lines.push({ label: "Rentals", cents: total - shown });
   return lines;
