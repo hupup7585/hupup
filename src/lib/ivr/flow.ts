@@ -83,7 +83,7 @@ import { CATALOG_ENDINGS, spellOut, spokenEmail, spokenLetters, validDomain, val
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
-import { bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
+import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
 import { MENU_COMBOS, PROMPTS, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
@@ -926,16 +926,21 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
   const withItems = held.length ? new Set((await db.selectDistinct({ id: orderItems.orderId }).from(orderItems).where(inArray(orderItems.orderId, held.map((o) => o.id)))).map((r) => r.id)) : new Set<number>();
   const saved = held.filter((o) => withItems.has(o.id));
   if (saved.length) {
-    const opens = cut.opensAt ?? now;
+    // Abraham y, Nov 27, 2026, 10:33 AM ET: one hour after Shabbes = Rabbeinu Tam (72 minutes, Monroe NY) plus one hour
+    // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
+    // not counted here. Yom Tov: its own end time plus one hour.
+    const opensRaw = cut.opensAt ?? now;
+    const opens = cut.reason === "Yom Tov" ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
     const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
     await track(ctx.callSid, "step", `${cut.reason ?? "Shabbes"} cut-off at ${where}: ${saved.length} rental day(s) saved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}`).catch(() => undefined);
     // Yom Tov: no words yet (Abraham will give them); the cart is saved the same way and the closed message plays
     if (cut.reason !== "Yom Tov") {
-      // the clock time only, no date ("6:30"; "PM" is in piece 2)
-      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(/\s*[AP]M$/i, "");
-      sp(vr, ctx, "shabbes_cutoff_saved", { time }); // its last words are the goodbye: no other goodbye after it
+      // Abraham y, Nov 27, 2026, 10:33 AM ET: slot shabbes_cutoff_part1, the time spoken like the other times ("6:41 PM"),
+      // slot shabbes_cutoff_part2. Its last words are the goodbye: no other goodbye after it.
+      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+      sp(vr, ctx, "shabbes_cutoff_saved", { time });
       vr.hangup();
       return vr;
     }
@@ -5674,9 +5679,16 @@ const handlers: Record<string, Handler> = {
         x = null;
       }
     }
+    if (!box.enabled && !x) {
+      const main = await mainBox(); // a box that falls back to Main (key 0, 9 and the rest) is only off if Main is off
+      if (main.enabled) box = main;
+    }
     if (!box.enabled) {
-      sp(vr, ctx, "operator_unavailable");
-      return back(vr, "menu");
+      // Abraham y, Nov 27, 2026, 10:34 AM ET: the main voicemail is switched off too: the safety line, then hang up
+      await track(ctx.callSid, "step", "Voicemail switched off (and the main voicemail too): safety line, call ended").catch(() => undefined);
+      sp(vr, ctx, "voicemail_off");
+      vr.hangup();
+      return vr;
     }
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: x ?? undefined } }, ctx.session);
     return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x, ctx.prompts));

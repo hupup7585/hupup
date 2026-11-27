@@ -119,6 +119,11 @@ confirmation itself when Twilio doesn't. Nothing was changed, so a customer neve
     keep the gun count (6 or 4) in every laser set's name (Catalog), then the approved lines play. Or say which line it should
     hear. (The other retired lines in that check, the phone number and directions questions, are on steps no caller
     reaches today.)
+24. **Yom Tov cut-off line (Abraham, 10:33 AM: "Same for Yom Tov with its own end time"):** the items are saved until one
+    hour after Yom Tov, as for Shabbes. The approved words say "Shabbes" and "Saturday night", so on Yom Tov the caller
+    still hears the Yom Tov closed greeting for now. Proposed words, for your OK: "Yom Tov is starting soon, so we cannot
+    finish your booking right now. We will save your items until one hour after Yom Tov, [day] night, at [time]. Please
+    call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov."
 
 ## Invoice page description (deep check 06:00, Nov 27, 2026)
 

@@ -35,6 +35,9 @@ export const SHARED_PIECES: { key: string; group: string; label: string; text: s
 ];
 /** A line's own piece that plays a shared piece instead (the slot is listed once, under the shared key). */
 export const PIECE_ALIAS: Record<string, string> = {
+  // Shabbes cut-off (Abraham y, Nov 27, 2026, 10:33 AM ET): its two pieces are the slots shabbes_cutoff_part1 and part2
+  "shabbes_cutoff_saved#1": "shabbes_cutoff_part1",
+  "shabbes_cutoff_saved#2": "shabbes_cutoff_part2",
   "closed_day_intro#2": "piece:for",
   "box18_book#2": "piece:for",
   // The address-saved line for 2 and 3+ items (Abraham, Nov 27, 2026, 1:15 AM): the same opening pieces as the 1-item
@@ -521,6 +524,7 @@ export const PROMPTS = {
   remove_enter: { group: "Cart", label: "Remove an item: how many to remove", text: "Using your keypad, please enter the amount you would like to remove." },
   removed: { group: "Cart", label: "Item removed", text: "Successfully removed from your cart: {qty} {item} for {date}.", vars: ["qty", "item", "date"] },
   cart_updated: { group: "Cart", label: "Item removed: the updated cart (then the cart from its date line)", text: "Here is your updated cart." },
+  voicemail_off: { group: "Voicemail", label: "Voicemail switched off, and the main voicemail too (then the call ends)", text: "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions." }, // Abraham y, Nov 27, 2026, 10:34 AM ET
   clear_cart_confirm: { group: "Cart", label: "Cart key 4: the warning before the cart is cleared", text: "This will remove every item from your cart." }, // Abraham y, Nov 27, 2026, 10:31 AM ET
   cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let's start shopping." }, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM
   cart_expired: { group: "Cart", label: "Cart timed out", text: "Sorry, your cart timed out. Let us start again." },
@@ -675,7 +679,11 @@ export const PROMPTS = {
   // Abraham, Nov 26, 2026, 11:51 PM (words approved Nov 27, 12:05 AM): the booking cut-off before Shabbes, in 3 parts:
   // piece 1 (slot shabbes_cutoff_saved#1), the saved-until clock time from the number recordings (time only, no
   // date), piece 2 (slot shabbes_cutoff_saved#2). It ends the call (no other goodbye after it).
-  shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (piece 1, the time, piece 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at {time} PM. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, a good Shabbes.", vars: ["time"] },
+  // Abraham y, Nov 27, 2026, 10:33 AM ET: the exact words; two recording slots (shabbes_cutoff_part1, part2) with the time
+  // between them, spoken like the other times. The full line below is the computer-voice fallback.
+  shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (part 1, the time, part 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at {time}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.", vars: ["time"] },
+  shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at" },
+  shabbes_cutoff_part2: { group: "Welcome & main menu", label: "Shabbes cut-off, part 2 (after the time; ends the call)", text: "Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes." },
   closed_shabbos_greeting: { group: "Welcome & main menu", label: "Whole hotline on Shabbes: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "time"] },
   closed_yomtov_greeting: { group: "Welcome & main menu", label: "Whole hotline on Yom Tov: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov!", vars: ["day", "time"] },
   // Main menu key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday, instead of the office hours
@@ -1049,7 +1057,9 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // Hark's recordings for pieces, numbers, letters and rental names (Abraham, Nov 15, 2026), and the Owner's
     // "Achird for the whole line" switch: used to put lines with changing parts together (see composeClips)
     const clips: Record<string, number> = {};
-    for (const r of rows) if (r.recordingId && !(r.key in PROMPTS)) clips[r.key] = r.recordingId;
+    // a whole line used as another line's piece (PIECE_ALIAS, e.g. shabbes_cutoff_part1) is a clip too
+    const aliasTargets = new Set(Object.values(PIECE_ALIAS));
+    for (const r of rows) if (r.recordingId && (!(r.key in PROMPTS) || aliasTargets.has(r.key))) clips[r.key] = r.recordingId;
     const [sw] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "achirdWholeLine")).limit(1);
     const [gl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "googleLiveVoice")).limit(1);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));

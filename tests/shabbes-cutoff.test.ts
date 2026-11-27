@@ -54,9 +54,10 @@ describe("Shabbes cut-off", () => {
 
     process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 14 * 60_000).toISOString();
     const xml = await call(sid, "cart");
-    const until = new Date(bookingLock(candles, (await getSettings()) as never).opensAt!.getTime() + 60 * 60_000);
-    const clock = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(/\s*PM$/, "");
-    expect(said(xml)).toBe(`Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at ${clock} PM. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, a good Shabbes.`);
+    // Abraham y, Nov 27, 2026, 10:33 AM ET: Rabbeinu Tam (the phone opens 2 minutes after it) plus one hour
+    const until = new Date(bookingLock(candles, (await getSettings()) as never).opensAt!.getTime() - 2 * 60_000 + 60 * 60_000);
+    const clock = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+    expect(said(xml)).toBe(`Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at ${clock}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.`);
     expect(xml).toContain("<Hangup/>");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, holdId));
     expect([o.status, o.holdExpiresAt?.getTime()]).toEqual(["HOLD", until.getTime()]);
@@ -106,4 +107,40 @@ describe("Shabbes cut-off", () => {
     expect(await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAcut45"))).toHaveLength(0);
     process.env.HUP_CALENDAR_NOW = PINNED;
   });
+});
+
+describe("Shabbes cut-off line (Abraham y, Nov 27, 2026, 10:33 AM ET): part 1, the time, part 2", () => {
+  it("two Admin slots with exactly the approved texts; the line's own pieces are those slots", async () => {
+    const { PROMPTS, PIECE_ALIAS } = await import("@/lib/ivr/prompts");
+    expect(PROMPTS.shabbes_cutoff_part1.text).toBe("Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at");
+    expect(PROMPTS.shabbes_cutoff_part2.text).toBe("Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.");
+    expect([PIECE_ALIAS["shabbes_cutoff_saved#1"], PIECE_ALIAS["shabbes_cutoff_saved#2"]]).toEqual(["shabbes_cutoff_part1", "shabbes_cutoff_part2"]);
+    const { allSlots } = await import("@/lib/recording-slots");
+    const keys = allSlots([], {}, []).map((x) => x.key);
+    expect(keys).toEqual(expect.arrayContaining(["shabbes_cutoff_part1", "shabbes_cutoff_part2"]));
+    expect(keys).not.toContain("shabbes_cutoff_saved#1");
+  });
+  // this week (Nov 27, 2026: Rabbeinu Tam 5:41 PM, so 6:41 PM), and the weeks around both clock changes
+  for (const [friday, want] of [["2026-11-27", "6:41 PM"], ["2026-10-30", null], ["2026-11-06", null], ["2027-03-12", null], ["2027-03-19", null]] as const) {
+    it(`Friday ${friday}: saved until Rabbeinu Tam + 1 hour, spoken as the clock time${want ? ` (${want})` : ""}`, async () => {
+      const st = (await getSettings()) as never;
+      const cl = erevCandleLighting(friday, st)!;
+      const sid = `CAw${friday.replace(/-/g, "")}`;
+      await ensureSession(sid, FROM);
+      const ev = new Date(new Date(`${friday}T12:00:00Z`).getTime() + 10 * 86_400_000).toISOString().slice(0, 10);
+      const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: ev, channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 10 * 60_000), callSid: sid });
+      if (!r.ok) throw new Error("no hold");
+      await db.update(schema.callSessions).set({ orderId: r.orderId, data: { dayOrderIds: [r.orderId] } }).where(eq(schema.callSessions.callSid, sid));
+      process.env.HUP_CALENDAR_NOW = new Date(cl.getTime() - 10 * 60_000).toISOString();
+      const xml = await call(sid, "cart");
+      const rt = new Date(bookingLock(cl, st).opensAt!.getTime() - 2 * 60_000); // Rabbeinu Tam (the phone opens 2 minutes later)
+      const until = new Date(rt.getTime() + 60 * 60_000);
+      const clock = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+      if (want) expect(clock).toBe(want);
+      expect(said(xml)).toContain(`Saturday night, at ${clock}. Please call us back right after Shabbes`);
+      expect((await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)))[0].holdExpiresAt?.getTime()).toBe(until.getTime());
+      expect(xml).toContain("<Hangup/>");
+      process.env.HUP_CALENDAR_NOW = PINNED;
+    });
+  }
 });
