@@ -157,3 +157,12 @@ describe("deep check 06:00 M40: the Sola notice marks only the days it paid as a
     expect([(await get(a)).paymentResult, (await get(b)).paymentResult]).toEqual(["approved", null]);
   });
 });
+
+describe("deep check 06:00 M39: on Shabbes an expired link never shows a button that does nothing", () => {
+  it("the closed notice comes before the expired screen (same cut-off as the button's action)", () => {
+    const page = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
+    expect(page.indexOf("data-payments-closed")).toBeGreaterThan(0);
+    expect(page.indexOf("data-payments-closed")).toBeLessThan(page.indexOf("data-check-again"));
+    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toMatch(/checkAgainAction[\s\S]{0,200}paymentsClosedNow\(\)/);
+  });
+});
