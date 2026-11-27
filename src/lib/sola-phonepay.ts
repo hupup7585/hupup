@@ -75,6 +75,9 @@ export function buildSendDigits(template: string, v: { pin: string; amountCents:
 export function digitsTemplateError(template: string): string | null {
   try {
     buildSendDigits(template, { pin: "1234", amountCents: 23000, orderNumber: "1438" });
+    // Deep check 06:00 M61 (Nov 27, 2026): also with the longest real values (an 8-digit PIN, the $99,999.00 custom
+    // cap, a 6-digit order number), so a pattern that fits the short sample never fails on a real call
+    buildSendDigits(template, { pin: "12345678", amountCents: 9_999_900, orderNumber: "999999" });
     return null;
   } catch (e) {
     return (e as Error).message;
