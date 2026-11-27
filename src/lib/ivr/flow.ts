@@ -531,20 +531,20 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
     const o = full.order;
     const expiredRelease = o.status === "CANCELLED" && /Expired hold released/.test(o.notes ?? "");
     if (o.status !== "HOLD" && !expiredRelease) continue;
-    let kept = 0;
-    for (const it of full.items) {
-      const prod = await getProduct(it.productId);
-      const free = prod ? await checkBookable(prod.id, prod.quantity, o.eventDate, db, o.pickupDate) : 0;
-      if (free >= it.qty) kept++;
-      else {
-        await db.delete(schema.orderItems).where(and(eq(schema.orderItems.orderId, id), eq(schema.orderItems.productId, it.productId)));
-        taken ??= { p: it.productId, d: o.eventDate };
-      }
-    }
-    if (kept) {
-      await db.update(orders).set({ status: "HOLD", holdExpiresAt: new Date(Date.now() + PHONE_HOLD_MINUTES * 60_000), updatedAt: new Date() }).where(eq(orders.id, id));
-      await refreshOrderTotals(id);
-    } else await db.update(orders).set({ status: "CANCELLED", updatedAt: new Date() }).where(eq(orders.id, id));
+    // Deep check 06:00 M53 (Nov 27, 2026): the day's items are checked again as one order, in one locked step (two
+    // lines sharing a unit, the maze group or a laser pool can't both pass when only one is free), like the pay link
+    const { recheckOrderLines } = await import("@/lib/recheck-lines");
+    const { lockStock } = await import("@/lib/stock-lock");
+    const kept = await db.transaction(async (tx) => {
+      await lockStock(tx, full.items.map((it) => it.productId));
+      await tx.update(orders).set({ status: "HOLD", holdExpiresAt: new Date(Date.now() + PHONE_HOLD_MINUTES * 60_000), updatedAt: new Date() }).where(eq(orders.id, id));
+      const gone = await recheckOrderLines(tx, o);
+      if (gone.length) taken ??= { p: gone[0].productId, d: o.eventDate };
+      const left = full.items.length - gone.length;
+      if (!left) await tx.update(orders).set({ status: "CANCELLED", updatedAt: new Date() }).where(eq(orders.id, id));
+      return left;
+    });
+    if (kept) await refreshOrderTotals(id);
   }
   return taken;
 }

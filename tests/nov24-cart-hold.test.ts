@@ -93,6 +93,17 @@ describe("box 30: the cart hold", () => {
     await db.delete(schema.orderItems).where(eq(schema.orderItems.orderId, other.id));
     await db.insert(schema.orderItems).values({ orderId, productId: mine.productId, qty: 1, unitPriceCents: 6500 });
   });
+  it("deep check 06:00 M53: two lines of one item with only one unit left: the hold again keeps one, the other comes out", async () => {
+    const [mine] = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+    await db.update(schema.orders).set({ status: "HOLD", holdExpiresAt: minutesAgo(1) }).where(eq(schema.orders.id, orderId));
+    await db.insert(schema.orderItems).values({ orderId, productId: mine.productId, qty: 1, unitPriceCents: 6500 }); // a second line
+    const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-07", pickupDate: "2026-12-08" }).returning();
+    await db.insert(schema.orderItems).values({ orderId: other.id, productId: mine.productId, qty: 2, unitPriceCents: 6500 }); // 1 of 3 left
+    await call("cart-hold-key", { Digits: "1" }, "to=ask&q=f%3Dname");
+    expect(await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId))).toHaveLength(1);
+    expect((await holdOf(orderId)).status).toBe("HOLD");
+    await db.delete(schema.orderItems).where(eq(schema.orderItems.orderId, other.id));
+  });
   it("the wait comes from Admin (Phone timing)", async () => {
     const { saveSetting } = await import("@/lib/settings");
     await db.update(schema.orders).set({ status: "HOLD", holdExpiresAt: minutesAgo(1) }).where(eq(schema.orders.id, orderId));
