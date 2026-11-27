@@ -952,6 +952,43 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
 // like ring and operator: a caller already waiting for customer service is never hung up mid-wait, and no Record
 // lands inside a queue wait URL
 const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice"]);
+/** The steps where the same-day cut-off is checked again (deep check 06:00 M66): adding an item, keep shopping,
+ *  checkout and the payment steps. */
+const SAME_DAY_RECHECK = new Set(["add", "packs-choice", "ocean-choice", "cats", "finalize", "paylink-choice", "phonepay-go", "pay-keypad"]);
+
+/**
+ * Same-day cut-off later in the call (Abraham y, Nov 27, 2026, 10:10 AM ET): once today is past the cut-off (3:30 PM,
+ * chatzos on Friday and Erev Yom Tov), a step that adds for today, or a cart with today's items not yet paid, plays
+ * "Sorry, it is too late to book for today. Please choose another day." Only today's items come out (their hold is
+ * released); the rest of the cart is kept; the caller is back at the date step.
+ */
+async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
+  const today = todayISO();
+  const cal = await getSettings();
+  if (sameDayOpen(today, calendarNow(), cal as never)) return null;
+  const ids = callCartIds(ctx);
+  const rows = ids.length ? await db.select().from(orders).where(inArray(orders.id, ids)) : [];
+  const todays = rows.filter((o) => o.eventDate === today && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT"].includes(o.status));
+  const addsToday = ctx.query.get("d") === today && (ctx.action === "add" || ctx.action === "packs-choice" || ctx.action === "ocean-choice");
+  if (!todays.length && !addsToday) return null;
+  if (todays.length) {
+    await db
+      .update(orders)
+      .set({ status: "CANCELLED", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Same-day cut-off: today''s items were taken out of the phone cart. '` })
+      .where(and(inArray(orders.id, todays.map((o) => o.id)), eq(orders.paidCents, 0)));
+  }
+  const gone = new Set(todays.map((o) => o.id));
+  const left = ids.filter((id) => !gone.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
+  if (ctx.session && gone.size) {
+    const orderId = ctx.session.orderId && gone.has(ctx.session.orderId) ? (left[0] ?? null) : ctx.session.orderId;
+    await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)) } }, ctx.session);
+  }
+  await track(ctx.callSid, "date_closed", `Same-day cut-off at ${ctx.action}: ${gone.size} rental day(s) for today taken out of the cart`, { date: today, reason: "same-day cut-off" }).catch(() => undefined);
+  sp(vr, ctx, "same_day_closed");
+  const p = ctx.action === "add" ? (ctx.query.get("p") ?? undefined) : undefined;
+  return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
+}
+
 /** The steps that put an item on hold (deep check 06:00 M45). */
 const CART_ADD_ACTIONS = new Set(["add", "resume-choice", "packs-choice", "ocean-choice"]);
 const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
@@ -6237,6 +6274,11 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       const stop = await shabbesStop({ ...ctx, session }, vr, ctx.action);
       if (stop) return vr.toString();
     }
+  }
+  // Deep check 06:00 M66 (Abraham y, Nov 27, 2026, 10:10 AM ET): past the same-day cut-off later in the call
+  if (SAME_DAY_RECHECK.has(ctx.action)) {
+    const stop = await sameDayRecheck({ ...ctx, session }, vr);
+    if (stop) return vr.toString();
   }
   // Audit C2: every step keeps every day of the cart held (only holds that are still active)
   if (session?.data?.dayOrderIds?.length || session?.orderId) {
