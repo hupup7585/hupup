@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* Sola PhonePay safety (Abraham, Nov 17, 2026, Missing Items 4 and 5). In-memory database; Sola and Twilio are stand-ins. */
@@ -10,13 +10,18 @@ vi.mock("@/lib/db", async () => {
 const h = vi.hoisted(() => ({ emails: [] as string[] }));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendEmail: async (_to: string, subject: string) => (h.emails.push(subject), { sent: true }), sendSms: async () => ({ sent: true }) }));
 
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { classifyTry, isPhonePayInvoice, type SolaTxn } from "@/lib/sola-phonepay";
 import { blockIfTooManyDeclines, isPhonePayBlocked, phonePayLimits, runWatchChunk, unlockNumber, verifyWatch, watchDecision, watchUrl, WATCH_STOP_MS } from "@/lib/phonepay-watch";
 
 const start = new Date("2026-11-18T15:00:00Z");
 const txn = (o: Partial<SolaTxn>): SolaTxn => ({ refNum: "R1", amountCents: 15000, at: new Date(start.getTime() + 30_000), invoice: "8454157585", last4: "4242", cardType: "Visa", approved: true, ...o });
+
+// Deep check 06:00 M38: an earlier test's card try is a finished call (still-open tries of the same amount are other callers)
+beforeEach(async () => {
+  await db.update(schema.phonepayAttempts).set({ endedAt: new Date() }).where(isNull(schema.phonepayAttempts.endedAt));
+});
 
 beforeAll(() => {
   process.env.ADMIN_EMAIL = "owner@example.com";
@@ -41,6 +46,12 @@ describe("watching Sola while the call to Sola is up", () => {
   it("a decline of this try's amount = hang up now (before Sola asks for a new amount); approved too", () => {
     expect(watchDecision(a, [txn({ approved: false })], new Date(start.getTime() + 40_000))).toBe("declined");
     expect(watchDecision(a, [txn({})], new Date(start.getTime() + 40_000))).toBe("approved");
+  });
+  it("deep check 06:00 M38: another caller's open try of the same amount: one decline could be theirs, so wait; two = one is ours", () => {
+    const now = new Date(start.getTime() + 40_000);
+    expect(watchDecision(a, [txn({ approved: false })], now, new Set(), 1)).toBe("wait");
+    expect(watchDecision(a, [txn({ approved: false }), txn({ refNum: "R2", approved: false })], now, new Set(), 1)).toBe("declined");
+    expect(watchDecision(a, [txn({ approved: false })], new Date(start.getTime() + WATCH_STOP_MS), new Set(), 1)).toBe("stop");
   });
   it("other amounts, our order numbers, older charges and used refs are ignored; no 4-minute timer (Nov 18, 2026)", () => {
     const now = new Date(start.getTime() + 40_000);

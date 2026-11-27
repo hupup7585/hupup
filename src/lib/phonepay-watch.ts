@@ -1,6 +1,6 @@
 import { signingSecret } from "@/lib/secret";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { easternToDate, endMainPayLeg, isPhonePayInvoice, type SolaTxn } from "@/lib/sola-phonepay";
@@ -76,9 +76,12 @@ export type WatchAttempt = { startedAt: Date; endedAt: Date | null; amountCents:
  * Sola cannot still be up), "approved" / "declined" (a charge of this try's amount since the try started), or "wait".
  * Never a time limit on the call itself (Abraham, Nov 18, 2026).
  */
-export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set()): "stop" | "approved" | "declined" | "wait" {
+export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set(), others = 0): "stop" | "approved" | "declined" | "wait" {
   if (a.endedAt || a.result || a.solaSeen === "silence") return "stop";
   const mine = txns.filter((t) => t.refNum && !used.has(t.refNum) && t.amountCents === a.amountCents && isPhonePayInvoice(t.invoice) && t.at >= new Date(a.startedAt.getTime() - 60_000));
+  // Deep check 06:00 M38 (Nov 27, 2026): while other callers' tries of the same amount are open, a charge could be
+  // theirs; this try's Sola line is never cut short until there are more such charges than other open tries
+  if (others > 0 && mine.length <= others) return now.getTime() - a.startedAt.getTime() >= WATCH_STOP_MS ? "stop" : "wait";
   if (mine.some((t) => t.approved)) return "approved";
   if (mine.length) return "declined";
   if (now.getTime() - a.startedAt.getTime() >= WATCH_STOP_MS) return "stop";
@@ -122,7 +125,14 @@ export async function runWatchChunk(
     } catch {
       /* Sola could not be checked this time: look again */
     }
-    const d = watchDecision(a, txns, now(), await usedSolaRefs());
+    // M38: other callers' card tries of the same amount open at the same time
+    const others = (
+      await db
+        .select({ id: schema.phonepayAttempts.id })
+        .from(schema.phonepayAttempts)
+        .where(and(ne(schema.phonepayAttempts.id, attemptId), eq(schema.phonepayAttempts.amountCents, a.amountCents), isNull(schema.phonepayAttempts.endedAt), isNull(schema.phonepayAttempts.result), gte(schema.phonepayAttempts.startedAt, new Date(a.startedAt.getTime() - WATCH_STOP_MS))))
+    ).length;
+    const d = watchDecision(a, txns, now(), await usedSolaRefs(), others);
     if (d === "stop") return false;
     if (d !== "wait") {
       await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
