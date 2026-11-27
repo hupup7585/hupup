@@ -479,13 +479,27 @@ export const HELD_TEXTS_PER_RUN = 200;
 /** A held text claimed ("sending") this long ago whose run was cut off goes back to "held" (Extra check G4). */
 export const STUCK_SENDING_MS = 15 * 60_000;
 
+/** A text Twilio already has (deep check 06:00 M58): same number and words, sent since `since`; "unknown" when Twilio
+ *  can't be asked. */
+async function sentByTwilio(to: string, body: string, since: Date): Promise<{ sid: string; status: string | null } | null | "unknown"> {
+  const client = getTwilio();
+  if (!client || !to) return null; // no Twilio here: nothing could have gone out through it
+  try {
+    const list = await client.messages.list({ to, dateSentAfter: new Date(since.getTime() - 60_000), limit: 50 });
+    const hit = list.find((x) => (x.body ?? "").trim() === body.trim());
+    return hit ? { sid: hit.sid, status: hit.status ?? null } : null;
+  } catch {
+    return "unknown";
+  }
+}
+
 export async function processHeldPromotions(now = new Date()): Promise<{ sent: number; canceled: number; rescheduled: number }> {
   await refreshSmsCalendar(true);
   // Extra check G4 (Nov 27, 2026): a held text claimed by a run that was cut off (time limit) is "sending" with no
   // Twilio id; 15 minutes after it was claimed it is held again, so it goes out instead of waiting forever
-  await db
-    .update(schema.messages)
-    .set({ status: "held" })
+  const stuck = await db
+    .select()
+    .from(schema.messages)
     .where(
       and(
         eq(schema.messages.status, "sending"),
@@ -494,6 +508,15 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
         lte(schema.messages.sendAfter, new Date(now.getTime() - STUCK_SENDING_MS)),
       ),
     );
+  for (const m of stuck) {
+    // Deep check 06:00 M58 (Nov 27, 2026): the run may have been cut off right after Twilio took the text (before its
+    // id was saved). Twilio is asked first: a text with the same words to the same number since the claim is that one
+    // (its id and status are saved, never sent again); Twilio can't be checked = it waits for the next run
+    const found = await sentByTwilio(m.toNumber || m.contactPhone || "", m.body, m.sendAfter ?? now);
+    if (found === "unknown") continue;
+    if (found) await db.update(schema.messages).set({ twilioSid: found.sid, status: found.status || "sent" }).where(and(eq(schema.messages.id, m.id), eq(schema.messages.status, "sending")));
+    else await db.update(schema.messages).set({ status: "held" }).where(and(eq(schema.messages.id, m.id), eq(schema.messages.status, "sending")));
+  }
   const due = await db
     .select()
     .from(schema.messages)
