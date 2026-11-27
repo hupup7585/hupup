@@ -50,4 +50,9 @@ describe("phone audit, Nov 24 list", () => {
     expect(read("src/app/admin/(app)/settings/RoutingForm.tsx")).toContain("Eastern time");
     expect(read("src/app/admin/(app)/holidays/page.tsx")).toContain("Only the website note under the hours");
   });
+  it("18: slot statuses never contradict: a waiting line with an older live recording says so, and the empty Recorded filter is hidden", () => {
+    const row = read("src/app/admin/(app)/phone/prompts/slots/SlotRow.tsx");
+    expect(row).toContain('props.status === "waiting" ? "A recording of the earlier words plays on the line');
+    expect(read("src/app/admin/(app)/phone/prompts/slots/page.tsx")).toContain('st !== "recorded" || count(st) > 0');
+  });
 });
