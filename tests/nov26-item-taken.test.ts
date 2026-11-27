@@ -132,3 +132,32 @@ describe("key 2: the same item on the day before and after", () => {
     expect(lines.join(" ")).not.toContain("Saturday");
   });
 });
+
+describe("the item-taken screen (Abraham y, Nov 27, 2026, 10:25 AM ET)", () => {
+  const D = "2027-02-09"; // a Tuesday
+  it("plays exactly the approved line, then the cart and star lines", async () => {
+    const xml = await call("booked", {}, { p: String(mid), d: D });
+    const s = said(xml);
+    expect(s[0]).toBe("Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2.");
+    expect(s).toContain(STAR);
+  });
+  it("1 = closest sizes, 2 = nearest days, star = the item's list, wrong key and pound = not valid and the line again, no key = the no-key rule", async () => {
+    expect(redirect(await call("taken-choice", { Digits: "1" }, { p: String(mid), d: D }))).toBe(`taken-size?p=${mid}&d=${D}`);
+    expect(redirect(await call("taken-choice", { Digits: "2" }, { p: String(mid), d: D }))).toBe(`nearest-date?p=${mid}&d=${D}`);
+    expect(redirect(await call("taken-choice", { Digits: "*" }, { p: String(mid), d: D }))).toBe(`category?c=${catId}`);
+    for (const k of ["7", "#"]) {
+      const bad = await call("taken-choice", { Digits: k }, { p: String(mid), d: D });
+      expect(said(bad).join(" "), k).toContain(PROMPTS.not_valid.text);
+      expect(redirect(bad), k).toBe(`booked?p=${mid}&d=${D}`);
+    }
+    const none = await call("booked", {}, { p: String(mid), d: D });
+    expect(none).toMatch(/<Redirect method="POST">[^<]*\/api\/voice\/[^<]*<\/Redirect>/); // after the Gather: the no-key rule
+  });
+  it("every place that sends a caller to the item-taken screen gives the item and the day, so keys 1 and 2 work there", async () => {
+    const { readFileSync } = await import("node:fs");
+    const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
+    const calls = [...flow.matchAll(/back\(vr, "booked", \{([^}]*)\}\)/g)].map((m) => m[1]);
+    expect(calls.length).toBeGreaterThan(5);
+    for (const c of calls) expect(c, c).toMatch(/\bp\b[^,]*,\s*d\b/);
+  });
+});

@@ -411,6 +411,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "checkout_total": [
   "lib/ivr/flow.ts"
  ],
+ "clear_cart_confirm": [
+  "lib/ivr/flow.ts"
+ ],
  "closed_book_it": [
   "lib/ivr/flow.ts"
  ],

@@ -3713,6 +3713,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "4") {
       // refresh the cart and start over (box 29)
+      sp(vr, ctx, "clear_cart_confirm"); // Abraham y, Nov 27, 2026, 10:31 AM ET: the warning, before the cart is cleared
       for (const o of await callOrders(ctx)) await cancelHold(o.order.id);
       await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
       sp(vr, ctx, "cart_cleared"); // Abraham, Nov 26, 2026, 11:32 PM: the cart cleared line (not cart_empty), then the bookings menu as before
