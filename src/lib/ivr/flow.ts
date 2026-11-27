@@ -3873,6 +3873,14 @@ const handlers: Record<string, Handler> = {
       const n = Number(ctx.query.get("n") || 0) + 1;
       // Box 40 (Abraham, Nov 24, 2026): skipping the email goes straight to the texting number step, no line between
       if (f === "email" && n >= 2 && !required) return back(vr, "phone");
+      // Phone pass 3: nothing said or pressed for the Admin silence time (3 minutes) with items in the cart: the usual
+      // disconnect check (Abraham, Nov 26, 2026), then back to this question; before that, "did not catch that" and
+      // box 41 as decided. Without it a silent line asked forever with the cart held.
+      const lastHeard = Date.now() - idleMs(ctx);
+      if (!raw && !ctx.body.Digits && (await disconnectCheckDue(lastHeard))) {
+        vr.redirect({ method: "POST" }, url("idle", { ...encodeTo("ask", { f }), nk: lastHeard }));
+        return vr;
+      }
       if (n >= MAX_NO_INPUT) {
         // Box 41 (Abraham, Nov 24, 2026): never a person, never typing on its own; back to this field's first menu, where
         // the caller says it again or presses 9 to type

@@ -94,6 +94,29 @@ describe("typing in the call", () => {
     expect(redirect(await call("typed", { Digits: "*" }, "f=name"))).toBe("ask?f=name");
     expect(redirect(await call("addr-street-typed", { Digits: "*" }))).toBe("addr-street");
   });
+  it("phone pass 3: still silent after the Admin silence time (3 minutes): the idle step (disconnect check with items in the cart); before that, did not catch that", async () => {
+    h.session.data = { lastKeyAt: Date.now() - 60_000 };
+    expect(redirect(await call("heard", {}, "f=name"))).toBe("ask?f=name&n=1"); // 1 minute: did not catch that, as decided
+    h.session.data = { lastKeyAt: Date.now() - 4 * 60_000 };
+    const x = redirect(await call("heard", {}, "f=name&n=2"))!;
+    expect(x).toMatch(/^idle\?to=ask&q=f%3Dname&nk=\d+$/);
+    // the whole path with items in the cart: idle -> the disconnect check -> a key -> the same question again
+    const { db, schema } = await import("@/lib/db");
+    const [o] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: "2027-06-07", pickupDate: "2027-06-08", callSid: "CAty", holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
+    const [cat] = await db.insert(schema.categories).values({ name: "Slides", sortOrder: 1, active: true }).returning();
+    const [pr] = await db.insert(schema.products).values({ categoryId: cat.id, name: "Slide", priceCents: 10000, quantity: 1, active: true }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: pr.id, qty: 1, unitPriceCents: 10000 });
+    h.session.data = { lastKeyAt: Date.now() - 4 * 60_000, dayOrderIds: [o.id] };
+    (h.session as { orderId: number | null }).orderId = o.id;
+    const check = await call("idle", {}, x.split("?")[1]);
+    expect(check).toMatch(/<Gather [^>]*disconnect-key/);
+    expect(redirect(await call("disconnect-key", { Digits: "1" }, "to=ask&q=f%3Dname"))).toBe("ask?f=name");
+    // with an empty cart the same silence ends the call with the decided line
+    h.session.data = { lastKeyAt: Date.now() - 4 * 60_000 };
+    (h.session as { orderId: number | null }).orderId = null;
+    expect(await call("idle", {}, x.split("?")[1])).toContain("<Hangup/>");
+    (h.session as { orderId: number | null }).orderId = null;
+  });
   it("extra check P1: silence after the tone (Twilio skips the action for an empty recording) goes the empty-answer way, never a hang-up", async () => {
     const { readFileSync } = await import("node:fs");
     const ask = readFileSync("src/lib/ivr/flow.ts", "utf8").split("  async ask(ctx, vr) {")[1].split("\n  },\n")[0];
