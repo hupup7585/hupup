@@ -50,6 +50,13 @@ describe("I1: the voicemail box password lockout holds with several calls at onc
     expect(results).not.toContain("ok");
     expect(results.at(-1)).toBe("locked");
   });
+  it("deep check 11-28 B5: a box past 3 tries with no lock written is locked for 15 minutes, then opens again", async () => {
+    const b = await box();
+    await db.update(schema.voicemailBoxes).set({ wrongTries: 3, lockedUntil: null }).where(eq(schema.voicemailBoxes.id, b.id));
+    expect(await checkBoxPin(b, "1234")).toBe("locked");
+    expect((await row(b.id)).lockedUntil).not.toBeNull();
+    expect(await checkBoxPin(b, "1234", new Date(Date.now() + 16 * 60_000))).toBe("ok");
+  });
   it("the Owner gets one lock email, not one per call", async () => {
     const b = await box();
     await Promise.all(["1", "2", "3", "4", "5", "6"].map((p) => checkBoxPin(b, p)));
