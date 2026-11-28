@@ -173,9 +173,12 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   // Deep check 0600 M23 (Nov 27, 2026): the notes box was saved back as it was when the page opened, erasing notes the
   // system added since (for example "refund it"). Untouched: the notes stay as they are now. Changed by staff while the
   // system also added a note: the staff text is kept and the system's addition is put back after it.
-  const typed = String(form.get("notes") ?? "");
-  const opened = form.has("notesBefore") ? String(form.get("notesBefore") ?? "") : null;
-  const nowNotes = before.notes ?? "";
+  // Re-check Nov 28: browsers send line breaks as CRLF while the database keeps LF; compared the same way, or every save
+  // of notes with a line break added the old notes again
+  const lf = (t: string) => t.replace(/\r\n?/g, "\n");
+  const typed = lf(String(form.get("notes") ?? ""));
+  const opened = form.has("notesBefore") ? lf(String(form.get("notesBefore") ?? "")) : null;
+  const nowNotes = lf(before.notes ?? "");
   let notes: string | null;
   if (opened === null) notes = typed || null; // an old open page without the field: as before
   else if (typed === opened) notes = before.notes;

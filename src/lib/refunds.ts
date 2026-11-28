@@ -130,15 +130,26 @@ export function plainReason(raw: string): string {
 }
 
 async function stripeRefund(ref: string, amount: number, o: Ord, fetcher?: typeof fetch, attemptId?: number) {
-  const re = await stripeApi<{ id: string; status: string; failure_reason?: string }>(
-    "refunds",
-    "POST",
-    "/v1/refunds",
-    { ...(ref.startsWith("pi_") ? { payment_intent: ref } : { charge: ref }), amount, reason: "requested_by_customer", metadata: { order_number: orderNumber(o.id) } },
-    // Deep check 0600 M32: one key per refund try (its reserved row), so a retry after a failed try is a new request
-    // (the key used to repeat when nothing had been refunded yet, and Stripe answered with the old failure)
-    { idempotencyKey: attemptId ? `refund-${o.id}-try-${attemptId}` : `refund-${o.id}-${o.refundedCents}-${amount}`, fetcher },
-  );
+  let re: { id: string; status: string; failure_reason?: string };
+  try {
+    re = await stripeApi<{ id: string; status: string; failure_reason?: string }>(
+      "refunds",
+      "POST",
+      "/v1/refunds",
+      { ...(ref.startsWith("pi_") ? { payment_intent: ref } : { charge: ref }), amount, reason: "requested_by_customer", metadata: { order_number: orderNumber(o.id) } },
+      // Deep check 0600 M32: one key per refund try (its reserved row), so a retry after a failed try is a new request
+      // (the key used to repeat when nothing had been refunded yet, and Stripe answered with the old failure)
+      { idempotencyKey: attemptId ? `refund-${o.id}-try-${attemptId}` : `refund-${o.id}-${o.refundedCents}-${amount}`, fetcher },
+    );
+  } catch (e) {
+    // Re-check Nov 28: no answer (network) or a Stripe server error (5xx, 429) means it may have gone through: unknown,
+    // still counted, never "failed" (with one key per try, a retry would otherwise send a second real refund).
+    // A clear refusal from Stripe (4xx) is a real failure.
+    const status = e instanceof StripeError ? e.status : 0;
+    const notSetUp = e instanceof Error && /^Not active yet/.test(e.message); // nothing was sent
+    if (!notSetUp && (!(e instanceof StripeError) || status === 0 || status >= 500 || status === 429)) throw new RefundUnknown(`No clear answer from Stripe (${e instanceof Error ? e.message : String(e)}).`);
+    throw e;
+  }
   if (re.status === "failed" || re.status === "canceled") throw new RefundError(plainReason(re.failure_reason ?? re.status));
   return { id: re.id, status: re.status };
 }
@@ -191,7 +202,9 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
     const [cur] = await tx.select().from(schema.orders).where(eq(schema.orders.id, o.id));
     // also refunds that went through at the card company but could not be fully saved here (deep check 15a)
-    const sending = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${o.id} AND ((status = 'sending' AND created_at > now() - interval '24 hours') OR status = 'unknown' OR (status <> 'failed' AND error LIKE 'Refunded at the card company, but not fully saved%'))`)).rows[0] as { c: number };
+    // Re-check Nov 28 (M33): a refund still marked "sending" (the run stopped before the card company answered) keeps
+    // counting with no time limit, like "unknown": it may have gone through, so it is never refunded again by mistake
+    const sending = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${o.id} AND (status = 'sending' OR status = 'unknown' OR (status <> 'failed' AND error LIKE 'Refunded at the card company, but not fully saved%'))`)).rows[0] as { c: number };
     const left = Math.max(0, refundable(cur) - Number(sending?.c ?? 0));
     const amount = amountCents === "full" ? left : amountCents;
     if (!Number.isInteger(amount) || amount <= 0) return { error: left <= 0 && amountCents === "full" ? `At most ${money(0)} can be refunded on this order.` : "Enter an amount to refund." };
@@ -206,12 +219,13 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     r = pay.provider === "stripe" ? await stripeRefund(pay.ref, amount, o, fetcher, reserved.id) : await solaRefund(pay.ref, amount, fetcher);
   } catch (e) {
     if (e instanceof RefundUnknown) {
+      const co = pay.provider === "stripe" ? "Stripe" : "Sola";
       // It may have gone through: the row stays counted ("unknown"), so it is never refunded again by mistake
-      await db.update(schema.orderRefunds).set({ status: "unknown", error: `${e.message} Check Sola before refunding again.`.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id));
+      await db.update(schema.orderRefunds).set({ status: "unknown", error: `${e.message} Check ${co} before refunding again.`.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id));
       await db.insert(schema.auditLog).values({ userId, action: "payment.refund_unknown", entityType: "order", entityId: String(o.id), after: { amountCents: amount, provider: pay.provider, reason: e.message } });
       const owner = process.env.ADMIN_EMAIL;
-      if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)}: no answer from Sola`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} got no answer from Sola (${e.message}). It may or may not have gone through.\n\nCheck the transaction in Sola before refunding again.\n\n${config.baseUrl()}${orderPath(o.id)}`).catch(() => null);
-      throw new RefundError(`No answer from Sola. The refund may have gone through: check Sola before trying again. The Owner was emailed.`);
+      if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)}: no answer from ${co}`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} got no clear answer from ${co} (${e.message}). It may or may not have gone through.\n\nCheck the transaction in ${co} before refunding again.\n\n${config.baseUrl()}${orderPath(o.id)}`).catch(() => null);
+      throw new RefundError(`No clear answer from ${co}. The refund may have gone through: check ${co} before trying again. The Owner was emailed.`);
     }
     const reason = e instanceof RefundError ? e.message : plainReason(e instanceof StripeError || e instanceof Error ? e.message : String(e));
     await db.update(schema.orderRefunds).set({ status: "failed", error: reason.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id));

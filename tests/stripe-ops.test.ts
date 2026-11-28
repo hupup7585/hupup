@@ -247,3 +247,22 @@ describe("deep check 0600 M12 second half: a pending Stripe refund that later fa
     expect(h.emails.some((e) => /A Stripe refund failed on order/.test(e.subject))).toBe(true);
   });
 });
+
+describe("re-check Nov 28 (M32): no clear answer from Stripe is 'unknown', never 'failed'", () => {
+  const mk = async (pay: string) =>
+    (await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-08-01", pickupDate: "2027-08-01", subtotalCents: 10000, totalCents: 10000, paidCents: 10000, paymentMethod: "stripe", stripePaymentId: pay }).returning())[0];
+  const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+  it("a Stripe server error or no answer: kept as unknown and counted (a retry can't refund twice); a clear refusal is failed", async () => {
+    const a = await mk("ch_5xx");
+    await expect(refundOrder(a.id, 3000, 7, answer(502, { error: { message: "Bad gateway" } }))).rejects.toThrow(/may have gone through: check Stripe/);
+    const rows = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, a.id));
+    expect(rows.map((r) => r.status)).toEqual(["unknown"]);
+    await expect(refundOrder(a.id, "full", 7, answer(200, { id: "re_x", status: "succeeded" }))).resolves.toMatchObject({ amountCents: 7000 }); // only the rest
+    const b = await mk("ch_net");
+    const down = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
+    await expect(refundOrder(b.id, 1000, 7, down)).rejects.toThrow(/may have gone through/);
+    const c = await mk("ch_4xx");
+    await expect(refundOrder(c.id, 1000, 7, answer(400, { error: { message: "Charge ch_4xx has already been refunded.", code: "charge_already_refunded" } }))).rejects.toThrow(/already refunded/);
+    expect((await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, c.id))).map((r) => r.status)).toEqual(["failed"]);
+  });
+});

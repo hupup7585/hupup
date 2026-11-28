@@ -42,6 +42,11 @@ describe("HD1: drivers see no money lines", () => {
     const n = "Back door, ring twice. Second payment of $221.65 (sola, 123) on an order already paid in full: refund it. Paid $50.00 of $120.00. Gate code 4411.";
     expect(driverNotes(n)).toBe("Back door, ring twice. Gate code 4411.");
     expect(driverNotes(null)).toBe("");
+    // re-check Nov 28: a line with no full stop keeps its own directions; a money line never hides it
+    expect(driverNotes("Gate code 4512, use the side door\nSecond payment of $50.00 came in: refund it.")).toBe("Gate code 4512, use the side door");
+    expect(driverNotes("Gate code 4512\r\nPaid 50.00 of 120.00")).toBe("Gate code 4512");
+    // everyday words in directions stay
+    expect(driverNotes("The total driveway is gravel. Tip: use the back gate. Balance the slide on the lawn.")).toBe("The total driveway is gravel. Tip: use the back gate. Balance the slide on the lawn.");
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('staff.role === "delivery" ? driverNotes(o.notes) : o.notes');
   });
 });
