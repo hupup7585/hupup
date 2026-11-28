@@ -440,7 +440,13 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
     // off after this point is never sent again (its result is unknown); one cut off before it is held again (G4)
     if (messageId) await db.update(schema.messages).set({ status: "submitting" }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "sending")));
     const msg = await client.messages.create({ to, body: m.body, ...senderParams(), statusCallback, ...(m.mediaUrls?.length ? { mediaUrl: m.mediaUrls } : {}) });
-    if (messageId) await db.update(schema.messages).set({ twilioSid: msg.sid, status: msg.status || "queued" }).where(eq(schema.messages.id, messageId));
+    // Deep check 11-28 N1: a status notice can reach us before this line (M58 saves its id); a status it already wrote
+    // (sent, delivered, failed...) is never written back to "queued"
+    if (messageId)
+      await db
+        .update(schema.messages)
+        .set({ twilioSid: msg.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${msg.status || "queued"} ELSE ${schema.messages.status} END` })
+        .where(eq(schema.messages.id, messageId));
     return { sent: true, sid: msg.sid, messageId };
   } catch (e) {
     const err = e as { code?: number | string; message?: string };

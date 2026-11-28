@@ -43,6 +43,8 @@ describe("deep check 06:00 M67: a skipped database update emails the Owner once 
     const src = readFileSync("scripts/migrate.ts", "utf8");
     expect(src).toContain("if (last?.tags !== tags)");
     expect(src).toContain('alertOwner("database updates were skipped by a deploy"');
+    // deep check 11-28 N6: remembered only once the Owner was told
+    expect(src).toContain("if (told) await pool.query(`INSERT INTO audit_log");
     const { sql } = await import("drizzle-orm");
     await db.execute(sql.raw(`INSERT INTO audit_log (action, entity_type, entity_id, after) VALUES ('deploy.migrations_skipped', 'system', '0', '{"tags":"0075_phonepay_limits"}')`));
     const r = await db.execute(sql.raw(`SELECT after->>'tags' AS tags FROM audit_log WHERE action = 'deploy.migrations_skipped' ORDER BY id DESC LIMIT 1`));

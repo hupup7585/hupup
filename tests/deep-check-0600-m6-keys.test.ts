@@ -29,18 +29,18 @@ describe("deep check 06:00 M6: box 141 key paths", () => {
     expect(redirect(xml)).toBe("phonepay-go?o=12&c=1");
   });
   it("star, card offered only to Owner test numbers: this caller is not one, so not valid and box 141 again", async () => {
-    await saveSetting("solaPhonePayOwnerOnly", "true");
+    await saveSetting("solaPhonePayOwnerOnly", true);
     const xml = await call({ Digits: "*" });
     expect(xml).not.toContain("phonepay-option");
     expect(redirect(xml)).toBe("paylink?o=12");
-    await saveSetting("solaPhonePayOwnerOnly", "false");
+    await saveSetting("solaPhonePayOwnerOnly", false);
   });
   it("star, phone cards switched off: never dials Sola", async () => {
-    await saveSetting("solaPhonePayOn", "false");
+    await saveSetting("solaPhonePayOn", false);
     const xml = await call({ Digits: "*" });
     expect(xml).not.toContain("<Dial");
     expect(redirect(xml)).toBe("paylink?o=12");
-    await saveSetting("solaPhonePayOn", "true");
+    await saveSetting("solaPhonePayOn", true);
   });
   it("pound, a wrong key and no key: the not-valid line, then box 141 again", async () => {
     for (const d of ["#", "5", ""]) {

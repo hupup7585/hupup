@@ -237,14 +237,10 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
   const started = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
-  // Deep check 06:00 M10: an earlier try of this order whose charge Sola could not be checked (check_failed) may have
-  // gone through. Its time is looked at too, so that charge is found (paid once) or, with a second charge, both are
-  // set aside as unclear (Owner emailed, voided after a later payment); never left unseen and never voided.
-  const unchecked = await db
-    .select({ startedAt: schema.phonepayAttempts.startedAt })
-    .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
-  const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
+  // Each try is matched in its own time (deep check 11-28 R1: the M10 widening counted an earlier try's charge again
+  // on every later try, so after one "could not be checked" every try was "unclear" and nothing was ever paid). An
+  // earlier unchecked try is looked at on its own below (earlierUnchecked).
+  const from = started;
   const num = orderNumber(orderId);
   let reason = "not_found";
   let found: SolaTxn | null = null;
@@ -258,6 +254,13 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
     } catch (e) {
       reason = `lookup_failed: ${(e as Error).message}`.slice(0, 200);
     }
+  }
+  // Deep check 11-28 R1: nothing on this try, but an earlier try Sola could not report has exactly one charge of this
+  // amount: that is the payment (looked at once, never counted again on a later try)
+  if (!found && !reason.startsWith("lookup_failed")) {
+    const earlier = await earlierUnchecked(orderId, attemptId, started, dueCents, attempt?.callerPhone, deps.fetcher);
+    if (earlier.matches.length === 1) found = earlier.matches[0];
+    if (earlier.attemptIds.length) await db.update(schema.phonepayAttempts).set({ result: "check_failed_seen" }).where(inArray(schema.phonepayAttempts.id, earlier.attemptIds));
   }
   if (found) {
     if (attemptId) await finishAttempt(attemptId, { matched: true, solaRef: found.refNum, last4: found.last4, cardType: found.cardType, note: "Paid" });
@@ -371,6 +374,30 @@ export async function endPayLeg(paySid: string | null | undefined, fetcher: type
 }
 
 /**
+ * Deep check 06:00 M10, done again 11-28 (R1): an earlier try of this order whose result Sola could not report
+ * (check_failed) may still have charged the card. Its own time (from its start to this try's start) is looked at once:
+ * the charges of exactly this amount found there, and the earlier tries, which are then marked looked at
+ * (check_failed_seen) so the same charge is never counted again on a later try.
+ */
+async function earlierUnchecked(orderId: number, attemptId: number, before: Date, amountCents: number, phone: string | null | undefined, fetcher?: typeof fetch): Promise<{ matches: SolaTxn[]; attemptIds: number[] }> {
+  const rows = await db
+    .select({ id: schema.phonepayAttempts.id, startedAt: schema.phonepayAttempts.startedAt })
+    .from(schema.phonepayAttempts)
+    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(before.getTime() - 60 * 60_000))));
+  const earlier = rows.filter((r) => r.id !== attemptId && r.startedAt < before);
+  if (!earlier.length) return { matches: [], attemptIds: [] };
+  const from = new Date(Math.min(...earlier.map((r) => r.startedAt.getTime())));
+  let txns: SolaTxn[];
+  try {
+    txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), before, fetcher);
+  } catch {
+    return { matches: [], attemptIds: [] }; // Sola still cannot be checked: the earlier try stays as it is (Owner already emailed)
+  }
+  const c = classifyTry(txns, { amountCents, from, to: new Date(before.getTime() - 60_000), phone }, await usedSolaRefs());
+  return { matches: c.matches, attemptIds: earlier.map((r) => r.id) };
+}
+
+/**
  * After one card try (the caller pressed star or Sola hung up): look in Sola for this try's charge, up to 3 times.
  * paid = the order is marked paid; wrong_amount = voided, not paid, the Owner is emailed; none = no charge.
  * Every try is logged on the order (time and result; never card numbers).
@@ -380,14 +407,10 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
   const started = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
-  // Deep check 06:00 M10: an earlier try of this order whose charge Sola could not be checked (check_failed) may have
-  // gone through. Its time is looked at too, so that charge is found (paid once) or, with a second charge, both are
-  // set aside as unclear (Owner emailed, voided after a later payment); never left unseen and never voided.
-  const unchecked = await db
-    .select({ startedAt: schema.phonepayAttempts.startedAt })
-    .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
-  const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
+  // Each try is matched in its own time (deep check 11-28 R1: the M10 widening counted an earlier try's charge again
+  // on every later try, so after one "could not be checked" every try was "unclear" and nothing was ever paid). An
+  // earlier unchecked try is looked at on its own below (earlierUnchecked).
+  const from = started;
   const num = orderNumber(orderId);
   const group = await getPaymentGroup(orderId);
   const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
@@ -401,6 +424,20 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
+    }
+  }
+  // Deep check 11-28 R1: an earlier try Sola could not report. One charge there and none on this try: that charge is
+  // this order's payment. A charge there and one on this try too: the earlier one is set aside as unclear (voided and
+  // the Owner emailed once this try's payment is recorded, below). Either way it is looked at only once.
+  if (!failed) {
+    const earlier = await earlierUnchecked(orderId, attemptId, started, dueCents, attempt?.callerPhone, deps.fetcher);
+    if (earlier.attemptIds.length) {
+      const own = new Set((c?.matches ?? []).map((t) => t.refNum));
+      const extra = earlier.matches.filter((t) => !own.has(t.refNum));
+      if (extra.length && c?.kind === "paid") await db.update(schema.phonepayAttempts).set({ unclearRefs: extra.map((t) => t.refNum).join(",") }).where(eq(schema.phonepayAttempts.id, earlier.attemptIds[0]));
+      else if (extra.length === 1 && (!c || c.kind === "none" || c.kind === "wrong_amount")) c = { kind: "paid", paid: extra[0], matches: [extra[0]], wrong: c?.wrong ?? [], byPhone: c?.byPhone ?? false };
+      else if (extra.length > 1) await db.update(schema.phonepayAttempts).set({ unclearRefs: extra.map((t) => t.refNum).join(",") }).where(eq(schema.phonepayAttempts.id, earlier.attemptIds[0]));
+      await db.update(schema.phonepayAttempts).set({ result: "check_failed_seen" }).where(inArray(schema.phonepayAttempts.id, earlier.attemptIds));
     }
   }
   const mail = async (subject: string, text: string) => {

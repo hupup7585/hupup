@@ -1605,7 +1605,7 @@ export const phonepayAttempts = pgTable(
     note: text("note"),
     /** The payments subaccount's call that dialed Sola, so it can be hung up for sure before the next try */
     payLegSid: text("pay_leg_sid"),
-    /** paid | declined | wrong_amount_voided | wrong_amount_not_voided | check_failed (Abraham, Nov 15, 2026) */
+    /** paid | declined | wrong_amount_voided | wrong_amount_not_voided | check_failed | check_failed_seen (looked at again on a later try, deep check 11-28) (Abraham, Nov 15, 2026) */
     result: text("result"),
     /** 1 to 6: which try this was on the call */
     tryNumber: integer("try_number").notNull().default(1),
