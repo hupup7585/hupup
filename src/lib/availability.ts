@@ -18,11 +18,13 @@ import { holidayFridayPickup, type HolidaySettings } from "@/lib/holiday-rentals
  * Orders that occupy inventory:
  *  - CONFIRMED, DELIVERED, NEEDS_ATTENTION      always (a late payment keeps its claim while staff sort it out)
  *  - HOLD, PENDING_PAYMENT                      while hold_expires_at is in the future (or null)
+ *  - ON_HOLD (staff hold, Nov 26, 2026)          while hold_expires_at is in the future (it always has an end)
  * PICKED_UP and CANCELLED free the unit.
  */
 export const ACTIVE_ORDER_SQL = sql`(
   o.status IN ('CONFIRMED','DELIVERED','NEEDS_ATTENTION')
   OR (o.status IN ('HOLD','PENDING_PAYMENT') AND (o.hold_expires_at IS NULL OR o.hold_expires_at > now()))
+  OR (o.status = 'ON_HOLD' AND o.hold_expires_at > now())
 )`;
 
 export type Usage = {
