@@ -901,8 +901,12 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
     await track(ctx.callSid, "step", `${cut.reason ?? "Shabbes"} cut-off at ${where}: ${saved.length} rental day(s) saved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}`).catch(() => undefined);
-    // Yom Tov: no words yet (Abraham will give them); the cart is saved the same way and the closed message plays
-    if (cut.reason !== "Yom Tov") {
+    // Yom Tov: no words yet (Abraham will give them); the cart is saved the same way and the closed message plays.
+    // Extra check HT5 (Nov 27, 2026): the Shabbes line ("one hour after Shabbes, Saturday night") only when the phone
+    // really opens Saturday night; when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the
+    // right day and time plays, like Yom Tov
+    const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
+    if (cut.reason !== "Yom Tov" && opensSaturday) {
       // the clock time only, no date ("6:30"; "PM" is in piece 2)
       const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(/\s*[AP]M$/i, "");
       sp(vr, ctx, "shabbes_cutoff_saved", { time }); // its last words are the goodbye: no other goodbye after it
@@ -1771,8 +1775,15 @@ type LinkDay = { order: { id: number; eventDate: string; pickupDate: string; sub
  * minutes from now (box 146); opening the link gives 4 more minutes once (see late-payment). True when it went out.
  */
 async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; email?: string }): Promise<boolean> {
+  // Extra check HT3 (Nov 27, 2026): the holds are renewed BEFORE the message is written (the caller may have spent
+  // minutes typing an email), and the message lists and totals only the days being paid for: a day whose hold was
+  // already released is left out, like the card page and the paid notices (deep check Nov 27 #24)
+  const before = await getPaymentGroup(orderId);
+  const waitingIds = (before?.orders ?? []).filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
+  const taken = waitingIds.length ? await renewPaymentHold(waitingIds, await linkHoldMinutes("phone")) : []; // Hark's 2nd check, A3
   const group = await getPaymentGroup(orderId);
-  const days: LinkDay[] = group?.orders ?? [];
+  const { payingDays } = await import("@/lib/orders");
+  const days: LinkDay[] = group ? payingDays(group.orders, group.primary) : [];
   if (!days.length) return false;
   const sum = (f: (o: (typeof days)[number]["order"]) => number) => days.reduce((n, d) => n + f(d.order), 0);
   const totals = {
@@ -1812,7 +1823,6 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   }
   if (sent) {
     const ids = days.map((d) => d.order.id);
-    const taken = await renewPaymentHold(ids, await linkHoldMinutes("phone")); // Hark's 2nd check, A3
     await db.update(orders).set({ linkHoldKind: "phone", linkOpenedAt: null }).where(and(inArray(orders.id, ids), eq(orders.status, "PENDING_PAYMENT")));
     if (taken.length) await track(ctx.callSid, "step", `Payment link sent, but the hold had run out and an item was booked by someone else meanwhile (order${taken.length > 1 ? "s" : ""} ${taken.map(orderNumber).join(", ")}): not held again`).catch(() => undefined);
   }
