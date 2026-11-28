@@ -6,7 +6,7 @@ import { getPaymentGroup, orderNumber } from "@/lib/orders";
 import { recordAutoMoneyOut } from "@/lib/books";
 import { messageDate } from "@/lib/dual-date";
 import { StripeError, stripeApi } from "@/lib/stripe";
-import { applyRefund } from "@/lib/refunds";
+import { applyDashboardRefund } from "@/lib/refunds";
 export { refundOrder, refundStatus, refundsFor } from "@/lib/refunds";
 import { inboxWhen } from "@/lib/inbox-format";
 import { PROMPTS, fill } from "@/lib/ivr/prompts";
@@ -115,7 +115,9 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     // Deep check 0600 M12: a charge's refund notices are handled one at a time (two arriving together both recorded it)
     await oneAtATime(`stripe-refund:${c.id}`, async () => {
       const list = c.refunds?.data ?? [];
-      for (const r of list) await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+      // Deep check 09:00 P10: a refund on a payment that covered several days is shared out over those days
+      const pay = [c.id, c.payment_intent].filter((x): x is string => Boolean(x));
+      for (const r of list) await applyDashboardRefund(pay, { amountCents: r.amount, refundId: r.id, status: r.status });
       // Deep check 16 (Nov 27, 2026): newer Stripe API versions send no refunds list on the charge. Then the charge's
       // total refunded is compared with what is already recorded, and only the part not recorded yet is added.
       // Deep check 0600 M11: a payment that covered several days has the same payment id on every day, so what is
@@ -124,7 +126,7 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
         const ids = (await db.select({ id: schema.orders.id }).from(schema.orders).where(inArray(schema.orders.stripePaymentId, [c.id, c.payment_intent].filter((x): x is string => Boolean(x))))).map((x) => x.id);
         const rec = (await db.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id IN (${sql.join((ids.length ? ids : [o.id]).map((i) => sql`${i}`), sql`, `)}) AND provider = 'stripe' AND status <> 'failed'`)).rows[0] as { c: number };
         const missing = (c.amount_refunded ?? 0) - Number(rec?.c ?? 0);
-        if (missing > 0) await applyRefund(o, { amountCents: missing, refundId: `stripe-charge:${c.id}:${c.amount_refunded}`, provider: "stripe", source: "stripe_dashboard", userId: null, status: "succeeded" });
+        if (missing > 0) await applyDashboardRefund(pay, { amountCents: missing, refundId: `stripe-charge:${c.id}:${c.amount_refunded}`, status: "succeeded" });
       }
     });
     return;
@@ -148,7 +150,7 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     await oneAtATime(`stripe-refund:${r.charge ?? r.payment_intent ?? r.id}`, async () => {
       // a charge.refunded notice with no list already recorded this charge's refunds by its total (fallback): not again
       if ((await db.execute(sql`SELECT 1 FROM order_refunds WHERE stripe_refund_id LIKE ${`stripe-charge:${r.charge ?? ""}:%`} LIMIT 1`)).rows.length) return;
-      await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+      await applyDashboardRefund([r.charge, r.payment_intent].filter((x): x is string => Boolean(x)), { amountCents: r.amount, refundId: r.id, status: r.status });
     });
   }
 }

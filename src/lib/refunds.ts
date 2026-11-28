@@ -89,6 +89,55 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
   return row;
 }
 
+/** `LIKE` pattern for ids that start with `prefix` (Stripe ids contain "_", a LIKE wildcard). */
+const likePrefix = (prefix: string) => `${prefix.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** The refund rows of one Stripe refund: one row, or one per day when it was split across the days of one payment. */
+export async function refundRowsFor(refundId: string) {
+  const r = await db.execute(sql`SELECT id FROM order_refunds WHERE stripe_refund_id = ${refundId} OR stripe_refund_id LIKE ${likePrefix(`${refundId}:o`)} ORDER BY id`);
+  const ids = (r.rows as { id: number }[]).map((x) => Number(x.id));
+  if (!ids.length) return [];
+  const rows = await db.select().from(schema.orderRefunds).where(sql`${schema.orderRefunds.id} IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`);
+  return rows.sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Deep check 09:00 P10 (Nov 28, 2026): a refund made in Stripe's dashboard on a phone payment that covered several days
+ * (every day carries the same payment id) is shared out over those days, each day no more than it has left to refund,
+ * in proportion to that (the last cents to the first days with room). Each day's share is its own refund row
+ * ("<refund id>:o<order id>") with its own tax share in Bookkeeping, so no day shows more refunded than it was paid.
+ * A payment for one day is recorded as before (one row with the refund's own id). Anything above what the days have
+ * left (should not happen) goes on the first day, as before. Recorded once: a second notice for the same refund adds
+ * nothing.
+ */
+export async function applyDashboardRefund(paymentIds: string[], input: { amountCents: number; refundId: string; status?: string }) {
+  const ids = paymentIds.filter(Boolean);
+  if (!ids.length || input.amountCents <= 0) return [];
+  const days = (await db.select().from(schema.orders).where(sql`${schema.orders.stripePaymentId} IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).sort((a, b) => a.id - b.id);
+  if (!days.length) return [];
+  const base = { provider: "stripe" as const, source: "stripe_dashboard" as const, userId: null, status: input.status };
+  if (days.length === 1) return [await applyRefund(days[0], { ...base, amountCents: input.amountCents, refundId: input.refundId })];
+  if ((await refundRowsFor(input.refundId)).length) return [];
+  const room = days.map((d) => refundable(d));
+  const roomTotal = room.reduce((t, x) => t + x, 0);
+  const share = room.map(() => 0);
+  if (input.amountCents >= roomTotal) {
+    room.forEach((x, i) => (share[i] = x));
+    share[0] += input.amountCents - roomTotal;
+  } else {
+    room.forEach((x, i) => (share[i] = Math.floor((input.amountCents * x) / roomTotal)));
+    let left = input.amountCents - share.reduce((t, x) => t + x, 0);
+    for (let i = 0; left > 0 && i < days.length; i++) {
+      const add = Math.min(left, room[i] - share[i]);
+      share[i] += add;
+      left -= add;
+    }
+  }
+  const out = [];
+  for (let i = 0; i < days.length; i++) if (share[i] > 0) out.push(await applyRefund(days[i], { ...base, amountCents: share[i], refundId: `${input.refundId}:o${days[i].id}` }));
+  return out;
+}
+
 /** Money received on the order above its total and not yet given back (from Bookkeeping). */
 async function overpaidNow(orderId: number): Promise<number> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -242,23 +291,33 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
  */
 export async function reverseFailedRefund(refundId: string, reason: string, chargeOrIntent: string | null) {
   const owner = process.env.ADMIN_EMAIL;
-  const [row] = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.stripeRefundId, refundId)).limit(1);
-  if (!row) {
+  // Deep check 09:00 P10: a dashboard refund shared over the days of one payment has one row per day
+  const rows = await refundRowsFor(refundId);
+  if (!rows.length) {
     const fallback = chargeOrIntent ? (await db.execute(sql`SELECT order_id FROM order_refunds WHERE stripe_refund_id LIKE ${`stripe-charge:${chargeOrIntent}:%`} LIMIT 1`)).rows[0] as { order_id: number } | undefined : undefined;
     if (fallback && owner) await sendEmail(owner, `A Stripe refund failed on order #${orderNumber(Number(fallback.order_id))}: check it`, `Stripe says refund ${refundId} failed (${reason}). It was recorded from the charge total, so it could not be matched to one refund automatically.\n\nCheck the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(Number(fallback.order_id))}`).catch(() => null);
     return null;
   }
-  if (row.status === "failed") return row;
-  const counted = row.status === "succeeded" || row.status === "pending" || row.status === "unknown";
-  const [updated] = await db.update(schema.orderRefunds).set({ status: "failed", error: `Failed at Stripe after it was recorded: ${reason}`.slice(0, 300) }).where(eq(schema.orderRefunds.id, row.id)).returning();
-  if (counted) {
-    await db.update(schema.orders).set({ refundedCents: sql`GREATEST(0, ${schema.orders.refundedCents} - ${row.amountCents})`, updatedAt: new Date() }).where(eq(schema.orders.id, row.orderId));
-    const { reverseEntry } = await import("@/lib/books");
-    const entries = (await db.execute(sql`SELECT e.id FROM book_entries e WHERE e.kind = 'refund' AND e.ref IN (${refundId}, ${`${refundId}:overpayment`}) AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id)`)).rows as { id: number }[];
-    for (const e of entries) await reverseEntry(Number(e.id), `Stripe refund ${refundId} failed (${reason})`, null).catch((err) => console.error("[refund reverse]", err));
+  const open = rows.filter((r) => r.status !== "failed");
+  if (!open.length) return rows[0];
+  let updated: (typeof rows)[number] | undefined;
+  for (const row of open) {
+    const counted = row.status === "succeeded" || row.status === "pending" || row.status === "unknown";
+    const [u] = await db.update(schema.orderRefunds).set({ status: "failed", error: `Failed at Stripe after it was recorded: ${reason}`.slice(0, 300) }).where(eq(schema.orderRefunds.id, row.id)).returning();
+    updated ??= u;
+    if (counted) {
+      await db.update(schema.orders).set({ refundedCents: sql`GREATEST(0, ${schema.orders.refundedCents} - ${row.amountCents})`, updatedAt: new Date() }).where(eq(schema.orders.id, row.orderId));
+      const { reverseEntry } = await import("@/lib/books");
+      const ref = row.stripeRefundId ?? refundId;
+      const entries = (await db.execute(sql`SELECT e.id FROM book_entries e WHERE e.kind = 'refund' AND e.ref IN (${ref}, ${`${ref}:overpayment`}) AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id)`)).rows as { id: number }[];
+      for (const e of entries) await reverseEntry(Number(e.id), `Stripe refund ${refundId} failed (${reason})`, null).catch((err) => console.error("[refund reverse]", err));
+    }
+    await db.insert(schema.auditLog).values({ action: "payment.refund_failed_later", entityType: "order", entityId: String(row.orderId), before: { status: row.status }, after: { refundId, reason, amountCents: row.amountCents } });
   }
-  await db.insert(schema.auditLog).values({ action: "payment.refund_failed_later", entityType: "order", entityId: String(row.orderId), before: { status: row.status }, after: { refundId, reason, amountCents: row.amountCents } });
-  if (owner) await sendEmail(owner, `Refund failed on order #${orderNumber(row.orderId)}`, `Stripe says the refund of ${money(row.amountCents)} on order #${orderNumber(row.orderId)} (${refundId}) failed after it was recorded (${reason}). The money did not go back to the customer.\n\nThe order and Bookkeeping were corrected. Decide whether to refund again.\n\n${config.baseUrl()}${orderPath(row.orderId)}`).catch(() => null);
+  const first = open[0].orderId;
+  const total = open.reduce((t, r) => t + r.amountCents, 0);
+  const daysNote = open.length > 1 ? ` It was shared over ${open.length} days of one payment (${open.map((r) => `#${orderNumber(r.orderId)} ${money(r.amountCents)}`).join(", ")}); each day was corrected.` : "";
+  if (owner) await sendEmail(owner, `Refund failed on order #${orderNumber(first)}`, `Stripe says the refund of ${money(total)} on order #${orderNumber(first)} (${refundId}) failed after it was recorded (${reason}). The money did not go back to the customer.${daysNote}\n\nThe order and Bookkeeping were corrected. Decide whether to refund again.\n\n${config.baseUrl()}${orderPath(first)}`).catch(() => null);
   return updated;
 }
 
