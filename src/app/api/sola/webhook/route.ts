@@ -88,7 +88,12 @@ async function handle(req: Request): Promise<Response> {
   const updated = await markGroupPaid(orderId, cents, "sola", field(fields, "xRefNum") || null);
   // Deep check 06:00 M26: two copies of the same notice at the same moment: the second finds the payment already
   // counted (duplicate) and sends nothing
-  if (updated.length && updated.every((u) => "duplicate" in u && u.duplicate)) return new Response("ok (already recorded)");
+  if (updated.length && updated.every((u) => "duplicate" in u && u.duplicate)) {
+    // Deep check 11-28 R2: the first copy may still be running, or may have stopped halfway: "try again later" (503),
+    // so Sola sends it again and a repeat after 20 seconds finishes a payment that stopped halfway
+    if (updated.some((u) => "inProgress" in u && u.inProgress)) return new Response("in progress, try again later", { status: 503 });
+    return new Response("ok (already recorded)");
+  }
   // Deep check 06:00 M40: "Paid" only on the days this payment went to; a day still released or cancelled (no money on
   // it) is not shown as paid (the activity log keeps the whole notice)
   const after = await db.select({ id: schema.orders.id, status: schema.orders.status, paidCents: schema.orders.paidCents }).from(schema.orders).where(inArray(schema.orders.id, days.map((d) => d.order.id)));
