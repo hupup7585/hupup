@@ -63,12 +63,17 @@ export async function syncStripeBalance(fetcher?: typeof fetch) {
 }
 
 export async function stripeBooks(from: string, to: string) {
-  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${from}::date`, sql`${schema.stripeBalanceLines.happenedAt} < (${to}::date + 1)`);
+  // Deep check 06:00 M36 (Nov 28, 2026): the range is New York days (as the Date column shows them), not UTC days, so an
+  // evening payment after 7-8 PM is listed on its own day, never on the next day's range
+  const { TZ } = await import("@/lib/dates");
+  const start = (d: string) => sql`((${d}::date)::timestamp AT TIME ZONE ${TZ})`;
+  const end = (d: string) => sql`((${d}::date + 1)::timestamp AT TIME ZONE ${TZ})`;
+  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${start(from)}`, sql`${schema.stripeBalanceLines.happenedAt} < ${end(to)}`);
   const lines = await db.select().from(schema.stripeBalanceLines).where(range).orderBy(desc(schema.stripeBalanceLines.happenedAt));
   const payouts = await db
     .select()
     .from(schema.stripePayouts)
-    .where(and(sql`${schema.stripePayouts.createdAt} >= ${from}::date`, sql`${schema.stripePayouts.createdAt} < (${to}::date + 1)`))
+    .where(and(sql`${schema.stripePayouts.createdAt} >= ${start(from)}`, sql`${schema.stripePayouts.createdAt} < ${end(to)}`))
     .orderBy(desc(schema.stripePayouts.createdAt));
   return { lines, payouts };
 }

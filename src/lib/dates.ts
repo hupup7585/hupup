@@ -12,6 +12,19 @@ export function todayISO(now: Date = new Date(), tz: string = TZ): string {
   }).format(now);
 }
 
+/**
+ * Deep check 06:00 M36 (Nov 28, 2026): a moment as New York date and time for file names, "YYYY-MM-DD-HH-MM"
+ * (toISOString gave the UTC day and hour, so an evening file was named the next day).
+ */
+export function localStamp(at: Date = new Date(), tz: string = TZ): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}-${p.hour}-${p.minute}`;
+}
+
 export function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + n));
