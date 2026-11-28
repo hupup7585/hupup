@@ -21,7 +21,10 @@ import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
 import { todayISO, addDays } from "@/lib/dates";
 const PINNED = process.env.HUP_CALENDAR_NOW; // the test setup's pinned day, put back after each test
-afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
+afterAll(() => {
+  vi.useRealTimers();
+  process.env.HUP_CALENDAR_NOW = PINNED;
+});
 
 const call = (action: string) => handleVoice({ action, query: new URLSearchParams(), body: { CallSid: "CAzone" }, callSid: "CAzone", from: "+18455550818" });
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1]).join(" ");
@@ -38,13 +41,19 @@ describe("same-day notice after the address", () => {
   // (Admin still keeps the ranges and the close-by areas for the website and records)
   it("customer service open: the open version; closed: the after-hours version", async () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
-    process.env.HUP_CALENDAR_NOW = new Date().toISOString(); // the test setup pins another day; today is real here
+    // A fixed open weekday (Wed Jan 13, 2027, noon ET), so the test means the same on every day it runs: on a Saturday
+    // (closed on Motzei Shabbes too, Abraham, Nov 25, 2026) or a Yom Tov, customer service is never open and the open
+    // version can't play (deep check, Nov 28, 2026: the test failed every Saturday)
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-13T17:00:00Z"));
+    process.env.HUP_CALENDAR_NOW = new Date().toISOString();
     await cartFor(todayISO());
     h.open = true;
     const x1 = await call("addr-price");
     expect(said(x1)).toContain("please call our customer service after the order was placed");
     h.open = false;
     expect(said(await call("addr-price"))).toContain("please leave a message for customer service after the order was placed");
+    vi.useRealTimers();
   });
   it("no notice when no day in the cart is today", async () => {
     await cartFor(addDays(todayISO(), 5));
