@@ -99,3 +99,16 @@ export function spokenLongDate(iso: string): string {
   const mo = d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long" });
   return `${wd}, ${mo} ${ordinalWord(d.getUTCDate())}`;
 }
+
+/**
+ * Deep check 06:00 M36 (Nov 28, 2026): a moment as New York "YYYY-MM-DD-HH-MM" for file names
+ * (toISOString is UTC, so after 7-8 PM it named files with tomorrow's date).
+ */
+export function localStamp(at: Date = new Date(), tz: string = TZ): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}-${p.hour}-${p.minute}`;
+}

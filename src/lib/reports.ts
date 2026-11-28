@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { Role } from "@/lib/db/schema";
 import { listOrders, kpis, channelSplit, leaderboard, recentCalls } from "@/lib/admin-queries";
 import { orderNumber } from "@/lib/orders";
-import { addDays, daysBetween, todayISO } from "@/lib/dates";
+import { TZ, addDays, daysBetween, todayISO } from "@/lib/dates";
 import type { Sheet } from "@/lib/xlsx";
 import { likeContains } from "@/lib/filter-params";
 
@@ -41,7 +41,7 @@ export const REPORTS: Record<string, Report> = {
     roles: ["owner"],
     build: async (p) => {
       const list = await rows<{ id: number; event_date: string; status: string; name: string | null; phone: string | null; subtotal_cents: number; total_cents: number; paid_cents: number; refunded_cents: number; payment_method: string | null; sola_ref_num: string | null; updated_at: string }>(sql`
-        SELECT o.id, o.event_date::text, o.status, c.name, c.phone, o.subtotal_cents, COALESCE(o.total_cents, o.subtotal_cents) AS total_cents, o.paid_cents, o.refunded_cents, o.payment_method, o.sola_ref_num, o.updated_at::text
+        SELECT o.id, o.event_date::text, o.status, c.name, c.phone, o.subtotal_cents, COALESCE(o.total_cents, o.subtotal_cents) AS total_cents, o.paid_cents, o.refunded_cents, o.payment_method, o.sola_ref_num, to_char(o.updated_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD HH24:MI') AS updated_at
         FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
         WHERE o.paid_cents > 0
           ${p.from ? sql`AND o.event_date >= ${p.from}::date` : sql``}
@@ -66,7 +66,7 @@ export const REPORTS: Record<string, Report> = {
     build: async (p) => {
       const like = p.q ? likeContains(p.q) : null; // Extra check HD9: % and _ searched as typed
       const list = await rows<{ name: string | null; phone: string; email: string | null; address: string | null; marketing_opt_in: boolean; sms_opt_out: boolean; orders: number; last_event: string | null; created_at: string }>(sql`
-        SELECT c.name, c.phone, c.email, c.address, c.marketing_opt_in, c.sms_opt_out, c.created_at::text,
+        SELECT c.name, c.phone, c.email, c.address, c.marketing_opt_in, c.sms_opt_out, to_char(c.created_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD HH24:MI:SS') AS created_at,
                (SELECT COUNT(*)::int FROM orders o WHERE o.customer_id = c.id AND o.status <> 'CANCELLED') AS orders,
                (SELECT MAX(o.event_date)::text FROM orders o WHERE o.customer_id = c.id AND o.status <> 'CANCELLED') AS last_event
         FROM customers c

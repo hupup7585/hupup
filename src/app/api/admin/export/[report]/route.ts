@@ -1,4 +1,5 @@
 import { csvCell } from "@/lib/csv-cell";
+import { todayISO } from "@/lib/dates";
 import { currentStaff } from "@/lib/auth";
 import { reportFor, type ReportParams } from "@/lib/reports";
 import { cleanFilters } from "@/lib/filter-params";
@@ -26,7 +27,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ report: string 
     console.error(`[export ${found.report.file}] failed:`, e);
     return new Response("This report is temporarily unavailable. Please try again later.", { status: 503 });
   }
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayISO(); // Deep check 06:00 M36: New York date, not UTC
   if (u.searchParams.get("format") === "csv") {
     const s = sheets[0];
     const body = [s.header, ...s.rows].map((r) => r.map(csvCell).join(",")).join("\n");

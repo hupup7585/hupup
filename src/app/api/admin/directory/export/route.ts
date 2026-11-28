@@ -1,6 +1,7 @@
 import { currentStaff } from "@/lib/auth";
 import { sheetTable, toCsv, toXlsx } from "@/lib/directory-sheet";
 import { XLSX_MIME } from "@/lib/xlsx";
+import { todayISO } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   if (!staff || staff.role !== "owner") return new Response("Not found", { status: 404 });
   const csv = new URL(req.url).searchParams.get("format") === "csv";
   const t = await sheetTable();
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayISO(); // Deep check 06:00 M36: New York date, not UTC
   const { db, schema } = await import("@/lib/db");
   await db
     .insert(schema.auditLog)
