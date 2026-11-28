@@ -38,8 +38,10 @@ describe("same-day notice after the address", () => {
   // (Admin still keeps the ranges and the close-by areas for the website and records)
   it("customer service open: the open version; closed: the after-hours version", async () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
-    process.env.HUP_CALENDAR_NOW = new Date().toISOString(); // the test setup pins another day; today is real here
-    await cartFor(todayISO());
+    // A fixed weekday morning (Wed Jan 13, 2027, 11:00 AM ET). It used the real clock, so on every Shabbes and Yom Tov
+    // date (customer service closed all that day) the open version could never be heard and the test failed.
+    process.env.HUP_CALENDAR_NOW = "2027-01-13T16:00:00.000Z";
+    await cartFor("2027-01-13");
     h.open = true;
     const x1 = await call("addr-price");
     expect(said(x1)).toContain("please call our customer service after the order was placed");

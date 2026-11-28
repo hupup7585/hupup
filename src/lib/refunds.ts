@@ -242,12 +242,23 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
  */
 export async function reverseFailedRefund(refundId: string, reason: string, chargeOrIntent: string | null) {
   const owner = process.env.ADMIN_EMAIL;
-  const [row] = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.stripeRefundId, refundId)).limit(1);
+  // Deep check 09:00 P10: a dashboard refund on a payment for several days was recorded as one part per day
+  const rows = await refundParts(refundId);
+  if (rows.length > 1) {
+    let last = null;
+    for (const r of rows) last = (await reverseOneRefundRow(r, r.stripeRefundId ?? refundId, reason, owner)) ?? last;
+    return last;
+  }
+  const [row] = rows;
   if (!row) {
     const fallback = chargeOrIntent ? (await db.execute(sql`SELECT order_id FROM order_refunds WHERE stripe_refund_id LIKE ${`stripe-charge:${chargeOrIntent}:%`} LIMIT 1`)).rows[0] as { order_id: number } | undefined : undefined;
     if (fallback && owner) await sendEmail(owner, `A Stripe refund failed on order #${orderNumber(Number(fallback.order_id))}: check it`, `Stripe says refund ${refundId} failed (${reason}). It was recorded from the charge total, so it could not be matched to one refund automatically.\n\nCheck the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(Number(fallback.order_id))}`).catch(() => null);
     return null;
   }
+  return reverseOneRefundRow(row, refundId, reason, owner);
+}
+
+async function reverseOneRefundRow(row: typeof schema.orderRefunds.$inferSelect, refundId: string, reason: string, owner: string | undefined) {
   if (row.status === "failed") return row;
   const counted = row.status === "succeeded" || row.status === "pending" || row.status === "unknown";
   const [updated] = await db.update(schema.orderRefunds).set({ status: "failed", error: `Failed at Stripe after it was recorded: ${reason}`.slice(0, 300) }).where(eq(schema.orderRefunds.id, row.id)).returning();
@@ -260,6 +271,66 @@ export async function reverseFailedRefund(refundId: string, reason: string, char
   await db.insert(schema.auditLog).values({ action: "payment.refund_failed_later", entityType: "order", entityId: String(row.orderId), before: { status: row.status }, after: { refundId, reason, amountCents: row.amountCents } });
   if (owner) await sendEmail(owner, `Refund failed on order #${orderNumber(row.orderId)}`, `Stripe says the refund of ${money(row.amountCents)} on order #${orderNumber(row.orderId)} (${refundId}) failed after it was recorded (${reason}). The money did not go back to the customer.\n\nThe order and Bookkeeping were corrected. Decide whether to refund again.\n\n${config.baseUrl()}${orderPath(row.orderId)}`).catch(() => null);
   return updated;
+}
+
+/** The refund rows of one Stripe refund: its own id, and the "<id>#day<order>" parts of a split (deep check 09:00 P10). */
+async function refundParts(refundId: string) {
+  const prefix = `${refundId}#day`;
+  return db
+    .select()
+    .from(schema.orderRefunds)
+    .where(sql`${schema.orderRefunds.stripeRefundId} = ${refundId} OR left(${schema.orderRefunds.stripeRefundId}, ${prefix.length}) = ${prefix}`)
+    .orderBy(schema.orderRefunds.id);
+}
+
+/**
+ * Deep check 09:00 P10 (Nov 28, 2026): a refund made in Stripe's own dashboard on a phone payment that covered several
+ * days. Every day carries the same Stripe payment id, and the whole refund used to land on whichever day the database
+ * returned first (its tax share capped at that one day, the other days never showing a refund). Now it is split over
+ * the days of the payment, earliest day first, each day taking at most what is still paid on it; anything above that
+ * goes on the last day. Each part is its own refund row and Bookkeeping entry with that day's own tax share. The first
+ * part keeps Stripe's refund id; the others are "<id>#day<order>". Repeated or late notices add nothing: what is
+ * already recorded under this refund (on any day, also an Admin refund with the same id) counts first, so only a part
+ * still missing is added. A payment for one day is recorded exactly as before.
+ */
+export async function applyStripeRefundAcrossDays(o: Ord, paymentIds: string[], input: { amountCents: number; refundId: string; source: "admin" | "stripe_dashboard"; userId: number | null; status?: string }) {
+  const ids = [...new Set(paymentIds.filter(Boolean))];
+  const days = ids.length
+    ? await db.select().from(schema.orders).where(sql`${schema.orders.stripePaymentId} IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`).orderBy(schema.orders.eventDate, schema.orders.id)
+    : [];
+  if (days.length <= 1) return [await applyRefund(days[0] ?? o, { ...input, provider: "stripe" })];
+  const existing = await refundParts(input.refundId);
+  let remaining = input.amountCents - existing.reduce((n, r) => n + r.amountCents, 0);
+  const out: (typeof schema.orderRefunds.$inferSelect)[] = [...existing];
+  if (remaining <= 0) return out;
+  const plan: { day: Ord; cents: number; id: string }[] = [];
+  let exactFree = !existing.some((r) => r.stripeRefundId === input.refundId);
+  const nextId = (orderId: number) => {
+    if (exactFree) return (exactFree = false), input.refundId;
+    const base = `${input.refundId}#day${orderId}`;
+    const taken = new Set([...existing.map((r) => r.stripeRefundId), ...plan.map((x) => x.id)]);
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    return id;
+  };
+  for (const d of days) {
+    if (remaining <= 0) break;
+    if (existing.some((r) => r.orderId === d.id)) continue; // this day already has its part (an earlier run)
+    const cents = Math.min(Math.max(0, d.paidCents - d.refundedCents), remaining);
+    if (cents > 0) {
+      plan.push({ day: d, cents, id: nextId(d.id) });
+      remaining -= cents;
+    }
+  }
+  if (remaining > 0) {
+    // more than is still paid on those days: the rest goes on the last day (its overpayment rule applies there)
+    const lastDay = days[days.length - 1];
+    const onLast = plan.find((x) => x.day.id === lastDay.id);
+    if (onLast) onLast.cents += remaining;
+    else plan.push({ day: lastDay, cents: remaining, id: nextId(lastDay.id) });
+  }
+  for (const x of plan) out.push(await applyRefund(x.day, { ...input, amountCents: x.cents, refundId: x.id, provider: "stripe" }));
+  return out;
 }
 
 export async function refundsFor(orderId: number) {
