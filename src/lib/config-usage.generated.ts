@@ -1052,10 +1052,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCatalogCardOn": [
   "app/page.tsx",
   "lib/catalog-request.ts",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/website-preview.ts"
  ],
  "siteCatalogSendsPerAddressPerDay": [
-  "lib/catalog-request.ts"
+  "lib/catalog-request.ts",
+  "lib/website-preview.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

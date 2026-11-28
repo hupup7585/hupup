@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
-import { Activity, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, CalendarClock, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, KeyRound, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, Palette, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
+import { Activity, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, CalendarClock, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, KeyRound, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, Palette, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon, Eye } from "lucide-react";
 import type { Role } from "@/lib/db/schema";
 
 const O: Role[] = ["owner"];
@@ -109,6 +109,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/holidays", CalendarClock, "Business hours & holidays", O],
       ["/admin/settings", Settings, "General settings", O],
       ["/admin/config", Settings, "All settings", O], // Admin handoff Phase 2 (Nov 26, 2026): drafts, publish, history, undo
+      ["/admin/website", Eye, "Website preview", O], // Admin handoff website W5 (Nov 27, 2026): live beside the drafts, read only
       ["/admin/status", Activity, "System status", O],
       ["/admin/keys", KeyRound, "API keys", O], // Abraham, Nov 14, 2026: Owner only
       ["/admin/design", Palette, "Staff screens (preview)", O],
