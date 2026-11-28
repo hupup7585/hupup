@@ -1677,10 +1677,12 @@ async function sayFriMutzePrice(target: VR | Gather, ctx: Ctx, friday: string, p
 async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: string, d: string | undefined) {
   // Approved Nov 24, 2026: 1 = correct (Friday only), 2 = keep it for Mutze Shabbes, 3 or star = a different date;
   // pound or any other key is not valid
-  if (d === "3" || d === "*") return back(vr, "date", { p });
+  // Phone pass 2 #5: "another day" (a) keeps its way back (star at the date step: box 25, never the bookings menu)
+  const a = ctx.query.get("a") ?? undefined;
+  if (d === "3" || d === "*") return back(vr, "date", { p, a });
   if (d !== "1" && d !== "2") {
     if (d) sp(vr, ctx, "not_valid");
-    return back(vr, "date-ask", { p, d: date });
+    return back(vr, "date-ask", { p, d: date, a });
   }
   d = d === "2" ? "1" : "#"; // the code below: "1" keeps it for Mutze Shabbes, "#" is Friday only
   await chooseDay(ctx, date);
@@ -2360,7 +2362,9 @@ const handlers: Record<string, Handler> = {
     if (sttActive()) {
       // Speech to text (preview only): record the spoken letters, Google types them up while the soft clip plays
       vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add }), method: "POST" });
-      return vr;
+      // Extra check (phone pass 2, #1): nothing said after the tone: Twilio skips the action for an empty recording and
+      // runs the next step, so it goes the same way as an empty recording (catalog-stt-recorded), never a hang-up
+      return back(vr, "catalog-said", { part, add, empty: 1 });
     }
     const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add }), method: "POST" });
     void s;
@@ -2766,6 +2770,12 @@ const handlers: Record<string, Handler> = {
     const spans = { ...(ctx.session?.data.spanDays ?? {}) };
     for (const l of lines) if (l.state === "free" && l.span && l.pk && !spans[l.d]) spans[l.d] = { after: l.pk, days: l.span };
     if (Object.keys(spans).length) await updateSession(ctx.callSid, { data: { spanDays: spans } }, ctx.session);
+    // Extra check P3: a Friday kept for Mutze Shabbes on the last call (picked up Sunday) stays kept, so an item added
+    // for that Friday on this call goes on the same order with the same Sunday pickup (never a second, Friday-only order)
+    const mutze = new Set(ctx.session?.data.mutzeDays ?? []);
+    const hs = (await getSettings()) as never;
+    for (const l of lines) if (l.state === "free" && !l.span && l.pk && friMutzeOffered(l.d, hs) && l.pk === friMutzePickup(l.d)) mutze.add(l.d);
+    if (mutze.size !== (ctx.session?.data.mutzeDays ?? []).length) await updateSession(ctx.callSid, { data: { mutzeDays: [...mutze] } }, ctx.session);
     await track(ctx.callSid, "step", `Unfinished cart checked again: ${lines.filter((l) => l.state === "free").length} free, ${lines.filter((l) => l.state === "taken").length} no longer free`, { lines });
     await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
     return back(vr, "resume-items");
@@ -3053,12 +3063,12 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "category", { c, f: ctx.query.get("f") ?? undefined }); // keeps the "free that date" filter (audit L3)
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
-    if (d === "0") return back(vr, "cart", { c }); // after the cart, the same item list plays again
+    if (d === "0") return back(vr, "cart", { c, f: ctx.query.get("f") ?? undefined }); // after the cart, the same item list plays again (extra check P5: still only what is free that day)
     const items = await listItems(c, ctx.query.get("f"));
     const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "category", { c });
+      return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // extra check P5: a wrong key keeps the "free that day" list
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
     // Item first, then the date (Abraham). Adding more items for a day already chosen on this call skips the date.
@@ -3683,7 +3693,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "cart_empty");
       return c ? back(vr, "category", { c }) : back(vr, "book");
     }
-    const g = keypad(vr, url("cart-choice", { c }));
+    const g = keypad(vr, url("cart-choice", { c, f: ctx.query.get("f") ?? undefined }));
     // Item removed (box 29a): "Here is your updated cart." then the cart from its date line
     sp(g, ctx, ctx.query.get("u") ? "cart_updated" : "cart_intro");
     for (const o of days) sp(g, ctx, "cart_day", { date: spokenDate(o.order.eventDate), items: itemsPhrase(o.items) });
@@ -3693,7 +3703,7 @@ const handlers: Record<string, Handler> = {
     if (await cartBalloonDay(ctx)) sp(g, ctx, "cart_ocean");
     backLine(g, ctx);
     // From an item list: once the cart has been read, the same item list plays again (Abraham, Phone Menu v3)
-    if (c) return back(vr, "category", { c });
+    if (c) return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // extra check P5: the same list, filter kept
     return noInput(vr, ctx, "cart");
   },
 
@@ -3702,7 +3712,7 @@ const handlers: Record<string, Handler> = {
     const c = ctx.query.get("c") ?? undefined;
     // Star: one step back. With no list to return to, box 25 (when something is in the cart), else the bookings menu;
     // never the main menu (Hark's audit M6, Nov 24, 2026)
-    if (d === "*") return c ? back(vr, "category", { c }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
+    if (d === "*") return c ? back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
     if (d === "1") {
       sp(vr, ctx, "checkout_tax_note"); // Abraham (Phone Menu v3): before checkout
       // Nov 23, 2026 (Abraham): the address lookup comes BEFORE the name; a found family gives the name, no name question
@@ -3710,7 +3720,7 @@ const handlers: Record<string, Handler> = {
       if (addrStepsActive(ctx) && directoryLookupOn()) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
-    if (d === "2") return c ? back(vr, "category", { c }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
+    if (d === "2") return c ? back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
     if (d === "3") return back(vr, "remove"); // remove an item (box 29b)
     if (d === "9") {
       const day = await cartBalloonDay(ctx);
@@ -3824,7 +3834,10 @@ const handlers: Record<string, Handler> = {
       question(k, false);
       vr.play(tone);
       vr.record({ maxLength: T(vr, "timerSpokenMax"), timeout: T(vr, "timerSpokenSilence"), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("stt-recorded", { f, n }), method: "POST" });
-      return vr;
+      // Extra check P1: nothing said after the tone: Twilio skips the action for an empty recording and runs the next
+      // step, so silence goes the same way as an empty answer (Abraham, Nov 24, 2026: "did not catch that", after 3
+      // tries box 41) instead of ending the call with no word
+      return back(vr, "heard", { f, n, empty: 1 });
     }
     // Say it, or press star to type it on the keypad (Abraham L). finishOnKey "" so star and # arrive as keys.
     // Pound ends a spoken answer and keeps what was said so far (Abraham, Nov 17, 2026): Twilio's partial results are
@@ -3861,6 +3874,8 @@ const handlers: Record<string, Handler> = {
     const spec = FIELDS[f];
     const raw = decodeMultitap(ctx.body.Digits || "", f === "email" ? "email" : "text");
     const value = raw ? (f === "email" ? spec.normalize(raw) : titleCase(raw)) : null;
+    // Extra check P2: no key at all (the keypad wait ran out): the usual no-key rule, never typing forever with the cart held
+    if (!value && !(ctx.body.Digits ?? "") && ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "type", { f, again: 1 });
     if (!value) {
       sp(vr, ctx, "field_unclear");
       return back(vr, "type", { f, again: 1 });
@@ -4308,6 +4323,8 @@ const handlers: Record<string, Handler> = {
     const raw = ctx.body.Digits ?? "";
     if (raw === "*") return back(vr, "addr-street");
     const typed = decodeMultitap(raw, "text");
+    // Extra check P2: no key at all: the usual no-key rule (never the street keypad forever with the cart held)
+    if (!raw && ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "addr-street-keys", { again: 1 });
     if (!typed.replace(/[^A-Za-z]/g, "")) {
       sp(vr, ctx, "field_unclear");
       return back(vr, "addr-street-keys", { again: 1 });
@@ -5135,6 +5152,9 @@ const handlers: Record<string, Handler> = {
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "promo-consent");
     if (!group.paid) return back(vr, "goodbye"); // Hark's 2nd check, A2: "approved" only after a real payment
+    // Extra check Pay4: paid, but a day needs staff (the hold ran out and an item was taken meanwhile): never "your
+    // booking is confirmed"; the goodbye, as for an unpaid order (the Owner was emailed to sort it out)
+    if (group.orders.some((x) => x.order.status === "NEEDS_ATTENTION")) return back(vr, "goodbye");
     const number = spokenDigits(orderNumber(o));
     const g = keypad(vr, url("pay-approved-choice", { o }), { numDigits: 1, timeout: T(vr, "timerPaidWait") });
     sp(g, ctx, "phonepay_approved", { number });
@@ -5255,6 +5275,13 @@ const handlers: Record<string, Handler> = {
       phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
       return vr;
     }
+    // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
+    // and the caller is not told "did not go through"; they get the payment link menu (box 141), existing lines
+    if (a && ctx.query.get("b") === "1" && PHONEPAY_NOT_REACHED.includes(status)) {
+      await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
+      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; the payment link menu`, { attempt: a });
+      return back(vr, "paylink", { o });
+    }
     if (a) {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
       const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
@@ -5289,7 +5316,16 @@ const handlers: Record<string, Handler> = {
     };
     const max = phonePayLimits(await getSettings()).triesPerCall;
     if (n >= max) {
-      if (!asked) await tellOwner(`Hup Up Attractions: phone card payment failed ${max} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`);
+      // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
+      // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
+      const maybeCharged = ctx.query.get("u") === "1";
+      if (!asked)
+        await tellOwner(
+          `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
+          maybeCharged
+            ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through: please check Sola for this amount before anything else. The call ended and the caller was asked to call back. The order is still Payment pending.`
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
+        );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
@@ -5339,6 +5375,7 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment stopped: the hold had run out and an item was booked by someone else meanwhile").catch(() => undefined);
       return back(vr, "goodbye"); // Hark's 2nd check, A3
     }
+    await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
     const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true });
     dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid));
@@ -6233,6 +6270,10 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
   const payCfg = await getSettings();
   if (payCfg.phoneCardProvider === "stripe") {
     const mode = stripePhonePayMode(process.env, payCfg);
+    // Phone pass 2 #3: the same limits as Sola: the tries per call (each hand-off to the Stripe keypad, whose own
+    // retries are counted inside it) and the per-number block, so the line can't be used to try card after card
+    const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
+    if (handoffs >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
     return keypadPayFor(caller, mode, process.env, payCfg.paymentTestNumbers) && PAY_PROMPTS.every((k) => mode !== "live" || !promptWaiting(ctx.prompts, k)) ? "pay-keypad" : null;
   }
   if (phonePayOffered(caller, payCfg) && !(await isPhonePayBlocked(callerPhoneOf(ctx))) && (payCfg.solaPhonePayOwnerOnly || PHONEPAY_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k)))) return "phonepay-go";
