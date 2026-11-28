@@ -946,6 +946,8 @@ export const PROMPTS = {
   // The first text after a phone consent (Abraham, Nov 24, 2026): ends with the required disclosure and the terms link
   // Abraham, Nov 27, 2026 (02:19-02:46 ET): approved word for word and switched on
   msg_seasonal_join_confirm: { group: "Texts and emails", message: true, label: "Seasonal offers sign-up confirmation. Texted once, right away, when a number joins the seasonal offers (phone Line 8 press 1, a JOIN text reply, or the website sign-up box confirmed with YES), also on Shabbes because the customer asked for it. A number that already signed up never gets it a second time.", text: "Hup Up Attractions: You have joined our seasonal offers. You will never miss a deal, special, or new rentals, with up to 5 messages a year. Message and data rates may apply. Reply STOP to stop, or HELP for help." },
+  // Abraham, Nov 27, 2026 (item 5): the ending of the first text a number ever gets from us (approved word for word)
+  msg_first_text_stop_help: { group: "Texts and emails", message: true, label: "Ending of the very first text a number gets from us (catalog, order or payment link). Added once, never to later texts, and not when the text already says STOP and HELP.", text: "Reply STOP to stop, or HELP for help." },
   msg_first_text_footer: { group: "Texts and emails", message: true, label: "Added to the first text after texting consent", text: "Msg frequency varies. Msg and data rates may apply. Reply STOP to opt out, HELP for help. Terms: {link}", vars: ["link"] },
   msg_terms_link: { group: "Texts and emails", message: true, label: "Terms and Conditions link by text (during checkout)", text: "Hup Up Attractions Terms and Conditions: {link}", vars: ["link"] },
 } satisfies Record<string, PromptDef>;
