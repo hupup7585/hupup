@@ -56,6 +56,7 @@ const EXACT: Record<string, Spec> = {
   offersStacking: { mode: "edit", label: "How offers combine", group: "Offers and discounts", type: "choice", choices: ["best", "add"] },
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code
+  seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
   staffPromoMode: { mode: "edit", label: "Staff promo sign-up box: Preview mark", group: "Texts and promotions", type: "choice", choices: ["owner_preview", "live"] },
   liveRefundsOn: page("/admin/bookkeeping?tab=settings", "Payments", { label: "Live refunds (real money back to cards)", type: "bool" }),
   invoiceEmailOn: page("/admin/bookkeeping?tab=settings", "Payments", { label: "Email invoices to customers", type: "bool" }),
