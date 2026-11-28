@@ -24,7 +24,7 @@ class NoLongerFree extends Error {}
 export type ActionResult = { ok: boolean; message: string };
 
 // Code audit M2: NEEDS_ATTENTION holds its items too (availability counts it), so moving it on is not a re-booking
-const OCCUPYING: OrderStatus[] = ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "NEEDS_ATTENTION"];
+const OCCUPYING: OrderStatus[] = ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "NEEDS_ATTENTION", "ON_HOLD"];
 
 /** Deep check A2: this order was delivered at some point (its status history says so). */
 async function wasDelivered(orderId: number): Promise<boolean> {
@@ -35,6 +35,8 @@ async function wasDelivered(orderId: number): Promise<boolean> {
 export async function updateStatusAction(orderId: number, status: OrderStatus, reason = ""): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!ORDER_STATUSES.includes(status)) return { ok: false, message: "Unknown status" };
+  // Staff hold (Nov 26, 2026): put on hold, change or release only with the hold's own buttons (they need an end time)
+  if (status === "ON_HOLD" || status === "HOLD_EXPIRED") return { ok: false, message: "Use Put on hold (with how long) or Release the hold instead." };
   const why = reason.trim().slice(0, 300);
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
@@ -66,7 +68,7 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   }
   const wasOccupying =
     OCCUPYING.includes(full.order.status) &&
-    !(["HOLD", "PENDING_PAYMENT"].includes(full.order.status) && full.order.holdExpiresAt && full.order.holdExpiresAt < new Date());
+    !(["HOLD", "PENDING_PAYMENT", "ON_HOLD"].includes(full.order.status) && full.order.holdExpiresAt && full.order.holdExpiresAt < new Date());
   if (!wasOccupying && OCCUPYING.includes(status)) {
     // Re-activating an order: make sure the items are still free. Code audit M2 (Nov 24, 2026): the order's own
     // pickup day, and the check and the change in one locked step (the items and their shared groups locked in id
@@ -134,6 +136,16 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   const link = payPageLink(orderId); // review-and-pay page: Terms box, then Sola
+  // Staff hold (Nov 26, 2026): an order on hold becomes a payment-link order that keeps the hold's time (the later of
+  // the hold's end and the usual link time); if it is not paid by then it shows Hold expired, never Cancelled
+  if (full.order.status === "HOLD_EXPIRED") return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before sending a payment link." };
+  if (full.order.status === "ON_HOLD") {
+    const { activeHold } = await import("@/lib/staff-hold");
+    if (!activeHold(full.order)) return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before sending a payment link." };
+    const linkEnd = minutesFromNow(await linkHoldMinutes("admin"));
+    const end = full.order.holdExpiresAt! > linkEnd ? full.order.holdExpiresAt! : linkEnd;
+    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: end, linkHoldKind: "staff_hold" }, { reason: "Payment link sent from a staff hold", userId: session.userId ?? null });
+  }
   if (full.order.status === "PENDING_PAYMENT") {
     await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */, linkHoldKind: "admin" });
   }
@@ -196,3 +208,31 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   return { ok: true, message: "Saved" };
 }
 
+
+/**
+ * Staff hold (Abraham, Nov 26, 2026, 11:19 PM): put an order on hold for a custom time, change its end (extend or
+ * shorten), or release it early. Owner and Secretary. The end is a length (minutes, hours or days) or an exact date and
+ * time in Eastern time.
+ */
+export async function putOnHoldAction(orderId: number, form: FormData): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { HoldError, holdEndFrom, putOnHold } = await import("@/lib/staff-hold");
+  let end: Date;
+  try {
+    end = await holdEndFrom({ amount: String(form.get("amount") ?? ""), unit: String(form.get("unit") ?? ""), date: String(form.get("date") ?? ""), time: String(form.get("time") ?? "") });
+  } catch (e) {
+    if (e instanceof HoldError) return { ok: false, message: e.message };
+    throw e;
+  }
+  const r = await putOnHold(orderId, end, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function releaseHoldAction(orderId: number): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { releaseHold } = await import("@/lib/staff-hold");
+  const r = await releaseHold(orderId, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}

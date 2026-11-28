@@ -6,7 +6,8 @@ import MyTasksCard from "@/components/MyTasksCard";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { applyLaserPools, getUsage, freeOnDay, bookableQty, laserPoolInfo } from "@/lib/availability";
-import { runsForDay } from "@/lib/admin-queries";
+import { runsForDay, staffHoldsForDay } from "@/lib/admin-queries";
+import { holdUntilLabel } from "@/lib/staff-hold";
 import { addDays, dayOfMonth, daysBetween, isValidISO, todayISO, weekdayShort } from "@/lib/dates";
 
 /** The Sunday that starts this date's week (weeks run Sunday to Shabbes). */
@@ -191,6 +192,25 @@ export default async function CalendarPage({
             </div>
           );
         })}
+        {/* Staff holds (Abraham, Nov 26, 2026): reserved, not going out (so never in Deliveries or Pickups) */}
+        {await (async () => {
+          const held = await staffHoldsForDay(selected);
+          if (!held.length) return null;
+          return (
+            <div className="md:col-span-2" data-calendar-holds>
+              <h2 className="mb-3 font-bold">On hold (reserved, not going out)</h2>
+              {held.map((r) => (
+                <Link key={r.id} href={orderPath(r.id)} className="mb-2 flex items-start gap-3 rounded-xl bg-bg p-3 hover:bg-[#ECF1F9]">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{r.items}</span>
+                    <span className="block text-sm text-muted">Order number {orderNumber(r.id)} · {r.customer_name} · {holdUntilLabel(new Date(r.hold_expires_at))}</span>
+                  </span>
+                  <StatusBadge status="ON_HOLD" />
+                </Link>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

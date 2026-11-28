@@ -76,9 +76,9 @@ export async function putOnHold(orderId: number, end: Date, userId: number | nul
   let problem: string | null = null;
   try {
     await db.transaction(async (tx) => {
-      // the items and their shared groups locked in id order, like every other booking step
-      for (const id of ids) await tx.execute(sql`SELECT id FROM products WHERE stock_group = (SELECT stock_group FROM products WHERE id = ${id}) ORDER BY id FOR UPDATE`);
-      for (const id of ids) await tx.execute(sql`SELECT id FROM products WHERE id = ${id} FOR UPDATE`);
+      // the items, their shared groups and the laser pools locked in one id-ordered step, like every booking (K2)
+      const { lockStock } = await import("@/lib/stock-lock");
+      await lockStock(tx as never, ids);
       await tx.update(schema.orders).set({ status: "ON_HOLD", holdExpiresAt: end, linkHoldKind: null, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
       const { recheckOrderLines } = await import("@/lib/recheck-lines");
       const out = await recheckOrderLines(tx as never, o);

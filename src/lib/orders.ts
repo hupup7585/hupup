@@ -434,7 +434,8 @@ export async function releaseExpired(): Promise<number> {
     .update(orders)
     .set({ status: "CANCELLED", updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Expired hold released. '` })
     // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
-    .where(and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0)))
+    // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
+    .where(and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`))
     .returning({ id: orders.id });
   if (res.length) {
     const { explainStatus } = await import("@/lib/status-history");
@@ -499,7 +500,8 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Audit C1 (Nov 24, 2026): confirmed only when paid in full; less than the total needs staff attention
   const owed = o.totalCents ?? o.subtotalCents;
   const short = paid < owed;
-  const waiting = o.status === "PENDING_PAYMENT" || o.status === "HOLD" || o.status === "CANCELLED";
+  // Staff hold (Nov 26, 2026): paying an order on hold books it; a payment after the hold expired is a late payment
+  const waiting = o.status === "PENDING_PAYMENT" || o.status === "HOLD" || o.status === "CANCELLED" || o.status === "ON_HOLD" || o.status === "HOLD_EXPIRED";
   const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? "NEEDS_ATTENTION" : "CONFIRMED") : o.status;
   const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}. ` : "";
   const [updated] = await db

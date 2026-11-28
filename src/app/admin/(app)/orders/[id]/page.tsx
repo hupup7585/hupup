@@ -1,5 +1,6 @@
 import { paymentResultLabel } from "@/lib/payment-result";
 import { getSettings } from "@/lib/settings";
+import HoldPanel from "./HoldPanel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrderWithItems, orderNumber } from "@/lib/orders";
@@ -37,6 +38,7 @@ import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string }> }) {
   const { id } = await params;
   const staff = await requireAdmin();
+  await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // a staff hold whose time is up shows Hold expired
   const full = await getOrderWithItems(orderIdFromParam(id)); // the order number (1031) or an older id link (31)
   if (!full) notFound();
   const { order: o, items, customer, services } = full;
@@ -321,6 +323,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <PromoSignupPanel orderId={o.id} phoneDisplay={customer?.phone ? formatPhone(customer.phone) : ""} step2={customer?.phone ? staffPromoStep2(customer.phone) : "Should we text your number, or a different number?"} preview={String((await getSettings()).staffPromoMode ?? "owner_preview") !== "live"} stopped={textStatus === "stopped"} />
           )}
         </div>
+        {staff.role !== "delivery" && (await (async () => {
+          // Staff hold (Abraham, Nov 26, 2026, 11:19 PM): Admin only
+          const H = await import("@/lib/staff-hold");
+          const onHold = H.activeHold(o);
+          const canHold = !onHold && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT", "CANCELLED", "HOLD_EXPIRED", "ON_HOLD"].includes(o.status);
+          return <HoldPanel orderId={o.id} onHold={onHold} canHold={canHold} label={onHold && o.holdExpiresAt ? H.holdUntilLabel(o.holdExpiresAt) : null} explain={H.STAFF_HOLD_EXPLAIN} />;
+        })())}
         <OrderActions
           orderId={o.id}
           status={o.status}

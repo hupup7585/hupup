@@ -93,8 +93,13 @@ export async function createBookingAction(input: {
   address: string;
   deliveryTime: string;
   notes: string;
-  payment: "link" | "card" | "cash" | "check" | "later";
+  payment: "link" | "card" | "cash" | "check" | "later" | "hold";
   amountPaid: string;
+  /** Put on hold (Abraham, Nov 26, 2026, 11:19 PM): a length (amount + minutes/hours/days) or an exact end (Eastern) */
+  holdAmount?: string;
+  holdUnit?: string;
+  holdDate?: string;
+  holdTime?: string;
   /** How the customer accepted the Terms and Conditions (required). */
   termsVia: string;
   /** The two optional text-consent boxes (both unchecked by default; never required) */
@@ -138,6 +143,17 @@ export async function createBookingAction(input: {
     if (problem) return { ok: false, message: `Not booked. ${problem}` };
   }
   const paidCents = input.payment === "cash" || input.payment === "check" ? parseMoneyToCents(input.amountPaid) ?? 0 : 0;
+  // Put on hold: the end is checked before anything is saved
+  let holdEnd: Date | null = null;
+  if (input.payment === "hold") {
+    const { HoldError, holdEndFrom } = await import("@/lib/staff-hold");
+    try {
+      holdEnd = await holdEndFrom({ amount: input.holdAmount, unit: input.holdUnit, date: input.holdDate, time: input.holdTime });
+    } catch (e) {
+      if (e instanceof HoldError) return { ok: false, message: `Not booked. ${e.message}` };
+      throw e;
+    }
+  }
   // Credit card by staff (Nov 24, 2026): typed on Sola's secure page, never on ours; Sola's webhook marks it paid
   if (input.payment === "card") {
     const { onlinePaymentReady, PAYMENT_UNAVAILABLE } = await import("@/lib/sola");
@@ -146,7 +162,7 @@ export async function createBookingAction(input: {
   // Hark's Admin list 1-3 (Nov 26, 2026): cash or check taken now goes through the same payment step as every other
   // payment, so it is in Bookkeeping, and a booking paid less than its total is marked Needs attention (never confirmed)
   const paysNow = paidCents > 0;
-  const status = input.payment === "link" || input.payment === "card" || paysNow ? "PENDING_PAYMENT" : "CONFIRMED";
+  const status = input.payment === "hold" ? "ON_HOLD" : input.payment === "link" || input.payment === "card" || paysNow ? "PENDING_PAYMENT" : "CONFIRMED";
 
   // Thursday to Sunday: only while the offer is on, and only for a Thursday (pickup Monday)
   const s = await getSettings();
@@ -158,7 +174,7 @@ export async function createBookingAction(input: {
     eventDate: input.date,
     channel: "POS",
     status,
-    holdExpiresAt: input.payment === "link" || input.payment === "card" ? minutesFromNow(holdMin) /* New booking link (Abraham, Nov 13, 2026: 25 minutes) */ : null,
+    holdExpiresAt: holdEnd ?? (input.payment === "link" || input.payment === "card" ? minutesFromNow(holdMin) /* New booking link (Abraham, Nov 13, 2026: 25 minutes) */ : null),
     customer: { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null },
     deliveryTime: input.deliveryTime || (mutze?.ok ? mutze.deliveryLabel : null),
     notes: mutze?.ok ? [`Mutze Shabbes: ${mutze.deliveryLabel.replace("Mutze Shabbes, d", "D")}; pickup ${mutze.pickupLabel}.`, input.notes].filter(Boolean).join(" ") : input.notes || null,
@@ -222,6 +238,11 @@ export async function createBookingAction(input: {
     userAgent: reqHeaders.get("user-agent")?.slice(0, 500) ?? null,
   });
   let message = `Booked order number ${orderNumber(r.orderId)}.`;
+  if (holdEnd) {
+    const { holdUntilLabel } = await import("@/lib/staff-hold");
+    message = `Order number ${orderNumber(r.orderId)}: ${holdUntilLabel(holdEnd)}. The items are reserved until then; book it from the order page.`;
+    await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_hold", entityType: "order", entityId: String(r.orderId), after: { status: "ON_HOLD", holdExpiresAt: holdEnd, at: "new booking" } });
+  }
   if (consents.stopped) message += " Text consent wasn't saved: this number replied STOP (the customer can text START to get texts again).";
   // Price the booking (items + delivery + tax) so the link and every total include delivery and tax
   const priced = await ensurePriced(r.orderId);
