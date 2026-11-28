@@ -43,4 +43,17 @@ describe("M36: New York dates in Admin", () => {
     const row = sheet.rows.find((r) => String(r[0]).endsWith(String(o.id)))!;
     expect(row[sheet.header.indexOf("Last updated")]).toBe("2026-11-28 20:30");
   });
+
+  it("Possible duplicates: an order's first and last order date are New York days", async () => {
+    const { findDuplicateCustomers } = await import("@/lib/duplicate-customers");
+    const [a] = await db.insert(schema.customers).values({ name: "M36 Tester", phone: "+18455550366" }).returning();
+    const [b] = await db.insert(schema.customers).values({ name: "M36 Tester", phone: "+18455550366" }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", customerId: a.id, eventDate: "2026-12-01", pickupDate: "2026-12-02", totalCents: 1000 }).returning();
+    await db.update(schema.orders).set({ createdAt: new Date("2026-11-29T02:15:00Z") }).where(eq(schema.orders.id, o.id)); // Nov 28, 9:15 PM ET
+    const g = (await findDuplicateCustomers()).find((x) => x.records.some((r) => r.id === a.id))!;
+    const rec = g.records.find((r) => r.id === a.id)!;
+    expect(rec.firstOrder).toBe("2026-11-28");
+    expect(rec.lastOrder).toBe("2026-11-28");
+    expect(g.records.some((r) => r.id === b.id)).toBe(true);
+  });
 });

@@ -69,7 +69,7 @@ All texts are sent from the Hup Up Attractions hotline texting number through ou
 - **Immediate reporting.** Report any suspected unauthorized access to, or disclosure of, customer information (including a lost or stolen device, a shared password, a message sent to the wrong person, or an unexpected login) to the Owner **immediately**, the same hour if possible. The Owner records the incident, secures the account or system (for example, revokes sessions and changes passwords), and handles any notice required by law.
 
 ## 8. Help requests
-- Customers can reply HELP, call (845) 777-7585, or email hupupattractions@gmail.com. Answer help requests promptly and politely.
+- Customers can reply HELP, call (845) 777-7585, or email info@hupupattractions.com (the same address as the HELP reply, the SMS Terms and the Privacy Policy). Answer help requests promptly and politely.
 
 ## 9. Training
 - Every employee who sends or manages customer texts completes training **before** getting texting access, and again **every year** or when this policy changes.
