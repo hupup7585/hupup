@@ -137,10 +137,13 @@ export const eraseMsg = (id: number) => db.update(schema.voicemails).set({ delet
 export const restoreMsg = (id: number) => db.update(schema.voicemails).set({ deletedAt: null, heardAt: sql`COALESCE(${schema.voicemails.heardAt}, now())`, savedAt: new Date() }).where(eq(schema.voicemails.id, id));
 
 /**
- * Erase forever: hidden for good; the pieces (and the Twilio recording) go only when no other copy (a forwarded one)
- * still plays the same audio.
+ * Erase forever: hidden for good; the pieces go only when no other copy (a forwarded one) still plays the same audio.
+ * Deep check 06:00 M62 (Nov 28, 2026): with `removeRecording` (the caller pressed 7 to erase forever by phone) the
+ * Twilio recording goes too, with the last copy, as Admin "Delete for good" does. The daily 30-day clean-up does not
+ * pass it, so it never removes a Twilio recording on its own (Admin says hidden messages keep their recording; the
+ * 30-day rule for those is still Abraham's open decision I5).
  */
-export async function eraseForever(id: number) {
+export async function eraseForever(id: number, opts: { removeRecording?: boolean } = {}) {
   const v = await getMsg(id);
   if (!v) return;
   await db.update(schema.voicemails).set({ purgedAt: new Date() }).where(eq(schema.voicemails.id, id));
@@ -153,6 +156,15 @@ export async function eraseForever(id: number) {
     .limit(1);
   if (other) return;
   const [orig] = await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, audioId)).limit(1);
+  if (opts.removeRecording && orig && !orig.recordingSid.startsWith("fwd-")) {
+    try {
+      const { getTwilio } = await import("@/lib/twilio-client");
+      await getTwilio()?.recordings(orig.recordingSid).remove();
+    } catch (e) {
+      // already gone at Twilio is fine; anything else is logged (the caller already heard "erased")
+      if ((e as { status?: number }).status !== 404) console.error("[voicemail] Twilio recording delete failed:", e);
+    }
+  }
   if (orig?.pieces) {
     await deletePieces(audioId, orig.pieces);
     await db.update(schema.voicemails).set({ pieces: null }).where(eq(schema.voicemails.id, audioId));
