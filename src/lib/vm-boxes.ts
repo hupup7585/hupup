@@ -85,7 +85,13 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
     .set({ wrongTries: sql`CASE WHEN ${b.lockedUntil} IS NOT NULL THEN 1 ELSE ${b.wrongTries} + 1 END`, lockedUntil: null })
     .where(open)
     .returning({ tries: b.wrongTries });
-  if (!r || r.tries > VM_PIN_TRIES) return "locked";
+  if (!r) return "locked";
+  if (r.tries > VM_PIN_TRIES) {
+    // Deep check 11-28 B5: past 3 tries with no lock written (the try that reached 3 stopped before writing it): the
+    // lock is written now, so it runs out by itself after 15 minutes instead of keeping the box shut for good
+    await db.update(b).set({ wrongTries: 0, lockedUntil: new Date(now.getTime() + VM_LOCK_MINUTES * 60_000) }).where(and(eq(b.id, box.id), isNull(b.lockedUntil), gte(b.wrongTries, VM_PIN_TRIES + 1)));
+    return "locked";
+  }
   const ok = box.pinHash ? await bcrypt.compare(pin, box.pinHash) : pin === VM_DEFAULT_PIN;
   if (ok) {
     const [done] = await db.update(b).set({ wrongTries: 0, lockedUntil: null }).where(open).returning({ id: b.id });
