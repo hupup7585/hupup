@@ -110,6 +110,21 @@ describe("card payment on the phone line", () => {
     await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o2.id));
   });
 
+  it("phone pass 4 #1, #2: paid another way while the caller was on Sola's line: this try's charge is still recorded (overpaid, Owner emailed), no second 'paid' notice", async () => {
+    const { eq } = await import("drizzle-orm");
+    const [o4] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-11-24", pickupDate: "2026-11-24", subtotalCents: 42000, totalCents: 42000, paidCents: 42000, solaRefNum: "LINKPAID" }).returning();
+    const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o4.id, callSid: "CApp4", tryNumber: 1, amountCents: 42000, startedAt: new Date(Date.now() - 60_000) }).returning();
+    h.sola = [{ xRefNum: "SECOND4", xAmount: "420.00", xEnteredDate: nowEastern() }];
+    h.emails = [];
+    const x = await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o4.id}&a=${t.id}`);
+    expect(redirect(x)).toBe(`pay-approved?o=${o4.id}`);
+    const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, t.id));
+    expect(after.result).toBeTruthy(); // the try was checked and finished, not left open
+    expect(h.emails.some((e) => e.includes("second payment on order"))).toBe(true);
+    expect(h.emails.some((e) => /payment received|confirmed/i.test(e) && !e.includes("second payment"))).toBe(false);
+    await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o4.id));
+  });
+
   it("phone pass 2 #4: the payment line and the backup both did not answer: no decline, no 'did not go through', the payment link menu", async () => {
     const { eq } = await import("drizzle-orm");
     const [o3] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-23", pickupDate: "2026-11-23", subtotalCents: 50000, totalCents: 50000, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
