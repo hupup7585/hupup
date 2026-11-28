@@ -297,6 +297,9 @@ export const SETTING_DEFAULTS = {
   /** Admin plan Phase 2 (Nov 28, 2026): the seasonal offers sign-up confirmation text (approved and on since Nov 27,
    *  2026) was switched on in code; now an Owner setting, at today's value (on). */
   seasonalJoinConfirmOn: true,
+  /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
+   *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
+  payClosedNotice: "Payments are closed at this time.",
   /** Admin handoff Phase 4 (Nov 27, 2026): explicit item types from Catalog > Item types (JSON); empty = from the names. */
   itemTypes: "",
   /** Abraham, Nov 26, 2026, 8:34 PM: staff may book Mutze Shabbes every week (not the phone, not the website) */

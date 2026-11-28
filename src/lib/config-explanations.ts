@@ -290,6 +290,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
+  payClosedNotice: {
+    what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
+    where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
+    ifChanged: "The new words show on the pay page right away. Payment stays closed in that window either way; only the notice changes. Blank: the placeholder shows.",
+  },
   seasonalJoinConfirmOn: {
     what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbes). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",
     where: "Customers who join by pressing 1 on Line 8 after paying, by replying JOIN to the catalog text, or by replying YES after the website sign-up box.",

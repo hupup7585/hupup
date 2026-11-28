@@ -10,7 +10,9 @@ same as the phone) until the phone reopens after Shabbes / Yom Tov, every paymen
 card form, and the server rejects any payment attempt. Right after Shabbes / Yom Tov ends the links work again.
 
 1. **Closed-page wording (not approved).** Placeholder shown now: "Payments are closed at this time."
-   (`PAYMENTS_CLOSED_PLACEHOLDER` in `src/lib/payments-closed.ts`). Please send the exact wording.
+   (`PAYMENTS_CLOSED_PLACEHOLDER` in `src/lib/payments-closed.ts`). Please send the exact wording, or publish it
+   yourself: Admin > All settings > Texts and emails > "Payment link: notice on Shabbes and Yom Tov" (tick "I approve
+   these exact words").
 2. **Item hold on a link that would expire during Shabbes / Yom Tov.** Kept or released? Not decided: today's hold
    rules are unchanged (the hold ends at its normal time).
 3. **Website checkout in the same window.** Should website checkout also close from the cut-off until Shabbes / Yom
