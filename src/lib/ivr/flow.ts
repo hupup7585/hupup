@@ -1573,6 +1573,17 @@ async function clearSpan(ctx: Ctx, date: string) {
   if (ctx.session) ctx.session.data.spanDays = spans;
 }
 
+/**
+ * Deep check 09:00 P17: another item for the day already chosen on this call (the date step is skipped). A "next day
+ * too" (Box 18 key 2) or closed-day choice belongs to the item it was made for: the new item is booked for that date
+ * only (its own pickup, no 1.5x), as when the date is entered again and confirmed.
+ */
+async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
+  await clearSpan(ctx, day);
+  await chooseDay(ctx, day);
+  return back(vr, "qty", { p: productId, d: day });
+}
+
 /** This day becomes the one being shopped for on the call; an order already held for the same rental is reused. */
 async function chooseDay(ctx: Ctx, date: string) {
   const sameDay = await dayOrder(ctx, date);
@@ -1764,8 +1775,12 @@ async function lineRingsNowFor(k: RingKey, settings: Awaited<ReturnType<typeof g
   const line = RING_KEY_LINE[k] ?? "office";
   if (!effectiveLine(hours, line).on) return false; // switched off: this line goes to its voicemail
   const inHours = line === "office" ? officeOpenNow(at, settings) : lineOpen(hours, line, at, settings);
-  if (opts.hoursOnly) return inHours && !isShabbosOrYomTov(iso); // bookings key 0: the line's own hours only (no after-hours ringing)
-  return lineRingsNow(k, at, settings, { officeOpen: inHours, shabbosOrYomTov: isShabbosOrYomTov(iso), candleLighting: erevCandleLighting(iso, settings) });
+  // Deep check 09:00 P16: Shabbes and Yom Tov by the clock (candle lighting to the end), not by the date, so a line's
+  // own Saturday-night (Motzei Shabbes) hours on the Hours page ring once Shabbes is out. The after-hours switch still
+  // never rings on a Shabbes or Yom Tov date outside the line's own hours (as before).
+  const locked = bookingLock(at, settings).locked;
+  if (opts.hoursOnly) return inHours && !locked; // bookings key 0: the line's own hours only (no after-hours ringing)
+  return lineRingsNow(k, at, settings, { officeOpen: inHours && !locked, shabbosOrYomTov: locked || (isShabbosOrYomTov(iso) && !inHours), candleLighting: erevCandleLighting(iso, settings) });
 }
 
 /**
@@ -2950,7 +2965,7 @@ const handlers: Record<string, Handler> = {
     if (d === "0") return back(vr, "cart");
     if (d === "1") {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+      return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
     }
     if (d === "2") {
       await track(ctx.callSid, "item_details", `Heard the details of ${p.name}`, { item: p.name, productId: p.id });
@@ -2990,12 +3005,12 @@ const handlers: Record<string, Handler> = {
     const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // extra check P5: a wrong key keeps the "free that day" list
+      return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // deep check 09:00 P21: keeps the "free that date" filter, as no key does
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
     // Item first, then the date (Abraham). Adding more items for a day already chosen on this call skips the date.
     const day = ctx.session?.data.day;
-    return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+    return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
   },
 
   async product(ctx, vr) {
@@ -3026,7 +3041,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "2") {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+      return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
     }
     sp(vr, ctx, "not_valid");
     return back(vr, "product", { p: p.id, again: 1 });
@@ -3297,6 +3312,8 @@ const handlers: Record<string, Handler> = {
     const date = ctx.query.get("d") ?? undefined;
     const pick = ({ "1": ctx.query.get("b"), "2": ctx.query.get("a") } as Record<string, string | null>)[ctx.body.Digits ?? ""];
     if (pick) {
+      // Deep check 09:00 P17: another date for this item: a next-day choice made earlier for that date (another item's) never carries over
+      if (pick !== date) await clearSpan(ctx, pick);
       await chooseDay(ctx, pick);
       return back(vr, "qty", { p, d: pick });
     }
@@ -5081,8 +5098,8 @@ const handlers: Record<string, Handler> = {
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "promo-consent");
     if (!group.paid) return back(vr, "goodbye"); // Hark's 2nd check, A2: "approved" only after a real payment
-    // Extra check Pay4: paid, but a day needs staff (the hold ran out and an item was taken meanwhile): never "your
-    // booking is confirmed"; the goodbye, as for an unpaid order (the Owner was emailed to sort it out)
+    // Deep check 09:00 P3: a late payment whose items were taken (Needs attention) is paid but not booked: never "your
+    // booking is confirmed"; the Owner was emailed to call the customer (late payment rule, Abraham, Nov 13, 2026)
     if (group.orders.some((x) => x.order.status === "NEEDS_ATTENTION")) return back(vr, "goodbye");
     const number = spokenDigits(orderNumber(o));
     const g = keypad(vr, url("pay-approved-choice", { o }), { numDigits: 1, timeout: T(vr, "timerPaidWait") });
@@ -5200,6 +5217,19 @@ const handlers: Record<string, Handler> = {
     }
     // Hark's 2nd check, A2: the hold ran out during payment and nothing was paid: never "approved", no new try
     if (group.due <= 0) {
+      // Deep check 09:00 P3: the hold ran out (released) while the caller was on the Sola line. The charge of this try is
+      // still looked for: found = a late payment (confirmed when the items are still free, else Needs attention and
+      // the Owner told), never a charge left unseen. Only a booking that is now paid hears the approved lines.
+      if (a) {
+        const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+        if (attempt && !attempt.result && attempt.amountCents > 0) {
+          if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
+          await endMainPayLeg(ctx.body.DialCallSid ?? attempt.payLegSid);
+          const r = await checkPhonePayTry(o, a, attempt.amountCents);
+          await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber} after the hold ran out: ${r.result}`, { attempt: a }).catch(() => undefined);
+          if (r.result === "paid") return back(vr, "pay-approved", { o }); // it checks paid and booked (not Needs attention)
+        }
+      }
       await track(ctx.callSid, "step", "Payment step reached after the hold ran out (nothing paid): unpaid goodbye").catch(() => undefined);
       return back(vr, "goodbye");
     }
@@ -5257,14 +5287,14 @@ const handlers: Record<string, Handler> = {
     };
     const max = phonePayLimits(await getSettings()).triesPerCall;
     if (n >= max) {
-      // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
-      // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
-      const maybeCharged = ctx.query.get("u") === "1";
+      // Deep check 09:00 P13: when the last try could not be confirmed in Sola (unclear, or Sola could not be checked), the
+      // charge may have gone through: the Owner is told to look in Sola first, never "it did not go through"
+      const maybePaid = ctx.query.get("u") === "1";
       if (!asked)
         await tellOwner(
-          `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
-          maybeCharged
-            ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through: please check Sola for this amount before anything else. The call ended and the caller was asked to call back. The order is still Payment pending.`
+          maybePaid ? `Hup Up Attractions: phone card payment could not be confirmed, order #${num}` : `Hup Up Attractions: phone card payment failed ${max} times, order #${num}`,
+          maybePaid
+            ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
             : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
         );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
@@ -5316,9 +5346,15 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment stopped: the hold had run out and an item was booked by someone else meanwhile").catch(() => undefined);
       return back(vr, "goodbye"); // Hark's 2nd check, A3
     }
-    await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
-    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true });
+    // Deep check 09:00 P5 (M19): never record card numbers. The call recording (when on) runs on this hotline call: it is
+    // paused before the card entry is dialed, and resumed back on our line (pay-done). A pause that fails: no card entry
+    if (ctx.session?.data.recording && !(await pauseRecording(ctx.callSid).then(() => true).catch(() => false))) {
+      await track(ctx.callSid, "step", "Card payment by keypad not started: the call recording could not be paused").catch(() => undefined);
+      return back(vr, "paylink", { o });
+    }
+    await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
+    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
     dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid));
     return vr;
   },
@@ -5326,6 +5362,8 @@ const handlers: Record<string, Handler> = {
   /** Back from the payment line: paid, then on as usual; not paid (declined, chose the link, hung up), the link. */
   async "pay-done"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
+    // Deep check 09:00 P5 (M19): back on our line, the call recording (paused for the card entry) goes on
+    if (ctx.session?.data.recording) await resumeRecording(ctx.callSid).catch(() => null);
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "goodbye");
     if (group.due > 0) return back(vr, "paylink", { o }); // not paid: the payment link, text or email (box 141)
@@ -6181,7 +6219,7 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     }
     case "item": {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: a.productId, d: day }) : back(vr, "date", { p: a.productId });
+      return day ? sameDayItem(ctx, vr, a.productId, day) : back(vr, "date", { p: a.productId });
     }
     case "back":
       return handlers[ctx.action]({ ...ctx, body: { ...ctx.body, Digits: "*" } }, vr);

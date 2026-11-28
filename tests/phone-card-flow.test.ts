@@ -184,7 +184,7 @@ describe("card payment on the phone line", () => {
     h.emails = [];
     const x = await call("phonepay-retry", {}, `o=${orderId}&n=3&u=1`);
     expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye."]);
-    expect(h.emails.some((e) => e.includes("could not be confirmed 3 times"))).toBe(true);
+    expect(h.emails.some((e) => e.includes("could not be confirmed, order #"))).toBe(true);
     expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(false);
   });
 

@@ -11,6 +11,7 @@ import { englishDate } from "@/lib/dual-date";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import MonthCalendar from "./MonthCalendar";
 import { orderPath } from "@/lib/order-path";
+import { amountPrefill } from "@/lib/pos-amount";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -108,9 +109,14 @@ export default function PosForm(props: {
   }, [date, qty, form.address, form.phone, thuSun, isThursday, total]);
   const fullTotal = quote?.totalCents ?? null;
 
+  // Deep check 09:00 P27: an amount staff typed (a deposit) is never overwritten when the quote comes back; choosing
+  // another payment method fills in the total again
+  const [amountTyped, setAmountTyped] = useState(false);
+  useEffect(() => setAmountTyped(false), [payment]);
   useEffect(() => {
-    if (payment === "cash" || payment === "check") setForm((f) => ({ ...f, amountPaid: ((fullTotal ?? total) / 100).toFixed(2) }));
-  }, [payment, total, fullTotal]);
+    const v = amountPrefill(payment, amountTyped, fullTotal, total);
+    if (v !== null) setForm((f) => ({ ...f, amountPaid: v }));
+  }, [payment, total, fullTotal, amountTyped]);
 
   // Directory suggestions (Owner only) as a name, phone number or street is typed (Nov 24, 2026)
   const [lookFor, setLookFor] = useState<{ field: "name" | "phone" | "address"; text: string } | null>(null);
@@ -163,6 +169,7 @@ export default function PosForm(props: {
       if (r.ok) {
         setQty({});
         setForm({ name: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "", termsVia: "" });
+        setAmountTyped(false);
         setSms({ transactional: false, marketing: false });
       }
     });
@@ -352,7 +359,7 @@ export default function PosForm(props: {
           ))}
         </div>
         {(payment === "cash" || payment === "check") && (
-          <input className="input" placeholder="Amount received" inputMode="decimal" value={form.amountPaid} onChange={set("amountPaid")} />
+          <input className="input" placeholder="Amount received" inputMode="decimal" value={form.amountPaid} onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))} />
         )}
 
         <div className="space-y-1 border-t border-line pt-3 text-sm" data-pos-totals>
@@ -374,7 +381,7 @@ export default function PosForm(props: {
           {linkBlocked && <p className="rounded-lg bg-[#ffe6e4] p-2 text-xs font-bold text-[#b3261e]" data-pos-link-blocked>No booking until the address can be priced.</p>}
           {payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
-        <button className="btn w-full py-3.5" disabled={pending || !date || total === 0 || check?.ok === false || linkBlocked || (props.askTerms !== false && !form.termsVia)} onClick={submit}>
+        <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (props.askTerms !== false && !form.termsVia)} onClick={submit}>
           {pending ? "Booking…" : "Book it"}
         </button>
         {result && (
