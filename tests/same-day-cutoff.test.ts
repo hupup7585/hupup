@@ -14,6 +14,11 @@ import { handleVoice } from "@/lib/ivr/flow";
 import { todayISO } from "@/lib/dates";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { readFileSync } from "node:fs";
+// "Today" is a Monday at noon (Eastern), so the test never depends on the real day (it failed on Saturdays, when
+// today is closed for Shabbes)
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2027-01-11T17:00:00Z"));
+afterAll(() => void vi.useRealTimers());
 const PINNED = process.env.HUP_CALENDAR_NOW; // the test setup's pinned day, put back after each test
 afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
 
