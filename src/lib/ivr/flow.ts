@@ -1080,7 +1080,8 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .innerJoin(products, eq(products.id, orderItems.productId))
     // released carts, and carts the Shabbes cut-off saved that are still held (Abraham, Nov 26, 2026, 11:51 PM)
-    .where(and(inArray(orders.id, left), sql`(${orders.status} = 'CANCELLED' OR (${orders.status} = 'HOLD' AND ${orders.holdExpiresAt} > now()))`));
+    // Extra check HU5 (Nov 28, 2026): an item switched off or put in Garbage since is left out, like a day that passed
+    .where(and(inArray(orders.id, left), eq(products.active, true), isNull(products.trashedAt), sql`(${orders.status} = 'CANCELLED' OR (${orders.status} = 'HOLD' AND ${orders.holdExpiresAt} > now()))`));
   const today = todayISO();
   // Deep check Nov 27 (item 8): a day that can no longer be booked (closed, or today after the same-day cut-off) is
   // left out, like a day that has passed
@@ -2712,6 +2713,7 @@ const handlers: Record<string, Handler> = {
     const lines: ResumeLine[] = [];
     const old = (await unfinishedCart(ctx)).filter((x) => x.date >= todayISO());
     await releaseSavedCart(ctx); // the saved hold makes way for this call's own hold, item by item, just below
+    const needsMaze: number[] = [];
     for (const l of old) {
       // each item its own hold, outside the cart, until the caller adds it
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
@@ -2721,7 +2723,27 @@ const handlers: Record<string, Handler> = {
         await refreshOrderTotals(r.orderId);
       }
       lines.push({ p: l.productId, name: l.name, qty: l.qty, d: l.date, holdId: r.ok ? r.orderId : null, state: r.ok ? "free" : "taken", pk: l.pickup, span: l.span });
+      if (!r.ok && r.reason === "needs_maze") needsMaze.push(lines.length - 1);
     }
+    // Extra check HU2 (Nov 28, 2026): an extra laser gun pack goes only with a maze on the same booking, so it is held
+    // again into the same day's maze hold from the last call (it used to be "taken" every time)
+    for (const i of needsMaze) {
+      const l = lines[i];
+      for (const m of lines) {
+        if (m === l || m.state !== "free" || !m.holdId || m.d !== l.d || m.pk !== l.pk) continue;
+        const r = await reserveItem({ orderId: m.holdId, productId: l.p, qty: l.qty, eventDate: l.d, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid });
+        if (r.ok) {
+          lines[i] = { ...l, holdId: m.holdId, state: "free" };
+          break;
+        }
+      }
+    }
+    // Extra check HU4 (Nov 28, 2026): a Chanukah or Chol Hamoed Friday kept for Mutze Shabbes (picked up Sunday) stays
+    // that way, so later items for that Friday go on the same booking (not a second one picked up Saturday night)
+    const holidaySettings = (await getSettings()) as never;
+    const mutze = new Set(ctx.session?.data.mutzeDays ?? []);
+    for (const l of lines) if (l.state === "free" && l.pk && friMutzeOffered(l.d, holidaySettings) && l.pk === friMutzePickup(l.d)) mutze.add(l.d);
+    if (mutze.size !== (ctx.session?.data.mutzeDays ?? []).length) await updateSession(ctx.callSid, { data: { mutzeDays: [...mutze] } }, ctx.session);
     // later items for a spanned day on this call keep the same pickup and span (keptPickup / dayOrder)
     const spans = { ...(ctx.session?.data.spanDays ?? {}) };
     for (const l of lines) if (l.state === "free" && l.span && l.pk && !spans[l.d]) spans[l.d] = { after: l.pk, days: l.span };
