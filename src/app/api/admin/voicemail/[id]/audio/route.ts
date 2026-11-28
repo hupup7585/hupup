@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
+import { localStamp } from "@/lib/dates";
 import { fetchRecordingAudio } from "@/lib/voicemail";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const audio = await fetchRecordingAudio(v);
   if (!audio?.body) return new Response("Recording unavailable", { status: 502 });
   const download = new URL(req.url).searchParams.has("download");
-  const stamp = v.createdAt.toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const stamp = localStamp(v.createdAt).replace(/[: ]/g, "-"); // deep check 06:00 M36: New York time
   return new Response(audio.body, {
     headers: {
       "Content-Type": "audio/mpeg",

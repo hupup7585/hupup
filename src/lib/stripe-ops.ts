@@ -4,6 +4,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
 import { getPaymentGroup, orderNumber } from "@/lib/orders";
 import { recordAutoMoneyOut } from "@/lib/books";
+import { TZ } from "@/lib/dates";
 import { messageDate } from "@/lib/dual-date";
 import { StripeError, stripeApi } from "@/lib/stripe";
 import { applyRefund } from "@/lib/refunds";
@@ -63,12 +64,16 @@ export async function syncStripeBalance(fetcher?: typeof fetch) {
 }
 
 export async function stripeBooks(from: string, to: string) {
-  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${from}::date`, sql`${schema.stripeBalanceLines.happenedAt} < (${to}::date + 1)`);
+  // Deep check 06:00 M36: the days are New York days (a bare ::date compared with a time is a UTC day, so a payout
+  // at 8 PM showed on the next day)
+  const start = sql`(${from}::date::timestamp AT TIME ZONE ${TZ})`;
+  const end = sql`((${to}::date + 1)::timestamp AT TIME ZONE ${TZ})`;
+  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${start}`, sql`${schema.stripeBalanceLines.happenedAt} < ${end}`);
   const lines = await db.select().from(schema.stripeBalanceLines).where(range).orderBy(desc(schema.stripeBalanceLines.happenedAt));
   const payouts = await db
     .select()
     .from(schema.stripePayouts)
-    .where(and(sql`${schema.stripePayouts.createdAt} >= ${from}::date`, sql`${schema.stripePayouts.createdAt} < (${to}::date + 1)`))
+    .where(and(sql`${schema.stripePayouts.createdAt} >= ${start}`, sql`${schema.stripePayouts.createdAt} < ${end}`))
     .orderBy(desc(schema.stripePayouts.createdAt));
   return { lines, payouts };
 }

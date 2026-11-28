@@ -12,6 +12,16 @@ export function todayISO(now: Date = new Date(), tz: string = TZ): string {
   }).format(now);
 }
 
+/** Date and time in the business time zone, "YYYY-MM-DD HH:MM" (deep check 06:00 M36: never the UTC clock). */
+export function localStamp(at: Date, tz: string = TZ): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
 export function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + n));
