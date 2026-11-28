@@ -5162,7 +5162,21 @@ const handlers: Record<string, Handler> = {
     const dialsBackup = Boolean(a && (PHONEPAY_NOT_REACHED.includes(ctx.body.DialCallStatus ?? "") || ctx.query.get("nr") === "1") && ctx.query.get("b") !== "1" && group && !group.paid && group.due > 0);
     if (ctx.session?.data.recording && !dialsBackup) await resumeRecording(ctx.callSid).catch(() => null);
     if (!group) return back(vr, "goodbye");
-    if (group.paid) return back(vr, "pay-approved", { o });
+    if (group.paid) {
+      // Hark's payment check (Nov 28, 2026, suspicion 4): the order was paid another way (the website link) while the
+      // caller was on Sola's line. This try's charge is still looked for, so a second charge is recorded as one (the
+      // Owner is emailed to refund it) and never left unseen; the caller goes on as paid.
+      if (a) {
+        if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
+        const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+        if (attempt && !attempt.result && attempt.amountCents > 0) {
+          await endMainPayLeg(attempt.payLegSid);
+          const r = await checkPhonePayTry(o, a, attempt.amountCents);
+          await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? "?"} after the order was already paid: ${r.result}`, { attempt: a });
+        }
+      }
+      return back(vr, "pay-approved", { o });
+    }
     // Hark's 2nd check, A2: the hold ran out during payment and nothing was paid: never "approved", no new try
     if (group.due <= 0) {
       await track(ctx.callSid, "step", "Payment step reached after the hold ran out (nothing paid): unpaid goodbye").catch(() => undefined);
