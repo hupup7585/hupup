@@ -481,25 +481,29 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   const counted = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [cur] = await tx.select().from(orders).where(eq(orders.id, orderId));
-    if (!cur) return { o: null, dupe: false };
+    if (!cur) return { o: null, dupe: false, inProgress: false };
     if (ref) {
       const [seen] = await tx.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, orderId), eq(schema.bookEntries.ref, ref)));
-      if (seen) return { o: cur, dupe: true };
+      if (seen) return { o: cur, dupe: true, inProgress: false };
     }
     if (ref && cur.solaRefNum === ref) {
       // Deep check Nov 27 #7: this payment's amount was saved but the rest (status, Books) did not finish (an error in
       // between). The repeat notice finishes it, without adding the amount again; a finished order is a duplicate.
       // Deep check 06:00 M26: only once the first handling has had time to finish (20 seconds since the amount was
       // saved); a copy arriving while the first is still running is a duplicate, so the paid text goes out once
-      const unfinished = (cur.status === "PENDING_PAYMENT" || cur.status === "HOLD" || cur.status === "CANCELLED") && cur.paidCents >= cents && cur.updatedAt.getTime() < Date.now() - RESUME_AFTER_MS;
-      return unfinished ? { o: { ...cur, paidCents: cur.paidCents - cents }, dupe: false } : { o: cur, dupe: true };
+      const waiting = (cur.status === "PENDING_PAYMENT" || cur.status === "HOLD" || cur.status === "CANCELLED") && cur.paidCents >= cents;
+      const unfinished = waiting && cur.updatedAt.getTime() < Date.now() - RESUME_AFTER_MS;
+      // Deep check 11-28 R2: still waiting inside the 20 seconds = the first handling may still be running OR may have
+      // stopped halfway; it is reported as "in progress" so the Sola notice is answered "try again later" (Sola sends it
+      // again, and after the 20 seconds the repeat finishes it), never "already recorded" (Sola would stop for good)
+      return unfinished ? { o: { ...cur, paidCents: cur.paidCents - cents }, dupe: false } : { o: cur, dupe: true, inProgress: waiting };
     }
     await tx.update(orders).set({ paidCents: sql`${orders.paidCents} + ${cents}`, solaRefNum: ref ?? cur.solaRefNum, updatedAt: new Date() }).where(eq(orders.id, orderId));
-    return { o: cur, dupe: false };
+    return { o: cur, dupe: false, inProgress: false };
   });
   const o = counted.o;
   if (!o) return null;
-  if (counted.dupe) return { ...o, duplicate: true as const }; // duplicate webhook (deep check M26: the caller sends no notice)
+  if (counted.dupe) return { ...o, duplicate: true as const, inProgress: Boolean(counted.inProgress) }; // duplicate webhook (deep check M26: the caller sends no notice)
   const paid = o.paidCents + cents;
   // Hark's backend list 2: money on an order that was already paid in full (a second charge). It is recorded, the
   // booking stays as it is, the Owner is emailed to refund it, and the customer gets no new "paid" notice.
