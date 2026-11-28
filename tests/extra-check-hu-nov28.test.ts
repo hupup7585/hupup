@@ -66,3 +66,26 @@ describe("HU1: a caller silent at the name question is not kept on the line fore
     expect(redirect(y)).toMatch(/^type\?f=name/);
   });
 });
+
+describe("HU3: a number with STOP on another customer record never ends the call with the technical-error line", () => {
+  it("box 49 key 1: the STOP line, no sign-up, and checkout carries on", async () => {
+    const phone = "+18455550377";
+    await db.insert(schema.customers).values([{ name: "Old record", phone, smsOptOut: true }, { name: "New record", phone }]);
+    h.session.data = { dayOrderIds: [cartId], phone, lastKeyAt: Date.now() };
+    const x = await call("sms-consent-answer", { Digits: "1" });
+    expect(said(x)).toContain(PROMPTS.consent_stopped.text);
+    expect(said(x).join(" ")).not.toContain(PROMPTS.tech_error.text.slice(0, 20));
+    expect(x).not.toContain("<Hangup/>");
+    expect(h.session.data.smsConsent).toBe("stopped");
+    const optIns = (await db.select().from(schema.smsConsents)).filter((r) => r.phone === phone && r.action === "opt_in");
+    expect(optIns).toHaveLength(0);
+  });
+  it("box 49 itself: the STOP line before the question when any record with the number replied STOP", async () => {
+    const phone = "+18455550378";
+    await db.insert(schema.customers).values([{ name: "A", phone }, { name: "B", phone, smsOptOut: true }]);
+    h.session.data = { dayOrderIds: [cartId], phone, lastKeyAt: Date.now() };
+    const x = await call("sms-consent");
+    expect(said(x)).toContain(PROMPTS.consent_stopped.text);
+    expect(said(x)).not.toContain(PROMPTS.consent_transactional.text);
+  });
+});

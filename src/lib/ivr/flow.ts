@@ -59,6 +59,7 @@ import {
   shouldAskMarketing,
   wordingVersion,
   ConsentBlockedError,
+  numberStopped,
 } from "@/lib/sms-consent";
 import { orderPath } from "@/lib/order-path";
 import { ensureSession, getSession, updateSession, type CallSession } from "./session";
@@ -1446,6 +1447,22 @@ const MAIN_KEY_LABELS: Record<string, string> = {
   "*": "repeat the main menu",
 };
 
+/**
+ * Extra check HU3 (Nov 28, 2026): an opt-in for a number that replied STOP (on any of its customer records) is refused
+ * by the consent rules; the phone then says the already-approved STOP line and carries on, never the technical-error
+ * line and a hang-up. Returns false when the opt-in was refused.
+ */
+async function recordPhoneOptIn(ctx: Ctx, phone: string, keyOverride?: PromptKey): Promise<boolean> {
+  try {
+    await recordPhoneConsent(ctx, "transactional", "opt_in", phone, keyOverride);
+    return true;
+  } catch (e) {
+    if (!(e instanceof ConsentBlockedError)) throw e;
+    await track(ctx.callSid, "step", "Order texts: the number replied STOP before (on another record), so it was not signed up").catch(() => undefined);
+    return false;
+  }
+}
+
 /** Store a phone consent decision with the exact language the caller heard. */
 async function recordPhoneConsent(ctx: Ctx, scope: "transactional" | "marketing", action: "opt_in" | "declined", phone: string, keyOverride?: PromptKey) {
   const key: PromptKey = keyOverride ?? (scope === "transactional" ? "consent_transactional" : smsTermsV2Active() ? "consent_marketing_v2" : "consent_marketing");
@@ -1918,13 +1935,12 @@ async function txSend(ctx: Ctx, vr: VR, p: "cat" | "pay" | "conf" | "promo", to:
       // Abraham, Nov 25, 2026: the chosen number gets the confirmation AND every later update text for this order. The
       // caller asked for it on this call (key 1), so the order-text consent for that number is recorded first.
       const joined = Boolean(ctx.session?.data.textJoin);
-      const blocked = (await customerByPhone(to))?.smsOptOut;
+      const blocked = await numberStopped(to); // HU3: a STOP on any record with this number
       const both = Boolean(ctx.session?.data.confBoth);
-      if (blocked) {
+      if (blocked || !(await recordPhoneOptIn(ctx, to, joined ? "phonepay_approved_join" : "phonepay_approved_text"))) {
         sp(vr, ctx, "consent_stopped");
         return both ? back(vr, "catalog-email", { p: "rcpt", o }) : back(vr, "promo-consent");
       }
-      await recordPhoneConsent(ctx, "transactional", "opt_in", to, joined ? "phonepay_approved_join" : "phonepay_approved_text");
       await setOrderTextPhone(o, to);
       await updateSession(ctx.callSid, { data: { textJoin: undefined } }, ctx.session);
       const { confirmationText } = await import("@/lib/payment-result");
@@ -1947,8 +1963,8 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
   // Agreed on this call, or a recorded OK from before, for this same number
   const saidYes = (ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "existing") && ctx.session?.data.phone === to;
   if (!agreedNow && !saidYes) {
-    const customer = await customerByPhone(to);
-    if (customer?.smsOptOut) {
+    if (await numberStopped(to)) {
+      // HU3: a STOP on any record with this number
       sp(vr, ctx, "consent_stopped");
       return back(vr, "catalog-email", { p: "pay", o });
     }
@@ -4640,8 +4656,8 @@ const handlers: Record<string, Handler> = {
     if (!phone) return toFinalize(vr, ctx);
     if (!ctx.session?.data.phone) await updateSession(ctx.callSid, { data: { phone } }, ctx.session);
     if (!ctx.query.get("n")) {
-      const customer = await customerByPhone(phone);
-      if (customer?.smsOptOut) {
+      if (await numberStopped(phone)) {
+        // HU3: a STOP on any record with this number
         sp(vr, ctx, "consent_stopped"); // Nov 25, 2026: the opt-out line, as in the other two places
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
         return toFinalize(vr, ctx);
@@ -4662,7 +4678,11 @@ const handlers: Record<string, Handler> = {
     const d = ctx.query.get("none") ? "" : ctx.body.Digits ?? "";
     if (d === "*") return back(vr, "directions"); // star: one step back, Box 34
     if (d === "1") {
-      await recordPhoneConsent(ctx, "transactional", "opt_in", phone);
+      if (!(await recordPhoneOptIn(ctx, phone))) {
+        sp(vr, ctx, "consent_stopped");
+        await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
+        return toFinalize(vr, ctx);
+      }
       await updateSession(ctx.callSid, { data: { smsConsent: "yes" } }, ctx.session);
       sp(vr, ctx, "consent_tx_thanks", { number: spokenPhone(phone) });
       return toFinalize(vr, ctx);
@@ -4852,7 +4872,12 @@ const handlers: Record<string, Handler> = {
       if (ctx.body.Digits) sp(vr, ctx, "not_valid");
       return back(vr, "pay-consent", { o, n: n + 1 });
     }
-    await recordPhoneConsent(ctx, "transactional", answer === "yes" ? "opt_in" : "declined", to);
+    if (answer === "yes" && !(await recordPhoneOptIn(ctx, to))) {
+      sp(vr, ctx, "consent_stopped"); // HU3: STOP on another record with this number: the email steps, as for no texts
+      await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
+      return back(vr, "catalog-email", { p: "pay", o });
+    }
+    if (answer !== "yes") await recordPhoneConsent(ctx, "transactional", "declined", to);
     await updateSession(ctx.callSid, { data: { smsConsent: answer === "yes" ? "yes" : "no" } }, ctx.session);
     if (answer !== "yes") return back(vr, "catalog-email", { p: "pay", o });
     return payTextTo(ctx, vr, o, to, true);
@@ -5348,7 +5373,7 @@ const handlers: Record<string, Handler> = {
     const group = id ? await getPaymentGroup(id) : null;
     if (!caller || !group || !group.paid) return back(vr, "goodbye"); // only after a real payment (Hark's 2nd check, A2)
     const customer = await customerByPhone(caller);
-    if (customer?.smsOptOut) return back(vr, "goodbye");
+    if (customer?.smsOptOut || (await numberStopped(caller))) return back(vr, "goodbye"); // HU3: any record with this number
     // Already gets promotions: skipped while the Admin switch is on (the default; Abraham has not decided, Nov 26, 2026)
     if (customer?.marketingOptIn && (await getSettings()).paidPromoSkipOptedIn) return back(vr, "goodbye");
     const g = keypad(vr, url("promo-consent-answer"), { numDigits: 1, timeout: T(vr, "timerPaidWait") });
