@@ -719,6 +719,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "msg_first_text_stop_help": [
   "lib/sms.ts"
  ],
+ "msg_pay_mutze_pickup": [
+  "lib/pay-breakdown.ts"
+ ],
  "msg_payment_link": [
   "lib/ivr/flow.ts"
  ],

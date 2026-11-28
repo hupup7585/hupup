@@ -122,6 +122,19 @@ export function pickupSentence(days: { pickupDate: string }[], s: CalendarSettin
   return time ? `Please have the rental outside your door on Mutze Shabbes ${time}.` : PICKUP_9AM_SENTENCE;
 }
 
+/**
+ * The pickup sentence with the Owner's words for the Mutze Shabbes one (Hotline prompts > Texts and emails,
+ * msg_pay_mutze_pickup; default the approved words). Used by the pay page, the payment link email and the receipt.
+ */
+export async function pickupSentenceFor(days: { pickupDate: string }[], s: CalendarSettings & HolidaySettings): Promise<string> {
+  const sat = days.find((d) => isSaturday(d.pickupDate));
+  const time = sat ? mutzePickupTime(sat.pickupDate, s) : null;
+  if (!time) return PICKUP_9AM_SENTENCE;
+  const { messageText } = await import("@/lib/ivr/prompts");
+  const words = (await messageText("msg_pay_mutze_pickup", { time })).trim();
+  return words || `Please have the rental outside your door on Mutze Shabbes ${time}.`;
+}
+
 /** The same grouping as plain text, for the payment link email and the receipt. */
 export function payBreakdownText(b: PayBreakdown, pickup?: string): string {
   const row = (l: Line) => `${l.label}: ${l.cents < 0 ? `-${money(l.cents)}` : money(l.cents)}`;

@@ -15,7 +15,7 @@ import DualDate from "@/components/DualDate";
 import { LINK_TEXT, linkHoldKindOf, linkExpired, holdForCardPage, keepHoldWhileActive, linkOptionsActive, linkRulesActive, removedWithOptions } from "@/lib/late-payment";
 import { checkAgainAction, chooseOptionAction } from "./actions";
 import { orderIdFromParam } from "@/lib/order-path";
-import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentence } from "@/lib/pay-breakdown";
+import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentenceFor } from "@/lib/pay-breakdown";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false } };
@@ -98,7 +98,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
-  const pickupLine = pickupSentence(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never);
+  const pickupLine = await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never);
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">

@@ -36,8 +36,8 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { getPaymentGroup } = await import("@/lib/orders");
   const group = await getPaymentGroup(orderId);
   if (!group) return null;
-  const { payBreakdown, payBreakdownText, pickupSentence } = await import("@/lib/pay-breakdown");
+  const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");
-  return payBreakdownText(payBreakdown(group.orders, { paidNowCents }), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
+  return payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never));
 }
