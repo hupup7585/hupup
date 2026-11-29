@@ -51,6 +51,32 @@ export function refundable(o: Ord) {
   return Math.max(0, o.paidCents - o.refundedCents);
 }
 
+/**
+ * Deep check Nov 29 03:00 T10: the card payment a refund goes to, and how much it can be. The order keeps only its LAST
+ * payment's way and reference, so card then cash hid the refund, and cash $200 then card $100 offered $300 on the $100
+ * charge. For a booking on its own (not a payment group), the card payments booked by the order (each with its Sola or
+ * Stripe reference) decide: the latest card payment, at most its own amount and never more than the card money still
+ * not refunded. A payment group, or an order with no such entries, works as before.
+ */
+export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: Provider; ref: string; leftCents: number } | null> {
+  const old = async () => {
+    const pay = await paymentRef(o);
+    return pay ? { ...pay, leftCents: refundable(o) } : null;
+  };
+  if (o.paymentGroupId) return old();
+  const rows = (
+    await exec.execute(
+      sql`SELECT ref, amount_cents AS cents FROM book_entries WHERE order_id = ${o.id} AND kind = 'income' AND source = 'auto' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%' ORDER BY id`,
+    )
+  ).rows as { ref: string; cents: number }[];
+  if (!rows.length) return old();
+  const cardPaid = rows.reduce((n, r) => n + Number(r.cents), 0);
+  const last = rows[rows.length - 1];
+  const provider: Provider = /^(pi|ch|py)_/.test(last.ref) ? "stripe" : "sola";
+  const leftCents = Math.max(0, Math.min(refundable(o), cardPaid - o.refundedCents, Number(last.cents)));
+  return { provider, ref: last.ref, leftCents };
+}
+
 /** "Refund $25.00 to card ending 1234? This cannot be undone." (Abraham's wording) */
 export function refundQuestion(amountCents: number, last4: string | null) {
   return `Refund ${money(amountCents)} to ${last4 ? `card ending ${last4}` : "the card on file"}? This cannot be undone.`;
@@ -192,7 +218,7 @@ async function alertOwner(o: Ord, amount: number, reason: string) {
 export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch) {
   const o = await orderById(orderId);
   if (!o) throw new RefundError("Order not found.");
-  const pay = await paymentRef(o);
+  const pay = await cardRefundTarget(o); // T10: the card payment itself, not the order's last way of paying
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
   if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
     throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
@@ -206,7 +232,9 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     // Re-check Nov 28 (M33): a refund still marked "sending" (the run stopped before the card company answered) keeps
     // counting with no time limit, like "unknown": it may have gone through, so it is never refunded again by mistake
     const sending = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${o.id} AND (status = 'sending' OR status = 'unknown' OR (status <> 'failed' AND error LIKE 'Refunded at the card company, but not fully saved%'))`)).rows[0] as { c: number };
-    const left = Math.max(0, refundable(cur) - Number(sending?.c ?? 0));
+    // T10: never more than the card payment itself (re-read inside the lock, as the amounts may have changed)
+    const target = cur.paymentGroupId ? pay : ((await cardRefundTarget(cur, tx)) ?? pay);
+    const left = Math.max(0, Math.min(refundable(cur), target.leftCents) - Number(sending?.c ?? 0));
     const amount = amountCents === "full" ? left : amountCents;
     if (!Number.isInteger(amount) || amount <= 0) return { error: left <= 0 && amountCents === "full" ? `At most ${money(0)} can be refunded on this order.` : "Enter an amount to refund." };
     if (amount > left) return { error: `At most ${money(left)} can be refunded on this order.` };
