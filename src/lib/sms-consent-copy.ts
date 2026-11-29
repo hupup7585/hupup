@@ -71,3 +71,7 @@ export const START_CONFIRMATION_VERSION = "start-confirm-2026-11-05";
 
 /** A START confirmation is valid for this long; after that a new START is needed. */
 export const REENROLL_WINDOW_HOURS = 24;
+
+/** Decision D18 (Abraham, Nov 29, 2026, 2:55 PM ET, approved words): the website sign-up when the number is already
+ *  signed up for promotional texts (no text is sent then). */
+export const ALREADY_PROMO_LINE = "This phone number is already signed up for our text offers.";

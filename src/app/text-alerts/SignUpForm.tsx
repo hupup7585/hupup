@@ -3,7 +3,7 @@
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { useActionState } from "react";
 import { Check } from "lucide-react";
-import { PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
+import { ALREADY_PROMO_LINE, PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { signUpForTexts, type SignUpState } from "./actions";
 import ConsentText from "@/components/ConsentText";
 
@@ -14,10 +14,19 @@ import ConsentText from "@/components/ConsentText";
 export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null }: { transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
 
+  // Decision D18 (Abraham, Nov 29, 2026): already on the promotions list, only the promotions box checked: his line only
+  if (state.ok && state.alreadyPromo && !state.orders) {
+    return (
+      <div data-signup-done data-already-promo className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
+        <p className="text-xl font-bold">{ALREADY_PROMO_LINE}</p>
+      </div>
+    );
+  }
   if (state.ok && v3) {
     return (
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
         <p className="text-xl font-bold">{state.promo ? "Almost done!" : "Thank you, you\u2019re signed up."}</p>
+        {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
         {state.promo && <p className="mt-2">Check your phone and reply YES to our text to confirm.</p>}
         {state.orders && <p className="mt-2">We just texted you a confirmation for order and service texts.</p>}
         <p className="mt-2">Reply STOP to {smsNumber} at any time to stop all texts, or HELP for help.</p>
@@ -28,6 +37,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
     return (
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
         <p className="text-xl font-bold">Thank you, you&rsquo;re signed up.</p>
+        {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
         <p className="mt-2">We just texted you a confirmation{state.orders && state.promo ? " for each program you chose" : ""}. Reply STOP to {smsNumber} at any time to opt out, or HELP for help.</p>
       </div>
     );

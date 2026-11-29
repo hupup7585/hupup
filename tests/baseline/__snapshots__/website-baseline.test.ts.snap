@@ -25,6 +25,7 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
     "CATALOG_TEXT_FINE_PRINT": "Message and data rates may apply.",
   },
   "consent": {
+    "ALREADY_PROMO_LINE": "This phone number is already signed up for our text offers.",
     "OPT_OUT_KEYWORDS": [
       "STOP",
       "UNSUBSCRIBE",
