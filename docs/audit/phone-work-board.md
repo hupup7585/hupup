@@ -77,7 +77,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Deep-check session (05:58, claude/magical-thompson-0qdmwj), new claims
 
-- **U40 in progress by claude/magical-thompson-0qdmwj** (`src/lib/orders.ts` `keepCartHeld`, no column owns it): a key press
+- **U40 DONE on claude/magical-thompson-0qdmwj (ready to merge)** (`src/lib/orders.ts` `keepCartHeld`, no column owns it): a key press
   renews an ended phone cart hold without a stock check (another customer may have booked the last unit meanwhile). Fix:
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
 - **U5 for the Admin column (not claimed here; `orders/actions.ts` is Admin's)**: Record payment "card (Sola)" saves no
