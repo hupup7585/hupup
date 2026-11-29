@@ -6,7 +6,8 @@ import MyTasksCard from "@/components/MyTasksCard";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { applyLaserPools, getUsage, freeOnDay, bookableQty, laserPoolInfo } from "@/lib/availability";
-import { runsForDay } from "@/lib/admin-queries";
+import { runsForDay, staffHoldsForDay } from "@/lib/admin-queries";
+import { holdUntilLabel } from "@/lib/staff-hold";
 import { addDays, dayOfMonth, daysBetween, isValidISO, todayISO, weekdayShort } from "@/lib/dates";
 
 /** The Sunday that starts this date's week (weeks run Sunday to Shabbes). */
@@ -19,6 +20,7 @@ import { dualDate } from "@/lib/dual-date";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import { dayHolidays } from "@/lib/hup-calendar/day-names";
 import { orderPath } from "@/lib/order-path";
+import { PAST_DAY_CLASS, monthsTitle, shiftMonthWeeks, shiftWeeks, weekStart } from "@/lib/week-rows";
 
 export default async function CalendarPage({
   searchParams,
@@ -28,9 +30,10 @@ export default async function CalendarPage({
   const staff = await requireAdmin();
   const sp = await searchParams;
   const today = todayISO();
-  const span = sp.span === "14" ? 14 : sp.span === "28" ? 28 : 7;
+  const span = sp.span === "14" ? 14 : sp.span === "28" ? 28 : sp.span === "35" ? 35 : 7; // 35 = 5 weeks, like a month (Nov 28, 2026)
   const dayParam = sp.day && isValidISO(sp.day) ? sp.day : null;
-  const start = sp.start && isValidISO(sp.start) ? sp.start : sundayOf(dayParam ?? today); // Sunday-Shabbes weeks (Abraham)
+  // Sunday-Shabbes weeks (Abraham); week rows (Nov 28, 2026, 7:43 PM): it always starts on a Sunday, this week first
+  const start = weekStart(sp.start && isValidISO(sp.start) ? sp.start : sundayOf(dayParam ?? today));
   const end = addDays(start, span - 1);
   const days = daysBetween(start, end);
   const selected = dayParam ?? (days.includes(today) ? today : start);
@@ -53,14 +56,21 @@ export default async function CalendarPage({
       {staff.role !== "owner" && <StaffGreeting staff={staff} as="p" className="mb-3 text-xl font-black sm:text-2xl" />}
       {staff.role === "secretary" && <MyTasksCard staff={staff} />}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <DateRangeHeading title="Availability" from={start} to={end} />
+        <div>
+          <DateRangeHeading title="Availability" from={start} to={end} />
+          <p className="text-sm font-semibold text-navy" data-month-title>{monthsTitle(days)}</p>
+          <p className="text-xs text-muted" data-week-rows-help>Starts with this week. ‹ › move one week, « » move a month. Days that are over are dark grey; you can still open them to see their bookings.</p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="btn-ghost" href={q({ start: addDays(start, -span) })}>◀</Link>
-          <Link className="btn-ghost" href={q({ start: sundayOf(today), day: today })}>Today</Link>
-          <Link className="btn-ghost" href={q({ start: addDays(start, span) })}>▶</Link>
-          {[7, 14, 28].map((s) => (
+          {/* Abraham, Nov 28, 2026, 7:43 PM: "I wanna can change every week": ‹ › one week, « » a month, This week comes back */}
+          <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, -1) })} title="Previous month" aria-label="Previous month" data-prev-month>«</Link>
+          <Link className="btn-ghost" href={q({ start: shiftWeeks(start, -1) })} title="Previous week" aria-label="Previous week" data-prev-week>‹</Link>
+          <Link className="btn-ghost" href={q({ start: sundayOf(today), day: today })} data-this-week>This week</Link>
+          <Link className="btn-ghost" href={q({ start: shiftWeeks(start, 1) })} title="Next week" aria-label="Next week" data-next-week>›</Link>
+          <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, 1) })} title="Next month" aria-label="Next month" data-next-month>»</Link>
+          {[7, 14, 28, 35].map((s) => (
             <Link key={s} className={`btn-ghost ${s === span ? "!border-navy" : ""}`} href={q({ span: s })}>
-              {s === 7 ? "Week" : s === 14 ? "2 weeks" : "4 weeks"}
+              {s === 7 ? "Week" : s === 14 ? "2 weeks" : s === 28 ? "4 weeks" : "5 weeks"}
             </Link>
           ))}
           {/* Search a date (Abraham, Nov 17, 2026): opens that date's week with the day chosen */}
@@ -81,13 +91,14 @@ export default async function CalendarPage({
                 Item (units owned)
               </th>
               {days.map((d) => (
-                <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`}>
-                  <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : ""}`}>
+                <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
+                  <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
+                    {d === today && <span className="block text-[10px] font-black uppercase">Today</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
                     {/* Every Yom Tov / holiday name in English, with the day of Chanukah (Abraham, Nov 17, 2026) */}
                     {dayHolidays(d).map((n) => (
-                      <span key={n.en} className={`block px-0.5 text-[10px] font-semibold leading-tight ${d === selected ? "text-white" : "text-[#6B3FA0]"}`} data-holiday-en>
+                      <span key={n.en} className={`block px-0.5 text-[10px] font-semibold leading-tight ${d === selected || d < today ? "text-white" : "text-[#6B3FA0]"}`} data-holiday-en>
                         <bdi dir="rtl" lang="he">{n.he}</bdi> ({n.en})
                       </span>
                     ))}
@@ -138,9 +149,10 @@ export default async function CalendarPage({
                       return (
                         <td key={d} className="border-b border-l border-line p-1">
                           <Link
-                            href={canBook > 0 ? `/admin/pos?date=${d}&product=${p.id}` : q({ day: d })}
+                            // a day that is over opens its bookings, never a new booking (Nov 28, 2026)
+                            href={canBook > 0 && d >= today ? `/admin/pos?date=${d}&product=${p.id}` : q({ day: d })}
                             title={title}
-                            className={`grid h-11 place-items-center rounded-lg text-xs font-extrabold ${cls}`}
+                            className={`grid h-11 place-items-center rounded-lg text-xs font-extrabold ${d < today ? PAST_DAY_CLASS : cls}`}
                           >
                             {span > 7 ? (label === "Booked" || label === "Pickup" ? label : free) : label}
                           </Link>
@@ -159,6 +171,7 @@ export default async function CalendarPage({
         <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFE6E4] align-[-2px]" />Booked (event day)</span>
         <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFF4D6] align-[-2px]" />Pickup day (still out)</span>
         <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded border border-dashed border-sky bg-[#E5F3FF] align-[-2px]" />Held in a live phone cart</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#4B5563] align-[-2px]" />Day is over</span>
         <span>Click a green cell to book that item for that day.</span>
       </div>
 
@@ -191,6 +204,25 @@ export default async function CalendarPage({
             </div>
           );
         })}
+        {/* Staff holds (Abraham, Nov 26, 2026): reserved, not going out (so never in Deliveries or Pickups) */}
+        {await (async () => {
+          const held = await staffHoldsForDay(selected);
+          if (!held.length) return null;
+          return (
+            <div className="md:col-span-2" data-calendar-holds>
+              <h2 className="mb-3 font-bold">On hold (reserved, not going out)</h2>
+              {held.map((r) => (
+                <Link key={r.id} href={orderPath(r.id)} className="mb-2 flex items-start gap-3 rounded-xl bg-bg p-3 hover:bg-[#ECF1F9]">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{r.items}</span>
+                    <span className="block text-sm text-muted">Order number {orderNumber(r.id)} · {r.customer_name} · {holdUntilLabel(new Date(r.hold_expires_at))}</span>
+                  </span>
+                  <StatusBadge status="ON_HOLD" />
+                </Link>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

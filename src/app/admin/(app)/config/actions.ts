@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { ConfigError, discardDraft, publishDraft, saveDraft, undoLast } from "@/lib/config-versions";
+import { ConfigError, discardDraft, publishDraft, resetToOriginal, saveDraft, undoLast } from "@/lib/config-versions";
 import type { OkCode } from "./messages";
 import { msgQuery } from "@/lib/url-message";
 
@@ -50,4 +50,8 @@ export async function discardAction(f: FormData) {
 export async function undoAction(f: FormData) {
   const key = String(f.get("key") ?? "");
   await run(key, (u) => undoLast(key, u), "undo");
+}
+export async function resetAction(f: FormData) {
+  const key = String(f.get("key") ?? "");
+  await run(key, (u) => resetToOriginal(key, u), "reset");
 }

@@ -51,6 +51,7 @@ describe("website preview (W5)", () => {
     expect(src).toContain("await requireOwner();");
     expect(src.match(/<h1/g)).toHaveLength(1);
     expect(src).not.toMatch(/"use server"|publishDraft|saveDraft|db\.(insert|update|delete)/);
-    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/website", Eye, "Website preview", O]');
+    // Abraham, Nov 28, 2026, 11:49 PM: every settings page is on the one Settings page (tiles), not in the menu
+    expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/website", "Website preview (live beside the drafts)"]');
   });
 });

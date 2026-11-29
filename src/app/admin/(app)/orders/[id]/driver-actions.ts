@@ -22,6 +22,12 @@ export async function assignDriversAction(orderId: number, form: FormData) {
     const v = String(form.get(stop) ?? "");
     const current = stop === "delivery" ? o?.deliveryDriverId : o?.pickupDriverId;
     if (v === String(current ?? "")) continue;
+    // Re-check Nov 28: a changed or broken value from the page is a plain message, never a database error
+    const { isDbId } = await import("@/lib/db-id");
+    if (v && !isDbId(Number(v))) {
+      problems.push(`${stop === "delivery" ? "Delivery" : "Pickup"} driver not saved: choose a driver from the list.`);
+      continue;
+    }
     try {
       await assignDriver(orderId, stop, v ? Number(v) : null, s.userId);
     } catch (e) {

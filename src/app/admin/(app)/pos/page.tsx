@@ -9,6 +9,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
+import { itemPhoto } from "@/lib/item-name";
 
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
@@ -35,6 +36,9 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         initialDate={sp.date && isValidISO(sp.date) ? sp.date : ""}
         initialProduct={sp.product ? Number(sp.product) : null}
         categories={cats.map((c) => ({ id: c.id, name: c.name }))}
+        // Item photos (Abraham, Nov 28, 2026, 8:03 PM): the Catalog photo, else the category photo
+        photos={Object.fromEntries(prods.map((p) => [p.id, itemPhoto(p, cats.find((c) => c.id === p.categoryId))]))}
+        holdExplain={(await import("@/lib/staff-hold")).STAFF_HOLD_EXPLAIN}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
         products={prods.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={termsActive()}

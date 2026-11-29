@@ -53,6 +53,8 @@ export async function GET(req: Request) {
   }
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
+  // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
+  const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted());
@@ -62,5 +64,5 @@ export async function GET(req: Request) {
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());
-  return Response.json({ released, voicemailAlerts, heldPromotions, scheduledEmails, addressChecks, joinInvites });
+  return Response.json({ released, staffHolds, voicemailAlerts, heldPromotions, scheduledEmails, addressChecks, joinInvites });
 }

@@ -150,6 +150,16 @@ exports[`website baseline (W1) > home page words (site-copy) 1`] = `
     "before": "Want our catalog? Email ",
     "email": "info@hupupattractions.com",
   },
+  "DELIVERY_CHARGES": {
+    "lines": [
+      "Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel.",
+      "Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel.",
+      "Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat.",
+      "Ocean balls: free delivery.",
+      "Orders with laser tag pay the laser tag price.",
+    ],
+    "title": "Delivery charges, one charge per order:",
+  },
   "DELIVERY_FEE_NOTE": "Delivery available. Call for pricing.",
   "DELIVERY_FEE_SHORT": "Delivery fee applies, call for pricing.",
   "FINAL_CTA_TEXT": "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.",

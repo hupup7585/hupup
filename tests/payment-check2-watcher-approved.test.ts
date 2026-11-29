@@ -45,14 +45,14 @@ async function run(name: string, sid: string, date: string, rows: (start: Date) 
 describe("suspicion 1: watcher saw 'approved', the payment check did not", () => {
   it("A: charge 45 s before the try's start (watcher counts it, classifyTry's 30 s window does not)", async () => {
     const r = await run("A", "CA_s1a", "2027-04-06", (start) => [{ xRefNum: "R45", xAmount: "150.00", xEnteredDate: eastern(new Date(start.getTime() - 45_000)), xInvoice: "8455550111", _off: "-45" }]);
-    expect(r.next).toContain("u=1"); // safe: box 147 (could not confirm), never the automatic retry
+    expect(r.next).toMatch(/^pay-unconfirmed\?/); // safe: card payment not confirmed (Abraham, Nov 29, 2026), never the automatic retry
   }, 30_000);
   it("B: watcher saw approved, Sola's report then shows nothing for the 3 looks (lag)", async () => {
     const r = await run("B", "CA_s1b", "2027-04-07", () => []);
-    expect(r.next).toContain("u=1");
+    expect(r.next).toMatch(/^pay-unconfirmed\?/);
   }, 30_000);
   it("C: (no watcher result) first look empty, the next two looks fail: treated as a decline", async () => {
     const r = await run("C", "CA_s1c", "2027-04-08", () => [], { failAfter: 2, solaSeen: null });
-    expect(r.next).toContain("u=1");
+    expect(r.next).toMatch(/^pay-unconfirmed\?/);
   }, 30_000);
 });

@@ -1,0 +1,41 @@
+import { bookTabHref } from "@/lib/bookkeeping-tabs";
+
+/**
+ * The Settings page (Abraham, Nov 28, 2026, 11:43 to 11:51 PM): one entry at the end of the Admin menu, Owner only,
+ * laid out like the dashboard, one tile per section with its settings pages. Every setting page of Admin is here
+ * (tests/owner-settings.test.ts checks that none is left out).
+ */
+export type SettingsTile = { title: string; help: string; links: [href: string, label: string][] };
+
+export const SETTINGS_TILES: SettingsTile[] = [
+  {
+    title: "Prices and offers",
+    help: "Item prices, offers, discounts for one customer and the Mutze Shabbes price.",
+    links: [["/admin/catalog", "Catalog (items and prices)"], ["/admin/offers", "Offers and Mutze Shabbes price"], ["/admin/discounts", "Discounts"], ["/admin/catalog-send", "Catalog email & text"]],
+  },
+  { title: "Delivery", help: "Delivery zones and prices, the warehouse address, delivery texts.", links: [["/admin/delivery-settings", "Delivery settings"]] },
+  {
+    title: "Wording",
+    help: "Your own words for customers: invoices, receipts and payment lines (more places are added step by step), email signature, website hours note.",
+    links: [["/admin/owner-settings/words?section=invoice", "Invoices and quotes"], ["/admin/owner-settings/words?section=receipt", "Receipt and payment lines"], ["/admin/settings", "General settings (words and switches)"], ["/admin/config?q=words", "Other customer words"]],
+  },
+  {
+    title: "Phone and recordings",
+    help: "Phone menus, recordings, timing, music, card payments by phone, ringing and blocking.",
+    links: [
+      ["/admin/phone/settings", "Phone settings"],
+      ["/admin/phone/prompts", "Hotline prompts"],
+      ["/admin/phone/screens", "Phone screens"],
+      ["/admin/phone/library", "Recording library"],
+      ["/admin/phone/menu-order", "Menu order"],
+      ["/admin/phone/timing", "Phone timing"],
+      ["/admin/phone/music", "Music"],
+      ["/admin/phone/phonepay", "Sola PhonePay"],
+    ],
+  },
+  { title: "Texts and emails", help: "Order texts, emails and promo limits.", links: [["/admin/config?q=Texts", "Texts and emails settings"], ["/admin/campaigns", "Campaigns"]] },
+  { title: "Shabbes and hours", help: "Opening hours of every line, Shabbes and Yom Tov closing, holidays.", links: [["/admin/hours", "Hours"], ["/admin/holidays", "Business hours & holidays"]] },
+  { title: "Staff and logins", help: "Staff members and their roles, API keys, the staff screens.", links: [["/admin/staff", "Staff"], ["/admin/keys", "API keys"], ["/admin/design", "Staff screens (preview)"]] },
+  { title: "Bookkeeping settings", help: "Sola and Stripe fees, invoices by email, live refunds.", links: [[bookTabHref("settings"), "Bookkeeping settings"]] },
+  { title: "Everything in one list", help: "Every setting with its value, original value, explanation, history, Undo last change and Reset to original.", links: [["/admin/config", "All settings"], ["/admin/website", "Website preview (live beside the drafts)"], ["/admin/status", "System status"]] },
+];

@@ -36,6 +36,20 @@ export const HOW_IT_WORKS_DELIVERY = "We deliver our rentals right to your door.
 /** Kiryas Joel box only (Abram 10:46 PM). */
 export const SERVICE_AREA_DELIVERY_NOTE = "Delivery available for an additional fee.";
 export const DELIVERY_FEE_SHORT = "Delivery fee applies, call for pricing.";
+/**
+ * Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET), exact words, for the website and the hotline; on the website
+ * each item on its own line. It replaces "Delivery fee applies, call for pricing." where delivery prices are shown.
+ */
+export const DELIVERY_CHARGES = {
+  title: "Delivery charges, one charge per order:",
+  lines: [
+    "Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel.",
+    "Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel.",
+    "Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat.",
+    "Ocean balls: free delivery.",
+    "Orders with laser tag pay the laser tag price.",
+  ],
+} as const;
 
 export const FINAL_CTA_TITLE = "READY TO MAKE YOUR EVENT SPECIAL?";
 export const FINAL_CTA_TEXT = "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.";

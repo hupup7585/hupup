@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
-import { Activity, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, CalendarClock, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, KeyRound, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, Palette, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon, Eye } from "lucide-react";
+import { BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/db/schema";
 
 const O: Role[] = ["owner"];
@@ -102,21 +102,10 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/activity", History, "Activity", O],
     ],
   },
-  {
-    title: "Settings",
-    items: [
-      ["/admin/hours", CalendarClock, "Hours", O], // Abraham, Nov 25, 2026, 4:54 PM: every line's hours in one place
-      ["/admin/holidays", CalendarClock, "Business hours & holidays", O],
-      ["/admin/settings", Settings, "General settings", O],
-      ["/admin/config", Settings, "All settings", O], // Admin handoff Phase 2 (Nov 26, 2026): drafts, publish, history, undo
-      ["/admin/website", Eye, "Website preview", O], // Admin handoff website W5 (Nov 27, 2026): live beside the drafts, read only
-      ["/admin/status", Activity, "System status", O],
-      ["/admin/keys", KeyRound, "API keys", O], // Abraham, Nov 14, 2026: Owner only
-      ["/admin/design", Palette, "Staff screens (preview)", O],
-    ],
-  },
+  // Abraham, Nov 28, 2026, 11:49 PM: the settings pages are now inside the one "Settings" entry at the bottom
 ];
-export const NAV_BOTTOM: Item[] = [["/admin/account", CircleUser, "My account", OS]];
+// Settings (Abraham, Nov 28, 2026, 11:49 PM): at the end of the menu, right above My account and Sign out, Owner only
+export const NAV_BOTTOM: Item[] = [["/admin/owner-settings", Settings, "Settings", O], ["/admin/account", CircleUser, "My account", OS]];
 
 /** The groups (and items) this role may see; empty groups are dropped. */
 export function navFor(role: Role): Group[] {

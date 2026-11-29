@@ -26,8 +26,14 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   // Nov 24, 2026: no online payment without the Sola page name (never the test link on the live site)
   if (!onlinePaymentReady()) return { error: PAYMENT_UNAVAILABLE };
   // One charge for every rental day booked together (payment group)
-  const pre = await getPaymentGroup(orderId);
+  let pre = await getPaymentGroup(orderId);
   if (!pre) return { error: "Order not found." };
+  // Card payment not confirmed (Abraham y, Nov 29, 2026): a phone card try of this order that could not be confirmed is
+  // looked up in Sola again first; a charge found counts, so the link takes nothing more (nobody pays twice)
+  {
+    const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
+    if (!pre.paid && (await recheckUnconfirmedPhoneTries(pre.orders.map((d) => d.order.id)))) pre = (await getPaymentGroup(orderId)) ?? pre;
+  }
   if (!(await ensureGroupPriced(pre.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id)))) return { error: "This order is not ready for payment yet. Please call us." };
   const group = await getPaymentGroup(orderId); // priced: items + delivery + tax
   if (!group) return { error: "Order not found." };

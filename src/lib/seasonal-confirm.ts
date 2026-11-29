@@ -29,6 +29,13 @@ export async function gotSeasonalJoinConfirm(phone: string): Promise<boolean> {
   return Boolean(m);
 }
 
+/** The Owner setting (Admin > All settings, Texts and promotions); on unless turned off. */
+export async function seasonalJoinConfirmOn(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  const v = (await getSettings()).seasonalJoinConfirmOn as unknown;
+  return v !== false && v !== "false";
+}
+
 /** The text as it goes out: the Owner's edited wording from Admin, or the approved wording. */
 export async function seasonalJoinConfirmText(): Promise<string> {
   const { messageText } = await import("@/lib/ivr/prompts");
@@ -41,6 +48,8 @@ export async function seasonalJoinConfirmText(): Promise<string> {
  */
 export async function sendSeasonalJoinConfirm(phone: string, o: { customerId?: number | null; callSid?: string | null; alreadySignedUp?: boolean } = {}): Promise<boolean> {
   if (o.alreadySignedUp) return false;
+  // Admin plan Phase 2 (Nov 28, 2026): the Owner can turn the text off (All settings); on by default, as approved
+  if (!(await seasonalJoinConfirmOn())) return false;
   if (await gotSeasonalJoinConfirm(phone)) return false;
   const { sendMessage } = await import("@/lib/sms");
   const r = await sendMessage({ to: phone, body: await seasonalJoinConfirmText(), kind: "system", event: SEASONAL_JOIN_CONFIRM_EVENT, customerId: o.customerId ?? null, callSid: o.callSid ?? null });

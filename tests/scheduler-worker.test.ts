@@ -11,6 +11,7 @@ vi.mock("@/lib/vm-boxes", () => ({ purgeOldDeleted: async () => 0 }));
 vi.mock("@/lib/inbox", () => ({ sendScheduledEmails: async () => 0 }));
 vi.mock("@/lib/address-checks", () => ({ recheckDue: async () => false, runAddressChecks: async () => ({ checked: 0 }) }));
 vi.mock("@/lib/wake-flags", () => ({ wakeDue: async () => false }));
+vi.mock("@/lib/staff-hold", () => ({ expireStaffHolds: async () => 0 })); // staff holds (Nov 26, 2026)
 
 describe("the short jobs", () => {
   it("refuses without the secret; runs the short jobs with it", async () => {

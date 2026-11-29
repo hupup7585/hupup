@@ -13,6 +13,7 @@ export default async function CustomerInvoicePage({ params, searchParams }: { pa
   const { t } = await searchParams;
   if (!verifyInvoiceLink(id, t)) notFound();
   const d = await docDetail(id);
+  await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d || d.doc.status === "draft" || d.doc.status === "void") notFound();
   return (
     <main className="min-h-screen bg-bg px-4 py-8 print:bg-white print:p-0">

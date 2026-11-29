@@ -92,3 +92,39 @@ describe("payment links on Shabbes and Yom Tov", () => {
     expect(doc).toMatch(/website checkout/i);
   });
 });
+
+describe("Admin plan (Nov 28, 2026): the closed notice is editable by the Owner", () => {
+  it("starts as the placeholder; published words show instead; blank goes back to the placeholder", async () => {
+    const { SETTING_DEFAULTS, saveSetting } = await import("@/lib/settings");
+    const { configDef, validateConfig } = await import("@/lib/config-registry");
+    const { CONFIG_EXPLANATIONS } = await import("@/lib/config-explanations");
+    expect(SETTING_DEFAULTS.payClosedNotice).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
+    const def = configDef("payClosedNotice")!;
+    expect(def).toMatchObject({ type: "text", wording: true, mode: "edit" });
+    expect(CONFIG_EXPLANATIONS.payClosedNotice?.what).toMatch(/15 minutes before candle lighting/);
+    expect(validateConfig(def, "Payments open after Shabbes.")).toEqual({ ok: true, value: "Payments open after Shabbes." });
+    expect(validateConfig(def, "x".repeat(201)).ok).toBe(false);
+    expect(validateConfig(def, "see https://evil.example").ok).toBe(false);
+    expect(validateConfig(def, "<b>hi</b>").ok).toBe(false);
+    const sat = new Date("2026-11-21T17:00:00Z");
+    try {
+      await saveSetting("payClosedNotice", "Payments open after Shabbes.", null);
+      expect(await paymentsClosedLine(sat)).toBe("Payments open after Shabbes.");
+      // a weekday stays open whatever the words
+      expect(await paymentsClosedLine(new Date("2026-11-17T17:00:00Z"))).toBeNull();
+      await saveSetting("payClosedNotice", "   ", null);
+      expect(await paymentsClosedLine(sat)).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
+    } finally {
+      await saveSetting("payClosedNotice", PAYMENTS_CLOSED_PLACEHOLDER, null);
+    }
+  });
+
+  it("publishing customer words needs the Owner's 'I approve these exact words'", async () => {
+    const { saveDraft, publishDraft } = await import("@/lib/config-versions");
+    await saveDraft("payClosedNotice", "Payments open after Shabbes.", null, "test");
+    const { db: d0, schema: s0 } = await import("@/lib/db");
+    const rows = await d0.select().from(s0.configVersions);
+    const v = rows.filter((r: any) => r.key === "payClosedNotice").at(-1) as any;
+    await expect(publishDraft("payClosedNotice", v.id, null)).rejects.toThrow(/approve the exact words/);
+  });
+});

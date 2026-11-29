@@ -10,7 +10,9 @@ same as the phone) until the phone reopens after Shabbes / Yom Tov, every paymen
 card form, and the server rejects any payment attempt. Right after Shabbes / Yom Tov ends the links work again.
 
 1. **Closed-page wording (not approved).** Placeholder shown now: "Payments are closed at this time."
-   (`PAYMENTS_CLOSED_PLACEHOLDER` in `src/lib/payments-closed.ts`). Please send the exact wording.
+   (`PAYMENTS_CLOSED_PLACEHOLDER` in `src/lib/payments-closed.ts`). Please send the exact wording, or publish it
+   yourself: Admin > All settings > Texts and emails > "Payment link: notice on Shabbes and Yom Tov" (tick "I approve
+   these exact words").
 2. **Item hold on a link that would expire during Shabbes / Yom Tov.** Kept or released? Not decided: today's hold
    rules are unchanged (the hold ends at its normal time).
 3. **Website checkout in the same window.** Should website checkout also close from the cut-off until Shabbes / Yom
@@ -45,6 +47,9 @@ card form, and the server rejects any payment attempt. Right after Shabbes / Yom
    phone line, the prices and the offers still work them out from the names until they are connected (phone/payments
    session). Until then, if you set a type that differs from an item's name, New booking and the phone can disagree, so
    please leave the list as it is until that is done.
+
+5. **Driver screen: how early a stop can be marked done (deep check 06:00 M55).** Delivered or Picked up can be
+   pressed from the day before the stop (so an evening-before delivery works), not earlier. Is one day early right?
 
 ## Phone, payments, texts and delivery (phone/payments session, Nov 27, 2026)
 
@@ -143,6 +148,12 @@ Nothing was changed until you decide.
 
 ## Phone booking and payments (deep check 09:00 list, Nov 27, 2026, claude/ecstatic-clarke-x12we8)
 
+27. **Ocean balls only, the line after the address (new delivery pricing):** the delivery charge is $0, so the line says
+    "Your delivery address has been saved, delivery to {town} is 0 dollars." Proposed words, for your OK: "Your delivery
+    address has been saved, delivery to {town} is free." (Nothing else changed; it plays as above until you decide.)
+28. **"Other" items in the catalog (new delivery pricing):** an item whose category is not bounce houses, laser tag,
+    paddle boats or ocean balls (Catalog > Item types: Other) is charged the bounce house price. Say if it should be
+    different.
 25. **Text updates question (Box 49) after many wrong keys (P15):** today a wrong key plays "Sorry, that is not a valid
     selection." and Box 49 again, with no limit (your Nov 16 rule for every menu). Should it stop after some number of
     wrong keys, and then what: no texts and on with checkout (as with no key), or something else? Nothing was changed.
@@ -151,3 +162,16 @@ Nothing was changed until you decide.
     already got says "This order is not waiting for payment". Which do you want after Shabbes (until one hour after the
     phone reopens)? (a) As today: the phone's welcome back, the link no longer works; or (b) the link works again, and
     the phone has no welcome back for that order (both at once would hold the items twice). Nothing was changed.
+
+## Vercel free plan (Vercel check, Nov 27, 2026)
+
+21. **Preview builds on every merge.** Each merge to the live branch also builds the preview branch, even when both
+    hold the same code, so every merge uses 2 of the 100 free deployments a day (128 used in the 24 hours to
+    06:55 ET; many merges were refused as "rate limited"). Suggestion: update the preview branch only when it holds
+    something the live site doesn't (website wording waiting for your OK), instead of on every merge. That halves the
+    count but changes your "keep preview in sync" rule, so it waits for you.
+22. **Database changes before the build check.** Every build updates the database first and checks the code second, so
+    a build that fails can already have changed the live database (preview builds too, while previews share the live
+    database: item 13). Safe as long as changes only add things, which the rules ask. Moving the database step after
+    the code check is possible but needs care (some pages read the database while building). Look into it?
+

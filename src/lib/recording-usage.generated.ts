@@ -303,6 +303,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box35_receipt": [
   "lib/ivr/flow.ts"
  ],
+ "card_not_confirmed": [
+  "lib/ivr/flow.ts"
+ ],
  "cart_add_balls": [],
  "cart_cleared": [
   "lib/ivr/flow.ts"
@@ -472,6 +475,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "day_choice": [],
+ "delivery_charges": [
+  "app/admin/deliveries/actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "directions_saved": [],
  "disconnect_check": [
   "lib/ivr/flow.ts"
@@ -719,6 +726,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "msg_first_text_footer": [
   "lib/sms.ts"
  ],
+ "msg_first_text_stop_help": [
+  "lib/sms.ts"
+ ],
  "msg_payment_link": [
   "lib/ivr/flow.ts"
  ],
@@ -769,6 +779,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "ocean_balls": [
   "app/admin/(app)/pos/PosForm.tsx",
+  "lib/delivery-flat.ts",
   "lib/item-types.ts",
   "lib/recording-flags.ts"
  ],

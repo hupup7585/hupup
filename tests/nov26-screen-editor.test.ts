@@ -124,9 +124,9 @@ describe("on the call", () => {
     let e = addLine(parseEditor({}), { layout: "hours" }, NEW, 0);
     e = toggleLine(toggleLine(e, { layout: "hours" }, 0, true), { layout: "hours" }, 1, false);
     await save(e);
-    expect(said(await call("hours"))).toEqual(["We are open all week."]);
+    expect(said(await call("hours"))).toEqual(["We are open all week.", T("delivery_charges")]); // the delivery charges stay (a new built line)
     await save(parseEditor({}));
-    expect(said(await call("hours"))).toEqual([T("key7_cs_hours")]);
+    expect(said(await call("hours"))).toEqual([T("key7_cs_hours"), T("delivery_charges")]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { rawSetting, unwrapValue, wrapValue, writeSettingValue } from "@/lib/settings";
 import { configDef, validateConfig } from "@/lib/config-registry";
@@ -81,6 +81,8 @@ export async function discardDraft(key: string, versionId: number, userId: numbe
 /**
  * Undo the last change: the value from before it becomes a new draft (publish it to make it live). Refused while a
  * draft is waiting, when the setting changed since that change, or when the old value does not pass today's check.
+ * Abraham, Nov 28, 2026, 11:41 PM ("Undo last change" can be pressed more than once to step back): an undo that was
+ * published is skipped over, so the next Undo goes to the change before the one undone, not back and forth.
  */
 export async function undoLast(key: string, userId: number | null) {
   const def = configDef(key);
@@ -88,15 +90,57 @@ export async function undoLast(key: string, userId: number | null) {
   return inTx(async (tx) => {
     const [waiting] = await tx.select({ id: schema.configVersions.id }).from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "draft"))).limit(1);
     if (waiting) throw new ConfigError("A draft is waiting for this setting. Publish or discard it first.");
-    const [last] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "live"))).orderBy(desc(schema.configVersions.id)).limit(1);
+    const published = await tx
+      .select()
+      .from(schema.configVersions)
+      .where(and(eq(schema.configVersions.key, key), inArray(schema.configVersions.status, ["live", "replaced"])))
+      .orderBy(desc(schema.configVersions.id));
+    const last = published[0];
     if (!last) throw new ConfigError("Nothing has been changed here yet.");
     const live = await rawSetting(key, tx);
     if (!same(unwrap(last.value), live)) throw new ConfigError("This setting changed since its last recorded change. Nothing changed.");
-    const back = String(unwrap(last.previous) ?? "");
+    // step back: past every published undo (and the change it undid) to the change before
+    let i = 0;
+    for (let guard = 0; guard < published.length && i < published.length; guard++) {
+      const m = /^Undo of version (\d+)/.exec(published[i].reason ?? "");
+      if (!m) break;
+      const k = published.findIndex((v) => v.id === Number(m[1]));
+      if (k < 0) break;
+      i = k + 1;
+    }
+    const target = published[i];
+    if (!target) throw new ConfigError("There is no earlier change to go back to.");
+    const back = String(unwrap(target.previous) ?? "");
     const check = validateConfig(def, back);
     if (!check.ok) throw new ConfigError(`The value from before cannot be restored here: ${check.error}`);
-    const [row] = await tx.insert(schema.configVersions).values({ key, value: wrap(check.value), previous: wrap(live), status: "draft", reason: `Undo of version ${last.id}`, createdBy: userId }).returning();
-    await tx.insert(schema.auditLog).values({ userId, action: "config.undo_drafted", entityType: "config", entityId: key, before: { value: live }, after: { value: check.value, undoOf: last.id } });
+    if (same(check.value, live)) throw new ConfigError("Going back one more change gives the value that is live now. Nothing to undo.");
+    const [row] = await tx.insert(schema.configVersions).values({ key, value: wrap(check.value), previous: wrap(live), status: "draft", reason: `Undo of version ${target.id}`, createdBy: userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId, action: "config.undo_drafted", entityType: "config", entityId: key, before: { value: live }, after: { value: check.value, undoOf: target.id } });
+    return row;
+  });
+}
+
+/**
+ * Reset to original (Abraham, Nov 28, 2026, 11:41 PM): the system's original value becomes a draft (publish it to
+ * make it live, like every change). Refused while a draft is waiting or when the live value already is the original.
+ */
+export async function resetToOriginal(key: string, userId: number | null) {
+  const def = configDef(key);
+  if (!def) throw new ConfigError("Unknown setting.");
+  const { SETTING_DEFAULTS } = await import("@/lib/settings");
+  const { isWordKey, wordDef } = await import("@/lib/customer-words");
+  if (!(key in SETTING_DEFAULTS) && !isWordKey(key)) throw new ConfigError("This setting has no original value to go back to.");
+  const original = isWordKey(key) ? wordDef(key)!.text : (SETTING_DEFAULTS as Record<string, unknown>)[key];
+  return inTx(async (tx) => {
+    const [waiting] = await tx.select({ id: schema.configVersions.id }).from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "draft"))).limit(1);
+    if (waiting) throw new ConfigError("A draft is waiting for this setting. Publish or discard it first.");
+    const live = await rawSetting(key, tx);
+    if (same(live, original)) throw new ConfigError("This is already the original value. Nothing to reset.");
+    const raw = typeof original === "boolean" ? (original ? "on" : "off") : typeof original === "object" ? JSON.stringify(original) : String(original ?? "");
+    const check = validateConfig(def, raw);
+    if (!check.ok) throw new ConfigError(`The original value cannot be set here: ${check.error}`);
+    const [row] = await tx.insert(schema.configVersions).values({ key, value: wrap(check.value), previous: wrap(live), status: "draft", reason: "Reset to original", createdBy: userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId, action: "config.reset_drafted", entityType: "config", entityId: key, before: { value: live }, after: { value: check.value } });
     return row;
   });
 }

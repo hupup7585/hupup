@@ -277,3 +277,26 @@ describe("5-second pieces", () => {
     expect(String.fromCharCode(...parts[1].subarray(0, 4))).toBe("RIFF");
   });
 });
+
+describe("M64 phone side (Nov 28, 2026): a signed-in person opens only their own box and the shared boxes", () => {
+  it("Sara (Secretary) changes the box or message number to the Owner's: refused, back to her own main menu; her own box and a shared box still work", async () => {
+    const before = { ...h.session.data };
+    h.session.data = { ...h.session.data, vmMine: secBox, vmMineUser: null };
+    for (const [step, q] of [["vm-list", `b=${ownerBox}&m=new`], ["vm-sbox", `b=${ownerBox}`], ["vm-msg", `b=${secBox}&m=new&v=${m1}`], ["vm-piece", `b=${secBox}&m=new&v=${m2}&p=0`]] as const) {
+      const xml = await call(step, {}, q);
+      expect(redirect(xml), `${step} ${q}`).toBe("vm-main?s=1");
+      expect(xml, step).not.toContain("voicemail-audio");
+    }
+    expect(redirect(await call("vm-list", {}, `b=${secBox}&m=new`))).not.toBe("vm-main?s=1"); // her own box
+    expect(redirect(await call("vm-sbox", {}, `b=${mainBoxId}`))).not.toBe("vm-main?s=1"); // the general voicemail is shared
+    h.session.data = before;
+  });
+  it("the older access menu (vma) never plays a personal box typed into the address", async () => {
+    const before = { ...h.session.data };
+    h.session.data = { ...h.session.data, vmaOk: 1 };
+    const xml = await call("vma-play", {}, `b=${ownerBox}&i=0`);
+    expect(redirect(xml)).toBe("vma-box");
+    expect(xml).not.toContain("<Play>");
+    h.session.data = before;
+  });
+});

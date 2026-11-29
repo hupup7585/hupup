@@ -147,7 +147,9 @@ describe("Admin page, permissions and switches", () => {
     const actions = readFileSync("src/app/admin/(app)/config/actions.ts", "utf8");
     expect(actions).toMatch(/async function run[\s\S]*await requireOwner\(\)/);
     expect(actions).toContain('revalidatePath("/", "layout")');
-    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('"/admin/config", Settings, "All settings", O]');
+    // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
+    expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/config", "All settings"]');
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');
   });
   it("the feature switch registry lists every held feature; code-set ones say Needs Claude to connect", () => {
     const ids = FEATURE_SWITCHES.map((f) => f.id);

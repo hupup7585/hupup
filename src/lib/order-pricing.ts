@@ -1,7 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { priceOrder } from "@/lib/pricing";
 
 /**
  * Every payment link charges items + delivery + tax (Abraham, Nov 12, 2026). Phone orders are priced at checkout;
@@ -13,26 +12,18 @@ import { priceOrder } from "@/lib/pricing";
  * Delivery and sales tax on a rentals total (Nov 24, 2026: one place, used by saved orders and the booking screen's
  * live total, so the screen, the payment link, the text and the order page match to the cent). Null = no price.
  */
-export async function totalsFor(subtotalCents: number, offerNote: string | null, address: string | null | undefined, eventDate: string, s: Awaited<ReturnType<typeof getSettings>>, itemCount = 1) {
-  let t = await priceOrder(subtotalCents, address, s, undefined, eventDate);
-  if (!t) return null;
-  // Abraham, Nov 27, 2026, 1:06 AM: the zone price is for the first item; each more item adds the Admin amount
-  {
-    const { bookingDeliveryCents } = await import("@/lib/delivery-rule");
-    const { totalsWithFee } = await import("@/lib/pricing");
-    if (itemCount > 1) t = totalsWithFee(subtotalCents, t.zone, bookingDeliveryCents(t.deliveryFeeCents, itemCount, s), s);
-  }
-  // A free 4th Sunday pays twice the zone's regular delivery price (Abraham, Nov 27, 2026, 1:36 AM)
-  const { hasFourthSunday } = await import("@/lib/offers");
-  if (hasFourthSunday(offerNote)) {
-    const { deliveryQuote } = await import("@/lib/delivery-areas");
-    const { deliveryFeeFor } = await import("@/lib/offer-delivery");
-    const { totalsWithFee } = await import("@/lib/pricing");
-    const q = await deliveryQuote(address, s, undefined, eventDate);
-    const { bookingDeliveryCents } = await import("@/lib/delivery-rule");
-    if (q.ok && q.kind) t = totalsWithFee(subtotalCents, q.zone, bookingDeliveryCents(deliveryFeeFor(q.kind, s, eventDate, offerNote), itemCount, s), s);
-  }
-  return t;
+export async function totalsFor(subtotalCents: number, offerNote: string | null, address: string | null | undefined, eventDate: string, s: Awaited<ReturnType<typeof getSettings>>, lines: { productId: number; qty: number; day?: string | number }[] = []) {
+  void offerNote; // the 4th Sunday no longer changes delivery (Abraham, Nov 27, 2026, 10:22 AM ET: "Should not be double")
+  // Where we deliver: the house's zone on the delivery map (outside every zone = no price, never guessed)
+  const { deliveryQuote } = await import("@/lib/delivery-areas");
+  const q = await deliveryQuote(address, s, undefined, eventDate);
+  if (!q.ok) return null;
+  // Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET): one flat charge per booking, by its items and whether
+  // the house is inside the Kiryas Joel line (src/lib/delivery-flat.ts)
+  const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
+  const { totalsWithFee } = await import("@/lib/pricing");
+  const fee = await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate);
+  return totalsWithFee(subtotalCents, q.zone, fee.cents, s);
 }
 
 /** Why an address has no delivery price, in words for staff; null = it can be priced. */
@@ -58,12 +49,11 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const [fresh] = await db.select({ subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   // One delivery charge per booking (Abraham, Nov 27, 2026, 1:06 AM): a booking of several days (one payment group)
   // has it on its first day, counting every item of the booking; the other days have no delivery charge
-  const { bookingItemCount } = await import("@/lib/delivery-rule");
   const group = o.paymentGroupId ? await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId)) : [o];
   const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
   const first = (live[0] ?? o).id === o.id;
   const groupLines = await db.select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty, day: schema.orderItems.orderId }).from(schema.orderItems).where(inArray(schema.orderItems.orderId, (live.length ? live : [o]).map((g) => g.id)));
-  const t0 = await totalsFor(fresh.subtotalCents, fresh.offerNote, o.deliveryAddress, o.eventDate, s, bookingItemCount(groupLines));
+  const t0 = await totalsFor(fresh.subtotalCents, fresh.offerNote, o.deliveryAddress, o.eventDate, s, groupLines);
   if (!t0) return false; // outside every zone, or not found: never guessed (pricingProblem says which)
   const { totalsWithFee } = await import("@/lib/pricing");
   const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s);
@@ -153,8 +143,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
     ? await bestOfferFor(db, { id: 0, customerId, eventDate: input.eventDate, pickupDate, spanDays: 0 }, lines, await offerSwitches(db), () => discountForPhone(db as never, input.phone, todayISO()))
     : { discountCents: 0, note: null };
   const subtotalCents = itemsCents - offer.discountCents;
-  const { bookingItemCount } = await import("@/lib/delivery-rule");
-  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, bookingItemCount(known)) : null;
+  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known) : null;
   return {
     itemsCents,
     offerCents: offer.discountCents,
