@@ -17,13 +17,6 @@ vi.mock("@/lib/ivr/session", () => ({
   ensureSession: async () => h.session,
   getSession: async () => h.session,
   updateSession: async (_sid: string, patch: Record<string, unknown> & { data?: Record<string, unknown> }) => Object.assign(h.session, patch, patch.data ? { data: { ...h.session.data, ...patch.data } } : {}),
-  // deep check 18:00 B4: the one-step merge, same rule as the real one
-  mergeSessionData: async (_sid: string, add: Record<string, unknown>, unlessKey?: string) => {
-    const d = h.session.data as Record<string, unknown>;
-    if (unlessKey && d[unlessKey] !== undefined) return false;
-    h.session.data = { ...d, ...add } as never;
-    return true;
-  },
 }));
 vi.mock("@/lib/jewish-calendar", async (orig) => ({ ...(await orig<typeof import("@/lib/jewish-calendar")>()), isShabbosOrYomTov: () => false }));
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => h.overrides }));
