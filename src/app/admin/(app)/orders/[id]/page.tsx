@@ -385,6 +385,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           deliveryTime={o.deliveryTime ?? ""}
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
+          canChargeCard={staff.role === "owner" || staff.role === "secretary"}
         />
       </div>
     </div>
