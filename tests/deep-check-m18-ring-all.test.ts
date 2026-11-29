@@ -16,6 +16,12 @@ vi.mock("@/lib/ivr/session", () => ({
     Object.assign(h.session, rest);
     if (data) h.session.data = { ...h.session.data, ...data };
   },
+  // B4: the one-step merge (same rule as the real one: nothing written when `unlessKey` is already there)
+  mergeSessionData: async (_s: string, add: Record<string, unknown>, unlessKey?: string) => {
+    if (unlessKey && h.session.data[unlessKey] !== undefined) return false;
+    h.session.data = { ...h.session.data, ...add };
+    return true;
+  },
 }));
 
 import { readFileSync } from "node:fs";

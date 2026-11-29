@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { CallData } from "@/lib/db/schema";
 import { isPreviewCall } from "@/lib/ivr/preview";
@@ -45,4 +45,19 @@ export async function updateSession(
     .update(callSessions)
     .set({ ...rest, ...(data ? { data } : {}) })
     .where(eq(callSessions.callSid, callSid));
+}
+
+/**
+ * Adds keys to a call's data in ONE database step (deep check 18:00 B4): two staff phones answering the same caller at
+ * the same moment each write their own key, and neither can wipe out the other's (updateSession writes the whole data
+ * it read before). With `unlessKey`, nothing is written when that key is already there. Returns whether it was written.
+ */
+export async function mergeSessionData(callSid: string, add: Record<string, unknown>, unlessKey?: string): Promise<boolean> {
+  if (isPreviewCall(callSid)) return false;
+  const rows = await db
+    .update(callSessions)
+    .set({ data: sql`${callSessions.data} || ${JSON.stringify(add)}::jsonb` })
+    .where(unlessKey ? and(eq(callSessions.callSid, callSid), sql`NOT (${callSessions.data} ? ${unlessKey})`) : eq(callSessions.callSid, callSid))
+    .returning({ callSid: callSessions.callSid });
+  return rows.length > 0;
 }
