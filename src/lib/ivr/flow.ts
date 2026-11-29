@@ -2992,7 +2992,17 @@ const handlers: Record<string, Handler> = {
     // Nov 19, 2026: "... you had in your cart {items} for {date}." Several days: each day's items with their date, the
     // last day's date in {date}
     const days = [...new Set(lines.map((l) => l.date))];
-    const dayItems = (d: string) => lines.filter((l) => l.date === d).map((l) => (l.qty === 1 ? `one ${l.name}` : `${l.qty} ${l.name}`)).join(" and "); // the approved welcome-back wording
+    // Deep check Nov 29 14:58 V39-4 (decision 36): a guns-only laser item is said with its set phrase, its lines merged
+    // ("2 sets of 6 laser guns", never "one Only 6 laser guns and one Only 6 laser guns"); other items as approved
+    const dayItems = (d: string) => {
+      const out: { name: string; qty: number }[] = [];
+      for (const l of lines.filter((x) => x.date === d)) {
+        const same = laserSetName(l.name, 1) ? out.find((o) => o.name === l.name) : undefined;
+        if (same) same.qty += l.qty;
+        else out.push({ name: l.name, qty: l.qty });
+      }
+      return out.map((l) => (laserSetName(l.name, l.qty) ? `${l.qty === 1 ? "one" : l.qty} ${countedName(l.qty, l.name)}` : l.qty === 1 ? `one ${l.name}` : `${l.qty} ${l.name}`)).join(" and "); // the approved welcome-back wording
+    };
     const last = days[days.length - 1];
     const items = [...days.slice(0, -1).map((d) => `${dayItems(d)} for ${spokenDate(d)}`), dayItems(last)].join(", and ");
     sp(g, ctx, "resume_offer", { items, date: spokenDate(last) });
