@@ -98,6 +98,20 @@ describe("invoices, quotes and credit notes", () => {
     expect(d.lines.filter((l) => l.unitCents === 5000)).toHaveLength(1); // the extra, once (its line is named after the offer)
   });
 
+  it("deep check Nov 29 S48: an invoice made from a paid booking shows it paid (booking payments count), never 'Paid $0.00'", async () => {
+    const [cat] = await db.insert(schema.categories).values({ name: "Bounce S48", sortOrder: 4, active: true }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: cat.id, name: "Castle S48", priceCents: 16000, quantity: 2, active: true, sortOrder: 1 }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-16", pickupDate: "2026-12-17", subtotalCents: 16000, deliveryFeeCents: 0, taxCents: 1280, totalCents: 17280, paidCents: 17280, deliveryAddress: "5 Main St, Monroe" }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 16000 });
+    // the booking's card payment, booked by the order (as recordBookingPayment does), with no invoice of its own
+    await db.insert(schema.bookEntries).values({ kind: "income", source: "auto", entryDate: "2026-12-01", amountCents: 17280, orderId: o.id, category: "Rentals", method: "card" } as never);
+    const inv = await docFromBooking(o.id, "invoice", 1);
+    const d = (await docDetail(inv.id))!;
+    expect(d.doc.amountCents).toBe(17280);
+    expect(d.paidCents).toBe(17280);
+    expect(d.balanceCents).toBe(0);
+  });
+
   it("nothing is deleted; card numbers are refused; screens and 'Not active yet' note are in place", async () => {
     const [l] = await db.select().from(schema.bookInvoiceLines);
     await expect(db.delete(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.id, l.id))).rejects.toThrow();
