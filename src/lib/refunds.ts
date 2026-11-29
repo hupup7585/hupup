@@ -64,29 +64,6 @@ export function refundsSandbox(provider: Provider, env: Record<string, string | 
   return env.SOLA_REFUND_MODE === "sandbox" && env.VERCEL_ENV !== "production";
 }
 
-/**
- * P10: the day of a multi-day Stripe payment a dashboard refund belongs on: the first day by date whose paid and not
- * yet refunded money covers it; when no single day can, the day with the most left, and the Owner is emailed to check
- * the split (one refund is kept as one record, so a later failure notice still finds it).
- */
-async function stripeRefundDay(o: Ord, amountCents: number): Promise<Ord> {
-  if (!o.stripePaymentId) return o;
-  const days = await db.select().from(schema.orders).where(eq(schema.orders.stripePaymentId, o.stripePaymentId)).orderBy(asc(schema.orders.eventDate), asc(schema.orders.id));
-  if (days.length <= 1) return o;
-  const left = (d: Ord) => Math.max(0, d.paidCents - d.refundedCents);
-  const fits = days.find((d) => left(d) >= amountCents);
-  if (fits) return fits;
-  const most = days.reduce((a, b) => (left(b) > left(a) ? b : a));
-  const owner = process.env.ADMIN_EMAIL;
-  if (owner)
-    await sendEmail(
-      owner,
-      `Stripe refund on order #${orderNumber(most.id)}: please check the days`,
-      `A refund of ${money(amountCents)} was made in Stripe's dashboard on a payment that covered ${days.length} rental days, and no single day has that much left to refund. It was recorded on order #${orderNumber(most.id)}. Please check the refunded amounts and Bookkeeping for the other days.\n\n${config.baseUrl()}${orderPath(most.id)}`,
-    ).catch(() => null);
-  return most;
-}
-
 /** Records one refund on the order (and in the books as money out). Shared with refunds made in Stripe's dashboard. */
 export async function applyRefund(o: Ord, input: { amountCents: number; refundId: string; provider: Provider; source: "admin" | "stripe_dashboard"; userId: number | null; status?: string; reservedId?: number }) {
   const [exists] = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.stripeRefundId, input.refundId)).limit(1);
@@ -105,10 +82,6 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
       .limit(1);
     if (waiting) input = { ...input, reservedId: waiting.id, source: "admin", userId: waiting.userId };
   }
-  // P10 (09:00 deep check, Nov 29, 2026): a refund made in Stripe's dashboard on a payment that covered several days
-  // (the same payment id on every day) goes on the day that can take it: the first day, by date, whose paid and not yet
-  // refunded money covers it (before, whichever day the database returned first, and its tax share was capped there)
-  if (!input.reservedId && input.provider === "stripe" && input.source === "stripe_dashboard") o = await stripeRefundDay(o, input.amountCents);
   const values = { orderId: o.id, amountCents: input.amountCents, stripeRefundId: input.refundId, status, source: input.source, provider: input.provider, userId: input.userId };
   // A refund sent from Admin already has its row (reserved before the card company was asked, deep check A7)
   // S25: a waiting row is finished once only (the first of Admin's save and Stripe's notice to fill in the refund id);
