@@ -2,6 +2,7 @@ import { promptRecordingLink } from "@/lib/signed-link";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { pluralName, wordSlotsFor } from "@/lib/spoken-words";
+import { flagPlayback, type FlagForPlay } from "@/lib/recording-flag-play";
 
 /**
  * Every sentence the hotline speaks. Defaults are warm, upbeat and short.
@@ -1070,7 +1071,17 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     const [sw] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "achirdWholeLine")).limit(1);
     const [gl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "googleLiveVoice")).limit(1);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));
-    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items });
+    // Abraham, Nov 29, 2026, 3:40 PM: lines whose words a changed setting made wrong (src/lib/recording-flags.ts)
+    const [fl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "recordingFlags")).limit(1);
+    let flags: FlagForPlay[] = [];
+    try {
+      const raw = fl?.value ?? "[]";
+      const v = (typeof raw === "string" ? JSON.parse(raw) : raw) as (FlagForPlay & { toRaw?: string; oldWords?: string | null })[];
+      flags = Array.isArray(v) ? v.map((f) => ({ ...f, to: f.toRaw ?? f.to, recorded: f.oldWords ?? null })) : [];
+    } catch {
+      flags = [];
+    }
+    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, flags });
     return out;
   } catch (e) {
     console.error("Could not load prompt overrides, using defaults", e);
@@ -1078,8 +1089,19 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
   }
 }
 
-type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[] };
+type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[] };
 const EXTRAS = new WeakMap<PromptOverrides, Extras>();
+
+/**
+ * A line whose words a changed Admin setting made wrong (Abraham, Nov 29, 2026, 3:40 PM): until its new recording is
+ * uploaded it plays the Owner's choice for it (A: the new computer voice clip of the exact new words; B: the split
+ * recordings with the value filled in), never the old recording. Null when the line is not flagged.
+ */
+export function flagPieces(overrides: PromptOverrides, key: string): LinePiece[] | null {
+  const x = EXTRAS.get(overrides);
+  const flag = x?.flags?.find((f) => f.slot === key && f.newWords);
+  return flag ? flagPlayback(flag, x!.clips, promptRecordingLink, flag.recorded) : null;
+}
 /** Option B is on (Owner switch on, and GOOGLE_TTS_API_KEY in Vercel). */
 export const googleLiveOn = (overrides: PromptOverrides) => Boolean(EXTRAS.get(overrides)?.googleLive);
 
