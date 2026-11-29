@@ -154,8 +154,14 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       // Deep check Nov 28 S25: a refund sent from Admin whose notice arrives before Admin saved Stripe's answer takes over
       // Admin's own "sending" row (same order and amount, no refund id yet, the last 10 minutes), so it is one refund,
       // by that staff member, counted once, and the row is never left "sending" (blocking that amount for 24 hours)
-      const [mine] = (await db.execute(sql`SELECT id, user_id FROM order_refunds WHERE order_id = ${o.id} AND provider = 'stripe' AND status = 'sending' AND stripe_refund_id IS NULL AND amount_cents = ${r.amount} AND created_at > now() - interval '10 minutes' ORDER BY id LIMIT 1`)).rows as { id: number; user_id: number | null }[];
-      if (mine) await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
+      // Deep check Nov 29 U30: a payment for several rental days carries the same Stripe id on every day, and Admin's
+      // row sits on the day the refund was sent from, so every day of the payment is searched (it looked at one day only,
+      // whichever came first, and then recorded the refund a second time as a dashboard refund)
+      const payIds = [r.charge, r.payment_intent].filter((x): x is string => Boolean(x));
+      const dayIds = (await db.select({ id: schema.orders.id }).from(schema.orders).where(inArray(schema.orders.stripePaymentId, payIds))).map((x) => x.id);
+      const [mine] = (await db.execute(sql`SELECT id, order_id, user_id FROM order_refunds WHERE order_id IN (${sql.join((dayIds.length ? dayIds : [o.id]).map((i) => sql`${i}`), sql`, `)}) AND provider = 'stripe' AND status = 'sending' AND stripe_refund_id IS NULL AND amount_cents = ${r.amount} AND created_at > now() - interval '10 minutes' ORDER BY id LIMIT 1`)).rows as { id: number; order_id: number; user_id: number | null }[];
+      const mineDay = mine ? (Number(mine.order_id) === o.id ? o : (await db.select().from(schema.orders).where(eq(schema.orders.id, Number(mine.order_id))))[0]) : null;
+      if (mine && mineDay) await applyRefund(mineDay, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
       // Deep check 09:00 P10: a dashboard refund on a payment for several rental days is spread over the days
       else await refundAcrossDays(o, [r.charge, r.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
     });

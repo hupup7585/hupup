@@ -53,4 +53,19 @@ describe("Stripe refund notice before Admin saved the refund (S25)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ source: "stripe_dashboard", userId: null, amountCents: 2500 });
   });
+  it("U30: a payment for two rental days, refunded from Admin on the second day: the notice finishes that day's own row (not a second refund on the first day)", async () => {
+    const values = (eventDate: string, pickupDate: string) => ({ status: "CONFIRMED" as const, channel: "PHONE" as const, eventDate, pickupDate, subtotalCents: 10000, totalCents: 10000, paidCents: 10000, paymentMethod: "stripe", stripePaymentId: "ch_u30" });
+    const [day1] = await db.insert(schema.orders).values(values("2027-02-14", "2027-02-15")).returning();
+    const [day2] = await db.insert(schema.orders).values(values("2027-02-15", "2027-02-16")).returning();
+    await refundOrder(day2.id, 3000, 7, stripeWithEarlyNotice("ch_u30", "re_u30", 3000));
+    expect(await refundsFor(day1.id)).toHaveLength(0);
+    const rows = await refundsFor(day2.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ stripeRefundId: "re_u30", status: "succeeded", source: "admin", userId: 7, amountCents: 3000 });
+    const [d1] = await db.select().from(schema.orders).where(eq(schema.orders.id, day1.id));
+    const [d2] = await db.select().from(schema.orders).where(eq(schema.orders.id, day2.id));
+    expect([d1.refundedCents, d2.refundedCents]).toEqual([0, 3000]); // counted once, on the day it was sent from
+    const books = await db.select().from(schema.bookEntries);
+    expect(books.filter((b) => b.kind === "refund" && (b.orderId === day1.id || b.orderId === day2.id)).reduce((n, b) => n + b.amountCents, 0)).toBe(3000);
+  });
 });
