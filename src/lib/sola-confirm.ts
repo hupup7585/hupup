@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { orderIdFromInvoice } from "@/lib/sola";
-import type { SolaTxn } from "@/lib/sola-phonepay";
+import { isSaleTxn, type SolaTxn } from "@/lib/sola-phonepay";
 
 /**
  * Safety net for Sola card payments (order 1094, Nov 29, 2026, 2:19 PM: an approved card sale on Sola's secure card
@@ -61,7 +61,7 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
     const now = opts.now ?? new Date();
     const txns = opts.txns ?? (await solaSalesSince(startFor(group.orders.map((d) => d.order.createdAt), now), { fetcher: opts.fetcher, env, now }));
     const mine = txns
-      .filter((t) => t.approved && t.refNum && t.amountCents > 0 && ids.has(orderIdFromInvoice(t.invoice) ?? -1))
+      .filter((t) => t.approved && isSaleTxn(t) && t.refNum && ids.has(orderIdFromInvoice(t.invoice) ?? -1)) // V39-2: sales only
       .sort((a, b) => a.at.getTime() - b.at.getTime());
     if (!mine.length) return { result: "none" };
     const seen = await refsSeen(mine.map((t) => t.refNum));
