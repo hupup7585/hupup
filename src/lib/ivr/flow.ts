@@ -5874,8 +5874,10 @@ const handlers: Record<string, Handler> = {
     // no answer; voicemail only after the last round. Checked first: Twilio may report that leg as completed.
     const rejectedAt = ctx.session?.data.rejectedAt;
     const acceptedAt = Number(ctx.session?.data.acceptedAt ?? 0);
-    // Deep check M18: a staff member who pressed 1 after the "press 2" took the call; the conversation is what ended
-    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !(acceptedAt && acceptedAt >= Number(rejectedAt));
+    // Deep check M18: a staff member who pressed 1 took the call; the conversation is what ended. Board item 5 (Nov 29,
+    // 2026): in either order (another phone's "press 2" can arrive after the "press 1"); both marks are cleared below
+    // at the end of every ring round, so a press 1 from an earlier round never counts
+    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     if (!rejected && ctx.body.DialCallStatus === "completed") {
       vr.hangup();
