@@ -100,3 +100,7 @@ the cut-off, V27-V29, V32, V34. Conflicts with brave-dijkstra only in `cs-closed
 `vmReached: undefined`. **For optimistic-lovelace (Admin):** V13, 9467494 keeps every expired link hold with no limit while
 Sola's report cannot be read: cap it and email the Owner before merging. **For brave-dijkstra:** V30, D26's `PAGE_IDS`
 misses `service-area`.
+
+- **V13 (14:58 deep check) in progress by claude/ecstatic-bell-2wqvwk** (deep-check column empty; payments item, now live
+  with the order 1094 safety net): while Sola's report cannot be read, expired link holds are kept with no limit and no
+  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). Next on this branch: V26 (shared unclear refs), V23 (Box 34).
