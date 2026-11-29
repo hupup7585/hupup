@@ -95,6 +95,12 @@ describe("deep check 09:00 P5 (M19): the recording never hears the card", () => 
     const xml = await mainCall("pay-keypad", {}, `o=${orderId}`);
     expect(xml).not.toContain("<Dial");
     expect(redirect(xml)).toBe(`paylink?o=${orderId}`);
+    // focused-darwin 7a4e159 (taken by the main session): no card entry was dialed, so no hand-off is counted
+    expect(h.session.data.stripeHandoffs).toBeUndefined();
+  });
+  it("a card entry that is dialed counts one hand-off of the call's card tries", async () => {
+    await mainCall("pay-keypad", {}, `o=${orderId}`);
+    expect(h.session.data.stripeHandoffs).toBe(1);
   });
   it("recording off: nothing paused or resumed, the card entry as before", async () => {
     h.session.data = { email: "caller@example.com" };

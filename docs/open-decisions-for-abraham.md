@@ -222,3 +222,26 @@ Nothing was changed until you decide.
 38. **A Shabbes in Chanukah booked from the Friday (e.g. Shabbes Dec 25, 2027):** today the phone offers Friday to Sunday
     at one and a half days (the Friday plus Mutze Shabbes rule, $247.50 for a $165 item), not two full Chanukah days. Is
     that right, or should a Shabbes in Chanukah be two full days like the other Chanukah closed days?
+
+## From the Nov 29 deep checks (main phone session, 2:45 PM ET): phone and payment questions only you can answer
+
+39. **The payment link line says "within the next ten minutes" (U38).** The spoken line after the link is sent always says
+    ten minutes, but Admin lets you set the phone link hold anywhere from 1 to 240 minutes (the text message uses the
+    real minutes). Keep "ten minutes" (and keep the hold at 10), or say the real minutes (new words, needs your OK and a
+    new recording)?
+40. **The laser tag "second set / third set for $X" offer on a two-day booking (U39).** The phone says the one-day price
+    for the extra set, but on a booking of more than one day the set is charged for every day, so the caller pays more
+    than the price spoken (same kind of question as decision 29 for the ocean balls). Offer it with the full price for
+    the days (new words), charge the spoken one-day price, or don't offer it on longer bookings?
+41. **Yom Tov that runs straight into Shabbes (U24).** A payment link opened on the Yom Tov days (Thursday or Friday)
+    shows the Yom Tov notice (no reopen hour, the items are not held); opened on Shabbes itself it shows your Shabbes
+    words and reopens for one hour after Shabbes. Should the whole Yom Tov + Shabbes stretch use the Shabbes rule (reopen
+    one hour after it ends), or the Yom Tov rule? Ties to decision 32.
+42. **Owner and staff emails on Shabbes and Yom Tov (U25 / T28).** Texts to staff already wait until after Shabbes. These
+    emails still go out on Shabbes: missed-call and incoming-text emails, the daily failed-texts report, job-failure
+    emails. The "card payment not confirmed" email is dropped on Shabbes (the staff text waits instead). Which of these
+    should wait until after Shabbes / Yom Tov, and should the "card payment not confirmed" email wait instead of being
+    dropped?
+43. **Staff Mutze Shabbes delivery time (U23).** The staff screen's Motzei Shabbes delivery time counts from nightfall
+    (tzeis, e.g. 7:42 PM on Dec 5, 2026), but the phone, the payment link and Motzei Shabbes pickups use Rabbeinu Tam
+    (8:09 PM that night). Should the staff delivery time also use Rabbeinu Tam?

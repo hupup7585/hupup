@@ -27,6 +27,7 @@ export default function OrderActions(props: {
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [method, setMethod] = useState("cash");
+  const [solaRef, setSolaRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
 
@@ -75,8 +76,15 @@ export default function OrderActions(props: {
             <option value="sola">Card (Sola)</option>
             <option value="other">Other</option>
           </select>
-          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method))}>Record</button>
+          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
         </div>
+        {/* U5 (Nov 29, 2026): a card payment needs its Sola reference, so Sola's own notice for it is not counted again */}
+        {method === "sola" && (
+          <label className="mt-2 block" data-sola-ref>
+            <span className="label">Sola reference number (Ref # in Sola)</span>
+            <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
+          </label>
+        )}
       </div>
 
       <form className="card space-y-3 p-5" action={(fd) => run(() => updateDetailsAction(props.orderId, fd))}>

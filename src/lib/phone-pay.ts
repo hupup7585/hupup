@@ -62,20 +62,27 @@ export function keypadPayOn() {
 export const payConnector = (env: Record<string, string | undefined> = process.env) => env.TWILIO_PAY_CONNECTOR || "Stripe_Connector";
 
 /** The order travels to the subaccount in SIP headers, signed so it can't be changed on the way. */
-const sigFor = (orderId: number, callSid: string) => createHmac("sha256", signingSecret()).update(`phone-pay:${orderId}:${callSid}`).digest("hex").slice(0, 32);
+// Deep check T31: a hand-off with fewer card tries than the keypad's own 3 (the Owner's tries per call is 1 or 2, or
+// part of it is used) carries its limit, signed with the order, so it can't be raised on the way
+const sigFor = (orderId: number, callSid: string, maxTries = 3) =>
+  createHmac("sha256", signingSecret()).update(`phone-pay:${orderId}:${callSid}${maxTries < 3 ? `:${maxTries}` : ""}`).digest("hex").slice(0, 32);
 
-export function paySipUri(orderId: number, callSid: string, env: Record<string, string | undefined> = process.env): string {
-  return `sip:pay@${env.TWILIO_PAY_SIP_DOMAIN}?X-Hup-Order=${orderId}&X-Hup-Call=${encodeURIComponent(callSid)}&X-Hup-Sig=${sigFor(orderId, callSid)}`;
+export function paySipUri(orderId: number, callSid: string, env: Record<string, string | undefined> = process.env, maxTries = 3): string {
+  const max = Number.isInteger(maxTries) && maxTries >= 1 && maxTries < 3 ? maxTries : 3;
+  return `sip:pay@${env.TWILIO_PAY_SIP_DOMAIN}?X-Hup-Order=${orderId}&X-Hup-Call=${encodeURIComponent(callSid)}${max < 3 ? `&X-Hup-Max=${max}` : ""}&X-Hup-Sig=${sigFor(orderId, callSid, max)}`;
 }
 
-export function verifyPaySip(body: Record<string, string>): { orderId: number; mainCallSid: string } | null {
+export function verifyPaySip(body: Record<string, string>): { orderId: number; mainCallSid: string; maxTries: number } | null {
   const orderId = Number(body["SipHeader_X-Hup-Order"]);
   const mainCallSid = body["SipHeader_X-Hup-Call"] ?? "";
   const sig = body["SipHeader_X-Hup-Sig"] ?? "";
+  const maxRaw = body["SipHeader_X-Hup-Max"];
+  const maxTries = maxRaw === undefined ? 3 : Number(maxRaw);
   if (!Number.isInteger(orderId) || orderId <= 0 || !mainCallSid || !sig) return null;
-  const want = Buffer.from(sigFor(orderId, mainCallSid));
+  if (maxRaw !== undefined && !(maxTries === 1 || maxTries === 2)) return null;
+  const want = Buffer.from(sigFor(orderId, mainCallSid, maxTries));
   const got = Buffer.from(sig);
-  return want.length === got.length && timingSafeEqual(want, got) ? { orderId, mainCallSid } : null;
+  return want.length === got.length && timingSafeEqual(want, got) ? { orderId, mainCallSid, maxTries } : null;
 }
 
 /** Last 4 digits from Twilio's masked card number (e.g. "xxxx-xxxx-xxxx-1111"); never anything more. */
