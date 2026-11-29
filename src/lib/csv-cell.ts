@@ -5,6 +5,10 @@
  */
 export function csvCell(v: unknown): string {
   const s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : String(v);
-  const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s;
-  return `"${safe.replace(/"/g, '""')}"`;
+  return `"${csvSafe(s).replace(/"/g, '""')}"`;
+}
+
+/** The formula guard alone (deep check Nov 29 U15: shared with the Directory list download). */
+export function csvSafe(s: string): string {
+  return /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s;
 }

@@ -1,3 +1,4 @@
+import { todayISO } from "@/lib/dates";
 import Link from "next/link";
 import { and, desc, inArray } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
@@ -28,7 +29,7 @@ export default async function WordsPage({ searchParams }: { searchParams: Promis
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   // the live preview: a made-up invoice in the words as they are now
-  const now = new Date().toISOString().slice(0, 10);
+  const now = todayISO(); // U12: the New York day (UTC showed tomorrow after 7-8 PM)
   const sample = {
     doc: { id: 0, kind: "invoice", number: "INV-1001", issueDate: now, dueDate: now, orderId: 68, customerName: "Sample Customer", billingAddress: "1 Sample Lane, Monroe, NY 10950", customerEmail: null, customerPhone: null, taxExempt: false, exemptCertNo: null, subtotalCents: 32000, discountCents: 2500, taxCents: 2397, amountCents: 31897, depositRequiredCents: 0, notes: null },
     lines: [

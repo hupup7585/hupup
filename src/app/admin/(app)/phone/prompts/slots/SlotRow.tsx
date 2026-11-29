@@ -51,7 +51,7 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
   }
 
   return (
-    <tr data-slot={props.slotKey}>
+    <tr data-slot={props.slotKey} id={`slot-${props.slotKey}`}>
       <td className="td align-top text-xs text-muted">
         {props.label}
         {props.custom?.plays && <span className="block">Plays: {props.custom.plays}</span>}

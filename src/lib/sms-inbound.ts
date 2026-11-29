@@ -100,13 +100,21 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     const [dupe] = await db.select().from(schema.messages).where(eq(schema.messages.twilioSid, body.MessageSid));
     if (dupe) {
       const optOut = dupe.event === "keyword_stop" || dupe.event === "keyword_nopromo";
+      // Deep check Nov 29 U27: a JOIN, START or YES whose first handling failed after the text was saved (no consent
+      // record and no confirmation request since) is finished now too; each of them does nothing when run twice
+      const optIn = dupe.event === "keyword_join" || dupe.event === "keyword_start" || dupe.event === "keyword_yes";
       const [done] = optOut
         ? await db
             .select({ id: schema.smsConsents.id })
             .from(schema.smsConsents)
             .where(and(eq(schema.smsConsents.phone, from), eq(schema.smsConsents.action, "opt_out"), gte(schema.smsConsents.createdAt, dupe.createdAt)))
             .limit(1)
-        : [{ id: 0 }];
+        : optIn
+          ? [
+              ...(await db.select({ id: schema.smsConsents.id }).from(schema.smsConsents).where(and(eq(schema.smsConsents.phone, from), gte(schema.smsConsents.createdAt, dupe.createdAt))).limit(1)),
+              ...(await db.select({ id: schema.smsReenrollRequests.id }).from(schema.smsReenrollRequests).where(and(eq(schema.smsReenrollRequests.phone, from), gte(schema.smsReenrollRequests.requestedAt, dupe.createdAt))).limit(1)),
+            ]
+          : [{ id: 0 }];
       if (done) return { messageId: dupe.id, keyword: null, reply: null, forwarded: false };
       resume = { id: dupe.id };
     }

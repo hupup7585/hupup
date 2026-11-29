@@ -1105,6 +1105,27 @@ export function slotSpoken(k: string, items: { id: number; name: string }[] = []
   }
   return k.replace(/^[a-z]+:/, "").replace(/^(\d+):plural$/, "$1").replace(/_/g, " ");
 }
+/**
+ * What a piece of a pieced line says in the live voice when it has no recording (deep check Nov 29 05:58): its own slot's
+ * words, its alias slot's words, a shared piece's words ("piece:one_item" -> "one, item"), or for "key#n" the n-th fixed
+ * part of that slot's words. Only one of two pieces recorded used to play that one and leave the other silent.
+ */
+export function pieceFallbackText(overrides: PromptOverrides, k: string): string {
+  const all = PROMPTS as Record<string, { text: string }>;
+  for (const key of [k, PIECE_ALIAS[k]].filter(Boolean) as string[]) {
+    const t = overrides[key as PromptKey]?.text?.trim() || all[key]?.text;
+    if (t) return t;
+    const shared = SHARED_PIECES.find((p) => p.key === key);
+    if (shared) return shared.text;
+  }
+  const m = /^(.+)#(\d+)$/.exec(k);
+  if (m && all[m[1]]) {
+    const base = overrides[m[1] as PromptKey]?.text?.trim() || all[m[1]].text;
+    const fixed = base.split(/\{[a-z0-9_]+\}/i).map((x) => x.trim().replace(/^[,;:.]\s*/, "").replace(/[,;:]$/, "").trim()).filter((x) => /[a-z]/i.test(x));
+    return fixed[Number(m[2]) - 1] ?? "";
+  }
+  return "";
+}
 export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: Record<string, string | number> = {}): LinePiece[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
@@ -1120,7 +1141,7 @@ export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: R
     for (const k of parts0) {
       const id = x.clips[PIECE_ALIAS[k] ?? k];
       if (id) out.push({ url: promptRecordingLink(id) });
-      else out.push({ say: overrides[k as PromptKey]?.text?.trim() || (PROMPTS as Record<string, { text: string }>)[k]?.text || "" });
+      else out.push({ say: pieceFallbackText(overrides, k) });
     }
   } else {
     const template = overrides[key]?.text?.trim() || PROMPTS[key].text;

@@ -44,6 +44,28 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
       <p className="mb-4 text-muted">
         Every recording on the hotline, with its exact text. Abraham confirms each text word for word, with every comma, period and exclamation mark. Hark records it in Puck only after that, then uploads it here. A line without a recording keeps playing in the live voice (Puck).
       </p>
+      {await (async () => {
+        // Board item 15 (Abraham's 8:41 PM test call, check 1): what a booking call still says in the computer voice
+        const { computerVoiceList } = await import("@/lib/computer-voice-list");
+        const list = await computerVoiceList();
+        return (
+          <details className="card mb-4 p-4" data-computer-voice open={list.length > 0 && list.length <= 40}>
+            <summary className="cursor-pointer font-bold">
+              Still the computer voice on a booking call: <span data-computer-voice-count>{list.length === 0 ? "none" : `${list.length} piece${list.length === 1 ? "" : "s"} still the computer voice`}</span>
+            </summary>
+            <p className="mt-2 text-sm text-muted">Every recording piece the booking path needs (the bounce house, laser tag and paddle boat lists, an item, its price, the date, &ldquo;To book the ...&rdquo;, &ldquo;Successfully added to your cart&rdquo;) that has no recording on the line yet: not uploaded, or uploaded but not put on the line with &ldquo;Use this one&rdquo;. Until it has one, a caller hears that piece in the computer voice. Click a piece to go to its slot.</p>
+            {list.length > 0 && (
+              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2" data-computer-voice-list>
+                {list.map((x) => (
+                  <li key={x.key}>
+                    <a className="text-navy underline-offset-2 hover:underline" href={`?g=${encodeURIComponent(x.group)}#slot-${encodeURIComponent(x.key)}`}>{x.label}</a> <span className="text-muted">&ldquo;{x.text}&rdquo;</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        );
+      })()}
       <div className="mb-4 flex flex-wrap gap-2 text-sm" data-slot-counts>
         <a href="?" className="btn-ghost !py-1">All {slots.length}</a>
         {/* Phone audit 18 (Nov 24, 2026): "Recorded" is an optional step (most lines go straight from Confirmed to
