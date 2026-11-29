@@ -173,8 +173,8 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
  * own channel, so guesses from elsewhere never lock it out (Abraham, Nov 29, 12:14 AM).
  */
 const MAX_CODE_TRIES_PER_DAY = 20;
-// Abraham's words (Nov 29, 2026, 3:08 PM, decision D9), exactly
-const DAY_LIMIT_MESSAGE = "Too many code tries today. Please try again in 24 hours.";
+// Abraham's words (Nov 29, 2026, 3:16 PM correction of decision D9), exactly
+const DAY_LIMIT_MESSAGE = "Too many tries. Please try again in 24 hours.";
 const DAY_LOCKOUT = "login.code_day_lockout";
 /** The last lockout of this channel (D9: 24 hours from the lockout moment; only the code way is blocked). */
 async function lastLockout(channel: string): Promise<Date | null> {

@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-/* Deep check Nov 29 08:58 D9 (security) and Abraham's decision (Nov 29, 2026, 3:08 PM): after 20 wrong sign-in code
-   tries in a day the code way is locked for 24 hours from that moment, and the screen says exactly "Too many code tries
-   today. Please try again in 24 hours." Only the code way is blocked: password sign-in still works. Before the fix an
+/* Deep check Nov 29 08:58 D9 (security) and Abraham's decision (Nov 29, 2026, 3:08 PM; line corrected 3:16 PM): after 20 wrong sign-in code
+   tries in a day the code way is locked for 24 hours from that moment, and the screen says exactly "Too many tries.
+   Please try again in 24 hours." Only the code way is blocked: password sign-in still works. Before the fix an
    hour of guessing from an unknown browser compared 300 guesses (about 7,200 a day). */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -19,7 +19,7 @@ import { hashPassword, passwordLogin, sendLoginCode, sendLoginEmailCode, verifyL
 
 const SARA = "(845) 777-0102";
 const PW = "a-long-test-password-123";
-const LINE = "Too many code tries today. Please try again in 24 hours.";
+const LINE = "Too many tries. Please try again in 24 hours.";
 beforeAll(async () => {
   process.env.AUTH_SECRET = "test-secret-that-is-long-enough-123";
   await db.insert(schema.adminUsers).values({ name: "Sara", phone: "+18457770102", role: "secretary", active: true, email: "sara@example.com", passwordHash: await hashPassword(PW) });
