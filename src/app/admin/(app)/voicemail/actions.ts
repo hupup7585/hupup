@@ -95,6 +95,8 @@ export async function setVmPinAction(form: FormData) {
   }
   await setVmPin(pin, s.userId);
   await audit(s.userId, "voicemail.pin_changed", 0); // the PIN itself is never logged
+  // a new PIN also ends a lockout (deep check 0300 item 20: the 24-hour lock after 3 lockouts in a day)
+  await (await import("@/lib/vm-access")).logVmAccess(null, null, "pin_changed");
   revalidatePath("/admin/voicemail");
 }
 

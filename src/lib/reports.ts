@@ -12,6 +12,16 @@ import { likeContains } from "@/lib/filter-params";
  * "Export to Excel" button (and CSV) automatically. Money columns are Owner-only.
  * Columns only use fields that exist on the live database today.
  */
+/** "2026-11-29 21:05" in New York time (deep check 0600 M36: it was UTC). */
+export function nyStamp(v: string | Date | null | undefined): string {
+  if (!v) return "";
+  // Postgres text: "2026-11-29 02:05:00.123+00"
+  const d = v instanceof Date ? v : new Date(String(v).replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  if (Number.isNaN(d.getTime())) return String(v).slice(0, 16);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
 export type ReportParams = { q?: string; status?: string; from?: string; to?: string };
 type Report = { title: string; file: string; roles: Role[]; build: (p: ReportParams) => Promise<Sheet[]> };
 
@@ -53,7 +63,7 @@ export const REPORTS: Record<string, Report> = {
           // Deep check A5 (Nov 27, 2026): the balance is the order total (rentals, delivery, services and tax) less what
           // was paid and kept (paid minus refunded); refunds have their own column
           header: ["Order", "Event date", "Status", "Customer", "Phone", "Subtotal ($)", "Total ($)", "Paid ($)", "Refunded ($)", "Balance ($)", "Method", "Sola reference", "Last updated"],
-          rows: list.map((o) => [orderNumber(o.id), o.event_date, o.status, o.name, o.phone, money(o.subtotal_cents), money(o.total_cents), money(o.paid_cents), money(o.refunded_cents), money(o.total_cents - (o.paid_cents - o.refunded_cents)), o.payment_method, o.sola_ref_num, o.updated_at?.slice(0, 16)]),
+          rows: list.map((o) => [orderNumber(o.id), o.event_date, o.status, o.name, o.phone, money(o.subtotal_cents), money(o.total_cents), money(o.paid_cents), money(o.refunded_cents), money(o.total_cents - (o.paid_cents - o.refunded_cents)), o.payment_method, o.sola_ref_num, nyStamp(o.updated_at)]),
         },
       ];
     },
