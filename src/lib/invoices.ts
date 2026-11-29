@@ -161,7 +161,18 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
     ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
-  const offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
+  let offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
+  // Deep check Nov 29 03:00 T9: the invoice adds up to the booking's total, like the pay page (an Owner custom charge with
+  // no item lines, or a total set by hand): the rest is one "Rentals" line (more) or comes off as discount (less); before,
+  // the invoice showed less than the booking, and every Send invoice voided it and made another
+  {
+    const total = o.totalCents ?? o.subtotalCents;
+    const shown = lines.reduce((n, l) => n + l.qty * l.unitCents, 0) - offerOff + (o.taxCents ?? 0);
+    if (o.totalCents !== null && shown !== total) {
+      if (total > shown) lines.push({ description: "Rentals", qty: 1, unitCents: total - shown });
+      else offerOff += shown - total;
+    }
+  }
   return createDoc(
     {
       kind,
