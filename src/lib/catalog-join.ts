@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { schema } from "@/lib/db";
 import type { Exec } from "@/lib/sms-consent";
 
@@ -20,7 +20,8 @@ export async function gotCatalogText(exec: Exec, phone: string): Promise<boolean
   const [m] = await exec
     .select({ id: schema.messages.id })
     .from(schema.messages)
-    .where(and(eq(schema.messages.toNumber, phone), eq(schema.messages.event, "catalog_reply")))
+    // Deep check Nov 29 S29: only a catalog text that went out counts (one held, blocked, canceled or failed was never seen)
+    .where(and(eq(schema.messages.toNumber, phone), eq(schema.messages.event, "catalog_reply"), notInArray(schema.messages.status, ["held", "blocked", "canceled", "failed", "undelivered"])))
     .limit(1);
   return Boolean(m);
 }

@@ -60,3 +60,19 @@ describe("JOIN reply to the catalog text", () => {
     expect(await joins("+18455550303")).toHaveLength(1);
   });
 });
+
+describe("deep check Nov 29 S29: JOIN counts only a catalog text that went out", () => {
+  it("a catalog text that was blocked, held, canceled or failed does not make JOIN a direct sign-up", async () => {
+    for (const [i, status] of ["blocked", "held", "canceled", "failed", "undelivered"].entries()) {
+      const to = `+1845555039${i}`;
+      await db.insert(schema.messages).values({ direction: "out", toNumber: to, contactPhone: to, body: "catalog", kind: "system", event: "catalog_reply", status });
+      await text(to, "JOIN", `SMs29${i}`);
+      expect(await joins(to), status).toHaveLength(0);
+    }
+  });
+  it("a catalog text that went out still does (unchanged)", async () => {
+    await gotCatalog("+18455550399");
+    await text("+18455550399", "JOIN", "SMs29ok");
+    expect(await joins("+18455550399")).toHaveLength(1);
+  });
+});
