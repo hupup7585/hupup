@@ -220,8 +220,10 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     const total = o.totalCents ?? o.subtotalCents;
     const prior = Number(
       (
-        // Deep check A13 (Nov 27, 2026): money refunded on this order is no longer received, so it is owed again
-        await db.execute(sql`SELECT coalesce(sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::int AS n FROM book_entries WHERE order_id = ${orderId} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund')`)
+        // Deep check A13 (Nov 27, 2026): money refunded on this order is no longer received, so it is owed again.
+        // Deep check Nov 29 08:58 D3: a correction (Books > Correct) of one of these payments counts too, so a payment
+        // booked twice and corrected is owed again (never a tip or an "overpayment" on the next real payment)
+        await db.execute(sql`SELECT coalesce(sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::int AS n FROM book_entries WHERE order_id = ${orderId} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund' OR (kind = 'income' AND corrects_id IN (SELECT id FROM book_entries WHERE order_id = ${orderId} AND kind = 'income' AND source = 'auto')))`)
       ).rows[0]?.n ?? 0,
     );
     const owed = Math.max(0, total - prior);
@@ -339,10 +341,12 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
 }
 
 /** Issued customer invoices (not quotes, drafts or credit notes), with payments and credit notes applied. */
-export async function openInvoices() {
-  const inv = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.status, "open"))).filter((i) => i.kind === "invoice" && i.manualStatus !== "written_off");
-  const paid = await invoicePaidCents(inv.map((i) => i.id));
-  const credits = await creditsFor(inv.map((i) => i.id));
+export async function openInvoices(asOf?: string) {
+  // Deep check Nov 29 08:58 D5: with asOf (the balance sheet of a past date), only invoices issued by then, and only the
+  // payments and credit notes dated by then, count
+  const inv = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.status, "open"))).filter((i) => i.kind === "invoice" && i.manualStatus !== "written_off" && (!asOf || i.issueDate <= asOf));
+  const paid = await invoicePaidCents(inv.map((i) => i.id), asOf);
+  const credits = await creditsFor(inv.map((i) => i.id), asOf);
   return inv.map((i) => {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
@@ -356,7 +360,7 @@ export async function openInvoices() {
  * as the invoice page (`docDetail`), so the invoice list, money owed to you, the aging report and the overdue reminders
  * no longer show a paid booking's invoice as owed. A credit note or quote counts only its own entries.
  */
-export async function invoicePaidCents(ids: number[]) {
+export async function invoicePaidCents(ids: number[], asOf?: string) {
   const m = new Map<number, number>();
   if (!ids.length) return m;
   const rows = (
@@ -364,35 +368,35 @@ export async function invoicePaidCents(ids: number[]) {
       FROM book_invoices i
       JOIN book_entries e ON e.invoice_id = i.id
         OR (i.kind = 'invoice' AND i.order_id IS NOT NULL AND e.invoice_id IS NULL AND e.order_id = i.order_id AND e.kind IN ('income', 'refund'))
-      WHERE i.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)
+      WHERE i.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})${asOf ? sql` AND e.entry_date <= ${asOf}::date` : sql``} GROUP BY 1`)
   ).rows as { id: number; cents: number }[];
   for (const r of rows) m.set(Number(r.id), Number(r.cents));
   return m;
 }
 
 /** Credit notes issued against invoices (Bookkeeping spec 3.1). */
-export async function creditsFor(ids: number[]) {
+export async function creditsFor(ids: number[], asOf?: string) {
   const m = new Map<number, number>();
   if (!ids.length) return m;
   const rows = (
-    await db.execute(sql`SELECT related_invoice_id AS id, sum(amount_cents)::int AS cents FROM book_invoices WHERE kind = 'credit_note' AND status = 'open' AND related_invoice_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)
+    await db.execute(sql`SELECT related_invoice_id AS id, sum(amount_cents)::int AS cents FROM book_invoices WHERE kind = 'credit_note' AND status = 'open' AND related_invoice_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})${asOf ? sql` AND issue_date <= ${asOf}::date` : sql``} GROUP BY 1`)
   ).rows as { id: number; cents: number }[];
   for (const r of rows) m.set(Number(r.id), Number(r.cents));
   return m;
 }
 
-export async function openBills() {
-  const bills = await db.select().from(schema.bookBills).where(eq(schema.bookBills.status, "open"));
-  const paid = await paidBy("bill_id", bills.map((b) => b.id));
+export async function openBills(asOf?: string) {
+  const bills = (await db.select().from(schema.bookBills).where(eq(schema.bookBills.status, "open"))).filter((b) => !asOf || b.billDate <= asOf); // D5
+  const paid = await paidBy("bill_id", bills.map((b) => b.id), asOf);
   return bills.map((b) => ({ ...b, paidCents: paid.get(b.id) ?? 0, balanceCents: b.amountCents - (paid.get(b.id) ?? 0) }));
 }
 
-async function paidBy(col: "invoice_id" | "bill_id", ids: number[]) {
+async function paidBy(col: "invoice_id" | "bill_id", ids: number[], asOf?: string) {
   const m = new Map<number, number>();
   if (!ids.length) return m;
   const rows = (
     // Deep check A6 (Nov 27, 2026): a refund linked to an invoice is money given back, so it lowers what was received
-    await db.execute(sql`SELECT ${sql.raw(col)} AS id, sum(CASE WHEN ${col === "invoice_id" ? sql`kind = 'refund'` : sql`false`} THEN -amount_cents ELSE amount_cents END)::int AS cents FROM book_entries WHERE ${sql.raw(col)} IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)
+    await db.execute(sql`SELECT ${sql.raw(col)} AS id, sum(CASE WHEN ${col === "invoice_id" ? sql`kind = 'refund'` : sql`false`} THEN -amount_cents ELSE amount_cents END)::int AS cents FROM book_entries WHERE ${sql.raw(col)} IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})${asOf ? sql` AND entry_date <= ${asOf}::date` : sql``} GROUP BY 1`)
   ).rows as { id: number; cents: number }[];
   for (const r of rows) m.set(Number(r.id), Number(r.cents));
   return m;
