@@ -450,3 +450,25 @@ export async function setOwnPassword(current: string, next: string): Promise<{ o
   await audit(u.passwordHash ? "account.password_changed" : "account.password_set", u.id, {});
   return { ok: true, message: "Password saved. You can now sign in with your phone number and password." };
 }
+
+/**
+ * Deep check Nov 29 03:00 T15: "Keep this device signed in" turned off for a role ends that role's kept sign-ins too
+ * (the switch's words: off = each sign-in lasts the normal 12 hours): each one now ends 12 hours after it started
+ * (at once when that is past), and the sign-in log shows the new end. Returns how many were shortened.
+ */
+export async function shortenKeptSessions(role: Role, now = new Date()): Promise<number> {
+  const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.role, role))).map((u) => u.id);
+  if (!users.length) return 0;
+  const hours = sql.raw(`interval '${SHORT_SESSION_HOURS} hours'`);
+  const at = now.toISOString();
+  const ids = sql.join(users.map((u) => sql`${u}`), sql`, `);
+  const r = await db.execute(
+    sql`UPDATE admin_sessions SET expires_at = LEAST(expires_at, GREATEST(created_at + ${hours}, ${at}::timestamptz)) WHERE user_id IN (${ids}) AND expires_at > ${at}::timestamptz + ${hours} RETURNING token_hash`,
+  );
+  const hashes = (r.rows as { token_hash: string }[]).map((x) => x.token_hash);
+  if (hashes.length)
+    await db.execute(
+      sql`UPDATE sign_ins SET expires_at = LEAST(expires_at, GREATEST(signed_in_at + ${hours}, ${at}::timestamptz)) WHERE token_hash IN (${sql.join(hashes.map((h) => sql`${h}`), sql`, `)})`,
+    );
+  return hashes.length;
+}
