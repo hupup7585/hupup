@@ -458,7 +458,10 @@ export async function cancelHold(orderId: number, reason = "Cart emptied (the ca
 export async function releaseExpired(): Promise<number> {
   // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
   // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
-  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
+  // Deep check Nov 29 14:58 V39-6: one moment for the whole run, so a hold that ends while Sola is being checked is not
+  // released unchecked (the list and the release used two different "now" times)
+  const now = new Date();
+  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, now), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
   // Order 1094 (Nov 29, 2026): before a payment-link or card-page hold is released, Sola's own report is checked; an
   // approved sale for it is recorded instead (src/lib/sola-confirm.ts). A phone cart (HOLD) has no Sola invoice yet.
   const candidates = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
