@@ -59,50 +59,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryBounceKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryBounceOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryLaserKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryLaserOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryPaddleKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryPaddleOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryExtraBoatOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryExtraBoatCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts",
-  "lib/site-delivery-charges.ts"
+  "lib/delivery-flat.ts"
  ],
  "deliveryExtraItemOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1052,7 +1044,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/availability.ts",
   "lib/delivery-flat.ts",
   "lib/item-types.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
   "lib/staff-mutze.ts"

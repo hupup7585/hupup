@@ -85,14 +85,31 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
     .set({ wrongTries: sql`CASE WHEN ${b.lockedUntil} IS NOT NULL THEN 1 ELSE ${b.wrongTries} + 1 END`, lockedUntil: null })
     .where(open)
     .returning({ tries: b.wrongTries });
-  if (!r || r.tries > VM_PIN_TRIES) return "locked";
+  if (!r) return "locked";
+  if (r.tries > VM_PIN_TRIES) {
+    // Deep check 11-28 B5: past 3 tries with no lock written (the try that reached 3 stopped before writing it): the
+    // lock is written now, so it runs out by itself instead of keeping the box shut for good. Whichever call writes
+    // the lock tells the Owner (once): the same lock step as the third wrong try
+    await lockBox(box, now, and(eq(b.id, box.id), isNull(b.lockedUntil), gte(b.wrongTries, VM_PIN_TRIES + 1)));
+    return "locked";
+  }
   const ok = box.pinHash ? await bcrypt.compare(pin, box.pinHash) : pin === VM_DEFAULT_PIN;
   if (ok) {
     const [done] = await db.update(b).set({ wrongTries: 0, lockedUntil: null }).where(open).returning({ id: b.id });
     return done ? "ok" : "locked"; // locked by another call's wrong tries meanwhile
   }
   if (r.tries < VM_PIN_TRIES) return "wrong";
-  // Deep check 0300 item 20 (Nov 29, 2026): the third lockout of this box within 24 hours locks it for 24 hours
+  await lockBox(box, now, and(open, gte(b.wrongTries, VM_PIN_TRIES)));
+  return "locked";
+}
+
+/**
+ * Write the box's lock (only when `where` still matches, so one call does it) and, for that call only, the audit line
+ * and the Owner's email. Deep check 0300 item 20 (Nov 29, 2026): the third lockout of this box within 24 hours locks it
+ * for 24 hours.
+ */
+async function lockBox(box: Box, now: Date, where: ReturnType<typeof and>) {
+  const b = schema.voicemailBoxes;
   const { VM_LONG_LOCK_AFTER, VM_LONG_LOCK_HOURS } = await import("@/lib/vm-access");
   const earlier = await db
     .select({ id: schema.auditLog.id })
@@ -101,11 +118,10 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
   const long = earlier.length + 1 >= VM_LONG_LOCK_AFTER;
   const until = new Date(now.getTime() + (long ? VM_LONG_LOCK_HOURS * 3_600_000 : VM_LOCK_MINUTES * 60_000));
   // Only the call that sets the lock emails the Owner
-  const [locked] = await db.update(b).set({ wrongTries: 0, lockedUntil: until }).where(and(open, gte(b.wrongTries, VM_PIN_TRIES))).returning({ id: b.id });
+  const [locked] = await db.update(b).set({ wrongTries: 0, lockedUntil: until }).where(where).returning({ id: b.id });
   if (locked) await db.insert(schema.auditLog).values({ action: "voicemail.box_locked", entityType: "voicemail_box", entityId: String(box.id), after: { until: until.toISOString(), long } });
   if (locked && config.adminEmail())
     await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail box ${box.boxNumber ?? box.id} locked`, `Voicemail box ${box.boxNumber ?? ""} (${box.name}) was locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day)` : `${VM_LOCK_MINUTES} minutes`} after ${VM_PIN_TRIES} wrong passwords on the phone. The Owner can unlock it in Admin > Voicemail by setting its password again.`).catch(() => null);
-  return "locked";
 }
 
 export async function setBoxPin(boxId: number, pin: string) {

@@ -35,16 +35,38 @@ export type ReserveResult =
  * Locks the product row so two simultaneous callers can never both get the last unit.
  */
 /** An additional gun pack (the hidden "Laser tag add-ons" group). */
-export async function isLaserAddon(exec: { execute: typeof db.execute }, productId: number): Promise<boolean> {
-  const r = await exec.execute(sql`SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ${productId} AND c.name ~* '^laser tag add-ons$'`);
-  return r.rows.length > 0;
+/** Catalog > Item types as saved by the Owner (empty = the name rule everywhere). */
+async function savedItemTypes(exec: { execute: typeof db.execute }) {
+  const { parseItemTypes } = await import("@/lib/item-types");
+  const raw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'itemTypes' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  return parseItemTypes(raw);
 }
-/** The booking has an inflatable maze (laser category, "maze" in the name). */
+
+/**
+ * A laser tag add-on pack (only with a maze). Board item (ecstatic-clarke, Nov 29, 2026): Catalog > Item types when the
+ * Owner set them, the same rule the phone uses; else the category name, as before.
+ */
+export async function isLaserAddon(exec: { execute: typeof db.execute }, productId: number): Promise<boolean> {
+  const r = await exec.execute(sql`SELECT c.id AS cat_id, c.name AS cat FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ${productId}`);
+  const row = r.rows[0] as { cat_id: number; cat: string } | undefined;
+  if (!row) return false;
+  const { categoryKind } = await import("@/lib/item-types");
+  return categoryKind({ id: Number(row.cat_id), name: String(row.cat) }, await savedItemTypes(exec)) === "laser_addons";
+}
+/**
+ * The booking has an inflatable maze: a laser tag item whose role is a maze (Catalog > Item types when set, the same
+ * rule as the phone), else as before a laser category item with "maze" in its name.
+ */
 export async function orderHasMaze(exec: { execute: typeof db.execute }, orderId: number): Promise<boolean> {
   const r = await exec.execute(sql`
-    SELECT 1 FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
-    WHERE oi.order_id = ${orderId} AND c.name ~* 'laser' AND c.name !~* 'add-ons' AND p.name ~* 'maze' LIMIT 1`);
-  return r.rows.length > 0;
+    SELECT p.id, p.name, c.id AS cat_id, c.name AS cat FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
+    WHERE oi.order_id = ${orderId}`);
+  const { categoryKind, laserRole, isMazeRole } = await import("@/lib/item-types");
+  const types = await savedItemTypes(exec);
+  return (r.rows as { id: number; name: string; cat_id: number; cat: string }[]).some((x) => {
+    const kind = categoryKind({ id: Number(x.cat_id), name: String(x.cat) }, types);
+    return kind === "laser_tag" && isMazeRole(laserRole({ id: Number(x.id), name: String(x.name) }, kind, types));
+  });
 }
 /**
  * Abraham, Nov 25, 2026, 15:06: removing the maze no longer drops the extra gun sets. They are guns, and a guns-only
@@ -459,25 +481,29 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   const counted = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [cur] = await tx.select().from(orders).where(eq(orders.id, orderId));
-    if (!cur) return { o: null, dupe: false };
+    if (!cur) return { o: null, dupe: false, inProgress: false };
     if (ref) {
       const [seen] = await tx.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, orderId), eq(schema.bookEntries.ref, ref)));
-      if (seen) return { o: cur, dupe: true };
+      if (seen) return { o: cur, dupe: true, inProgress: false };
     }
     if (ref && cur.solaRefNum === ref) {
       // Deep check Nov 27 #7: this payment's amount was saved but the rest (status, Books) did not finish (an error in
       // between). The repeat notice finishes it, without adding the amount again; a finished order is a duplicate.
       // Deep check 06:00 M26: only once the first handling has had time to finish (20 seconds since the amount was
       // saved); a copy arriving while the first is still running is a duplicate, so the paid text goes out once
-      const unfinished = (cur.status === "PENDING_PAYMENT" || cur.status === "HOLD" || cur.status === "CANCELLED") && cur.paidCents >= cents && cur.updatedAt.getTime() < Date.now() - RESUME_AFTER_MS;
-      return unfinished ? { o: { ...cur, paidCents: cur.paidCents - cents }, dupe: false } : { o: cur, dupe: true };
+      const waiting = (cur.status === "PENDING_PAYMENT" || cur.status === "HOLD" || cur.status === "CANCELLED") && cur.paidCents >= cents;
+      const unfinished = waiting && cur.updatedAt.getTime() < Date.now() - RESUME_AFTER_MS;
+      // Deep check 11-28 R2: still waiting inside the 20 seconds = the first handling may still be running OR may have
+      // stopped halfway; it is reported as "in progress" so the Sola notice is answered "try again later" (Sola sends it
+      // again, and after the 20 seconds the repeat finishes it), never "already recorded" (Sola would stop for good)
+      return unfinished ? { o: { ...cur, paidCents: cur.paidCents - cents }, dupe: false } : { o: cur, dupe: true, inProgress: waiting };
     }
     await tx.update(orders).set({ paidCents: sql`${orders.paidCents} + ${cents}`, solaRefNum: ref ?? cur.solaRefNum, updatedAt: new Date() }).where(eq(orders.id, orderId));
-    return { o: cur, dupe: false };
+    return { o: cur, dupe: false, inProgress: false };
   });
   const o = counted.o;
   if (!o) return null;
-  if (counted.dupe) return { ...o, duplicate: true as const }; // duplicate webhook (deep check M26: the caller sends no notice)
+  if (counted.dupe) return { ...o, duplicate: true as const, inProgress: Boolean(counted.inProgress) }; // duplicate webhook (deep check M26: the caller sends no notice)
   const paid = o.paidCents + cents;
   // Hark's backend list 2: money on an order that was already paid in full (a second charge). It is recorded, the
   // booking stays as it is, the Owner is emailed to refund it, and the customer gets no new "paid" notice.
@@ -725,12 +751,6 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
-/** Money booked in Bookkeeping on this order under payments other than `ref` (income from the booking, net of refunds). */
-async function bookedOtherPayments(orderId: number, ref: string): Promise<number> {
-  const r = (await db.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS n FROM book_entries WHERE order_id = ${orderId} AND kind = 'income' AND source = 'auto' AND ref IS DISTINCT FROM ${ref}`)).rows[0] as { n: number } | undefined;
-  return Number(r?.n ?? 0);
-}
-
 export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null) {
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
@@ -745,19 +765,20 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     // Retry after a halfway stop: the days that already carry this payment are finished (status and Books), each with
     // the amount already saved on it; no money is moved again
     const out = [];
-    // 18:00 re-check R5: what THIS payment put on each day is the day's paid amount less the money already booked in
-    // Bookkeeping under other payments (an earlier payment on that day stays booked once; before, the whole paid amount
-    // was booked again)
-    const mine = new Map<number, number>();
-    for (const x of carrying) mine.set(x.order.id, Math.max(0, x.order.paidCents - (await bookedOtherPayments(x.order.id, ref!))));
-    for (const x of carrying) if (!primaryDone(x) && (mine.get(x.order.id) ?? 0) > 0) {
-      const u = await markPaid(x.order.id, mine.get(x.order.id)!, method, ref);
+    // Deep check 11-28 R5: a day's saved amount can include money from an earlier payment (a deposit, an earlier day's
+    // link); only this payment's share is finished and booked, never that earlier money a second time
+    const earlierOn = async (id: number) =>
+      Number(((await db.execute(sql`SELECT coalesce(sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::int AS n FROM book_entries WHERE order_id = ${id} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund') AND (ref IS NULL OR ref <> ${ref})`)).rows[0] as { n?: number } | undefined)?.n ?? 0);
+    const shareOf = new Map<number, number>();
+    for (const x of carrying) shareOf.set(x.order.id, Math.max(0, x.order.paidCents - (await earlierOn(x.order.id))));
+    for (const x of carrying) if (!primaryDone(x) && (shareOf.get(x.order.id) ?? 0) > 0) {
+      const u = await markPaid(x.order.id, shareOf.get(x.order.id)!, method, ref);
       if (u) out.push(u);
     }
     // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
     // only the money not yet saved under this payment goes on to the days still waiting for it (before, the retry
     // stopped at a finished first day and the later day's money was never recorded)
-    const saved = carrying.reduce((n, x) => n + (mine.get(x.order.id) ?? 0), 0); // R5: this payment's part only
+    const saved = carrying.reduce((n, x) => n + (shareOf.get(x.order.id) ?? 0), 0);
     let rest = cents - saved;
     const waiting = group.orders.filter((x) => x.order.solaRefNum !== ref && (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0);
     for (let i = 0; i < waiting.length && rest > 0; i++) {

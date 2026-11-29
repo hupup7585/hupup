@@ -328,6 +328,9 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
     .returning({ failures: adminUsers.failedLogins, lockedUntil: adminUsers.lockedUntil });
   const failures = c?.failures ?? u.failedLogins + 1;
   if ((c?.lockedUntil && c.lockedUntil > new Date()) || failures > MAX_PASSWORD_FAILURES) {
+    // Deep check 11-28 N3: past the 5 tries with no lock written (the try that reached 5 stopped before writing it), the
+    // lock is written now, so it runs out by itself after the usual minutes instead of refusing passwords for good
+    if (!c?.lockedUntil) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) }).where(and(eq(adminUsers.id, u.id), isNull(adminUsers.lockedUntil)));
     await audit("login.password_locked", u.id, { failures });
     return { ok: false, error: `${generic} Too many tries: try again later or use a texted code.` };
   }

@@ -82,6 +82,28 @@ describe("Shabbes cut-off", () => {
     process.env.HUP_CALENDAR_NOW = PINNED;
   });
 
+  it("extra check HT5: when Yom Tov follows Shabbes (Shavuos on Sunday, May 2029), the cart is saved but the Saturday-night line is not said", async () => {
+    const s = (await getSettings()) as never;
+    const fri = erevCandleLighting("2029-05-18", s)!;
+    const lock = bookingLock(fri, s);
+    expect(new Date(`${lock.opensAt!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })}T12:00:00Z`).getUTCDay()).not.toBe(6); // opens after Yom Tov, not Saturday night
+    const sid = "CAcutHT5";
+    await ensureSession(sid, FROM);
+    const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: "2029-06-04", channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(fri.getTime() + 10 * 60_000), callSid: sid });
+    if (!r.ok) throw new Error("no hold");
+    await db.update(schema.callSessions).set({ orderId: r.orderId, data: { dayOrderIds: [r.orderId] } }).where(eq(schema.callSessions.callSid, sid));
+    process.env.HUP_CALENDAR_NOW = new Date(fri.getTime() - 14 * 60_000).toISOString();
+    try {
+      const xml = await call(sid, "cart");
+      expect(said(xml)).not.toContain("Saturday night");
+      const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId));
+      expect(o.status).toBe("HOLD"); // still saved, until one hour after the phone opens again
+      expect(o.holdExpiresAt!.getTime()).toBe(lock.opensAt!.getTime() + 60 * 60_000);
+    } finally {
+      process.env.HUP_CALENDAR_NOW = PINNED;
+      await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, r.orderId));
+    }
+  });
   it("the saved hold runs out: the items go back to stock", async () => {
     const [c] = await db.insert(schema.categories).values({ name: "Laser", sortOrder: 2, active: true }).returning();
     const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Paddle boat", priceCents: 9000, quantity: 1, active: true }).returning();

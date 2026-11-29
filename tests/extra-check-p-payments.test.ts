@@ -34,6 +34,23 @@ describe("extra check P: one payment for several days", () => {
     expect([(await get(d1.id)).paidCents, (await get(d2.id)).paidCents]).toEqual([10000, 20000]);
   });
 
+  it("deep check 11-28 R5: the retry of a stopped multi-day payment books only this payment on a day, never that day's earlier money again", async () => {
+    const { recordBookingPayment } = await import("@/lib/books");
+    const [d1, d2] = await twoDays({ totalCents: 15000, subtotalCents: 15000 }, {}, ["2027-03-03", "2027-03-04"]);
+    // an earlier $50 payment on day 1 (booked), then the new $300 payment saved $100 on day 1 and stopped halfway
+    await db.update(schema.orders).set({ paidCents: 5000 }).where(eq(schema.orders.id, d1.id));
+    await recordBookingPayment(d1.id, 5000, "sola", "DEP5");
+    await db.update(schema.orders).set({ paidCents: 15000, solaRefNum: "NEW5", updatedAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, d1.id));
+    await markGroupPaid(d1.id, 30000, "sola", "NEW5");
+    const booked = async (id: number, ref: string) =>
+      (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id))).filter((e) => e.ref === ref && e.kind !== "refund").reduce((n, e) => n + e.amountCents, 0);
+    expect(await booked(d1.id, "NEW5")).toBeLessThanOrEqual(10000); // this payment's share on day 1 only (tax split aside)
+    expect(await booked(d1.id, "NEW5")).toBeGreaterThan(0);
+    expect((await get(d1.id)).paidCents).toBe(15000); // never added again
+    expect((await get(d2.id)).paidCents).toBe(20000); // the rest of the payment
+    const all = (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, d1.id))).filter((e) => e.kind !== "refund").reduce((n, e) => n + e.amountCents, 0);
+    expect(all).toBe(15000); // $50 + $100, not $50 + $150
+  });
   it("Pay3: a link payment for the waiting day goes to that day, not to a confirmed day with a balance", async () => {
     // day 1 confirmed and paid $100 of $150 (staff added an item later); day 2 waiting for $200; the link charged $200
     const [d1, d2] = await twoDays({ status: "CONFIRMED", paidCents: 10000, totalCents: 15000, subtotalCents: 15000, solaRefNum: "OLD" }, {}, ["2027-03-08", "2027-03-09"]);

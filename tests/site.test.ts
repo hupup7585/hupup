@@ -172,7 +172,8 @@ describe("Jumping Balloons and no slashes", () => {
       .map((f) => stripHints(readFileSync(f, "utf8")))
       .join("\n")
       .replace("See Sections 9 through 13 (Bounce Houses and Inflatable Attractions,", "")
-      .replace(/export const DELIVERY_CHARGES = \{[\s\S]*?\} as const;/, ""); // Abraham's approved delivery charges say "Bounce houses" (Nov 27, 10:30 AM ET)
+      .replace(/export const DELIVERY_CHARGES = \{[\s\S]*?\} as const;/, "") // Abraham's approved delivery charges say "Bounce houses" (Nov 27, 10:30 AM ET)
+      .replace(/export function deliveryChargeLines[\s\S]*?\n\}\n/, ""); // the same approved list with the prices from Admin (board, website item 4)
     expect(all).not.toMatch(/Bounce Houses/);
     expect(all.match(/bounce house/gi) ?? []).toEqual([]); // never in visible copy
     const page = readFileSync("src/app/page.tsx", "utf8");
@@ -270,7 +271,7 @@ describe("nearby-towns footnote: the delivery charges (Abraham y, Nov 27, 2026, 
     for (const f of ["src/components/site/ServiceAreaC.tsx", "src/components/site/ServiceArea.tsx"]) {
       const src = readFileSync(f, "utf8");
       expect(src, f).toContain("{noLonelyWord(`All in ${c.serviceArea.region}.`)}");
-      expect(src, f).toContain("c.deliveryCharges.lines.map((l) => (");
+      expect(src, f).toContain("(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map((l) => ("); // the approved list, prices from Admin
       expect(src, f).not.toContain("${DELIVERY_FEE_SHORT}");
     }
     const { PROMPTS } = await import("@/lib/ivr/prompts");
