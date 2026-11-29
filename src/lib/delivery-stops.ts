@@ -24,9 +24,21 @@ export const NOT_CURRENT_STOP = "You can only update a stop from the day before 
  */
 export function driverNotes(notes: string | null | undefined): string {
   if (!notes) return "";
+  // Deep check re-check (Nov 28, 2026): each line is split on its own (a line with no full stop no longer runs into the
+  // next one, so a money line can't hide the gate code above it), and only money words hide a sentence (everyday words
+  // like "total", "tip" or "balance" in directions stay)
+  const money = /\$\s?\d|\b\d+\.\d{2}\b|\b(paid|unpaid|payment|payments|pay link|payment link|refund|refunds|refunded|sola|stripe|card ending|overpayment|deposit)\b/i;
   return notes
-    .split(/(?<=[.!?])\s+/)
-    .filter((s) => s.trim() && !/\$\s?\d|\b(paid|payment|payments|pay link|payment link|refund|refunded|sola|stripe|card|price|priced|total|balance|tip|tax)\b/i.test(s))
-    .join(" ")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) =>
+      line
+        .split(/(?<=[.!?])\s+/)
+        .filter((s) => s.trim() && !money.test(s))
+        .join(" ")
+        .trim(),
+    )
+    .filter(Boolean)
+    .join("\n")
     .trim();
 }

@@ -19,6 +19,7 @@ const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
   await requireBooks();
   const d = await docDetail(Number((await params).id));
+  await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d) notFound();
   const sp = await searchParams;
   const { doc } = d;

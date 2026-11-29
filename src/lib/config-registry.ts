@@ -3,6 +3,7 @@ import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
+import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 
 /**
  * Admin handoff Phase 2 (Abraham, Nov 26, 2026), tightened after Hark's Phase 1-2 review (H1, H4, H5, H6, M1, M2, M7,
@@ -110,6 +111,10 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
+  mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: Chanukah" }),
+  mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: Chol Hamoed" }),
+  mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: regular weeks" }),
+  phoneMutzeRegularWeeks: lock("Waits for Abraham's approval of the phone lines for regular weeks; switched only on the Offers page.", "Offers and discounts", { label: "Phone offers Mutze Shabbes on regular weeks", page: "/admin/offers" }),
   deliveryAreas: page("/admin/delivery-settings", "Delivery", { label: "Delivery map areas", type: "json" }),
   localStreets: page("/admin/delivery-settings", "Delivery", { label: "Kiryas Joel $10 streets", type: "list" }),
   blockedCallers: page("/admin/phone/settings", "Phone: ringing", { label: "Blocked callers", type: "list" }),
@@ -189,6 +194,11 @@ export function configDefs(): ConfigDef[] {
 }
 
 export function configDef(key: string): ConfigDef | null {
+  // Customer words (Abraham, Nov 28, 2026, 11:40 PM): "words.<id>", edited in Settings > Wording, with the blank guard
+  if (isWordKey(key)) {
+    const w = wordDef(key)!;
+    return { key, label: w.label, help: w.explain, group: "Customer words", type: "text", default: w.text, wording: true, mode: "edit", rule: (v) => checkWords(w.id, v), usedBy: [], explain: { what: w.explain, where: WORD_SECTIONS[w.section]?.help ?? "", ifChanged: `Customers see the new words from the next page or message. Example: ${w.example}` } };
+  }
   return configDefs().find((d) => d.key === key) ?? null;
 }
 

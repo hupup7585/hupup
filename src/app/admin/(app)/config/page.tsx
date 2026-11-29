@@ -8,7 +8,9 @@ import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
 import { featureSwitches } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
-import { discardAction, publishAction, saveDraftAction, undoAction } from "./actions";
+import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 
@@ -141,8 +143,16 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         Undo the last change: it was <b>{show(unwrap(hist[0].previous))}</b> before. <Link className="font-semibold text-navy underline" href={d.page!}>Open its page</Link> and set it back to that.
                       </p>
                     )}
-                    {lastLive && d.mode === "edit" && !draft && (
-                      <form action={undoAction} className="mt-1"><input type="hidden" name="key" value={d.key} /><button className="text-xs font-semibold text-navy underline">Undo the last published change</button></form>
+                    {/* Abraham, Nov 28, 2026, 11:41 PM: two resets, each asks first; the result is a draft to publish */}
+                    {d.mode === "edit" && !draft && (
+                      <div className="mt-1 flex flex-wrap gap-3" data-config-resets>
+                        {lastLive && (
+                          <form action={undoAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message="Undo the last change? The value from before it becomes a draft for you to publish. Press again later to step back further." className="text-xs font-semibold text-navy underline">Undo last change</ConfirmSubmit></form>
+                        )}
+                        {d.key in SETTING_DEFAULTS && show((SETTING_DEFAULTS as Record<string, unknown>)[d.key]) !== show(live[d.key]) && (
+                          <form action={resetAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message={`Reset to the original value (${show((SETTING_DEFAULTS as Record<string, unknown>)[d.key])})? It becomes a draft for you to publish.`} className="text-xs font-semibold text-navy underline">Reset to original</ConfirmSubmit></form>
+                        )}
+                      </div>
                     )}
                     {hist.length > 0 && (
                       <details className="mt-1 text-xs">

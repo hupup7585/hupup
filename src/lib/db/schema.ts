@@ -98,6 +98,10 @@ export const ORDER_STATUSES = [
   "CANCELLED",
   /** Paid after its hold ended and the items were taken by someone else (Abraham, Nov 13, 2026): never confirmed by itself. */
   "NEEDS_ATTENTION",
+  /** Staff hold (Abraham, Nov 26, 2026, 11:19 PM): reserved until hold_expires_at, Admin only (src/lib/staff-hold.ts) */
+  "ON_HOLD",
+  /** A staff hold whose time ran out (or released early): the items are free again; kept on record */
+  "HOLD_EXPIRED",
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 

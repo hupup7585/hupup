@@ -999,6 +999,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/feature-switches.ts",
+  "lib/invoice-send.ts",
   "lib/invoice-share.ts"
  ],
  "staffPromoMode": [
@@ -1024,6 +1025,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffMutzeDeliveryAfterMin": [
   "lib/staff-mutze.ts"
+ ],
+ "mutzePriceChanukah": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceCholHamoed": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceRegular": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "phoneMutzeRegularWeeks": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts"
  ],
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",

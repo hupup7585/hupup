@@ -39,6 +39,10 @@ html {
 .btn-ghost {
   @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 font-semibold text-navy transition hover:bg-bg focus-visible:outline-2 focus-visible:outline-navy;
 }
+/* Period and filter pills (Abraham, Nov 28, 2026: "not centered"): the words in the middle, the same height as a button */
+.pill {
+  @apply inline-flex min-h-[2.625rem] items-center justify-center px-4 py-0 text-center leading-none; /* 42px, the height of the Download CSV button */
+}
 .input {
   @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 py-2 text-navy outline-none focus:border-navy focus:ring-2 focus:ring-sky/50;
 }

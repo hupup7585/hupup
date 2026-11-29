@@ -10,6 +10,7 @@ import DualDate, { HebrewDay } from "@/components/DualDate";
 import { englishDate } from "@/lib/dual-date";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import MonthCalendar from "./MonthCalendar";
+import { itemDisplayName } from "@/lib/item-name";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
 
@@ -30,6 +31,9 @@ export default function PosForm(props: {
   initialDate: string;
   initialProduct: number | null;
   categories: { id: number; name: string }[];
+  photos?: Record<number, string | null>;
+  /** The plain-English explanation of Put on hold (src/lib/staff-hold.ts) */
+  holdExplain?: string;
   /** Catalog > Item types (Admin handoff Phase 4): the Owner's explicit types; empty = worked out from the names as before */
   itemTypes?: string;
   products: P[];
@@ -48,7 +52,9 @@ export default function PosForm(props: {
   const [thuSun, setThuSun] = useState(false);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   const [form, setForm] = useState({ name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
-  const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later">("link");
+  const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">("link");
+  // Put on hold (Abraham, Nov 26, 2026, 11:19 PM): for how long, or until an exact date and time (Eastern)
+  const [hold, setHold] = useState({ mode: "length" as "length" | "exact", amount: "", unit: "hours", date: "", time: "" });
   const [result, setResult] = useState<PosResult | null>(null);
   const [days, setDays] = useState<CalendarDay[]>([]);
   const [check, setCheck] = useState<DateCheck | null>(null);
@@ -74,12 +80,12 @@ export default function PosForm(props: {
   useEffect(() => {
     if (!date) return;
     let live = true;
-    availabilityFor(date).then((a) => live && setAvail(a));
+    availabilityFor(date, thuSun).then((a) => live && setAvail(a)); // the real days (Thursday to Sunday: until Monday)
     checkDateFor(date).then((c) => live && setCheck(c));
     return () => {
       live = false;
     };
-  }, [date, result]);
+  }, [date, result, thuSun]);
 
   const total = useMemo(
     () => props.products.reduce((s, p) => s + (qty[p.id] || 0) * p.priceCents, 0),
@@ -164,7 +170,8 @@ export default function PosForm(props: {
 
   const submit = () =>
     start(async () => {
-      const r = await createBookingAction({ date, items: qty, ...form, payment, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday });
+      const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
+      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -232,20 +239,27 @@ export default function PosForm(props: {
             if (/^laser tag add-ons$/i.test(c.name) && !mazePicked) return null;
             return (
               <div key={c.id} className="mb-4">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{c.name}</div>
+                {/* Grouped per category, in the Catalog's order (Abraham, Nov 28, 2026, 8:03 PM) */}
+                <h3 className="mb-2 border-b-2 border-navy pb-1 text-base font-black text-navy" data-pos-category>{c.name}</h3>
                 {items.map((p) => {
                   const free = avail[p.id] ?? 0;
                   const q = qty[p.id] || 0;
                   return (
                     <Fragment key={p.id}>
-                    <div className="flex items-center gap-3 border-b border-line py-2.5">
+                    <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
+                      {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
+                      {props.photos?.[p.id] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
+                      ) : (
+                        <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-line text-center text-[10px] text-muted sm:h-20 sm:w-20" data-pos-no-photo>No photo in Catalog</div>
+                      )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold">{p.name}</div>
-                        <div className="text-sm text-muted">
-                          {money(p.priceCents)} ·{" "}
-                          <span className={free ? "font-semibold text-[#13895C]" : "font-semibold text-coral"}>
-                            {free ? `${free} of ${p.quantity} available` : "Fully booked"}
-                          </span>
+                        <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
+                        <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
+                        {/* How many are still free for this day, in big letters, red at 0 */}
+                        <div className={`text-xl font-black leading-tight sm:text-2xl ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free}>
+                          {free ? `${free} available` : "0 available"}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -352,14 +366,40 @@ export default function PosForm(props: {
             ["card", "Credit or debit card"],
             ["later", "Pay on delivery"],
             ["link", "Send payment link by text"],
+            ["hold", "Put on hold"],
           ] as const).map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setPayment(v)} className={`btn-ghost text-sm ${v === "link" ? "col-span-2" : ""} ${payment === v ? "!border-navy !bg-bg" : ""}`} data-pay-option={v}>
+            <button key={v} type="button" onClick={() => setPayment(v)} className={`btn-ghost text-sm ${v === "link" || v === "hold" ? "col-span-2" : ""} ${payment === v ? "!border-navy !bg-bg" : ""}`} data-pay-option={v}>
               {l}
             </button>
           ))}
         </div>
         {(payment === "cash" || payment === "check") && (
           <input className="input" placeholder="Amount received" inputMode="decimal" value={form.amountPaid} onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))} />
+        )}
+        {payment === "hold" && (
+          <div className="space-y-2 rounded-lg bg-bg p-3 text-sm" data-pos-hold>
+            <p className="text-xs text-muted">{props.holdExplain}</p>
+            <div className="flex gap-3">
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> For how long</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> Until a date and time</label>
+            </div>
+            {hold.mode === "length" ? (
+              <div className="flex gap-2">
+                <input className="input w-24" inputMode="numeric" placeholder="2" aria-label="How long" value={hold.amount} onChange={(e) => setHold((h) => ({ ...h, amount: e.target.value }))} />
+                <select className="input w-32" aria-label="Minutes, hours or days" value={hold.unit} onChange={(e) => setHold((h) => ({ ...h, unit: e.target.value }))}>
+                  <option value="minutes">minutes</option>
+                  <option value="hours">hours</option>
+                  <option value="days">days</option>
+                </select>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <input type="date" className="input" aria-label="End date" value={hold.date} onChange={(e) => setHold((h) => ({ ...h, date: e.target.value }))} />
+                <input type="time" className="input w-32" aria-label="End time (Eastern)" value={hold.time} onChange={(e) => setHold((h) => ({ ...h, time: e.target.value }))} />
+                <span className="self-center text-xs text-muted">Eastern time</span>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="space-y-1 border-t border-line pt-3 text-sm" data-pos-totals>
