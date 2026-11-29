@@ -1,3 +1,4 @@
+import { todayISO } from "@/lib/dates";
 import type { SiteContent } from "@/lib/site-content";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 import { NAV } from "./SiteHeader";
@@ -6,7 +7,7 @@ import { ICON_STROKE, Wordmark } from "./parts";
 
 /** The footer itself, with no server-only imports, so the error page can show it even when the database is down. */
 export default function SiteFooterView({ c, termsLink }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean }) {
-  const year = new Date().getFullYear();
+  const year = Number(todayISO().slice(0, 4)); // deep check Nov 29 U12: the New York year (the server clock is UTC)
   return (
     <footer className="bg-hu-deep text-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">

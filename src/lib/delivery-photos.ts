@@ -1,3 +1,4 @@
+import { todayISO } from "@/lib/dates";
 import { desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db, schema } from "@/lib/db";
@@ -20,7 +21,7 @@ export async function saveDeliveryPhoto(orderId: number, stop: "delivery" | "pic
   const used = await r2Used();
   if (used + data.length > R2_STOP_BYTES) throw new Error("Photo storage is almost at the free limit, so new photos are paused. The Owner was told.");
   const ext = kind === "image/jpeg" ? "jpg" : kind === "image/png" ? "png" : "webp";
-  const key = `orders/${orderId}/${stop}/${new Date().toISOString().slice(0, 10)}-${randomUUID()}.${ext}`;
+  const key = `orders/${orderId}/${stop}/${todayISO()}-${randomUUID()}.${ext}`;
   await r2Put(key, data, kind);
   const [row] = await db
     .insert(schema.deliveryPhotos)
