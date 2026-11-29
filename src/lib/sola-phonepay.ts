@@ -348,8 +348,8 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
 
 /** Deep check 06:00 M26: did this call count the payment (not only find it already counted)? Then the paid notice goes out. */
 function newlyCounted(rows: object[]): boolean {
-  // Deep check 09:00 P28: money on an order already paid in full (a second payment) is an overpayment: the Owner is
-  // emailed to refund it and the customer gets no new "paid" notice (as on the Sola notice path)
+  // Phone pass 4 #2: a second charge on an order already paid in full (overpaid) sends the customer no new "paid"
+  // notice (the Owner is emailed to refund it), as markPaid says
   return rows.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
 }
 
@@ -412,6 +412,14 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
       failed = (e as Error).message.slice(0, 200);
     }
   }
+  // Extra check Pay1: once a try has looked back over the earlier "could not be checked" tries, they are marked as
+  // seen, so the next try looks at its own time only (before, every later try saw the same old charges again, came out
+  // "unclear" every time, and the caller could be charged three times with nothing counted or voided)
+  if (c && unchecked.length)
+    await db
+      .update(schema.phonepayAttempts)
+      .set({ result: "check_failed_seen" })
+      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
   const mail = async (subject: string, text: string) => {
     const to = config.adminEmail();
     if (!to) return;
@@ -479,7 +487,22 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     await voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher);
     return { result: "paid" };
   }
-  const result = failed && !c ? "check_failed" : c?.kind === "wrong_amount" ? "wrong_amount" : "none";
+  // Hark's payment check (Nov 28, 2026, suspicion 1): the watcher saw an approved charge of this amount in Sola while
+  // the call to Sola was up, but this check did not find it (a charge a little earlier than its window, or Sola's report
+  // lagging). Never "declined" and never straight back to Sola (a second charge): the same box 147 path as an unclear
+  // charge, and the Owner is emailed to look in Sola.
+  if (attempt?.solaSeen === "approved") {
+    await db.update(schema.phonepayAttempts).set({ result: "unclear" }).where(eq(schema.phonepayAttempts.id, attemptId));
+    await finishAttempt(attemptId, { matched: false, note: "Payment could not be confirmed (box 147): the watcher saw an approved charge that the payment check did not find" });
+    await mail(
+      `Hup Up Attractions: phone payment could not be confirmed, order #${num}`,
+      `A caller paying order #${num} ($${(dueCents / 100).toFixed(2)}) by phone: while the call to Sola was up, Sola's record showed an approved charge of this amount, but the payment check after the call did not find it${failed ? ` (Sola could not be checked: ${failed})` : ""}.\n\nNothing was marked paid. The caller was asked to try again. Please look in Sola for this charge and void or refund it if the caller is charged again.`,
+    );
+    return { result: "unclear" };
+  }
+  // suspicion 1, part C: the last look at Sola failed (an earlier look found nothing yet): "could not be checked", never
+  // "declined" (the charge may have gone through after that earlier look)
+  const result = failed && (!c || c.kind === "none") ? "check_failed" : c?.kind === "wrong_amount" ? "wrong_amount" : "none";
   const label = result === "check_failed" ? `Sola could not be checked (${failed})` : result === "wrong_amount" ? "Wrong amount, voided" : "No charge";
   await db.update(schema.phonepayAttempts).set({ result: result === "wrong_amount" ? (voids.every((v) => v.includes(": voided")) ? "wrong_amount_voided" : "wrong_amount_not_voided") : result === "check_failed" ? "check_failed" : "declined" }).where(eq(schema.phonepayAttempts.id, attemptId));
   await finishAttempt(attemptId, { matched: false, note: label });

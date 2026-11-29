@@ -728,13 +728,25 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   }
   // duplicate webhook (deep check Nov 27 #7: unless the first try stopped halfway; markPaid finishes it then)
   const primaryDone = (x: FullOrder) => !(x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD" || x.order.status === "CANCELLED");
-  if (ref && group.primary.order.solaRefNum === ref) {
-    if (primaryDone(group.primary)) return [];
-    // Retry after a halfway stop: only the days that already carry this payment are finished (status and Books), each
-    // with the amount already saved on it; no money is moved again
+  const carrying = ref ? group.orders.filter((x) => x.order.solaRefNum === ref) : [];
+  if (carrying.length) {
+    // Retry after a halfway stop: the days that already carry this payment are finished (status and Books), each with
+    // the amount already saved on it; no money is moved again
     const out = [];
-    for (const x of group.orders) if (x.order.solaRefNum === ref && !primaryDone(x) && x.order.paidCents > 0) {
+    for (const x of carrying) if (!primaryDone(x) && x.order.paidCents > 0) {
       const u = await markPaid(x.order.id, x.order.paidCents, method, ref);
+      if (u) out.push(u);
+    }
+    // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
+    // only the money not yet saved under this payment goes on to the days still waiting for it (before, the retry
+    // stopped at a finished first day and the later day's money was never recorded)
+    const saved = carrying.reduce((n, x) => n + x.order.paidCents, 0);
+    let rest = cents - saved;
+    const waiting = group.orders.filter((x) => x.order.solaRefNum !== ref && (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0);
+    for (let i = 0; i < waiting.length && rest > 0; i++) {
+      const pay = i === waiting.length - 1 ? rest : Math.min(rest, dueOf(waiting[i].order));
+      rest -= pay;
+      const u = await markPaid(waiting[i].order.id, pay, method, ref);
       if (u) out.push(u);
     }
     return out;
@@ -742,7 +754,9 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   // Hark's website list 9 (Nov 26, 2026): the payment goes to the days still waiting for it, never to a day that was
   // cancelled or is already paid (the primary first when it is waiting; nothing waiting: the primary, as before)
   const all = [group.primary, ...group.orders.filter((x) => x.order.id !== group.primary.order.id)];
-  const open = (x: FullOrder) => x.order.status !== "CANCELLED" && dueOf(x.order) > 0;
+  // Extra check Pay3: only the days still waiting for payment, the same days the link amount ("due") counted; a confirmed
+  // day with a balance (staff added an item) is never paid from a link that did not charge for it
+  const open = (x: FullOrder) => (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0;
   // Deep check Nov 27 #2: when every day's hold ran out (released, paid nothing), the late payment goes to each released
   // day with its own amount, so each day is checked and confirmed on its own (never all of it to the first day while the
   // other days stay cancelled). A day staff cancelled is never one of them.
@@ -755,13 +769,34 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   const ordered = all.some(open) || released.length ? [...all.filter(open), ...released] : [group.primary];
   let remaining = cents;
   const out = [];
+  const short: number[] = [];
   for (let i = 0; i < ordered.length; i++) {
     const o = ordered[i].order;
     const pay = i === ordered.length - 1 ? remaining : Math.min(remaining, dueOf(o));
     remaining -= pay;
-    if (pay <= 0 && i > 0) continue; // nothing left for a later day: it stays as it is
+    if (pay <= 0 && i > 0) {
+      // Hark's payment check (Nov 27, 2026, bug 3): the payment ran out before this day. A day still waiting for
+      // payment is never left looking paid or quietly released: it goes to Needs attention (its items stay held) and
+      // the Owner is emailed once below. A released day stays as it is.
+      if (o.status === "PENDING_PAYMENT" || o.status === "HOLD") short.push(o.id);
+      continue;
+    }
     const u = await markPaid(o.id, pay, method, ref);
     if (u) out.push(u);
+  }
+  if (short.length) {
+    const note = `The payment of $${(cents / 100).toFixed(2)} did not cover this day. `;
+    const moved = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || ${note}` })
+      .where(and(inArray(orders.id, short), inArray(orders.status, ["PENDING_PAYMENT", "HOLD"])))
+      .returning();
+    const { explainStatus } = await import("@/lib/status-history");
+    for (const m of moved) await explainStatus(m.id, "NEEDS_ATTENTION", note.trim());
+    const owed = group.orders.filter((x) => x.order.status !== "CANCELLED" || released.some((r) => r.order.id === x.order.id)).reduce((t, x) => t + (x.order.totalCents ?? x.order.subtotalCents), 0);
+    const paidNow = group.orders.reduce((t, x) => t + x.order.paidCents, 0) + cents;
+    await underpaidAlert(group.primary.order.id, paidNow, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+    out.push(...moved);
   }
   return out;
 }
