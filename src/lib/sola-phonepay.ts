@@ -170,7 +170,7 @@ export function easternToDate(s: string): Date {
   return new Date(second === off(asUtc) ? first : asUtc - second * 60_000);
 }
 
-export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: string | null; last4: string | null; cardType: string | null; approved: boolean };
+export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: string | null; last4: string | null; cardType: string | null; approved: boolean; command?: string | null; voided?: boolean };
 
 /**
  * Sola (Cardknox) reporting API: POST https://x1.cardknox.com/reportjson, xCommand "Report:Approved" with xBeginDate
@@ -200,7 +200,17 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
     last4: (String(r.xMaskedCardNumber ?? "").match(/(\d{4})\s*$/) ?? [])[1] ?? null,
     cardType: r.xCardType ? String(r.xCardType) : null,
     approved: String(r.xResponseResult ?? r.xStatus ?? "Approved").toLowerCase().startsWith("approv") || !r.xResponseResult,
+    // Deep check Nov 29 14:58 V39-2: the kind of transaction and whether it was voided, so a voided sale or a refund in
+    // the approved report is never counted as a card payment
+    command: r.xCommand ? String(r.xCommand) : null,
+    voided: /^(1|true|yes)$/i.test(String(r.xVoid ?? "")) || /void/i.test(String(r.xStatus ?? "")),
   }));
+}
+
+/** A card sale that still stands: not voided, not a refund, void, credit or adjustment (no kind given: a sale, as before). */
+export function isSaleTxn(t: Pick<SolaTxn, "command" | "voided" | "amountCents">): boolean {
+  if (t.voided || t.amountCents <= 0) return false;
+  return !t.command || !/refund|void|credit|adjust|save|returned/i.test(t.command);
 }
 
 /**
@@ -208,7 +218,7 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
  * when PhonePay passes one. Two equal candidates and no order number = no match (staff check it; never a guess).
  */
 export function pickMatch(txns: SolaTxn[], want: { amountCents: number; orderNumber: string; from: Date; to: Date }, alreadyUsed: Set<string> = new Set()): { match: SolaTxn | null; reason: "found" | "not_found" | "amount_mismatch" | "ambiguous" } {
-  const inWindow = txns.filter((t) => t.approved && t.refNum && !alreadyUsed.has(t.refNum) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
+  const inWindow = txns.filter((t) => t.approved && isSaleTxn(t) && t.refNum && !alreadyUsed.has(t.refNum) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
   const byInvoice = inWindow.filter((t) => t.invoice && t.invoice.replace(/\D/g, "") === want.orderNumber);
   if (byInvoice.length === 1) return byInvoice[0].amountCents === want.amountCents ? { match: byInvoice[0], reason: "found" } : { match: null, reason: "amount_mismatch" };
   // Code audit M7 (Nov 24, 2026): matching by amount never takes a payment made for another order (its Invoice is

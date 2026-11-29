@@ -115,4 +115,13 @@ misses `service-area`.
 
 - **V13 (14:58 deep check) in progress by claude/ecstatic-bell-2wqvwk** (deep-check column empty; payments item, now live
   with the order 1094 safety net): while Sola's report cannot be read, expired link holds are kept with no limit and no
-  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). Next on this branch: V26 (shared unclear refs), V23 (Box 34).
+  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). **V13, V26, V23 DONE** (d417d5e, 5d23fbe, 2d4e9f9, each with a test that fails before; V13 with a whole simulated call).
+- **V39 DONE on claude/ecstatic-bell-2wqvwk** (was in progress): deep check of the 4:10 PM merge's phone code (decision 38 Chanukah
+  Friday to Sunday, decision 36 laser set phrases, the shared "Bye for now!" player, the order 1094 Sola safety net).
+
+**ready to merge: `claude/ecstatic-bell-2wqvwk`** (head after a69f1e0; contains live `d10cdf1`): everything posted before plus
+V13, V26, V23, V39-1 (Charge card now on a group day, money), V39-2 (voided / refunded Sola rows), V39-3 (hand record counted
+again), V39-4 (welcome back laser sets), V39-5 (Chanukah 2026 old bookings), V39-6, V39-7, V39-10. Each with a test that fails
+before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head d100288): typecheck pass, full suite 4,178 passed / 0 failed, build pass, key 8 6/6.**
+
+- **V40 in progress by claude/ecstatic-bell-2wqvwk**: deep check of decision 29 (f4bf868, 8fa31f7: every add-on offer says the real price charged; ocean balls second day charged), in the 6:10 PM batch. No open phone code item was left in any column.

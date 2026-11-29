@@ -97,14 +97,14 @@ export async function fourthSundayDiscount(exec: Exec, o: { id: number; customer
 
 /** The one offer for this booking (the biggest saving), or none. Positive = money off; negative = Thursday to Sunday extra. */
 export async function bestOffer(exec: Exec, orderId: number, s: OfferSettings): Promise<{ discountCents: number; note: string | null }> {
-  const r = await exec.execute(sql`SELECT id, customer_id, event_date::text AS event_date, pickup_date::text AS pickup_date, span_days FROM orders WHERE id = ${orderId}`);
-  const o = r.rows[0] as { id: number; customer_id: number | null; event_date: string; pickup_date: string; span_days: number | null } | undefined;
+  const r = await exec.execute(sql`SELECT id, customer_id, event_date::text AS event_date, pickup_date::text AS pickup_date, span_days, offer_note FROM orders WHERE id = ${orderId}`);
+  const o = r.rows[0] as { id: number; customer_id: number | null; event_date: string; pickup_date: string; span_days: number | null; offer_note: string | null } | undefined;
   if (!o) return { discountCents: 0, note: null };
   const { discountForOrder } = await import("@/lib/customer-discounts");
   const { todayISO } = await import("@/lib/dates");
   return bestOfferFor(
     exec,
-    { id: Number(o.id), customerId: o.customer_id ? Number(o.customer_id) : null, eventDate: o.event_date, pickupDate: o.pickup_date, spanDays: Number(o.span_days ?? 0) },
+    { id: Number(o.id), customerId: o.customer_id ? Number(o.customer_id) : null, eventDate: o.event_date, pickupDate: o.pickup_date, spanDays: Number(o.span_days ?? 0), offerNote: o.offer_note ?? null },
     await lines(exec, orderId),
     s,
     () => discountForOrder(exec as never, Number(o.id), todayISO()),
@@ -118,7 +118,7 @@ export type OfferLine = Line;
  */
 export async function bestOfferFor(
   exec: Exec,
-  o: { id: number; customerId: number | null; eventDate: string; pickupDate: string; spanDays: number },
+  o: { id: number; customerId: number | null; eventDate: string; pickupDate: string; spanDays: number; offerNote?: string | null },
   ls: Line[],
   s: OfferSettings,
   customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
@@ -126,7 +126,10 @@ export async function bestOfferFor(
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026): no promos, discounts or offers those weeks
   const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun } = await import("@/lib/holiday-rentals");
   // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
-  if (isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
+  // Deep check Nov 29 14:58 V39-5: a Chanukah Friday to Sunday booked before decision 38 (saved as Friday plus Mutze
+  // Shabbes) keeps the price it was booked and paid at; refreshing its total no longer adds half a day more
+  const bookedAsFriMutze = o.offerNote === OFFER_NOTES.friMutze && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
+  if (bookedAsFriMutze || isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
     const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
     return { discountCents: days === 1.5 ? -halfOf(ls) : -Math.round(rentals * (days - 1)), note: OFFER_NOTES.friMutze };
