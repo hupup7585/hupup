@@ -5379,7 +5379,7 @@ const handlers: Record<string, Handler> = {
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
-            ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through: please check Sola for this amount before anything else. The call ended and the caller was asked to call back. The order is still Payment pending.`
+            ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
             : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
         );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
@@ -5433,7 +5433,13 @@ const handlers: Record<string, Handler> = {
     }
     await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
-    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true });
+    // Deep check 09:00 P5 (M19): never record card numbers. The call recording (when on) runs on this hotline call: it is
+    // paused before the card entry is dialed, and resumed back on our line (pay-done). A pause that fails: no card entry
+    if (ctx.session?.data.recording && !(await pauseRecording(ctx.callSid).then(() => true).catch(() => false))) {
+      await track(ctx.callSid, "step", "Card payment by keypad not started: the call recording could not be paused").catch(() => undefined);
+      return back(vr, "paylink", { o });
+    }
+    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
     dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid));
     return vr;
   },
@@ -5441,6 +5447,8 @@ const handlers: Record<string, Handler> = {
   /** Back from the payment line: paid, then on as usual; not paid (declined, chose the link, hung up), the link. */
   async "pay-done"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
+    // Deep check 09:00 P5 (M19): back on our line, the call recording (paused for the card entry) goes on
+    if (ctx.session?.data.recording) await resumeRecording(ctx.callSid).catch(() => null);
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "goodbye");
     if (group.due > 0) return back(vr, "paylink", { o }); // not paid: the payment link, text or email (box 141)
