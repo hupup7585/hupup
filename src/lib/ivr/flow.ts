@@ -2639,7 +2639,7 @@ const handlers: Record<string, Handler> = {
   "attraction-options"(ctx, vr) {
     const m = ctx.query.get("m") === "l" ? "l" : "i";
     const t = ctx.query.get("t") ?? "1";
-    const g = keypad(vr, url("attraction-after", { m, t }));
+    const g = keypad(vr, url("attraction-after", { m, t, s: "o" })); // s: the attraction-options screen (S23)
     sp(g, ctx, "attraction_after");
     return repeatMenu(vr, ctx, "attraction-options", { m, t });
   },
@@ -3316,7 +3316,7 @@ const handlers: Record<string, Handler> = {
     const cal = await getSettings();
     const opts = await takenDays(p, date, cal);
     if (!opts.before && !opts.after) {
-      const g = keypad(vr, url("date-heard", { p: p.id }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" });
+      const g = keypad(vr, url("date-heard", { p: p.id, s: "n" }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
       menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }
@@ -4528,7 +4528,7 @@ const handlers: Record<string, Handler> = {
     const heard = ctx.session?.data.heard;
     if (!heard || !FIELDS[f]) return back(vr, "ask", { f });
     const typed = ctx.query.get("t") === "1";
-    const g = keypad(vr, url("confirm", { f, t: typed ? 1 : undefined }));
+    const g = keypad(vr, url("confirm", { f, t: typed ? 1 : undefined, s: "rb" })); // s: the readback screen (S23)
     readBackLine(g, ctx, typed ? "typed_back" : "heard", f, heard);
     confirmEnd(g, ctx);
     backLine(g, ctx);

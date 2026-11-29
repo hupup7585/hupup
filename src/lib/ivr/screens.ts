@@ -911,6 +911,11 @@ export const SCREEN_BY_CHOICE: Record<string, string> = Object.fromEntries(Objec
 /** The screen a key at this step belongs to (the key 2 and key 6 menus share one key step). */
 export function screenForChoice(action: string, query: URLSearchParams): string | null {
   if (action === "attraction-choice") return query.get("m") === "l" ? "learn" : "instructions";
+  // Deep check Nov 28 S23: other key steps shared by two or three screens; the screen marks its key address (s), so a
+  // key the Owner set on one screen never fires on the other
+  if (action === "date-heard") return query.get("s") === "n" ? "nearest-date" : "date";
+  if (action === "attraction-after") return query.get("s") === "o" ? "attraction-options" : "attraction";
+  if (action === "confirm") return query.get("s") === "rb" ? "readback" : query.get("t") === "1" ? "typed" : "heard";
   return SCREEN_BY_CHOICE[action] ?? null;
 }
 
