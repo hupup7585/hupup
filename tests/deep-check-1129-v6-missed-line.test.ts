@@ -76,3 +76,17 @@ describe("V6 missed-call alert names the line rung", () => {
     expect(h.session.data.ringLine).toBeUndefined();
   });
 });
+
+describe("V7 (NOT FIXED T18): bookings key 0 after hours, then star", () => {
+  it("star back to the bookings menu, main menu 7, hang up: no 'reached voicemail' alert, not a voicemail call", async () => {
+    await fresh();
+    await call("cs-closed");
+    expect(h.session.outcome).toBe("voicemail");
+    await call("cs-closed-key", { Digits: "*" });
+    expect(h.session.outcome).toBe("browsing");
+    await call("menu-choice", { Digits: "7" });
+    await handleCallStatus("CAv6", "completed");
+    expect(h.alerts.map((a) => a.how)).not.toContain("voicemail_no_message");
+    expect(h.session.outcome).not.toBe("voicemail");
+  });
+});
