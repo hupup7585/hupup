@@ -71,7 +71,7 @@ import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
-import { pluralName } from "@/lib/spoken-words";
+import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
 import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
@@ -1114,6 +1114,7 @@ export const directoryLookupOn = (env: Record<string, string | undefined> = proc
 export function addedVars(a: { name: string; qty: number; date: string; date2?: string }) {
   // Abraham, Nov 25, 2026, 2:02 PM: the quantity and item name only; never the date (already confirmed) or the item number
   // An add-on named with its own count ("500 ocean balls") is said as named, with no count in front (Batch 3 item 4)
+  if (laserSetName(a.name, a.qty)) return { qty: a.qty, item: countedName(a.qty, a.name) }; // decision 36: "2 sets of 6 laser guns"
   if (/^\d/.test(a.name.trim())) return { qty: "" as const, item: a.name };
   return { qty: a.qty, item: a.qty === 1 ? a.name : pluralName(a.name) };
 }
@@ -1336,6 +1337,7 @@ function itemPhrase(qty: number, name: string) {
   // Hark's phone check (Nov 27, 2026, bug 6): an add-on named with its own count ("500 ocean balls") is said as named
   // for one, as box 25 already does (it was "1 500 ocean balls"). Two or more such packs keep the count (new words for
   // them would need Abraham's OK).
+  if (laserSetName(name, qty)) return `${qty} ${countedName(qty, name)}`; // decision 36: "1 set of 6 laser guns"
   if (qty === 1 && /^\d/.test(name.trim())) return name;
   return `${qty} ${qty === 1 ? name : pluralName(name)}`;
 }
@@ -1372,7 +1374,7 @@ async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (left) await refreshOrderTotals(l.orderId); // a removed maze drops the laser gun add-ons back to their own price
   else await cancelHold(l.orderId, "Removed from the cart by the caller");
   await track(ctx.callSid, "step", `Removed ${itemPhrase(n, l.name)} for ${spokenDate(l.date)}`, { item: l.name, qty: n, date: l.date });
-  sp(vr, ctx, "removed", { qty: n, item: n === 1 ? l.name : pluralName(l.name), date: spokenDate(l.date) });
+  sp(vr, ctx, "removed", { qty: n, item: countedName(n, l.name), date: spokenDate(l.date) }); // decision 36
   if (!(await callOrders(ctx)).length) {
     await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
     sp(vr, ctx, "cart_empty");
@@ -4015,7 +4017,7 @@ const handlers: Record<string, Handler> = {
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(ctx.query.get("i")));
     if (!l) return back(vr, "cart");
     const g = keypad(vr, url("remove-qty-choice", { i: l.itemId }), { numDigits: 2, timeout: T(vr, "timerTwoDigit") });
-    sp(g, ctx, "remove_qty", { qty: l.qty, item: pluralName(l.name) });
+    sp(g, ctx, "remove_qty", { qty: l.qty, item: countedName(l.qty, l.name) }); // decision 36
     menuRun(g, ctx, "remove_enter", ["remove_enter", "star"]);
     return noInput(vr, ctx, "remove-qty", { i: l.itemId });
   },

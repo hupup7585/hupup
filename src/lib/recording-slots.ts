@@ -1,5 +1,5 @@
 import { PIECE_ALIAS, PROMPTS, SHARED_PIECES, promptRecordable, type PromptDef, type PromptKey } from "@/lib/ivr/prompts";
-import { LETTERS, TOWN_PHRASES, WORDS, numberWords, pluralName, townSlotKey } from "@/lib/spoken-words";
+import { LASER_SET_PHRASES, LETTERS, TOWN_PHRASES, WORDS, laserSetSlotKey, numberWords, pluralName, townSlotKey } from "@/lib/spoken-words";
 import { STREETS, UNIT_CODES, ZIP_CODES, streetSlotKey, unitSlotKey } from "@/lib/streets";
 import { TYPE_CLIPS, typeSlotKey, type RentalKind } from "@/lib/box56";
 import { balloonEntry } from "@/lib/ivr/balloon-menu";
@@ -86,6 +86,8 @@ export function allSlots(items: { id: number; name: string }[] = [], texts: Reco
   }
   // Town phrases (Abraham, Nov 22, 2026): one recording each
   for (const t of TOWN_PHRASES) out.push({ key: townSlotKey(t), kind: "word", group: "Town", label: `Town - ${t}`, text: t });
+  // Decision 36 (Abraham, Nov 29, 2026): a guns-only laser item with a count ("2" + "sets of 6 laser guns")
+  for (const t of LASER_SET_PHRASES) out.push({ key: laserSetSlotKey(t), kind: "word", group: "Laser tag sets", label: `Laser tag - ${t}`, text: t });
   // Keypad echo and the unit read-back (Abraham, Nov 22, 2026)
   for (const [w, label] of KEYPAD_WORDS) out.push({ key: `word:${w}`, kind: "word", group: "Letters A to Z", label, text: `${w}.` });
   // Pieces a line no longer has, kept with their recordings (Box 49, Nov 27, 2026: the line now ends with the number)
