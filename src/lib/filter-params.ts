@@ -17,11 +17,3 @@ export function cleanFilters<T extends { status?: string; from?: string; to?: st
 export function likeContains(q: string): string {
   return `%${q.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 }
-
-/**
- * Deep check 03:00 T23 (Nov 29, 2026): an address-bar value given twice (`?invoice=a&invoice=b`) reaches a page as a
- * list, and a page that called `.trim()` on it failed with a 500. Every public page takes the first value only.
- */
-export function firstParams(sp: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
-  return Object.fromEntries(Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
-}

@@ -516,21 +516,6 @@ async function sentByTwilio(to: string, body: string, since: Date): Promise<{ si
   }
 }
 
-/**
- * Deep check 03:00 T29 (Nov 29, 2026): a held picture text whose picture Twilio refuses goes out as the same words without
- * the picture, as a text sent straight away does (the held run had no fallback, so the customer got nothing). The plain
- * copy is its own message row (the failed picture try stays on record).
- */
-function plainRetry(m: typeof schema.messages.$inferSelect, to: string, customer: Customer | null) {
-  return async (): Promise<SendResult> => {
-    const [row] = await db
-      .insert(schema.messages)
-      .values({ direction: "out", fromNumber: m.fromNumber, toNumber: m.toNumber, contactPhone: m.contactPhone, body: m.body, mediaUrls: [], kind: m.kind, event: m.event, status: "queued", customerId: m.customerId, orderId: m.orderId, callSid: m.callSid, userId: m.userId, templateId: m.templateId })
-      .returning({ id: schema.messages.id });
-    return deliver({ messageId: row.id, to, body: m.body, mediaUrls: [], customer, logBody: true });
-  };
-}
-
 export async function processHeldPromotions(now = new Date()): Promise<{ sent: number; canceled: number; rescheduled: number }> {
   await refreshSmsCalendar(true);
   // Deep check 06:00 M58: cut off while being handed to Twilio: Twilio may have sent it, so it is never sent again
@@ -583,7 +568,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (lock.locked) {
         await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
-      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true })).sent) out.sent++;
       continue;
     }
     let blocked = await checkEligibility({ to, kind: "marketing", customer, now, heldRecheck: true });
@@ -598,22 +583,14 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     } else {
       // Deep check Nov 27 (item 17): claimed first, so two runs at the same moment never send the same text twice
       if (!(await claimHeld(m.id))) continue;
-      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) });
+      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true });
       if (r.sent) out.sent++;
     }
   }
   // the free timer: when the next held text is due (or nothing waiting)
   const wake = await import("@/lib/wake-flags");
   const nextHeld = async () => (await db.select({ at: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.status, "held")).orderBy(asc(schema.messages.sendAfter)).limit(1))[0]?.at ?? null;
-  let next = await nextHeld();
-  // Deep check Nov 29 U19 (= 03:00 T27): a new-device alert held over Shabbes / Yom Tov uses the same timer; with only
-  // that alert waiting, this run deleted the timer and the alert waited for the 3-hourly run after Shabbes ended
-  if ((await db.select({ id: schema.signIns.id }).from(schema.signIns).where(eq(schema.signIns.alertPending, true)).limit(1)).length) {
-    const { bookingLock } = await import("@/lib/jewish-calendar");
-    const { getSettings } = await import("@/lib/settings");
-    const opensAt = bookingLock(now, (await getSettings()) as never).opensAt ?? null;
-    if (opensAt && (!next || opensAt.getTime() < next.getTime())) next = opensAt;
-  }
+  const next = await nextHeld();
   await wake.armWake("held-texts", next);
   // Extra check G10 (Nov 27, 2026): a text held while this run was finishing could be overwritten by a later time;
   // read again after writing and move the timer earlier if needed (never later)

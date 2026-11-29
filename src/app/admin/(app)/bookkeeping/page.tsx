@@ -4,8 +4,7 @@ import DualDate from "@/components/DualDate";
 import NotActive from "@/components/NotActive";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { isValidISO, todayISO } from "@/lib/dates";
-import { isDbId } from "@/lib/db-id";
+import { todayISO } from "@/lib/dates";
 import { getSettings } from "@/lib/settings";
 import { KIND_LABEL, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
@@ -56,11 +55,8 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   const today = todayISO();
-  // Deep check 03:00 T24: an impossible date (2026-02-31), a huge account id or a wild year in the link is ignored (it gave a 500)
-  const from = isValidISO(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
-  const to = isValidISO(sp.to ?? "") ? sp.to! : today;
-  const yearOf = (v?: string) => (/^\d{4}$/.test(v ?? "") && Number(v) >= 2000 && Number(v) <= 2100 ? Number(v) : Number(today.slice(0, 4)));
-  const accountId = isDbId(Number(sp.account)) ? Number(sp.account) : undefined;
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(sp.to ?? "") ? sp.to! : today;
   const settings = await getSettings();
   const categories = (await db.select().from(schema.bookCategories).orderBy(asc(schema.bookCategories.sortOrder), asc(schema.bookCategories.name)));
   const activeCats = categories.filter((c) => c.active).map((c) => c.name);
@@ -87,13 +83,13 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "processor" && <Processor from={from} to={to} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
       {tab === "bank" && <Bank cats={activeCats} />}
-      {tab === "tax" && <Tax year={yearOf(sp.year)} />}
+      {tab === "tax" && <Tax year={Number(sp.year) || Number(today.slice(0, 4))} />}
       {tab === "equipment" && <Equipment year={Number(today.slice(0, 4))} />}
-      {tab === "people" && <People year={yearOf(sp.year)} />}
+      {tab === "people" && <People year={Number(sp.year) || Number(today.slice(0, 4))} />}
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
-      {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
+      {tab === "gl" && <GeneralLedger asOf={/^\d{4}-\d{2}-\d{2}$/.test(sp.asOf ?? "") ? sp.asOf! : today} accountId={Number(sp.account) || undefined} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} />}
       {tab === "settings" && <RefundSwitches />}
     </div>
