@@ -99,6 +99,24 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
   return vr;
 }
 
+/**
+ * Deep check 03:00 T31 (Nov 29, 2026): the try number this hand-off starts at, so the keypad allows only the card tries
+ * left of the call's limit (Admin "tries per call"). With 1 or 2 tries per call the first hand-off used to carry all 3.
+ * The keypad ends at MAX_TRIES, so starting at MAX_TRIES - left + 1 leaves exactly `left` tries.
+ */
+export async function firstTry(mainCallSid: string): Promise<number> {
+  try {
+    const { getSession } = await import("@/lib/ivr/session");
+    const { getSettings } = await import("@/lib/settings");
+    const { phonePayLimits } = await import("@/lib/phonepay-watch");
+    const handoffs = Math.max(1, Number((await getSession(mainCallSid))?.data.stripeHandoffs ?? 1)); // this one included
+    const left = phonePayLimits((await getSettings()) as never).triesPerCall - (handoffs - 1) * MAX_TRIES;
+    return MAX_TRIES - Math.min(MAX_TRIES, Math.max(1, left)) + 1;
+  } catch {
+    return 1;
+  }
+}
+
 export async function handlePayVoice(action: string, query: URLSearchParams, body: Record<string, string>): Promise<string> {
   const vr = new twilio.twiml.VoiceResponse();
   const prompts = await loadPromptOverrides();
@@ -162,7 +180,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup();
       return vr.toString();
     }
-    return (await payTwiml(vr, v.orderId, sid, 1, prompts)).toString();
+    return (await payTwiml(vr, v.orderId, sid, await firstTry(v.mainCallSid), prompts)).toString();
   }
 
   const orderId = Number(query.get("o"));
