@@ -24,6 +24,12 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   contractor: "Staff or contractor payment",
 };
 export const METHODS = ["cash", "check", "zelle", "card", "sola", "stripe", "bank", "other"] as const;
+/**
+ * Deep check Nov 29 05:58: a card payment by phone (Sola PhonePay, either line) is booked as "sola_phonepay" (shown
+ * "Sola (phone)"), so it is matched to the Sola deposit and gets its fee estimate; it was booked as "other". Not on the
+ * hand-typed method list (only the phone line books it).
+ */
+const AUTO_METHODS: Record<string, string> = { sola_phonepay: "sola_phonepay", sola_phonepay_custom: "sola_phonepay" };
 export const isMoneyIn = (k: string) => (MONEY_IN as readonly string[]).includes(k);
 /** + for money in, - for money out */
 export const signed = (kind: string, cents: number) => (isMoneyIn(kind) ? cents : -cents);
@@ -120,7 +126,7 @@ export async function addEntry(e: NewEntry, userId: number | null, exec: Pick<ty
   if (!isoDate(e.entryDate)) throw new BooksError("Enter a date.");
   if (![...MONEY_IN, ...MONEY_OUT].includes(e.kind)) throw new BooksError("Choose a type.");
   if (!Number.isInteger(e.amountCents) || (e.amountCents <= 0 && !e.correctsId)) throw new BooksError("Enter an amount greater than zero.");
-  if (e.method && !(METHODS as readonly string[]).includes(e.method)) throw new BooksError("Choose a payment method.");
+  if (e.method && !(METHODS as readonly string[]).includes(e.method) && e.method !== "sola_phonepay") throw new BooksError("Choose a payment method.");
   // Hark's Admin list 1 (Nov 26, 2026): a check recorded on a booking (New booking, the order page) is booked
   // automatically even without its number, so it is never missing from Bookkeeping; the entry says so
   const autoCheck = e.method === "check" && e.source === "auto" && !e.checkNo;
@@ -239,7 +245,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         taxCents,
         tipCents,
         servicesCents,
-        method: (METHODS as readonly string[]).includes(method) ? method : "other",
+        method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
         orderId,
         ref: ref ?? null,
         county: countyFor(o.deliveryAddress),
