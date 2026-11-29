@@ -5,7 +5,7 @@ import InvoiceDocument from "@/components/InvoiceDocument";
 import PrintButton from "@/app/admin/(app)/bookkeeping/print/PrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Your invoice · Hup Up Attractions", robots: { index: false, follow: false } };
+export const metadata = { title: "Your invoice · Hup Up Attractions", robots: { index: false, follow: false }, description: null }; // S42: no description inherited from the home page (noindex)
 
 /** The customer's own invoice (Abraham, Nov 15, 2026): opened from the signed link we send; view and print only. */
 export default async function CustomerInvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> }) {
