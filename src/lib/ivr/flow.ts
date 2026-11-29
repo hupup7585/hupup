@@ -5887,6 +5887,7 @@ const handlers: Record<string, Handler> = {
     const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     if (!rejected && ctx.body.DialCallStatus === "completed") {
+      await updateSession(ctx.callSid, { data: { staffTalked: true } }, ctx.session); // T5: never a missed call after this
       vr.hangup();
       return vr;
     }
@@ -6646,8 +6647,10 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
  * with hold music it is a "Waiting for staff" piece, or the queue exit after the caller hung up (never after a talk).
  */
-function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean } | null | undefined) {
-  return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue));
+function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean } | null | undefined) {
+  // Deep check Nov 29 T5: the next number, the next round or customer service's wait-out ringing are logged as
+  // "operator-done"; the caller hanging up there is a missed call too, unless a staff member talked with them
+  return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 
 export async function handleCallStatus(callSid: string, status: string) {

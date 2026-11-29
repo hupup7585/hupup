@@ -94,4 +94,25 @@ describe("deep check Nov 28 S9 + S10: caller hangs up while waiting with hold mu
     expect(h.alerts).toEqual(["hung_up_ringing"]);
     await saveSetting("staffHoldMusicOn", true);
   });
+  it("deep check Nov 29 T5: without hold music, a hang-up while the next round rings (logged as the next step) still sends the alert", async () => {
+    await fresh();
+    await saveSetting("staffHoldMusicOn", false);
+    await saveSetting("ringAttempts0" as never, "2" as never);
+    await call("ring", {}, "k=0");
+    const next = await call("operator-done", { DialCallStatus: "no-answer" }, "k=0&i=0");
+    expect(next).toContain("<Dial"); // the next round rings
+    await handleCallStatus("CAs9", "completed");
+    expect(h.alerts).toEqual(["hung_up_ringing"]);
+    await saveSetting("ringAttempts0" as never, "1" as never);
+    await saveSetting("staffHoldMusicOn", true);
+  });
+  it("deep check Nov 29 T5: without hold music, a call staff answered and talked on: no missed-call alert", async () => {
+    await fresh();
+    await saveSetting("staffHoldMusicOn", false);
+    await call("ring", {}, "k=0");
+    await call("operator-done", { DialCallStatus: "completed" }, "k=0&i=0");
+    await handleCallStatus("CAs9", "completed");
+    expect(h.alerts).toEqual([]);
+    await saveSetting("staffHoldMusicOn", true);
+  });
 });
