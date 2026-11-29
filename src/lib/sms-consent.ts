@@ -102,6 +102,10 @@ export type RecordConsentInput = {
   viaStartConfirmation?: boolean;
   /** SMS Terms v2: a YES reply to the promotional confirmation text (the written promotional consent). */
   viaPromoConfirmation?: boolean;
+  /** Abraham, Nov 29, 2026, 12:13 AM: texting JOIN signs the number up for promotional texts right away (no YES step). */
+  viaJoinKeyword?: boolean;
+  /** The keyword the customer texted (JOIN, START, ...), kept on the record. */
+  keyword?: string | null;
 };
 
 /**
@@ -110,13 +114,17 @@ export type RecordConsentInput = {
  *    disclosure; or
  *  - the carrier-standard START keyword, for order and service texts only (never promotions).
  */
-export function assertApprovedEnrollment(input: Pick<RecordConsentInput, "action" | "scope" | "source" | "method" | "disclosureRead" | "viaStartConfirmation" | "viaPromoConfirmation">) {
+export function assertApprovedEnrollment(input: Pick<RecordConsentInput, "action" | "scope" | "source" | "method" | "disclosureRead" | "viaStartConfirmation" | "viaPromoConfirmation" | "viaJoinKeyword">) {
   if (input.action !== "opt_in") return;
   if (input.source === "sms_reply") {
     if (input.scope !== "marketing" || !input.viaPromoConfirmation) throw new Error("A text reply only enrolls as a YES to the promotional confirmation text.");
     return;
   }
-  if (input.source === "keyword" && input.scope === "marketing") throw new Error("Promotional texts can't be re-enrolled by keyword; new consent is required.");
+  // Abraham, Nov 29, 2026, 12:13 AM: the JOIN keyword is the one keyword that signs up for promotional texts
+  if (input.source === "keyword" && input.scope === "marketing") {
+    if (!input.viaJoinKeyword) throw new Error("Promotional texts are joined by keyword only with JOIN.");
+    return;
+  }
   if (input.source === "keyword" && !input.viaStartConfirmation) throw new Error("A keyword alone can't enroll anyone: START must be confirmed with YES.");
   if ((input.source === "staff" || input.source === "pos") && !input.disclosureRead) throw new Error("Staff consent requires the entire disclosure to be read first.");
   if (!["web", "phone", "staff", "pos", "keyword"].includes(input.source)) throw new Error("Not an approved enrollment process.");
@@ -154,7 +162,7 @@ export async function recordConsentDetailed(input: RecordConsentInput, exec: Exe
     customer.smsOptOut ||
     (input.action === "opt_in" &&
       (await exec.select({ phone: schema.customers.phone, optOut: schema.customers.smsOptOut }).from(schema.customers).where(and(eq(schema.customers.phone, input.phone), eq(schema.customers.smsOptOut, true))).limit(1)).some((r) => r.optOut === true && r.phone === input.phone));
-  if (input.action === "opt_in" && stopped && !input.viaStartConfirmation) {
+  if (input.action === "opt_in" && stopped && !input.viaStartConfirmation && !input.viaJoinKeyword) {
     throw new ConsentBlockedError("This customer replied STOP. They must text START and reply YES to receive order texts again; promotions need a new sign-up after that.");
   }
   const [row] = await exec.insert(schema.smsConsents).values({
@@ -176,6 +184,7 @@ export async function recordConsentDetailed(input: RecordConsentInput, exec: Exe
     userAgent: input.userAgent ?? null,
     pageUrl: input.pageUrl ?? null,
     disclosureRead: input.disclosureRead ?? null,
+    keyword: input.keyword ?? null,
     reenrollsAfterId,
   }).returning({ id: schema.smsConsents.id });
   if (input.scope === "marketing") {
