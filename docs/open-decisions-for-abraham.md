@@ -219,3 +219,6 @@ Nothing was changed until you decide.
     approve.
 37. **Line 7 wording (disconnect goodbye):** the approved line reads "We look forward serving you again." It may be
     missing "to" ("We look forward to serving you again."). Change it? (The recording would need to change too.)
+38. **A Shabbes in Chanukah booked from the Friday (e.g. Shabbes Dec 25, 2027):** today the phone offers Friday to Sunday
+    at one and a half days (the Friday plus Mutze Shabbes rule, $247.50 for a $165 item), not two full Chanukah days. Is
+    that right, or should a Shabbes in Chanukah be two full days like the other Chanukah closed days?

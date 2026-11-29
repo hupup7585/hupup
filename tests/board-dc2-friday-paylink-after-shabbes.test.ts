@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 /*
  * Phone work board, deep-check item 2, one part (website session, Nov 29, 2026; test file only): a full simulated call on
  * Friday sends the payment link just before the Shabbes cut-off; the customer opens it after the cut-off (closed, with
- * Abraham's Shabbes words and the times; the link is kept until one hour after Shabbes, with no 4 extra minutes for opening it), then
- * after Shabbes (open), and at 61 minutes (expired). New York times, Friday Jan 15, 2027: candle lighting 4:37 PM, cut-off 4:22 PM; Shabbes ends
+ * Abraham's Shabbes words and the times; the link is kept until one hour after Shabbes), then after Shabbes (open), and
+ * at 61 minutes (expired). New York times, Friday Jan 15, 2027: candle lighting 4:37 PM, cut-off 4:22 PM; Shabbes ends
  * (Rabbeinu Tam) Saturday 6:05 PM, so the link is open until 7:05 PM.
  */
 vi.mock("@/lib/db", async () => {
@@ -88,9 +88,9 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
     expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false);
     expect(await agree(orderId)).toMatch(/^redirect: .*hupupsandbox/);
   });
-  it("Saturday 7:04 PM: a link opened after Shabbes is still open; 7:06 PM (61 minutes after Shabbes): expired, no 4 extra minutes (the hour ends at 7:05 PM, the time the page says)", async () => {
+  it("Abraham's hour exactly: a link opened after Shabbes gets no 4 extra minutes; 7:04 PM payable, 7:06 PM (61 minutes) expired", async () => {
     at("2027-01-17T00:04:00Z");
-    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false);
+    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false); // opened at 6:35 PM: until 7:05 PM
     at("2027-01-17T00:06:00Z");
     expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(true);
     expect(await agree(orderId)).toBe("error: This payment link has expired.");
