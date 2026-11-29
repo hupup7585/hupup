@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The Unsubscribe link at the bottom of promotional emails: one button (so link checkers cannot unsubscribe anyone). */
 export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<{ e?: string; s?: string; done?: string }> }) {
-  const sp = await searchParams;
+  // Deep check Nov 29 03:00 T23: a value given twice in the link is read once (it crashed the page)
+  const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as { e?: string; s?: string; done?: string };
   const ok = verifyUnsubscribe(sp.e ?? null, sp.s ?? null);
   async function confirm() {
     "use server";

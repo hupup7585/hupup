@@ -11,7 +11,8 @@ export const metadata = { title: "Thank You | Hup Up Attractions", description: 
  * #FFD84D, #8CCBFF, white and #123D73. Wording unchanged.
  */
 export default async function Paid({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+  // Deep check Nov 29 03:00 T23: a value given twice in the link (?invoice=a&invoice=b) is read once (it crashed the page)
+  const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
   const invoice = sp.invoice || sp.xInvoice;
   const declined = sp.xResult && sp.xResult !== "A";
   // Nov 24, 2026: the old test link (dev=1, no card step) on the live site never says thank you
