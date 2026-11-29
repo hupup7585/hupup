@@ -118,7 +118,15 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     // Deep check 0600 M12: a charge's refund notices are handled one at a time (two arriving together both recorded it)
     await oneAtATime(`stripe-refund:${c.id}`, async () => {
       const list = c.refunds?.data ?? [];
-      for (const r of list) await refundAcrossDays(o, [c.id, c.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
+      for (const r of list) {
+        // Deep check 14:58 V12: this notice can also arrive before Admin saved Stripe's answer; then Admin's own waiting
+        // row (on whichever day of the payment it was sent from) is finished, as the refund's own notice does (S25, U30).
+        // Before, the refund was spread from day 1 and Admin's day-2 row stayed "sending".
+        const { mine, mineOrder } = await adminSendingRow(o, [c.id, c.payment_intent], r.amount);
+        if (mine && !(await db.execute(sql`SELECT 1 FROM order_refunds WHERE stripe_refund_id = ${r.id} OR stripe_refund_id LIKE ${`${r.id}:day%`} LIMIT 1`)).rows.length)
+          await applyRefund(mineOrder, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
+        else await refundAcrossDays(o, [c.id, c.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
+      }
       // Deep check 16 (Nov 27, 2026): newer Stripe API versions send no refunds list on the charge. Then the charge's
       // total refunded is compared with what is already recorded, and only the part not recorded yet is added.
       // Deep check 0600 M11: a payment that covered several days has the same payment id on every day, so what is
@@ -156,19 +164,29 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       // by that staff member, counted once, and the row is never left "sending" (blocking that amount for 24 hours)
       // Deep check Nov 29 U30: on a payment for several rental days, Admin's row may be on any of those days (the notice's
       // order is just one of them), so every day with this payment id is looked at; the refund goes on Admin's own day
-      const payIds = [r.charge, r.payment_intent].filter((x): x is string => Boolean(x));
-      const [mine] = (
-        await db.execute(sql`SELECT f.id, f.user_id, f.order_id FROM order_refunds f
-          WHERE (f.order_id = ${o.id}${payIds.length ? sql` OR f.order_id IN (SELECT id FROM orders WHERE stripe_payment_id IN (${sql.join(payIds.map((x) => sql`${x}`), sql`, `)}))` : sql``})
-            AND f.provider = 'stripe' AND f.status = 'sending' AND f.stripe_refund_id IS NULL AND f.amount_cents = ${r.amount} AND f.created_at > now() - interval '10 minutes'
-          ORDER BY f.id LIMIT 1`)
-      ).rows as { id: number; user_id: number | null; order_id: number }[];
-      const mineOrder = mine && Number(mine.order_id) !== o.id ? ((await db.select().from(schema.orders).where(eq(schema.orders.id, Number(mine.order_id))))[0] ?? o) : o;
+      const { mine, mineOrder } = await adminSendingRow(o, [r.charge, r.payment_intent], r.amount);
       if (mine) await applyRefund(mineOrder, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
       // Deep check 09:00 P10: a dashboard refund on a payment for several rental days is spread over the days
       else await refundAcrossDays(o, [r.charge, r.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
     });
   }
+}
+
+/**
+ * A refund sent from Admin whose Stripe notice arrives before Admin saved Stripe's answer (deep check S25): Admin's own
+ * "sending" row (same amount, no refund id yet, the last 10 minutes) on any day of this payment (U30, V12: a payment can
+ * cover several rental days, each carrying the same Stripe id; Admin's row is on the day the refund was sent from).
+ */
+async function adminSendingRow(o: typeof schema.orders.$inferSelect, paymentIds: (string | null | undefined)[], amountCents: number) {
+  const payIds = paymentIds.filter((x): x is string => Boolean(x));
+  const [mine] = (
+    await db.execute(sql`SELECT f.id, f.user_id, f.order_id FROM order_refunds f
+      WHERE (f.order_id = ${o.id}${payIds.length ? sql` OR f.order_id IN (SELECT id FROM orders WHERE stripe_payment_id IN (${sql.join(payIds.map((x) => sql`${x}`), sql`, `)}))` : sql``})
+        AND f.provider = 'stripe' AND f.status = 'sending' AND f.stripe_refund_id IS NULL AND f.amount_cents = ${amountCents} AND f.created_at > now() - interval '10 minutes'
+      ORDER BY f.id LIMIT 1`)
+  ).rows as { id: number; user_id: number | null; order_id: number }[];
+  const mineOrder = mine && Number(mine.order_id) !== o.id ? ((await db.select().from(schema.orders).where(eq(schema.orders.id, Number(mine.order_id))))[0] ?? o) : o;
+  return { mine: mine ?? null, mineOrder };
 }
 
 /**
