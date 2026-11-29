@@ -367,7 +367,8 @@ export async function invoicePaidCents(ids: number[], asOf?: string) {
     await db.execute(sql`SELECT i.id, sum(CASE WHEN e.kind = 'refund' THEN -e.amount_cents ELSE e.amount_cents END)::int AS cents
       FROM book_invoices i
       JOIN book_entries e ON e.invoice_id = i.id
-        OR (i.kind = 'invoice' AND i.order_id IS NOT NULL AND e.invoice_id IS NULL AND e.order_id = i.order_id AND e.kind IN ('income', 'refund'))
+        OR (i.kind = 'invoice' AND i.order_id IS NOT NULL AND e.order_id = i.order_id AND e.kind IN ('income', 'refund')
+            AND (e.invoice_id IS NULL OR e.invoice_id IN (SELECT v.id FROM book_invoices v WHERE v.order_id = i.order_id AND v.kind = 'invoice' AND v.status = 'void'))) -- D7: moved from a replaced invoice
       WHERE i.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})${asOf ? sql` AND e.entry_date <= ${asOf}::date` : sql``} GROUP BY 1`)
   ).rows as { id: number; cents: number }[];
   for (const r of rows) m.set(Number(r.id), Number(r.cents));

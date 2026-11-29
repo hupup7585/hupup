@@ -197,6 +197,11 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
   );
 }
 
+/** D7: an entry recorded on an earlier, voided invoice of the same booking (replaced after the booking changed). */
+function replacedInvoiceOf(orderId: number) {
+  return sql`${schema.bookEntries.invoiceId} IN (SELECT id FROM book_invoices WHERE order_id = ${orderId} AND kind = 'invoice' AND status = 'void')`;
+}
+
 export async function docDetail(id: number) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
@@ -209,7 +214,7 @@ export async function docDetail(id: number) {
     .from(schema.bookEntries)
     .where(
       doc.kind === "invoice" && doc.orderId
-        ? or(eq(schema.bookEntries.invoiceId, id), and(isNull(schema.bookEntries.invoiceId), eq(schema.bookEntries.orderId, doc.orderId), inArray(schema.bookEntries.kind, ["income", "refund"])))
+        ? or(eq(schema.bookEntries.invoiceId, id), and(or(isNull(schema.bookEntries.invoiceId), replacedInvoiceOf(doc.orderId)), eq(schema.bookEntries.orderId, doc.orderId), inArray(schema.bookEntries.kind, ["income", "refund"])))
         : eq(schema.bookEntries.invoiceId, id),
     )
     .orderBy(asc(schema.bookEntries.entryDate));
@@ -306,7 +311,13 @@ export async function statement(customerName: string) {
         .where(
           or(
             inArray(schema.bookEntries.invoiceId, invIds),
-            orderIds.length ? and(isNull(schema.bookEntries.invoiceId), inArray(schema.bookEntries.orderId, orderIds), inArray(schema.bookEntries.kind, ["income", "refund"])) : undefined,
+            orderIds.length
+              ? and(
+                  or(isNull(schema.bookEntries.invoiceId), sql`${schema.bookEntries.invoiceId} IN (SELECT v.id FROM book_invoices v WHERE v.order_id = ${schema.bookEntries.orderId} AND v.kind = 'invoice' AND v.status = 'void')`),
+                  inArray(schema.bookEntries.orderId, orderIds),
+                  inArray(schema.bookEntries.kind, ["income", "refund"]),
+                )
+              : undefined,
           ),
         )
     : [];

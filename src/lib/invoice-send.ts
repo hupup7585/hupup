@@ -31,10 +31,10 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
   if (last) {
     const d = await docDetail(last.id);
     const changed = last.amountCents !== total;
-    // Deep check Nov 29 03:00 T8: "paid on it" = a payment recorded on this invoice itself; the booking's own payments
-    // (counted on its invoice since S48) move to the new invoice too, so a paid booking that changed gets a new invoice
-    const paidOnIt = Boolean(d?.payments.some((p) => p.invoiceId === last.id));
-    if (!changed || paidOnIt) {
+    // Deep check Nov 29 08:58 D7 (T8 completed): an order that changed always gets a new invoice for its new total, also
+    // when a payment was recorded on the old invoice itself (T7): that payment moves to the new invoice (the booking's
+    // payments on a voided invoice of the same booking count there), so the $50 added after a paid $220 is owed
+    if (!changed || !d) {
       if (last.status === "draft") await issueDoc(last.id, userId);
       return last;
     }
