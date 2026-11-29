@@ -27,3 +27,30 @@ describe("deep check Nov 29 T6: Bookkeeping booking number", () => {
     expect(e.orderId).toBe(o.id);
   });
 });
+
+describe("deep check Nov 29 T7: a payment recorded on a booking's invoice", () => {
+  it("reaches the booking (paid, confirmed, never cancelled as unpaid), booked once in Books and shown on the invoice", async () => {
+    const { eq } = await import("drizzle-orm");
+    const { docFromBooking, issueDoc, docDetail } = await import("@/lib/invoices");
+    const { payInvoiceAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const [cat] = await db.insert(schema.categories).values({ name: "Bounce T7", sortOrder: 1 }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: cat.id, name: "Castle T7", priceCents: 20000, quantity: 1 }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: "2027-03-10", pickupDate: "2027-03-11", subtotalCents: 20000, deliveryFeeCents: 0, taxCents: 0, totalCents: 20000, holdExpiresAt: new Date(Date.now() + 3600_000), deliveryAddress: "1 Main St, Monroe" }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
+    const inv = await docFromBooking(o.id, "invoice", null);
+    await issueDoc(inv.id, null);
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ invoiceId: String(inv.id), amount: "200.00", date: "2027-02-20", method: "check", checkNo: "1201" })) f.set(k, v);
+    const r = await payInvoiceAction(f).catch((e: { url?: string }) => e.url);
+    expect(String(r)).toContain("msg=");
+    const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
+    expect(after.paidCents).toBe(20000);
+    expect(after.status).toBe("CONFIRMED");
+    const entries = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, o.id));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ invoiceId: inv.id, checkNo: "1201", amountCents: 20000 });
+    const d = (await docDetail(inv.id))!;
+    expect(d.paidCents).toBe(20000);
+    expect(d.balanceCents).toBe(0);
+  });
+});

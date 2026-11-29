@@ -195,7 +195,7 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
  * A booking payment arrived (Sola webhook or staff "mark paid"): record it as income automatically, split into rental,
  * delivery, custom-amount services, sales tax and anything paid above the total (tip). Never throws into the payment flow.
  */
-export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO()) {
+export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } = {}) {
   try {
     if (cents <= 0) return;
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
@@ -245,6 +245,11 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         county: countyFor(o.deliveryAddress),
         taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
         source: "auto",
+        // deep check Nov 29 T7: a payment recorded on the booking's invoice keeps the invoice, check number and note
+        ...(extra.invoiceId ? { invoiceId: extra.invoiceId } : {}),
+        ...(extra.checkNo ? { checkNo: extra.checkNo } : {}),
+        ...(extra.party ? { party: extra.party } : {}),
+        ...(extra.notes && !overpayment ? { notes: extra.notes } : {}),
       },
       null,
       db,
