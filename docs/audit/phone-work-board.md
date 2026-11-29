@@ -41,6 +41,12 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 12. ~~B6, N2 (18:00 list, its session paused)~~ **FIXED by the main session**: B6 a voicemail alert error after some alerts went out keeps the claim (nobody alerted twice); N2 a text our sweep guessed "failed" takes Twilio's late real status. Tests fail before, pass after. Left on that list: N4, N5 (owner session).
 13. ~~Board finding: the Shabbes link hour got 4 extra minutes when opened~~ **FIXED** (the refusal counts as the one opening; the Admin session's Friday call test is green and unmarked).
 14. **Website session (bold-ride, active again)**: merge live after the 5:50 AM push; conflicts in ServiceArea/ServiceAreaC (keep live's `(c.deliveryCharges ?? DELIVERY_CHARGES)` list from Admin prices), `orders.ts` (keep live), the board.
+15. **Abraham's 8:41 PM test-call list (task #115), checked by the main session with whole simulated calls (6:20 AM):**
+    check 2: every laser tag key books exactly the item the list names (keys 1-4; test phone-full-calls "8:41 PM check 2") - OK;
+    check 3: no quantity question - as decided (Abraham, Nov 18, 2026: no quantity question);
+    check 4: after a gun pack the second pack is offered with its price (key 9) - OK (same test); the maze add-ons play only right after a maze, ocean balls only after a jumping balloon, by Abraham's rules;
+    check 5: key 2 after adding = "for another day", the date step again - as intended;
+    check 1 (computer voice instead of recordings): whole call with a recording on every line (test board-841-recordings-call): every fixed line plays its recording (the laser tag list, "We did not get your choice", the cart key...). The computer voice is left only in lines with changing parts (box 154 "{item}, item {number}, {price}", the box 18 date question, "Successfully added to your cart: {qty} {item}"), and there only for a piece with no recording (the pieces: the item name clips, the number clips, the box 154 / box 18 pieces). Which pieces are still missing on live is data, not code: Admin > Recordings lists them and every computer-voice piece is named in that call's log. **Next live test call: check the call log's "computer voice" lines.**
 6. Phone words waiting for Abraham (nothing ships before his OK): ocean balls menu prices on a two-day booking (decision 29); Yom Tov one-hour reopen (32).
 
 ## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
