@@ -83,10 +83,14 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
   renews an ended phone cart hold without a stock check (another customer may have booked the last unit meanwhile). Fix:
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
 - ~~U5~~ **done by the Admin session (de6a3bd, merged; test board-u5-hand-recorded-sola-ref)**.
+- U40 merged (live d10cdf1).
+- **In progress by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
+  6ae54f5 (live d10cdf1: decisions 36 and 38, Charge card now, Sola safety net, shared Bye for now, T31, U18) with whole
+  simulated calls; each bug found is posted here before it is fixed.
 
 ## Admin column, later items
 
 - **Board item 15 (Abraham's 8:41 PM check 1): "Still the computer voice on a booking call" DONE on claude/optimistic-lovelace-ss2ioj**: Admin > Hotline prompts > Recording text list shows at the top every piece the booking path needs with no recording on the line (box 154 pieces, the balloon list clips, every active item's name clip, the number, price and date clips, the box 18 pieces, "Successfully added to your cart", the laser and paddle lines), with the count and a link to each slot; "on the line" uses the phone's own rule (a finished upload for that slot, put on the line; PIECE_ALIAS followed). Test board-15-computer-voice-list: every slot recorded except three: the list shows exactly those three, and whole balloon, laser and paddle booking calls say exactly those in the computer voice and nothing else.
-- **FINDING for the main session**: welcome back (`resume`) reads the earlier cart's item name word by word ("Maze" "with" "laser" "guns" in the computer voice) instead of the item's name clip (item:<id>), so it stays the computer voice even with every recording on the line. Test of the fix: board-15-computer-voice-list (it.fails, turns green when fixed).
+- ~~FINDING for the main session~~ **FIXED (19d9812; board-15-computer-voice-list now a plain passing test)**: welcome back (`resume`) reads the earlier cart's item name word by word ("Maze" "with" "laser" "guns" in the computer voice) instead of the item's name clip (item:<id>), so it stays the computer voice even with every recording on the line. Test of the fix: board-15-computer-voice-list (it.fails, turns green when fixed).
 
 **MERGED by the main session (851ca0f), was: ready to merge: `claude/magical-thompson-0qdmwj`** (05:58 deep check; contains live `6ae54f5`; typecheck pass, full suite 3,847 passed / 0 failed, build pass; key 8 test 6/6): U36 (M66 checked-out cart, flow.ts), U37 (pieced line, prompts.ts), T32 (catalog star from bookings key 8, flow.ts), U7/M62 (erase forever, vmail.ts), U1/S48 second half, U2 PhonePay in Books, U8/T25, U9/S36 rest, U10/T23, U11/T24, U12, U13, U14, U15, U16, U17, U19/T27, U20, U22, U29/T26, U32, U34/S41. Phone-column files touched (flow.ts, prompts.ts, vmail.ts, pay page): each with a test that fails before.
