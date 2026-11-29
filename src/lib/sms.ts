@@ -427,6 +427,15 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
+/**
+ * Deep check Nov 29 03:00 T29: a held picture text (a campaign photo, a voicemail MMS alert) whose picture fails when it
+ * goes out is sent again as plain text, as a live one is (extra check J4); its words are already final.
+ */
+function heldPlainRetry(m: { body: string; kind: string; event: string | null; customerId: number | null; orderId: number | null; mediaUrls: string[] | null }, to: string): (() => Promise<SendResult>) | undefined {
+  if (!m.mediaUrls?.length) return undefined;
+  return () => sendMessage({ to, body: m.body, kind: m.kind as MessageKind, event: m.event ?? undefined, customerId: m.customerId, orderId: m.orderId, mmsResend: true });
+}
+
 async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult> }): Promise<SendResult> {
   const { messageId, to } = m;
   const client = getTwilio();
@@ -568,7 +577,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (lock.locked) {
         await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
-      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true })).sent) out.sent++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: heldPlainRetry(m, to) })).sent) out.sent++;
       continue;
     }
     let blocked = await checkEligibility({ to, kind: "marketing", customer, now, heldRecheck: true });
@@ -583,7 +592,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     } else {
       // Deep check Nov 27 (item 17): claimed first, so two runs at the same moment never send the same text twice
       if (!(await claimHeld(m.id))) continue;
-      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true });
+      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: heldPlainRetry(m, to) });
       if (r.sent) out.sent++;
     }
   }
