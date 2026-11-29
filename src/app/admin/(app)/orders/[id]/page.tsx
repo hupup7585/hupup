@@ -1,4 +1,5 @@
 import { paymentResultLabel } from "@/lib/payment-result";
+import { itemDisplayName } from "@/lib/item-name";
 import { getSettings } from "@/lib/settings";
 import HoldPanel from "./HoldPanel";
 import Link from "next/link";
@@ -93,7 +94,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <thead><tr><th className="th">Item</th><th className="th">Qty</th><th className="th">Price</th><th className="th text-right">Total</th></tr></thead>
               <tbody>
                 {items.map((i) => (
-                  <tr key={i.id}><td className="td font-semibold">{i.name}</td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
+                  <tr key={i.id}><td className="td font-semibold"><span className="flex items-center gap-2">{i.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={i.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-md border border-line object-cover" data-order-item-photo />
+                  ) : null}<span data-order-item-name>{itemDisplayName(i.categoryName, i.name)}</span></span></td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
                 ))}
               </tbody>
             </table>

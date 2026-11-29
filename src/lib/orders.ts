@@ -394,6 +394,10 @@ export async function getOrderWithItems(orderId: number) {
       qty: orderItems.qty,
       unitPriceCents: orderItems.unitPriceCents,
       name: products.name,
+      // Nov 28, 2026 (Abraham, 8:03 PM): "<Category> - <Item>" and the item's photo where staff and receipts show
+      // them; `name` stays the item alone for the texts and phone lines that use it
+      categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${products.categoryId})`,
+      imageUrl: sql<string | null>`COALESCE(${products.imageUrl}, (SELECT c.image_url FROM categories c WHERE c.id = ${products.categoryId}))`,
     })
     .from(orderItems)
     .innerJoin(products, eq(products.id, orderItems.productId))

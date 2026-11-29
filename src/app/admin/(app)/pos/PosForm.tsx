@@ -10,6 +10,7 @@ import DualDate, { HebrewDay } from "@/components/DualDate";
 import { englishDate } from "@/lib/dual-date";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import MonthCalendar from "./MonthCalendar";
+import { itemDisplayName } from "@/lib/item-name";
 import { orderPath } from "@/lib/order-path";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
@@ -29,6 +30,7 @@ export default function PosForm(props: {
   initialDate: string;
   initialProduct: number | null;
   categories: { id: number; name: string }[];
+  photos?: Record<number, string | null>;
   /** The plain-English explanation of Put on hold (src/lib/staff-hold.ts) */
   holdExplain?: string;
   /** Catalog > Item types (Admin handoff Phase 4): the Owner's explicit types; empty = worked out from the names as before */
@@ -77,12 +79,12 @@ export default function PosForm(props: {
   useEffect(() => {
     if (!date) return;
     let live = true;
-    availabilityFor(date).then((a) => live && setAvail(a));
+    availabilityFor(date, thuSun).then((a) => live && setAvail(a)); // the real days (Thursday to Sunday: until Monday)
     checkDateFor(date).then((c) => live && setCheck(c));
     return () => {
       live = false;
     };
-  }, [date, result]);
+  }, [date, result, thuSun]);
 
   const total = useMemo(
     () => props.products.reduce((s, p) => s + (qty[p.id] || 0) * p.priceCents, 0),
@@ -230,20 +232,27 @@ export default function PosForm(props: {
             if (/^laser tag add-ons$/i.test(c.name) && !mazePicked) return null;
             return (
               <div key={c.id} className="mb-4">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{c.name}</div>
+                {/* Grouped per category, in the Catalog's order (Abraham, Nov 28, 2026, 8:03 PM) */}
+                <h3 className="mb-2 border-b-2 border-navy pb-1 text-base font-black text-navy" data-pos-category>{c.name}</h3>
                 {items.map((p) => {
                   const free = avail[p.id] ?? 0;
                   const q = qty[p.id] || 0;
                   return (
                     <Fragment key={p.id}>
-                    <div className="flex items-center gap-3 border-b border-line py-2.5">
+                    <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
+                      {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
+                      {props.photos?.[p.id] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
+                      ) : (
+                        <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-line text-center text-[10px] text-muted sm:h-20 sm:w-20" data-pos-no-photo>No photo in Catalog</div>
+                      )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold">{p.name}</div>
-                        <div className="text-sm text-muted">
-                          {money(p.priceCents)} ·{" "}
-                          <span className={free ? "font-semibold text-[#13895C]" : "font-semibold text-coral"}>
-                            {free ? `${free} of ${p.quantity} available` : "Fully booked"}
-                          </span>
+                        <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
+                        <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
+                        {/* How many are still free for this day, in big letters, red at 0 */}
+                        <div className={`text-xl font-black leading-tight sm:text-2xl ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free}>
+                          {free ? `${free} available` : "0 available"}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">

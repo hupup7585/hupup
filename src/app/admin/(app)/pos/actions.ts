@@ -28,11 +28,19 @@ import { BUSINESS_NAME } from "@/lib/config";
 import { dualDate, messageDate } from "@/lib/dual-date";
 import { linkHoldMinutes } from "@/lib/settings";
 
-export async function availabilityFor(date: string) {
+/**
+ * How many of each item can still be booked for this date (New booking's big "3 available"), worked out for the
+ * booking's real days (Nov 28, 2026): Thursday to Sunday keeps it until Monday, a Mutze Shabbes booking until Sunday,
+ * so the number is exactly what the stock check allows when the booking is saved.
+ */
+export async function availabilityFor(date: string, thuSun = false) {
   await requireAdmin();
   if (!isValidISO(date)) return {};
   const prods = await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.id));
-  const pickup = pickupDateFor(date, await getSettings());
+  const s = await getSettings();
+  const mutze = checkEventDate(date, s).ok ? null : staffMutze(date, s as never);
+  const thursday = new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
+  const pickup = thuSun && thursday && Boolean(s.offerThuSunOn) ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
   const usage = await getUsage(date, pickup);
   applyLaserPools(usage, await laserPoolInfo()); // shared laser gun packs (Nov 24, 2026)
   return Object.fromEntries(prods.map((p) => [p.id, bookableQty(p.quantity, usage, p.id, date, pickup)]));
