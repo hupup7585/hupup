@@ -52,4 +52,14 @@ describe("D-phone-3: missed-call alert for a caller with a cart who reached voic
     // FAILS on current code: no alert (outcome stays "carted", last step vm-recorded)
     expect((await schoolsNoAnswer("CAdp3b", true)).map((a) => a.how)).toEqual(["voicemail_no_message"]);
   });
+  it("V7 (14:58 deep check): a caller with a cart hears customer service closed, presses star (bookings menu), keeps booking and hangs up: no 'reached voicemail' alert", async () => {
+    const sid = "CAdp3c";
+    await call(sid, "incoming");
+    await updateSession(sid, { outcome: "carted" });
+    await call(sid, "cs-closed");
+    await call(sid, "cs-closed-key", { Digits: "*" });
+    await call(sid, "book");
+    await handleCallStatus(sid, "completed");
+    expect(h.alerts.filter((a) => a.callSid === sid && a.how === "voicemail_no_message")).toEqual([]); // before: one false alert
+  });
 });

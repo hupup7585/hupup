@@ -18,3 +18,9 @@ describe("D26: each category its own anchor", () => {
     expect(s).toEqual(["category-7", "hours-8", "paddle-boats", "paddle-boats-10"]);
   });
 });
+
+describe("V30 (14:58 deep check): the Service Area section's anchor", () => {
+  it("a category named 'Service Area' never takes the section's id", () => {
+    expect(categorySlugs([{ id: 11, name: "Service Area" }])[0].slug).toBe("service-area-11");
+  });
+});

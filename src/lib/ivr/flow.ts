@@ -3090,14 +3090,14 @@ const handlers: Record<string, Handler> = {
   async "cs-closed-key"(ctx, vr) {
     const d = ctx.body.Digits;
     if (!d) return back(vr, "cs-closed");
-    if (d === "1") {
-      // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
-      // "reached voicemail and hung up" alert, not counted as a voicemail in the call log)
+    // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
+    // "reached voicemail and hung up" alert, not counted as a voicemail in the call log). Deep check 14:58 V7: star
+    // (back to the bookings menu) leaves voicemail the same way.
+    if (d === "1" || d === "*") {
       if (ctx.session?.outcome === "voicemail" || ctx.session?.data.missed === "closed")
         await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined, vmReached: undefined } }, ctx.session);
-      return back(vr, "cats");
+      return back(vr, d === "1" ? "cats" : "book");
     }
-    if (d === "*") return back(vr, "book");
     sp(vr, ctx, "not_valid");
     return back(vr, "cs-closed");
   },

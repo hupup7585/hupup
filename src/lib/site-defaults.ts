@@ -17,7 +17,7 @@ export function slugify(name: string) {
 }
 
 /** The home page's own section ids: a category may never take one (its link would jump to that section). */
-const PAGE_IDS = new Set(["top", "rentals", "how-it-works", "hours", "contact", "stay-informed", "catalog-email", "catalog-phone", "stay-phone"]);
+const PAGE_IDS = new Set(["top", "rentals", "how-it-works", "service-area", "hours", "contact", "stay-informed", "catalog-email", "catalog-phone", "stay-phone"]); // deep check 14:58 V30: service-area (ServiceAreaC sets it as an expression)
 
 /**
  * Deep check Nov 29 08:58 D26: each category's page anchor is its name's slug as before (so today's links and the
