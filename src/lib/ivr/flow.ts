@@ -153,7 +153,10 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
   const audio = promptAudio(ctx.prompts, key);
   // "Bye for now!" (Abraham, Nov 29, 2026): one shared recording every time (prompts.ts byeLead)
-  if (key !== BYE_FOR_NOW_KEY && !(audio && BYE_FULL_RECORDINGS.includes(key))) {
+  // Deep check Nov 29 14:58 V39-7: only Hark's own upload of those three lines has the shared "Bye for now!" inside; a
+  // Google voice recording of their words (with Google's own "Bye for now!") is split like every other line
+  const googleOnly = !ctx.prompts[key]?.recordingId && Boolean(ctx.prompts[key]?.googleRecordingId);
+  if (key !== BYE_FOR_NOW_KEY && !(audio && !googleOnly && BYE_FULL_RECORDINGS.includes(key))) {
     const lead = byeLead(promptText(ctx.prompts, key, vars));
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
