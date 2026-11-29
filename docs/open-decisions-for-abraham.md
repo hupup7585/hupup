@@ -217,3 +217,5 @@ Nothing was changed until you decide.
     the cart and the readback say the count and then the item name, so it sounds like "2 6 Laser Guns". Proposed, for
     your OK: "2 sets of 6 laser guns" (and "1 set of 6 laser guns" for one). Nothing is spoken differently until you
     approve.
+37. **Line 7 wording (disconnect goodbye):** the approved line reads "We look forward serving you again." It may be
+    missing "to" ("We look forward to serving you again."). Change it? (The recording would need to change too.)

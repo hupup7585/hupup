@@ -381,6 +381,25 @@ export function spokenTypedDate(v: string, callDate: Date): string | null {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
+/**
+ * Short names for the phone's own free-text lines that would otherwise be cut off (board, Admin column item 4, Nov 29,
+ * 2026: the card payment not confirmed steps and the staff alert).
+ */
+const FREE_LINES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^Card payment not confirmed: staff alerted/i, () => "Staff alerted to call back"],
+  [/^Payment line and backup did not answer/i, () => "Payment line did not answer"],
+  [/^Card payment try \d+, second look in Sola: (\w+)/i, (m) => `Second Sola check: ${m[1]}`],
+  [/^Card payment try (\d+) of \d+ started/i, (m) => `Card payment try ${m[1]} started`],
+  [/^Payment link (sent|could not be sent)/i, (m) => (m[1] === "sent" ? "Payment link sent" : "Payment link not sent")],
+];
+export function freeLine(label: string): string | null {
+  for (const [re, f] of FREE_LINES) {
+    const m = re.exec(label);
+    if (m) return f(m);
+  }
+  return null;
+}
+
 export type JourneyLine = { id: number; at: Date; kind: string; text: string; details: string[] };
 
 /** Voice lines ("Voice: box154: 8 recorded, live voice: "Rising Joy"") → "Item details played: Rising Joy". */
@@ -413,9 +432,9 @@ export function journeyLines(events: JourneyEvent[], catalog: Record<string, str
       if (menuKey) text = `Main menu: ${MAIN_KEYS[menuKey] ?? "not a menu choice"} (${menuKey})`;
       else if (step === "date-heard" && key && spokenTypedDate(key, new Date(e.at))) text = `Date entered: ${spokenTypedDate(key, new Date(e.at))}`;
       else if (step === "idle" || step === "no-key") text = "No key pressed";
-      else if (step) text = stepLabel(step) + (key ? `: ${key}` : said ? `: ${cap(said, 5)}` : "");
+      else if (step) text = (key || said ? stepLabel(step).replace(/: key pressed$/, "") : stepLabel(step)) + (key ? `: ${key}` : said ? `: ${cap(said, 5)}` : "");
       else if (/^[a-z0-9-]+$/.test(e.label)) text = stepLabel(e.label) + (key ? `: ${key}` : "");
-      else text = cap(upper(plainWords(e.label))) || "Step";
+      else text = freeLine(e.label) ?? (cap(upper(plainWords(e.label))) || "Step");
     } else text = cap(upper(plainWords(e.label)), MAX_WORDS + 3) || e.label; // items and dates keep their name
     const prev = out[out.length - 1];
     // one line per step: the same text (or the same menu reached again by a second record) is merged

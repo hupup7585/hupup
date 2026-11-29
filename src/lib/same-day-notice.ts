@@ -12,8 +12,8 @@ export async function sameDayNoticeText(eventDates: string[], at: Date = calenda
   const s = await getSettings();
   const { effectiveLine, lineOpen, loadHours } = await import("@/lib/hours-schedule");
   const hours = loadHours(s);
-  // Shabbes and Yom Tov by the clock, not the whole date (as the phone, deep check 09:00 P16): on Motzei Shabbes, once
-  // customer service's Saturday-night hours are open, the website shows the open version like the phone says it
+  // Board (Nov 29, 2026): Shabbes and Yom Tov by the time, as the phone's lock (it used the whole Saturday, so a Motzei
+  // Shabbes booking link showed the after-hours notice while customer service was open)
   const open = effectiveLine(hours, "cs").on && lineOpen(hours, "cs", at, s) && !bookingLock(at, s as never).locked;
   // Admin's published wording, the same the phone plays (the code's original wording until one is published)
   const { liveText } = await import("@/lib/prompt-versions");
