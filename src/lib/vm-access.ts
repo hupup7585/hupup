@@ -22,6 +22,12 @@ export const VM_ACCESS_KEYS = "*74";
 export const VM_ACCESS_KEY_GAP = 3;
 export const VM_PIN_TRIES = 3;
 export const VM_LOCK_MINUTES = 15;
+/**
+ * Deep check 0300 item 20 (Nov 29, 2026): 3 wrong tries every 15 minutes still allowed about 288 guesses a day. The
+ * third lockout within 24 hours locks for 24 hours (the caller hears the same locked line; the Owner is emailed).
+ */
+export const VM_LONG_LOCK_AFTER = 3;
+export const VM_LONG_LOCK_HOURS = 24;
 /** Call-backs show the business number (a verified caller ID in Twilio). */
 export const CALLBACK_CALLER_ID = "+18457777585";
 
@@ -68,9 +74,20 @@ export async function logVmAccess(callSid: string | null, from: string | null, r
   await db.insert(schema.vmAccessLog).values({ callSid, fromNumber: from, result });
 }
 
-/** When access is locked (the last lockout was under 15 minutes ago), until when. */
+/** When access is locked (the last lockout was under 15 minutes ago, or 3 lockouts within a day: 24 hours), until when. */
 export async function vmLockedUntil(now = new Date()): Promise<Date | null> {
-  const since = new Date(now.getTime() - VM_LOCK_MINUTES * 60_000);
+  // a PIN set since (in Admin or by phone) clears the earlier lockouts: the Owner can always unlock
+  const [reset] = await db.select({ at: schema.vmAccessLog.createdAt }).from(schema.vmAccessLog).where(eq(schema.vmAccessLog.result, "pin_changed")).orderBy(desc(schema.vmAccessLog.createdAt)).limit(1);
+  const dayAgo = new Date(now.getTime() - VM_LONG_LOCK_HOURS * 3_600_000);
+  const day = reset && reset.at > dayAgo ? reset.at : dayAgo;
+  const locks = await db
+    .select({ at: schema.vmAccessLog.createdAt })
+    .from(schema.vmAccessLog)
+    .where(and(eq(schema.vmAccessLog.result, "locked"), gt(schema.vmAccessLog.createdAt, day)))
+    .orderBy(desc(schema.vmAccessLog.createdAt));
+  if (locks.length >= VM_LONG_LOCK_AFTER) return new Date(locks[0].at.getTime() + VM_LONG_LOCK_HOURS * 3_600_000);
+  const since15 = new Date(now.getTime() - VM_LOCK_MINUTES * 60_000);
+  const since = since15 > day ? since15 : day;
   const [r] = await db
     .select()
     .from(schema.vmAccessLog)
@@ -83,13 +100,15 @@ export async function vmLockedUntil(now = new Date()): Promise<Date | null> {
 /** 3 wrong tries: lock for 15 minutes and email the Owner. */
 export async function lockVmAccess(callSid: string | null, from: string | null, now = new Date()) {
   await logVmAccess(callSid, from, "locked");
+  const until = await vmLockedUntil(now);
+  const long = Boolean(until && until.getTime() - now.getTime() > 3_600_000);
   const to = config.adminEmail();
   if (!to) return;
   const when = now.toLocaleString("en-US", { timeZone: process.env.BUSINESS_TIMEZONE || "America/New_York", dateStyle: "medium", timeStyle: "short" });
   await sendEmail(
     to,
     "Hup Up Attractions: voicemail access locked",
-    `Someone entered a wrong voicemail PIN ${VM_PIN_TRIES} times on the hotline.\n\nCalling from: ${from ? formatPhone(from) : "withheld number"}\nTime: ${when}\n\nVoicemail access by phone is locked for ${VM_LOCK_MINUTES} minutes. Every sign-in is listed in Admin > Voicemail.`,
+    `Someone entered a wrong voicemail PIN ${VM_PIN_TRIES} times on the hotline.\n\nCalling from: ${from ? formatPhone(from) : "withheld number"}\nTime: ${when}\n\nVoicemail access by phone is locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day; setting the PIN again in Admin > Voicemail unlocks it)` : `${VM_LOCK_MINUTES} minutes`}. Every sign-in is listed in Admin > Voicemail.`,
   ).catch((e) => console.error("[vm access] lockout email failed:", e));
 }
 
