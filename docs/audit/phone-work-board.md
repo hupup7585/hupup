@@ -33,6 +33,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 3. ~~M19 follow-up (B2)~~ **checked, already right**: both card paths pause the caller's own recorded call (Sola `flow.ts` phonepay steps, Stripe `pay-keypad`); B2 described older code.
 4. ~~Stripe keypad: star retry gets around MAX_TRIES~~ **FIXED** (each hand-off = 3 card tries of the call's limit; test stripe-phone-pay).
 5. ~~M18 race~~ **FIXED** (a press 2 arriving after another phone's press 1 no longer sends the caller back to ringing; test deep-check-m18-ring-all "board item 5", fails before).
+7. ~~New booking maze check name-based (ecstatic-clarke note)~~ **FIXED**: isLaserAddon / orderHasMaze follow Catalog > Item types (test board-maze-item-types; laser simulated calls pass).
 6. Phone words waiting for Abraham (nothing ships before his OK): ocean balls menu prices on a two-day booking (decision 29); Yom Tov one-hour reopen (32).
 
 ## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
