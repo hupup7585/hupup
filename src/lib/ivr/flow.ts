@@ -1540,22 +1540,6 @@ async function packOffer(ctx: Ctx, date: string) {
   return packs.map((x, i) => ({ ...x, key: String(i + 1), free: free[i] }));
 }
 
-/**
- * What the next extra gun set of this kind would cost on this booking (Abraham, Nov 25, 2026, 14:41): read from the
- * catalog through the same price rule the order uses (add-on price with a maze, regular price without; every 3rd set
- * half price). Before tax.
- */
-async function nextSetPrice(orderId: number, productId: number): Promise<number> {
-  const { laserAddonPrices } = await import("@/lib/orders");
-  const r = await db.execute(sql`
-    SELECT oi.id AS key, p.name, c.name AS cat, p.price_cents FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
-    WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
-  const rows = (r.rows as { key: number; name: string; cat: string; price_cents: number }[]).map((x) => ({ key: Number(x.key), name: x.name, cat: x.cat, priceCents: Number(x.price_cents) }));
-  const [p] = await db.select({ name: products.name, price: products.priceCents, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
-  const next = { key: Number.MAX_SAFE_INTEGER, name: p.name, cat: p.cat, priceCents: p.price };
-  return (await laserAddonPrices(db, [...rows, next])).get(next.key) ?? p.price;
-}
-
 /** A laser set on a booking line (Nov 26, 2026): a maze with its guns, guns only, or an extra pack; its size (6 or 4). */
 async function laserSetOf(productId: number): Promise<{ maze: boolean; size: 6 | 4 | null } | null> {
   const [x] = await db.select({ name: products.name, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
@@ -1605,7 +1589,7 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
-async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number } | null> {
+async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
   let sets = 0;
@@ -1632,14 +1616,10 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
     await track(ctx.callSid, "step", `Laser key 9 offer not played: no free ${maze ? "extra gun pack" : "guns-only set"} found for ${date}`).catch(() => undefined);
     return null; // both sizes gone for that day: no offer
   }
-  const spoken = /\$(\d+(?:\.\d\d)?)[^$]*$/.exec(promptText(ctx.prompts, key))?.[1];
-  const charge = await nextSetPrice(day.order.id, prod.id);
-  if (!spoken || Math.round(Number(spoken) * 100) !== charge) {
-    // never a wrong price: the line says one price and the booking would charge another (Catalog price differs)
-    await track(ctx.callSid, "step", `Laser key 9 offer not played: the line "${key}" says $${spoken ?? "?"} but ${prod.name} would charge $${(charge / 100).toFixed(2)}`).catch(() => undefined);
-    return null;
-  }
-  return { key, productId: prod.id };
+  // Decision 29 / U39 (Abraham, Nov 29, 2026, 3:48 PM): the line says the real price, what the set adds to this booking
+  // (a two-day booking: one and a half times), worked out by the cart's own pricing; never a fixed price
+  const { addOnChargeCents } = await import("@/lib/orders");
+  return { key, productId: prod.id, priceCents: await addOnChargeCents(day.order.id, prod.id) };
 }
 
 async function isBounceHouse(categoryId: number) {
@@ -3788,7 +3768,7 @@ const handlers: Record<string, Handler> = {
         const a = ctx.session?.data.lastAdded;
         if (a) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
-        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await nextSetPrice(day.order.id, p.id)) });
+        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id)) }); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
@@ -3838,7 +3818,7 @@ const handlers: Record<string, Handler> = {
       const a = ctx.session?.data.lastAdded;
       if (a) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
-      if (offer) sp(g, ctx, offer.key); // before the same-day and another-day lines
+      if (offer) sp(g, ctx, offer.key, { price: spokenMoney(offer.priceCents) }); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
@@ -3910,11 +3890,22 @@ const handlers: Record<string, Handler> = {
    * welcome-back added line, or the cart. 1 = 200 for $10, 2 = 500 for $15, 3 = 700 for $20; star = back.
    * n = resume (welcome back) or cart; none = box 25.
    */
-  ocean(ctx, vr) {
+  async ocean(ctx, vr) {
     const d = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("ocean-choice", { d, n }));
-    menuRun(g, ctx, "ocean_200", ["ocean_200", "ocean_500", "ocean_700", "star"]);
+    // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
+    // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
+    const sets = await oceanBallProducts();
+    const day = await dayOrder(ctx, d);
+    const { addOnChargeCents } = await import("@/lib/orders");
+    const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
+    for (let i = 0; i < keys.length; i++) {
+      const set = sets[i];
+      if (!set) continue;
+      sp(g, ctx, keys[i], { price: spokenMoney(day ? await addOnChargeCents(day.order.id, set.id) : ((await getProduct(set.id))?.priceCents ?? 0)) });
+    }
+    backLine(g, ctx);
     return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
   },
 

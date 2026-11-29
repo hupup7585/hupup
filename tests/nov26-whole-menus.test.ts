@@ -40,7 +40,7 @@ describe("the slots", () => {
     const slots = new Map(allSlots().map((s) => [s.key, s]));
     for (const [id, parts] of Object.entries(MENU_COMBOS)) {
       const key = `whole_${id}`;
-      if (id !== "hours") expect(T(key)).toBe(parts.filter((x) => x !== "pause").map((x) => (x === "star" ? T("book_back") : T(x))).join(" ")); // key 7: the hours come from the Hours page
+      if (id !== "hours" && id !== "ocean_200") expect(T(key)).toBe(parts.filter((x) => x !== "pause").map((x) => (x === "star" ? T("book_back") : T(x))).join(" ")); // key 7: the hours come from the Hours page; ocean_200: its prices change with the booking (decision 29), so no whole recording
       expect(promptRecordable(key as PromptKey)).toBe(true);
       expect(slots.get(key)?.kind).toBe("line");
       for (const x of parts) if (x !== "star" && x !== "pause" && x !== "hours_lines") expect(slots.has(x) || PROMPTS[x as PromptKey]).toBeTruthy();

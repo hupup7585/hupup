@@ -40,7 +40,7 @@ export function secondDayDate(note: string | null | undefined, eventDate: string
  * ocean balls menu words for a two-day booking (decision 29): the menu says the one-day price, and a caller never pays
  * more than he heard. Until then the ocean balls are charged one day on every channel, as before.
  */
-export const OCEAN_SECOND_DAY_LIVE = false;
+export const OCEAN_SECOND_DAY_LIVE = true; // decision 29 answered (Abraham, Nov 29, 2026, 3:48 PM): the ocean balls' second day is charged, and said
 
 type SdItem = { qty: number; name: string; unitPriceCents: number; categoryName?: string | null };
 const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat/i; // offers.ts isRental
