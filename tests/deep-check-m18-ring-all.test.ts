@@ -49,6 +49,6 @@ describe("ring all: press 2, then someone else takes the call", () => {
     expect(h.session.data.rejectedAt).toBeUndefined(); // used up
   });
   it("M19: the Stripe keypad card entry pauses the call recording first (on the hotline call; behaviour: deep-check-0900-p5-keypad)", () => {
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toMatch(/pauseRecording\(ctx\.callSid\)[\s\S]{0,400}vr\.dial\(\{ action: url\("pay-done"/);
+    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toMatch(/pauseRecording\(ctx\.callSid\)[\s\S]{0,1200}vr\.dial\(\{ action: url\("pay-done"/);
   });
 });

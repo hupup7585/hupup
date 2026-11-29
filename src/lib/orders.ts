@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
@@ -456,12 +456,19 @@ export async function cancelHold(orderId: number, reason = "Cart emptied (the ca
 
 /** Release every hold/payment-pending order whose time ran out. Returns count. */
 export async function releaseExpired(): Promise<number> {
+  // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
+  // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
+  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
+  // Order 1094 (Nov 29, 2026): before a payment-link or card-page hold is released, Sola's own report is checked; an
+  // approved sale for it is recorded instead (src/lib/sola-confirm.ts). A phone cart (HOLD) has no Sola invoice yet.
+  const candidates = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
+  const { settleBeforeRelease } = await import("@/lib/sola-confirm");
+  const settled = await settleBeforeRelease(candidates, "before the hold was released");
+  const skip = [...settled.recorded, ...settled.kept];
   const res = await db
     .update(orders)
     .set({ status: "CANCELLED", updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Expired hold released. '` })
-    // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
-    // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
-    .where(and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`))
+    .where(skip.length ? and(due(), notInArray(orders.id, skip)) : due())
     .returning({ id: orders.id });
   if (res.length) {
     const { explainStatus } = await import("@/lib/status-history");
@@ -621,7 +628,28 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
   await db
     .update(orders)
     .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
-    .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), ...(opts.keyPressed ? [] : [sql`${orders.holdExpiresAt} > now()`])));
+    .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
+  if (!opts.keyPressed) return;
+  // Deep check Nov 29 U40: an ended hold stopped counting, so another customer may have booked its last unit meanwhile.
+  // On a key press it comes back only if its items are still free (locked, the whole day checked as one, as S45);
+  // otherwise it stays ended (the hold check and the hourly tidy-up handle it). A day that is still free: as before.
+  const ended = await db.select().from(orders).where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`));
+  if (!ended.length) return;
+  const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
+  for (const o of ended) {
+    await withFitCheck(db, async (tx) => {
+      const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+      await lockStock(tx, [...new Set(lines.map((l) => l.productId))].sort((x, y) => x - y));
+      const [renewed] = await tx
+        .update(orders)
+        .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
+        .where(and(eq(orders.id, o.id), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`))
+        .returning({ id: orders.id });
+      if (!renewed) return true; // renewed or released meanwhile
+      await assertOrderFits(tx as never, o);
+      return true;
+    }).catch((e) => console.error("[keep cart held] ended hold", o.id, e));
+  }
 }
 
 /** Owner email: a payment for less than the order's total (Audit C1, Nov 24, 2026). */

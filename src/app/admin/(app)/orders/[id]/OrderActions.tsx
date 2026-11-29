@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { OrderStatus } from "@/lib/db/schema";
-import { recordPaymentAction, sendPayLinkAction, updateDetailsAction, updateStatusAction, type ActionResult } from "../actions";
+import { chargeCardNowAction, recordPaymentAction, sendPayLinkAction, updateDetailsAction, updateStatusAction, type ActionResult, type CardResult } from "../actions";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
@@ -22,11 +22,16 @@ export default function OrderActions(props: {
   notes: string;
   holdExpiresAt: string | null;
   unitNotVerified?: boolean;
+  /** Charge card now: Owner and Secretary only (never Delivery) */
+  canChargeCard?: boolean;
 }) {
+  const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
+  const [card, setCard] = useState<CardResult | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [method, setMethod] = useState("cash");
+  const [solaRef, setSolaRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
 
@@ -67,6 +72,33 @@ export default function OrderActions(props: {
         <button className="btn-dark mb-4 w-full" disabled={pending} onClick={() => (!props.hasPhone ? setMsg({ ok: false, message: "This customer has no mobile number. Add it on the customer, then send the link." }) : props.due <= 0 ? setMsg({ ok: false, message: "Nothing is left to pay on this order." }) : run(() => sendPayLinkAction(props.orderId)))}>
           Send payment link by text
         </button>
+        {props.canChargeCard && (
+          <div className="mb-4 rounded-lg border border-black/10 p-3" data-charge-card>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <input className="input" value={cardAmount} onChange={(e) => setCardAmount(e.target.value)} placeholder="Amount" inputMode="decimal" aria-label="Amount to charge" />
+              <button
+                className="btn-dark"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    setCard(null);
+                    const r = await chargeCardNowAction(props.orderId, cardAmount);
+                    setMsg({ ok: r.ok, message: r.message });
+                    if (r.ok && r.cardUrl) setCard(r);
+                  })
+                }
+              >
+                Charge card now
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Opens Sola&apos;s secure card page for this order. Type the customer&apos;s card there. The order shows Paid as soon as Sola approves it.</p>
+            {card?.cardUrl && (
+              <a href={card.cardUrl} target="_blank" rel="noopener noreferrer" className="btn mt-3 block w-full py-3 text-center" data-order-card-page>
+                Open the secure card page (${((card.cardCents ?? 0) / 100).toFixed(2)})
+              </a>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
@@ -75,8 +107,15 @@ export default function OrderActions(props: {
             <option value="sola">Card (Sola)</option>
             <option value="other">Other</option>
           </select>
-          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method))}>Record</button>
+          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
         </div>
+        {/* U5 (Nov 29, 2026): a card payment needs its Sola reference, so Sola's own notice for it is not counted again */}
+        {method === "sola" && (
+          <label className="mt-2 block" data-sola-ref>
+            <span className="label">Sola reference number (Ref # in Sola)</span>
+            <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
+          </label>
+        )}
       </div>
 
       <form className="card space-y-3 p-5" action={(fd) => run(() => updateDetailsAction(props.orderId, fd))}>

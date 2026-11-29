@@ -26,7 +26,7 @@ const call = (action: string, body: Record<string, string> = {}, query = "") =>
   handleVoice({ action, query: new URLSearchParams(query), body: { CallSid: "CAp3", ...body }, callSid: "CAp3", from: "+18455550633" });
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace("https://hupup.example/api/voice/", "").replace(/&amp;/g, "&");
 
-const FRIDAY = "2026-12-11"; // a Chanukah Friday
+const FRIDAY = "2028-04-14"; // a Chol Hamoed Friday (decision 38, Nov 29, 2026: a Chanukah Friday is never kept for Mutze Shabbes)
 let balloon = 0;
 let slide = 0;
 

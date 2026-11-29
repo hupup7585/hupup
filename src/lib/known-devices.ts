@@ -22,6 +22,13 @@ export const DEVICE_MAX_FAILURES = 5;
 export const DEVICE_LOCK_MINUTES = 15;
 
 const hash = async (v: string) => (await import("@/lib/auth")).hmac(v);
+/**
+ * U18 (05:58 deep check): one device cookie for the browser, a remembered-device mark for each staff member on it. The
+ * mark's hash includes the staff member, so another person signing in on the same browser adds their own mark and
+ * never replaces the cookie (before, it did, and the Owner's remembered device was lost). Marks made before keep
+ * the plain hash and still count for their own staff member.
+ */
+const userHash = async (token: string, userId: number) => hash(`${token}:user:${userId}`);
 
 /** "iPhone, Safari", "Windows PC, Chrome", "Android phone, Chrome"... from the browser line; "Unknown device" if none. */
 export function deviceLabel(ua: string | null | undefined): string {
@@ -92,7 +99,7 @@ export async function currentDevice(userId: number | null | undefined): Promise<
   const [d] = await db
     .select()
     .from(schema.knownDevices)
-    .where(and(eq(schema.knownDevices.tokenHash, await hash(token)), eq(schema.knownDevices.userId, userId), isNull(schema.knownDevices.removedAt)))
+    .where(and(inArray(schema.knownDevices.tokenHash, [await userHash(token, userId), await hash(token)]), eq(schema.knownDevices.userId, userId), isNull(schema.knownDevices.removedAt)))
     .limit(1);
   return d ?? null;
 }
@@ -108,10 +115,21 @@ export async function rememberDevice(userId: number, ua: string | null, location
       .returning();
     return { device: d ?? known, isNew: false };
   }
-  const token = crypto.randomBytes(32).toString("base64url");
-  const [d] = await db.insert(schema.knownDevices).values({ userId, tokenHash: await hash(token), device: deviceLabel(ua), location }).returning();
+  // U18: the browser's cookie is kept when it has one (another staff member's mark stays); a new one only when none
   const { cookies } = await import("next/headers");
-  (await cookies()).set(DEVICE_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", maxAge: COOKIE_DAYS * 86_400 });
+  const jar = await cookies();
+  const had = jar.get(DEVICE_COOKIE)?.value;
+  const token = had && had.length >= 20 ? had : crypto.randomBytes(32).toString("base64url");
+  const tokenHash = await userHash(token, userId);
+  // a mark this staff member removed earlier on this browser comes back as a new remembered device (the old row is
+  // kept for the sign-in report, never deleted)
+  const [again] = await db
+    .update(schema.knownDevices)
+    .set({ removedAt: null, lastSeenAt: new Date(), device: deviceLabel(ua), location, failedLogins: 0, lockedUntil: null })
+    .where(and(eq(schema.knownDevices.tokenHash, tokenHash), eq(schema.knownDevices.userId, userId)))
+    .returning();
+  const [d] = again ? [again] : await db.insert(schema.knownDevices).values({ userId, tokenHash, device: deviceLabel(ua), location }).returning();
+  if (token !== had) jar.set(DEVICE_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", maxAge: COOKIE_DAYS * 86_400 });
   return { device: d, isNew: true };
 }
 

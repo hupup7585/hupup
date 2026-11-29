@@ -114,12 +114,17 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 /** Code audit M6: the ways staff can record a payment by hand (the list on the order page) */
 const RECORD_METHODS = ["cash", "check", "sola", "other"] as const;
 
-export async function recordPaymentAction(orderId: number, amount: string, method: string): Promise<ActionResult> {
+export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
   if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, card (Sola) or other." };
+  // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
+  // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
+  // Sola), so the notice is recognised as the same payment.
+  const ref = (solaRef ?? "").replace(/\s/g, "");
+  if (method === "sola" && !/^\d{1,20}$/.test(ref)) return { ok: false, message: "Enter the Sola reference number (the Ref # of the transaction in Sola, digits only), so Sola's own notice for this payment is not counted again." };
   // Deep check 0600 M54 (Nov 27, 2026): a double click counted the cash twice. The order is locked while a payment of
   // the same amount and way recorded by hand in the last 15 seconds is looked for; the first click claims it.
   const claimed = await db.transaction(async (tx) => {
@@ -130,9 +135,9 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
     return true;
   });
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
-  const r = await markPaid(orderId, cents, method);
+  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null);
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
-  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status } });
+  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}) } });
   revalidatePath("/admin", "layout");
   return r ? { ok: true, message: "Payment recorded" } : { ok: false, message: "Order not found" };
 }
@@ -266,4 +271,66 @@ export async function releaseHoldAction(orderId: number): Promise<ActionResult> 
   const r = await releaseHold(orderId, staff.userId ?? null);
   revalidatePath("/admin", "layout");
   return r;
+}
+
+export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number };
+
+/**
+ * Charge card now (Nov 29, 2026, 2:18 PM): staff type the customer's card on Sola's secure card page for this order,
+ * opened in a new tab the same way New booking's card payment does it (no card number ever reaches our server). Owner
+ * and Secretary (Delivery is sent to its own screen). The amount is the balance due, or less for a partial payment;
+ * never more than due and never $0. The same checks as Send payment link, except that a confirmed (pay on delivery),
+ * delivered or Needs attention order with a balance due can be charged too. Sola's notice then records the payment
+ * (Card (Sola)) once, with the usual paid text; a partial payment leaves the rest due.
+ */
+export async function chargeCardNowAction(orderId: number, amount: string): Promise<CardResult> {
+  const session = await requireAdmin();
+  // Shabbes and Yom Tov: the same rule as the card page in New booking
+  {
+    const { bookingLock } = await import("@/lib/jewish-calendar");
+    const { getSettings } = await import("@/lib/settings");
+    const lock = bookingLock((await import("@/lib/clock")).calendarNow(), await getSettings());
+    if (lock.locked) return { ok: false, message: `Not charged. Card payments are closed on ${lock.reason}. They open again after ${lock.reason}.` };
+  }
+  const sola = await import("@/lib/sola");
+  if (!sola.onlinePaymentReady()) return { ok: false, message: `${sola.PAYMENT_UNAVAILABLE.replace("Please call us.", "")}Card payments need SOLA_PAYMENTSITE_NAME in Vercel.`.trim() };
+  const [st] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!st) return { ok: false, message: "Order not found" };
+  if (st.status === "CANCELLED") return { ok: false, message: "This order is cancelled, so no card can be charged. Book it again first if the customer still wants it." };
+  if (!(await ensurePriced(orderId))) return { ok: false, message: (await pricingProblem(orderId)) ?? "This order could not be priced." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found" };
+  const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
+  if (due <= 0) return { ok: false, message: "Nothing left to pay" };
+  const cents = parseMoneyToCents(String(amount ?? ""));
+  if (cents === null || cents <= 0) return { ok: false, message: "Enter an amount more than $0.00." };
+  if (cents > due) return { ok: false, message: `The amount can't be more than the balance due ($${(due / 100).toFixed(2)}).` };
+  const s = full.order.status;
+  if (s === "HOLD") return { ok: false, message: "This order is still being booked (a phone or website cart). Wait until it is booked, then charge the card." };
+  if (s === "HOLD_EXPIRED") return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before charging the card." };
+  if (s === "ON_HOLD") {
+    const { activeHold } = await import("@/lib/staff-hold");
+    if (!activeHold(full.order)) return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before charging the card." };
+    const linkEnd = minutesFromNow(await linkHoldMinutes("admin"));
+    const end = full.order.holdExpiresAt! > linkEnd ? full.order.holdExpiresAt! : linkEnd;
+    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: end, linkHoldKind: "staff_hold" }, { reason: "Card charged by staff from a staff hold", userId: session.userId ?? null });
+  }
+  if (s === "PENDING_PAYMENT") {
+    // a hold that already ran out is held again only when the whole order is still free (as Send payment link)
+    if (full.order.holdExpiresAt && full.order.holdExpiresAt < new Date()) {
+      const { claimIfStillFree } = await import("@/lib/late-payment");
+      if (!(await claimIfStillFree(orderId))) return { ok: false, message: "Not charged. The hold on this order ran out and some of its items were booked by someone else meanwhile. Change the items or the date first." };
+    }
+    const linkEnd = minutesFromNow(await linkHoldMinutes("admin"));
+    const fromStaffHold = full.order.linkHoldKind === "staff_hold" && full.order.holdExpiresAt && full.order.holdExpiresAt > linkEnd;
+    await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
+  }
+  // CONFIRMED (pay on delivery), DELIVERED, PICKED_UP and NEEDS_ATTENTION keep their status; the payment is added to it
+  const { prefillFor } = await import("@/lib/pay-prefill");
+  const link = sola.paymentLink({ orderId, amountCents: cents, prefill: prefillFor(full, [full], `#${orderNumber(orderId)}`) });
+  if (!link) return { ok: false, message: "Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel." };
+  const at = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_started", entityType: "order", entityId: String(orderId), after: { cents, due, partial: cents < due, at: `${at} ET`, role: session.role } });
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: `Open the secure card page and enter the card ($${(cents / 100).toFixed(2)}). The order shows Paid as soon as Sola approves it.`, cardUrl: link, cardCents: cents };
 }

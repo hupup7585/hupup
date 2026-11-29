@@ -71,7 +71,7 @@ import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
-import { pluralName } from "@/lib/spoken-words";
+import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
 import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
@@ -85,7 +85,7 @@ import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staf
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
-import { MENU_COMBOS, PROMPTS, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -152,6 +152,11 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
   const audio = promptAudio(ctx.prompts, key);
+  // "Bye for now!" (Abraham, Nov 29, 2026): one shared recording every time (prompts.ts byeLead)
+  if (key !== BYE_FOR_NOW_KEY && !(audio && BYE_FULL_RECORDINGS.includes(key))) {
+    const lead = byeLead(promptText(ctx.prompts, key, vars));
+    if (lead !== null) return byeSplit(target, ctx, key, lead);
+  }
   if (audio) return void target.play(audio);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
   const clips = vars ? composeClips(ctx.prompts, key, vars) : null;
@@ -173,6 +178,27 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
 }
 
 const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gather";
+/** For tests: the line player. */
+export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
+
+/** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
+export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
+function byeSplit(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: string, lead: string) {
+  if (lead) {
+    const rec = clipUrls(ctx.prompts, [byeLeadKey(key)]);
+    if (rec) target.play(rec[0]);
+    else {
+      liveLine(ctx.prompts, byeLeadKey(key));
+      say(target, lead);
+    }
+    target.play(`${config.baseUrl()}${BYE_GAP_FILE}`);
+  }
+  sp(target, ctx, BYE_FOR_NOW_KEY);
+}
+/** A whole-menu recording that ends with "Bye for now!" plays only once its lead is re-recorded (else its lines play). */
+function wholeByeReady(ctx: { prompts: PromptOverrides }, whole: PromptKey): boolean {
+  return byeLead(promptText(ctx.prompts, whole)) === null || Boolean(clipUrls(ctx.prompts, [byeLeadKey(whole)]));
+}
 
 /**
  * Which parts of a line with changing parts played from a recording and which in the live voice (Abraham, Nov 24, 2026:
@@ -302,7 +328,7 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts);
   // Hark's review 2, item 1: the combined recording only when what would play is exactly its lines (every line on,
   // none moved or added) and those lines still have the words and recordings it was made for
-  if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts)) return void sp(g, ctx, whole);
+  if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts) && wholeByeReady(ctx, whole)) return void sp(g, ctx, whole);
   for (const part of run) {
     if (part === "star") backLine(g, ctx);
     else if (part === "pause") halfPause(g);
@@ -1148,6 +1174,7 @@ export const directoryLookupOn = (env: Record<string, string | undefined> = proc
 export function addedVars(a: { name: string; qty: number; date: string; date2?: string }) {
   // Abraham, Nov 25, 2026, 2:02 PM: the quantity and item name only; never the date (already confirmed) or the item number
   // An add-on named with its own count ("500 ocean balls") is said as named, with no count in front (Batch 3 item 4)
+  if (laserSetName(a.name, a.qty)) return { qty: a.qty, item: countedName(a.qty, a.name) }; // decision 36: "2 sets of 6 laser guns"
   if (/^\d/.test(a.name.trim())) return { qty: "" as const, item: a.name };
   return { qty: a.qty, item: a.qty === 1 ? a.name : pluralName(a.name) };
 }
@@ -1370,6 +1397,7 @@ function itemPhrase(qty: number, name: string) {
   // Hark's phone check (Nov 27, 2026, bug 6): an add-on named with its own count ("500 ocean balls") is said as named
   // for one, as box 25 already does (it was "1 500 ocean balls"). Two or more such packs keep the count (new words for
   // them would need Abraham's OK).
+  if (laserSetName(name, qty)) return `${qty} ${countedName(qty, name)}`; // decision 36: "1 set of 6 laser guns"
   if (qty === 1 && /^\d/.test(name.trim())) return name;
   return `${qty} ${qty === 1 ? name : pluralName(name)}`;
 }
@@ -1406,7 +1434,7 @@ async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (left) await refreshOrderTotals(l.orderId); // a removed maze drops the laser gun add-ons back to their own price
   else await cancelHold(l.orderId, "Removed from the cart by the caller");
   await track(ctx.callSid, "step", `Removed ${itemPhrase(n, l.name)} for ${spokenDate(l.date)}`, { item: l.name, qty: n, date: l.date });
-  sp(vr, ctx, "removed", { qty: n, item: n === 1 ? l.name : pluralName(l.name), date: spokenDate(l.date) });
+  sp(vr, ctx, "removed", { qty: n, item: countedName(n, l.name), date: spokenDate(l.date) }); // decision 36
   if (!(await callOrders(ctx)).length) {
     await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
     sp(vr, ctx, "cart_empty");
@@ -4055,7 +4083,7 @@ const handlers: Record<string, Handler> = {
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(ctx.query.get("i")));
     if (!l) return back(vr, "cart");
     const g = keypad(vr, url("remove-qty-choice", { i: l.itemId }), { numDigits: 2, timeout: T(vr, "timerTwoDigit") });
-    sp(g, ctx, "remove_qty", { qty: l.qty, item: pluralName(l.name) });
+    sp(g, ctx, "remove_qty", { qty: l.qty, item: countedName(l.qty, l.name) }); // decision 36
     menuRun(g, ctx, "remove_enter", ["remove_enter", "star"]);
     return noInput(vr, ctx, "remove-qty", { i: l.itemId });
   },
@@ -5768,7 +5796,6 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment stopped: the hold had run out and an item was booked by someone else meanwhile").catch(() => undefined);
       return back(vr, "goodbye"); // Hark's 2nd check, A3
     }
-    await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
     // Deep check 09:00 P5 (M19): never record card numbers. The call recording (when on) runs on this hotline call: it is
     // paused before the card entry is dialed, and resumed back on our line (pay-done). A pause that fails: no card entry
@@ -5776,8 +5803,14 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment by keypad not started: the call recording could not be paused").catch(() => undefined);
       return back(vr, "paylink", { o });
     }
+    const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
+    await updateSession(ctx.callSid, { data: { stripeHandoffs: handoffs + 1 } }, ctx.session); // phone pass 2 #3; counted only once the card entry is dialed (focused-darwin 7a4e159)
+    // Deep check T31: this hand-off allows only the card tries the call has left (the Owner's tries per call 1 or 2,
+    // or 4 or 5 after a first hand-off of 3), never the keypad's own 3 when fewer are left
+    const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+    const left = Math.max(1, Math.min(perHandoff, phonePayLimits(await getSettings()).triesPerCall - handoffs * perHandoff));
     const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
-    dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid));
+    dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid, process.env, left));
     return vr;
   },
 

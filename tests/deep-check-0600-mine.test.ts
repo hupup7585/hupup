@@ -57,7 +57,7 @@ describe("M27: STOP on another record with the same number blocks an opt-in", ()
 describe("M49 and M26 (code rules)", () => {
   it("the customer discount is worked out on the rentals only; the paid notice is claimed once per payment", () => {
     expect(readFileSync("src/lib/offers.ts", "utf8")).toContain("discountCents(cd, full.filter(isRental)");
-    const hook = readFileSync("src/app/api/sola/webhook/route.ts", "utf8");
+    const hook = readFileSync("src/lib/sola-notice.ts", "utf8"); // the webhook's handling (moved Nov 29, order 1094)
     expect(hook).toContain("paidNoticeRef: key");
     expect(hook).toMatch(/if \(claimed\) await paymentReceivedNotices/);
   });

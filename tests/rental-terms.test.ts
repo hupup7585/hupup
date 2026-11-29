@@ -59,6 +59,6 @@ describe("rental terms acceptance evidence", () => {
     expect(sql).toContain('CREATE TABLE "terms_acceptances"');
     expect(sql).toContain('BEFORE UPDATE OR DELETE ON "terms_acceptances"');
     expect(sql).not.toMatch(/\b(DROP|DELETE FROM|ALTER COLUMN|RENAME)\b/i);
-    expect(readFileSync("src/app/api/sola/webhook/route.ts", "utf8")).toContain("linkPaymentToAcceptance(orderId");
+    expect(readFileSync("src/lib/sola-notice.ts", "utf8")).toContain("linkPaymentToAcceptance(orderId"); // the webhook's handling (moved Nov 29, order 1094)
   });
 });

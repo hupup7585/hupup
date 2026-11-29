@@ -71,13 +71,13 @@ describe("HU5: an item switched off since the last call is not offered", () => {
   });
 });
 
-describe("HU4: a Chanukah Friday kept for Mutze Shabbes stays one booking", () => {
+describe("HU4: a Chol Hamoed Friday kept for Mutze Shabbes stays one booking (decision 38: never in Chanukah)", () => {
   it("the Friday is kept for Mutze Shabbes on this call (later items go on the same booking)", async () => {
     h.session.fromNumber = "+18455550464";
     const [c] = await db.insert(schema.categories).values({ name: "Bounce HU4", sortOrder: 1, active: true }).returning();
     const [castle] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle HU4", priceCents: 20000, quantity: 2, active: true }).returning();
-    await lastCall(h.session.fromNumber, [{ productId: castle.id, qty: 1 }], "2026-12-11", "2026-12-13"); // Chanukah Friday, picked up Sunday
+    await lastCall(h.session.fromNumber, [{ productId: castle.id, qty: 1 }], "2028-04-14", "2028-04-16"); // Chol Hamoed Friday, picked up Sunday
     await call("resume-choice", { Digits: "1" });
-    expect((h.session.data.mutzeDays as string[] | undefined) ?? []).toContain("2026-12-11");
+    expect((h.session.data.mutzeDays as string[] | undefined) ?? []).toContain("2028-04-14");
   });
 });
