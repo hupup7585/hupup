@@ -1000,9 +1000,28 @@ async function vmaBoxOk(b: number): Promise<boolean> {
   return false;
 }
 
+/**
+ * Staff alert for "card payment not confirmed" (Abraham y, Nov 29, 2026): the caller's number, the cart, the total and
+ * "card payment not confirmed", so staff call back. A text to the Owner's phone (staff texts wait out Shabbes and Yom
+ * Tov, as every staff text does) and an email. Never any card detail.
+ */
+async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>) {
+  const caller = callerPhoneOf(ctx);
+  const num = orderNumber(group.primary.order.id);
+  const items = group.orders.flatMap((d) => d.items.map((i) => `${i.qty} ${i.name} (${d.order.eventDate})`)).join(", ");
+  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. The items are held; please call back.`;
+  await track(ctx.callSid, "step", "Card payment not confirmed: staff alerted to call back").catch(() => undefined);
+  if (process.env.ADMIN_PHONE) await sendSms(process.env.ADMIN_PHONE, text, { kind: "system", event: "owner_alert" }).catch(() => null);
+  // over Shabbes and Yom Tov the alert waits: the text above is held and sent right after; no email meanwhile
+  const { restNow } = await import("@/lib/sms");
+  if (restNow()) return;
+  const to = config.adminEmail();
+  if (to) await sendEmail(to, `Hup Up Attractions: card payment not confirmed, order #${num}`, `${text}\n\nCheck Sola for this amount before calling the customer back.\n\n${config.baseUrl()}${orderPath(group.primary.order.id)}`).catch(() => null);
+}
+
 /** The steps that put an item on hold (deep check 06:00 M45). */
 const CART_ADD_ACTIONS = new Set(["add", "resume-choice", "packs-choice", "ocean-choice"]);
-const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
+const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-unconfirmed|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
 
 /** Item lists with 10 or more items: seconds to wait for a second key after the first (Abraham, Nov 17, 2026). */
 export const MULTI_KEY_WAIT_SECONDS = 2;
@@ -5353,8 +5372,9 @@ const handlers: Record<string, Handler> = {
     // and the caller is not told "did not go through"; they get the payment link menu (box 141), existing lines
     if (a && ctx.query.get("b") === "1" && PHONEPAY_NOT_REACHED.includes(status)) {
       await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
-      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; the payment link menu`, { attempt: a });
-      return back(vr, "paylink", { o });
+      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; card payment not confirmed line`, { attempt: a });
+      // Abraham y, Nov 29, 2026, 12:01 AM ET: Sola PhonePay did not pick up = the "Card payment not confirmed" line
+      return back(vr, "pay-unconfirmed", { o, a, nr: 1 });
     }
     if (a) {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
@@ -5369,10 +5389,9 @@ const handlers: Record<string, Handler> = {
       // payment. To try again, press 1."
       // Hark's 2nd phone check, A1: Sola could not be checked = the same box 147 line ("could not confirm"), never the
       // declined line and never an automatic new try (the first charge may have gone through)
-      if (r.result === "unclear" || r.result === "check_failed") return back(vr, "phonepay-retry", { o, n, u: 1 });
-      // Silence check (Abraham, Nov 18, 2026): 20 seconds with no Sola voice, no keys and no result in Sola's record, and
-      // still none on the last look = the same box 147 line
-      if (attempt?.solaSeen === "silence") return back(vr, "phonepay-retry", { o, n, u: 1 });
+      // Abraham y, Nov 29, 2026, 12:01 AM ET: Sola took the card but gave neither approved nor declined (unclear, Sola
+      // could not be checked, or the silence check): Sola is looked at once more, with hold music, before anything is said
+      if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });
     }
     return back(vr, "phonepay-retry", { o, n });
   },
@@ -5424,6 +5443,61 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, u: 1 }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") });
     sp(g, ctx, "phonepay_unclear", undefined, { draftOk: true });
     return back(vr, "phonepay-retry", { o, n, r: asked + 1, u: 1 });
+  },
+
+  /**
+   * Card payment not confirmed (Abraham y, Nov 29, 2026, 12:01 AM ET). After a card try with no clear answer, Sola is
+   * looked at once more while hold music plays: approved = paid (the usual approved lines and order number), declined
+   * (no charge) = the usual declined / try-again path, and only with no answer or no record the approved line:
+   * "We apologize, but we are unable to process your payment at this time. ... please press 1 now. ..." The same line
+   * when Sola PhonePay did not pick up (nr=1, nothing to look up). The items stay reserved, staff get an alert (a text,
+   * held over Shabbes and Yom Tov like every staff text, and an email) to call back; key 1 texts the payment link; no key
+   * in 5 seconds: the call ends (the goodbye is in the line). No card number is ever stored or logged.
+   */
+  async "pay-unconfirmed"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    const a = Number(ctx.query.get("a"));
+    const n = Number(ctx.query.get("n") || 1);
+    const group = o ? await getPaymentGroup(o) : null;
+    if (!group) return back(vr, "goodbye");
+    if (group.paid) return back(vr, "pay-approved", { o });
+    if (ctx.query.get("nr") !== "1" && a) {
+      if (ctx.query.get("c") !== "1") {
+        // hold music while Sola is checked again (one piece), then the check
+        const { nextPiece } = await import("@/lib/music");
+        const piece = await nextPiece("pay").catch(() => null);
+        if (piece) vr.play(piece.url);
+        else vr.pause({ length: T(vr, "timerNoMusicPause") });
+        return back(vr, "pay-unconfirmed", { o, a, n, c: 1 });
+      }
+      const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
+      await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}, second look in Sola: ${r.result}`, { attempt: a });
+      if (r.result === "paid") return back(vr, "pay-approved", { o });
+      if (r.result === "none" && attempt?.solaSeen !== "silence") return back(vr, "phonepay-retry", { o, n }); // declined: the usual path
+      // the try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
+      await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result})` }).where(eq(schema.phonepayAttempts.id, a));
+    }
+    // the items stay reserved for staff to call back (at least the phone payment link's hold from now)
+    const minutes = await linkHoldMinutes("phone");
+    const until = new Date(Date.now() + minutes * 60_000);
+    for (const d of group.orders) if (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) await db.update(orders).set({ holdExpiresAt: until, updatedAt: new Date() }).where(eq(orders.id, d.order.id));
+    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group);
+    const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
+    sp(g, ctx, "card_not_confirmed");
+    vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
+    return vr;
+  },
+
+  "pay-unconfirmed-key"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    if (ctx.body.Digits === "1") return back(vr, "tx-which", { p: "pay", o }); // the payment link by text, the usual steps and link rules
+    if (ctx.body.Digits) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "pay-unconfirmed", { o, nr: 1, k: 1 }); // the line again (no second alert)
+    }
+    vr.hangup();
+    return vr;
   },
 
   "phonepay-retry-answer"(ctx, vr) {

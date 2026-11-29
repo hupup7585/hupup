@@ -125,15 +125,17 @@ describe("card payment on the phone line", () => {
     await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o4.id));
   });
 
-  it("phone pass 2 #4: the payment line and the backup both did not answer: no decline, no 'did not go through', the payment link menu", async () => {
+  it("phone pass 2 #4, now Abraham's Nov 29, 2026 rule: the payment line and the backup both did not answer: no decline, no 'did not go through', the card payment not confirmed line", async () => {
     const { eq } = await import("drizzle-orm");
     const [o3] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-23", pickupDate: "2026-11-23", subtotalCents: 50000, totalCents: 50000, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
     const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o3.id, callSid: "CApp", tryNumber: 1, amountCents: 50000 }).returning();
     for (const st of ["no-answer", "busy", "failed"]) {
       await db.update(schema.phonepayAttempts).set({ endedAt: null }).where(eq(schema.phonepayAttempts.id, t.id));
       const x = await call("phonepay-done", { DialCallStatus: st }, `o=${o3.id}&a=${t.id}&b=1`);
-      expect(redirect(x), st).toBe(`paylink?o=${o3.id}`);
+      expect(redirect(x), st).toBe(`pay-unconfirmed?o=${o3.id}&a=${t.id}&nr=1`);
       expect(said(x).join(" ")).not.toMatch(/did not go through/);
+      const line = await call("pay-unconfirmed", {}, `o=${o3.id}&a=${t.id}&nr=1&k=1`);
+      expect(said(line).join(" ")).toMatch(/^We apologize, but we are unable to process your payment at this time\./);
     }
     const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o3.id));
     expect(after.paymentResult).not.toBe("declined");
@@ -208,13 +210,16 @@ describe("card payment on the phone line", () => {
     await call("phonepay-go", {}, `o=${o2.id}&c=1`);
     let all = await db.select().from(schema.phonepayAttempts).orderBy(schema.phonepayAttempts.id);
     let x = await call("phonepay-done", {}, `o=${o2.id}&a=${all.at(-1)!.id}`);
-    expect(redirect(x)).toContain("phonepay-retry");
-    expect(redirect(x)).toContain("u=1");
-    x = await call("phonepay-retry", {}, redirect(x)!.split("?")[1]);
-    expect(said(x)).toContain("Sorry, we could not confirm your payment. To try again, press 1.");
+    // Abraham, Nov 29, 2026: not certain = Sola is looked at again with hold music, then the card payment not confirmed line
+    expect(redirect(x)).toBe(`pay-unconfirmed?o=${o2.id}&a=${all.at(-1)!.id}&n=1`);
+    x = await call("pay-unconfirmed", {}, `o=${o2.id}&a=${all.at(-1)!.id}&n=1`);
+    expect(redirect(x)).toBe(`pay-unconfirmed?o=${o2.id}&a=${all.at(-1)!.id}&n=1&c=1`);
+    x = await call("pay-unconfirmed", {}, `o=${o2.id}&a=${all.at(-1)!.id}&n=1&c=1`);
+    expect(said(x).join(" ")).toMatch(/^We apologize, but we are unable to process your payment at this time\./);
     all = await db.select().from(schema.phonepayAttempts).orderBy(schema.phonepayAttempts.id);
     expect(all.at(-1)!.unclearRefs).toBe("UNC1");
-    // try again: this time Sola shows the caller's own phone in Invoice
+    expect(all.at(-1)!.result).toBe("unclear"); // kept, so the later try still finds and voids it
+    // a later try (staff call back): this time Sola shows the caller's own phone in Invoice
     h.sola = [{ xRefNum: "UNC1", xAmount: "800.00", xEnteredDate: nowEastern(), xInvoice: "8454157585" }, { xRefNum: "MINE2", xAmount: "800.00", xEnteredDate: nowEastern(), xInvoice: "8457990925" }];
     h.voided = [];
     h.emails = [];

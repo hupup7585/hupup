@@ -1254,6 +1254,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerCardNotConfirmedKey": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerVmNoKey": [
   "lib/ivr/timers.ts",
   "lib/ivr/vmail.ts"

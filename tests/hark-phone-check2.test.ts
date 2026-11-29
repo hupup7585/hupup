@@ -69,7 +69,7 @@ describe("A3: a hold that ran out is renewed only while its item is still free",
 describe("A1 and A5 (code)", () => {
   it("A1: Sola could not be checked = box 147 path, never the declined line, never recorded as declined", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('if (r.result === "unclear" || r.result === "check_failed") return back(vr, "phonepay-retry", { o, n, u: 1 });');
+    expect(flow).toContain('if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });'); // Abraham, Nov 29, 2026: the card payment not confirmed path
     expect(readFileSync("src/lib/sola-phonepay.ts", "utf8")).toContain('if (result !== "check_failed") await recordPaymentResult(ids, "declined", null, null);');
   });
   it("A5: a Stripe payment goes to the same after-payment lines as Sola", () => {

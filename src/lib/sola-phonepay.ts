@@ -697,3 +697,28 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
     return false;
   }
 }
+
+/**
+ * Card payment not confirmed (Abraham y, Nov 29, 2026, 12:01 AM ET): before a payment link takes money, Sola is checked
+ * again for a phone card try of these orders that could not be confirmed (unclear, Sola could not be checked, the
+ * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
+ * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
+ */
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number } = {}): Promise<boolean> {
+  if (!orderIds.length) return false;
+  const rows = await db
+    .select()
+    .from(schema.phonepayAttempts)
+    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
+  const open = rows.filter((a) => a.orderId && (a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
+  let found = false;
+  for (const a of open) {
+    try {
+      const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: deps.waitMs ?? 0 });
+      if (r.result === "paid") found = true;
+    } catch (e) {
+      console.error("[recheck unconfirmed phone try]", (e as Error).message);
+    }
+  }
+  return found;
+}
