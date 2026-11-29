@@ -175,3 +175,18 @@ Nothing was changed until you decide.
     database: item 13). Safe as long as changes only add things, which the rules ask. Moving the database step after
     the code check is possible but needs care (some pages read the database while building). Look into it?
 
+
+## Ocean balls on the second day (Abraham, Nov 29, 2026, 12:51 AM ET; main phone session)
+
+29. **The ocean balls menu on the phone says the one-day price.** The approved lines are "To add 200 balls for $10, press
+    1." (and $15 for 500, $20 for 700). On a booking with the second day at 50% off, the caller now pays one and a half
+    times that ($15, $22.50, $30), and the total read back at checkout already includes it. Proposed, for your OK (the
+    same words, the one-and-a-half-day amount, only on such a booking): "To add 200 balls for $15, press 1." "To add 500
+    balls for $22.50, press 2." "To add 700 balls for $30, press 3." Nothing is spoken differently until you approve.
+30. **Thursday to Sunday: which date the second-day lines show.** Each item's "Second day (50% off)" line needs a date.
+    Today it shows the Sunday (Thursday is the first day; Friday and Shabbes are not rental days). Is that right?
+31. **Two full days on Chanukah and Chol Hamoed (a closed day booked as 2 days):** the ocean balls are still charged one
+    day there (the rule you gave is for the second day at 50% off). Should they be charged the second day in full too?
+32. **Yom Tov and the payment link (Nov 29, 2026, 12:09 AM):** a link refused for Shabbes reopens at Shabbes end for one
+    hour. On Yom Tov the link keeps today's rule (closed until the phone reopens). Do you want the same one-hour reopen
+    after Yom Tov?

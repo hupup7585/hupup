@@ -3,7 +3,7 @@ import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
-import { extraLineLabel } from "@/lib/second-day";
+import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { loadWords, word } from "@/lib/customer-words";
 
 /**
@@ -142,20 +142,24 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
   if (!o) throw new BooksError("Booking not found.");
   await loadWords();
   const items = await db
-    .select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, productId: schema.products.id })
+    .select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, productId: schema.products.id, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` })
     .from(schema.orderItems)
     .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
     .where(eq(schema.orderItems.orderId, orderId));
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)) : [];
+  // Abraham, Nov 29, 2026: a one-and-a-half-day booking: all first-day items, then each item's second day
+  // ("Wheel Thrill: Tue, Dec 1, 2026 – Second day (50% off)")
+  const sd = secondDayItemLines(items.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
   const lines: LineInput[] = [
     // the Owner's words (Settings > Wording): "{item} (rental {date})" and "Delivery" to start
     ...items.map((i) => ({ description: word("invoice.rentalLine", { item: i.name, date: o.eventDate }), qty: i.qty, unitCents: i.unit, productId: i.productId })),
+    ...(sd ? sd.lines.map((l) => (l.cents % l.qty === 0 ? { description: `${l.name}: ${sd.label}`, qty: l.qty, unitCents: l.cents / l.qty } : { description: `${l.qty} × ${l.name}: ${sd.label}`, qty: 1, unitCents: l.cents })) : []),
     ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
-    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
+    ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
   const offerOff = Math.max(0, o.offerDiscountCents ?? 0);
   return createDoc(
