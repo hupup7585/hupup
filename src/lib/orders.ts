@@ -719,6 +719,12 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
+/** Money booked in Bookkeeping on this order under payments other than `ref` (income from the booking, net of refunds). */
+async function bookedOtherPayments(orderId: number, ref: string): Promise<number> {
+  const r = (await db.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS n FROM book_entries WHERE order_id = ${orderId} AND kind = 'income' AND source = 'auto' AND ref IS DISTINCT FROM ${ref}`)).rows[0] as { n: number } | undefined;
+  return Number(r?.n ?? 0);
+}
+
 export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null) {
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
@@ -733,14 +739,19 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     // Retry after a halfway stop: the days that already carry this payment are finished (status and Books), each with
     // the amount already saved on it; no money is moved again
     const out = [];
-    for (const x of carrying) if (!primaryDone(x) && x.order.paidCents > 0) {
-      const u = await markPaid(x.order.id, x.order.paidCents, method, ref);
+    // 18:00 re-check R5: what THIS payment put on each day is the day's paid amount less the money already booked in
+    // Bookkeeping under other payments (an earlier payment on that day stays booked once; before, the whole paid amount
+    // was booked again)
+    const mine = new Map<number, number>();
+    for (const x of carrying) mine.set(x.order.id, Math.max(0, x.order.paidCents - (await bookedOtherPayments(x.order.id, ref!))));
+    for (const x of carrying) if (!primaryDone(x) && (mine.get(x.order.id) ?? 0) > 0) {
+      const u = await markPaid(x.order.id, mine.get(x.order.id)!, method, ref);
       if (u) out.push(u);
     }
     // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
     // only the money not yet saved under this payment goes on to the days still waiting for it (before, the retry
     // stopped at a finished first day and the later day's money was never recorded)
-    const saved = carrying.reduce((n, x) => n + x.order.paidCents, 0);
+    const saved = carrying.reduce((n, x) => n + (mine.get(x.order.id) ?? 0), 0); // R5: this payment's part only
     let rest = cents - saved;
     const waiting = group.orders.filter((x) => x.order.solaRefNum !== ref && (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0);
     for (let i = 0; i < waiting.length && rest > 0; i++) {
