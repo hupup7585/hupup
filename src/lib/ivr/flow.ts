@@ -2430,19 +2430,22 @@ const handlers: Record<string, Handler> = {
   /* ---- Key 8 (Abraham, Phone Menu v3): our catalog by text or email. Never a promo sign-up. ---- */
 
   catalog(ctx, vr) {
-    const g = keypad(vr, url("catalog-choice"));
+    // Deep check Nov 29 03:00 T32: from the bookings menu (b=1), star goes one step back to it, not to the main menu
+    const b = ctx.query.get("b") === "1" ? 1 : undefined;
+    const g = keypad(vr, url("catalog-choice", { b }));
     menuRun(g, ctx, "catalog_menu", ["catalog_menu", "star"]);
-    return repeatMenu(vr, ctx, "catalog");
+    return repeatMenu(vr, ctx, "catalog", { b });
   },
 
   async "catalog-choice"(ctx, vr) {
     const d = ctx.body.Digits;
-    if (d === "*") return back(vr, "menu");
+    const b = ctx.query.get("b") === "1" ? 1 : undefined;
+    if (d === "*") return back(vr, b ? "book" : "menu"); // T32: one step back
     // Texting is approved (Twilio A2P, Nov 15, 2026; Abraham, Nov 26, 2026): text always offered; "not yet" only if a send fails
     if (d === "1") return back(vr, "tx-which", { p: "cat" });
     if (d === "2") return back(vr, "catalog-email", { p: "cat" });
     sp(vr, ctx, "not_valid");
-    return back(vr, "catalog");
+    return back(vr, "catalog", { b });
   },
 
   /** Older links to the key 8 text steps: the shared steps (boxes 142 to 144). */
@@ -3117,7 +3120,7 @@ const handlers: Record<string, Handler> = {
     // customer service (main menu key 3's line), only in its hours; outside them the after-hours set (Nov 25, 2026, item 4)
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
-    if (d === "8") return back(vr, "catalog"); // the catalog, also from the bookings menu (Nov 19, 2026)
+    if (d === "8") return back(vr, "catalog", { b: 1 }); // the catalog, also from the bookings menu (Nov 19, 2026); star comes back here (T32)
     // T12: a category switched off for the season leaves its key empty; the keys after it stay as recorded
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
