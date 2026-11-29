@@ -1,6 +1,6 @@
 import { signingSecret } from "@/lib/secret";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
@@ -249,6 +249,10 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
     .from(schema.phonepayAttempts)
     .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
   const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
+  // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
+  // failed: then its charge must still be found here, deep check 06:00 M10)
+  const { previousTryEnd } = await import("@/lib/phonepay-watch");
+  const notBefore = attempt && !unchecked.length ? await previousTryEnd(attempt) : null;
   const num = orderNumber(orderId);
   let reason = "not_found";
   let found: SolaTxn | null = null;
@@ -303,12 +307,14 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
  */
 export function classifyTry(
   txns: SolaTxn[],
-  want: { amountCents: number; from: Date; to: Date; phone?: string | null },
+  want: { amountCents: number; from: Date; to: Date; phone?: string | null; notBefore?: Date | null },
   used: Set<string>,
 ): { kind: "paid" | "ambiguous" | "wrong_amount" | "none"; paid: SolaTxn | null; matches: SolaTxn[]; wrong: SolaTxn[]; byPhone: boolean } {
   // This try's own window: from when its call to Sola started to now (Abraham, Nov 18, 2026: never guess)
   let mine = txns
-    .filter((t) => t.approved && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && t.at <= new Date(want.to.getTime() + 60_000))
+    // Extra check HS1: never a charge from before this call's previous try ended (that try already handled it: a wrong
+    // amount it voided is not voided again, with a false "could NOT be voided" email)
+    .filter((t) => t.approved && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   // The customer's phone in Sola's Invoice field: only charges with that phone are this caller's
   const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
@@ -394,6 +400,10 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .from(schema.phonepayAttempts)
     .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
   const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
+  // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
+  // failed: then its charge must still be found here, deep check 06:00 M10)
+  const { previousTryEnd } = await import("@/lib/phonepay-watch");
+  const notBefore = attempt && !unchecked.length ? await previousTryEnd(attempt) : null;
   const num = orderNumber(orderId);
   const group = await getPaymentGroup(orderId);
   const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
@@ -410,7 +420,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
       const now = deps.now?.() ?? new Date();
       const used = await usedSolaRefs();
       for (const r of setAside) used.add(r);
-      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone }, used);
+      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
@@ -604,10 +614,42 @@ export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, a
  * Owner custom charge without our amount (Abraham, Nov 24, 2026): the one approved Sola charge made during this call
  * to Sola (from the dial to the caller's return) is the match. More than one in that time = not certain (no match).
  */
-export function pickWindowMatch(txns: SolaTxn[], want: { from: Date; to: Date }, alreadyUsed: Set<string> = new Set()): { match: SolaTxn | null; reason: "found" | "not_found" | "ambiguous" } {
-  const inWindow = txns.filter((t) => t.approved && t.refNum && !alreadyUsed.has(t.refNum) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
+export function pickWindowMatch(
+  txns: SolaTxn[],
+  want: { from: Date; to: Date; phone?: string | null; othersPaying?: boolean },
+  alreadyUsed: Set<string> = new Set(),
+): { match: SolaTxn | null; reason: "found" | "not_found" | "ambiguous" } {
+  // Extra check HS3 (Nov 27, 2026): only phone (PhonePay) charges, never a website link payment; a charge carrying the
+  // calling number in Sola's Invoice field wins; and while another caller is paying by phone at the same time, a charge
+  // without the calling number is not certain (it could be that customer's payment, who would then be told "did not go
+  // through" and pay twice)
+  let inWindow = txns.filter((t) => t.approved && t.refNum && !alreadyUsed.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
+  const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
+  const inv = (t: SolaTxn) => (t.invoice ?? "").replace(/\D/g, "").slice(-10);
+  if (phone && inWindow.some((t) => inv(t) === phone)) inWindow = inWindow.filter((t) => inv(t) === phone);
+  else if (want.othersPaying && inWindow.length) return { match: null, reason: "ambiguous" };
   if (inWindow.length === 1) return { match: inWindow[0], reason: "found" };
   return { match: null, reason: inWindow.length ? "ambiguous" : "not_found" };
+}
+
+/** Another call's card try overlapping this one (a customer paying by phone at the same time): extra check HS3. */
+export async function otherCallPaying(attempt: { id: number; callSid: string; startedAt: Date } | undefined, now: Date): Promise<boolean> {
+  if (!attempt) return false;
+  const { ne, lte, or } = await import("drizzle-orm");
+  const rows = await db
+    .select({ id: schema.phonepayAttempts.id })
+    .from(schema.phonepayAttempts)
+    .where(
+      and(
+        ne(schema.phonepayAttempts.callSid, attempt.callSid),
+        lte(schema.phonepayAttempts.startedAt, new Date(now.getTime() + 60_000)),
+        gte(schema.phonepayAttempts.startedAt, new Date(attempt.startedAt.getTime() - 15 * 60_000)),
+        // still going, or ended after this call's try started (a try that finished before has had its charge settled)
+        or(isNull(schema.phonepayAttempts.endedAt), gte(schema.phonepayAttempts.endedAt, attempt.startedAt)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
 }
 
 /** cents = null: no amount entered on our line, the charge is matched by the time of the call to Sola (pickWindowMatch). */
@@ -623,7 +665,7 @@ export async function matchCustomCharge(attemptId: number, cents: number | null,
     try {
       const now = deps.now?.() ?? new Date();
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher);
-      const r = cents === null ? pickWindowMatch(txns, { from, to: now }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
+      const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
       reason = r.reason;
       found = r.match;
     } catch (e) {

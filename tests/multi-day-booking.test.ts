@@ -129,6 +129,28 @@ describe("key 1: date first, several days, one charge", () => {
     expect(h.sms.some((m) => m.body.includes("You are all set for Tuesday, December 1 and Tuesday, December 8!"))).toBe(true);
   });
 
+  it("extra check HT3: a day whose hold was released before the link is sent is not in the text (items, dates and total)", async () => {
+    Object.assign(h.session, { callSid: "CAmdHT3", orderId: null, data: {} });
+    await call("date-confirm", { Digits: "1" }, `d=2026-12-15`);
+    await call("add", {}, `p=${productId}&d=2026-12-15&q=1`);
+    await call("date-confirm", { Digits: "1" }, `d=2026-12-22`);
+    await call("add", {}, `p=${productId}&d=2026-12-22&q=1`);
+    Object.assign(h.session.data, { name: "Sample Caller", address: "12 Forest Road Kiryas Joel", phone: "+18455550177", smsConsent: "existing", termsAccepted: true });
+    await call("finalize");
+    const ids = h.session.data.dayOrderIds as number[];
+    const days = await db.select().from(schema.orders).where(inArray(schema.orders.id, ids));
+    const first = days.find((o) => o.eventDate === "2026-12-15")!;
+    const second = days.find((o) => o.eventDate === "2026-12-22")!;
+    // the release job ended the second day's hold while the caller was typing (nothing paid)
+    await db.update(schema.orders).set({ status: "CANCELLED", holdExpiresAt: null }).where(eq(schema.orders.id, second.id));
+    h.sms.length = 0;
+    await call("tx-which-choice", { Digits: "1" }, `p=pay&o=${first.paymentGroupId ?? first.id}`);
+    const text = h.sms.find((m) => m.body.includes("order #"))!;
+    expect(text.body).toContain("Tuesday, December 15");
+    expect(text.body).not.toContain("Tuesday, December 22");
+    const total = ((first.totalCents ?? 0) / 100).toFixed(2);
+    expect(text.body).toContain(total);
+  });
   it("hanging up releases every held day on the call", async () => {
     Object.assign(h.session, { callSid: "CAmd2", orderId: null, data: {} });
     await call("date-confirm", { Digits: "1" }, `d=${DAY1}`);

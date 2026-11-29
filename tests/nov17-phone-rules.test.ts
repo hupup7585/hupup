@@ -62,7 +62,8 @@ describe("payment link hold", () => {
     expect(IDLE_MINUTES).toBe(4);
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     // the phone hold setting (10), renewed only while the items are still free (Hark's 2nd phone check, A3)
-    expect(flow).toContain('const taken = await renewPaymentHold(ids, await linkHoldMinutes("phone"));');
+    // extra check HT3: renewed before the message is written (only the days still waiting)
+    expect(flow).toContain('const taken = waitingIds.length ? await renewPaymentHold(waitingIds, await linkHoldMinutes("phone")) : [];');
     expect(flow).toContain('.set({ linkHoldKind: "phone", linkOpenedAt: null })');
   });
 });
