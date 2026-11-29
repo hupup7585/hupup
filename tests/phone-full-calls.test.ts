@@ -272,3 +272,46 @@ describe("voicemail: leave a message, and staff boxes with a password (key 9, th
   });
   it("a box number that does not exist", async () => ok(await run("vm-no-box", ["9", "*74", "999", null, null])));
 });
+
+describe("more paths: sub-menus, ringing staff, cart keys, offers through checkout", () => {
+  for (const [label, keys] of [
+    ["instructions 1", ["2", "1", null, null]],
+    ["instructions 2", ["2", "2", null, null]],
+    ["instructions 3", ["2", "3", null, null]],
+    ["instructions star", ["2", "*", null]],
+    ["learn 1", ["6", "1", null, null]],
+    ["learn 2", ["6", "2", null, null]],
+    ["learn 3", ["6", "3", null, null]],
+    ["catalog by text", ["8", "1", "1", null, null]],
+    ["catalog by text, another number", ["8", "1", "2", "8455550144", "1", null, null]],
+  ] as const) {
+    it(label, async () => ok(await run(`sub-${label}`, [...keys])));
+  }
+  it("customer service (3): nobody answers, the line's voicemail", async () => {
+    const r = await run("ring-noanswer", ["3", null, null, null, null], { dial: () => ({ DialCallStatus: "no-answer" }) });
+    ok(r);
+  });
+  it("cart: remove the item (3), start over (4), keep shopping (2), star", async () => {
+    for (const k of ["3", "4", "2", "*"]) ok(await run(`cart-${k}`, [...SOFT_HOP.slice(0, 5), "0209", "1", "0", k, "1", null, null]));
+  });
+  it("box 18 key 2 (the next day too) through checkout: the total includes the half day", async () => {
+    const r = await run("nextday-checkout", ["1", "1", "1", null, "1", "0210", "2", ...CHECKOUT, "1", "1"]);
+    ok(r);
+    expect(heard(r)).toContain("Your total is");
+  });
+  it("Shabbes date: book the Friday-to-Sunday offer (1) through checkout", async () => {
+    const r = await run("closed-offer-checkout", ["1", "1", "1", null, "1", "0213", "1", ...CHECKOUT, "1", "1"]);
+    ok(r);
+    expect(heard(r)).toContain("Your total is");
+  });
+  it("street by keypad search (2)", async () => ok(await run("street-keypad", [...SOFT_HOP.slice(0, 5), "0211", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "2", "3673", null, null, null])));
+  it("delivery instructions recorded (1)", async () => ok(await run("directions", [...SOFT_HOP.slice(0, 5), "0216", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "1", "1", null, null])));
+  it("no text updates (no key at sms consent), then the payment link", async () => ok(await run("no-sms", [...SOFT_HOP.slice(0, 5), "0217", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", null, "#", "1", "1", null])));
+  it("welcome back: 2 starts a new order", async () => {
+    // leave a cart, hang up, call back from the same number
+    await run("leave-cart", [...SOFT_HOP.slice(0, 5), "0218", "1", null], { sid: "CAleave1", from: "+18455550888" });
+    const r = await run("welcome-2", ["1", "2", null, null], { sid: "CAleave2", from: "+18455550888" });
+    ok(r);
+    expect(visited(r)).toContain("resume");
+  });
+});
