@@ -103,4 +103,6 @@ misses `service-area`.
 
 - **V13 (14:58 deep check) in progress by claude/ecstatic-bell-2wqvwk** (deep-check column empty; payments item, now live
   with the order 1094 safety net): while Sola's report cannot be read, expired link holds are kept with no limit and no
-  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). Next on this branch: V26 (shared unclear refs), V23 (Box 34).
+  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). **V13, V26, V23 DONE** (d417d5e, 5d23fbe, 2d4e9f9, each with a test that fails before; V13 with a whole simulated call).
+- **V39 in progress by claude/ecstatic-bell-2wqvwk**: deep check of the 4:10 PM merge's phone code (decision 38 Chanukah
+  Friday to Sunday, decision 36 laser set phrases, the shared "Bye for now!" player, the order 1094 Sola safety net).
