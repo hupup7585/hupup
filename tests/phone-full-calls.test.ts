@@ -317,3 +317,40 @@ describe("more paths: sub-menus, ringing staff, cart keys, offers through checko
     expect(visited(r)).toContain("resume");
   });
 });
+
+describe("two days in one booking, two-digit keys, the four-gun maze, a Chanukah Friday", () => {
+  const eastern = (d: Date) => d.toLocaleString("sv-SE", { timeZone: "America/New_York" });
+  afterAll(() => {
+    delete process.env.SOLA_PHONEPAY_PIN;
+    vi.unstubAllGlobals();
+  });
+  it("Soft Hop on one day, Mega Mountain (key 10) on another, one Sola charge for both: both days confirmed", async () => {
+    process.env.SOLA_PHONEPAY_PIN = "1234";
+    process.env.SOLA_API_KEY = "test";
+    vi.stubGlobal("fetch", (async (_u: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { xCommand?: string };
+      if (body.xCommand === "cc:void") return new Response(JSON.stringify({ xResult: "A" }));
+      const [a] = (await db.select().from(schema.phonepayAttempts)).sort((x, y) => y.id - x.id);
+      return new Response(JSON.stringify({ xResult: "S", xReportData: a ? [{ xRefNum: `TWO${a.id}`, xAmount: (a.amountCents / 100).toFixed(2), xEnteredDate: eastern(new Date(Date.now() - 5000)), xInvoice: a.callerPhone ?? "" }] : [] }));
+    }) as unknown as typeof fetch);
+    // day 1: Soft Hop; "for another day" (2): the date, then the categories, balloons, key 1 then 0 = 10 (Mega Mountain)
+    const r = await run("two-days-sola", [...SOFT_HOP.slice(0, 5), "0302", "1", "2", "0303", "1", "1", "1", "0", "1", "1", ...CHECKOUT, null, null, null, null, null, null]);
+    ok(r);
+    expect(heard(r)).toContain("Your payment was approved, and your booking is confirmed");
+    const days = await db.select().from(schema.orders).where(eq(schema.orders.callSid, `CAfull${n}`));
+    expect(days.length).toBe(2);
+    for (const d of days) expect([d.status, d.paidCents]).toEqual(["CONFIRMED", d.totalCents]);
+    delete process.env.SOLA_PHONEPAY_PIN;
+    vi.unstubAllGlobals();
+  });
+  it("balloon key 1 then 2 (12: Bounce Blast is not in this catalog): not valid, the list again", async () => ok(await run("balloon-12", ["1", "1", "1", "2", null, null])));
+  it("the maze with four guns (key 2) and its key 9 offer", async () => ok(await run("maze-4", ["1", "2", "2", "0304", "1", "9", "0", null])));
+  it("a Chanukah Friday: 2 keeps it for Mutze Shabbes (box 150)", async () => {
+    vi.setSystemTime(new Date("2027-12-20T17:00:00Z"));
+    process.env.HUP_CALENDAR_NOW = "2027-12-20T17:00:00Z";
+    const r = await run("chanukah-friday", ["1", "1", "1", null, "1", "1231", "2", "0", null]);
+    ok(r);
+    vi.setSystemTime(new Date("2027-01-12T17:00:00Z"));
+    process.env.HUP_CALENDAR_NOW = "2027-01-12T17:00:00Z";
+  });
+});
