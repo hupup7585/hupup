@@ -1,7 +1,7 @@
 import type { CallData } from "@/lib/db/schema";
 import bcrypt from "bcryptjs";
 import twilio from "twilio";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { addDays, spokenLongDate, todayISO } from "@/lib/dates";
@@ -995,11 +995,35 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   const todays = rows.filter((o) => o.eventDate === today && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT"].includes(o.status));
   const addsToday = ctx.query.get("d") === today && (ctx.action === "add" || ctx.action === "packs-choice" || ctx.action === "ocean-choice");
   if (!todays.length && !addsToday) return null;
-  if (todays.length) {
+  // Deep check Nov 29 14:58 V2: a day with a card try on this call's cart that could not be confirmed (box 147, a
+  // failed check, or Sola silent) may already be charged: it is never cancelled (nothing would void that charge once the
+  // caller books another day). It goes to Needs attention (keeps its items) and the Owner is emailed; the caller hears
+  // the same line and is out of it like the other days.
+  const unsure = todays.length ? await unconfirmedTryOrders(rows.map((o) => o.id)) : new Set<number>();
+  const unsureToday = todays.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && rows.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  const cancelToday = todays.filter((o) => !unsureToday.includes(o));
+  if (cancelToday.length) {
     await db
       .update(orders)
       .set({ status: "CANCELLED", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Same-day cut-off: today''s items were taken out of the phone cart. '` })
-      .where(and(inArray(orders.id, todays.map((o) => o.id)), eq(orders.paidCents, 0)));
+      .where(and(inArray(orders.id, cancelToday.map((o) => o.id)), eq(orders.paidCents, 0)));
+  }
+  if (unsureToday.length) {
+    const held = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Same-day cut-off with a card payment by phone that could not be confirmed: kept for staff to check in Sola (not cancelled). '` })
+      .where(and(inArray(orders.id, unsureToday.map((o) => o.id)), eq(orders.paidCents, 0)))
+      .returning({ id: orders.id });
+    if (held.length) {
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const { orderNumber } = await import("@/lib/order-number");
+      const list = held.map((o) => `#${orderNumber(o.id)}`).join(", ");
+      await alertOwner(
+        "Same-day booking with an unconfirmed card payment",
+        `The caller passed the same-day cut-off while a card payment by phone could not be confirmed. Booking ${list} was not cancelled: it is in Needs attention. Please check Sola for the charge and either confirm the booking or void the charge and cancel it.`,
+        { type: "order", id: String(held[0].id) },
+      ).catch(() => undefined);
+    }
   }
   const gone = new Set(todays.map((o) => o.id));
   // Deep check Nov 29 05:58 (M66 NOT FIXED for a checked-out cart): the other days of a booking already checked out
@@ -1024,6 +1048,16 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   sp(vr, ctx, "same_day_closed");
   const p = ctx.action === "add" ? (ctx.query.get("p") ?? undefined) : undefined;
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
+}
+
+/** Orders (of these) with a card try by phone in the last 48 hours that could not be confirmed (as the pay link's re-check). */
+async function unconfirmedTryOrders(orderIds: number[]): Promise<Set<number>> {
+  if (!orderIds.length) return new Set();
+  const tries = await db
+    .select({ orderId: schema.phonepayAttempts.orderId, result: schema.phonepayAttempts.result, solaSeen: schema.phonepayAttempts.solaSeen })
+    .from(schema.phonepayAttempts)
+    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
+  return new Set(tries.filter((a) => a.orderId != null && (a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid"))).map((a) => a.orderId!));
 }
 
 /** The older voicemail access (vma): only the boxes its menu offers (BOX_BY_NUMBER), never a personal box (M64). */
