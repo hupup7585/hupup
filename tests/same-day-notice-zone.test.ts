@@ -38,13 +38,18 @@ describe("same-day notice after the address", () => {
   // (Admin still keeps the ranges and the close-by areas for the website and records)
   it("customer service open: the open version; closed: the after-hours version", async () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
-    process.env.HUP_CALENDAR_NOW = new Date().toISOString(); // the test setup pins another day; today is real here
+    // a fixed weekday morning (Tue Dec 1, 2026, 10 AM ET): the same-day cut-off is 3:30 PM, so with the real clock this
+    // test failed every evening and on Shabbes (deep check 11-28)
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T15:00:00Z"));
+    process.env.HUP_CALENDAR_NOW = new Date().toISOString();
     await cartFor(todayISO());
     h.open = true;
     const x1 = await call("addr-price");
     expect(said(x1)).toContain("please call our customer service after the order was placed");
     h.open = false;
     expect(said(await call("addr-price"))).toContain("please leave a message for customer service after the order was placed");
+    vi.useRealTimers();
   });
   it("no notice when no day in the cart is today", async () => {
     await cartFor(addDays(todayISO(), 5));
