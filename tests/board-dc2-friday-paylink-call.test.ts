@@ -105,7 +105,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
   // FINDING for the main session (posted on the board): Abraham's Shabbes words say the link stays open "for one hour,
   // until {end}", but opening it adds the usual 4 minutes, so it can be paid until 64 minutes. This test states his
   // rule and is marked as failing today; it turns green (and must be unmarked) once the Shabbes hold is capped.
-  it.fails("Abraham's rule: opened at Shabbes end, expired 61 minutes after (fails today: 4 extra minutes)", async () => {
+  it("Abraham's rule: opened at Shabbes end, expired 61 minutes after (no 4 extra minutes; fixed by the main session)", async () => {
     const { o, candles, end } = await fridayCallWithLink("CAfriPay2", "+18455560002");
     at(min(candles, -14));
     expect(await payPage(o.id)).toContain("data-payments-closed");
