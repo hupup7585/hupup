@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { contentDisposition } from "@/lib/content-disposition";
 import { currentStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { joinWav, originalKey, pieceKey } from "@/lib/music";
@@ -29,7 +30,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     return new Response(new Uint8Array(wav), {
       headers: {
         "content-type": "audio/wav",
-        "content-disposition": `${download ? "attachment" : "inline"}; filename="${t.name.replace(/["\\\r\n]/g, "_")} (phone quality).wav"`,
+        "content-disposition": contentDisposition(download ? "attachment" : "inline", `${t.name} (phone quality).wav`), // S31
         "cache-control": "private, no-store",
       },
     });
@@ -48,7 +49,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     headers: {
       "content-type": /^audio\//.test(t.originalType ?? "") ? t.originalType! : "audio/mpeg",
       "content-length": String(t.originalBytes),
-      "content-disposition": `${download ? "attachment" : "inline"}; filename="${name.replace(/["\\\r\n]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "content-disposition": contentDisposition(download ? "attachment" : "inline", name), // S31
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },
