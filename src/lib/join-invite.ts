@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
 import { hasTransactionalConsent, inMarketingHours, sendMessage } from "@/lib/sms";
@@ -47,6 +47,15 @@ export async function joinInviteEligible(c: Candidate): Promise<boolean> {
   return !askedBefore;
 }
 
+const lockKey = (phone: string) => `lock:join-invite:${phone}`;
+
+/** P30: claim one customer's invitation (a lock row; one older than 2 minutes is from a run that stopped, and is taken over). */
+async function claim(phone: string): Promise<boolean> {
+  const got = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${lockKey(phone)}, '"locked"'::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '2 minutes' RETURNING key`);
+  return got.rows.length > 0;
+}
+
 /**
  * Daily job: send the invitation to eligible customers, once each, only during promo hours. Does nothing while
  * JOIN_INVITE_ON is false.
@@ -73,9 +82,26 @@ export async function sendJoinInvites(now = new Date(), on = JOIN_INVITE_ON, tem
       skipped++;
       continue;
     }
-    const res = await sendMessage({ to: c.phone, body: joinInviteText(template), kind: "system", event: JOIN_INVITE_EVENT, customerId: c.id, now });
-    if (res.sent) sent++;
-    else skipped++;
+    // Deep check 09:00 P30: two runs at the same moment (the daily Vercel job and the Cloudflare scheduler) could both
+    // find a customer not invited yet and both text them. The customer is claimed first (one short lock row per number,
+    // taken in one statement), checked again inside the claim, and only then texted; the other run finds it taken or
+    // the invitation already sent.
+    const claimed = await claim(c.phone);
+    if (!claimed) {
+      skipped++;
+      continue;
+    }
+    try {
+      if (!(await joinInviteEligible(c))) {
+        skipped++;
+        continue;
+      }
+      const res = await sendMessage({ to: c.phone, body: joinInviteText(template), kind: "system", event: JOIN_INVITE_EVENT, customerId: c.id, now });
+      if (res.sent) sent++;
+      else skipped++;
+    } finally {
+      await db.execute(sql`DELETE FROM app_settings WHERE key = ${lockKey(c.phone)}`);
+    }
   }
   return { on: true, sent, skipped };
 }

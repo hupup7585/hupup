@@ -40,7 +40,7 @@ describe("the pay page says the link's own hold", () => {
     expect(LINK_TEXT.cardNote(10)).toBe("This link holds your booking for 10 minutes. Once you open it, you get 4 more minutes to pay.");
   });
   it("whoever sends the link records which hold it has; the page never shows a fixed number", () => {
-    expect(readFileSync("src/app/admin/(app)/orders/actions.ts", "utf8")).toMatch(/linkHoldMinutes\("admin"\)\)[^}]*linkHoldKind: "admin"/);
+    expect(readFileSync("src/app/admin/(app)/orders/actions.ts", "utf8")).toMatch(/const linkEnd = minutesFromNow\(await linkHoldMinutes\("admin"\)\)[\s\S]*holdExpiresAt: linkEnd, linkHoldKind: "admin"/); // S47: a staff-hold link sent again keeps its own
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toMatch(/renewPaymentHold\(ids, await linkHoldMinutes\("phone"\)\)[\s\S]{0,400}linkHoldKind: "phone"/); // Hark's 2nd check A3
     const page = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
     expect(page).toContain("LINK_TEXT.cardNote(await linkHoldMinutes(linkHoldKindOf(o)))");

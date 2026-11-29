@@ -183,8 +183,13 @@ Nothing was changed until you decide.
     times that ($15, $22.50, $30), and the total read back at checkout already includes it. Proposed, for your OK (the
     same words, the one-and-a-half-day amount, only on such a booking): "To add 200 balls for $15, press 1." "To add 500
     balls for $22.50, press 2." "To add 700 balls for $30, press 3." Nothing is spoken differently until you approve.
+    **Until you approve these words, the ocean balls second day is held on every channel** (they are charged one day, as
+    before and as the menu says; one switch turns it on with the words). The rest of the rule is ready and tested.
 30. **Thursday to Sunday: which date the second-day lines show.** Each item's "Second day (50% off)" line needs a date.
     Today it shows the Sunday (Thursday is the first day; Friday and Shabbes are not rental days). Is that right?
+    Also: a Friday plus Mutze Shabbes booking's second day is the Shabbes, and a closed-day booking's is the Yom Tov.
+    Until you decide, those lines show no date at all, only "Second day (50% off)" (a Shabbes or Yom Tov date is never
+    printed on a receipt, pay page, invoice or order page).
 31. **Two full days on Chanukah and Chol Hamoed (a closed day booked as 2 days):** the ocean balls are still charged one
     day there (the rule you gave is for the second day at 50% off). Should they be charged the second day in full too?
 32. **Yom Tov and the payment link (Nov 29, 2026, 12:09 AM):** a link refused for Shabbes reopens at Shabbes end for one

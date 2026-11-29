@@ -41,7 +41,11 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   const st = await getSettings();
   const cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
   if (!cut.cut) return null;
-  if (cut.reason === "Shabbes" && cut.opensAt) {
+  // Deep check (Hark, Nov 29, 1:55 AM): Abraham's words are for Shabbes ending Saturday night. When the closed run ends
+  // on another night (Shabbes straight into Yom Tov: Shavuos on Sunday, Erev Pesach on Shabbes), the Yom Tov rule
+  // applies, and the 2 minutes (added only after a Saturday night) are never taken off
+  const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
+  if (cut.reason === "Shabbes" && cut.opensAt && etWeekday(cut.opensAt) === 6) {
     const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
     const reopens = new Date(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000); // Rabbeinu Tam
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again from Shabbes end

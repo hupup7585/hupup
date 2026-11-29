@@ -23,16 +23,16 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 | Card payment not confirmed: slot `card_not_confirmed` ("Card payment not confirmed"), second Sola look with hold music, staff alert held over Shabbes, key 1 link with a Sola re-check (no double charge), no key 5 s ends | bb0af00 (live in 75388d7) |
 | Shabbes cut-off slots `shabbes_cutoff_part1` / `part2`, `clear_cart_confirm`, `voicemail_off`, M66 (same-day re-check), M64 phone side | live |
 | Delivery charges slot `delivery_charges` + flat delivery pricing | live |
-| Ocean balls second day at 50% off (price, hold both days, phone total, dated per-item lines on receipt, pay page, invoice, order page) | 1cf686d |
+| Ocean balls second day at 50% off: dated per-item second-day lines live; **the ocean balls half day HELD until decision 29 (menu words)**, one switch; no Shabbes/Yom Tov date printed (decision 30); Shabbes into Yom Tov uses the Yom Tov rule on the pay page (Hark 1:55 AM) | 1cf686d + next |
 | Payment link page: heading, Shabbes words with times, one-hour reopen after Shabbes, Owner text `payShabbesNotice` | next commit |
 
 ## Main phone session (owns `src/lib/ivr/*`, `src/lib/sola-phonepay.ts`, `src/lib/offers.ts`, `src/lib/holiday-rentals.ts`, `src/lib/second-day.ts`, `src/lib/delivery-flat.ts`, `src/app/pay/**`, `src/lib/payments-closed.ts`)
 
 1. Friday to Sunday on regular weeks (1.5x, Abraham approved 1:02 AM) + Owner switch "Phone offers Friday to Sunday on regular weeks" (default on). **Waiting for Abraham: decision 33 (what the 1.5x includes on a regular week, since a Friday booking is already picked up Sunday today)**
 2. Merge queue: **merged locally 1:35 AM, full suite 3,713 pass, build OK, goes live at ~2:57 AM ET**: `charming-curie-lcdclj` fb05186, `zealous-darwin-jit5l1` 7c57b80 (stripe-ops: S25 + P10 kept together). **Need to merge live first (conflicts), then post ready again**: `bold-ride-b340xq` (Sidebar, ServiceAreaC, config-registry, payments-closed, admin-nav test), `happy-dirac-vac084` (flow.ts, sola-phonepay.ts, phonepay-watch.ts, api-keys.ts). `focused-galileo-duk0va`: not needed, P10 fixed by zealous-darwin.
-3. M19 follow-up: the recording pause targets the wrong call leg (note from another session).
-4. Stripe keypad: star retry gets around MAX_TRIES (latent, Stripe off).
-5. M18 race (ring all: late press 2 after another staff member took the call).
+3. ~~M19 follow-up (B2)~~ **checked, already right**: both card paths pause the caller's own recorded call (Sola `flow.ts` phonepay steps, Stripe `pay-keypad`); B2 described older code.
+4. ~~Stripe keypad: star retry gets around MAX_TRIES~~ **FIXED** (each hand-off = 3 card tries of the call's limit; test stripe-phone-pay).
+5. ~~M18 race~~ **FIXED** (a press 2 arriving after another phone's press 1 no longer sends the caller back to ringing; test deep-check-m18-ring-all "board item 5", fails before).
 6. Phone words waiting for Abraham (nothing ships before his OK): ocean balls menu prices on a two-day booking (decision 29); Yom Tov one-hour reopen (32).
 
 ## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
@@ -51,7 +51,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 5. S22 (17:56 list): a balloon added in Admin under a new name can be booked by phone: only `src/lib/ivr/balloon-menu.ts` and Admin Catalog (main session said yes, 1:34 AM), with a simulated-call test. **Admin half DONE on claude/optimistic-lovelace-ss2ioj**: Catalog shows each balloon's phone key, or "Not on the phone" (with why); renaming a phone-menu balloon needs a tick (else refused with the reason); test board-s22-balloon-names (simulated call). **Phone half waits**: a 13th balloon needs its menu lines recorded (name, item number, key: new words for Abraham) and a flow.ts change by the main session; until then such a balloon is booked by staff or the website.
 
-## Deep-check session (owns new files under `tests/` and the audit docs; fixes only in files no column owns, else post here)
+## Deep-check session — **all four items in progress by claude/zealous-darwin-jit5l1** (owns new files under `tests/` and the audit docs; fixes only in files no column owns, else post here)
 
 1. Verify on live `75388d7` with a test each: M10/Pay1, M12 second half, M19, M27 catalog half (P11), M48. Mark VERIFIED or NOT FIXED here.
 2. Full simulated calls (call driver from zealous-darwin) for: card not confirmed (no answer; unclear then approved / declined / nothing; key 1; no key), ocean balls on a two-day booking through checkout, Friday Shabbes cut-off then the pay link after Shabbes (open at the end, expired at 61 minutes).

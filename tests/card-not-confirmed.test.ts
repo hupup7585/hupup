@@ -213,3 +213,31 @@ describe("card payment not confirmed: every path is a simulated call", () => {
     expect((PROMPTS as Record<string, { label: string; text: string }>).card_not_confirmed).toMatchObject({ label: "Card payment not confirmed", text: LINE });
   });
 });
+
+describe("deep check Nov 29 (new code review, high): an ended hold is never brought back over someone else's booking", () => {
+  it("the hold ran out during the Sola call and the last units were booked meanwhile: no 'reserved' line, the goodbye; the hold stays ended; staff are told", async () => {
+    const date = "2027-06-14";
+    const sid = "CAunconf-taken";
+    const o = await pendingOrder(date, sid);
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o)); // ended during the call
+    const { product } = await import("./helpers/payment-check2-common");
+    const pid = await product();
+    for (let i = 0; i < 5; i++) {
+      const [x] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: date, pickupDate: "2027-06-15", subtotalCents: 15000 }).returning();
+      await db.insert(schema.orderItems).values({ orderId: x.id, productId: pid, qty: 1, unitPriceCents: 15000 });
+    }
+    const xml = await caller(sid, FROM)("pay-unconfirmed", {}, `o=${o}&nr=1`);
+    expect(said(xml)).not.toContain("Your items have been reserved");
+    expect(redirect(xml)).toBe("goodbye");
+    expect((await order(o)).holdExpiresAt!.getTime()).toBeLessThan(Date.now());
+    expect(h.sms.some((m) => /booked by someone else/.test(m.body))).toBe(true);
+  });
+  it("the hold ran out but everything is still free: held again, the usual line", async () => {
+    const sid = "CAunconf-free";
+    const o = await pendingOrder("2027-06-21", sid);
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o));
+    const xml = await caller(sid, FROM)("pay-unconfirmed", {}, `o=${o}&nr=1`);
+    expectLine(xml, o);
+    expect((await order(o)).holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+  });
+});

@@ -1,7 +1,7 @@
 import type { CallData } from "@/lib/db/schema";
 import bcrypt from "bcryptjs";
 import twilio from "twilio";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, notLike, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { addDays, spokenLongDate, todayISO } from "@/lib/dates";
@@ -607,9 +607,11 @@ async function applyDirectoryMatch(ctx: Ctx, a: { house: string; street: string;
 async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: number }; items: { productId: number; qty: number; unitPriceCents: number; name: string }[] }[], subtotals: number[], totals: { deliveryFeeCents: number; taxCents: number; totalCents: number }) {
   const { box56Groups, typeClip, typeSlotKey } = await import("@/lib/box56");
   const ids = [...new Set(days.flatMap((d) => d.items.map((i) => i.productId)))];
-  const cats = ids.length ? await db.select({ id: products.id, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids)) : [];
+  const cats = ids.length ? await db.select({ id: products.id, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids)) : [];
   const catOf = new Map(cats.map((c) => [c.id, c.cat]));
-  const groups = box56Groups(days.map((d, i) => ({ subtotalCents: subtotals[i] ?? 0, lines: d.items.map((it) => ({ categoryName: catOf.get(it.productId) ?? "", productName: it.name, qty: it.qty, cents: it.qty * it.unitPriceCents })) })));
+  const types = await phoneItemTypes(); // Phase 4: the Owner's category kinds, when set
+  const kindOf = new Map(cats.map((c) => [c.id, types.categories[String(c.catId)]]));
+  const groups = box56Groups(days.map((d, i) => ({ subtotalCents: subtotals[i] ?? 0, lines: d.items.map((it) => ({ categoryName: catOf.get(it.productId) ?? "", productName: it.name, qty: it.qty, cents: it.qty * it.unitPriceCents, setKind: kindOf.get(it.productId) })) })));
   // The order number is spoken only after the payment is approved (Abraham, Nov 26, 2026): not here, before payment
   void orderId;
   sp(vr, ctx, "checkout_total", { total: spokenMoney(totals.totalCents) });
@@ -1005,11 +1007,11 @@ async function vmaBoxOk(b: number): Promise<boolean> {
  * "card payment not confirmed", so staff call back. A text to the Owner's phone (staff texts wait out Shabbes and Yom
  * Tov, as every staff text does) and an email. Never any card detail.
  */
-async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>) {
+async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>, someTaken = false) {
   const caller = callerPhoneOf(ctx);
   const num = orderNumber(group.primary.order.id);
   const items = group.orders.flatMap((d) => d.items.map((i) => `${i.qty} ${i.name} (${d.order.eventDate})`)).join(", ");
-  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. The items are held; please call back.`;
+  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. ${someTaken ? "The hold ran out during the call and an item was booked by someone else meanwhile: check what is still free (and Sola for this amount) before calling back." : "The items are held; please call back."}`;
   await track(ctx.callSid, "step", "Card payment not confirmed: staff alerted to call back").catch(() => undefined);
   if (process.env.ADMIN_PHONE) await sendSms(process.env.ADMIN_PHONE, text, { kind: "system", event: "owner_alert" }).catch(() => null);
   // over Shabbes and Yom Tov the alert waits: the text above is held and sent right after; no email meanwhile
@@ -1026,13 +1028,39 @@ const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voic
 /** Item lists with 10 or more items: seconds to wait for a second key after the first (Abraham, Nov 17, 2026). */
 export const MULTI_KEY_WAIT_SECONDS = 2;
 
+/**
+ * Admin handoff Phase 4, phone part (Nov 28, 2026): the Owner's Catalog > Item types. Only what the Owner set
+ * explicitly is returned; anything not set (undefined) keeps each phone step's own name rule below, unchanged.
+ */
+async function phoneItemTypes() {
+  const { parseItemTypes } = await import("@/lib/item-types");
+  return parseItemTypes((await getSettings()).itemTypes);
+}
+/** The category kind the Owner set, or undefined (then the name rule). */
+async function setKind(categoryId: number | null | undefined) {
+  return categoryId == null ? undefined : (await phoneItemTypes()).categories[String(categoryId)];
+}
+/** The laser role the Owner set for an item, or undefined (then the name rule). */
+async function setRole(productId: number) {
+  return (await phoneItemTypes()).products[String(productId)];
+}
+const ROLE_SIZE = { maze_six: 6, maze_four: 4, six_guns: 6, four_guns: 4, maze: null, none: null } as const;
+
 /** Items in a hidden add-on group (ocean balls, laser tag extra packs), in size order. */
 async function addOnProducts(categoryName: string) {
+  // Phase 4: a category the Owner set as this kind of add-on is that group; one set as another kind is not, even with
+  // the name. Nothing set: the category with exactly this name, as before.
+  const kind = categoryName === OCEAN_BALLS_CATEGORY ? "ocean_balls" : categoryName === LASER_ADDONS_CATEGORY ? "laser_addons" : null;
+  const types = kind ? await phoneItemTypes() : null;
+  const typed = types ? Object.entries(types.categories) : [];
+  const ids = typed.filter(([, k]) => k === kind).map(([id]) => Number(id));
+  const others = typed.filter(([, k]) => k !== kind).map(([id]) => Number(id));
+  const which = ids.length ? or(inArray(categories.id, ids), and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined)) : and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined);
   return db
     .select({ id: products.id, name: products.name })
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
-    .where(and(eq(categories.name, categoryName), eq(products.active, true)))
+    .where(and(which, eq(products.active, true)))
     .orderBy(asc(products.sizeOrder), asc(products.id));
 }
 /** The three ocean ball sets (a hidden category "Ocean balls", sizes 1 to 3: 200, 500 and 700 balls). */
@@ -1042,6 +1070,8 @@ export const LASER_ADDONS_CATEGORY = "Laser tag add-ons";
 
 /** A maze or laser guns (the laser tag category, not its hidden extra packs). */
 async function isLaserBase(categoryId: number) {
+  const k = await setKind(categoryId);
+  if (k) return k === "laser_tag"; // Phase 4: the Owner's type
   const [cat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, categoryId));
   return Boolean(cat && /laser/i.test(cat.name) && cat.name !== LASER_ADDONS_CATEGORY);
 }
@@ -1074,12 +1104,16 @@ async function secondDay(p: { id: number; quantity: number; priceCents: number }
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
 async function secondOneKind(categoryId: number): Promise<"laser" | "paddle" | null> {
   if (await isLaserBase(categoryId)) return "laser";
+  const k = await setKind(categoryId);
+  if (k) return k === "paddle_boat" ? "paddle" : null; // Phase 4: the Owner's type
   const [cat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, categoryId));
   return cat && /paddle/i.test(cat.name) ? "paddle" : null;
 }
 
 /** An inflatable maze (Abraham, Nov 19, 2026: the laser guns add-on plays ONLY right after a maze is added). */
-async function isMaze(p: { name: string; categoryId: number }) {
+async function isMaze(p: { id?: number; name: string; categoryId: number }) {
+  const r = p.id ? await setRole(p.id) : undefined;
+  if (r) return isMazeRoleName(r) && (await isLaserBase(p.categoryId)); // Phase 4: the Owner's type
   return /maze/i.test(p.name) && (await isLaserBase(p.categoryId));
 }
 
@@ -1349,7 +1383,11 @@ function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
 /** The Admin category for a type (by name, so a rename in Admin still works; else the one on that booking key). */
 async function attractionCategory(t: "1" | "2" | "3") {
   const cats = await phoneCategories();
-  return cats.find((c) => ATTRACTIONS[t].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
+  // Phase 4: a category the Owner set as this kind first; a category set as another kind never matches by its name
+  const types = await phoneItemTypes();
+  const want = ({ "1": "jumping_balloon", "2": "laser_tag", "3": "paddle_boat" } as const)[t];
+  const set = (c: { id: number }) => types.categories[String(c.id)];
+  return cats.find((c) => set(c) === want) ?? cats.find((c) => !set(c) && ATTRACTIONS[t].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
 }
 
 /** Is this item in the bounce house (jumping balloons) category? */
@@ -1366,11 +1404,15 @@ const LASER_KEYS: { key: number; line: PromptKey; match: (n: string) => boolean 
   { key: 3, line: "laser_item_3", match: (n) => !/maze/i.test(n) && /\b(6|six)\b/i.test(n) && /gun/i.test(n) },
   { key: 4, line: "laser_item_4", match: (n) => !/maze/i.test(n) && /\b(4|four)\b/i.test(n) && /gun/i.test(n) },
 ];
-function laserList<T extends { name: string }>(items: T[]): { p: T; key: number; line: PromptKey | null }[] {
+/** Phase 4: the recorded laser key each Owner-set role takes (a role not listed here has no recorded key). */
+const ROLE_KEY: Record<string, number> = { maze_six: 1, maze_four: 2, six_guns: 3, four_guns: 4 };
+function laserList<T extends { name: string; id?: number }>(items: T[], roles: Record<string, string> = {}): { p: T; key: number; line: PromptKey | null }[] {
   const out: { p: T; key: number; line: PromptKey | null }[] = [];
   const used = new Set<T>();
+  const role = (x: T) => (x.id != null ? roles[String(x.id)] : undefined);
   for (const k of LASER_KEYS) {
-    const p = items.find((x) => !used.has(x) && k.match(x.name));
+    // an item with an Owner-set role takes that role's key only; one without keeps the name match, as before
+    const p = items.find((x) => !used.has(x) && (role(x) ? ROLE_KEY[role(x)!] === k.key : k.match(x.name)));
     if (p) {
       used.add(p);
       out.push({ p, key: k.key, line: k.line });
@@ -1394,6 +1436,11 @@ async function listItems(c: number, f: string | null) {
 async function singularCategory(categoryId: number) {
   const [cat] = await db.select({ name: categories.name, spoken: categories.spokenName }).from(categories).where(eq(categories.id, categoryId));
   const n = cat?.name ?? "";
+  const k = await setKind(categoryId); // Phase 4: the Owner's type
+  if (k === "jumping_balloon") return "jumping balloon";
+  if (k === "laser_tag") return "laser tag set";
+  if (k === "paddle_boat") return "paddle boat";
+  if (k) return (cat?.spoken || n).toLowerCase().replace(/s$/, "");
   if (ATTRACTIONS["1"].match.test(n)) return "jumping balloon";
   if (/laser/i.test(n)) return "laser tag set";
   if (/paddle|boat/i.test(n)) return "paddle boat";
@@ -1401,7 +1448,13 @@ async function singularCategory(categoryId: number) {
 }
 
 /** A laser tag item that uses the shared gun packs (maze with guns, guns only, additional packs). */
-async function isLaserItem(p: { name: string; categoryId: number }) {
+async function isLaserItem(p: { id?: number; name: string; categoryId: number }) {
+  const types = await phoneItemTypes();
+  if (p.id != null && (types.products[String(p.id)] || types.categories[String(p.categoryId)])) {
+    // Phase 4: the same shared gun stock availability counts (Catalog > Item types)
+    const { laserPoolInfo } = await import("@/lib/availability");
+    return Boolean((await laserPoolInfo()).items.get(p.id)?.pools.length);
+  }
   const [cat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, p.categoryId));
   return Boolean(cat && laserPoolsFor(p.name, cat.name).length);
 }
@@ -1445,8 +1498,21 @@ async function nextSetPrice(orderId: number, productId: number): Promise<number>
 
 /** A laser set on a booking line (Nov 26, 2026): a maze with its guns, guns only, or an extra pack; its size (6 or 4). */
 async function laserSetOf(productId: number): Promise<{ maze: boolean; size: 6 | 4 | null } | null> {
-  const [x] = await db.select({ name: products.name, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
+  const [x] = await db.select({ name: products.name, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
   if (!x) return null;
+  // Phase 4: the Owner's types (the item's role, its category's kind); nothing set: the names, as before
+  const role = await setRole(productId);
+  const kind = await setKind(x.catId);
+  if (role || kind) {
+    const k = kind ?? (x.cat === LASER_ADDONS_CATEGORY ? "laser_addons" : /laser/i.test(x.cat) ? "laser_tag" : "other");
+    if (k !== "laser_tag" && k !== "laser_addons") return null;
+    const r = role ?? (await import("@/lib/item-types")).guessLaserRole(x.name, k);
+    const size = ROLE_SIZE[r] ?? (/\b6\b|six/i.test(x.name) ? 6 : /\b4\b|four/i.test(x.name) ? 4 : null);
+    if (k === "laser_addons") return { maze: false, size: role ? ROLE_SIZE[role] : /\b6\b|six/i.test(x.name) ? 6 : /\b4\b|four/i.test(x.name) ? 4 : null };
+    if (isMazeRoleName(r)) return { maze: true, size: role ? ROLE_SIZE[role] : size };
+    if (r === "six_guns" || r === "four_guns") return { maze: false, size: ROLE_SIZE[r] };
+    return null;
+  }
   const size = /\b6\b|six/i.test(x.name) ? 6 : /\b4\b|four/i.test(x.name) ? 4 : null;
   if (x.cat === LASER_ADDONS_CATEGORY) return { maze: false, size };
   if (!/laser/i.test(x.cat)) return null;
@@ -1456,11 +1522,20 @@ async function laserSetOf(productId: number): Promise<{ maze: boolean; size: 6 |
 
 /** The extra set of a size: the extra pack with a maze on the booking, else the guns-only set of that size. */
 async function extraSetProduct(maze: boolean, size: 6 | 4) {
+  // Phase 4: an item with an Owner-set role is that size (or not a gun set); others keep the name rules, as before
+  const types = await phoneItemTypes();
+  const roleOf = (id: number) => types.products[String(id)];
+  const named = (n: string) => new RegExp(`\\b${size}\\b|${size === 6 ? "six" : "four"}`, "i").test(n);
   const list = maze
-    ? (await addOnProducts(LASER_ADDONS_CATEGORY)).filter((x) => new RegExp(`\\b${size}\\b|${size === 6 ? "six" : "four"}`, "i").test(x.name) && /pack|gun/i.test(x.name))
-    : (await db.select({ id: products.id, name: products.name, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.active, true)).orderBy(asc(products.id))).filter(
-        (x) => x.cat !== LASER_ADDONS_CATEGORY && /laser/i.test(x.cat) && !/maze/i.test(x.name) && new RegExp(`\\b${size}\\b|${size === 6 ? "six" : "four"}`, "i").test(x.name) && /gun/i.test(x.name), // "Only 6 laser guns" (Nov 26, 2026)
-      );
+    ? (await addOnProducts(LASER_ADDONS_CATEGORY)).filter((x) => (roleOf(x.id) ? ROLE_SIZE[roleOf(x.id)!] === size : named(x.name) && /pack|gun/i.test(x.name)))
+    : (await db.select({ id: products.id, name: products.name, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.active, true)).orderBy(asc(products.id))).filter((x) => {
+        const k = types.categories[String(x.catId)];
+        const laserCat = k ? k === "laser_tag" : x.cat !== LASER_ADDONS_CATEGORY && /laser/i.test(x.cat);
+        if (!laserCat) return false;
+        const r = roleOf(x.id);
+        if (r) return r === (size === 6 ? "six_guns" : "four_guns");
+        return !/maze/i.test(x.name) && named(x.name) && /gun/i.test(x.name); // "Only 6 laser guns" (Nov 26, 2026)
+      });
   return list[0] ? await getProduct(list[0].id) : null;
 }
 
@@ -1508,6 +1583,8 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
 }
 
 async function isBounceHouse(categoryId: number) {
+  const k = await setKind(categoryId);
+  if (k) return k === "jumping_balloon"; // Phase 4: the Owner's type
   const [cat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, categoryId));
   return Boolean(cat && ATTRACTIONS["1"].match.test(cat.name));
 }
@@ -2994,7 +3071,7 @@ const handlers: Record<string, Handler> = {
     if (await isBounceHouse(c)) return back(vr, "balloons", { c, f: f ?? undefined });
     // Laser tag (box 13b, Nov 22, 2026): the opening, the four fixed lines, then the shared cart and star lines
     if (await isLaserBase(c)) {
-      const list = laserList(items);
+      const list = laserList(items, (await phoneItemTypes()).products);
       const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }));
       sp(g, ctx, "laser_open");
       for (const x of list) {
@@ -3006,7 +3083,7 @@ const handlers: Record<string, Handler> = {
     }
     // 10 or more items (Abraham, Nov 17, 2026): two-key choices (10, 11, 12) work; a single key acts after a short wait
     const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }), items.length > 9 ? { numDigits: 2, timeout: T(vr, "timerTwoDigit") } : {});
-    if (/paddle/i.test(cat.name)) sp(g, ctx, "paddle_open"); // Nov 22, 2026: "Here are our paddle boat packages."
+    if ((await setKind(cat.id)) ? (await setKind(cat.id)) === "paddle_boat" : /paddle/i.test(cat.name)) sp(g, ctx, "paddle_open"); // Nov 22, 2026: "Here are our paddle boat packages."
     else sp(g, ctx, "book_category_list", { category: cat.spokenName || cat.name });
     sp(g, ctx, "cart_key"); // Abraham (Phone Menu v3): the cart line before the items and again after them
     items.forEach((p, i) => sp(g, ctx, "category_item", { item: p.name, key: i + 1 }));
@@ -3133,7 +3210,7 @@ const handlers: Record<string, Handler> = {
     const f = ctx.query.get("f") ?? undefined; // P21: the "free that date" filter stays on every way back
     if (d === "0") return back(vr, "cart", { c, f }); // after the cart, the same item list plays again
     const items = await listItems(c, ctx.query.get("f"));
-    const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
+    const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items, (await phoneItemTypes()).products).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // deep check 09:00 P21: keeps the "free that date" filter, as no key does
@@ -3578,15 +3655,15 @@ const handlers: Record<string, Handler> = {
     // Laser tag (Nov 22, 2026, 11:12 PM): "To add another" every time while another set is free; paddle boats: a second one
     if (!kind || free <= 0 || (kind === "paddle" && inCart !== 1)) return back(vr, "added-menu");
     // Guns-only sets, no maze (Abraham, Nov 25, 2026, 15:06): the same lines as the extra sets after a maze
-    if (kind === "laser" && /\d+\s+laser guns/i.test(p.name) && !/maze/i.test(p.name)) {
+    if (kind === "laser" && (await isGunsOnly(p))) {
       const day = await dayOrder(ctx, date);
       const { orderHasMaze, laserThirdSetHalfOn } = await import("@/lib/orders");
       if (day && !(await orderHasMaze(db, day.order.id))) {
         const packIds = new Set((await addOnProducts(LASER_ADDONS_CATEGORY)).map((x) => x.id));
         const gunSet = async (productId: number) => {
           if (packIds.has(productId)) return true;
-          const [x] = await db.select({ name: products.name, categoryId: products.categoryId }).from(products).where(eq(products.id, productId));
-          return Boolean(x && (await isLaserBase(x.categoryId)) && !/maze/i.test(x.name) && /\d+\s+laser guns/i.test(x.name));
+          const [x] = await db.select({ id: products.id, name: products.name, categoryId: products.categoryId }).from(products).where(eq(products.id, productId));
+          return Boolean(x && (await isGunsOnly(x)));
         };
         let sets = 0;
         for (const i of day.items) if (await gunSet(i.productId)) sets += i.qty;
@@ -4677,7 +4754,11 @@ const handlers: Record<string, Handler> = {
       // Text the Terms link (only with order-text consent from this call or before).
       const phone = ctx.session?.data.phone ?? toE164(ctx.from);
       const consented = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "existing" || (phone ? (await consentState(phone)).transactional?.action === "opt_in" : false);
-      const r = phone && consented ? await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: `${config.siteUrl()}/terms` }), { kind: "transactional", event: "terms_link", orderId: order.order.id, callSid: ctx.callSid }) : null;
+      // Deep check 09:00 P38: texted once per call; pressing 1 again plays the same "we just texted you the link" line
+      // without another text (it used to send one more text on every press)
+      const already = Boolean(ctx.session?.data.termsTexted);
+      const r = already ? { sent: true } : phone && consented ? await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: `${config.siteUrl()}/terms` }), { kind: "transactional", event: "terms_link", orderId: order.order.id, callSid: ctx.callSid }) : null;
+      if (r?.sent && !already) await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
       sp(vr, ctx, r?.sent ? "terms_link_sent" : "terms_link_no_text");
       return back(vr, "terms", { n: ctx.query.get("n") ?? undefined });
     }
@@ -5490,11 +5571,18 @@ const handlers: Record<string, Handler> = {
       // the try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
       await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result})` }).where(eq(schema.phonepayAttempts.id, a));
     }
-    // the items stay reserved for staff to call back (at least the phone payment link's hold from now)
+    // the items stay reserved for staff to call back (at least the phone payment link's hold from now). Deep check
+    // Nov 29 (new code review, high): a hold that already ended during the Sola call is held again only if the whole
+    // order is still free (renewPaymentHold: locked, shared units and laser pools counted), never just extended over
+    // someone else's booking of the last unit
     const minutes = await linkHoldMinutes("phone");
     const until = new Date(Date.now() + minutes * 60_000);
-    for (const d of group.orders) if (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) await db.update(orders).set({ holdExpiresAt: until, updatedAt: new Date() }).where(eq(orders.id, d.order.id));
-    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group);
+    const short = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)).map((d) => d.order.id);
+    const taken = ctx.query.get("k") ? [] : await renewPaymentHold(short, minutes);
+    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group, taken.length > 0);
+    // an item someone else booked meanwhile: "your items have been reserved" would be untrue; the goodbye, and the
+    // Owner (alerted above) calls back (as for a payment that came in after the hold ran out, 09:00 P23)
+    if (taken.length) return back(vr, "goodbye");
     const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
     sp(g, ctx, "card_not_confirmed");
     vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
@@ -5793,8 +5881,10 @@ const handlers: Record<string, Handler> = {
     // no answer; voicemail only after the last round. Checked first: Twilio may report that leg as completed.
     const rejectedAt = ctx.session?.data.rejectedAt;
     const acceptedAt = Number(ctx.session?.data.acceptedAt ?? 0);
-    // Deep check M18: a staff member who pressed 1 after the "press 2" took the call; the conversation is what ended
-    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !(acceptedAt && acceptedAt >= Number(rejectedAt));
+    // Deep check M18: a staff member who pressed 1 took the call; the conversation is what ended. Board item 5 (Nov 29,
+    // 2026): in either order (another phone's "press 2" can arrive after the "press 1"); both marks are cleared below
+    // at the end of every ring round, so a press 1 from an earlier round never counts
+    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     if (!rejected && ctx.body.DialCallStatus === "completed") {
       vr.hangup();
@@ -6446,8 +6536,11 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
     const mode = stripePhonePayMode(process.env, payCfg);
     // Phone pass 2 #3: the same limits as Sola: the tries per call (each hand-off to the Stripe keypad, whose own
     // retries are counted inside it) and the per-number block, so the line can't be used to try card after card
+    // Board item 4 (Nov 29, 2026): each hand-off allows MAX_TRIES card tries inside the keypad, so a new hand-off is
+    // allowed only while hand-offs x MAX_TRIES is below the tries per call (3 tries per call = one hand-off, not 9 cards)
     const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
-    if (handoffs >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
+    const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+    if (handoffs * perHandoff >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
     return keypadPayFor(caller, mode, process.env, payCfg.paymentTestNumbers) && PAY_PROMPTS.every((k) => mode !== "live" || !promptWaiting(ctx.prompts, k)) ? "pay-keypad" : null;
   }
   if (phonePayOffered(caller, payCfg) && !(await isPhonePayBlocked(callerPhoneOf(ctx))) && (payCfg.solaPhonePayOwnerOnly || PHONEPAY_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k)))) return "phonepay-go";
@@ -6622,4 +6715,16 @@ export async function handleCallStatus(callSid: string, status: string) {
  */
 function closedForOffer(cal: Awaited<ReturnType<typeof getSettings>>) {
   return (iso: string) => dayInfo(iso, cal).closed || (iso === todayISO() && !sameDayOpen(iso, calendarNow(), cal as never));
+}
+
+/** A maze role (Catalog > Item types). */
+function isMazeRoleName(r: string) {
+  return r === "maze_six" || r === "maze_four" || r === "maze";
+}
+
+/** A guns-only laser set, no maze (Phase 4: the Owner's role when set; else the name, "6 laser guns", as before). */
+async function isGunsOnly(p: { id: number; name: string; categoryId: number }) {
+  const r = await setRole(p.id);
+  if (r) return (r === "six_guns" || r === "four_guns") && (await isLaserBase(p.categoryId));
+  return (await isLaserBase(p.categoryId)) && !/maze/i.test(p.name) && /\d+\s+laser guns/i.test(p.name);
 }

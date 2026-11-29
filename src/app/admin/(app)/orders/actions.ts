@@ -90,7 +90,10 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     }
     if (problem) return { ok: false, message: problem };
   }
-  await setOrderStatus(orderId, status, status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : {}, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  // Deep check Nov 29 S49: a staff hold changed to Payment pending keeps being a staff hold (it ends as Hold expired at its
+  // own time, as a payment link sent from the hold does), never Cancelled by the ended-hold job
+  const keepsStaffHold = full.order.status === "ON_HOLD" && status === "PENDING_PAYMENT";
+  await setOrderStatus(orderId, status, status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : keepsStaffHold ? { linkHoldKind: "staff_hold" } : {}, { reason: why || "Changed by staff in Admin", userId: staff.userId });
   // Deep check 0600 M57: an order brought back straight to Delivered gets its units too (Confirmed already does)
   if (status === "DELIVERED" && !wasOccupying) await (await import("@/lib/units")).assignUnits(orderId, { quiet: true });
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.status", entityType: "order", entityId: String(orderId), before: { status: full.order.status }, after: { status, reason: why || null } });
@@ -157,7 +160,11 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
       const { claimIfStillFree } = await import("@/lib/late-payment");
       if (!(await claimIfStillFree(orderId))) return { ok: false, message: "No link sent. The hold on this order ran out and some of its items were booked by someone else meanwhile. Change the items or the date first." };
     }
-    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */, linkHoldKind: "admin" });
+    // Deep check Nov 29 S47: a link sent again from a staff hold keeps the hold's own end (the later of it and the usual
+    // 25 minutes) and stays a staff-hold link, so a days-long hold is never cut to 25 minutes and still ends as Hold expired
+    const linkEnd = minutesFromNow(await linkHoldMinutes("admin")); /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */
+    const fromStaffHold = full.order.linkHoldKind === "staff_hold" && full.order.holdExpiresAt && full.order.holdExpiresAt > linkEnd;
+    await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
   }
   const r = await sendOrderText({
     phone,

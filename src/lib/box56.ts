@@ -24,7 +24,14 @@ export const typeSlotKey = (kind: RentalKind, plural: boolean) => `type:${kind}$
  * Which kind a cart line is, and whether it counts toward one-or-more (add-ons do not). Laser add-on packs go with
  * the laser tag sets; ocean balls go with the jumping balloons (no type clip of their own; pending Abraham).
  */
-export function rentalKind(categoryName: string, productName: string): { kind: RentalKind; counts: boolean } {
+export function rentalKind(categoryName: string, productName: string, setKind?: string): { kind: RentalKind; counts: boolean } {
+  // Admin handoff Phase 4 (Nov 28, 2026): the category kind the Owner set on Catalog > Item types decides; nothing set:
+  // the category name, as before
+  if (setKind === "paddle_boat") return { kind: /pool|package/i.test(productName) ? "paddle_boat_package" : "paddle_boat", counts: true };
+  if (setKind === "laser_tag") return { kind: "laser_tag_set", counts: true };
+  if (setKind === "laser_addons") return { kind: "laser_tag_set", counts: false };
+  if (setKind === "ocean_balls") return { kind: "jumping_balloon", counts: false };
+  if (setKind === "jumping_balloon" || setKind === "other") return { kind: "jumping_balloon", counts: true };
   const c = categoryName.toLowerCase();
   if (/paddle/.test(c)) return { kind: /pool|package/i.test(productName) ? "paddle_boat_package" : "paddle_boat", counts: true };
   if (/laser|maze/.test(c)) return { kind: "laser_tag_set", counts: !/add-?ons?/.test(c) };
@@ -32,7 +39,7 @@ export function rentalKind(categoryName: string, productName: string): { kind: R
   return { kind: "jumping_balloon", counts: true };
 }
 
-export type Box56Line = { categoryName: string; productName: string; qty: number; cents: number };
+export type Box56Line = { categoryName: string; productName: string; qty: number; cents: number; setKind?: string };
 export type Box56Group = { kind: RentalKind; cents: number; count: number };
 
 /**
@@ -55,7 +62,7 @@ export function dayGroups(lines: Box56Line[], subtotalCents: number): Box56Group
     });
   const out: Box56Group[] = [];
   lines.forEach((l, i) => {
-    const { kind, counts } = rentalKind(l.categoryName, l.productName);
+    const { kind, counts } = rentalKind(l.categoryName, l.productName, l.setKind);
     let g = out.find((x) => x.kind === kind);
     if (!g) out.push((g = { kind, cents: 0, count: 0 }));
     g.cents += floors[i];
