@@ -1,5 +1,5 @@
 import { csvCell } from "@/lib/csv-cell";
-import { todayISO } from "@/lib/dates";
+import { isValidISO, todayISO } from "@/lib/dates";
 import { currentStaff } from "@/lib/auth";
 import { bookAudit, canUseBooks } from "@/lib/books";
 import { BOOK_REPORTS, buildBookReport, entriesBetween, quickbooksCsv, quickbooksIif, type BookReport } from "@/lib/books-reports";
@@ -7,7 +7,8 @@ import { XLSX_MIME, buildXlsx, type Cell } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
 
-const iso = (v: string | null, d: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d);
+// Deep check Nov 29 14:58 V9 (U11 / T24 rest): only a real date (2026-02-31 gave a 500)
+const iso = (v: string | null, d: string) => (v && isValidISO(v) ? v : d);
 
 /** GET /api/admin/books/export?report=&from=&to=&group=&format=xlsx|csv|qbo|iif (Owner only). */
 export async function GET(req: Request) {

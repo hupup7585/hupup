@@ -1,7 +1,7 @@
 import { requireBooks } from "@/lib/books";
 import DateRangeHeading from "@/components/DateRangeHeading";
 import { BOOK_REPORTS, BOOK_REPORT_LABEL, buildBookReport, type BookReport } from "@/lib/books-reports";
-import { todayISO } from "@/lib/dates";
+import { isValidISO, todayISO } from "@/lib/dates";
 import PrintButton from "./PrintButton";
 
 export const metadata = { title: "Bookkeeping report | Hup Up Attractions" };
@@ -13,8 +13,9 @@ export default async function PrintReport({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const report = (BOOK_REPORTS.includes(sp.report as BookReport) ? sp.report : "pnl") as BookReport;
   const today = todayISO();
-  const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
-  const to = /^\d{4}-\d{2}-\d{2}$/.test(sp.to ?? "") ? sp.to! : today;
+  // Deep check Nov 29 14:58 V9 (U11 / T24 rest): only a real date (2026-02-31 gave a 500)
+  const from = isValidISO(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
+  const to = isValidISO(sp.to ?? "") ? sp.to! : today;
   const group = (["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month";
   const sheets = await buildBookReport(report, from, to, group);
   const fmt = (v: unknown) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) : v === null || v === undefined ? "" : String(v));
