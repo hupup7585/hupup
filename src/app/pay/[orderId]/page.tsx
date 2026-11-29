@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { runWhileAwake } from "@/lib/cron-schedule";
 import { prefillFor } from "@/lib/pay-prefill";
-import { paymentsClosedLine } from "@/lib/payments-closed";
+import { PAY_HEADING, holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { notFound, redirect } from "next/navigation";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
 import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
@@ -42,21 +42,28 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // the phone reopens after Shabbes / Yom Tov: a closed notice, no card form
   // Deep check 06:00 M39: an expired link (every day released, so nothing shows as due) is closed too, so it never
   // shows a "Check availability again" button that does nothing until Shabbes / Yom Tov is over
-  const closedLine = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await paymentsClosedLine() : null;
-  if (closedLine)
+  const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await paymentsClosed() : null;
+  if (closed) {
+    // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
+    if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
-          <h1 className="text-2xl font-extrabold">{closedLine}</h1>
+          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+          {closed.lines.map((l, i) => (
+            <p key={i} className={i === 0 ? "mt-4" : "mt-3 font-bold"} data-closed-line>{l}</p>
+          ))}
         </div>
       </main>
     );
+  }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step
   if (before.due > 0 && !onlinePaymentReady())
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payment-unavailable>
-          <h1 className="text-2xl font-extrabold">{PAYMENT_UNAVAILABLE}</h1>
+          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+          <h2 className="mt-3 text-xl font-bold">{PAYMENT_UNAVAILABLE}</h2>
         </div>
       </main>
     );
@@ -67,7 +74,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6" data-link-expired>
-          <h1 className="text-2xl font-extrabold">{LINK_TEXT.expiredTitle}</h1>
+          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+          <h2 className="mt-3 text-xl font-bold">{LINK_TEXT.expiredTitle}</h2>
           <p className="mt-3">{LINK_TEXT.expiredBody(count)}</p>
           <form action={checkAgainAction.bind(null, id, t!)} className="mt-5">
             <button className="btn-dark w-full py-3" data-check-again>{LINK_TEXT.checkButton}</button>
@@ -102,7 +110,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">
-        <h1 className="text-2xl font-extrabold">Review and pay for order #{orderNumber(id)}</h1>
+        <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+        <h2 className="mt-2 text-xl font-bold">Review and pay for order #{orderNumber(id)}</h2>
         {sameDay && <p className="mt-3 rounded-xl bg-hu-tint p-3 text-sm" data-same-day-notice>{sameDay}</p>}
         {/* Abraham, Nov 27, 2026 (item 4): the lines add up to Total due; each heading only when it has lines */}
         {breakdown.days.map((day) => (
