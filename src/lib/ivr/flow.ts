@@ -994,6 +994,13 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
 }
 
+/** The older voicemail access (vma): only the boxes its menu offers (BOX_BY_NUMBER), never a personal box (M64). */
+async function vmaBoxOk(b: number): Promise<boolean> {
+  if (!b) return false;
+  for (const key of new Set(Object.values(BOX_BY_NUMBER))) if ((await vmBox(key)).id === b) return true;
+  return false;
+}
+
 /** The steps that put an item on hold (deep check 06:00 M45). */
 const CART_ADD_ACTIONS = new Set(["add", "resume-choice", "packs-choice", "ocean-choice"]);
 const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
@@ -5920,6 +5927,7 @@ const handlers: Record<string, Handler> = {
   async "vma-play"(ctx, vr) {
     if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
     const b = Number(ctx.query.get("b"));
+    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
     const i = Math.max(0, Number(ctx.query.get("i") || 0));
     const list = await vmaMessages(b);
     const v = list[i];
@@ -5951,6 +5959,7 @@ const handlers: Record<string, Handler> = {
   async "vma-choice"(ctx, vr) {
     if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
     const b = Number(ctx.query.get("b"));
+    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
     const i = Number(ctx.query.get("i") || 0);
     const id = Number(ctx.query.get("v"));
     const d = ctx.body.Digits;
