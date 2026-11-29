@@ -31,6 +31,11 @@ export type RecordingFlag = {
   choice?: FlagChoice;
   /** Option A's clip (a Google voice recording of the new words, Puck, normal speed), when it could be made */
   clipId?: number | null;
+  /** A line whose words changed in the system itself (source "text:changed"): the slots to record now (the line
+   * itself, or the pieces that replaced it, e.g. its "<line>#lead" before the shared "Bye for now!") */
+  pieces?: string[];
+  /** false: listed only (the phone line already plays the new pieces); the old recording is never played by it */
+  playable?: boolean;
 };
 
 const tenMinuteLines = () => (Object.entries(PROMPTS) as [PromptKey, { text: string }][]).filter(([, d]) => /\bten minutes\b/i.test(d.text)).map(([k]) => k);
@@ -235,17 +240,97 @@ export async function clearRecordingFlag(slot: string, userId: number | null = n
   const flags = recordingFlags(s as never);
   // Extra check HP6 (Nov 27, 2026): a recording made before the value changed still says the old value, so choosing it
   // keeps the flag; only a recording made after the change clears it (no date given: cleared, as before)
-  const left = flags.filter((f) => f.slot !== slot || (recordedAt !== null && Date.parse(f.at) > recordedAt.getTime()));
-  if (left.length !== flags.length) {
+  // a piece of a words-changed line: that piece is done; the line leaves the list when every piece is
+  for (const f of flags) if (f.source === TEXT_CHANGED && f.slot !== slot && f.pieces?.includes(slot) && (recordedAt === null || Date.parse(f.at) <= recordedAt.getTime())) f.pieces = f.pieces.filter((p) => p !== slot);
+  const left = flags.filter((f) => !(f.source === TEXT_CHANGED && f.pieces && f.pieces.length === 0) && (f.slot !== slot || (recordedAt !== null && Date.parse(f.at) > recordedAt.getTime())));
+  if (JSON.stringify(left) !== JSON.stringify(recordingFlags(s as never))) {
     await saveSetting("recordingFlags" as never, JSON.stringify(left) as never, userId, "New recording put on the line");
-    await auditFlag("recording.alert_cleared", slot, { why: "A new recording was put on the line" }, userId);
+    const gone = new Set(flags.filter((f) => !left.includes(f)).map((f) => f.slot));
+    for (const g of gone.size ? gone : new Set([slot])) await auditFlag("recording.alert_cleared", g, { why: g === slot ? "A new recording was put on the line" : `Its last new piece (${slot}) was put on the line` }, userId);
   }
 }
 
 /** Is this slot flagged with an alert that a recording made at `recordedAt` would clear? */
 export async function flaggedBefore(slot: string, recordedAt: Date): Promise<boolean> {
   const flags = recordingFlags((await getSettings()) as never);
-  return flags.some((f) => f.slot === slot && Date.parse(f.at) <= recordedAt.getTime());
+  return flags.some((f) => (f.slot === slot || f.pieces?.includes(slot)) && Date.parse(f.at) <= recordedAt.getTime());
+}
+
+export const TEXT_CHANGED = "text:changed";
+const plain = (t: string | null | undefined) => String(t ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Lines whose words changed in the system itself, not by an Admin setting (main phone session, Nov 29, 2026: the
+ * shared "Bye for now!", the new goodbye words, the add-on lines that now say the real price). A recording on the line
+ * says the words it was made for (saved with each upload from now on; for an older upload, the text Abraham confirmed
+ * before it was recorded). When those words are not the line's words now (punctuation and capitals aside), the line is
+ * listed in the same "We need to change the following recording(s):" alert: the line itself, or the pieces that took
+ * its place (its "<line>#lead" before the shared "Bye for now!", the fixed parts around a price). It leaves the list by
+ * itself once the new recordings are on the line. Every open and clear is logged. Returns how many are listed.
+ */
+export async function syncTextFlags(userId: number | null = null): Promise<number> {
+  const { db, schema } = await import("@/lib/db");
+  const { currentSlots } = await import("@/lib/slot-status");
+  const { recordingKeysFor } = await import("@/lib/prompt-recordings");
+  const { BYE_FULL_RECORDINGS } = await import("@/lib/ivr/prompts");
+  const live = (await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec);
+  const recs = new Map((await db.select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, complete: schema.promptRecordings.complete, source: schema.promptRecordings.source, wording: schema.promptRecordings.wording, at: schema.promptRecordings.createdAt }).from(schema.promptRecordings)).map((r) => [r.id, r]));
+  const confirmed = new Map((await db.select().from(schema.recordingSlots)).map((r) => [r.key, r]));
+  const slots = await currentSlots();
+  const byKey = new Map(slots.map((x) => [x.key, x]));
+  const onLine = new Set(live.filter((r) => { const x = recs.get(r.rec!); return x && x.complete && x.source === "upload"; }).map((r) => r.key));
+  const found: RecordingFlag[] = [];
+  const now = new Date().toISOString();
+  for (const r of live) {
+    const rec = recs.get(r.rec!);
+    if (!rec || !rec.complete || rec.source !== "upload" || !recordingKeysFor(r.key).includes(rec.key)) continue;
+    const c = confirmed.get(r.key);
+    const said = rec.wording ?? (c?.confirmedText && c.confirmedAt && c.confirmedAt.getTime() <= rec.at.getTime() ? c.confirmedText : null);
+    if (!said) continue; // the words it says are not known: not guessed
+    const here = byKey.get(r.key);
+    // a line ending with "Bye for now!" plays its own words from "<line>#lead" and then the shared "Bye for now!"
+    // (main phone session, Nov 29, 2026): its whole-line recording no longer plays, so its lead is to record
+    const leadKey = `${r.key}#lead`;
+    const lead = byKey.get(leadKey); // listed only for a line that ends with "Bye for now!"
+    if (lead && !BYE_FULL_RECORDINGS.includes(r.key)) {
+      if (onLine.has(leadKey)) continue;
+      const label = (PROMPTS as Record<string, { label: string }>)[r.key]?.label ?? r.key;
+      found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: `${lead.text} (then the shared "Bye for now!")`, choice: "A", clipId: null, pieces: [leadKey], playable: false });
+      continue;
+    }
+    if (here) {
+      if (plain(here.text) === plain(said)) continue;
+      found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: here.label, oldWords: said, newWords: here.text, choice: "A", clipId: null, pieces: [r.key], playable: true });
+      continue;
+    }
+    // the line is now put together from pieces (its lead before the shared "Bye for now!", the parts around a price)
+    const pieces = slots.filter((x) => x.key.startsWith(`${r.key}#`) && !onLine.has(x.key));
+    if (!pieces.length) continue; // retired, or every new piece is already recorded
+    const label = (PROMPTS as Record<string, { label: string }>)[r.key]?.label ?? r.key;
+    found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: pieces.map((x) => x.text).join(" ... "), choice: "A", clipId: null, pieces: pieces.map((x) => x.key), playable: false });
+  }
+  const all = recordingFlags((await getSettings()) as never);
+  const kept = all.filter((f) => f.source !== TEXT_CHANGED);
+  const before = new Map(all.filter((f) => f.source === TEXT_CHANGED).map((f) => [f.slot, f]));
+  const next = found.map((f) => {
+    const old = before.get(f.slot);
+    // still the same change: keep when it was listed and the Owner's choice
+    return old && old.newWords === f.newWords ? { ...f, at: old.at, choice: old.choice ?? "A", clipId: old.clipId ?? null } : f;
+  });
+  const changed = JSON.stringify(next) !== JSON.stringify([...before.values()]);
+  if (!changed) return next.length;
+  for (const f of next) if (!before.has(f.slot) || before.get(f.slot)!.newWords !== f.newWords) await auditFlag("recording.alert", f.slot, { slotLabel: f.slotLabel, oldWords: f.oldWords, newWords: f.newWords, source: TEXT_CHANGED, pieces: f.pieces, choice: f.choice }, userId);
+  for (const [slot] of before) if (!next.some((f) => f.slot === slot)) await auditFlag("recording.alert_cleared", slot, { why: "The new recordings are on the line" }, userId);
+  await saveSetting("recordingFlags" as never, JSON.stringify([...kept, ...next]) as never, userId, "Recordings whose words changed (automatic)");
+  return next.length;
+}
+
+let lastTextSync = 0;
+/** At most every 10 minutes per server (the Admin pages call it for the Owner). Never throws. */
+export async function syncTextFlagsSoon(userId: number | null = null) {
+  if (Date.now() - lastTextSync < 10 * 60_000) return;
+  lastTextSync = Date.now();
+  await syncTextFlags(userId).catch((e) => console.error("[recording flags] words-changed check", (e as Error).message));
 }
 
 /**
