@@ -85,7 +85,7 @@ import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staf
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
-import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -151,6 +151,13 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
+  // Abraham, Nov 29, 2026, 3:40 PM: a line whose words a changed Admin setting made wrong plays the Owner's choice
+  // (new computer voice clip, or split recordings with the value filled in) until its new recording is uploaded
+  const flagged = flagPieces(ctx.prompts, key);
+  if (flagged) {
+    logVoice(ctx.prompts, `${key} (words changed in Admin)`, flagged);
+    return void flagged.forEach((p) => ("url" in p ? target.play(p.url) : say(target, p.say)));
+  }
   const audio = promptAudio(ctx.prompts, key);
   // "Bye for now!" (Abraham, Nov 29, 2026): one shared recording every time (prompts.ts byeLead)
   if (key !== BYE_FOR_NOW_KEY && !(audio && BYE_FULL_RECORDINGS.includes(key))) {

@@ -160,3 +160,16 @@ export async function makeVoiceSamplesAction(): Promise<R> {
     return { ok: false, message: (e as Error).message };
   }
 }
+
+/**
+ * Recording alerts (Abraham, Nov 29, 2026, 3:40 PM): the Owner's choice for a line whose words a changed setting made
+ * wrong, until its new recording is uploaded. A = new computer voice (default), B = split recordings. Owner only; logged.
+ */
+export async function recordingAlertChoiceAction(slot: string, choice: string): Promise<R> {
+  const s = await requireOwner();
+  if (choice !== "A" && choice !== "B") return { ok: false, message: "Pick one of the two options." };
+  const { setFlagChoice } = await import("@/lib/recording-flags");
+  if (!(await setFlagChoice(slot, choice, s.userId))) return { ok: false, message: "This recording no longer needs a change." };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: choice === "A" ? "Saved. Callers hear the new words in the computer voice until the new recording is uploaded." : "Saved. Callers hear the split recordings with the new number until the new recording is uploaded." };
+}

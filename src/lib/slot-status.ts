@@ -19,13 +19,38 @@ export async function catalogItems() {
     .filter((p) => p.name);
 }
 
+/**
+ * Split recordings (Abraham, Nov 29, 2026, 3:40 PM, option B): the pieces a line plays when a changed setting made its
+ * words wrong and the Owner picked "Split recordings". The declared ones are always listed (so Hark can record them
+ * ahead, e.g. "within the next" and "minutes" for the payment-link line); a line split around its value is listed
+ * while it is flagged.
+ */
+export async function splitSlots(): Promise<Slot[]> {
+  const { SPLIT_LINES, splitParts } = await import("@/lib/recording-flag-play");
+  const out = new Map<string, Slot>();
+  const add = (line: string, key: string, text: string) => out.set(key, { key, kind: "piece", group: "Split recordings", label: `Split recording (for ${line}): ${text}`, text });
+  for (const [line, d] of Object.entries(SPLIT_LINES)) for (const p of d.parts) if ("key" in p) add(line, p.key, p.text);
+  try {
+    const [row] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "recordingFlags")).limit(1);
+    const raw = row?.value ?? "[]";
+    const flags = (typeof raw === "string" ? JSON.parse(raw) : raw) as { slot: string; oldWords?: string | null; newWords?: string | null; source?: string; toRaw?: string; to?: string }[];
+    for (const f of Array.isArray(flags) ? flags : []) {
+      if (SPLIT_LINES[f.slot]) continue;
+      for (const p of splitParts(f.slot, f.oldWords, f.newWords, f.source, f.toRaw ?? f.to) ?? []) if ("key" in p) add(f.slot, p.key, p.text);
+    }
+  } catch {
+    // no flags
+  }
+  return [...out.values()];
+}
+
 /** The Admin text of each edited line (Hotline prompts), so the list shows what plays. */
 async function editedTexts(): Promise<Record<string, string | null>> {
   return Object.fromEntries((await db.select({ key: schema.voicePrompts.key, text: schema.voicePrompts.text }).from(schema.voicePrompts)).map((r) => [r.key, r.text]));
 }
 
 export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; uploads: number; playing: boolean; liveRecordingId: number | null })[]> {
-  const slots = allSlots(await catalogItems(), await editedTexts(), await customSlots());
+  const slots = allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]);
   const rows = new Map((await db.select().from(schema.recordingSlots)).map((r) => [r.key, r]));
   const recs = await db.select({ key: schema.promptRecordings.promptKey, source: schema.promptRecordings.source, complete: schema.promptRecordings.complete }).from(schema.promptRecordings);
   const liveRec = new Map((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((v) => v.rec).map((v) => [v.key, v.rec!]));
@@ -39,7 +64,7 @@ export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; u
 }
 
 export async function findSlot(key: string): Promise<Slot | null> {
-  return allSlots(await catalogItems(), await editedTexts(), await customSlots()).find((s) => s.key === key) ?? null;
+  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]).find((s) => s.key === key) ?? null;
 }
 
 /** Abraham confirms the exact text (with every comma, period and exclamation mark). Owner only (checked by the caller). */
