@@ -20,7 +20,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const audio = await fetchRecordingAudio(v);
   if (!audio?.body) return new Response("Recording unavailable", { status: 502 });
   const download = new URL(req.url).searchParams.has("download");
-  const stamp = v.createdAt.toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  // the New York date and time of the message (deep check 0600 M36), e.g. 2026-11-29-21-05
+  const ny = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(v.createdAt).map((p) => [p.type, p.value]));
+  const stamp = `${ny.year}-${ny.month}-${ny.day}-${ny.hour}-${ny.minute}`;
   return new Response(audio.body, {
     headers: {
       "Content-Type": "audio/mpeg",

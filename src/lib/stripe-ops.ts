@@ -63,12 +63,15 @@ export async function syncStripeBalance(fetcher?: typeof fetch) {
 }
 
 export async function stripeBooks(from: string, to: string) {
-  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${from}::date`, sql`${schema.stripeBalanceLines.happenedAt} < (${to}::date + 1)`);
+  // Deep check 0600 M36: the days are New York days (they ended at 7-8 PM Eastern before)
+  const startNY = sql`((${from}::date)::timestamp AT TIME ZONE 'America/New_York')`;
+  const endNY = sql`((${to}::date + 1)::timestamp AT TIME ZONE 'America/New_York')`;
+  const range = and(sql`${schema.stripeBalanceLines.happenedAt} >= ${startNY}`, sql`${schema.stripeBalanceLines.happenedAt} < ${endNY}`);
   const lines = await db.select().from(schema.stripeBalanceLines).where(range).orderBy(desc(schema.stripeBalanceLines.happenedAt));
   const payouts = await db
     .select()
     .from(schema.stripePayouts)
-    .where(and(sql`${schema.stripePayouts.createdAt} >= ${from}::date`, sql`${schema.stripePayouts.createdAt} < (${to}::date + 1)`))
+    .where(and(sql`${schema.stripePayouts.createdAt} >= ${startNY}`, sql`${schema.stripePayouts.createdAt} < ${endNY}`))
     .orderBy(desc(schema.stripePayouts.createdAt));
   return { lines, payouts };
 }

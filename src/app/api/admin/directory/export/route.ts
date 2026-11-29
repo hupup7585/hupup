@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (!staff || staff.role !== "owner") return new Response("Not found", { status: 404 });
   const csv = new URL(req.url).searchParams.get("format") === "csv";
   const t = await sheetTable();
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = (await import("@/lib/dates")).todayISO(); // New York date (deep check 0600 M36)
   const { db, schema } = await import("@/lib/db");
   await db
     .insert(schema.auditLog)
