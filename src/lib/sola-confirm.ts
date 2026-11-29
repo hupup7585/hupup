@@ -1,0 +1,143 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { orderIdFromInvoice } from "@/lib/sola";
+import type { SolaTxn } from "@/lib/sola-phonepay";
+
+/**
+ * Safety net for Sola card payments (order 1094, Nov 29, 2026, 2:19 PM: an approved card sale on Sola's secure card
+ * page, invoice HU-1094, never reached the order; Admin kept it "Not paid" and its hold would have been released).
+ *
+ * The order is confirmed from Sola's own report (Report:Approved, read-only, SOLA_API_KEY), never from a URL or a
+ * click: an approved sale whose invoice is this order (or a day booked with it) and whose Sola reference is not
+ * recorded anywhere yet is handled exactly as Sola's notice would be (src/lib/sola-notice.ts): Card (Sola), Paid,
+ * the paid text, the books. Used
+ *  - before any hold is released (the clock's release, a staff hold's end): a sale found is recorded instead
+ *  - when the customer comes back from the card page (/paid)
+ *  - when staff open the order in Admin (a payment link or Charge card now waiting)
+ * An order already paid in full (for example recorded by hand, as order 1094) is never charged again here: the sale
+ * is noted in the activity log only.
+ */
+export type SolaCheck = { result: "recorded" | "none" | "already_paid" | "unavailable"; refs?: string[]; error?: string };
+
+export const solaCheckReady = (env: Record<string, string | undefined> = process.env) => Boolean(env.SOLA_API_KEY);
+
+/** How far back to look: the order's own start (a little before), at most 7 days. */
+function startFor(created: Date[], now: Date) {
+  const earliest = Math.min(...created.map((d) => d.getTime()), now.getTime());
+  return new Date(Math.max(earliest - 10 * 60_000, now.getTime() - 7 * 86_400_000));
+}
+
+export async function solaSalesSince(since: Date, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<SolaTxn[]> {
+  const { solaApprovedBetween } = await import("@/lib/sola-phonepay");
+  return solaApprovedBetween(since, new Date((deps.now ?? new Date()).getTime() + 60_000), deps.fetcher ?? fetch, deps.env ?? process.env);
+}
+
+/** Every Sola reference already counted: on an order, in the books, in an approved notice, or a phone payment. */
+async function refsSeen(refs: string[]): Promise<Set<string>> {
+  if (!refs.length) return new Set();
+  const seen = new Set<string>();
+  for (const r of await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(inArray(schema.orders.solaRefNum, refs))) if (r.ref) seen.add(r.ref);
+  for (const r of await db.select({ ref: schema.bookEntries.ref }).from(schema.bookEntries).where(inArray(schema.bookEntries.ref, refs))) if (r.ref) seen.add(r.ref);
+  for (const r of await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts).where(inArray(schema.phonepayAttempts.solaRef, refs))) if (r.ref) seen.add(r.ref);
+  for (const ref of refs) {
+    const a = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.approved' AND after->>'solaRef' = ${ref} LIMIT 1`);
+    if (a.rows.length) seen.add(ref);
+  }
+  return seen;
+}
+
+/**
+ * Look in Sola for an approved sale of this order that is not recorded yet, and record it. `txns` lets a sweep read
+ * Sola's report once for many orders. Never throws: a Sola error is { result: "unavailable", error }.
+ */
+export async function confirmFromSola(orderId: number, opts: { source: string; txns?: SolaTxn[]; fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = { source: "check" }): Promise<SolaCheck> {
+  const env = opts.env ?? process.env;
+  if (!opts.txns && !solaCheckReady(env)) return { result: "unavailable", error: "SOLA_API_KEY is not set" };
+  try {
+    const { getPaymentGroup } = await import("@/lib/orders");
+    const group = await getPaymentGroup(orderId);
+    if (!group) return { result: "none" };
+    const ids = new Set(group.orders.map((d) => d.order.id));
+    const now = opts.now ?? new Date();
+    const txns = opts.txns ?? (await solaSalesSince(startFor(group.orders.map((d) => d.order.createdAt), now), { fetcher: opts.fetcher, env, now }));
+    const mine = txns
+      .filter((t) => t.approved && t.refNum && t.amountCents > 0 && ids.has(orderIdFromInvoice(t.invoice) ?? -1))
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+    if (!mine.length) return { result: "none" };
+    const seen = await refsSeen(mine.map((t) => t.refNum));
+    const fresh = mine.filter((t) => !seen.has(t.refNum));
+    if (!fresh.length) return { result: "none" };
+    const orderOf = (t: SolaTxn) => orderIdFromInvoice(t.invoice)!;
+    if (group.paid) {
+      // Already paid in full (recorded by hand before the sale was found): never counted twice; noted once
+      for (const t of fresh) {
+        const noted = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "payment.sola_found_already_paid"), sql`${schema.auditLog.after}->>'solaRef' = ${t.refNum}`)).limit(1);
+        if (!noted.length) await db.insert(schema.auditLog).values({ action: "payment.sola_found_already_paid", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, note: "Approved in Sola; the order was already paid in full, so it was not counted again" } });
+      }
+      return { result: "already_paid", refs: fresh.map((t) => t.refNum) };
+    }
+    const { processSolaNotice } = await import("@/lib/sola-notice");
+    const done: string[] = [];
+    for (const t of fresh) {
+      const fields: Record<string, string> = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: t.invoice ?? "", xAuthAmount: (t.amountCents / 100).toFixed(2), xRefNum: t.refNum };
+      if (t.last4) fields.xMaskedCardNumber = `xxxxxxxxxxxx${t.last4}`;
+      const r = await processSolaNotice(fields);
+      const text = await r.text();
+      await db.insert(schema.auditLog).values({ action: "payment.sola_report_recorded", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, result: text } });
+      if (r.ok) done.push(t.refNum);
+    }
+    return done.length ? { result: "recorded", refs: done } : { result: "none" };
+  } catch (e) {
+    const error = ((e as Error)?.message ?? String(e)).slice(0, 200);
+    console.error(`[sola confirm] order ${orderId} (${opts.source}):`, error);
+    return { result: "unavailable", error };
+  }
+}
+
+/** The same, never waiting longer than `ms` (a page that must still open when Sola is slow). */
+export async function confirmFromSolaQuick(orderId: number, source: string, ms = 5000): Promise<SolaCheck> {
+  if (!solaCheckReady()) return { result: "unavailable", error: "SOLA_API_KEY is not set" };
+  return Promise.race([confirmFromSola(orderId, { source }), new Promise<SolaCheck>((res) => setTimeout(() => res({ result: "unavailable", error: "Sola did not answer in time" }), ms))]);
+}
+
+/**
+ * Before holds are released: which of these orders did Sola already approve a sale for? Those are recorded (and so no
+ * longer released); orders that could not be checked (Sola did not answer) are kept for the next run. Without
+ * SOLA_API_KEY nothing can be checked, and the release goes on as before.
+ */
+export async function settleBeforeRelease(orderIds: number[], source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<{ release: number[]; recorded: number[]; kept: number[] }> {
+  const env = deps.env ?? process.env;
+  if (!orderIds.length || !solaCheckReady(env)) return { release: orderIds, recorded: [], kept: [] };
+  const now = deps.now ?? new Date();
+  let txns: SolaTxn[];
+  try {
+    const rows = await db.select({ created: schema.orders.createdAt }).from(schema.orders).where(inArray(schema.orders.id, orderIds));
+    txns = await solaSalesSince(startFor(rows.map((r) => r.created), now), { ...deps, env, now });
+  } catch (e) {
+    console.error(`[sola confirm] ${source}: Sola's report could not be read; holds kept for the next run:`, (e as Error).message);
+    return { release: [], recorded: [], kept: orderIds };
+  }
+  const release: number[] = [];
+  const recorded: number[] = [];
+  const kept: number[] = [];
+  for (const id of orderIds) {
+    const r = await confirmFromSola(id, { source, txns, env, now });
+    if (r.result === "recorded" || r.result === "already_paid") recorded.push(id);
+    else if (r.result === "unavailable") kept.push(id);
+    else release.push(id);
+  }
+  return { release, recorded, kept };
+}
+
+/** Opening an order in Admin: check Sola when money is due and a card page may be out (a link, or Charge card now). */
+export async function worthSolaCheck(o: { id: number; status: string; totalCents: number | null; subtotalCents: number; paidCents: number }): Promise<boolean> {
+  if (!solaCheckReady()) return false;
+  if ((o.totalCents ?? o.subtotalCents) - o.paidCents <= 0 || o.status === "CANCELLED" || o.status === "HOLD") return false;
+  if (o.status === "PENDING_PAYMENT") return true;
+  const started = await db
+    .select({ id: schema.auditLog.id })
+    .from(schema.auditLog)
+    .where(and(inArray(schema.auditLog.action, ["order.staff_card_started", "payment.declined"]), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(o.id))))
+    .limit(1);
+  return started.length > 0;
+}

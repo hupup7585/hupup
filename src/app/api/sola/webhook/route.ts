@@ -1,21 +1,6 @@
-import { field, isApproved, isSaleCommand, last4Of, orderIdFromInvoice, paymentResultOf, verifyWebhookSignature } from "@/lib/sola";
-import { paymentReceivedNotices, recordPaymentResult } from "@/lib/payment-result";
-import { getPaymentGroup, markGroupPaid } from "@/lib/orders";
-import { linkPaymentToAcceptance } from "@/lib/rental-terms";
-import { parseMoneyToCents } from "@/lib/money";
+import { field, verifyWebhookSignature } from "@/lib/sola";
 import { alertOwner, withCallbackAlert } from "@/lib/ops-alerts";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { db, schema } from "@/lib/db";
-
-/**
- * A payment Sola already told us about (gap review, Nov 26, 2026): any earlier approved notice with the same Sola
- * reference, not only the latest one on the order, so a repeat of an older payment is never counted twice.
- */
-async function alreadyApproved(ref: string | null): Promise<boolean> {
-  if (!ref) return false;
-  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.approved' AND after->>'solaRef' = ${ref} LIMIT 1`);
-  return r.rows.length > 0;
-}
+import { processSolaNotice } from "@/lib/sola-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -34,110 +19,18 @@ async function handle(req: Request): Promise<Response> {
   const pin = process.env.SOLA_WEBHOOK_PIN;
   if (!pin) {
     console.error("SOLA_WEBHOOK_PIN not set - rejecting webhook");
+    await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${field(fields, "xInvoice") ?? "(no invoice)"} (reference ${field(fields, "xRefNum") ?? "none"}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" }).catch(() => null);
     return new Response("Webhook PIN not configured", { status: 503 });
   }
   if (!verifyWebhookSignature(fields, req.headers.get("ck-signature"), pin)) {
+    // Order 1094 (Nov 29, 2026): a rejected notice was silent (no log, no email), so a paid order stayed "Not paid".
+    // Now it is logged (field names only, never card data) and the Owner is emailed; the safety net in
+    // src/lib/sola-confirm.ts still finds the sale in Sola's own report
+    const inv = field(fields, "xInvoice") ?? "(no invoice)";
+    const ref = field(fields, "xRefNum") ?? "(no reference)";
+    console.error(`[sola webhook] bad signature for ${inv} ref ${ref}; header ${req.headers.get("ck-signature") ? "present" : "missing"}; fields ${Object.keys(fields).sort().join(",")}`);
+    await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) whose signature did not match SOLA_WEBHOOK_PIN, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Bad signature", { status: 401 });
   }
-  // Audit C1 (Nov 24, 2026): only a sale is a payment. A refund, void, auth-only, save or adjust notice for the same
-  // invoice is logged and ignored, never counted as new money.
-  const command = (field(fields, "xCommand") || "").trim().toLowerCase();
-  if (command && !isSaleCommand(command)) {
-    console.log(`[sola webhook] ignored ${command} for ${field(fields, "xInvoice") ?? "(no invoice)"} ref ${field(fields, "xRefNum") ?? ""}`);
-    return new Response(`ignored (${command})`);
-  }
-  const result = paymentResultOf(fields);
-  const orderId = orderIdFromInvoice(field(fields, "xInvoice"));
-  if (result === "declined") {
-    // Declined (Abraham, Nov 12, 2026): marked on the order with the date and time and the card's last 4 only. The
-    // order stays waiting for payment, so the customer can try again with the same link while the hold lasts.
-    if (!orderId) return new Response("ignored (no invoice)");
-    const group = await getPaymentGroup(orderId);
-    if (!group) return new Response("unknown order", { status: 404 });
-    // Deep check Nov 27 #23: a decline never overwrites "Paid" on a day already paid (a second try on another card, or
-    // a late notice); it is marked only on the days still waiting, and always kept in the activity log
-    const waitingIds = group.orders.filter((d) => d.order.paymentResult !== "approved" && d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
-    if (waitingIds.length) await recordPaymentResult(waitingIds, "declined", last4Of(fields), field(fields, "xRefNum") || null);
-    else await db.insert(schema.auditLog).values({ action: "payment.declined", entityType: "order", entityId: String(orderId), after: { orders: [], note: "declined notice on an order already paid or not waiting; order unchanged", solaRef: field(fields, "xRefNum") || null } });
-    return new Response("ok (declined)");
-  }
-  if (!isApproved(fields)) return new Response("ignored (not approved)");
-
-  const cents = parseMoneyToCents(field(fields, "xAuthAmount") || field(fields, "xAmount") || "");
-  // Deep check Nov 29 U29 (= 03:00 T26): a card payment by phone (Sola PhonePay) carries the caller's phone number as its
-  // invoice; the phone line's own check records it, so it is logged here, never emailed as "could not be matched"
-  const inv = field(fields, "xInvoice");
-  if (!orderId && inv && (inv.replace(/\D/g, "").length === 10 || (inv.replace(/\D/g, "").length === 11 && inv.replace(/\D/g, "").startsWith("1"))) && !/HU/i.test(inv)) {
-    console.log(`[sola webhook] phone card payment ${field(fields, "xRefNum") ?? ""}: recorded by the phone line's check`);
-    return new Response("ok (phone payment)");
-  }
-  if (!orderId || cents === null) {
-    await alertOwner("a Sola payment could not be matched to an order", `Sola sent an approved payment (reference ${field(fields, "xRefNum") ?? "none"}) without an order number or amount. Please check it in Sola and in Admin.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" });
-    return new Response("ignored (no invoice/amount)");
-  }
-  if (cents <= 0) return new Response("ignored (zero amount)");
-  // The same payment sent again (Sola retries): counted once, whatever came in between
-  if (await alreadyApproved(field(fields, "xRefNum") || null)) return new Response("ok (already recorded)");
-
-  // One payment may cover several rental days booked together (a payment group); all of them are confirmed.
-  const group = await getPaymentGroup(orderId);
-  if (!group) {
-    await alertOwner("a Sola payment could not be matched to an order", `Sola sent an approved payment of $${(cents / 100).toFixed(2)} (reference ${field(fields, "xRefNum") ?? "none"}) for invoice ${field(fields, "xInvoice") ?? "(none)"}, but no such order was found. Please check it in Sola and in Admin.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" });
-    return new Response("unknown order", { status: 404 });
-  }
-  const before = group.primary;
-  const days = group.orders;
-  // Deep check Nov 27 #7: a payment saved halfway before (same reference, order still waiting) is finished now, with
-  // its paid notice, as if new
-  const ref = field(fields, "xRefNum") || null;
-  const resumed = Boolean(ref) && before.order.solaRefNum === ref && ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(before.order.status);
-  const fresh = before.order.solaRefNum !== ref || resumed;
-  const updated = await markGroupPaid(orderId, cents, "sola", field(fields, "xRefNum") || null);
-  // Deep check 06:00 M26: two copies of the same notice at the same moment: the second finds the payment already
-  // counted (duplicate) and sends nothing
-  if (updated.length && updated.every((u) => "duplicate" in u && u.duplicate)) {
-    // Deep check 11-28 R2: the first copy may still be running, or may have stopped halfway: "try again later" (503),
-    // so Sola sends it again and a repeat after 20 seconds finishes a payment that stopped halfway
-    if (updated.some((u) => "inProgress" in u && u.inProgress)) return new Response("in progress, try again later", { status: 503 });
-    return new Response("ok (already recorded)");
-  }
-  // Deep check 06:00 M40: "Paid" only on the days this payment went to; a day still released or cancelled (no money on
-  // it) is not shown as paid (the activity log keeps the whole notice)
-  const after = await db.select({ id: schema.orders.id, status: schema.orders.status, paidCents: schema.orders.paidCents }).from(schema.orders).where(inArray(schema.orders.id, days.map((d) => d.order.id)));
-  // only days with money on them now (a day still waiting whose hold ran out, and so got nothing, is not "Paid")
-  const paidDays = after.filter((d) => d.paidCents > 0).map((d) => d.id);
-  await recordPaymentResult(paidDays.length ? paidDays : [orderId], "approved", last4Of(fields), field(fields, "xRefNum") || null);
-  if (!updated.length && fresh) return new Response("unknown order", { status: 404 });
-  // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
-  if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);
-
-  // The "paid" notice only when the booking is now confirmed (Audit C1: never for less than the total)
-  // Hark's backend list 2 (Nov 26, 2026): money on an order that was already paid in full sends the customer nothing
-  // (the Owner is emailed to refund it)
-  if ((!group.paid || resumed) && fresh && updated.some((u) => u.status === "CONFIRMED")) {
-    // Deep check M26 (Nov 27, 2026): two copies of the same notice at the same moment both got here; only the one that
-    // claims this payment reference on the order sends the "paid" text and email
-    const key = ref ?? `${orderId}:${cents}`;
-    const [claimed] = await db
-      .update(schema.orders)
-      .set({ paidNoticeRef: key })
-      .where(and(eq(schema.orders.id, before.order.id), sql`${schema.orders.paidNoticeRef} IS DISTINCT FROM ${key}`))
-      .returning({ id: schema.orders.id });
-    if (claimed) await paymentReceivedNotices(orderId, cents);
-  }
-  // Deep check Nov 29 03:00 T2: a phone card try of this booking that could not be confirmed (its charges set aside as
-  // unclear) is settled now the booking is paid by the link: those charges are voided as after a later phone try that
-  // goes through (another order's payment is left alone) and the Owner is emailed; before, the caller stayed charged twice
-  if (fresh && ref && updated.some((u) => u.status === "CONFIRMED")) {
-    const { voidUnclearAfterPaid } = await import("@/lib/sola-phonepay");
-    const mail = async (subject: string, text: string) => {
-      const { config } = await import("@/lib/config");
-      const to = config.adminEmail();
-      if (!to) return;
-      const { sendEmail } = await import("@/lib/notify");
-      await sendEmail(to, subject, text).catch(() => null);
-    };
-    for (const d of days) await voidUnclearAfterPaid(d.order.id, ref, mail).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
-  }
-  return new Response("ok");
+  return processSolaNotice(fields);
 }

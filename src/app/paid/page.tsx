@@ -26,6 +26,12 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   const { orderIdFromInvoice } = await import("@/lib/sola");
   const orderId = invoice ? orderIdFromInvoice(invoice) : null;
   const { getPaymentGroup } = await import("@/lib/orders");
+  // Order 1094 (Nov 29, 2026): coming back from the card page, the order is checked in Sola's own report (never by
+  // this URL alone); an approved sale not recorded yet is recorded now, as Sola's notice would (src/lib/sola-confirm.ts)
+  if (orderId) {
+    const before = await getPaymentGroup(orderId).catch(() => null);
+    if (before && !before.paid) await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "customer back from the card page").catch(() => null);
+  }
   const group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
   const paidNow = Boolean(group?.paid && group.orders.some((d) => d.order.paidCents > 0));
   const ref = (sp.xRefNum ?? "").trim();
