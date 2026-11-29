@@ -210,6 +210,33 @@ describe("hotline voicemail", () => {
     expect(await notifyStragglers()).toBe(1);
   });
 
+  it("deep check 11-28 B6: an error after the email went out keeps the claim, so nobody gets the alert twice", async () => {
+    const box = await mainBox();
+    const [v] = await db.insert(schema.voicemails).values({ boxId: box.id, recordingSid: "REB6", recordingUrl: "https://api.twilio.com/x/REB6", durationSec: 5, createdAt: new Date(Date.now() - 3600_000) }).returning();
+    const { notifyVoicemail } = await import("@/lib/voicemail");
+    const settings = await import("@/lib/settings");
+    const real = settings.getSettings;
+    const env = { ...process.env };
+    Object.assign(process.env, { TWILIO_ACCOUNT_SID: "ACx", TWILIO_AUTH_TOKEN: "t", TWILIO_MESSAGING_SERVICE_SID: "MGx" }); // texting on: the step after the emails
+    const before = h.emails.length;
+    const spy = vi.spyOn(settings, "getSettings").mockImplementation(async (...a: unknown[]) => {
+      if (h.emails.length > before) throw new Error("database blip after the email");
+      return (real as (...x: unknown[]) => ReturnType<typeof real>)(...a);
+    });
+    try {
+      await expect(notifyVoicemail(v.id)).rejects.toThrow("database blip after the email");
+    } finally {
+      spy.mockRestore();
+      process.env = env;
+    }
+    const sentEmails = h.emails.length - before;
+    expect(sentEmails).toBeGreaterThan(0);
+    const [after] = await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, v.id));
+    expect(after.notifiedAt).not.toBeNull(); // kept: the safety net will not send it again
+    await notifyStragglers();
+    expect(h.emails.length - before).toBe(sentEmails);
+  });
+
   it("deep check B4: an alert that could not be sent is tried again by the scheduled job", async () => {
     const box = await mainBox();
     await db.insert(schema.voicemails).values({ boxId: box.id, recordingSid: "REB4X", recordingUrl: "https://api.twilio.com/x/REB4X", durationSec: 5, createdAt: new Date(Date.now() - 3600_000) });

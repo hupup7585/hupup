@@ -149,6 +149,12 @@ export async function orderTextsStopped(exec: Exec, phone: string): Promise<bool
   return last?.action === "opt_out" && (last.source === "keyword" || last.source === "carrier");
 }
 
+/** Extra check HU3 (Nov 28, 2026): did ANY customer record with this number reply STOP (duplicate records, M27)? */
+export async function numberStopped(phone: string, exec: Exec = db): Promise<boolean> {
+  const rows = await exec.select({ id: schema.customers.id }).from(schema.customers).where(and(eq(schema.customers.phone, phone), eq(schema.customers.smsOptOut, true))).limit(1);
+  return rows.length > 0;
+}
+
 /** Append a consent row (creating a minimal customer record for the number if needed) and update current state. */
 export async function recordConsent(input: RecordConsentInput, exec: Exec = db): Promise<number> {
   return (await recordConsentDetailed(input, exec)).customerId;

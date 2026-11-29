@@ -94,6 +94,14 @@ describe("staff sign-in on the live site", () => {
     await db.update(schema.adminUsers).set({ failedLogins: 0, lockedUntil: null }).where(eq(schema.adminUsers.id, u.id));
   }, 30_000);
 
+  it("deep check 11-28 N3: past 5 tries with no lock written, the lock is written so it runs out by itself", async () => {
+    h.cookies.clear();
+    await db.update(schema.adminUsers).set({ failedLogins: 6, lockedUntil: null }).where(eq(schema.adminUsers.phone, "+18457770101"));
+    expect((await passwordLogin("(845) 777-0101", PW, false)).ok).toBe(false);
+    const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.phone, "+18457770101"));
+    expect(u.lockedUntil && u.lockedUntil > new Date()).toBe(true);
+    await db.update(schema.adminUsers).set({ failedLogins: 0, lockedUntil: null }).where(eq(schema.adminUsers.id, u.id));
+  });
   it("Delivery: text code only, never a password (refused even if one was stored)", async () => {
     h.cookies.clear();
     expect((await passwordLogin("(845) 777-0102", PW, false)).ok).toBe(false);

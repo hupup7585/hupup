@@ -1031,9 +1031,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/seasonal-confirm.ts"
  ],
  "payClosedNotice": [
+  "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
  ],
  "payShabbesNotice": [
+  "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
  ],
  "itemTypes": [
@@ -1044,7 +1046,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/availability.ts",
   "lib/delivery-flat.ts",
   "lib/item-types.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
   "lib/staff-mutze.ts"

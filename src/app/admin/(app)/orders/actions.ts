@@ -77,10 +77,15 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     // Deep check 06:00 M8: the order is checked as ONE (recheckOrderLines), so two lines sharing a unit (maze group,
     // laser gun pools, the same item twice) can never both pass when only one is free; a misfit undoes everything.
     let problem: string | null = null;
+    // Deep check 11-28 R4 (see below): read before the locked step, never inside it
+    const holdMinutes = status === "HOLD" || status === "PENDING_PAYMENT" ? await linkHoldMinutes("admin") : 0;
+    const hold = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : holdMinutes ? { holdExpiresAt: minutesFromNow(holdMinutes) } : {};
     try {
       await db.transaction(async (tx) => {
         await lockStock(tx, ids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
-        await tx.update(schema.orders).set({ status, updatedAt: new Date(), ...(status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : {}) }).where(eq(schema.orders.id, orderId));
+        // Deep check 11-28 R4: back to Hold or Payment pending gets a live hold (the Admin link hold, 25 minutes by
+        // default), so the order counts while it is checked and afterwards; the old expired hold counted for nothing
+        await tx.update(schema.orders).set({ status, updatedAt: new Date(), ...hold }).where(eq(schema.orders.id, orderId));
         const out = await recheckOrderLines(tx as never, full.order);
         if (out.length) throw new NoLongerFree(`${out.map((l) => full.items.find((i) => i.productId === l.productId)?.name ?? "An item").join(", ")} ${out.length === 1 ? "is" : "are"} no longer available for ${dualDate(full.order.eventDate)}.`);
       });

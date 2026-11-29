@@ -449,7 +449,13 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
     // off after this point is never sent again (its result is unknown); one cut off before it is held again (G4)
     if (messageId) await db.update(schema.messages).set({ status: "submitting" }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "sending")));
     const msg = await client.messages.create({ to, body: m.body, ...senderParams(), statusCallback, ...(m.mediaUrls?.length ? { mediaUrl: m.mediaUrls } : {}) });
-    if (messageId) await db.update(schema.messages).set({ twilioSid: msg.sid, status: msg.status || "queued" }).where(eq(schema.messages.id, messageId));
+    // Deep check 11-28 N1: a status notice can reach us before this line (M58 saves its id); a status it already wrote
+    // (sent, delivered, failed...) is never written back to "queued"
+    if (messageId)
+      await db
+        .update(schema.messages)
+        .set({ twilioSid: msg.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${msg.status || "queued"} ELSE ${schema.messages.status} END` })
+        .where(eq(schema.messages.id, messageId));
     return { sent: true, sid: msg.sid, messageId };
   } catch (e) {
     const err = e as { code?: number | string; message?: string };
@@ -493,6 +499,8 @@ async function claimHeld(id: number): Promise<boolean> {
 export const HELD_TEXTS_PER_RUN = 200;
 /** A held text claimed ("sending") this long ago whose run was cut off goes back to "held" (Extra check G4). */
 export const STUCK_SENDING_MS = 15 * 60_000;
+/** The start of the note our own sweep writes on a text cut off while being handed to Twilio (deep check 11-28 N2). */
+export const CUT_OFF_GUESS = "Cut off while being handed to Twilio";
 
 /** A text Twilio already has (deep check 06:00 M58): same number and words, sent since `since`; "unknown" when Twilio
  *  can't be asked. */
@@ -513,7 +521,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   // Deep check 06:00 M58: cut off while being handed to Twilio: Twilio may have sent it, so it is never sent again
   await db
     .update(schema.messages)
-    .set({ status: "failed", errorMessage: "Cut off while being handed to Twilio: the result is unknown, so it was not sent again (check Twilio's log)." })
+    .set({ status: "failed", errorMessage: `${CUT_OFF_GUESS}: the result is unknown, so it was not sent again (check Twilio's log).` })
     .where(
       and(
         eq(schema.messages.status, "submitting"),

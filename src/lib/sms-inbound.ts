@@ -1,10 +1,10 @@
-import { and, eq, gte, isNull, notInArray, or } from "drizzle-orm";
+import { and, eq, gte, isNull, like, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { formatPhone, toE164 } from "@/lib/phone";
 import { LIVE_PUBLIC_EMAIL, NEW_EMAIL_LIVE, NEW_PUBLIC_EMAIL } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
 import { emailIncomingText } from "@/lib/owner-alerts";
-import { cancelQueuedMessages, cancelQueuedPromotions, sendMessage } from "@/lib/sms";
+import { CUT_OFF_GUESS, cancelQueuedMessages, cancelQueuedPromotions, sendMessage } from "@/lib/sms";
 import { TRANSACTIONAL_CONFIRMATION_SMS } from "@/lib/sms-consent";
 import { promoConfirmRequestSms, smsTermsV2Active } from "@/lib/sms-terms-v2";
 import { cancelPendingReenroll, handleStart, handleYes, requestPromoConfirmation } from "@/lib/sms-reenroll";
@@ -257,18 +257,21 @@ export async function handleSmsStatus(body: Record<string, string>, messageId: n
   // that is already "delivered" (or failed) back; the update only applies while the saved status is still earlier.
   const rank = smsStatusRank(status);
   const sameOrLater = SMS_STATUS_ORDER.filter((s) => s !== status && smsStatusRank(s) >= rank);
+  // Deep check 11-28 N2: "failed" written by our own 15-minute sweep (cut off while being handed to Twilio, result
+  // unknown, no Twilio error code) is only a guess: Twilio's own status (delivered, sent...) always replaces it
+  const ourGuess = and(eq(schema.messages.status, "failed"), isNull(schema.messages.errorCode), like(schema.messages.errorMessage, `${CUT_OFF_GUESS}%`));
   await db
     .update(schema.messages)
     .set({
       status,
       errorCode: body.ErrorCode || null,
-      ...(body.ErrorCode ? { errorMessage: body.ErrorMessage || `Twilio error ${body.ErrorCode}` } : {}),
+      ...(body.ErrorCode ? { errorMessage: body.ErrorMessage || `Twilio error ${body.ErrorCode}` } : { errorMessage: sql`CASE WHEN ${schema.messages.errorMessage} LIKE ${`${CUT_OFF_GUESS}%`} THEN NULL ELSE ${schema.messages.errorMessage} END` }),
     })
     .where(
       and(
         eq(schema.messages.twilioSid, body.MessageSid),
         // an unknown status (or one the order doesn't list) is saved as before
-        rank < 0 || !sameOrLater.length ? undefined : or(isNull(schema.messages.status), notInArray(schema.messages.status, sameOrLater)),
+        rank < 0 || !sameOrLater.length ? undefined : or(isNull(schema.messages.status), notInArray(schema.messages.status, sameOrLater), ourGuess),
       ),
     );
 }
