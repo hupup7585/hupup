@@ -3944,13 +3944,16 @@ const handlers: Record<string, Handler> = {
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
     const sets = await oceanBallProducts();
-    const day = await dayOrder(ctx, d);
+    const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
     const { addOnChargeCents } = await import("@/lib/orders");
     const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
     for (let i = 0; i < keys.length; i++) {
       const set = sets[i];
       if (!set) continue;
-      sp(g, ctx, keys[i], { price: spokenMoney(day ? await addOnChargeCents(day.order.id, set.id) : ((await getProduct(set.id))?.priceCents ?? 0)) });
+      // never a crash on the call: a price that cannot be worked out on the booking is the Admin price
+      const admin = async () => (await getProduct(set.id))?.priceCents ?? 0;
+      const cents = day ? await addOnChargeCents(day.order.id, set.id).catch(admin) : await admin();
+      sp(g, ctx, keys[i], { price: spokenMoney(cents) });
     }
     backLine(g, ctx);
     return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
