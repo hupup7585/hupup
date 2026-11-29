@@ -150,6 +150,10 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
     return { ok: true, message: GENERIC_EMAIL };
   }
   const channel = deviceChannel(`email:${staff.phone}`, await ownerDevice(staff));
+  if (await tooManyTriesToday(channel)) {
+    await audit("login.code_day_limit", staff.userId, { role: staff.role, by: "email" });
+    return { ok: false, message: DAY_LIMIT_MESSAGE };
+  }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
   if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "email" });
@@ -163,6 +167,18 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
   return { ok: true, message: GENERIC_EMAIL, devCode: res.dev ? code : undefined };
 }
 
+/**
+ * Deep check Nov 29 08:58 D9: code tries are also capped per day (20 in 24 hours per channel), so codes can't be guessed
+ * all day long (5 sends per 10 minutes x 5 tries was about 7,200 guesses a day). The Owner's remembered device has its
+ * own channel, so guesses from elsewhere never lock it out (Abraham, Nov 29, 12:14 AM).
+ */
+const MAX_CODE_TRIES_PER_DAY = 20;
+const DAY_LIMIT_MESSAGE = "Too many code tries today. Please try again tomorrow, or sign in another way.";
+async function tooManyTriesToday(channel: string) {
+  const r = await db.execute(sql`SELECT coalesce(sum(attempts), 0)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '24 hours'`);
+  return Number((r.rows[0] as { n: number }).n) >= MAX_CODE_TRIES_PER_DAY;
+}
+
 /** Text a sign-in code. The reply never reveals whether the number has an account. */
 export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; message: string; devCode?: string }> {
   if (!smsLoginActive()) return { ok: false, message: SMS_LOGIN_NOT_ACTIVE };
@@ -174,6 +190,10 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
   // Rate limit per staff phone (not business-wide, so one person can't block everyone else's codes); the Owner's
   // remembered device has its own (Nov 29, 2026)
   const channel = deviceChannel(`sms:${staff.phone}`, await ownerDevice(staff));
+  if (await tooManyTriesToday(channel)) {
+    await audit("login.code_day_limit", staff.userId, { role: staff.role, by: "text" });
+    return { ok: false, message: DAY_LIMIT_MESSAGE };
+  }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
   if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "text" });
