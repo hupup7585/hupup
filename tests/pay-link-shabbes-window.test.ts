@@ -90,6 +90,19 @@ describe("the payment link over Shabbes", () => {
     expect(c?.until).toBeNull();
     expect(c?.lines).toEqual(["Payments are closed at this time."]);
   });
+  it("Shabbes straight into Yom Tov (Shavuos on Sunday, Sat May 19, 2029): the Yom Tov rule, never 'Saturday night', no hour, nothing taken off the end", async () => {
+    const candles = erevCandleLighting("2029-05-18")!; // Friday
+    const c = await paymentsClosed(min(candles, -10));
+    expect(c?.until).toBeNull();
+    expect(c?.lines).toEqual(["Payments are closed at this time."]);
+    expect(c!.lines.join(" ")).not.toMatch(/Saturday night/);
+    const lockEnd = bookingLock(min(candles, 1)).opensAt!; // Monday night, after Shavuos
+    expect(new Date(lockEnd.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay()).toBe(1);
+    expect(await paymentsClosed(min(lockEnd, -1))).not.toBeNull(); // still closed a minute before Yom Tov ends
+    expect(await paymentsClosed(lockEnd)).toBeNull();
+    // Saturday night itself is still Yom Tov: closed
+    expect(await paymentsClosed(new Date("2029-05-20T02:00:00Z"))).not.toBeNull();
+  });
   it("the Owner's words from Admin (payShabbesNotice) are used, with the times filled in", async () => {
     const { saveSetting, clearSettingsCache } = await import("@/lib/settings");
     await saveSetting("payShabbesNotice" as never, "Closed until {start}, open until {end}.\\nGood Shabbes" as never);

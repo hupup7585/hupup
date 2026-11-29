@@ -13,7 +13,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { bestOffer, bestOfferFor, OFFER_NOTES, thuSunAdjustment } from "@/lib/offers";
 import { payBreakdown, payBreakdownText } from "@/lib/pay-breakdown";
-import { secondDayItemLines } from "@/lib/second-day";
+import { OCEAN_SECOND_DAY_LIVE, secondDayItemLines } from "@/lib/second-day";
 import { checkBookable } from "@/lib/availability";
 import { reserveItem } from "@/lib/orders";
 
@@ -42,20 +42,26 @@ async function booking(note: "span" | "thuSun" = "span") {
 }
 
 describe("ocean balls on the second day, 50% off", () => {
-  it("price: Abraham's example, $165 + $10 on Monday, $82.50 + $5.00 on Tuesday (one and a half days of both)", async () => {
+  it("HELD until decision 29 (the phone menu says the one-day price): every channel charges the ocean balls one day, as before", async () => {
+    expect(OCEAN_SECOND_DAY_LIVE).toBe(false);
     const o = await booking();
     const r = await bestOffer(db, o.id, {} as never);
-    expect(r).toEqual({ discountCents: -(8250 + 500), note: "Closed day: one and a half days" });
+    expect(r).toEqual({ discountCents: -8250, note: "Closed day: one and a half days" }); // the Wheel Thrill's half day only
+  });
+  it("once approved (switch on): Abraham's example, $165 + $10 on Monday, $82.50 + $5.00 on Tuesday", () => {
+    const ls = [line(1, "Wheel Thrill", 16500, "Jumping Balloons"), line(2, "200 Ocean Balls", 1000, "Ocean Balls")];
+    expect(thuSunAdjustment(ls, true)).toBe(-(8250 + 500));
+    expect(thuSunAdjustment(ls)).toBe(-8250);
   });
   it("Thursday to Sunday and Friday with Mutze Shabbes count the ocean balls too; a two-day (Chanukah) booking stays as before", async () => {
     const ls = [line(1, "Wheel Thrill", 16500, "Jumping Balloons"), line(2, "200 Ocean Balls", 1000, "Ocean Balls")];
-    expect(thuSunAdjustment(ls)).toBe(-8750);
+    expect(thuSunAdjustment(ls, true)).toBe(-8750);
     const two = await bestOfferFor(db, { id: 0, customerId: null, eventDate: "2026-12-07", pickupDate: "2026-12-09", spanDays: 2 }, ls, {} as never, async () => null);
     expect(two.discountCents).toBe(-16500); // a two-day closed day: the rentals only, as before (Open decisions)
   });
   it("odd cents: each line is halved on its own, so the lines add up to the charge exactly", () => {
     const ls = [line(1, "A", 16501, "Jumping Balloons"), line(2, "B", 999, "Ocean Balls", 3)];
-    expect(thuSunAdjustment(ls)).toBe(-(Math.round(16501 / 2) + Math.round(2997 / 2)));
+    expect(thuSunAdjustment(ls, true)).toBe(-(Math.round(16501 / 2) + Math.round(2997 / 2)));
   });
   it("receipt and pay page: every first-day item first, then every second-day item, each line starting with its date", async () => {
     const items = [
@@ -63,41 +69,54 @@ describe("ocean balls on the second day, 50% off", () => {
       { qty: 1, name: "200 Ocean Balls", unitPriceCents: 1000, categoryName: "Ocean Balls" },
     ];
     const order = { id: 9, status: "PENDING_PAYMENT", eventDate: "2026-11-30", pickupDate: "2026-12-02", subtotalCents: 26250, totalCents: 26250 + 1000, paidCents: 0, deliveryFeeCents: 1000, taxCents: 0, taxPercent: "0", offerDiscountCents: -8750, offerNote: "Closed day: one and a half days" };
-    const b = payBreakdown([{ order, items }]);
+    // the dated lines as they will read once decision 29 is approved (switch on)
+    expect(secondDayItemLines(items, order, true)!.lines.map((l) => l.cents)).toEqual([8250, 500]);
+    // today (held): the rentals' second day only
+    const held = { ...order, subtotalCents: 25750, totalCents: 25750 + 1000, offerDiscountCents: -8250 };
+    const b = payBreakdown([{ order: held, items }]);
     const lines = b.days[0].lines;
-    expect(lines.slice(0, 4)).toEqual([
+    expect(lines.slice(0, 3)).toEqual([
       { label: "1 × Wheel Thrill", cents: 16500, note: "Mon, Nov 30, 2026" },
       { label: "1 × 200 Ocean Balls", cents: 1000, note: "Mon, Nov 30, 2026" },
       { label: "1 × Wheel Thrill", cents: 8250, note: "Tue, Dec 1, 2026 – Second day (50% off)" },
-      { label: "1 × 200 Ocean Balls", cents: 500, note: "Tue, Dec 1, 2026 – Second day (50% off)" },
     ]);
     expect(lines.some((l) => l.label === "Second day (50% off)" || l.label === "Rentals")).toBe(false);
-    expect(lines.reduce((t, l) => t + l.cents, 0)).toBe(order.totalCents);
+    expect(lines.reduce((t, l) => t + l.cents, 0)).toBe(held.totalCents);
     expect(payBreakdownText(b)).toContain("Tue, Dec 1, 2026 – Second day (50% off)");
   });
+  it("no Shabbes or Yom Tov date is printed: Friday plus Mutze Shabbes and a closed day show the plain label (decision 30)", () => {
+    const items = [{ qty: 1, name: "Wheel Thrill", unitPriceCents: 16500, categoryName: "Jumping Balloons" }];
+    const fri = secondDayItemLines(items, { offerNote: "Friday and Mutze Shabbes: one and a half days", offerDiscountCents: -8250, eventDate: "2026-12-04" })!;
+    expect(fri.label).toBe("Second day (50% off)");
+    expect(fri.secondDay).toBeNull();
+    // a closed day: Thursday Sukkos 2027 booked from the Wednesday (Oct 13 2027 = Erev Sukkos is Thursday Oct 14? use the first day)
+    const yt = secondDayItemLines(items, { offerNote: "Closed day: one and a half days", offerDiscountCents: -8250, eventDate: "2027-04-21" })!; // Erev Pesach, next day Yom Tov
+    expect(yt.label).toBe("Second day (50% off)");
+    const open = secondDayItemLines(items, { offerNote: "Closed day: one and a half days", offerDiscountCents: -8250, eventDate: "2026-11-30" })!;
+    expect(open.label).toBe("Tue, Dec 1, 2026 – Second day (50% off)");
+  });
   it("an older booking whose extra does not match the halves keeps the one line as before", () => {
-    expect(secondDayItemLines([{ qty: 1, name: "Wheel Thrill", unitPriceCents: 16500, categoryName: "Jumping Balloons" }, { qty: 1, name: "200 Ocean Balls", unitPriceCents: 1000, categoryName: "Ocean Balls" }], { offerNote: "Closed day: one and a half days", offerDiscountCents: -8250, eventDate: "2026-11-30" })).toBeNull();
+    expect(secondDayItemLines([{ qty: 1, name: "Wheel Thrill", unitPriceCents: 16500, categoryName: "Jumping Balloons" }, { qty: 1, name: "200 Ocean Balls", unitPriceCents: 1000, categoryName: "Ocean Balls" }], { offerNote: "Closed day: one and a half days", offerDiscountCents: -8000, eventDate: "2026-11-30" })).toBeNull();
   });
   it("invoice: the first-day lines, then each item's dated second day, adding up to the booking", async () => {
     const o = await booking();
-    await db.update(schema.orders).set({ offerDiscountCents: -8750, offerNote: "Closed day: one and a half days", subtotalCents: 26250, totalCents: 26250, deliveryFeeCents: 0, taxCents: 0 } as never).where(eq(schema.orders.id, o.id));
+    await db.update(schema.orders).set({ offerDiscountCents: -8250, offerNote: "Closed day: one and a half days", subtotalCents: 25750, totalCents: 25750, deliveryFeeCents: 0, taxCents: 0 } as never).where(eq(schema.orders.id, o.id));
     const { docFromBooking, docDetail } = await import("@/lib/invoices");
     const d = await docDetail((await docFromBooking(o.id, "invoice", null)).id);
     expect(d!.lines.map((l) => [l.description, l.qty, l.unitCents])).toEqual([
       ["Wheel Thrill (rental 2026-11-30)", 1, 16500],
       ["200 Ocean Balls (rental 2026-11-30)", 1, 1000],
       ["Wheel Thrill: Tue, Dec 1, 2026 – Second day (50% off)", 1, 8250],
-      ["200 Ocean Balls: Tue, Dec 1, 2026 – Second day (50% off)", 1, 500],
     ]);
-    expect(d!.doc.amountCents).toBe(26250);
+    expect(d!.doc.amountCents).toBe(25750);
   });
-  it("phone total: the booking's rentals (the total the caller hears, Box 56) include the ocean balls second day", async () => {
+  it("phone total (held until decision 29): the total the caller hears (Box 56) matches the ocean balls price the menu said (one day)", async () => {
     const o = await booking();
     const { refreshOrderTotals } = await import("@/lib/orders");
     await refreshOrderTotals(o.id);
     const [row] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
-    expect(row.subtotalCents).toBe(16500 + 1000 + 8250 + 500);
-    expect(row.offerDiscountCents).toBe(-8750);
+    expect(row.subtotalCents).toBe(16500 + 1000 + 8250);
+    expect(row.offerDiscountCents).toBe(-8250);
   });
   it("inventory: the ocean balls are held for both days (the second day is not free for another caller)", async () => {
     const r = await reserveItem({ orderId: null, productId: P["200 Ocean Balls"], qty: 1, eventDate: "2027-02-08", pickupDate: "2027-02-10", channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 600_000) } as never);

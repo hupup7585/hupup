@@ -301,6 +301,21 @@ describe("more paths: sub-menus, ringing staff, cart keys, offers through checko
     ok(r);
     expect(heard(r)).toContain("Your total is");
   });
+  it("Hark 1:55 AM: box 18 next day too + 200 ocean balls through checkout: the caller hears $10 for the balls and pays one day for them (decision 29 held)", async () => {
+    const r = await run("nextday-ocean", ["1", "1", "1", null, "1", "0222", "2", "9", "1", null, ...CHECKOUT, "1", "1"]);
+    ok(r);
+    expect(heard(r)).toContain("200 balls for $10");
+    expect(heard(r)).toContain("Your total is");
+    const { db, schema } = await import("@/lib/db");
+    const { desc, eq } = await import("drizzle-orm");
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-02-22")).orderBy(desc(schema.orders.id)).limit(1);
+    const items = await db.select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, pid: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+    const ocean = items.find((i) => i.unit === 1000)!;
+    expect(ocean).toBeTruthy();
+    const rentals = items.filter((i) => i !== ocean).reduce((t, i) => t + i.qty * i.unit, 0);
+    expect(o.offerDiscountCents).toBe(-Math.round(rentals / 2)); // the balloon's half day only; the balls one day, as heard
+    expect(o.subtotalCents).toBe(rentals + 1000 + Math.round(rentals / 2));
+  });
   it("Shabbes date: book the Friday-to-Sunday offer (1) through checkout", async () => {
     const r = await run("closed-offer-checkout", ["1", "1", "1", null, "1", "0213", "1", ...CHECKOUT, "1", "1"]);
     ok(r);

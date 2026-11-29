@@ -1,4 +1,5 @@
 import { word } from "@/lib/customer-words";
+import { kinds } from "@/lib/jewish-calendar";
 
 /**
  * "Second day (50% off)" (Abraham, Nov 28, 2026, 11:35 PM, his exact label): a booking charged one and a half days
@@ -34,8 +35,15 @@ export function secondDayDate(note: string | null | undefined, eventDate: string
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Ocean balls on the second day at 50% off (Abraham, Nov 29, 2026, 12:51 AM ET) is held until he approves the phone's
+ * ocean balls menu words for a two-day booking (decision 29): the menu says the one-day price, and a caller never pays
+ * more than he heard. Until then the ocean balls are charged one day on every channel, as before.
+ */
+export const OCEAN_SECOND_DAY_LIVE = false;
+
 type SdItem = { qty: number; name: string; unitPriceCents: number; categoryName?: string | null };
-const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat|ocean/i; // offers.ts isHalfDayLine
+const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat/i; // offers.ts isRental
 
 /**
  * The second day as one line per item (Abraham, Nov 29, 2026, 12:51 AM ET): Wheel Thrill $165 and 200 ocean balls $10
@@ -43,12 +51,16 @@ const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat|ocea
  * then every second-day item. Null when the booking is not a one-and-a-half-day booking, or when the per-item halves do
  * not add up to the booking's extra (an older booking priced before this rule): then the one line as before.
  */
-export function secondDayItemLines(items: SdItem[], o: { offerNote: string | null; offerDiscountCents: number | null; eventDate: string }) {
+export function secondDayItemLines(items: SdItem[], o: { offerNote: string | null; offerDiscountCents: number | null; eventDate: string }, ocean = OCEAN_SECOND_DAY_LIVE) {
   if (!isHalfDayExtra(o.offerNote) || (o.offerDiscountCents ?? 0) >= 0) return null;
   const lines = items
-    .filter((i) => i.qty > 0 && HALF_DAY_CATEGORY.test(i.categoryName ?? ""))
+    .filter((i) => i.qty > 0 && !/ocean/i.test(i.categoryName ?? "") ? HALF_DAY_CATEGORY.test(i.categoryName ?? "") : i.qty > 0 && ocean && /ocean/i.test(i.categoryName ?? ""))
     .map((i) => ({ name: i.name, qty: i.qty, unitCents: Math.round(i.unitPriceCents / 2), cents: Math.round((i.qty * i.unitPriceCents) / 2) }));
   if (!lines.length || lines.reduce((t, l) => t + l.cents, 0) !== -(o.offerDiscountCents ?? 0)) return null;
   const date = secondDayDate(o.offerNote, o.eventDate);
-  return { firstDay: lineDate(o.eventDate), secondDay: lineDate(date), label: `${lineDate(date)} – ${word("receipt.secondDay")}`, lines };
+  // Deep check (Hark, Nov 29, 1:55 AM): Abraham never approved a Shabbes or Yom Tov date on a receipt (Friday plus
+  // Mutze Shabbes, a closed day): such a line shows no date until he decides (Open decisions 30)
+  const k = kinds(date).kinds;
+  const rest = k.has("shabbos") || k.has("yomtov");
+  return { firstDay: lineDate(o.eventDate), secondDay: rest ? null : lineDate(date), label: rest ? word("receipt.secondDay") : `${lineDate(date)} – ${word("receipt.secondDay")}`, lines };
 }

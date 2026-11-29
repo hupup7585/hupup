@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { OCEAN_SECOND_DAY_LIVE } from "@/lib/second-day";
 import { db } from "@/lib/db";
 import { addDays } from "@/lib/dates";
 
@@ -51,16 +52,17 @@ const isRental = (l: Line) => (RENTAL.test(l.category) || ADDONS.test(l.category
  * one-day price for the second day, the same as the rentals. Each line is worked out on its own (half of qty x price,
  * rounded to the cent), so the receipt's second-day lines add up to the extra exactly.
  */
-export const isHalfDayLine = (l: Line) => isRental(l) || /ocean/i.test(l.category);
-export const halfOf = (ls: Line[]) => ls.filter(isHalfDayLine).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
+// Held until decision 29 is approved (second-day.ts OCEAN_SECOND_DAY_LIVE): until then only the rentals
+export const isHalfDayLine = (l: Line, ocean = OCEAN_SECOND_DAY_LIVE) => isRental(l) || (ocean && /ocean/i.test(l.category));
+export const halfOf = (ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE) => ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 Sunday ... 4 Thursday
 
 export const isThuSun = (o: { eventDate: string; pickupDate: string }) => weekday(o.eventDate) === 4 && o.pickupDate === addDays(o.eventDate, 4);
 
 /** Thursday to Sunday: 1.5 times the rental, so the extra is half the rental items (a negative discount). */
-export function thuSunAdjustment(ls: Line[]): number {
-  return -halfOf(ls); // the rentals and the ocean balls (Abraham, Nov 29, 2026)
+export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE): number {
+  return -halfOf(ls, ocean); // the rentals (and the ocean balls once decision 29 is approved)
 }
 
 /**
