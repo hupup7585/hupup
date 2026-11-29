@@ -87,6 +87,10 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 - **In progress by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
   6ae54f5 (live d10cdf1: decisions 36 and 38, Charge card now, Sola safety net, shared Bye for now, T31, U18) with whole
   simulated calls; each bug found is posted here before it is fixed.
+  - **D1 in progress by claude/magical-thompson-0qdmwj**: decision 36 (approved) missing in welcome back: `flow.ts`
+    `resume` reads "2 6 Laser Guns" (`${l.qty} ${l.name}`), not "2 sets of 6 laser guns" like the cart and readbacks;
+    and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
+    Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
 
 ## Admin column, later items
 
