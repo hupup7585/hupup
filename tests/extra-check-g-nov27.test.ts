@@ -130,3 +130,10 @@ describe("deep check 06:00 M58: a held text cut off while being handed to Twilio
     expect(readFileSync("src/lib/sms.ts", "utf8")).toContain('set({ status: "submitting" }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "sending")))');
   });
 });
+
+describe("deep check 11-28 N1: a status Twilio already reported is never written back to queued", () => {
+  it("the send's own update keeps a status that is already further on", () => {
+    const src = readFileSync("src/lib/sms.ts", "utf8");
+    expect(src).toContain("IN ('submitting', 'sending', 'queued', 'accepted') THEN ${msg.status || \"queued\"} ELSE ${schema.messages.status} END");
+  });
+});
