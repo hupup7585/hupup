@@ -1,6 +1,6 @@
 import type { Settings } from "@/lib/settings";
 import { SETTING_DEFAULTS } from "@/lib/settings";
-import { TIME_ZONE, dayInfo, localISO, overrideFor, type CalendarSettings } from "@/lib/jewish-calendar";
+import { TIME_ZONE, bookingLock, dayInfo, localISO, overrideFor, type CalendarSettings } from "@/lib/jewish-calendar";
 import { fixedFromISO } from "@/lib/hup-calendar/hebrew-date";
 import { holidaysOn } from "@/lib/hup-calendar/holidays";
 import { effectiveLine, loadHours, officeLines, scheduleOpenNow, scheduleWords } from "@/lib/hours-schedule";
@@ -55,6 +55,8 @@ function lateWindow(iso: string): "cholHamoed" | "chanukah" | null {
 export function officeOpenNow(at: Date = new Date(), s: HoursSettings = hoursDefaults()): boolean {
   const iso = localISO(at);
   const own = overrideFor(iso, s);
+  // Deep check Nov 29 03:00 T11: an Owner day with its own hours never opens the office during Shabbes or Yom Tov
+  if (own?.open && own.hours && dayInfo(iso, s).closed && bookingLock(at, s).locked) return false;
   if (own?.open && own.hours) {
     const w = range(own.hours);
     if (w) {

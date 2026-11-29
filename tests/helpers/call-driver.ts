@@ -92,13 +92,15 @@ async function playCall(opts: {
         next = { ...target(gather[1]), body: { Digits: "" } };
         continue;
       }
-      if (!redirect && !xml.includes("<Hangup")) {
+      // Twilio goes on to the next verb after the menu: a recording (voicemail tone) or a dial there is the way on
+      // (website session, Nov 29, 2026: the random-key fuzz flagged cs-closed, whose Record follows its menu)
+      if (!redirect && !xml.includes("<Hangup") && !/<(Record|Dial|Enqueue)\b/.test(after)) {
         // Twilio goes on to the next verb; nothing after the Gather = the call ends (a dead end for the caller)
         problems.push(`${step.action}?${step.query}: no step after the menu when no key is pressed`);
         return { steps, ended: "dead_end", problems };
       }
     }
-    if (rec && !gather) {
+    if (rec && (!gather || /<Record\b/.test(xml.slice(xml.indexOf("</Gather>") + 9)))) {
       next = { ...target(rec[1]), body: opts.record?.(step) ?? { RecordingUrl: "https://api.twilio.com/rec/RE1", RecordingSid: "RE1", RecordingDuration: "5" } };
       continue;
     }

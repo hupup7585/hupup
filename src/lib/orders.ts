@@ -474,7 +474,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -516,7 +516,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       .returning();
     await overpaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[overpaid alert]", e));
     const { recordBookingPayment } = await import("@/lib/books");
-    await recordBookingPayment(orderId, cents, method, ref);
+    await recordBookingPayment(orderId, cents, method, ref, opts.bookDate, opts.book);
     return same ? { ...same, overpaid: true as const } : same;
   }
   // Late payment (Abraham, Nov 13, 2026): the hold had already ended. Still free: confirm. Taken: never confirm.
@@ -556,7 +556,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   if (!updated) {
     const [now] = await db.select().from(orders).where(eq(orders.id, orderId));
     const { recordBookingPayment } = await import("@/lib/books");
-    await recordBookingPayment(orderId, cents, method, ref);
+    await recordBookingPayment(orderId, cents, method, ref, opts.bookDate, opts.book);
     return now ?? null;
   }
   if (late) await handleLatePayment(orderId, cents, method, stillFree);
@@ -580,7 +580,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   if (updated?.status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
   // Bookkeeping (Abraham T): every paid booking is recorded as income automatically (rental, delivery, tax, tip).
   const { recordBookingPayment } = await import("@/lib/books");
-  await recordBookingPayment(orderId, cents, method, ref);
+  await recordBookingPayment(orderId, cents, method, ref, opts.bookDate, opts.book);
   return updated;
 }
 

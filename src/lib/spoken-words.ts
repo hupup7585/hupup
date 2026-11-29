@@ -63,6 +63,25 @@ export function wordSlotsFor(value: string, items: { id: number; name: string }[
   // "2 paddle boats": the number, then the plural name recording (Nov 19, 2026)
   const plural = items.find((i) => pluralName(i.name).toLowerCase() === value.trim().toLowerCase() && pluralName(i.name) !== i.name);
   if (plural) return [`item:${plural.id}:plural`];
+  // Board finding (Nov 29, 2026, welcome back): an item named inside a longer phrase ("one Maze with 6 laser guns and
+  // 2 Paddle Boats") plays its name recording; the words around it go word by word as before (longest names first)
+  if (items.length) {
+    const names = items
+      .flatMap((i) => [{ text: i.name.trim(), key: `item:${i.id}` }, ...(pluralName(i.name) !== i.name ? [{ text: pluralName(i.name).trim(), key: `item:${i.id}:plural` }] : [])])
+      .filter((n) => n.text.length > 2)
+      .sort((x, y) => y.text.length - x.text.length);
+    const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hit = names.find((n) => new RegExp(`(^|[^a-z0-9])${esc(n.text)}($|[^a-z0-9])`, "i").test(value));
+    if (hit) {
+      const m = new RegExp(`(^|[^a-z0-9])(${esc(hit.text)})($|[^a-z0-9])`, "i").exec(value)!;
+      const start = m.index + m[1].length;
+      const before = value.slice(0, start).trim();
+      const after = value.slice(start + m[2].length).trim();
+      const left = before ? wordSlotsFor(before, items) : [];
+      const right = after ? wordSlotsFor(after, items) : [];
+      if (left && right) return [...left, hit.key, ...right];
+    }
+  }
   const keys: string[] = [];
   // a colon that ends a word ("Sunday to Thursday: 10:00 AM") is not part of it; a time keeps its colon
   for (const raw of value.replace(/[,.!?]/g, " ").replace(/:(?=\s|$)/g, " ").split(/\s+/).filter(Boolean)) {

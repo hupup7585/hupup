@@ -312,6 +312,8 @@ export type CallData = {
   staffBridged?: string;
   /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
   callerLeftQueue?: boolean;
+  /** Deep check Nov 29 T5: a staff member answered and talked with the caller (a ring list's call ended as completed). */
+  staffTalked?: boolean;
   /** Staff legs that already ended on this call (deep check 06:00 M42): never counted as ringing again. */
   endedLegs?: string[];
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */

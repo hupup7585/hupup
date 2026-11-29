@@ -1,4 +1,5 @@
 "use server";
+import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -52,7 +53,7 @@ export async function createDocAction(f: FormData) {
         customerEmail: s(f, "customerEmail") || null,
         customerPhone: s(f, "customerPhone") || null,
         billingAddress: s(f, "billingAddress") || null,
-        orderId: s(f, "orderId") ? Number(s(f, "orderId")) : null,
+        orderId: s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null, // T6: the booking number typed
         issueDate: s(f, "issueDate") || todayISO(),
         termsDays: s(f, "termsDays") ? Number(s(f, "termsDays")) : 0,
         lines,
@@ -74,7 +75,7 @@ export async function createDocAction(f: FormData) {
 export async function fromBookingAction(f: FormData) {
   return run(async (userId) => {
     const kind = s(f, "kind") === "quote" ? "quote" : "invoice";
-    const doc = await docFromBooking(Number(s(f, "orderId")), kind, userId, Number(s(f, "termsDays") || 0));
+    const doc = await docFromBooking(orderIdFromParam(s(f, "orderId")), kind, userId, Number(s(f, "termsDays") || 0));
     return { msg: `${doc.number} drafted from booking number ${s(f, "orderId")}. Check it, then issue it.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
   });
 }

@@ -72,8 +72,8 @@ card form, and the server rejects any payment attempt. Right after Shabbes / Yom
    customer's (Twilio limit). The switch stays off until you decide.
 9. **Technical error after a payment:** today the caller hears the error line and then the before-payment goodbye.
    Keep, or a different goodbye when the payment already went through?
-10. **Clear cart confirm step:** should "clear cart" ask "press 1 to confirm" first? Today it clears at once.
-11. **Same-day closed line** (`same_day_closed`) and the **Yom Tov cut-off words**: wording waits for you.
+10. **(Decided and built: the `clear_cart_confirm` slot is live; deep check Nov 29 T38.)** **Clear cart confirm step:** should "clear cart" ask "press 1 to confirm" first? Today it clears at once.
+11. **(`same_day_closed` decided and built with the approved words, S15 / M66; the Yom Tov cut-off words still wait; deep check Nov 29 T38.)** **Same-day closed line** (`same_day_closed`) and the **Yom Tov cut-off words**: wording waits for you.
 12. **Voicemail access PIN (deep check 19):** default 1234, 4 digits. A longer PIN, or no phone access until a PIN is
     set, changes what callers hear.
 13. **Separate preview database (deep check 22):** needs Hark to create the free Neon project `hupup-preview` and set
@@ -117,7 +117,7 @@ confirmation itself when Twilio doesn't. Nothing was changed, so a customer neve
     step 2 - house number.mp3". Please listen in Admin and re-upload if it is the wrong recording.
 21. ~~Laser packs and the $5 extra-item charge (deep check M15)~~ **Settled (aa680d9)**: 3 sets of one kind count as 3
     everywhere, the same as the New booking screen. Say if it should be 1 instead.
-22. **Same-day cut-off during checkout (deep check M66):** the cut-off is checked at the date step only. Re-checking at
+22. **(Decided and built: live 4de3d06; deep check Nov 29 T38.)** **Same-day cut-off during checkout (deep check M66):** the cut-off is checked at the date step only. Re-checking at
     checkout needs the `same_day_closed` words (still waiting) so the caller hears why.
 23. **Old laser lines (deep check M44):** a laser tag set whose catalog name has no gun count (for example "Laser Tag
     Set" instead of "6 Laser Guns") still gets the retired lines "second laser" / "second set" / "third set". Easiest:
@@ -219,3 +219,6 @@ Nothing was changed until you decide.
     approve.
 37. **Line 7 wording (disconnect goodbye):** the approved line reads "We look forward serving you again." It may be
     missing "to" ("We look forward to serving you again."). Change it? (The recording would need to change too.)
+38. **A Shabbes in Chanukah booked from the Friday (e.g. Shabbes Dec 25, 2027):** today the phone offers Friday to Sunday
+    at one and a half days (the Friday plus Mutze Shabbes rule, $247.50 for a $165 item), not two full Chanukah days. Is
+    that right, or should a Shabbes in Chanukah be two full days like the other Chanukah closed days?
