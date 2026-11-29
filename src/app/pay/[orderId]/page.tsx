@@ -36,6 +36,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const id = orderIdFromParam(orderId); // the order number (1077) or an older id link (77)
   if (!Number.isInteger(id) || !verifyPayToken(id, t)) notFound();
   // Every link charges items + delivery + tax: price any order not priced yet (made in Admin, or older ones)
+  await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording) on this page at once
   const before = await getPaymentGroup(id);
   if (!before) notFound();
   // Abraham, Nov 27, 2026: payment links do not work from the phone cut-off (15 minutes before candle lighting) until
