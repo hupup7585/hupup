@@ -327,13 +327,33 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
 /** Issued customer invoices (not quotes, drafts or credit notes), with payments and credit notes applied. */
 export async function openInvoices() {
   const inv = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.status, "open"))).filter((i) => i.kind === "invoice" && i.manualStatus !== "written_off");
-  const paid = await paidBy("invoice_id", inv.map((i) => i.id));
+  const paid = await invoicePaidCents(inv.map((i) => i.id));
   const credits = await creditsFor(inv.map((i) => i.id));
   return inv.map((i) => {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
     return { ...i, paidCents: p, creditCents: c, balanceCents: i.amountCents - p - c };
   });
+}
+
+/**
+ * Money received on each invoice, less refunds. Deep check Nov 29 05:58 (S48 second half): an invoice made from a booking
+ * also counts that booking's own payments and refunds (booked by the order, with no invoice of their own), the same rule
+ * as the invoice page (`docDetail`), so the invoice list, money owed to you, the aging report and the overdue reminders
+ * no longer show a paid booking's invoice as owed. A credit note or quote counts only its own entries.
+ */
+export async function invoicePaidCents(ids: number[]) {
+  const m = new Map<number, number>();
+  if (!ids.length) return m;
+  const rows = (
+    await db.execute(sql`SELECT i.id, sum(CASE WHEN e.kind = 'refund' THEN -e.amount_cents ELSE e.amount_cents END)::int AS cents
+      FROM book_invoices i
+      JOIN book_entries e ON e.invoice_id = i.id
+        OR (i.kind = 'invoice' AND i.order_id IS NOT NULL AND e.invoice_id IS NULL AND e.order_id = i.order_id AND e.kind IN ('income', 'refund'))
+      WHERE i.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)
+  ).rows as { id: number; cents: number }[];
+  for (const r of rows) m.set(Number(r.id), Number(r.cents));
+  return m;
 }
 
 /** Credit notes issued against invoices (Bookkeeping spec 3.1). */
