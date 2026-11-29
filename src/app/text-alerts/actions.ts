@@ -15,6 +15,7 @@ export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; pro
 const MAX_PER_PHONE_PER_DAY = 6; // 3 sign-ups x 2 boxes
 const MAX_PER_IP_PER_DAY = 20;
 const WEB_PROMO_REQUEST = "sms.web_promo_request";
+const WEB_SIGNUP_CLAIM = "sms.web_signup_claim"; // deep check 14:58 V31: one row per sign-up, written under the lock
 
 /** Preview builds share the production database: never create real consent records from the preview site. */
 export async function signUpsDisabledReason(): Promise<string | null> {
@@ -46,30 +47,52 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   const userAgent = h.get("user-agent")?.slice(0, 500) ?? null;
   const pageUrl = `${config.siteUrl()}/text-alerts`; // the page the customer saw
 
-  const since = new Date(Date.now() - 24 * 3600 * 1000);
-  const count = async (cond: ReturnType<typeof eq>) =>
-    Number(
-      (
-        await db
-          .select({ n: sql<number>`count(*)` })
-          .from(schema.smsConsents)
-          .where(and(eq(schema.smsConsents.source, "web"), gt(schema.smsConsents.createdAt, since), cond))
-      )[0]?.n ?? 0,
-    );
-  // Extra check E1 (Nov 27, 2026): a promo-box request (SMS v3 writes no consent row until YES) counts toward the same
-  // limits, from its own log row, so the promo box alone can't be used to text many numbers
-  const promoCount = async (cond: ReturnType<typeof eq>) =>
-    Number(
-      (
-        await db
-          .select({ n: sql<number>`count(*)` })
-          .from(schema.auditLog)
-          .where(and(eq(schema.auditLog.action, WEB_PROMO_REQUEST), gt(schema.auditLog.createdAt, since), cond))
-      )[0]?.n ?? 0,
-    );
-  const byPhone = (await count(eq(schema.smsConsents.phone, phone))) + (await promoCount(eq(schema.auditLog.entityId, phone)));
-  const byIp = ip ? (await count(eq(schema.smsConsents.ip, ip))) + (await promoCount(eq(schema.auditLog.ip, ip))) : 0;
-  if (byPhone >= MAX_PER_PHONE_PER_DAY || byIp >= MAX_PER_IP_PER_DAY) {
+  // Deep check 14:58 V31: the limits are counted and this sign-up's claim row written in one step under a lock on the
+  // phone number and the internet address (the same as the catalog boxes, V1). Before, many sign-ups sent at the same
+  // moment all counted before any of them was saved, so they all passed and each could send a text.
+  const boxes = (orders ? 1 : 0) + (promo ? 1 : 0);
+  const overLimit = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"sms-web-signup-phone:" + phone}))`);
+    if (ip) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"sms-web-signup-ip:" + ip}))`);
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const count = async (cond: ReturnType<typeof eq>) =>
+      Number(
+        (
+          await tx
+            .select({ n: sql<number>`count(*)` })
+            .from(schema.smsConsents)
+            .where(and(eq(schema.smsConsents.source, "web"), gt(schema.smsConsents.createdAt, since), cond))
+        )[0]?.n ?? 0,
+      );
+    // Extra check E1 (Nov 27, 2026): a promo-box request (SMS v3 writes no consent row until YES) counts toward the same
+    // limits, from its own log row, so the promo box alone can't be used to text many numbers
+    const promoCount = async (cond: ReturnType<typeof eq>) =>
+      Number(
+        (
+          await tx
+            .select({ n: sql<number>`count(*)` })
+            .from(schema.auditLog)
+            .where(and(eq(schema.auditLog.action, WEB_PROMO_REQUEST), gt(schema.auditLog.createdAt, since), cond))
+        )[0]?.n ?? 0,
+      );
+    // V31: the boxes of each sign-up claimed in the last 24 hours (written below, before anything is saved or sent)
+    const claimed = async (cond: ReturnType<typeof eq>) =>
+      Number(
+        (
+          await tx
+            .select({ n: sql<number>`coalesce(sum((${schema.auditLog.after}->>'boxes')::int), 0)` })
+            .from(schema.auditLog)
+            .where(and(eq(schema.auditLog.action, WEB_SIGNUP_CLAIM), gt(schema.auditLog.createdAt, since), cond))
+        )[0]?.n ?? 0,
+      );
+    // the larger of the saved records and the claims (sign-ups from before the claims existed still count)
+    const byPhone = Math.max((await count(eq(schema.smsConsents.phone, phone))) + (await promoCount(eq(schema.auditLog.entityId, phone))), await claimed(eq(schema.auditLog.entityId, phone)));
+    const byIp = ip ? Math.max((await count(eq(schema.smsConsents.ip, ip))) + (await promoCount(eq(schema.auditLog.ip, ip))), await claimed(eq(schema.auditLog.ip, ip))) : 0;
+    if (byPhone >= MAX_PER_PHONE_PER_DAY || byIp >= MAX_PER_IP_PER_DAY) return true;
+    await tx.insert(schema.auditLog).values({ action: WEB_SIGNUP_CLAIM, entityType: "phone", entityId: phone, ip, userAgent, after: { boxes } });
+    return false;
+  });
+  if (overLimit) {
     return { error: "Too many sign-ups right now. Please try again tomorrow or call us." };
   }
 
