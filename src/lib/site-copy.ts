@@ -51,6 +51,27 @@ export const DELIVERY_CHARGES = {
   ],
 } as const;
 
+/** "$10", "$12.50" (website prices, whole dollars without cents). */
+const usd = (c: number) => `$${c % 100 === 0 ? c / 100 : (c / 100).toFixed(2)}`;
+
+/**
+ * The delivery charges list (Abraham's approved words, Nov 27, 2026) with the prices from Admin > Delivery settings
+ * (phone work board, website item 4): at today's prices it is exactly DELIVERY_CHARGES; a price changed in Admin shows
+ * on the website at once. The extra-boat part is left out when the Owner switched extra boats off.
+ */
+export function deliveryChargeLines(p: { bounce: { kj: number; out: number }; laser: { kj: number; out: number }; paddle: { kj: number; out: number }; extraBoat: number }) {
+  return {
+    title: DELIVERY_CHARGES.title,
+    lines: [
+      `Bounce houses: ${usd(p.bounce.kj)} in Kiryas Joel, ${usd(p.bounce.out)} outside Kiryas Joel.`,
+      `Laser tag: ${usd(p.laser.kj)} in Kiryas Joel, ${usd(p.laser.out)} outside Kiryas Joel.`,
+      p.extraBoat > 0 ? `Paddle boats: ${usd(p.paddle.kj)} in Kiryas Joel, ${usd(p.paddle.out)} outside, plus ${usd(p.extraBoat)} for each extra boat.` : `Paddle boats: ${usd(p.paddle.kj)} in Kiryas Joel, ${usd(p.paddle.out)} outside.`,
+      DELIVERY_CHARGES.lines[3],
+      DELIVERY_CHARGES.lines[4],
+    ],
+  };
+}
+
 export const FINAL_CTA_TITLE = "READY TO MAKE YOUR EVENT SPECIAL?";
 export const FINAL_CTA_TEXT = "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.";
 

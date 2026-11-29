@@ -209,3 +209,7 @@ Nothing was changed until you decide.
     its key), so a balloon added in Catalog beyond the 12 on the phone menu needs new menu lines (your words, then
     recordings) before callers can pick it. Until then staff and the website can book it, and Catalog says "Not on the
     phone" with the reason. Do you want such balloons on the phone menu, and with which words?
+35. **Delivery prices changed in Admin and the phone's key 7 line.** The website's delivery charges list now follows
+    Admin > Delivery settings (same words, the new numbers). The phone's "Delivery charges" line (key 7) is a recording
+    with today's prices in it, so after a price change it says the old prices until it is re-recorded (or switched to
+    the computer voice, which can say the new numbers). Which do you want after a price change?
