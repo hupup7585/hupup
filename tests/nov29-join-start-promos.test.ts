@@ -106,4 +106,34 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     expect(await promoOptIns(p)).toHaveLength(1);
     expect((await sentEvents(p)).length).toBe(before);
   });
+
+  it("deep check Nov 29 T4: STOP, JOIN, START, YES: promotions from the JOIN, and START + YES brings order texts back (before: START did nothing)", async () => {
+    const p = "+18455550961";
+    await text(p, "HELLO"); // a known number first
+    await text(p, "STOP");
+    await text(p, "JOIN");
+    expect(await promoOn(p)).toBe(true);
+    const { recordConsent } = await import("@/lib/sms-consent");
+    const { hasTransactionalConsent } = await import("@/lib/sms");
+    expect(await hasTransactionalConsent(p)).toBe(false); // order texts still stopped after JOIN
+    // and no website or staff opt-in may undo that STOP (only START + YES)
+    await expect(recordConsent({ phone: p, scope: "transactional", action: "opt_in", source: "web", method: "checkbox", wording: "W", wordingVersion: "web-2026-11-05" })).rejects.toThrow(/STOP/);
+    await text(p, "START");
+    const pending = await db.select().from(schema.smsReenrollRequests).where(and(eq(schema.smsReenrollRequests.phone, p), eq(schema.smsReenrollRequests.scope, "transactional")));
+    expect(pending).toHaveLength(1);
+    await text(p, "YES");
+    expect(await hasTransactionalConsent(p)).toBe(true);
+    expect(await promoOn(p)).toBe(true); // still signed up for promotions
+  });
+  it("deep check Nov 29 T30: START + YES and the promotional YES keep the request time in New York time (ET), never UTC", async () => {
+    const p = "+18455550962";
+    await text(p, "HELLO");
+    await text(p, "STOP");
+    await text(p, "START");
+    await text(p, "YES");
+    const rows = await db.select().from(schema.smsConsents).where(and(eq(schema.smsConsents.phone, p), eq(schema.smsConsents.action, "opt_in")));
+    const r = rows.find((x) => x.scope === "transactional");
+    expect(r?.response).toMatch(/to the START confirmation sent [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s?[AP]M ET$/);
+    expect(r?.response).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
+  });
 });

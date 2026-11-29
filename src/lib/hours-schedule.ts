@@ -191,7 +191,8 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   if (own && !own.open) return false;
   // This schedule's own dates (a single day or a range)
   const o = sch.overrides.find((x) => x.from <= iso && iso <= (x.to || x.from));
-  if (o) return !o.closed && inWindows(o.windows) && cutoff();
+  // Deep check Nov 29 03:00 T11: a schedule's own dates never open a line during Shabbes or Yom Tov (closed always)
+  if (o) return !o.closed && !(info.closed && bookingLock(at, s).locked) && inWindows(o.windows) && cutoff();
   const d = dow(iso);
   if (d === 6) {
     // Saturday night (Motzei Shabbes) windows only once Shabbes (and any Yom Tov) is over

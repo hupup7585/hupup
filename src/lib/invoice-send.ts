@@ -31,7 +31,10 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
   if (last) {
     const d = await docDetail(last.id);
     const changed = last.amountCents !== total;
-    if (!changed || (d && d.paidCents > 0)) {
+    // Deep check Nov 29 03:00 T8: "paid on it" = a payment recorded on this invoice itself; the booking's own payments
+    // (counted on its invoice since S48) move to the new invoice too, so a paid booking that changed gets a new invoice
+    const paidOnIt = Boolean(d?.payments.some((p) => p.invoiceId === last.id));
+    if (!changed || paidOnIt) {
       if (last.status === "draft") await issueDoc(last.id, userId);
       return last;
     }

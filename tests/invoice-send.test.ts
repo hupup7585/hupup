@@ -53,6 +53,33 @@ describe("Send invoice", () => {
     const all = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.orderId, orderId));
     expect(all.filter((x) => x.status === "void")).toHaveLength(1);
   });
+  it("deep check Nov 29 T8: a paid booking (its payment booked by the order) that changed gets a new invoice with the new total", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", customerId: (await db.select().from(schema.customers).limit(1))[0].id, eventDate: "2027-02-12", pickupDate: "2027-02-13", subtotalCents: 20000, totalCents: 22000, deliveryFeeCents: 2000, taxCents: 0, paidCents: 22000 } as never).returning();
+    const [p] = await db.select().from(schema.products).limit(1);
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
+    await db.insert(schema.bookEntries).values({ kind: "income", source: "auto", entryDate: "2027-02-01", amountCents: 22000, orderId: o.id, category: "Rentals", method: "card" } as never);
+    const a = await sendOrderInvoice(o.id, null, TUESDAY);
+    // a $50 late-pickup service is added afterwards
+    await db.insert(schema.orderServices).values({ orderId: o.id, name: "Late pickup", amountCents: 5000 } as never);
+    await db.update(schema.orders).set({ totalCents: 27000 }).where(eq(schema.orders.id, o.id));
+    const b = await sendOrderInvoice(o.id, null, TUESDAY);
+    expect(b.invoiceId).not.toBe(a.invoiceId);
+    const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, b.invoiceId));
+    expect(inv.amountCents).toBe(27000);
+  });
+  it("deep check Nov 29 T9: a total set by hand (more than the lines): the invoice adds up to it with a Rentals line, and sending again keeps it", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", customerId: (await db.select().from(schema.customers).limit(1))[0].id, eventDate: "2027-02-14", pickupDate: "2027-02-15", subtotalCents: 20000, totalCents: 25000, deliveryFeeCents: 2000, taxCents: 0, paidCents: 0 } as never).returning();
+    const [p] = await db.select().from(schema.products).limit(1);
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
+    const a = await sendOrderInvoice(o.id, null, TUESDAY);
+    const b = await sendOrderInvoice(o.id, null, TUESDAY);
+    const c = await sendOrderInvoice(o.id, null, TUESDAY);
+    expect(new Set([a.invoiceId, b.invoiceId, c.invoiceId]).size).toBe(1);
+    const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, a.invoiceId));
+    expect(inv.amountCents).toBe(25000);
+    const lines = await db.select().from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, a.invoiceId));
+    expect(lines.find((l) => l.description === "Rentals")).toBeTruthy();
+  });
   it("sent during Shabbes: held and goes out right after, with a note", async () => {
     const n = h.emails.length;
     const r = await sendOrderInvoice(orderId, null, SHABBES);

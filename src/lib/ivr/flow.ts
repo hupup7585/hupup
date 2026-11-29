@@ -756,7 +756,19 @@ async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; 
   // voicemail; no key works (pound skips the message to the tone, as in every voicemail greeting)
   const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerClosedKey"), finishOnKey: "#", actionOnEmptyResult: true, action: url("closed-key", { n: n || undefined }), method: "POST" });
   sp(g, ctx, closedKey, vars, { draftOk: true });
-  return vmRecord(vr, (await vmBoxLive("9")).box, "closed"); // S18: a switched-off box 9 uses Main
+  const live = await vmBoxLive("9"); // S18: a switched-off box 9 uses Main
+  // Deep check Nov 29 03:00 T17: box 9 and Main both switched off: the safety line and the end of the call, as the
+  // voicemail step does, never a message into a switched-off box
+  if (!live.box.enabled) return vmOffLine(ctx, vr);
+  return vmRecord(vr, live.box, "closed");
+}
+
+/** Every voicemail that could take the message is switched off: the safety line ("voicemail_off"), then hang up. */
+async function vmOffLine(ctx: Ctx, vr: VR): Promise<VR> {
+  await track(ctx.callSid, "step", "Voicemail switched off (and the main voicemail too): safety line, call ended").catch(() => undefined);
+  sp(vr, ctx, "voicemail_off");
+  vr.hangup();
+  return vr;
 }
 
 /**
@@ -1899,7 +1911,11 @@ async function vmBoxLive(x: string): Promise<{ box: Awaited<ReturnType<typeof ma
  */
 async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides): Promise<PromptKey> {
   if (x === "9") return "vm9_greeting";
-  if (officeOpenNow(new Date(), await getSettings())) return "vm_greeting";
+  const settings = await getSettings();
+  if (officeOpenNow(new Date(), settings)) return "vm_greeting";
+  // Deep check Nov 29 03:00 T20: a line that rings after office hours (e.g. delivery problems until 10:30 PM) and was
+  // not answered gets the standard "unable to answer" greeting, never "our office is closed" right after "connecting you"
+  if (x && (RING_KEYS as readonly string[]).includes(x) && (await lineRingsNowFor(x as RingKey, settings))) return "vm_greeting";
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
@@ -3066,6 +3082,7 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("cs-closed-key"), { timeout: T(vr, "timerCsClosedKey") });
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
+    if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed" } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
@@ -3073,7 +3090,13 @@ const handlers: Record<string, Handler> = {
   async "cs-closed-key"(ctx, vr) {
     const d = ctx.body.Digits;
     if (!d) return back(vr, "cs-closed");
-    if (d === "1") return back(vr, "cats");
+    if (d === "1") {
+      // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
+      // "reached voicemail and hung up" alert, not counted as a voicemail in the call log)
+      if (ctx.session?.outcome === "voicemail" || ctx.session?.data.missed === "closed")
+        await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined } }, ctx.session);
+      return back(vr, "cats");
+    }
     if (d === "*") return back(vr, "book");
     sp(vr, ctx, "not_valid");
     return back(vr, "cs-closed");
@@ -3094,7 +3117,8 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
     if (d === "0") return back(vr, "cart");
-    const cat = /^[1-7]$/.test(d) ? (await phoneCategories())[Number(d) - 1] : undefined;
+    // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
+    const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
       sp(vr, ctx, "not_valid");
       return back(vr, "cats");
@@ -3110,8 +3134,9 @@ const handlers: Record<string, Handler> = {
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
     if (d === "8") return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
-    const cat = (await phoneCategories())[Number(d) - 1];
-    if (!cat || !/^[1-7]$/.test(d)) {
+    // T12: a category switched off for the season leaves its key empty; the keys after it stay as recorded
+    const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
+    if (!cat) {
       sp(vr, ctx, "not_valid");
       return back(vr, "book");
     }
@@ -5960,6 +5985,7 @@ const handlers: Record<string, Handler> = {
     const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     if (!rejected && ctx.body.DialCallStatus === "completed") {
+      await updateSession(ctx.callSid, { data: { staffTalked: true } }, ctx.session); // T5: never a missed call after this
       vr.hangup();
       return vr;
     }
@@ -6042,6 +6068,9 @@ const handlers: Record<string, Handler> = {
    */
   async voicemail(ctx, vr) {
     let x = ctx.query.get("x");
+    // Deep check Nov 29 03:00 T19: key 9 (a message box only) stays key 9 for the missed-call rule when its own box is
+    // switched off and Main takes the message (never a missed-call alert from key 9)
+    const entry = x;
     let box = await vmBox(x);
     if (!box.enabled && x) {
       // Batch 3 item 26b (Nov 25, 2026): a switched-off extension box uses the Main box, with its greeting
@@ -6062,7 +6091,7 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: x ?? undefined } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined } }, ctx.session);
     return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x, ctx.prompts));
   },
 
@@ -6074,7 +6103,9 @@ const handlers: Record<string, Handler> = {
       const again = await hotlineClosed(ctx, vr, n + 1);
       if (again) return again;
     }
-    return vmRecord(vr, (await vmBoxLive("9")).box, "closed");
+    const live = await vmBoxLive("9");
+    if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: box 9 and Main both switched off
+    return vmRecord(vr, live.box, "closed");
   },
 
   /**
@@ -6719,8 +6750,10 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
  * with hold music it is a "Waiting for staff" piece, or the queue exit after the caller hung up (never after a talk).
  */
-function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean } | null | undefined) {
-  return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue));
+function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean } | null | undefined) {
+  // Deep check Nov 29 T5: the next number, the next round or customer service's wait-out ringing are logged as
+  // "operator-done"; the caller hanging up there is a missed call too, unless a staff member talked with them
+  return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 
 export async function handleCallStatus(callSid: string, status: string) {
