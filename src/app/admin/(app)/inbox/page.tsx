@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { htmlToText, inboxWhen } from "@/lib/inbox-format";
-import { FOLDERS, PAGE_SIZE, folderWhere, hasFilters, isFolder, listDrafts, listLabels, listScheduled, listSent, listThreads, type Folder, type MailFilters } from "@/lib/inbox-folders";
+import { FOLDERS, PAGE_SIZE, folderWhere, hasFilters, isFolder, listDrafts, listLabels, listScheduled, listSent, listThreads, safePage, type Folder, type MailFilters } from "@/lib/inbox-folders";
 import MailShell from "./MailShell";
 import RefreshMail from "./RefreshMail";
 import { discardDraftRowAction, unscheduleAction } from "./actions";
@@ -38,7 +38,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   await requireOwner();
   const sp = await searchParams;
   const folder: Folder = isFolder(sp.f) ? sp.f : "inbox";
-  const page = Math.max(1, Number(sp.p) || 1);
+  const page = safePage(sp.p); // deep check Nov 29 14:58 V19
   const filters: MailFilters = {
     q: sp.q?.trim() || undefined,
     from: sp.from?.trim() || undefined,

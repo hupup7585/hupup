@@ -172,6 +172,13 @@ export async function sendCampaign(id: number, userId: number | null, now = new 
     else skipped++;
     await db.update(schema.smsCampaignSends).set({ status, messageId: r.messageId ?? null, reason: status === "skipped" ? r.error ?? r.blocked ?? null : null }).where(eq(schema.smsCampaignSends.id, claim.id));
   }
+  // Deep check Nov 29 14:58 V20 (= N4): a customer claimed before the stop who is no longer signed up on the resume
+  // (NOPROMO, STOP) is never texted and no longer stays "pending" in the history for good
+  const eligiblePhones = new Set(eligible.map((x) => x.phone));
+  for (const [phone, r] of retry) {
+    if (eligiblePhones.has(phone)) continue;
+    await db.update(schema.smsCampaignSends).set({ status: "skipped", reason: "No longer signed up for promotions" }).where(and(eq(schema.smsCampaignSends.id, r.id), eq(schema.smsCampaignSends.status, "pending")));
+  }
   // Signed-up customers who can't get this one are recorded too, with the reason (campaign history)
   for (const s of list.filter((x) => x.status !== "Active")) {
     const [row] = await db

@@ -92,6 +92,8 @@ export async function postJournal(id: number, approver: number | null) {
     throw new BooksError(`Entries of $${(threshold / 100).toFixed(2)} or more need a second person to approve. It's waiting for approval.`);
   }
   await db.update(schema.journalEntries).set({ status: "posted", approvedBy: approver, approvedAt: new Date() }).where(eq(schema.journalEntries.id, id));
+  // V11: a reversal approved later (it waited for a second person) marks its original reversed, as an immediate one does
+  if (e.reversesId) await db.update(schema.journalEntries).set({ status: "reversed" }).where(and(eq(schema.journalEntries.id, e.reversesId), eq(schema.journalEntries.status, "posted")));
   await bookAudit(approver, "journal_posted", "journal_entry", id, { total: e.totalCents, preparedBy: e.preparedBy });
 }
 
@@ -100,6 +102,14 @@ export async function reverseJournal(id: number, reason: string, userId: number 
   if (!reason.trim()) throw new BooksError("Say why it's being reversed.");
   const [e] = await db.select().from(schema.journalEntries).where(eq(schema.journalEntries.id, id));
   if (!e || e.status !== "posted") throw new BooksError("Only a posted entry can be reversed.");
+  // Deep check Nov 29 14:58 V11: a reversal already waiting for approval (or posted) is the one reversal: pressing
+  // Reverse again made a second one, and with both approved the entry was reversed twice
+  const [open] = await db
+    .select({ id: schema.journalEntries.id })
+    .from(schema.journalEntries)
+    .where(and(eq(schema.journalEntries.reversesId, id), inArray(schema.journalEntries.status, ["draft", "pending", "posted"])))
+    .limit(1);
+  if (open) throw new BooksError(`This entry already has a reversal (entry #${open.id}). Approve or check that one.`);
   const lines = await db.select().from(schema.journalLines).where(eq(schema.journalLines.entryId, id));
   const r = await createJournal({
     entryDate: date,

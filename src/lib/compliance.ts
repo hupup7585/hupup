@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { inRecipientPromoHours } from "@/lib/area-code-tz";
-import { PROMO_OPENING } from "@/lib/sms-consent-copy";
+import { PROMO_ENDING_V2, PROMO_OPENING, PROMO_PREFIX_V2 } from "@/lib/sms-consent-copy";
 import { sendEmail } from "@/lib/notify";
 import { sendMessage } from "@/lib/sms";
 
@@ -19,7 +19,15 @@ const SENT_STATUSES = new Set(["queued", "accepted", "scheduled", "sending", "se
 
 export type Finding = { check: string; messageId?: number; consentId?: number; phone: string; at: Date; detail: string };
 
-type Msg = { id: number; contactPhone: string | null; body: string; kind: string; event: string | null; status: string; customerId: number | null; createdAt: Date };
+type Msg = { id: number; contactPhone: string | null; body: string; kind: string; event: string | null; status: string; customerId: number | null; createdAt: Date; sendAfter?: Date | null };
+
+/** Deep check Nov 29 14:58 V8: both approved promo formats (SMS Terms v2/v3 since Nov 9, and the older opening). */
+export function hasPromoOpening(body: string): boolean {
+  return body.startsWith(PROMO_OPENING) || (body.startsWith(PROMO_PREFIX_V2) && body.includes(PROMO_ENDING_V2));
+}
+
+/** The texts a JOIN after a STOP allows: promotions and the JOIN sign-up confirmation (order texts wait for START + YES). */
+const JOIN_ALLOWS_EVENTS = new Set(["seasonal_join_confirm", "promo_confirm_request", "promo_confirmation"]);
 type Consent = { id: number; phone: string; scope: string; action: string; source: string; disclosureRead: boolean | null; correctsConsentId: number | null; createdAt: Date };
 type Cust = { id: number; timeZone: string | null };
 
@@ -39,16 +47,21 @@ export function findComplianceIssues(input: { messages: Msg[]; consents: Consent
   for (const m of input.messages) {
     if (!m.contactPhone || !SENT_STATUSES.has(m.status) || m.kind === "inbound") continue;
     const phone = m.contactPhone;
+    // Deep check Nov 29 14:58 V8: a held text (quiet hours, Shabbes) is judged at the time it really went out
+    const sentAt = m.sendAfter && m.sendAfter > m.createdAt ? m.sendAfter : m.createdAt;
     if (m.kind === "marketing") {
-      const c = latestBefore(phone, "marketing", m.createdAt);
+      const c = latestBefore(phone, "marketing", sentAt);
       if (c?.action !== "opt_in") out.push({ check: "promo_without_consent", messageId: m.id, phone, at: m.createdAt, detail: "Promotional text sent without a promotional opt-in on record at that time." });
-      if (!inRecipientPromoHours(phone, m.createdAt, m.customerId ? tz.get(m.customerId) : null))
+      if (!inRecipientPromoHours(phone, sentAt, m.customerId ? tz.get(m.customerId) : null))
         out.push({ check: "promo_quiet_hours", messageId: m.id, phone, at: m.createdAt, detail: "Promotional text sent outside 8 AM - 9 PM for the recipient." });
-      if (!m.body.startsWith(PROMO_OPENING)) out.push({ check: "promo_missing_opening", messageId: m.id, phone, at: m.createdAt, detail: `Promotional text doesn't begin with "${PROMO_OPENING}".` });
+      if (!hasPromoOpening(m.body)) out.push({ check: "promo_missing_opening", messageId: m.id, phone, at: m.createdAt, detail: `Promotional text doesn't begin with "${PROMO_PREFIX_V2}" and end with "${PROMO_ENDING_V2}".` });
     }
-    // After a STOP (transactional opt-out), only the opt-out confirmation may go out until a new opt-in.
-    const t = latestBefore(phone, "transactional", m.createdAt);
-    if (t?.action === "opt_out" && t.source === "keyword" && m.event !== "opt_out_confirmation" && m.event !== "reenroll_request")
+    // After a STOP (transactional opt-out), only the opt-out confirmation may go out until a new opt-in. A JOIN (or other
+    // promotional opt-in) after the STOP allows promotions and the sign-up confirmation (V8).
+    const t = latestBefore(phone, "transactional", sentAt);
+    const mk = latestBefore(phone, "marketing", sentAt);
+    const joinedAfterStop = !!t && mk?.action === "opt_in" && (mk.createdAt > t.createdAt || (mk.createdAt.getTime() === t.createdAt.getTime() && mk.id > t.id)) && (m.kind === "marketing" || JOIN_ALLOWS_EVENTS.has(m.event ?? ""));
+    if (t?.action === "opt_out" && t.source === "keyword" && m.event !== "opt_out_confirmation" && m.event !== "reenroll_request" && !joinedAfterStop)
       out.push({ check: "sent_after_opt_out", messageId: m.id, phone, at: m.createdAt, detail: "Text sent after the customer opted out (STOP) and before any new consent." });
   }
 
@@ -78,7 +91,7 @@ export async function isOwnerSession(userId: number | null | undefined): Promise
 export async function complianceSnapshot(days = REVIEW_INTERVAL_DAYS) {
   const since = new Date(Date.now() - days * 24 * 3600 * 1000);
   const messages = await db
-    .select({ id: schema.messages.id, contactPhone: schema.messages.contactPhone, body: schema.messages.body, kind: schema.messages.kind, event: schema.messages.event, status: schema.messages.status, customerId: schema.messages.customerId, createdAt: schema.messages.createdAt, errorMessage: schema.messages.errorMessage })
+    .select({ id: schema.messages.id, contactPhone: schema.messages.contactPhone, body: schema.messages.body, kind: schema.messages.kind, event: schema.messages.event, status: schema.messages.status, customerId: schema.messages.customerId, createdAt: schema.messages.createdAt, sendAfter: schema.messages.sendAfter, errorMessage: schema.messages.errorMessage })
     .from(schema.messages)
     .where(and(eq(schema.messages.direction, "out"), gt(schema.messages.createdAt, since)))
     .orderBy(desc(schema.messages.createdAt));

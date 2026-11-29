@@ -43,7 +43,18 @@ export async function paymentRef(o: Ord): Promise<{ provider: Provider; ref: str
   const lead = !o.stripePaymentId && !o.solaRefNum && o.paymentGroupId ? await orderById(o.paymentGroupId) : null;
   const src = lead ?? o;
   if (o.paymentMethod === "stripe" && src.stripePaymentId) return { provider: "stripe", ref: src.stripePaymentId };
-  if ((o.paymentMethod === "sola" || o.paymentMethod === "sola_phonepay" || o.paymentMethod === "sola_phonepay_custom") && src.solaRefNum) return { provider: "sola", ref: src.solaRefNum };
+  if ((o.paymentMethod === "sola" || o.paymentMethod === "sola_phonepay" || o.paymentMethod === "sola_phonepay_custom") && src.solaRefNum && !src.solaRefNum.startsWith("invoice-"))
+    return { provider: "sola", ref: src.solaRefNum };
+  // Deep check Nov 29 14:58 V16 (T10 group half): a payment recorded on the booking's invoice (a check, or "invoice-..."
+  // as its reference) replaced the order's last way and reference, which hid the Refund box or asked Sola to refund a
+  // reference it never issued. The latest card payment booked for this day (or its group's first day) is used instead.
+  const ids = [...new Set([o.id, o.paymentGroupId].filter((x): x is number => typeof x === "number"))];
+  const [row] = (
+    await db.execute(
+      sql`SELECT ref FROM book_entries WHERE order_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) AND kind = 'income' AND source = 'auto' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%' ORDER BY id DESC LIMIT 1`,
+    )
+  ).rows as { ref: string }[];
+  if (row?.ref) return { provider: /^(pi|ch|py)_/.test(row.ref) ? "stripe" : "sola", ref: row.ref };
   return null;
 }
 

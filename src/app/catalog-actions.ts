@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { signUpsDisabledReason } from "@/app/text-alerts/actions";
-import { CATALOG_FORM_DRAFT, catalogEmailedToday, catalogCardOn, catalogIpLimitReached, requestIp, validCatalogEmail } from "@/lib/catalog-request";
+import { CATALOG_FORM_DRAFT, catalogEmailedToday, catalogCardOn, claimCatalogSend, finishCatalogClaim, requestIp, validCatalogEmail } from "@/lib/catalog-request";
 
 /** "Email me the catalog" on the website: the real catalog email (PDF attached), once per address per day. */
 export async function requestCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
@@ -16,14 +16,17 @@ export async function requestCatalogAction(_prev: { ok: boolean; message: string
   if (!validCatalogEmail(email)) return { ok: false, message: CATALOG_FORM_DRAFT.bad };
   if (await catalogEmailedToday(email)) return { ok: true, message: CATALOG_FORM_DRAFT.again };
   // One internet address: at most 10 catalog sends a day (robots), with the usual "could not send" line
+  // Deep check Nov 29 14:58 V1: the limit and the once-a-day check are claimed under a lock before sending
   const req = await requestIp();
-  if (await catalogIpLimitReached(req.ip)) {
+  const claim = await claimCatalogSend({ kind: "email", entityId: email, ip: req.ip, userAgent: req.userAgent });
+  if ("refused" in claim && claim.refused === "again") return { ok: true, message: CATALOG_FORM_DRAFT.again };
+  if ("refused" in claim) {
     await db.insert(schema.auditLog).values({ action: "catalog.website_limit", entityType: "email", entityId: email, ip: req.ip, after: { reason: "ip_daily_limit" } });
     return { ok: false, message: CATALOG_FORM_DRAFT.failed };
   }
   const { sendCatalogEmail, recordCatalogRequest } = await import("@/lib/catalog-send");
   const r = await sendCatalogEmail(email).catch(() => ({ sent: false }));
-  await db.insert(schema.auditLog).values({ action: "catalog.website_request", entityType: "email", entityId: email, ip: req.ip, userAgent: req.userAgent, after: { sent: r.sent } });
+  await finishCatalogClaim(claim.id, { sent: r.sent });
   await recordCatalogRequest({ callerPhone: null, channel: "email", to: email, sent: r.sent, source: "email" }).catch(() => null);
   return r.sent ? { ok: true, message: CATALOG_FORM_DRAFT.sent } : { ok: false, message: CATALOG_FORM_DRAFT.failed };
 }
@@ -63,8 +66,10 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   const previewOff = await signUpsDisabledReason();
   if (previewOff) return { ok: false, message: previewOff };
   // One internet address: at most 10 catalog sends a day (robots), before any consent record or text
+  // Deep check Nov 29 14:58 V1: claimed under a lock on the address (30 at once used to text 30 numbers)
   const req = await requestIp();
-  if (await catalogIpLimitReached(req.ip)) {
+  const claim = await claimCatalogSend({ kind: "text", entityId: phone, ip: req.ip, userAgent: req.userAgent });
+  if ("refused" in claim) {
     await db.insert(schema.auditLog).values({ action: "catalog.website_limit", entityType: "phone", entityId: phone, ip: req.ip, after: { reason: "ip_daily_limit" } });
     return { ok: false, message: CATALOG_FORM_DRAFT.failed };
   }
@@ -87,7 +92,7 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
     optedOut: false,
     send: (to, body, media) => sendMessage({ to, body, ...(media?.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_reply", customerId: c?.id }),
   }).catch(() => ({ replied: false, reason: "send_failed" as const }));
-  await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, ip: req.ip, userAgent: req.userAgent, after: r });
+  await finishCatalogClaim(claim.id, r as unknown as Record<string, unknown>);
   if (r.replied) return { ok: true, message: CATALOG_FORM_DRAFT.textSent };
   if (r.reason === "already_today") return { ok: true, message: CATALOG_FORM_DRAFT.textAgain };
   return { ok: false, message: CATALOG_FORM_DRAFT.failed };

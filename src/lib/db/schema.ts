@@ -261,6 +261,8 @@ export type CallData = {
   menuKeys?: string[];
   /** A department or operator was asked for and no one took the call: "closed" (office closed / no one on the list) or "no_answer" */
   missed?: "closed" | "no_answer" | "rejected";
+  /** Deep check Nov 29 14:58 V6: the line rung last on this call (RingKey, e.g. "8" schools), named in the missed-call alert */
+  ringLine?: string;
   /** A voicemail was left on this call / the missed-call alert went out (once per call) */
   leftMessage?: boolean;
   missedAlerted?: boolean;
@@ -338,6 +340,8 @@ export type CallData = {
   txPhone?: string;
   /** The email steps are for a payment link (not the catalog), and the order */
   emailFor?: "pay" | "receipt";
+  /** Deep check Nov 29 14:58 V21: the catalog was reached from the bookings menu (key 8), so star goes back there */
+  catalogFromBook?: boolean;
   payOrder?: number;
   catLocal?: string;
   /** The catalog email letters came from speech to text (read back in the Google voice). */

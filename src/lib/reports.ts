@@ -86,7 +86,7 @@ export const REPORTS: Record<string, Report> = {
         {
           name: "Customers",
           header: ["Name", "Phone", "Email", "Address", "Bookings", "Last event date", "Promotional texts", "Replied STOP", "Customer since"],
-          rows: list.map((c) => [c.name, c.phone, c.email, c.address, c.orders, c.last_event, c.marketing_opt_in ? "Yes" : "No", c.sms_opt_out ? "Yes" : "No", c.created_at?.slice(0, 10)]),
+          rows: list.map((c) => [c.name, c.phone, c.email, c.address, c.orders, c.last_event, c.marketing_opt_in ? "Yes" : "No", c.sms_opt_out ? "Yes" : "No", nyStamp(c.created_at).slice(0, 10)]), // deep check Nov 29 14:58 V17: New York day
         },
       ];
     },
@@ -129,7 +129,8 @@ export const REPORTS: Record<string, Report> = {
         {
           name: "Call log",
           header: ["Started", "Ended", "From", "Caller name", "Outcome", "Status", "Order", "Order status"],
-          rows: list.map((c) => [c.started_at?.slice(0, 16), c.ended_at?.slice(0, 16), c.from_number, c.customer_name, c.outcome, c.status, c.order_id ? orderNumber(c.order_id) : null, c.order_status]),
+          // Deep check Nov 29 14:58 V17 (M36 rest): New York times (a 9:05 PM call showed as the next day 02:05 UTC)
+          rows: list.map((c) => [nyStamp(c.started_at), nyStamp(c.ended_at), c.from_number, c.customer_name, c.outcome, c.status, c.order_id ? orderNumber(c.order_id) : null, c.order_status]),
         },
       ];
     },
