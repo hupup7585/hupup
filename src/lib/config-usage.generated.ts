@@ -978,6 +978,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffMutzeDeliveryAfterMin": [
   "lib/staff-mutze.ts"
  ],
+ "mutzePriceChanukah": [
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceCholHamoed": [
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceRegular": [
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "phoneMutzeRegularWeeks": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts"
+ ],
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx"

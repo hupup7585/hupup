@@ -63,6 +63,34 @@ export async function saveHolidayRentalsAction(fd: FormData) {
 }
 
 
+/**
+ * Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): mode and value for Chanukah, Chol Hamoed and regular weeks,
+ * plus the phone's regular-weeks switch (10:40 PM), which stays off until its phone lines are approved. Owner only,
+ * audited; one wrong value saves nothing.
+ */
+export async function saveMutzePriceAction(fd: FormData) {
+  const owner = await requireOwner();
+  const s = await getSettings();
+  const { MUTZE_PERIODS, MUTZE_PRICE_KEY, MUTZE_PERIOD_LABEL, PHONE_MUTZE_REGULAR_WORDING_APPROVED, ruleFromForm, ruleToSetting } = await import("@/lib/mutze-price");
+  const bad: string[] = [];
+  const after: Record<string, string | boolean> = {};
+  for (const p of MUTZE_PERIODS) {
+    const r = ruleFromForm(String(fd.get(`${p}Mode`) ?? ""), String(fd.get(`${p}Value`) ?? ""));
+    if ("error" in r) bad.push(`${MUTZE_PERIOD_LABEL[p]} (${r.error})`);
+    else after[MUTZE_PRICE_KEY[p]] = ruleToSetting(r);
+  }
+  const phoneOn = fd.get("phoneMutzeRegularWeeks") === "on";
+  if (phoneOn && !PHONE_MUTZE_REGULAR_WORDING_APPROVED) bad.push("Phone offers Mutze Shabbes on regular weeks (it can be turned on only after Abraham approves its phone lines)");
+  if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
+  after.phoneMutzeRegularWeeks = phoneOn;
+  const cur = s as Record<string, unknown>;
+  const before = Object.fromEntries(Object.keys(after).map((k) => [k, cur[k]]));
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.mutze_price", entityType: "settings", entityId: "mutze_price", before, after });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/offers?${msgQuery("Mutze Shabbes price saved. It applies to new bookings.", "ok")}`);
+}
+
 /** The Offers page intro line (Abraham, Nov 26, 2026): Owner only, audited; empty = the approved line. */
 export async function saveOffersIntroAction(fd: FormData) {
   const owner = await requireOwner();

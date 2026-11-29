@@ -61,7 +61,8 @@ const CUSTOMER_DISCOUNT = /^Customer discount: /;
 /** "Offer: 4th Sunday free, minus $25.00" (a customer discount keeps its own name: "Customer discount: 10%, minus $5.00"). */
 export function discountLabel(note: string | null, cents: number): string {
   const n = (note ?? "").trim();
-  const name = CUSTOMER_DISCOUNT.test(n) ? n : `Offer: ${n || "discount"}`;
+  // Mutze Shabbes price (Nov 28, 2026): its own name, "Mutze Shabbes price (75% of one-day price), minus $25.00"
+  const name = CUSTOMER_DISCOUNT.test(n) || /^Mutze Shabbes price \(/.test(n) ? n : `Offer: ${n || "discount"}`;
   return `${name}, minus ${money(cents)}`;
 }
 
@@ -75,8 +76,11 @@ function chargeLines(d: BreakdownDay): Line[] {
     lines.push({ label: "Delivery", cents: o.deliveryFeeCents });
     lines.push({ label: `Sales tax (${o.taxPercent ?? "0"}%)`, cents: o.taxCents });
   }
+  // An offer that adds to the rentals (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes, a Mutze Shabbes
+  // price over 100 percent) is its own line by its name, so the day adds up (Nov 28, 2026: it was left out of the total due)
+  if (o.offerDiscountCents < 0) lines.push({ label: o.offerNote || "Rentals", cents: -o.offerDiscountCents });
   // Every day adds up (an Owner custom charge with no item lines, or a total set by hand): the rest as one line
-  const shown = lines.reduce((n, l) => n + l.cents, 0) - o.offerDiscountCents;
+  const shown = lines.reduce((n, l) => n + l.cents, 0) - Math.max(0, o.offerDiscountCents);
   const total = o.totalCents ?? o.subtotalCents;
   if (shown !== total) lines.push({ label: "Rentals", cents: total - shown });
   return lines;

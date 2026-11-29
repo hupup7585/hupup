@@ -744,6 +744,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Admin New booking: the delivery time shown and saved on a Mutze Shabbes booking.",
     ifChanged: "New Mutze Shabbes bookings show the new delivery time. Bookings already made keep theirs.",
   },
+  mutzePriceChanukah: {
+    what: "The price of a Mutze Shabbes booking (delivered Saturday night after Shabbes, picked up Sunday morning) during Chanukah: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 75 percent makes a $100.00 item $75.00; minus $20.00 makes it $80.00 (never below $0.00).",
+    where: "Every Mutze Shabbes booking in a Chanukah week: New booking, the cart, payment links, invoices, receipts and Bookkeeping, all with one calculation. Friday plus Mutze Shabbes keeps its own days setting.",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs. 100 percent is the full one-day price, as before.",
+  },
+  mutzePriceCholHamoed: {
+    what: "The price of a Mutze Shabbes booking during Chol Hamoed: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 50 percent makes a $100.00 item $50.00.",
+    where: "Every Mutze Shabbes booking in a Chol Hamoed week, everywhere it is priced. Friday plus Mutze Shabbes keeps its own days setting.",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+  },
+  mutzePriceRegular: {
+    what: "The price of a Mutze Shabbes booking on a regular week (not Chanukah or Chol Hamoed): a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: minus $20.00 makes a $100.00 item $80.00.",
+    where: "Mutze Shabbes bookings made by staff on New booking on regular weeks (and the phone, only once its regular-weeks switch is on).",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+  },
+  phoneMutzeRegularWeeks: {
+    what: "When on, the phone would offer Mutze Shabbes every Saturday night (not on a Yom Tov night), at the regular-weeks Mutze Shabbes price, with the same delivery after Shabbes and Sunday 9:00 AM pickup as Chanukah.",
+    where: "Callers booking by phone.",
+    ifChanged: "Stays off. It cannot be switched on until Abraham approves the phone lines for regular weeks.",
+  },
   sensitiveSwitchGuard: {
     what: "When on, turning on call recording, the paid Google voice, phone card payments or Stripe asks for a fresh code sent to the Owner's own phone and typed words, so none of them can be turned on by a stray click or on a device left signed in.",
     where: "Owner only: the Phone settings, Hotline prompts slots and phone card payment pages, at the moment one of those is turned on. Turning them off is never blocked.",

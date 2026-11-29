@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
+import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -148,7 +149,11 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(o.deliveryFeeCents ? [{ description: "Delivery", qty: 1, unitCents: o.deliveryFeeCents }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
+    // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
+    // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
+    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: o.offerNote || "Rentals", qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []),
   ];
+  const offerOff = Math.max(0, o.offerDiscountCents ?? 0);
   return createDoc(
     {
       kind,
@@ -163,7 +168,9 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       lines,
       // Deep check 0600 M28 (Nov 27, 2026): the booking's offer discount comes off the invoice too (its total was higher
       // than the order's)
-      discountCents: o.offerDiscountCents ?? 0,
+      discountCents: offerOff,
+      // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
+      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: `${BREAKDOWN_LABELS.discount}: ${o.offerNote}` } : {}),
       taxCents: o.taxCents,
       taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
     },

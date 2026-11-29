@@ -302,6 +302,12 @@ export const SETTING_DEFAULTS = {
   promosPerYear: "5",
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
+  /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
+  mutzePriceChanukah: "percent:100",
+  mutzePriceCholHamoed: "percent:100",
+  mutzePriceRegular: "percent:100",
+  /** Abraham, Nov 28, 2026, 10:40 PM: "Add the extra option ... But dont turn it on." Off; locked until the phone lines are approved */
+  phoneMutzeRegularWeeks: false,
   /** Bookkeeping (Abraham T): Sola processing rate, to estimate fees and the net deposit per payment. Owner sets them from the Sola statement. */
   solaFeePercent: "0",
   solaFeeCents: "0",
