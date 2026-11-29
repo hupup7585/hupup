@@ -126,9 +126,11 @@ describe("item taken", () => {
 });
 
 describe("delivery charge on the total", () => {
-  it("two items the same day: one delivery charge for the booking", async () => {
+  it("a balloon and 2 paddle boats to Monroe: one flat charge, $15 + $5 for the extra boat (Abraham, Nov 27, 10:13-10:30 AM)", async () => {
     const r = await run("two-items", [...SOFT_HOP.slice(0, 5), "0128", "1", "1", "3", "1", "1", ...CHECKOUT, null]);
     ok(r);
+    expect(heard(r)).toContain("20 dollars for delivery");
+    expect(heard(r)).toContain("Your total is 394 dollars and 66 cents");
   });
 });
 
