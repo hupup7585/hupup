@@ -208,3 +208,23 @@ describe("deep check 0600 M11 + M12 (Stripe refund notices)", () => {
     expect((await db.select().from(schema.appSettings)).filter((s) => s.key.startsWith("lock:"))).toHaveLength(0);
   });
 });
+
+describe("deep check Nov 28 S25: Stripe's refund notice arrives before Admin saved Stripe's answer", () => {
+  it("one refund row, by the staff member, counted once; never left 'sending', no 'not fully saved' email", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-06-20", pickupDate: "2027-06-21", subtotalCents: 10000, totalCents: 10000, paidCents: 10000, paymentMethod: "stripe", stripePaymentId: "ch_race" }).returning();
+    const before = h.emails.length;
+    const f = (async (url: string) => {
+      // the notice comes in while Admin is still waiting for Stripe's answer
+      await handleStripeEvent({ type: "refund.created", data: { object: { id: "re_race", amount: 2500, status: "succeeded", charge: "ch_race", payment_intent: null } } });
+      return new Response(JSON.stringify(url.endsWith("/v1/refunds") ? { id: "re_race", status: "succeeded" } : {}), { status: 200 });
+    }) as unknown as typeof fetch;
+    const row = await refundOrder(o.id, 2500, 7, f);
+    const rows = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, o.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ stripeRefundId: "re_race", status: "succeeded", source: "admin", userId: 7, amountCents: 2500 });
+    expect(row.id).toBe(rows[0].id);
+    const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
+    expect(after.refundedCents).toBe(2500);
+    expect(h.emails.slice(before).some((e) => /not fully saved/.test(e.subject))).toBe(false);
+  });
+});
