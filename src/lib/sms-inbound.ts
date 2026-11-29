@@ -178,20 +178,23 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
       } else if (keyword === "start") {
         // START alone enrolls no one: it asks the customer to confirm with YES (order/service texts only).
         effects.sendStartConfirmation = (await handleStart(tx, c, from, text)).sendConfirmation;
+        // Abraham, Nov 29, 2026, 12:13 AM: after START, ask YES to join promotions (the approved promotional YES
+        // request). A number under STOP gets it after its YES restores order texts (below), one question at a time.
+        if (!c.smsOptOut && !c.marketingOptIn) effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim()}"`)).sendConfirmation;
       } else if (keyword === "yes") {
         // YES restores order/service consent only as a reply to an active START confirmation; otherwise nothing.
         // SMS Terms v2: YES also confirms a pending promotional confirmation text (written promotional consent).
         const r = await handleYes(tx, c, from, text);
         if (r.confirmed && r.scope === "marketing") effects.sendPromoEnrolled = true;
-        else effects.sendReenrolled = r.confirmed;
-      } else if (keyword === "join" && (await import("@/lib/catalog-join").then((m) => m.gotCatalogText(tx, from)))) {
-        // Abraham, Nov 27, 2026: JOIN in reply to the catalog text signs up straight away (no duplicates, never after STOP)
+        else {
+          effects.sendReenrolled = r.confirmed;
+          // Abraham, Nov 29, 2026, 12:13 AM: START then YES restored order texts; now the YES question for promotions
+          if (r.confirmed && !c.marketingOptIn) effects.sendPromoConfirm = (await requestPromoConfirmation(tx, { ...c, smsOptOut: false }, from, `texted START, then "${text.trim()}"`)).sendConfirmation;
+        }
+      } else if (keyword === "join") {
+        // Abraham, Nov 29, 2026, 12:13 AM: JOIN signs up for promotions right away, no YES step (also after a STOP)
         const { catalogJoin } = await import("@/lib/catalog-join");
         effects.sendCatalogJoined = (await catalogJoin(tx, c, from, text)).sendConfirmation;
-      } else if (keyword === "join") {
-        // SMS v3: JOIN only requests the confirmation text; it never confirms. Only YES within 24 hours signs up.
-        // A request already waiting isn't repeated (no duplicate confirmations); never after STOP.
-        effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim()}"`)).sendConfirmation;
       } else if (keyword === "nopromo") {
         // Internal keyword: promotions only. It never clears or weakens a STOP (smsOptOut stays as it is).
         await tx.update(schema.customers).set({ marketingOptIn: false }).where(eq(schema.customers.phone, from)); // every record (J1)

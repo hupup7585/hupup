@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
  */
 export const SKIP_TABLES = new Set(["api_keys", "api_keys_log", "api_keys_unlocks", "admin_sessions", "login_codes", "inbox_raw", "inbox_raw_chunks", "inbox_file_chunks", "__drizzle_migrations"]);
 const SECRET_COLUMN = /(hash|token|secret|_enc$|password|pin$)/i;
+export const SECRET_SETTING = /(hash|token|secret|password|pin$|pin_|_pin)/i;
 
 export async function buildBackup(now = new Date()) {
   const tables = (await db.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name`)).rows.map((r) => String((r as { table_name: string }).table_name));
@@ -20,6 +21,9 @@ export async function buildBackup(now = new Date()) {
     data[t] = rows.map((r) => {
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(r)) out[k] = SECRET_COLUMN.test(k) ? undefined : Buffer.isBuffer(v) || v instanceof Uint8Array ? "(file content left out)" : v;
+      // Deep check Nov 29 S33: a setting that holds a password, hash, token, secret or PIN (e.g. the API Keys page
+      // password hash) is a secret too, though its column is just "value": left out like the secret columns
+      if (t === "app_settings" && SECRET_SETTING.test(String(r.key ?? ""))) out.value = undefined;
       return out;
     });
   }

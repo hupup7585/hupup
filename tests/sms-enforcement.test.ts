@@ -312,11 +312,12 @@ describe("3. START, then YES", () => {
     await inbound(p, "START");
     await expect(db.insert(schema.smsReenrollRequests).values({ phone: p, status: "pending", promptText: "x", expiresAt: new Date(Date.now() + 3600e3) })).rejects.toThrow();
   });
-  it("START from a number that never opted out does nothing", async () => {
+  it("START from a number that never opted out asks YES for promotions only (Abraham, Nov 29, 2026); nothing is signed up yet", async () => {
     const p = newPhone();
     await inbound(p, "START");
-    expect(await pendingRequests(p)).toEqual([]);
-    expect(sent.filter((x) => x.to === p)).toEqual([]);
+    expect((await pendingRequests(p)).map((r) => r.scope)).toEqual(["marketing"]);
+    expect(sent.filter((x) => x.to === p)).toHaveLength(1);
+    expect((await customer(p)).marketingOptIn).toBe(false);
   });
   it("promotions need a separate new opt-in after re-enrolling (website, phone or staff)", async () => {
     const p = await stopNumber();

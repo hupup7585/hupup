@@ -40,10 +40,11 @@ describe("the lock is used everywhere booking or paying can happen", () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS).not.toHaveProperty("booking_closed_shabbos");
     expect(PROMPTS).not.toHaveProperty("booking_closed_yomtov");
-    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("await paymentsClosedLine()");
-    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain("await paymentsClosedLine()");
+    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("await paymentsClosed()");
+    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain("await paymentsClosed()");
     const { paymentsClosedLine } = await import("@/lib/payments-closed");
-    expect(await paymentsClosedLine(new Date("2026-11-21T17:00:00Z"))).toBe("Payments are closed at this time."); // placeholder (Nov 27, 2026)
+    expect(await paymentsClosedLine(new Date("2027-04-22T16:00:00Z"))).toBe("Payments are closed at this time."); // Yom Tov placeholder (Nov 27, 2026)
+    expect(await paymentsClosedLine(new Date("2026-11-21T17:00:00Z"))).toMatch(/^Our payments are closed for Shabbes,/); // Abraham, Nov 29, 2026
     expect(await paymentsClosedLine(new Date("2026-11-17T17:00:00Z"))).toBeNull();
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("Booking is closed on ${lock.reason}");
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-booking-locked");
@@ -54,7 +55,7 @@ describe("choice A: the whole hotline is closed on Shabbes and Yom Tov (Abraham,
   it("closed greeting with the opening day and time, then every message to the general voicemail; live only once approved", async () => {
     const { readFileSync } = await import("node:fs");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('return vmRecord(vr, await vmBox("9"), "closed");');
+    expect(flow).toContain('return vmRecord(vr, (await vmBoxLive("9")).box, "closed");'); // S18: box 9, or Main when box 9 is switched off
     expect(flow).toContain('if (!lock.locked || (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey))) return null;');
     const { PROMPTS, fill } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.closed_shabbos_greeting.vars).toEqual(["day", "time"]);

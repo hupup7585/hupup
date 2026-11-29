@@ -45,14 +45,22 @@ async function lines(exec: Exec, orderId: number): Promise<Line[]> {
 /** Rental items the offers cover (not ocean balls or other extras; the laser tag add-on packs count as laser tag). */
 const isRental = (l: Line) => (RENTAL.test(l.category) || ADDONS.test(l.category)) && !/ocean/i.test(l.category);
 
+/**
+ * The second day at 50% off (Abraham, Nov 29, 2026, 12:51 AM ET): "In general, the Ocean Balls stay for both days too.
+ * On the second day, they are also 50% off." On a one-and-a-half-day booking the ocean balls are charged half their
+ * one-day price for the second day, the same as the rentals. Each line is worked out on its own (half of qty x price,
+ * rounded to the cent), so the receipt's second-day lines add up to the extra exactly.
+ */
+export const isHalfDayLine = (l: Line) => isRental(l) || /ocean/i.test(l.category);
+export const halfOf = (ls: Line[]) => ls.filter(isHalfDayLine).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
+
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 Sunday ... 4 Thursday
 
 export const isThuSun = (o: { eventDate: string; pickupDate: string }) => weekday(o.eventDate) === 4 && o.pickupDate === addDays(o.eventDate, 4);
 
 /** Thursday to Sunday: 1.5 times the rental, so the extra is half the rental items (a negative discount). */
 export function thuSunAdjustment(ls: Line[]): number {
-  const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-  return -Math.round(rentals / 2);
+  return -halfOf(ls); // the rentals and the ocean balls (Abraham, Nov 29, 2026)
 }
 
 /**
@@ -117,8 +125,9 @@ export async function bestOfferFor(
   const { noPromosOn, isFriMutze, friMutzeDays } = await import("@/lib/holiday-rentals");
   // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
   if (isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
+    const days = friMutzeDays(s as never);
     const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: -Math.round(rentals * (friMutzeDays(s as never) - 1)), note: OFFER_NOTES.friMutze };
+    return { discountCents: days === 1.5 ? -halfOf(ls) : -Math.round(rentals * (days - 1)), note: OFFER_NOTES.friMutze };
   }
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
   // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks), its own price, never an offer. At 100
@@ -134,7 +143,7 @@ export async function bestOfferFor(
   const span = o.spanDays;
   if (span > 1) {
     const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: -Math.round(rentals * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
+    return { discountCents: span === 1.5 ? -halfOf(ls) : -Math.round(rentals * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
   }
   if (noPromosOn(o.eventDate, s as never)) return { discountCents: 0, note: null };
   // Thursday to Sunday is its own price (1.5 times), never combined with the others (a customer discount included)

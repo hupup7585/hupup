@@ -51,15 +51,15 @@ afterAll(() => {
 
 describe("JOIN and YES", () => {
   const P = "+18455550601";
-  it("JOIN sends the exact confirmation text; JOIN again neither confirms nor repeats it", async () => {
+  it("START sends the exact YES request; START again neither confirms nor repeats it (Abraham, Nov 29, 2026: JOIN signs up at once, START asks YES)", async () => {
     await text(P, "Hi, do you have bounce houses Sunday?");
     expect(sentTo(P)).toEqual([]); // a normal question never signs up or invites
-    await text(P, "JOIN");
+    await text(P, "START");
     expect(sentTo(P)).toEqual([promoConfirmRequestSms()]);
     expect(promoConfirmRequestSms()).toBe(
       "Hup Up Attractions: You requested to join our seasonal promotional text program. You may receive up to 5 promotional messages per calendar year, including seasonal offers, discount codes, and rental deals. Message and data rates may apply. Reply YES within 24 hours to confirm. Reply STOP to unsubscribe. Reply HELP for assistance. Terms: https://hupup.vercel.app/sms-terms",
     );
-    await text(P, "join");
+    await text(P, "start");
     expect(sentTo(P)).toHaveLength(1);
     expect(await consents(P, "marketing")).toHaveLength(0);
   });
@@ -67,7 +67,7 @@ describe("JOIN and YES", () => {
     await text(P, "Yes");
     const rows = await consents(P, "marketing");
     expect(rows.map((r) => r.action)).toEqual(["opt_in"]);
-    expect(rows[0].response).toMatch(/texted "Yes" to the promotional confirmation sent .* \(requested by texted "JOIN"\)/);
+    expect(rows[0].response).toMatch(/texted "Yes" to the promotional confirmation sent .* \(requested by texted "START"\)/);
     const [req] = await db.select().from(schema.smsReenrollRequests).where(eq(schema.smsReenrollRequests.phone, P));
     expect(req).toMatchObject({ status: "confirmed", confirmConsentId: rows[0].id }); // confirmation linked to the original request
     expect(sentTo(P).at(-1)).toBe(SEASONAL_JOIN_CONFIRM_TEXT); // Nov 27, 2026: the approved sign-up confirmation

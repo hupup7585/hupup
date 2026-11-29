@@ -239,3 +239,31 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
   revalidatePath("/admin/staff");
   return { ok: true, message: `Saved ${name}.${signOut ? " They were signed out and sign in again with the new details." : ""}` };
 }
+
+/* ---------- Sign-ins and devices (Abraham, Nov 29, 2026, 12:14 and 12:15 AM), Owner only ---------- */
+
+/** Sign out one sign-in from the report (that browser has to sign in again). */
+export async function signOutSignInAction(form: FormData) {
+  const me = await requireOwner();
+  const id = Number(form.get("id"));
+  const { isDbId } = await import("@/lib/db-id");
+  if (isDbId(id)) await (await import("@/lib/known-devices")).signOutSignIn(id, me.userId);
+  revalidatePath("/admin/staff");
+}
+
+/** Remove a remembered device: forgotten (no more lockout bypass) and signed out everywhere it is signed in. */
+export async function removeDeviceAction(form: FormData) {
+  const me = await requireOwner();
+  const id = Number(form.get("id"));
+  const { isDbId } = await import("@/lib/db-id");
+  if (isDbId(id)) await (await import("@/lib/known-devices")).removeDevice(id, me.userId);
+  revalidatePath("/admin/staff");
+}
+
+/** "Keep this device signed in" per role, and the new-device alert. */
+export async function saveLoginSettingsAction(form: FormData) {
+  const me = await requireOwner();
+  const { saveSetting } = await import("@/lib/settings");
+  for (const k of ["keepSignedInOwner", "keepSignedInOffice", "keepSignedInDriver", "newDeviceAlertOn"] as const) await saveSetting(k, form.get(k) === "on", me.userId);
+  revalidatePath("/admin/staff");
+}

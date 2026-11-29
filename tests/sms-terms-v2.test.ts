@@ -145,7 +145,7 @@ describe("Abraham U checks", () => {
     expect(isCurrentStop({ status: "CONFIRMED", eventDate: "2026-11-20", pickupDate: "2026-11-22" }, now)).toBe(false);
     expect(isCurrentStop({ status: "CANCELLED", eventDate: "2026-11-08", pickupDate: "2026-11-09" }, now)).toBe(false);
     const a = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
-    expect(a).toContain("const t = DELIVERY_TEMPLATES[key]");
+    expect(a).toContain("const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined"); // S37: the approved list only
     expect(a).toContain("body: t.body");
     expect(a).toContain("phone: textTo"); // the order's own text number (Nov 25, 2026), else the customer's phone
     expect(a).toContain("full.order.textPhone || full.customer?.phone");
@@ -180,27 +180,25 @@ describe("JOIN by text, end to end (SMS Terms v2)", () => {
   const J = "+18455550188";
   const t = (Body: string, sid: string) => handleInboundSms({ From: J, To: "+18454157585", Body, MessageSid: sid });
   const promo = async () => (await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, J))).filter((r) => r.scope === "marketing");
-  it("JOIN only requests the confirmation (v3): a second JOIN neither confirms nor repeats it; YES confirms; a plain question never signs anyone up", async () => {
+  it("JOIN signs up at once (Abraham, Nov 29, 2026, 12:13 AM): the approved sign-up confirmation; a second JOIN adds nothing; a plain question never signs anyone up", async () => {
     h.sent.length = 0;
     await t("Do you have paddle boats on Sunday?", "SMj0");
     expect(await promo()).toHaveLength(0);
     expect(h.sent.filter((m) => m.event === "promo_confirm_request")).toHaveLength(0);
     await t("join", "SMj1");
-    expect(h.sent.at(-1)!.body).toBe(v2.promoConfirmRequestSms());
-    expect(await promo()).toHaveLength(0);
-    const before = h.sent.length;
-    await t("JOIN", "SMj2");
-    expect(await promo()).toHaveLength(0); // JOIN is never the confirmation reply
-    expect(h.sent.length).toBe(before); // no duplicate confirmation while one is waiting
-    await t("YES", "SMj2b");
     expect((await promo()).map((r) => r.action)).toEqual(["opt_in"]);
     expect(h.sent.at(-1)!.body).toBe(SEASONAL_JOIN_CONFIRM_TEXT);
+    expect(h.sent.filter((m) => m.body === v2.promoConfirmRequestSms())).toHaveLength(0); // no YES step
+    const before = h.sent.length;
+    await t("JOIN", "SMj2");
+    expect(await promo()).toHaveLength(1);
+    expect(h.sent.length).toBe(before);
   });
-  it("after STOP, JOIN signs nothing up and sends nothing", async () => {
+  it("STOP wins until the next START or JOIN: after STOP nothing goes out; a JOIN then signs up again", async () => {
     await t("STOP", "SMj3");
+    expect((await promo()).at(-1)!.action).toBe("opt_out");
     h.sent.length = 0;
     await t("JOIN", "SMj4");
-    expect(h.sent).toHaveLength(0);
-    expect((await promo()).at(-1)!.action).toBe("opt_out");
+    expect((await promo()).at(-1)!.action).toBe("opt_in");
   });
 });

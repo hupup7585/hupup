@@ -24,11 +24,13 @@ export async function setSignInWayAction(f: FormData) {
 export async function signOutOtherDevicesAction() {
   const { currentStaff } = await import("@/lib/auth");
   const { db, schema } = await import("@/lib/db");
-  const { and, eq, ne } = await import("drizzle-orm");
+  const { and, eq, inArray, isNull, ne } = await import("drizzle-orm");
   const { redirect } = await import("next/navigation");
   const me = await currentStaff();
   if (!me || !me.userId) return redirect("/admin/login");
-  const gone = await db.delete(schema.adminSessions).where(and(eq(schema.adminSessions.userId, me.userId), ne(schema.adminSessions.id, me.sessionId))).returning({ id: schema.adminSessions.id });
+  const gone = await db.delete(schema.adminSessions).where(and(eq(schema.adminSessions.userId, me.userId), ne(schema.adminSessions.id, me.sessionId))).returning({ id: schema.adminSessions.id, tokenHash: schema.adminSessions.tokenHash });
+  // Deep check Nov 29 S38: those devices show as signed out on the sign-in log too (as revokeSessions does)
+  if (gone.length) await db.update(schema.signIns).set({ signedOutAt: new Date(), endReason: "revoked" }).where(and(inArray(schema.signIns.tokenHash, gone.map((g) => g.tokenHash)), isNull(schema.signIns.signedOutAt)));
   await db.insert(schema.auditLog).values({ userId: me.userId, action: "auth.signed_out_other_devices", entityType: "admin_user", entityId: String(me.userId), after: { devices: gone.length } });
   redirect(`/admin/account?others=${gone.length}#devices`);
 }

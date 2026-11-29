@@ -1,4 +1,5 @@
 import { currentStaff } from "@/lib/auth";
+import { isDbId } from "@/lib/db-id";
 import { fileBytes } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const s = await currentStaff();
   if (!s || s.role !== "owner") return new Response("Unauthorized", { status: 401 });
   const id = Number((await ctx.params).id);
+  if (!isDbId(id)) return new Response("Not found", { status: 404 }); // S36: an 11+ digit or bad id never reaches the database
   // A large file kept in R2 (Abraham, Nov 18, 2026): the same download link the customer got, fresh for 30 days
   const { db, schema } = await import("@/lib/db");
   const { eq } = await import("drizzle-orm");

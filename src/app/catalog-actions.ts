@@ -50,7 +50,8 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   // Deep check 09:00 P11 (M27 completed): a STOP on ANY record with this number counts (duplicate records)
   const [stopped] = await db.select({ id: schema.customers.id }).from(schema.customers).where(and(eq(schema.customers.phone, phone), eq(schema.customers.smsOptOut, true))).limit(1);
   if (c?.smsOptOut || stopped) {
-    await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, after: { replied: false, reason: "opted_out" } });
+    // Deep check Nov 29 S39: the preview site shares the live database and writes nothing to it, this note included
+    if (!(await signUpsDisabledReason())) await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, after: { replied: false, reason: "opted_out" } });
     return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.stopped : CATALOG_FORM_DRAFT.failed };
   }
   // Extra check E7 (Nov 27, 2026): a number that already got the catalog today gets the "already sent" line before any

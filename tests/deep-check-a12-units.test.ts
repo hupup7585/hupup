@@ -21,6 +21,6 @@ describe("units assigned once", () => {
     await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 10000 });
     await Promise.all([assignUnits(o.id), assignUnits(o.id)]);
     const rows = await db.select().from(schema.unitBookings).where(eq(schema.unitBookings.orderId, o.id));
-    expect(rows.map((r) => r.day).sort()).toEqual(["2030-05-07", "2030-05-08"]);
+    expect(rows.map((r) => r.day).sort()).toEqual(["2030-05-07"]); // the pickup day (May 8) is free for another booking (S13)
   });
 });

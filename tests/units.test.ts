@@ -55,7 +55,7 @@ describe("equipment units", () => {
     const id = await order(day, 2, "2099-06-11");
     await setOrderStatus(id, "CONFIRMED");
     const rows = await db.select().from(schema.unitBookings).where(eq(schema.unitBookings.orderId, id));
-    expect(rows).toHaveLength(4); // 2 units x 2 days
+    expect(rows).toHaveLength(2); // 2 units x 1 day: the pickup day is free for another booking (S13, Abraham Nov 24)
     expect(new Set(rows.filter((r) => r.day === day).map((r) => r.unitId)).size).toBe(2);
     await setOrderStatus(id, "CANCELLED");
     expect(await db.select().from(schema.unitBookings).where(eq(schema.unitBookings.orderId, id))).toHaveLength(0);

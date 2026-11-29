@@ -39,7 +39,10 @@ export async function boxById(id: number | null | undefined): Promise<VoicemailB
 export async function boxForKey(key: string | null | undefined, name?: string): Promise<VoicemailBox> {
   if (!key || !["2", "4", "5", "6", "8", "9"].includes(key)) return mainBox();
   const { EXTENSION_NUMBER } = await import("@/lib/ivr/routing");
-  const label = `Extension ${EXTENSION_NUMBER[key as "4"] ?? key}${name ? `, ${name}` : ""}`;
+  // Deep check Nov 28 S17: line 8 (schools and corporate) has no extension number, so its box is just its name, the same
+  // rule as extensionLabel (it was "Extension , Schools and Corporate Orders")
+  const num = EXTENSION_NUMBER[key as "4"] ?? key;
+  const label = num ? `Extension ${num}${name ? `, ${name}` : ""}` : name || `Extension ${key}`;
   const [found] = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.extensionKey, key)).limit(1);
   if (found) {
     if (name && found.name !== label) {

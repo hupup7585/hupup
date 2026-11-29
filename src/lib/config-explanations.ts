@@ -244,6 +244,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: in voicemail alert texts.",
     ifChanged: "Off: the alert text has only the details and a link to listen in Admin.",
   },
+  keepSignedInOwner: {
+    what: "Lets the Owner tick \"Keep this device signed in\" when signing in, so that computer or phone stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for the Owner; each sign-in lasts the normal 12 hours.",
+  },
+  keepSignedInOffice: {
+    what: "Lets the Secretary tick \"Keep this device signed in\" when signing in, so that device stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for the Secretary; each sign-in lasts the normal 12 hours.",
+  },
+  keepSignedInDriver: {
+    what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for drivers; each sign-in lasts the normal 12 hours.",
+  },
+  newDeviceAlertOn: {
+    what: "Sends the Owner an alert when anyone signs in to Admin from a computer or phone that never signed in before: who, when, the device and about where.",
+    where: "Staff only: an alert email (and text once texting is approved). On Shabbes and Yom Tov it waits until they end.",
+    ifChanged: "Off: no alert; every sign-in is still listed in Staff > Sign-ins and devices.",
+  },
   missedCallAlerts: {
     what: "Sends the Owner an alert when a caller hangs up or is sent to voicemail without reaching anyone.",
     where: "Staff only: an alert text or email.",
@@ -339,6 +359,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
     ifChanged: "The new words show on the pay page right away. Payment stays closed in that window either way; only the notice changes. Blank: the placeholder shows.",
+  },
+  payShabbesNotice: {
+    what: "The words a customer sees on a payment link from the Erev Shabbes cut-off until Shabbes ends, with no pay button (Abraham's words, Nov 29, 2026). {start} becomes the time Shabbes ends (Rabbeinu Tam) and {end} one hour later, like \"5:41 PM\". A new line (\\n) starts a new line on the page, as before \"A good Shabbes!\".",
+    where: "Customers who open a payment link (text or email) from the Friday cut-off until Saturday night.",
+    ifChanged: "The new words show on the pay page right away. The times stay automatic. The link still opens at Shabbes end for one hour either way. Yom Tov keeps its own notice (Payment link: notice on Shabbes and Yom Tov).",
   },
   seasonalJoinConfirmOn: {
     what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbes). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",

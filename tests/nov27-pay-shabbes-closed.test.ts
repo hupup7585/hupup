@@ -34,7 +34,8 @@ const setNow = (d: Date) => (process.env.HUP_CALENDAR_NOW = d.toISOString());
 const S = calendarDefaults();
 const candles = erevCandleLighting("2026-11-20", S)!; // Friday, Parshas Vayeitzei
 const tenBefore = new Date(candles.getTime() - 10 * 60_000);
-const shabbesEnds = bookingLock(new Date("2026-11-21T17:00:00Z"), S).opensAt!; // the phone's reopen time
+const shabbesEnds = new Date(bookingLock(new Date("2026-11-21T17:00:00Z"), S).opensAt!.getTime() - 2 * 60_000); // Rabbeinu Tam (Abraham, Nov 29, 2026: the link opens at Shabbes end)
+const SHABBES_TEXT = "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at 5:44 PM, and stay open for one hour, until 6:44 PM. Please make sure to finish your payment then, and your order will be all set. A good Shabbes!";
 
 beforeEach(() => {
   h.redirected = "";
@@ -46,11 +47,11 @@ afterEach(() => {
 const page = async () => JSON.stringify(await PayPage({ params: Promise.resolve({ orderId: "7" }), searchParams: Promise.resolve({ t: payToken(7) }) }));
 
 describe("payment links on Shabbes and Yom Tov", () => {
-  it("the window is the phone's: 15 minutes before candle lighting until the phone reopens (no extra hour)", async () => {
+  it("the window: 15 minutes before candle lighting until Shabbes ends (Rabbeinu Tam; Abraham, Nov 29, 2026: his Shabbes words)", async () => {
     expect(await paymentsClosedLine(new Date(candles.getTime() - 16 * 60_000))).toBeNull();
-    expect(await paymentsClosedLine(new Date(candles.getTime() - 15 * 60_000))).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
-    expect(await paymentsClosedLine(new Date("2026-11-21T17:00:00Z"))).toBe(PAYMENTS_CLOSED_PLACEHOLDER); // Shabbes noon
-    expect(await paymentsClosedLine(new Date(shabbesEnds.getTime() - 60_000))).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
+    expect(await paymentsClosedLine(new Date(candles.getTime() - 15 * 60_000))).toBe(SHABBES_TEXT);
+    expect(await paymentsClosedLine(new Date("2026-11-21T17:00:00Z"))).toBe(SHABBES_TEXT); // Shabbes noon
+    expect(await paymentsClosedLine(new Date(shabbesEnds.getTime() - 60_000))).toBe(SHABBES_TEXT);
     expect(await paymentsClosedLine(shabbesEnds)).toBeNull();
     // Yom Tov too (first day of Pesach 2027, Thursday April 22)
     expect(await paymentsClosedLine(new Date("2027-04-22T16:00:00Z"))).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
@@ -60,11 +61,12 @@ describe("payment links on Shabbes and Yom Tov", () => {
     setNow(tenBefore);
     const html = await page();
     expect(html).toContain("data-payments-closed");
-    expect(html).toContain(PAYMENTS_CLOSED_PLACEHOLDER);
+    expect(html).toContain("Thank you for booking with Hup Up Attractions!");
+    expect(html).toContain("A good Shabbes!");
     expect(html).not.toContain("data-rental-window");
     expect(html).not.toMatch(/PayForm|xAmount/);
     const r = await agreeAndPayAction(7, payToken(7), true);
-    expect(r).toEqual({ error: PAYMENTS_CLOSED_PLACEHOLDER });
+    expect(r).toEqual({ error: SHABBES_TEXT });
     expect(h.redirected).toBe(""); // never sent to the card page
   });
 
@@ -106,7 +108,7 @@ describe("Admin plan (Nov 28, 2026): the closed notice is editable by the Owner"
     expect(validateConfig(def, "x".repeat(201)).ok).toBe(false);
     expect(validateConfig(def, "see https://evil.example").ok).toBe(false);
     expect(validateConfig(def, "<b>hi</b>").ok).toBe(false);
-    const sat = new Date("2026-11-21T17:00:00Z");
+    const sat = new Date("2027-04-22T16:00:00Z"); // Yom Tov (Pesach): the notice is for Yom Tov now; Shabbes has Abraham's words
     try {
       await saveSetting("payClosedNotice", "Payments open after Shabbes.", null);
       expect(await paymentsClosedLine(sat)).toBe("Payments open after Shabbes.");

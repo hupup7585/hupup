@@ -1,6 +1,6 @@
 import { paymentResultLabel } from "@/lib/payment-result";
 import { itemDisplayName } from "@/lib/item-name";
-import { extraLineLabel } from "@/lib/second-day";
+import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { getSettings } from "@/lib/settings";
 import HoldPanel from "./HoldPanel";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -101,8 +101,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     <img src={i.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-md border border-line object-cover" data-order-item-photo />
                   ) : null}<span data-order-item-name>{itemDisplayName(i.categoryName, i.name)}</span></span></td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
                 ))}
+                {/* Abraham, Nov 29, 2026: each item's second day, dated, after all the first-day items */}
+                {secondDayItemLines(items, o)?.lines.map((l, n) => (
+                  <tr key={`sd${n}`} data-second-day-item><td className="td font-semibold">{l.name}<span className="block text-xs font-normal text-muted">{secondDayItemLines(items, o)!.label}</span></td><td className="td">{l.qty}</td><td className="td">{l.cents % l.qty === 0 ? formatMoney(l.cents / l.qty) : "—"}</td><td className="td text-right">{formatMoney(l.cents)}</td></tr>
+                ))}
                 {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
-                {o.offerDiscountCents < 0 && (
+                {o.offerDiscountCents < 0 && !secondDayItemLines(items, o) && (
                   <tr data-second-day><td className="td font-semibold">{extraLineLabel(o.offerNote)}</td><td className="td">1</td><td className="td">{formatMoney(-o.offerDiscountCents)}</td><td className="td text-right">{formatMoney(-o.offerDiscountCents)}</td></tr>
                 )}
               </tbody>

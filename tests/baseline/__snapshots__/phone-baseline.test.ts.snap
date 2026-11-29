@@ -88,7 +88,7 @@ exports[`baseline: every phone step as it plays today > attraction-after 1`] = `
 
 exports[`baseline: every phone step as it plays today > attraction-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=instructions&amp;q=again%3D1</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > attraction-options 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-after?m=i&amp;t=*" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To hear this again, press the star key. To choose another attraction, press 1. To go back to the main menu, press 2.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=attraction-options&amp;q=m%3Di%26t%3D1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > attraction-options 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-after?m=i&amp;t=*&amp;s=o" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To hear this again, press the star key. To choose another attraction, press 1. To go back to the main menu, press 2.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=attraction-options&amp;q=m%3Di%26t%3D1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > balloon 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
 
