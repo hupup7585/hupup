@@ -2374,7 +2374,7 @@ const handlers: Record<string, Handler> = {
     if (!d) return menuNoChoice(vr, ctx);
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
-      await updateSession(ctx.callSid, { data: { menuKeys: [...(ctx.session.data?.menuKeys ?? []), d] } }, ctx.session);
+      await updateSession(ctx.callSid, { data: { menuKeys: [...(ctx.session.data?.menuKeys ?? []), d], ringLine: undefined } }, ctx.session);
     }
     await track(ctx.callSid, "step", `Main menu key ${d}: ${MAIN_KEY_LABELS[d] ?? "not a menu choice"}`, { key: d }, "menu-choice");
     switch (d) {
@@ -5894,11 +5894,12 @@ const handlers: Record<string, Handler> = {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const settings = await getSettings();
     const list = ringListFor(settings, k);
+    // Deep check Nov 29 14:58 V6: the line rung is kept, so a missed-call alert names it (bookings 9 = schools, line 8)
     if (!list.targets.length || !(await lineRingsNowFor(k, settings))) {
-      await updateSession(ctx.callSid, { data: { missed: "closed" } }, ctx.session); // dashboard: missed call
+      await updateSession(ctx.callSid, { data: { missed: "closed", ringLine: k } }, ctx.session); // dashboard: missed call
       return back(vr, "voicemail", { x: k }); // the extension's own box, with the approved greeting
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now() } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k } }, ctx.session);
     // Abraham, Nov 27, 2026, 1:20 AM: customer service (main menu key 3, bookings key 0) has its own connecting line
     sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private

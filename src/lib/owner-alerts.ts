@@ -5,6 +5,7 @@ import { formatPhone, toE164 } from "@/lib/phone";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings } from "@/lib/settings";
 import { alertDateTime, mainBox, textingActive } from "@/lib/voicemail";
+import { extensionLabel, RING_KEYS, type RingKey } from "@/lib/ivr/routing";
 
 /**
  * Owner alerts (Abraham, Nov 9, 2026) besides voicemail: missed calls and incoming texts. Sent to the Main voicemail
@@ -18,27 +19,31 @@ async function callerWho(phone: string | null) {
 }
 
 /** Which key the caller pressed last, in words, e.g. "Key 0 (no one answered)". */
-export function missedKey(data: { menuKeys?: string[]; missed?: string } | null | undefined): string {
+export function missedKey(data: { menuKeys?: string[]; missed?: string; ringLine?: string } | null | undefined, settings?: Parameters<typeof extensionLabel>[0]): string {
   const k = data?.menuKeys?.at(-1);
-  if (!k) return "before choosing a key";
-  if (data?.missed === "closed") return `Key ${k} (office closed)`;
-  if (data?.missed === "no_answer") return `Key ${k} (no one answered)`;
-  if (data?.missed === "rejected") return `Key ${k} (staff pressed 2)`;
-  return `Key ${k}`;
+  // Deep check Nov 29 14:58 V6: the line that rang is named (bookings 9 rings line 8, schools; bookings 0 customer
+  // service), since the last main-menu key alone said "Key 1" for a school's call
+  const line = settings && data?.ringLine && (RING_KEYS as readonly string[]).includes(data.ringLine) ? `, ${extensionLabel(settings, data.ringLine as RingKey)}` : "";
+  if (!k && !line) return "before choosing a key";
+  const head = k ? `Key ${k}${line}` : line.slice(2);
+  if (data?.missed === "closed") return `${head} (office closed)`;
+  if (data?.missed === "no_answer") return `${head} (no one answered)`;
+  if (data?.missed === "rejected") return `${head} (staff pressed 2)`;
+  return head;
 }
 
 /**
  * Missed call: the caller reached voicemail and hung up without a message, or hung up while the staff phone was
  * ringing. One alert per call; a call that left a voicemail gets the voicemail alert instead.
  */
-export async function alertMissedCall(input: { callSid: string; from: string | null; at: Date; how: "voicemail_no_message" | "hung_up_ringing"; data: { menuKeys?: string[]; missed?: string } | null }) {
+export async function alertMissedCall(input: { callSid: string; from: string | null; at: Date; how: "voicemail_no_message" | "hung_up_ringing"; data: { menuKeys?: string[]; missed?: string; ringLine?: string } | null }) {
   const s = await getSettings();
   if (!s.missedCallAlerts) return { sent: 0 };
   const box = await mainBox();
   const who = await callerWho(input.from);
   const when = alertDateTime(input.at);
   const what = input.how === "voicemail_no_message" ? "reached voicemail and hung up without leaving a message" : "hung up while the phone was ringing";
-  const key = missedKey(input.data);
+  const key = missedKey(input.data, s);
   const subject = `Missed call from ${who}, ${when}`;
   const body = [`Missed call to ${BUSINESS_NAME}.`, "", `Caller: ${who}`, `Key: ${key}`, `Date and time: ${when}`, `What happened: the caller ${what}.`, "", `Call log: ${config.baseUrl()}/admin/calls`].join("\n");
   let sent = 0;

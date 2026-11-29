@@ -261,6 +261,8 @@ export type CallData = {
   menuKeys?: string[];
   /** A department or operator was asked for and no one took the call: "closed" (office closed / no one on the list) or "no_answer" */
   missed?: "closed" | "no_answer" | "rejected";
+  /** Deep check Nov 29 14:58 V6: the line rung last on this call (RingKey, e.g. "8" schools), named in the missed-call alert */
+  ringLine?: string;
   /** A voicemail was left on this call / the missed-call alert went out (once per call) */
   leftMessage?: boolean;
   missedAlerted?: boolean;
