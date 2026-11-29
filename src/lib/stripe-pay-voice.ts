@@ -185,14 +185,18 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         : [];
       if (claimed.length && group) {
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
-        await markGroupPaid(orderId, cents, "stripe", null);
+        const counted = await markGroupPaid(orderId, cents, "stripe", null);
         await recordPaymentResult(ids, "approved", last4, code);
+        // Deep check 09:00 P32: money on an order already paid in full (paid by the link while the caller was in the
+        // keypad payment) is an overpayment: the Owner is emailed to refund it and the customer gets no second "paid"
+        // notice or receipt (as on the Sola paths)
+        const fresh = counted.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
-        await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
+        if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)
         // A late payment whose items were taken gets the "please call us" email instead of a receipt
         const after = await getPaymentGroup(orderId);
-        if (!after?.orders.some((d) => d.order.status === "NEEDS_ATTENTION"))
+        if (fresh && !after?.orders.some((d) => d.order.status === "NEEDS_ATTENTION"))
           await sendPhoneReceipt(group.primary.customer?.email, { orderId, paidAt: new Date(), amountCents: cents, last4, name: group.primary.customer?.name }).catch(() => null);
       }
       vr.say(voice(), line(prompts, "pay_success"));

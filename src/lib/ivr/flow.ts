@@ -4677,7 +4677,11 @@ const handlers: Record<string, Handler> = {
       // Text the Terms link (only with order-text consent from this call or before).
       const phone = ctx.session?.data.phone ?? toE164(ctx.from);
       const consented = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "existing" || (phone ? (await consentState(phone)).transactional?.action === "opt_in" : false);
-      const r = phone && consented ? await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: `${config.siteUrl()}/terms` }), { kind: "transactional", event: "terms_link", orderId: order.order.id, callSid: ctx.callSid }) : null;
+      // Deep check 09:00 P38: texted once per call; pressing 1 again plays the same "we just texted you the link" line
+      // without another text (it used to send one more text on every press)
+      const already = Boolean(ctx.session?.data.termsTexted);
+      const r = already ? { sent: true } : phone && consented ? await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: `${config.siteUrl()}/terms` }), { kind: "transactional", event: "terms_link", orderId: order.order.id, callSid: ctx.callSid }) : null;
+      if (r?.sent && !already) await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
       sp(vr, ctx, r?.sent ? "terms_link_sent" : "terms_link_no_text");
       return back(vr, "terms", { n: ctx.query.get("n") ?? undefined });
     }

@@ -316,6 +316,8 @@ export type CallData = {
   endedLegs?: string[];
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */
   shabbesSaved?: string;
+  /** Deep check 09:00 P38: the Terms link was already texted on this call (key 1 at the Terms step texts it once) */
+  termsTexted?: number;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */
   lastAdded?: { name: string; qty: number; date: string; date2?: string };
   /** Keypad typing one key at a time (preview, Nov 22, 2026): committed text, the key being cycled and its presses */
