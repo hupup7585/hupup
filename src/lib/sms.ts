@@ -599,7 +599,12 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   // the free timer: when the next held text is due (or nothing waiting)
   const wake = await import("@/lib/wake-flags");
   const nextHeld = async () => (await db.select({ at: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.status, "held")).orderBy(asc(schema.messages.sendAfter)).limit(1))[0]?.at ?? null;
-  const next = await nextHeld();
+  // Deep check Nov 29 03:00 T27: new-device sign-in alerts held over Shabbes / Yom Tov share this timer; it is never
+  // moved past (or cleared before) the end of Shabbes while one is waiting, so they go out right after, not hours later
+  const deviceWaiting = (await db.select({ id: schema.signIns.id }).from(schema.signIns).where(eq(schema.signIns.alertPending, true)).limit(1)).length > 0;
+  const deviceAt = deviceWaiting ? (smsBookingLock(now).opensAt ?? now) : null;
+  const held = await nextHeld();
+  const next = held && deviceAt ? (held.getTime() < deviceAt.getTime() ? held : deviceAt) : (held ?? deviceAt);
   await wake.armWake("held-texts", next);
   // Extra check G10 (Nov 27, 2026): a text held while this run was finishing could be overwritten by a later time;
   // read again after writing and move the timer earlier if needed (never later)
