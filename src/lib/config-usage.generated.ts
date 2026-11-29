@@ -39,42 +39,50 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryBounceKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryBounceOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryLaserKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryLaserOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryPaddleKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryPaddleOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryExtraBoatOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryExtraBoatCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-delivery-charges.ts"
  ],
  "deliveryExtraItemOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",

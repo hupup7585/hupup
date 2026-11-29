@@ -270,7 +270,7 @@ describe("nearby-towns footnote: the delivery charges (Abraham y, Nov 27, 2026, 
     for (const f of ["src/components/site/ServiceAreaC.tsx", "src/components/site/ServiceArea.tsx"]) {
       const src = readFileSync(f, "utf8");
       expect(src, f).toContain("{noLonelyWord(`All in ${c.serviceArea.region}.`)}");
-      expect(src, f).toContain("DELIVERY_CHARGES.lines.map((l) => (");
+      expect(src, f).toContain("c.deliveryCharges.lines.map((l) => (");
       expect(src, f).not.toContain("${DELIVERY_FEE_SHORT}");
     }
     const { PROMPTS } = await import("@/lib/ivr/prompts");

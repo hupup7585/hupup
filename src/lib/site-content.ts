@@ -4,6 +4,7 @@ import { config, publicEmail } from "@/lib/config";
 import { SERVICE_AREA } from "@/lib/site-copy";
 import { getSettings } from "@/lib/settings";
 import { siteWordsFrom, type SiteWords } from "@/lib/site-words";
+import { deliveryChargesFor } from "@/lib/site-delivery-charges";
 import { hoursLines, officeOpenNow, todayHours } from "@/lib/business-hours";
 
 async function officeHours(): Promise<SiteContent["officeHours"]> {
@@ -24,6 +25,8 @@ export type SiteContent = {
   categories: { id: number; name: string; description: string; slug: string }[];
   /** The home page's words from Admin (website Phase W2): the published values, starting as Abraham's approved text. */
   words: SiteWords;
+  /** The delivery charges list with the amounts from Admin > Delivery settings (board website 4). */
+  deliveryCharges: { title: string; lines: string[] };
 };
 
 /** Website content keys in app_settings (edited from /admin/website). */
@@ -68,5 +71,6 @@ export async function getSiteContent(): Promise<SiteContent> {
     phoneE164: config.hotlineE164,
     categories: cats,
     words: siteWordsFrom(await getSettings()),
+    deliveryCharges: deliveryChargesFor((await getSettings()) as unknown as Record<string, unknown>),
   };
 }
