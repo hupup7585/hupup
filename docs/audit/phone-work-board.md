@@ -54,6 +54,6 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 ## Deep-check session — **all four items in progress by claude/zealous-darwin-jit5l1** (owns new files under `tests/` and the audit docs; fixes only in files no column owns, else post here)
 
 1. Verify on live `75388d7` with a test each: M10/Pay1, M12 second half, M19, M27 catalog half (P11), M48. Mark VERIFIED or NOT FIXED here.
-2. Full simulated calls (call driver from zealous-darwin) for: card not confirmed (no answer; unclear then approved / declined / nothing; key 1; no key), ocean balls on a two-day booking through checkout, Friday Shabbes cut-off then the pay link after Shabbes (open at the end, expired at 61 minutes).
+2. Full simulated calls (call driver from zealous-darwin) for: card not confirmed (no answer; unclear then approved / declined / nothing; key 1; no key), ocean balls on a two-day booking through checkout, Friday Shabbes cut-off then the pay link after Shabbes (open at the end, expired at 61 minutes) **[this part: in progress by claude/bold-ride-b340xq, new test file only; zealous-darwin idle since 1:20 AM]**.
 3. S list (2026-11-28-1756 deep check): every phone or payment item still open after your merge.
-4. Recording slots audit (read only): every slot in `src/lib/ivr/prompts.ts` has approved text and a Google voice fallback; list any that play nothing.
+4. Recording slots audit (read only): every slot in `src/lib/ivr/prompts.ts` has approved text and a Google voice fallback; list any that play nothing. **DONE by claude/bold-ride-b340xq (8b7fe1f): docs/audit/2026-11-29-phone-recordings-audit.md** (every slot has text; 17 slots waiting for approval are reached by the phone; cart_cleared missing from LETS_ALLOWED).
