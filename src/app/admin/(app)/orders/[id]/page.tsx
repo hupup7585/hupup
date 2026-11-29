@@ -42,8 +42,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const staff = await requireAdmin();
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // a staff hold whose time is up shows Hold expired
-  const full = await getOrderWithItems(orderIdFromParam(id)); // the order number (1031) or an older id link (31)
+  let full = await getOrderWithItems(orderIdFromParam(id)); // the order number (1031) or an older id link (31)
   if (!full) notFound();
+  // Order 1094 (Nov 29, 2026): an order with a payment link or Charge card now waiting is checked in Sola's own report
+  // when it is opened; an approved sale that has not reached the order yet is recorded (src/lib/sola-confirm.ts)
+  if (await (await import("@/lib/sola-confirm")).worthSolaCheck(full.order)) {
+    const r = await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(full.order.id, "order opened in Admin").catch(() => null);
+    if (r?.result === "recorded") full = (await getOrderWithItems(full.order.id)) ?? full;
+  }
   const { order: o, items, customer, services } = full;
   const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
   const textStatus = !customer?.phone ? "none" : customer.smsOptOut ? "stopped" : (await hasTransactionalConsent(customer.phone)) ? "ok" : "none";
@@ -385,6 +391,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           deliveryTime={o.deliveryTime ?? ""}
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
+          canChargeCard={staff.role === "owner" || staff.role === "secretary"}
         />
       </div>
     </div>

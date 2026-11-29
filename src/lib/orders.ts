@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
@@ -456,12 +456,19 @@ export async function cancelHold(orderId: number, reason = "Cart emptied (the ca
 
 /** Release every hold/payment-pending order whose time ran out. Returns count. */
 export async function releaseExpired(): Promise<number> {
+  // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
+  // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
+  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
+  // Order 1094 (Nov 29, 2026): before a payment-link or card-page hold is released, Sola's own report is checked; an
+  // approved sale for it is recorded instead (src/lib/sola-confirm.ts). A phone cart (HOLD) has no Sola invoice yet.
+  const candidates = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
+  const { settleBeforeRelease } = await import("@/lib/sola-confirm");
+  const settled = await settleBeforeRelease(candidates, "before the hold was released");
+  const skip = [...settled.recorded, ...settled.kept];
   const res = await db
     .update(orders)
     .set({ status: "CANCELLED", updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Expired hold released. '` })
-    // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
-    // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
-    .where(and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`))
+    .where(skip.length ? and(due(), notInArray(orders.id, skip)) : due())
     .returning({ id: orders.id });
   if (res.length) {
     const { explainStatus } = await import("@/lib/status-history");
