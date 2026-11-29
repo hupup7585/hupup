@@ -12,6 +12,12 @@ const dollars = (v: FormDataEntryValue | null) => {
   return String(v ?? "").trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
 
+/** Deep check Nov 29 S43: the units code's own messages show as written; a database error never shows its raw text. */
+function plainError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /failed query|syntax error|violates|relation |column |duplicate key|connect/i.test(msg) ? "Could not save. Please try again." : msg;
+}
+
 export async function addUnitAction(fd: FormData) {
   const staff = await requireAdmin();
   let m: string;
@@ -33,7 +39,7 @@ export async function addUnitAction(fd: FormData) {
     );
     m = `Unit ${u.code} added.`;
   } catch (e) {
-    m = /unique|duplicate/i.test(String(e)) ? "That unit ID is already used." : (e as Error).message;
+    m = /unique|duplicate/i.test(String(e)) ? "That unit ID is already used." : plainError(e);
   }
   revalidatePath("/admin/units");
   redirect(`/admin/units?${msgQuery(m)}`);
@@ -48,7 +54,7 @@ export async function unitStatusAction(fd: FormData) {
     const r = await setUnitStatus(Number(fd.get("unitId")), status, String(fd.get("reason") ?? ""), { userId: staff.userId, role: staff.role });
     m = r.conflicts.length ? `Saved. No other unit is free for: ${r.conflicts.join(", ")}. You were emailed.` : "Saved.";
   } catch (e) {
-    m = (e as Error).message;
+    m = plainError(e);
   }
   revalidatePath("/admin/units");
   redirect(`/admin/units?${msgQuery(m)}`);
