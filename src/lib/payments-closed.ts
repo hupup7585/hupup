@@ -17,5 +17,11 @@ export const PAYMENTS_CLOSED_PLACEHOLDER = "Payments are closed at this time.";
 export async function paymentsClosedLine(at: Date = calendarNow()): Promise<string | null> {
   const st = await getSettings();
   const cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
-  return cut.cut ? PAYMENTS_CLOSED_PLACEHOLDER : null;
+  if (cut.cut) return PAYMENTS_CLOSED_PLACEHOLDER;
+  // Website checkout (Abraham, Nov 28, 2026, 11:05 PM): also closed from shkiah on Erev Shabbes / Erev Yom Tov until
+  // Rabbeinu Tam (72 minutes after sunset) on the last day. Today this window sits inside the payment link rule above
+  // (15 minutes before candle lighting until the phone reopens), so it closes nothing more by itself; it keeps the
+  // website closed for that window if the link rule's minutes are ever changed in Admin. Same notice (wording not approved yet).
+  const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
+  return websiteCheckoutWindow(at, st as never).closed ? PAYMENTS_CLOSED_PLACEHOLDER : null;
 }

@@ -261,6 +261,9 @@ export function erevCandleLighting(iso: string, s: CalendarSettings = calendarDe
   return new Date(zmanim(iso, s).sunset().getTime() - candleMinutes(s.candleLightingMinutes) * 60_000);
 }
 
+/** Sunset (shkiah) on a date at the calendar's place (Monroe, NY), the same sunset candle lighting is counted from. */
+export const sunsetOn = (iso: string, s: CalendarSettings = calendarDefaults()): Date => zmanim(iso, s).sunset();
+
 /** Today is Shabbes or Yom Tov (nothing rings). */
 export const isShabbosOrYomTov = (iso: string) => shabbosOrYomTov(iso);
 
