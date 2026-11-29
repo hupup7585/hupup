@@ -80,9 +80,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 - **U40 DONE on claude/magical-thompson-0qdmwj (ready to merge)** (`src/lib/orders.ts` `keepCartHeld`, no column owns it): a key press
   renews an ended phone cart hold without a stock check (another customer may have booked the last unit meanwhile). Fix:
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
-- **U5 for the Admin column (not claimed here; `orders/actions.ts` is Admin's)**: Record payment "card (Sola)" saves no
-  Sola reference, so Sola's own notice for the same charge counts the money a second time (and the Owner is told to refund
-  it). Suggested fix: ask for the Sola reference when the method is Sola, saved as the payment's ref.
+- ~~U5~~ **done by the Admin session (de6a3bd, merged; test board-u5-hand-recorded-sola-ref)**.
 
 ## Admin column, later items
 
