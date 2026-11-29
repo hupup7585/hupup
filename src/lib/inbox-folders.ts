@@ -119,7 +119,7 @@ export async function listThreads(opts: { folder: Folder; label?: string; page?:
   const unread = new Set(light.filter((r) => !r.readAt).map((r) => r.id));
   for (const r of light) groups.set(threadKey(r), [...(groups.get(threadKey(r)) ?? []), r.id]);
   const heads = [...groups.values()].map((ids) => ({ id: ids[0], ids }));
-  const page = Math.max(1, opts.page ?? 1);
+  const page = safePage(opts.page);
   const slice = heads.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const allIds = slice.flatMap((h) => h.ids);
   const [rows, replies, drafts] = allIds.length
@@ -148,7 +148,7 @@ export async function listEmails(opts: { folder: Folder; q?: string; label?: str
     opts.label ? arrayContains(e.labels, [opts.label]) : undefined,
     filterWhere(f, now),
   );
-  const page = Math.max(1, opts.page ?? 1);
+  const page = safePage(opts.page);
   // "Most relevant": the subject or sender matching the words first; otherwise newest first
   const term = words(f.q).join(" ");
   const relevant = f.sort === "relevant" && term ? sql`CASE WHEN ${e.subject} ILIKE ${like(term)} OR ${e.fromName} ILIKE ${like(term)} OR ${e.fromAddress} ILIKE ${like(term)} THEN 0 ELSE 1 END` : null;
@@ -165,11 +165,17 @@ export async function listEmails(opts: { folder: Folder; q?: string; label?: str
  * Sent emails of one kind (Abraham, Nov 20, 2026): "sent" = written by a person (Sent), "auto" = automatic emails,
  * "catalog" = catalogs we sent (shown in Catalog requests), "code" = sign-in codes.
  */
+/** Deep check Nov 29 14:58 V19: a page number from the link is a whole number from 1 to 100,000 (p=1e20 gave a 500). */
+export function safePage(p: unknown): number {
+  const n = Math.floor(Number(p));
+  return Number.isFinite(n) ? Math.min(100_000, Math.max(1, n)) : 1;
+}
+
 export async function listSent(opts: { q?: string; page?: number; kind?: "sent" | "auto" | "catalog" | "code" }) {
   const r = schema.inboxReplies;
   const term = opts.q?.trim();
   const where = and(eq(r.kind, opts.kind ?? "sent"), term ? or(ilike(r.toAddress, `%${term}%`), ilike(r.subject, `%${term}%`), ilike(r.body, `%${term}%`)) : undefined);
-  const page = Math.max(1, opts.page ?? 1);
+  const page = safePage(opts.page);
   const [rows, [count]] = await Promise.all([
     db.select().from(r).where(where).orderBy(desc(r.createdAt), desc(r.id)).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
     db.select({ n: sql<number>`count(*)::int` }).from(r).where(where),

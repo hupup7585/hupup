@@ -29,7 +29,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
-import { PROMPTS } from "@/lib/ivr/prompts";
+import { PROMPTS, byeLead } from "@/lib/ivr/prompts";
 import { saveSetting } from "@/lib/settings";
 
 const CALLER = "+18455550601";
@@ -52,7 +52,7 @@ const LINE5B = "To receive your confirmation and order updates by text, press 1.
 // Abraham, Nov 26, 2026, 15:00 ET: the new Line 8 (no pound key)
 const LINE8 = "To stay informed, join our seasonal offers by text. You will never miss a deal, a special, or a new rental, with up to 5 messages a year. To sign up, press 1. To stop, you can reply stop at any time.";
 const JOINED = "You have now joined our seasonal offers! You will stay informed about new rentals and special deals. Thank you!";
-const LINE7 = "We look forward serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!";
+const LINE7 = "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!";
 const CHECK = "It sounds like we got disconnected. To continue, press any key.";
 
 beforeAll(async () => {
@@ -84,7 +84,7 @@ describe("the approved words (Admin slots, word for word, no contractions)", () 
     expect(PROMPTS.paid_promo_offer.text).toBe(LINE8);
     expect(PROMPTS.promo_joined.text).toBe(JOINED);
     expect(PROMPTS.disconnect_goodbye.text).toBe(LINE7);
-    expect(PROMPTS.disconnect_goodbye.text).not.toContain("forward to"); // Abraham, 10:17 ET: no "to"
+    expect(PROMPTS.disconnect_goodbye.text).toContain("forward to serving"); // Abraham approved "to" (Hark, Nov 29, 2026, 3:35 PM), replacing the 10:17 ET wording
     expect(PROMPTS.disconnect_check.text).toBe(CHECK);
     for (const k of ["phonepay_approved", "pay_approved_dates", "pay_approved_pickup_note", "phonepay_approved_star", "phonepay_approved_text", "pay_approved_optin", "paid_promo_offer", "disconnect_goodbye", "disconnect_check"] as const)
       expect(PROMPTS[k].text, k).not.toMatch(/\b\w+'(s|t|re|ll|ve|d|m)\b/i);
@@ -140,7 +140,7 @@ describe("after payment, in order: 1, 2, 3, 4, then 5, then 8, then 7", () => {
   });
   it("Line 7 ends a paid call; goodbye_order no longer plays", async () => {
     const x = await call("goodbye");
-    expect(said(x)).toEqual([LINE7]);
+    expect(said(x)).toEqual([LINE7.replace(/ Bye for now!$/, ""), "Bye for now!"]); // the shared "Bye for now!" (Nov 29, 2026)
     expect(x).toContain("<Hangup/>");
     expect(x).not.toContain("Have an amazing party");
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).not.toMatch(/"goodbye_order(_days)?"/);
@@ -182,11 +182,11 @@ describe("disconnect ending: items in the cart, silent", () => {
   it("after 3 minutes: the disconnect check; no key in 3 seconds = the disconnect line and the call ends (never Line 7)", async () => {
     withCart();
     const x = await call("idle", {}, `to=cart&nk=${ago(181_000)}`);
-    expect(said(x)).toEqual([CHECK, PROMPTS.no_input_final.text]); // Abraham, 12:27 ET: the disconnect line only, never Line 7
+    expect(said(x)).toEqual([CHECK, byeLead(PROMPTS.no_input_final.text), "Bye for now!"]); // Abraham, 12:27 ET: the disconnect line only, never Line 7
     expect(gather(x)).toContain('timeout="3"');
     expect(gather(x)).toContain('finishOnKey=""');
     expect(x.indexOf(CHECK)).toBeLessThan(x.indexOf("</Gather>"));
-    expect(x.indexOf(PROMPTS.no_input_final.text)).toBeGreaterThan(x.indexOf("</Gather>"));
+    expect(x.indexOf(byeLead(PROMPTS.no_input_final.text)!)).toBeGreaterThan(x.indexOf("</Gather>"));
     expect(said(x)).not.toContain(LINE7);
     expect(x.trim().endsWith("<Hangup/></Response>")).toBe(true);
   });
@@ -201,7 +201,7 @@ describe("disconnect ending: items in the cart, silent", () => {
   it("the main menu with items in the cart: the same check after 3 minutes instead of the 3-play end", async () => {
     withCart();
     expect(said(await call("no-key", {}, `to=menu&np=3&t0=${ago(60_000)}`))).not.toContain(LINE7);
-    expect(said(await call("no-key", {}, `to=menu&np=5&t0=${ago(181_000)}`))).toEqual([CHECK, PROMPTS.no_input_final.text]);
+    expect(said(await call("no-key", {}, `to=menu&np=5&t0=${ago(181_000)}`))).toEqual([CHECK, byeLead(PROMPTS.no_input_final.text), "Bye for now!"]);
   });
   it("the 3 minutes and the 3 seconds come from Admin", async () => {
     withCart();
@@ -218,14 +218,14 @@ describe("disconnect ending: items in the cart, silent", () => {
     expect(said(early)).toEqual(["We did not get your choice. Please try again."]);
     expect(early).not.toContain("<Hangup/>");
     const end = await call("idle", {}, `to=book&nk=${ago(61_000)}`);
-    expect(said(end)).toEqual([PROMPTS.no_input_final.text]);
+    expect(said(end)).toEqual([byeLead(PROMPTS.no_input_final.text), "Bye for now!"]);
     expect(end).toContain("<Hangup/>");
   });
   it("a caller who never ordered, silent on the main menu: the disconnect line only; the 3-play timing is unchanged", async () => {
     h.session.data = {};
     expect(await call("no-key", {}, `to=menu&np=2&t0=${ago(60_000)}`)).not.toContain("<Hangup/>");
     const end = await call("no-key", {}, `to=menu&np=3&t0=${ago(21_000)}`);
-    expect(said(end)).toEqual([PROMPTS.no_input_final.text]);
+    expect(said(end)).toEqual([byeLead(PROMPTS.no_input_final.text), "Bye for now!"]);
     expect(end).toContain("<Hangup/>");
   });
   it("Line 7 plays only at the end of a paid call (after Line 8), never on a silent or dropped call", () => {

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { addDays } from "@/lib/dates";
 
 /**
  * Hotline call analytics for the dashboard (Abraham's priority 7). Read-only, from call_sessions:
@@ -51,8 +52,11 @@ export async function callAnalytics(days = 30, now: Date = new Date()): Promise<
   const dayRows = (await db.execute(sql`SELECT ${localDay} AS day, count(*)::int AS calls FROM call_sessions WHERE ${where} GROUP BY 1`)).rows as { day: string; calls: number }[];
   const counts = new Map(dayRows.map((r) => [r.day, num(r.calls)]));
   const byDay: { day: string; calls: number }[] = [];
+  // Deep check Nov 29 14:58 V27: count back by calendar days from today's New York date (24-hour steps skipped a day
+  // between midnight and 1 AM for 30 days after the spring clock change)
+  const todayNy = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now.getTime() - i * 86_400_000));
+    const d = addDays(todayNy, -i);
     if (!byDay.some((x) => x.day === d)) byDay.push({ day: d, calls: counts.get(d) ?? 0 });
   }
 

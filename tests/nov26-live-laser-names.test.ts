@@ -111,7 +111,7 @@ describe("laser tag list with the live item names", () => {
     h.session.data = { day: "2027-08-10" };
     const list = await follow("category", {}, `c=${ids.laserCat}`);
     const added = await press(list, "3");
-    expect(said(added).join(" ")).toContain(PROMPTS.lset_nomaze_second_6.text);
+    expect(said(added).join(" ")).toContain("To add a second six-pack of laser guns for 110 dollars, press 9."); // decision 29: the real price
     await press(added, "9");
     expect((await lines()).map((x) => x.productId)).toEqual([ids.guns6, ids.guns6]);
   });
@@ -119,6 +119,6 @@ describe("laser tag list with the live item names", () => {
     h.session.data = { day: "2027-08-17" };
     const list = await follow("category", {}, `c=${ids.laserCat}`);
     const added = await press(list, "1");
-    expect(said(added).join(" ")).toContain(PROMPTS.lset_maze_second_6.text);
+    expect(said(added).join(" ")).toContain("To add a second six-pack of laser guns for 75 dollars, press 9."); // decision 29: the real price
   });
 });

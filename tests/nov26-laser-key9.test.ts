@@ -59,7 +59,26 @@ async function pressOnce(screen: string, digit: string) {
   return call(a, { Digits: digit }, qs);
 }
 
-const T = (n: number) => PROMPTS[KEYS[n - 1]].text;
+const APPROVED = [
+  "To add a second six-pack of laser guns for $110, press 9.",
+  "To add a second four-pack of laser guns for $75, press 9.",
+  "To add a third six-pack of laser guns for half price, only $55, press 9.",
+  "To add a third four-pack of laser guns for half price, only $37.50, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for $75, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9.",
+  "To add a second six-pack of laser guns for $75, press 9.",
+  "To add a second four-pack of laser guns for $50, press 9.",
+  "To add a third six-pack of laser guns for half price, only $37.50, press 9.",
+  "To add a third four-pack of laser guns for half price, only $25, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9.",
+];
+/** The approved line as the caller hears it: the price said in words (decision 29, Nov 29, 2026). */
+const T = (n: number) => APPROVED[n - 1].replace(/\$(\d+)(?:\.(\d\d))?/, (_, d: string, c?: string) => `${d} dollars${c ? ` and ${Number(c)} cents` : ""}`);
 const KEYS = [
   "lset_nomaze_second_6", "lset_nomaze_second_4", "lset_nomaze_third_6", "lset_nomaze_third_4",
   "lset_nomaze_second_no6", "lset_nomaze_second_no4", "lset_nomaze_third_no6", "lset_nomaze_third_no4",
@@ -116,28 +135,12 @@ beforeEach(() => {
 
 describe("the 16 Admin slots", () => {
   it("exact approved texts, editable, Google voice until uploaded; the old lines retired", () => {
-    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual([
-      "To add a second six-pack of laser guns for $110, press 9.",
-      "To add a second four-pack of laser guns for $75, press 9.",
-      "To add a third six-pack of laser guns for half price, only $55, press 9.",
-      "To add a third four-pack of laser guns for half price, only $37.50, press 9.",
-      "We have no more six-packs to add for that day. To add a four-pack of laser guns for $75, press 9.",
-      "We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9.",
-      "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9.",
-      "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9.",
-      "To add a second six-pack of laser guns for $75, press 9.",
-      "To add a second four-pack of laser guns for $50, press 9.",
-      "To add a third six-pack of laser guns for half price, only $37.50, press 9.",
-      "To add a third four-pack of laser guns for half price, only $25, press 9.",
-      "We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9.",
-      "We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9.",
-      "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9.",
-      "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9.",
-    ]);
+    // Decision 29 (Nov 29, 2026): the approved words, the price filled in from the booking ({price})
+    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual(APPROVED.map((t) => t.replace(/\$\d+(?:\.\d\d)?/, "{price}")));
     for (const k of KEYS) {
       expect(promptArea(PROMPTS[k].group)).toBe("Key 1: Bookings");
       expect("pending" in PROMPTS[k]).toBe(false);
-      expect("vars" in PROMPTS[k]).toBe(false);
+      expect((PROMPTS[k] as { vars?: string[] }).vars).toEqual(["price"]); // decision 29: the real price
     }
     for (const k of ["laser_second_set", "second_laser", "laser_third_set", "laser_packs"]) expect(RETIRED_PROMPTS.has(k)).toBe(true);
   });
@@ -184,7 +187,7 @@ describe("normal offers: the same size, second at the catalog price, third at ha
   it("the offer comes right after the added line and before the same-day and another-day lines; 1, 2, 0 and star as before", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${ids.guns6}&d=${date}&q=1`);
-    expect(said(screen)).toEqual(["Successfully added to your cart: 6 Laser Guns.", T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
+    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
     const go = async (d: string) => redirect(await call(gatherAction(screen)!.split("?")[0], { Digits: d }, gatherAction(screen)!.split("?")[1]));
     expect(await go("1")).toBe("cats");
     expect(await go("2")).toBe("date?a=1");
@@ -273,11 +276,11 @@ describe("prices", () => {
       await saveSetting("laserThirdSetHalfOn", true);
     }
   });
-  it("a catalog price that no longer matches the line: the offer is not played (never a wrong price)", async () => {
+  it("decision 29: a catalog price changed in Admin is the price the caller hears (never a fixed price)", async () => {
     await db.update(schema.products).set({ priceCents: 12000 }).where(eq(schema.products.id, ids.guns6));
     try {
       const { heard } = await run(ids.guns6, nextDate(), 0);
-      expect(heard).toEqual([null]);
+      expect(heard[0]).toBe("To add a second six-pack of laser guns for 120 dollars, press 9.");
     } finally {
       await db.update(schema.products).set({ priceCents: 11000 }).where(eq(schema.products.id, ids.guns6));
     }

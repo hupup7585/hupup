@@ -11,7 +11,7 @@ export default function LinkHoldForm({ phone, admin }: { phone: string; admin: s
       <label className="block">
         <span className="label">Payment link sent from the phone line (minutes)</span>
         <input name="phone" type="number" min={1} max={240} defaultValue={phone} className="input" />
-        <span className="mt-1 block text-xs text-muted">How long the rentals stay held after a caller gets a payment link. Now 10. The phone line and its text say &ldquo;ten minutes&rdquo;, so change the wording too if you change this.</span>
+        <span className="mt-1 block text-xs text-muted">How long the rentals stay held after a caller gets a payment link. Now {phone}. The text to the caller shows this number by itself. The recorded phone line (box 146, &ldquo;within the next ten minutes&rdquo;) says it too: when you change it, Admin shows &ldquo;We need to change the following recording&rdquo; at the top with the old and new words, and until the new recording is uploaded callers hear the new words (your choice there: the new computer voice, or split recordings with the number filled in).</span>
       </label>
       <label className="block">
         <span className="label">Payment link sent from Admin, New booking (minutes)</span>

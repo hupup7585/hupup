@@ -694,6 +694,12 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
   const SIGN_IN = new Set(["vm-start", "vm-num", "vm-num-heard", "vm-pass", "vm-pass-heard"]);
   for (const [name, fn] of Object.entries(handlers)) {
     guarded[name] = async (ctx, vr) => {
+      // Deep check Nov 29 14:58 V24: every step past the sign-in needs a signed-in box (some steps, e.g. erase and
+      // forward, did not check it themselves; they were reachable only through Twilio-signed links)
+      if (!SIGN_IN.has(name) && name !== "vm-bye" && !signedIn(ctx)) {
+        await log(ctx, "Refused: not signed in", { detail: name });
+        return h.back(vr, "vm-start");
+      }
       if (!SIGN_IN.has(name) && signedIn(ctx)) {
         const b = Number(ctx.query.get("b")) || 0;
         const v = Number(ctx.query.get("v")) || 0;

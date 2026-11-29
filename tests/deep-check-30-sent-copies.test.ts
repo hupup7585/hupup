@@ -37,7 +37,8 @@ describe("deep check C1: email copies never fill the free database", () => {
   });
   it("past the 800 MB stop, an attachment is listed but not kept", () => {
     const src = readFileSync("src/lib/inbox.ts", "utf8").split("async function storeFile")[1].split("\n}\n")[0];
-    expect(src).toContain("(await databaseBytes()) + input.data.length > ATTACHMENT_STORAGE_STOP_BYTES");
+    // deep check Nov 29 14:58 V14: the size is read once per email (before its one transaction) and passed in
+    expect(src).toContain("(usedBytes ?? (await databaseBytes())) + input.data.length > ATTACHMENT_STORAGE_STOP_BYTES");
   });
 });
 

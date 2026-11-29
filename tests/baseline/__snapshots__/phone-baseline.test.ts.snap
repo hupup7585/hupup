@@ -80,7 +80,7 @@ exports[`baseline: every phone step as it plays today > altdates 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > another 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/added-menu</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > ask 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!</Say><Hangup/></Response>"`;
+exports[`baseline: every phone step as it plays today > ask 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > attraction 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-after?m=i&amp;t=*" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/ring?k=4</Redirect></Response>"`;
 
@@ -208,7 +208,7 @@ exports[`baseline: every phone step as it plays today > directions-recorded 1`] 
 
 exports[`baseline: every phone step as it plays today > disconnect-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!</Say><Hangup/></Response>"`;
+exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > goodbye 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
 
@@ -238,7 +238,7 @@ exports[`baseline: every phone step as it plays today > nearest-date 1`] = `"<?x
 
 exports[`baseline: every phone step as it plays today > no-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu?np=0&amp;t0=1799859600000</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > ocean 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/ocean-choice?d=null" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 200 balls for $10, press 1.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 500 balls for $15, press 2.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 700 balls for $20, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=ocean</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > ocean 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/ocean-choice?d=null" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 200 balls for 10 dollars, press 1.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 500 balls for 15 dollars, press 2.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add 700 balls for 20 dollars, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=ocean</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > ocean-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=ocean</Redirect></Response>"`;
 
@@ -392,7 +392,7 @@ exports[`baseline: every phone step as it plays today > taken-size-choice 1`] = 
 
 exports[`baseline: every phone step as it plays today > terms 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="8" finishOnKey="" action="https://hupup.example/api/voice/terms-answer" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">By pressing #, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press #.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/terms-answer</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > terms-answer 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!</Say><Hangup/></Response>"`;
+exports[`baseline: every phone step as it plays today > terms-answer 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > the inventory of phone steps 1`] = `
 [
@@ -697,27 +697,27 @@ exports[`baseline: every phone step as it plays today > type 1`] = `"<?xml versi
 
 exports[`baseline: every phone step as it plays today > typed 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=type&amp;q=again%3D1</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-act 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-after?b=0&amp;m=new&amp;v=*</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-act 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-after 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-act" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To replay, press 4. For the date and number, press 5. To forward, press 6. To erase, press 7. To reply, press 8. To save, press 9. To keep it as new, press pound.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-after?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-after 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-bye 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Goodbye.</Say><Hangup/></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-erase 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-erase-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To erase this message forever, press 7 again.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-erase?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-erase 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-erase-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-erase?b=0&amp;m=deleted&amp;v=*</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-erase-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-fwd 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-fwd-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To forward to another voicemail box, press 1. To forward by email, press 2.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-fwd?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-fwd 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-fwd-do 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-after?b=0</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-fwd-do 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-fwd-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-fwd</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-fwd-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-fwd-list 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-bye?s=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-fwd-list 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-fwd-pick 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-bye?s=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-fwd-pick 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-grec-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-greet</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-grec-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-greet 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
@@ -725,9 +725,9 @@ exports[`baseline: every phone step as it plays today > vm-greet-key 1`] = `"<?x
 
 exports[`baseline: every phone step as it plays today > vm-greeting-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Record maxLength="120" playBeep="true" finishOnKey="#" timeout="6" action="https://hupup.example/api/voice/vm-recorded?b=1&amp;t=*" method="POST" recordingStatusCallback="https://hupup.example/api/voice/vm-recording?b=1&amp;t=*" recordingStatusCallbackEvent="completed" recordingStatusCallbackMethod="POST" transcribe="false"/></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-grev 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-grev-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To keep it, press 1. To listen to it, press 2. To record it again, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-grev?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-grev 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-grev-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-main?s=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-grev-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-list 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
@@ -741,17 +741,17 @@ exports[`baseline: every phone step as it plays today > vm-none 1`] = `"<?xml ve
 
 exports[`baseline: every phone step as it plays today > vm-none-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-none</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-note 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="4" finishOnKey="" action="https://hupup.example/api/voice/vm-note-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add a recorded note before the message, press 1. Otherwise, stay on the line.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-fwd-do</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-note 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-note-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-fwd-do</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-note-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-note-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-fwd-do</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-note-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-np 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="9" timeout="5" finishOnKey="#" action="https://hupup.example/api/voice/vm-np2" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter a new password of 4 to 8 digits, then press pound.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-np?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-np 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-np-save 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">The passwords did not match. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-np</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-np-save 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-np2 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">The passwords did not match. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-np</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-np2 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-num 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="6" timeout="5" finishOnKey="#" action="https://hupup.example/api/voice/vm-num-heard" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter your box number, then press pound.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-num?r=1</Redirect></Response>"`;
 
@@ -774,39 +774,39 @@ exports[`baseline: every phone step as it plays today > vm-pass 1`] = `"<?xml ve
 
 exports[`baseline: every phone step as it plays today > vm-pass-heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-num</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-pause 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="30" finishOnKey="" action="https://hupup.example/api/voice/vm-pause-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Paused. To continue, press 2.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-pause?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-pause 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-pause-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-pause</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-pause-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-piece 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-list?b=0</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-piece 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-pkey 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-piece?b=0&amp;m=new&amp;v=*&amp;p=0</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-pkey 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-rec-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-main?s=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-rec-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-rec-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-rec-review</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-rec-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-rec-review 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-rec-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To send it, press 1. To listen to it, press 2. To record it again, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-rec-review?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-rec-review 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-recorded 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-none?b=1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-recording 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response/>"`;
 
-exports[`baseline: every phone step as it plays today > vm-reply 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/vm-reply-key" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To reply with a voice message, press 1. To call the caller back, press 2.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/vm-reply?r=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-reply 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-reply-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-reply</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-reply-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-sbox 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-sbox-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-sbox?b=0&amp;s=1</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-sbox-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-send 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-send-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-send</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-send-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-shared 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vm-shared-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection. Please try again.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-shared</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vm-shared-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > vm-start 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-num</Redirect></Response>"`;
 

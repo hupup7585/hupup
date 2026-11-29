@@ -105,28 +105,66 @@ export async function confirmFromSolaQuick(orderId: number, source: string, ms =
  * longer released); orders that could not be checked (Sola did not answer) are kept for the next run. Without
  * SOLA_API_KEY nothing can be checked, and the release goes on as before.
  */
+/**
+ * Deep check Nov 29 14:58 V13: while Sola's report cannot be read (a wrong key, an outage), a hold is kept at most this
+ * long past its end, then released as before (a payment that still comes in is handled as a late payment); the Owner is
+ * emailed once a day while it lasts. Before, every expired payment-link hold kept its items for good, with no alert.
+ */
+export const SOLA_UNREADABLE_KEEP_MS = 60 * 60_000;
+
 export async function settleBeforeRelease(orderIds: number[], source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<{ release: number[]; recorded: number[]; kept: number[] }> {
   const env = deps.env ?? process.env;
   if (!orderIds.length || !solaCheckReady(env)) return { release: orderIds, recorded: [], kept: [] };
   const now = deps.now ?? new Date();
+  const rows = await db.select({ id: schema.orders.id, created: schema.orders.createdAt, ends: schema.orders.holdExpiresAt }).from(schema.orders).where(inArray(schema.orders.id, orderIds));
+  const endsOf = new Map(rows.map((r) => [r.id, r.ends]));
+  // V13: only a hold that ended less than an hour ago waits for Sola; an older one is released
+  const unreadable = async (ids: number[], error: string) => {
+    const keep = ids.filter((id) => {
+      const e = endsOf.get(id);
+      return e != null && now.getTime() - e.getTime() < SOLA_UNREADABLE_KEEP_MS;
+    });
+    const gone = ids.filter((id) => !keep.includes(id));
+    console.error(`[sola confirm] ${source}: Sola's report could not be read; ${keep.length} hold(s) kept for the next run, ${gone.length} released after an hour:`, error);
+    await alertSolaUnreadable(error, now).catch(() => undefined);
+    return { keep, gone };
+  };
   let txns: SolaTxn[];
   try {
-    const rows = await db.select({ created: schema.orders.createdAt }).from(schema.orders).where(inArray(schema.orders.id, orderIds));
     txns = await solaSalesSince(startFor(rows.map((r) => r.created), now), { ...deps, env, now });
   } catch (e) {
-    console.error(`[sola confirm] ${source}: Sola's report could not be read; holds kept for the next run:`, (e as Error).message);
-    return { release: [], recorded: [], kept: orderIds };
+    const { keep, gone } = await unreadable(orderIds, (e as Error).message);
+    return { release: gone, recorded: [], kept: keep };
   }
   const release: number[] = [];
   const recorded: number[] = [];
-  const kept: number[] = [];
+  const unavailable: number[] = [];
+  let lastError = "";
   for (const id of orderIds) {
     const r = await confirmFromSola(id, { source, txns, env, now });
     if (r.result === "recorded" || r.result === "already_paid") recorded.push(id);
-    else if (r.result === "unavailable") kept.push(id);
+    else if (r.result === "unavailable") (unavailable.push(id), (lastError = r.error ?? lastError));
     else release.push(id);
   }
-  return { release, recorded, kept };
+  if (!unavailable.length) return { release, recorded, kept: [] };
+  const { keep, gone } = await unreadable(unavailable, lastError || "unavailable");
+  return { release: [...release, ...gone], recorded, kept: keep };
+}
+
+/** The Owner's email while Sola's report cannot be read: at most once a day (staff words only). */
+async function alertSolaUnreadable(error: string, now: Date) {
+  const subject = "Sola's report could not be read";
+  const [recent] = await db
+    .select({ id: schema.auditLog.id })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, "ops.alert"), sql`${schema.auditLog.after}->>'subject' = ${subject}`, sql`${schema.auditLog.createdAt} > ${new Date(now.getTime() - 24 * 3600_000)}`))
+    .limit(1);
+  if (recent) return;
+  const { alertOwner } = await import("@/lib/ops-alerts");
+  await alertOwner(
+    subject,
+    `Sola's transaction report could not be read before ending payment-link holds (${error.slice(0, 200)}). Holds are kept up to one hour past their end, then released as usual. Please check the Sola API key in Vercel and Sola's status.`,
+  );
 }
 
 /** Opening an order in Admin: check Sola when money is due and a card page may be out (a link, or Charge card now). */

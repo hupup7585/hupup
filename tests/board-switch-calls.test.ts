@@ -150,13 +150,15 @@ describe("offers: 4th Sunday free (offerFourthSundayOn)", () => {
 });
 
 describe("Mutze Shabbes price (Owner setting): never changes a phone booking", () => {
-  it("Chanukah set to 50%: a Chanukah Friday kept for Mutze Shabbes (box 149) is still one and a half days; the phone, the order and the pay page agree", async () => {
-    vi.setSystemTime(new Date("2027-12-20T17:00:00Z"));
-    process.env.HUP_CALENDAR_NOW = "2027-12-20T17:00:00Z";
+  it("Chanukah set to 50%: a Chol Hamoed Friday kept for Mutze Shabbes (box 149) is still one and a half days; the phone, the order and the pay page agree (decision 38: a Chanukah Friday is never kept for Mutze Shabbes)", async () => {
+    vi.setSystemTime(new Date("2028-04-10T16:00:00Z"));
+    process.env.HUP_CALENDAR_NOW = "2028-04-10T16:00:00Z";
     await saveSetting("mutzePriceChanukah" as never, "percent:50" as never);
-    const r = await call("mutze-50", ["1", "1", "1", null, "1", "1231", "2", ...CHECK, "1", "1", null]);
+    await saveSetting("mutzePriceCholHamoed" as never, "percent:50" as never);
+    const r = await call("mutze-50", ["1", "1", "1", null, "1", "0414", "2", ...CHECK, "1", "1", null]);
     const { o } = await sameEverywhere(r);
     expect(o.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
+    await saveSetting("mutzePriceCholHamoed" as never, "percent:100" as never);
     await saveSetting("mutzePriceChanukah" as never, "percent:100" as never);
     vi.setSystemTime(new Date("2027-01-12T17:00:00Z"));
     process.env.HUP_CALENDAR_NOW = "2027-01-12T17:00:00Z";

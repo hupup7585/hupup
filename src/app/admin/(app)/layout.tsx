@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { myTaskBadge } from "@/lib/tasks";
 import { inboxUnreadCount } from "@/lib/inbox";
 import Sidebar from "@/components/Sidebar";
+import RecordingFlagsBanner from "@/components/staff/RecordingFlagsBanner";
 import DateInputHints from "@/components/DateInputHints";
 import { logoutAction } from "../login/actions";
 import { after } from "next/server";
@@ -20,7 +21,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <Suspense fallback={null}>
         <Sidebar logout={logoutAction} role={staff.role} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
       </Suspense>
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+        {/* Abraham, Nov 29, 2026, 3:40 PM: recordings whose words a saved setting made wrong, on every Admin page for the
+            Owner right after saving, until each new recording is uploaded (with the A / B choice per line) */}
+        {staff.role === "owner" && <RecordingFlagsBanner choices />}
+        {children}
+      </main>
       <DateInputHints />
     </div>
   );

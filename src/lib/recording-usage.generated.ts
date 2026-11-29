@@ -308,7 +308,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "cart_add_balls": [],
  "cart_cleared": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-versions.ts"
  ],
  "cart_day": [
   "lib/ivr/flow.ts"

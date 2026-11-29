@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError } from "@/lib/books";
 
@@ -40,7 +40,7 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
     }
     // the order changed and nothing was paid on the old invoice: it is voided (kept on record) and a new one made
     // (the same way Bookkeeping's Void does it)
-    await db.update(schema.bookInvoices).set({ status: "void", notes: "VOID: Replaced by a newer invoice: the order changed" }).where(eq(schema.bookInvoices.id, last.id));
+    await db.update(schema.bookInvoices).set({ status: "void", notes: sql`${"VOID: Replaced by a newer invoice: the order changed"} || CASE WHEN COALESCE(${schema.bookInvoices.notes}, '') = '' THEN '' ELSE ${"\n"} || ${schema.bookInvoices.notes} END` }).where(eq(schema.bookInvoices.id, last.id)); // deep check Nov 29 14:58 V18 (U14 rest): earlier notes kept
     const { bookAudit } = await import("@/lib/books");
     await bookAudit(userId, "invoice_voided", "book_invoice", last.id, { reason: "Replaced by a newer invoice: the order changed", orderId });
   }
@@ -71,6 +71,8 @@ export async function sendOrderInvoice(orderId: number, userId: number | null, n
     // Shabbes or Yom Tov: kept and sent by itself right after (the Inbox's scheduled send, which never sends then)
     held = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
     await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId, sendAt: held });
+    // deep check Nov 29 14:58 V28: wake the jobs at that time (as held texts do), not up to 3 hours later
+    await (await import("@/lib/wake-flags")).armWake("held-texts", held, { earliest: true }).catch(() => undefined);
   } else {
     const { sendEmail } = await import("@/lib/notify");
     sent = Boolean((await sendEmail(to, subject, body))?.sent);

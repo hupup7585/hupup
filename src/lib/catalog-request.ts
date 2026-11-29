@@ -19,12 +19,20 @@ export { CATALOG_EMAIL_BUTTON, CATALOG_TEXT_BUTTON, CATALOG_FORM_DRAFT } from "@
 export const validCatalogEmail = (e: string) => /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]{2,}$/.test(e.trim()) && e.trim().length <= 200;
 
 /** Once per email address per day (from the audit log of catalog sends). */
-export async function catalogEmailedToday(email: string, now = new Date()): Promise<boolean> {
-  const rows = await db
+export async function catalogEmailedToday(email: string, now = new Date(), exec: typeof db = db): Promise<boolean> {
+  const rows = await exec
     .select({ id: schema.auditLog.id })
     .from(schema.auditLog)
     // Extra check E4 (Nov 27, 2026): only a catalog that really went out counts; a failed try can be asked for again
-    .where(and(eq(schema.auditLog.action, "catalog.website_request"), eq(schema.auditLog.entityId, email.toLowerCase()), gte(schema.auditLog.createdAt, new Date(now.getTime() - 24 * 3600_000)), sql`(${schema.auditLog.after}->>'sent') = 'true'`))
+    // (deep check Nov 29 14:58 V1: one still being sent counts too, for 15 minutes)
+    .where(
+      and(
+        eq(schema.auditLog.action, "catalog.website_request"),
+        eq(schema.auditLog.entityId, email.toLowerCase()),
+        gte(schema.auditLog.createdAt, new Date(now.getTime() - 24 * 3600_000)),
+        sql`((${schema.auditLog.after}->>'sent') = 'true' or ((${schema.auditLog.after}->>'sent') = 'pending' and ${schema.auditLog.createdAt} >= ${new Date(now.getTime() - PENDING_EMAIL_MS)}))`,
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
@@ -38,17 +46,56 @@ export const MAX_CATALOG_REQUESTS_PER_IP_PER_DAY = 10;
 export const CATALOG_REQUEST_ACTIONS = ["catalog.website_request", "catalog.website_text_request"] as const;
 
 /** True when this internet address already used up today's catalog sends (no address known: never limited). */
-export async function catalogIpLimitReached(ip: string | null, now = new Date()): Promise<boolean> {
+export async function catalogIpLimitReached(ip: string | null, now = new Date(), exec: typeof db = db, limitIn?: number): Promise<boolean> {
   if (!ip) return false;
-  // website Phase W4: the number is an Admin setting (10 to start, as before)
-  const { getSettings } = await import("@/lib/settings");
-  const n = Math.round(Number((await getSettings()).siteCatalogSendsPerAddressPerDay));
-  const limit = Number.isFinite(n) && n >= 1 && n <= 100 ? n : MAX_CATALOG_REQUESTS_PER_IP_PER_DAY;
-  const [row] = await db
+  const limit = limitIn ?? (await catalogIpLimit());
+  const [row] = await exec
     .select({ n: sql<number>`count(*)` })
     .from(schema.auditLog)
     .where(and(inArray(schema.auditLog.action, [...CATALOG_REQUEST_ACTIONS]), eq(schema.auditLog.ip, ip), gte(schema.auditLog.createdAt, new Date(now.getTime() - 24 * 3600_000))));
   return Number(row?.n ?? 0) >= limit;
+}
+
+/** website Phase W4: the number of catalog sends per address per day is an Admin setting (10 to start, as before). */
+async function catalogIpLimit(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const n = Math.round(Number((await getSettings()).siteCatalogSendsPerAddressPerDay));
+  return Number.isFinite(n) && n >= 1 && n <= 100 ? n : MAX_CATALOG_REQUESTS_PER_IP_PER_DAY;
+}
+
+/** A catalog email still being sent (claimed less than 15 minutes ago) counts as sent today, so two at once send one. */
+const PENDING_EMAIL_MS = 15 * 60_000;
+
+/**
+ * Deep check Nov 29 14:58 V1: the per-address limit and the once-a-day email check are taken under a lock on the
+ * internet address (and the email), and the request row is written as "pending" before anything is sent, so 30
+ * requests at once from one address send at most the limit (each catalog text costs money), and the same email twice
+ * at once gets one catalog. Returns the pending row's id, or why nothing may be sent. `finishCatalogClaim` fills in
+ * the result.
+ */
+export async function claimCatalogSend(opts: { kind: "email" | "text"; entityId: string; ip: string | null; userAgent?: string | null; now?: Date }): Promise<{ id: number } | { refused: "again" | "limit" }> {
+  const now = opts.now ?? new Date();
+  const action = opts.kind === "email" ? "catalog.website_request" : "catalog.website_text_request";
+  const limit = await catalogIpLimit(); // read before the lock (settings use their own connection)
+  return db.transaction(async (tx) => {
+    const exec = tx as unknown as typeof db;
+    if (opts.ip) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"catalog-ip:" + opts.ip}))`);
+    if (opts.kind === "email") {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"catalog-web-email:" + opts.entityId}))`);
+      if (await catalogEmailedToday(opts.entityId, now, exec)) return { refused: "again" as const };
+    }
+    if (await catalogIpLimitReached(opts.ip, now, exec, limit)) return { refused: "limit" as const };
+    const [row] = await tx
+      .insert(schema.auditLog)
+      .values({ action, entityType: opts.kind === "email" ? "email" : "phone", entityId: opts.entityId, ip: opts.ip, userAgent: opts.userAgent ?? null, after: { sent: "pending" } })
+      .returning({ id: schema.auditLog.id });
+    return { id: row.id };
+  });
+}
+
+/** The pending row gets the send's result (what used to be inserted after the send). */
+export async function finishCatalogClaim(id: number, after: Record<string, unknown>) {
+  await db.update(schema.auditLog).set({ after }).where(eq(schema.auditLog.id, id));
 }
 
 /** The visitor's internet address, or null outside a web request. */

@@ -99,7 +99,9 @@ describe("each period uses its own setting (one calculation for every channel)",
   });
   it("Friday plus Mutze Shabbes and a booking kept past Sunday are not changed", async () => {
     const st = { ...s, mutzePriceRegular: "percent:50", mutzePriceChanukah: "percent:50" };
-    expect((await offer("2027-12-24", [line(1, 10000)], st, "2027-12-26")).note).toBe("Friday and Mutze Shabbes: one and a half days");
+    // Chol Hamoed Friday + Mutze Shabbes keeps its own price; a Chanukah Friday to Sunday is two full days (decision 38)
+    expect((await offer("2028-04-14", [line(1, 10000)], st, "2028-04-16")).note).toBe("Friday and Mutze Shabbes: one and a half days");
+    expect((await offer("2027-12-24", [line(1, 10000)], st, "2027-12-26")).note).toBe("Closed day: 2 days");
     expect(String((await offer(REGULAR, [line(1, 10000)], st, "2027-01-18")).note)).not.toMatch(/Mutze Shabbes price/);
   });
 });

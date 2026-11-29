@@ -11,7 +11,8 @@ export const metadata = { title: "System status | Hup Up Attractions" };
 /** Owner only (Abraham EE): what runs for real, what's waiting on an outside step, and any test data in this database. */
 export default async function StatusPage() {
   await requireOwner();
-  const [list, found, jobs] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => [])]);
+  const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
+  const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
   return (
     <div className="w-full" data-status>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">System status</h1>
@@ -42,6 +43,32 @@ export default async function StatusPage() {
               ))}
             </tbody>
           </table>
+        )}
+      </section>
+      {/* Order 1094 (Nov 29, 2026): Sola keeps no delivery log, so every notice that reaches us is listed here */}
+      <section className="card mb-5 p-5" data-sola-hits>
+        <h2 className="mb-1 text-lg font-bold">Sola payment notices</h2>
+        <p className="mb-3 text-sm text-muted">Every notice Sola sent to this website, newest first: the order, Sola&rsquo;s reference, what Sola said and what we did with it. A refused one says why. Card numbers are never kept.</p>
+        {hits.length === 0 ? (
+          <p className="text-sm text-muted">No notices yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">When</th><th className="th">Order</th><th className="th">Sola ref</th><th className="th">Sola said</th><th className="th">Amount</th><th className="th">We did</th></tr></thead>
+              <tbody>
+                {hits.map((x, i) => (
+                  <tr key={i} data-sola-hit={x.status}>
+                    <td className="td whitespace-nowrap">{dualDateTime(x.at)}</td>
+                    <td className="td">{x.invoice ?? "none"}</td>
+                    <td className="td font-mono text-xs">{x.ref ?? "none"}</td>
+                    <td className="td">{[x.command, x.result].filter(Boolean).join(", ") || "-"}</td>
+                    <td className="td">{x.amount ? `$${x.amount}` : "-"}</td>
+                    <td className={`td font-semibold ${x.status >= 200 && x.status < 300 ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{x.status >= 200 && x.status < 300 ? x.answer : `Refused (${x.status}): ${x.reason ?? x.answer}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
       <section className="card mb-5 p-5">

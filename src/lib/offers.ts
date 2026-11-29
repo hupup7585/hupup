@@ -124,7 +124,7 @@ export async function bestOfferFor(
   customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
 ): Promise<{ discountCents: number; note: string | null }> {
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026): no promos, discounts or offers those weeks
-  const { noPromosOn, isFriMutze, friMutzeDays } = await import("@/lib/holiday-rentals");
+  const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun } = await import("@/lib/holiday-rentals");
   // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
   if (isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
@@ -141,8 +141,9 @@ export async function bestOfferFor(
       if (adj) return adj;
     }
   }
-  // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price, never an offer
-  const span = o.spanDays;
+  // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price, never an offer.
+  // Decision 38 (Nov 29, 2026): a Chanukah Friday to Sunday is two full days, priced as the other Chanukah closed days
+  const span = chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never) ? 2 : o.spanDays;
   if (span > 1) {
     const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
     return { discountCents: span === 1.5 ? -halfOf(ls) : -Math.round(rentals * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };

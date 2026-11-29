@@ -45,6 +45,9 @@ export async function GET(req: Request) {
       if (out.heldTexts === null) await armWake("held-texts", inAnHour());
       // new-device sign-in alerts held over Shabbes / Yom Tov (Abraham, Nov 29, 2026) wake with the held staff alerts
       out.deviceAlerts = await runJob("New-device alerts held for Shabbes (when due)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
+      // Deep check Nov 29 14:58 V28: invoice emails held over Shabbes / Yom Tov (and other scheduled emails now due) go
+      // out with the same wake right after it ends (they waited for the 3-hourly run, up to 3 hours late)
+      out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
     }
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());

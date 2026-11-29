@@ -155,7 +155,9 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
 }
 
 /** How many abandoned phone carts (cancelled, never given a customer) "All" leaves out (Admin bug 2, Nov 24, 2026). */
-export async function abandonedCartCount(f: { from?: string; to?: string }) {
+export async function abandonedCartCount(raw: { from?: string; to?: string }) {
+  const { cleanFilters } = await import("@/lib/filter-params");
+  const f = cleanFilters(raw); // deep check Nov 29 14:58 V10: from=2026-13-45 gave a 500
   const conds = [sql`o.status = 'CANCELLED' AND o.customer_id IS NULL`];
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
   if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);

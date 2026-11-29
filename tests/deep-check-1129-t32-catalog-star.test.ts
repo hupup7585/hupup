@@ -48,6 +48,7 @@ describe("T32: star from the catalog", () => {
     expect(redirect(await call("catalog-choice", { Digits: "5" }, "f=book"))).toBe("catalog?f=book");
   });
   it("main menu key 8 then star: the main menu", async () => {
+    expect(redirect(await call("menu-choice", { Digits: "8" }))).toBe("catalog"); // deep check 14:58 V21: clears the bookings-menu mark
     expect(redirect(await call("catalog-choice", { Digits: "*" }))).toBe("menu");
   });
 });
