@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -128,16 +128,22 @@ export async function releaseHold(orderId: number, userId: number | null): Promi
  * staff open the orders. Never deletes anything; each one is in the audit log.
  */
 export async function expireStaffHolds(now = new Date()): Promise<number> {
+  const ended = () =>
+    and(
+      lte(schema.orders.holdExpiresAt, now),
+      eq(schema.orders.paidCents, 0),
+      sql`(${schema.orders.status} = 'ON_HOLD' OR (${schema.orders.status} = 'PENDING_PAYMENT' AND ${schema.orders.linkHoldKind} = 'staff_hold'))`,
+    );
+  // Order 1094 (Nov 29, 2026): a staff hold with a payment link or card page out is checked in Sola's own report first;
+  // an approved sale is recorded instead of ending the hold (src/lib/sola-confirm.ts)
+  const linked = (await db.select({ id: schema.orders.id, status: schema.orders.status }).from(schema.orders).where(ended())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
+  const { settleBeforeRelease } = await import("@/lib/sola-confirm");
+  const settled = await settleBeforeRelease(linked, "before the staff hold ended");
+  const skip = [...settled.recorded, ...settled.kept];
   const done = await db
     .update(schema.orders)
     .set({ status: "HOLD_EXPIRED", updatedAt: now })
-    .where(
-      and(
-        lte(schema.orders.holdExpiresAt, now),
-        eq(schema.orders.paidCents, 0),
-        sql`(${schema.orders.status} = 'ON_HOLD' OR (${schema.orders.status} = 'PENDING_PAYMENT' AND ${schema.orders.linkHoldKind} = 'staff_hold'))`,
-      ),
-    )
+    .where(skip.length ? and(ended(), notInArray(schema.orders.id, skip)) : ended())
     .returning({ id: schema.orders.id });
   for (const r of done) {
     await explain(r.id, "HOLD_EXPIRED", "Hold time is up: the items are free again");
