@@ -170,6 +170,54 @@ describe("how a hold ends", () => {
   });
 });
 
+describe("deep check Nov 29 S47: the payment link sent again from a staff hold", () => {
+  it("keeps the hold's own end and stays a staff-hold link (never cut to 25 minutes; ends as Hold expired)", async () => {
+    const r = await createBookingAction({ ...base, date: "2026-12-29", items: { [castle]: 1 }, phone: "845-555-0189", payment: "hold", holdAmount: "72", holdUnit: "hours" });
+    expect(r.ok).toBe(true);
+    const id = r.orderId!;
+    const end = (await order(id)).holdExpiresAt!;
+    expect((await sendPayLinkAction(id)).ok).toBe(true);
+    expect((await sendPayLinkAction(id)).ok).toBe(true); // "the text never came": sent again
+    const o = await order(id);
+    expect(o.linkHoldKind).toBe("staff_hold");
+    expect(o.holdExpiresAt!.getTime()).toBe(end.getTime());
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    await releaseExpired();
+    await expireStaffHolds();
+    expect((await order(id)).status).toBe("HOLD_EXPIRED");
+  });
+});
+
+describe("deep check Nov 29 S49: a staff hold changed to Payment pending from the status menu", () => {
+  it("stays a staff hold: at its end it is Hold expired, not Cancelled", async () => {
+    const r = await createBookingAction({ ...base, date: "2026-12-30", items: { [castle]: 1 }, phone: "845-555-0188", payment: "hold", holdAmount: "5", holdUnit: "hours" });
+    expect(r.ok).toBe(true);
+    const id = r.orderId!;
+    expect((await updateStatusAction(id, "PENDING_PAYMENT", "test")).ok).toBe(true);
+    expect((await order(id)).linkHoldKind).toBe("staff_hold");
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    await releaseExpired();
+    await expireStaffHolds();
+    expect((await order(id)).status).toBe("HOLD_EXPIRED");
+  });
+});
+
+describe("deep check Nov 29 S50: New York times around the clock changes", () => {
+  it("an Eastern date and time is the right moment on both clock-change days (Sola report times and staff holds)", async () => {
+    const { easternToDate } = await import("@/lib/sola-phonepay");
+    const ny = (s: string) => easternToDate(s).toLocaleString("en-US", { timeZone: "America/New_York", hour12: false });
+    for (const [s, want] of [
+      ["2027-03-14 01:30", "3/14/2027, 01:30:00"],
+      ["2027-03-14 03:30", "3/14/2027, 03:30:00"],
+      ["2027-03-14 06:00", "3/14/2027, 06:00:00"],
+      ["2027-11-07 03:00", "11/7/2027, 03:00:00"],
+      ["2027-11-07 05:30", "11/7/2027, 05:30:00"],
+      ["2027-07-01 18:00", "7/1/2027, 18:00:00"],
+      ["2027-01-15 09:15", "1/15/2027, 09:15:00"],
+    ]) expect(ny(s), s).toBe(want);
+  });
+});
+
 describe("refusals and stock locks", () => {
   it("a booked or paid order can't be put on hold; the status buttons can't set On hold", async () => {
     const b = await createBookingAction({ ...base, date: "2027-01-05", items: { [castle]: 1 }, phone: "845-555-0192", payment: "later" });

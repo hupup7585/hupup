@@ -1007,11 +1007,11 @@ async function vmaBoxOk(b: number): Promise<boolean> {
  * "card payment not confirmed", so staff call back. A text to the Owner's phone (staff texts wait out Shabbes and Yom
  * Tov, as every staff text does) and an email. Never any card detail.
  */
-async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>) {
+async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>, someTaken = false) {
   const caller = callerPhoneOf(ctx);
   const num = orderNumber(group.primary.order.id);
   const items = group.orders.flatMap((d) => d.items.map((i) => `${i.qty} ${i.name} (${d.order.eventDate})`)).join(", ");
-  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. The items are held; please call back.`;
+  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. ${someTaken ? "The hold ran out during the call and an item was booked by someone else meanwhile: check what is still free (and Sola for this amount) before calling back." : "The items are held; please call back."}`;
   await track(ctx.callSid, "step", "Card payment not confirmed: staff alerted to call back").catch(() => undefined);
   if (process.env.ADMIN_PHONE) await sendSms(process.env.ADMIN_PHONE, text, { kind: "system", event: "owner_alert" }).catch(() => null);
   // over Shabbes and Yom Tov the alert waits: the text above is held and sent right after; no email meanwhile
@@ -5571,11 +5571,18 @@ const handlers: Record<string, Handler> = {
       // the try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
       await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result})` }).where(eq(schema.phonepayAttempts.id, a));
     }
-    // the items stay reserved for staff to call back (at least the phone payment link's hold from now)
+    // the items stay reserved for staff to call back (at least the phone payment link's hold from now). Deep check
+    // Nov 29 (new code review, high): a hold that already ended during the Sola call is held again only if the whole
+    // order is still free (renewPaymentHold: locked, shared units and laser pools counted), never just extended over
+    // someone else's booking of the last unit
     const minutes = await linkHoldMinutes("phone");
     const until = new Date(Date.now() + minutes * 60_000);
-    for (const d of group.orders) if (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) await db.update(orders).set({ holdExpiresAt: until, updatedAt: new Date() }).where(eq(orders.id, d.order.id));
-    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group);
+    const short = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)).map((d) => d.order.id);
+    const taken = ctx.query.get("k") ? [] : await renewPaymentHold(short, minutes);
+    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group, taken.length > 0);
+    // an item someone else booked meanwhile: "your items have been reserved" would be untrue; the goodbye, and the
+    // Owner (alerted above) calls back (as for a payment that came in after the hold ran out, 09:00 P23)
+    if (taken.length) return back(vr, "goodbye");
     const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
     sp(g, ctx, "card_not_confirmed");
     vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
