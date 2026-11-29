@@ -126,7 +126,8 @@ describe("delivery fee wording", () => {
     expect(WHY).not.toContain("Professional customer service");
     const files = ["src/app/page.tsx", "src/lib/site-copy.ts", "src/app/terms/page.tsx", "src/components/site/SiteFooterView.tsx"];
     for (const f of files) {
-      const t = readFileSync(f, "utf8");
+      // Abraham's approved delivery charges (Nov 27, 2026, 10:30 AM ET) state the prices and "Ocean balls: free delivery."
+      const t = readFileSync(f, "utf8").replace(/export const DELIVERY_CHARGES = \{[\s\S]*?\} as const;/, "");
       expect(t, f).not.toMatch(/free delivery|delivery (is )?free|free of charge|no delivery fee|includes delivery/i);
       expect(t, f).not.toMatch(/delivery[^.\n]{0,40}\$\d/i);
     }
@@ -169,7 +170,8 @@ describe("Jumping Balloons and no slashes", () => {
     const all = visible
       .map((f) => stripHints(readFileSync(f, "utf8")))
       .join("\n")
-      .replace("See Sections 9 through 13 (Bounce Houses and Inflatable Attractions,", "");
+      .replace("See Sections 9 through 13 (Bounce Houses and Inflatable Attractions,", "")
+      .replace(/export const DELIVERY_CHARGES = \{[\s\S]*?\} as const;/, ""); // Abraham's approved delivery charges say "Bounce houses" (Nov 27, 10:30 AM ET)
     expect(all).not.toMatch(/Bounce Houses/);
     expect(all.match(/bounce house/gi) ?? []).toEqual([]); // never in visible copy
     const page = readFileSync("src/app/page.tsx", "utf8");
@@ -258,11 +260,20 @@ describe("Service Area delivery note (Abram 10:36 + 10:38 PM)", () => {
   });
 });
 
-describe("nearby-towns footnote stays exactly as Abram approved (10:39 PM)", () => {
-  it("wording and styling unchanged", async () => {
-    const { DELIVERY_FEE_SHORT } = await import("@/lib/site-copy");
-    expect(DELIVERY_FEE_SHORT).toBe("Delivery fee applies, call for pricing.");
-    expect(readFileSync("src/components/site/ServiceArea.tsx", "utf8")).toContain("{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}");
+describe("nearby-towns footnote: the delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET, replacing \"call for pricing\")", () => {
+  it("the exact approved text, each item on its own line, on the live page's service area", async () => {
+    const { DELIVERY_CHARGES } = await import("@/lib/site-copy");
+    expect([DELIVERY_CHARGES.title, ...DELIVERY_CHARGES.lines].join(" ")).toBe(
+      "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price.",
+    );
+    for (const f of ["src/components/site/ServiceAreaC.tsx", "src/components/site/ServiceArea.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).toContain("{noLonelyWord(`All in ${c.serviceArea.region}.`)}");
+      expect(src, f).toContain("DELIVERY_CHARGES.lines.map((l) => (");
+      expect(src, f).not.toContain("${DELIVERY_FEE_SHORT}");
+    }
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    expect(PROMPTS.delivery_charges.text).toBe([DELIVERY_CHARGES.title, ...DELIVERY_CHARGES.lines].join(" ")); // the same words on the hotline
   });
 });
 

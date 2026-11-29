@@ -1,0 +1,90 @@
+import { and, desc, eq, ne } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { BooksError } from "@/lib/books";
+
+/**
+ * Send an invoice for any order, any time, as often as staff want (Abraham, Nov 29, 2026, 12:19 AM: "I will can send
+ * invoices for any customer, anytime, how much I want. Right?"). Owner and Secretary.
+ *  - The order's invoice: the newest one that is not void. When there is none, or the order's total changed since and
+ *    nothing was paid on it, a new one is made from the booking and issued (the old one is voided, kept on record).
+ *  - By email with Abraham's approved words (Nov 15, 2026), when emailing invoices is on (Bookkeeping > Settings).
+ *  - Sent by staff during Shabbes or Yom Tov: held, and goes out by itself right after (the Inbox's scheduled send),
+ *    with a note on the order.
+ *  - Every send is logged on the order: who, when, how, to whom, which invoice.
+ * By text: waits for Abraham's approval of the words (proposed in the note to Hark).
+ */
+export const INVOICE_TEXT_APPROVED = false;
+
+export type InvoiceSend = { number: string; invoiceId: number; how: "email"; to: string; held: Date | null; sent: boolean };
+
+async function invoiceForOrder(orderId: number, userId: number | null) {
+  const { docDetail, docFromBooking, issueDoc } = await import("@/lib/invoices");
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) throw new BooksError("Order not found.");
+  const total = o.totalCents ?? o.subtotalCents;
+  const [last] = await db
+    .select()
+    .from(schema.bookInvoices)
+    .where(and(eq(schema.bookInvoices.orderId, orderId), eq(schema.bookInvoices.kind, "invoice"), ne(schema.bookInvoices.status, "void")))
+    .orderBy(desc(schema.bookInvoices.id))
+    .limit(1);
+  if (last) {
+    const d = await docDetail(last.id);
+    const changed = last.amountCents !== total;
+    if (!changed || (d && d.paidCents > 0)) {
+      if (last.status === "draft") await issueDoc(last.id, userId);
+      return last;
+    }
+    // the order changed and nothing was paid on the old invoice: it is voided (kept on record) and a new one made
+    // (the same way Bookkeeping's Void does it)
+    await db.update(schema.bookInvoices).set({ status: "void", notes: "VOID: Replaced by a newer invoice: the order changed" }).where(eq(schema.bookInvoices.id, last.id));
+    const { bookAudit } = await import("@/lib/books");
+    await bookAudit(userId, "invoice_voided", "book_invoice", last.id, { reason: "Replaced by a newer invoice: the order changed", orderId });
+  }
+  const doc = await docFromBooking(orderId, "invoice", userId);
+  await issueDoc(doc.id, userId);
+  return doc;
+}
+
+export async function sendOrderInvoice(orderId: number, userId: number | null, now = new Date()): Promise<InvoiceSend> {
+  const { invoiceEmailOn, INVOICE_EMAIL_DRAFT } = await import("@/lib/invoice-share");
+  if (!(await invoiceEmailOn())) throw new BooksError("Emailing invoices is turned off. The Owner can turn it on in Bookkeeping, Settings.");
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) throw new BooksError("Order not found.");
+  const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
+  const to = (c?.email ?? "").trim();
+  if (!to) throw new BooksError("This customer has no email address. Add it on the customer page, then send again.");
+  const inv = await invoiceForOrder(orderId, userId);
+  const number = inv.number ?? String(inv.id);
+  const { invoiceCustomerLink } = await import("@/lib/signed-link");
+  const subject = INVOICE_EMAIL_DRAFT.subject(number);
+  const body = INVOICE_EMAIL_DRAFT.body(number, invoiceCustomerLink(inv.id));
+  const { bookingLock } = await import("@/lib/jewish-calendar");
+  const { getSettings } = await import("@/lib/settings");
+  const lock = bookingLock(now, (await getSettings()) as never);
+  let held: Date | null = null;
+  let sent = false;
+  if (lock.locked) {
+    // Shabbes or Yom Tov: kept and sent by itself right after (the Inbox's scheduled send, which never sends then)
+    held = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
+    await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId, sendAt: held });
+  } else {
+    const { sendEmail } = await import("@/lib/notify");
+    sent = Boolean((await sendEmail(to, subject, body))?.sent);
+    if (!sent) throw new BooksError("The email could not be sent. Nothing was logged as sent; please try again.");
+  }
+  await db.insert(schema.auditLog).values({ userId, action: "invoice.sent", entityType: "order", entityId: String(orderId), after: { invoiceId: inv.id, number, how: "email", to, held: held?.toISOString() ?? null, sent } });
+  return { number, invoiceId: inv.id, how: "email", to, held, sent };
+}
+
+/** The sends logged on an order, newest first (who, when, how, to whom, which invoice). */
+export async function invoiceSends(orderId: number) {
+  const rows = await db
+    .select({ at: schema.auditLog.createdAt, userId: schema.auditLog.userId, after: schema.auditLog.after, name: schema.adminUsers.name })
+    .from(schema.auditLog)
+    .leftJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.auditLog.userId))
+    .where(and(eq(schema.auditLog.action, "invoice.sent"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId))))
+    .orderBy(desc(schema.auditLog.id))
+    .limit(50);
+  return rows.map((r) => ({ at: r.at, by: r.name ?? "Owner", ...(r.after as { number: string; how: string; to: string; held: string | null }) }));
+}

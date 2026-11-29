@@ -1,5 +1,9 @@
 import { paymentResultLabel } from "@/lib/payment-result";
+import { itemDisplayName } from "@/lib/item-name";
+import { extraLineLabel } from "@/lib/second-day";
 import { getSettings } from "@/lib/settings";
+import HoldPanel from "./HoldPanel";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrderWithItems, orderNumber } from "@/lib/orders";
@@ -34,9 +38,10 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
   const { id } = await params;
   const staff = await requireAdmin();
+  await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // a staff hold whose time is up shows Hold expired
   const full = await getOrderWithItems(orderIdFromParam(id)); // the order number (1031) or an older id link (31)
   if (!full) notFound();
   const { order: o, items, customer, services } = full;
@@ -91,15 +96,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <thead><tr><th className="th">Item</th><th className="th">Qty</th><th className="th">Price</th><th className="th text-right">Total</th></tr></thead>
               <tbody>
                 {items.map((i) => (
-                  <tr key={i.id}><td className="td font-semibold">{i.name}</td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
+                  <tr key={i.id}><td className="td font-semibold"><span className="flex items-center gap-2">{i.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={i.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-md border border-line object-cover" data-order-item-photo />
+                  ) : null}<span data-order-item-name>{itemDisplayName(i.categoryName, i.name)}</span></span></td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
                 ))}
+                {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
+                {o.offerDiscountCents < 0 && (
+                  <tr data-second-day><td className="td font-semibold">{extraLineLabel(o.offerNote)}</td><td className="td">1</td><td className="td">{formatMoney(-o.offerDiscountCents)}</td><td className="td text-right">{formatMoney(-o.offerDiscountCents)}</td></tr>
+                )}
               </tbody>
             </table>
             <div className="mt-3 space-y-1 text-right">
               {o.totalCents !== null ? (
                 <>
                   <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{o.servicesCents ? ` · Services ${formatMoney(o.servicesCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
-                  {o.offerNote && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
+                  {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>
               ) : (
@@ -172,7 +184,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   status={refundStatus(o)}
                   ready={ready}
                   notReadyReason={ready ? null : notReady}
-                  refunds={refunds.map((r) => ({ id: r.id, when: inboxWhen(r.createdAt), amount: formatMoney(r.amountCents), by: who(r), result: r.status === "failed" ? "Failed" : r.status === "pending" ? "Pending" : r.status === "sending" ? "Sending" : r.status === "unknown" ? "No answer (check Sola)" : "Refunded", refundId: r.stripeRefundId, error: r.error }))}
+                  refunds={refunds.map((r) => ({ id: r.id, when: inboxWhen(r.createdAt), amount: formatMoney(r.amountCents), by: who(r), result: r.status === "failed" ? "Failed" : r.status === "pending" ? "Pending" : r.status === "sending" ? "Sending" : r.status === "unknown" ? (r.provider === "stripe" ? "No answer (check Stripe)" : "No answer (check Sola)") : "Refunded", refundId: r.stripeRefundId, error: r.error }))}
                 />
                 {disputes.length > 0 && (
                   <StripePanel
@@ -279,7 +291,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {/* Box 34 (Abraham, Nov 25, 2026): the caller's recorded delivery instructions, kept with the booking */}
           {await (async () => {
             const { deliveryInstructionsFor } = await import("@/lib/voicemail");
-            const msgs = await deliveryInstructionsFor(o.id);
+            const msgs = await deliveryInstructionsFor(o.id, staff);
             if (!msgs.length) return null;
             return (
               <div className="card p-5" data-delivery-instructions>
@@ -321,6 +333,40 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <PromoSignupPanel orderId={o.id} phoneDisplay={customer?.phone ? formatPhone(customer.phone) : ""} step2={customer?.phone ? staffPromoStep2(customer.phone) : "Should we text your number, or a different number?"} preview={String((await getSettings()).staffPromoMode ?? "owner_preview") !== "live"} stopped={textStatus === "stopped"} />
           )}
         </div>
+        {staff.role !== "delivery" && (await (async () => {
+          // Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time, as often as needed; every send logged
+          const { invoiceSends } = await import("@/lib/invoice-send");
+          const { sendOrderInvoiceAction } = await import("./invoice-send-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.invoice, sp.invoices);
+          const sends = await invoiceSends(o.id);
+          return (
+            <section className="card mb-5 p-5" data-send-invoice>
+              <h2 className="mb-1 font-bold">Invoice</h2>
+              <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbes or Yom Tov, it goes out by itself right after.</p>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-send-invoice-msg>{m}</p>}
+              <form action={sendOrderInvoiceAction.bind(null, o.id)}>
+                <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send invoice by email</ConfirmSubmit>
+              </form>
+              <p className="mt-2 text-xs text-muted">By text: waits for Abraham&rsquo;s approval of the text words.</p>
+              {sends.length > 0 && (
+                <ul className="mt-3 grid gap-1 text-sm" data-invoice-sends>
+                  {sends.map((x, n) => (
+                    <li key={n}><DualDate at={x.at} /> · {x.by} · Invoice {x.number} by {x.how} to {x.to}{x.held ? ` (held until after Shabbes or Yom Tov)` : ""}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // Staff hold (Abraham, Nov 26, 2026, 11:19 PM): Admin only
+          const H = await import("@/lib/staff-hold");
+          const onHold = H.activeHold(o);
+          const canHold = !onHold && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT", "CANCELLED", "HOLD_EXPIRED", "ON_HOLD"].includes(o.status);
+          return <HoldPanel orderId={o.id} onHold={onHold} canHold={canHold} label={onHold && o.holdExpiresAt ? H.holdUntilLabel(o.holdExpiresAt) : null} explain={H.STAFF_HOLD_EXPLAIN} />;
+        })())}
         <OrderActions
           orderId={o.id}
           status={o.status}

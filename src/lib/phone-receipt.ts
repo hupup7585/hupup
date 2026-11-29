@@ -36,6 +36,7 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { getPaymentGroup } = await import("@/lib/orders");
   const group = await getPaymentGroup(orderId);
   if (!group) return null;
+  await (await import("@/lib/customer-words")).loadWords(); // the Owner's line names (Settings > Wording)
   const { payBreakdown, payBreakdownText, pickupSentence } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");

@@ -128,3 +128,21 @@ describe("deep check 0600 M54 and M23", () => {
     expect(n).toMatch(/refund it/);
   });
 });
+
+describe("re-check Nov 28: M23 with line breaks", () => {
+  it("notes with line breaks sent as CRLF are not added again on each save", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-12-10", pickupDate: "2027-12-11", subtotalCents: 1, notes: "Gate code 12.\nRing twice." }).returning();
+    const f = new FormData();
+    f.set("deliveryAddress", "");
+    f.set("notes", "Gate code 12.\r\nRing twice.\r\nBack door.");
+    f.set("notesBefore", "Gate code 12.\r\nRing twice.");
+    await updateDetailsAction(o.id, f);
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].notes).toBe("Gate code 12.\nRing twice.\nBack door.");
+    const g = new FormData();
+    g.set("deliveryAddress", "");
+    g.set("notes", "Gate code 12.\r\nRing twice.\r\nBack door.");
+    g.set("notesBefore", "Gate code 12.\r\nRing twice.\r\nBack door.");
+    await updateDetailsAction(o.id, g);
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].notes).toBe("Gate code 12.\nRing twice.\nBack door.");
+  });
+});

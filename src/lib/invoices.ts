@@ -2,6 +2,9 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
+import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
+import { extraLineLabel } from "@/lib/second-day";
+import { loadWords, word } from "@/lib/customer-words";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -137,6 +140,7 @@ async function insertDoc(d: NewDoc, number: string, due: string, t: { subtotalCe
 export async function docFromBooking(orderId: number, kind: DocKind, userId: number | null, termsDays = 0) {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
   if (!o) throw new BooksError("Booking not found.");
+  await loadWords();
   const items = await db
     .select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, productId: schema.products.id })
     .from(schema.orderItems)
@@ -144,16 +148,16 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     .where(eq(schema.orderItems.orderId, orderId));
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)) : [];
   const lines: LineInput[] = [
-    ...items.map((i) => ({ description: `${i.name} (rental ${o.eventDate})`, qty: i.qty, unitCents: i.unit, productId: i.productId })),
-    ...(o.deliveryFeeCents ? [{ description: "Delivery", qty: 1, unitCents: o.deliveryFeeCents }] : []),
+    // the Owner's words (Settings > Wording): "{item} (rental {date})" and "Delivery" to start
+    ...items.map((i) => ({ description: word("invoice.rentalLine", { item: i.name, date: o.eventDate }), qty: i.qty, unitCents: i.unit, productId: i.productId })),
+    ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
+    // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
+    // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
+    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
-  // Deep check Nov 28 S12: a negative offer amount is an extra charge (Thursday to Sunday, Friday plus Mutze Shabbes, a
-  // closed day's 1.5x), not a discount: it is its own "Rentals" line, the same word the payment page and receipt use for
-  // it (P25), so the invoice total matches the order instead of the invoice being refused
-  const offer = o.offerDiscountCents ?? 0;
-  if (offer < 0) lines.push({ description: "Rentals", qty: 1, unitCents: -offer });
+  const offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
   return createDoc(
     {
       kind,
@@ -168,7 +172,9 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       lines,
       // Deep check 0600 M28 (Nov 27, 2026): the booking's offer discount comes off the invoice too (its total was higher
       // than the order's)
-      discountCents: Math.max(0, offer),
+      discountCents: offerOff,
+      // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
+      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: `${BREAKDOWN_LABELS.discount}: ${o.offerNote}` } : {}),
       taxCents: o.taxCents,
       taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
     },

@@ -94,7 +94,9 @@ describe("API keys page", () => {
     expect(readFileSync("src/app/admin/(app)/keys/page.tsx", "utf8")).toContain("await requireOwner()");
     const a = readFileSync("src/app/admin/(app)/keys/actions.ts", "utf8");
     expect(a).toContain("const s = await requireOwner();");
-    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/keys", KeyRound, "API keys", O]');
+    // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
+    expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/keys", "API keys"]');
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');
   });
 });
 

@@ -44,6 +44,8 @@ type HoldFields = { status: string; holdExpiresAt: Date | null; paidCents: numbe
 /** The hold behind this order ended (released, or past its end time) and nothing was paid. */
 export function holdEnded(o: HoldFields, now = new Date()) {
   if (o.status === "CANCELLED") return o.paidCents === 0;
+  if (o.status === "HOLD_EXPIRED") return true; // a staff hold that ran out: its items were free for others (Nov 26, 2026)
+  if (o.status === "ON_HOLD") return Boolean(o.holdExpiresAt && o.holdExpiresAt <= now);
   return (o.status === "PENDING_PAYMENT" || o.status === "HOLD") && Boolean(o.holdExpiresAt && o.holdExpiresAt <= now);
 }
 

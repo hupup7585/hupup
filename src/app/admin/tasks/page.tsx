@@ -100,10 +100,10 @@ async function ListView({ staff, sp, people, names, projects }: { staff: Awaited
       )}
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         {[["open", "Open"], ["done", "Done"], ["all", "All"]].map(([k, l]) => (
-          <Link key={k} href={`/admin/tasks?status=${k}${sp.mine ? "&mine=1" : ""}`} className={`rounded-full px-3 py-1 font-semibold ${status === k ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>{l}</Link>
+          <Link key={k} href={`/admin/tasks?status=${k}${sp.mine ? "&mine=1" : ""}`} className={`pill rounded-full font-semibold ${status === k ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>{l}</Link>
         ))}
         {staff.role !== "delivery" && (
-          <Link href={`/admin/tasks?status=${status}${sp.mine ? "" : "&mine=1"}`} className={`rounded-full px-3 py-1 font-semibold ${sp.mine ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>Only mine</Link>
+          <Link href={`/admin/tasks?status=${status}${sp.mine ? "" : "&mine=1"}`} className={`pill rounded-full font-semibold ${sp.mine ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>Only mine</Link>
         )}
         <span className="ml-auto flex gap-3">
           <a className="font-semibold text-navy underline" href={`/api/admin/tasks/export?report=tasks&format=csv`}>CSV</a>

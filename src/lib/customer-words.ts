@@ -1,0 +1,111 @@
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+
+/**
+ * Customer words the Owner can change (Abraham, Nov 28, 2026, 11:40 PM: "make sure every line for the invoice should
+ * be editable by admin and so on for the whole admin"; 11:41 PM: "with a reset to the original and to last").
+ *
+ * Each word has its original text (today's exact words, so nothing changes until the Owner edits), the blanks it needs
+ * ({amount}, {date}, ...), a plain-English explanation and an example. The Owner's text is saved as the setting
+ * "words.<id>" through the same history as every setting (who, when, old and new), so Undo last change (step by step)
+ * and Reset to original work the same way, and every change is in the audit log. A text that leaves out a needed
+ * blank is refused.
+ */
+export type WordDef = { id: string; section: string; label: string; text: string; blanks: string[]; explain: string; example: string };
+
+const W = (section: string, id: string, label: string, text: string, explain: string, example: string): WordDef => ({
+  id,
+  section,
+  label,
+  text,
+  blanks: [...text.matchAll(/\{([a-z]+)\}/gi)].map((m) => m[1]),
+  explain,
+  example,
+});
+
+export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
+  invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
+  receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
+};
+
+export const WORD_DEFS: WordDef[] = [
+  // Invoices (src/components/InvoiceDocument.tsx, src/lib/invoices.ts)
+  W("invoice", "invoice.titleInvoice", "Title of an invoice", "Invoice", "The big title at the top right of an invoice.", "Invoice"),
+  W("invoice", "invoice.titleQuote", "Title of a quote", "Quote", "The big title at the top right of a quote.", "Quote"),
+  W("invoice", "invoice.titleCredit", "Title of a credit note", "Credit note", "The big title at the top right of a credit note.", "Credit note"),
+  W("invoice", "invoice.date", "Date line", "Date: {date}", "The date the document was made. {date} is filled in.", "Date: 2026-11-29"),
+  W("invoice", "invoice.due", "Due date line", "Due: {date}", "When the invoice should be paid. {date} is filled in.", "Due: 2026-12-06"),
+  W("invoice", "invoice.order", "Order line", "Order {order}", "The booking the invoice is for. {order} is the order number.", "Order 1068"),
+  W("invoice", "invoice.billTo", "Bill to heading", "Bill to", "The small heading above the customer's name and address.", "Bill to"),
+  W("invoice", "invoice.taxExempt", "Tax exempt line", "Tax exempt", "Shown under the customer when no sales tax is charged (the certificate number follows).", "Tax exempt, certificate 12345"),
+  W("invoice", "invoice.colDescription", "Column: description", "Description", "The first column of the lines.", "Description"),
+  W("invoice", "invoice.colQty", "Column: quantity", "Qty", "The quantity column.", "Qty"),
+  W("invoice", "invoice.colPrice", "Column: price", "Price", "The price of one.", "Price"),
+  W("invoice", "invoice.colAmount", "Column: amount", "Amount", "Quantity times price.", "Amount"),
+  W("invoice", "invoice.rentalServices", "Line with no details", "Rental services", "The one line shown when an invoice has no item lines.", "Rental services"),
+  W("invoice", "invoice.rentalLine", "Item line", "{item} (rental {date})", "Each item on an invoice made from a booking. {item} is the item, {date} the rental day.", "Jumping Balloon - Wheel Thrill (rental 2026-12-06)"),
+  W("invoice", "invoice.subtotal", "Subtotal", "Subtotal", "The lines added up, before discount and tax.", "Subtotal $300.00"),
+  W("invoice", "invoice.discount", "Discount", "Discount", "Money off the subtotal.", "Discount -$25.00"),
+  W("invoice", "invoice.salesTax", "Sales tax", "Sales tax", "The sales tax charged.", "Sales tax $24.38"),
+  W("invoice", "invoice.total", "Total", "Total", "What the whole invoice costs.", "Total $299.38"),
+  W("invoice", "invoice.deposit", "Deposit required", "Deposit required", "Shown when a deposit is asked for.", "Deposit required $50.00"),
+  W("invoice", "invoice.paid", "Paid", "Paid", "What the customer paid so far.", "Paid $100.00"),
+  W("invoice", "invoice.credits", "Credits", "Credits", "Credit notes taken off.", "Credits -$20.00"),
+  W("invoice", "invoice.balanceDue", "Balance due", "Balance due", "What is still left to pay.", "Balance due $179.38"),
+  // Receipt and payment lines (src/lib/pay-breakdown.ts, src/lib/second-day.ts)
+  W("receipt", "receipt.secondDay", "One and a half days: the half day", "Second day (50% off)", "The extra half day of a one-and-a-half-day booking (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes), on its own line with its amount.", "Second day (50% off) $100.00"),
+  W("receipt", "receipt.delivery", "Delivery", "Delivery", "The delivery charge line.", "Delivery $20.00"),
+  W("receipt", "receipt.salesTax", "Sales tax", "Sales tax ({percent}%)", "The sales tax line. {percent} is the tax rate.", "Sales tax (8.125%) $17.47"),
+  W("receipt", "receipt.discount", "Discount heading", "Discount", "The heading above money off.", "Discount"),
+  W("receipt", "receipt.alreadyPaid", "Already paid heading", "Already paid", "Days of the same order that were paid before.", "Already paid"),
+  W("receipt", "receipt.partial", "Partial payment heading", "Partial payment", "Shown when part of the order was paid before.", "Partial payment"),
+  W("receipt", "receipt.paidSoFar", "Paid so far", "Paid so far", "How much was paid before this payment.", "Paid so far: $50.00"),
+  W("receipt", "receipt.totalDue", "Total due", "Total due", "What is left to pay now.", "Total due $234.38"),
+];
+
+const BY_ID = new Map(WORD_DEFS.map((d) => [d.id, d]));
+export const WORD_KEY = (id: string) => `words.${id}`;
+export const wordDef = (keyOrId: string) => BY_ID.get(keyOrId.replace(/^words\./, "")) ?? null;
+export const isWordKey = (key: string) => key.startsWith("words.") && BY_ID.has(key.slice(6));
+
+/** The placeholder guard: every needed blank kept, no unknown blank, not empty, not too long. Null = fine. */
+export function checkWords(id: string, text: string): string | null {
+  const d = wordDef(id);
+  if (!d) return "Unknown text.";
+  const t = text.trim();
+  if (!t) return "Write the words (to go back to the original, use Reset to original).";
+  if (t.length > 500) return "Keep it under 500 characters.";
+  const missing = d.blanks.filter((b) => !t.includes(`{${b}}`));
+  if (missing.length) return `Keep ${missing.map((b) => `{${b}}`).join(" and ")} in the text: it is filled in with the real ${missing.join(" and ")}.`;
+  const unknown = [...t.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]).filter((b) => !d.blanks.includes(b));
+  if (unknown.length) return `${unknown.map((b) => `{${b}}`).join(" and ")} cannot be filled in here. Use only ${d.blanks.length ? d.blanks.map((b) => `{${b}}`).join(", ") : "plain words"}.`;
+  return null;
+}
+
+/** Fill the blanks: fill("Date: {date}", { date: "2026-11-29" }). */
+export const fill = (text: string, vars: Record<string, string | number> = {}) => text.replace(/\{([a-z]+)\}/gi, (m, k) => (k in vars ? String(vars[k]) : m));
+
+// The Owner's words, kept for a minute (and cleared on every save in this server), so every page can read them
+let cache: { at: number; map: Map<string, string> } | null = null;
+export const clearWordsCache = () => void (cache = null);
+
+/** Load the Owner's words (call it at the top of a page or before sending, so the newest words are used). */
+export async function loadWords(): Promise<void> {
+  if (cache && Date.now() - cache.at < 60_000) return;
+  try {
+    const r = await db.execute(sql`SELECT key, value FROM app_settings WHERE key LIKE 'words.%'`);
+    const map = new Map<string, string>();
+    for (const x of r.rows as { key: string; value: unknown }[]) if (typeof x.value === "string" && isWordKey(x.key) && !checkWords(x.key, x.value)) map.set(x.key.slice(6), x.value);
+    cache = { at: Date.now(), map };
+  } catch (e) {
+    console.error("customer words load failed, using the original words", e);
+    cache = { at: Date.now(), map: new Map() };
+  }
+}
+
+/** The word now (the Owner's if set and loaded, else the original), with its blanks filled in. */
+export function word(id: string, vars: Record<string, string | number> = {}): string {
+  const d = BY_ID.get(id);
+  if (!d) throw new Error(`Unknown customer words: ${id}`);
+  return fill(cache?.map.get(id) ?? d.text, vars);
+}

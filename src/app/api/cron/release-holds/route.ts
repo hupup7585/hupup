@@ -35,6 +35,7 @@ export async function GET(req: Request) {
   }
   // Plan step 3 (Abraham, Nov 15, 2026): every job is logged, retried up to 3 times, and the Owner is emailed if it still fails
   const released = await runJob("Release ended holds", () => releaseExpired());
+  await runJob("Staff holds whose time is up", async () => (await import("@/lib/staff-hold")).expireStaffHolds()); // Nov 26, 2026
   const voicemailAlerts = await runJob("Voicemail alerts safety net", () => notifyStragglers());
   // JOIN invitation: switched off until Abraham picks the wording (does nothing while off).
   const joinInvites = await runJob("JOIN invitations", () => sendJoinInvites());

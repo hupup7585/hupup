@@ -95,7 +95,7 @@ describe("invoices, quotes and credit notes", () => {
     const d = (await docDetail(inv.id))!;
     expect(d.doc.amountCents).toBe(18381);
     expect(d.doc.discountCents).toBe(0);
-    expect(d.lines.find((l) => l.description === "Rentals")?.unitCents).toBe(5000);
+    expect(d.lines.filter((l) => l.unitCents === 5000)).toHaveLength(1); // the extra, once (its line is named after the offer)
   });
 
   it("nothing is deleted; card numbers are refused; screens and 'Not active yet' note are in place", async () => {

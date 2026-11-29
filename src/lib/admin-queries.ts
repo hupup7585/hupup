@@ -90,6 +90,8 @@ export async function channelSplit(from: string, to: string) {
 
 export type OrderListRow = {
   id: number;
+  offer_discount_cents?: number | null;
+  offer_note?: string | null;
   status: OrderStatus;
   channel: Channel;
   event_date: string;
@@ -142,7 +144,7 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
   return rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
-           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes,
+           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note,
            c.name AS customer_name, c.phone AS customer_phone,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
@@ -194,4 +196,16 @@ export async function recentCalls(limit = 100, q?: string) {
     FROM call_sessions s LEFT JOIN orders o ON o.id = s.order_id
     ${where}
     ORDER BY s.started_at DESC LIMIT ${limit}`);
+}
+
+/** Staff holds (Nov 26, 2026) that cover this day (delivery day through pickup day), still on, for the Calendar. */
+export async function staffHoldsForDay(day: string) {
+  return rows<{ id: number; hold_expires_at: Date | string; customer_name: string | null; items: string | null; event_date: string }>(sql`
+    SELECT o.id, o.hold_expires_at, c.name AS customer_name, o.event_date::text,
+           (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
+              JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
+    FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
+    WHERE o.status = 'ON_HOLD' AND o.hold_expires_at > now()
+      AND ${day}::date BETWEEN o.event_date AND COALESCE(o.pickup_date, o.event_date)
+    ORDER BY o.hold_expires_at, o.id`);
 }

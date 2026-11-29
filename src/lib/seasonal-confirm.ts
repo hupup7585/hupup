@@ -29,6 +29,13 @@ export async function gotSeasonalJoinConfirm(phone: string): Promise<boolean> {
   return Boolean(m);
 }
 
+/** The Owner setting (Admin > All settings, Texts and promotions); on unless turned off. */
+export async function seasonalJoinConfirmOn(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  const v = (await getSettings()).seasonalJoinConfirmOn as unknown;
+  return v !== false && v !== "false";
+}
+
 /** The text as it goes out: the Owner's edited wording from Admin, or the approved wording. */
 export async function seasonalJoinConfirmText(): Promise<string> {
   const { messageText } = await import("@/lib/ivr/prompts");
@@ -41,6 +48,8 @@ export async function seasonalJoinConfirmText(): Promise<string> {
  */
 export async function sendSeasonalJoinConfirm(phone: string, o: { customerId?: number | null; callSid?: string | null; alreadySignedUp?: boolean } = {}): Promise<boolean> {
   if (o.alreadySignedUp) return false;
+  // Admin plan Phase 2 (Nov 28, 2026): the Owner can turn the text off (All settings); on by default, as approved
+  if (!(await seasonalJoinConfirmOn())) return false;
   // Deep check Nov 29 S34: two joins at the same moment (a JOIN text and Line 8 press 1) both passed the "already got
   // it" check and both sent it. One claim per number (a short marker row, taken over after a minute if a run crashed)
   const k = `lock:seasonal-confirm:${phone}`;

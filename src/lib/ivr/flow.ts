@@ -38,7 +38,6 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
 import { nextPiece, placeTracks } from "@/lib/music";
-import { deliveryFeeFor } from "@/lib/offer-delivery";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -994,9 +993,35 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
 }
 
+/** The older voicemail access (vma): only the boxes its menu offers (BOX_BY_NUMBER), never a personal box (M64). */
+async function vmaBoxOk(b: number): Promise<boolean> {
+  if (!b) return false;
+  for (const key of new Set(Object.values(BOX_BY_NUMBER))) if ((await vmBox(key)).id === b) return true;
+  return false;
+}
+
+/**
+ * Staff alert for "card payment not confirmed" (Abraham y, Nov 29, 2026): the caller's number, the cart, the total and
+ * "card payment not confirmed", so staff call back. A text to the Owner's phone (staff texts wait out Shabbes and Yom
+ * Tov, as every staff text does) and an email. Never any card detail.
+ */
+async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>) {
+  const caller = callerPhoneOf(ctx);
+  const num = orderNumber(group.primary.order.id);
+  const items = group.orders.flatMap((d) => d.items.map((i) => `${i.qty} ${i.name} (${d.order.eventDate})`)).join(", ");
+  const text = `Card payment not confirmed, order #${num}: caller ${caller ? formatPhone(caller) : "unknown"}, ${items || "no items"}, total $${(group.due / 100).toFixed(2)}. The items are held; please call back.`;
+  await track(ctx.callSid, "step", "Card payment not confirmed: staff alerted to call back").catch(() => undefined);
+  if (process.env.ADMIN_PHONE) await sendSms(process.env.ADMIN_PHONE, text, { kind: "system", event: "owner_alert" }).catch(() => null);
+  // over Shabbes and Yom Tov the alert waits: the text above is held and sent right after; no email meanwhile
+  const { restNow } = await import("@/lib/sms");
+  if (restNow()) return;
+  const to = config.adminEmail();
+  if (to) await sendEmail(to, `Hup Up Attractions: card payment not confirmed, order #${num}`, `${text}\n\nCheck Sola for this amount before calling the customer back.\n\n${config.baseUrl()}${orderPath(group.primary.order.id)}`).catch(() => null);
+}
+
 /** The steps that put an item on hold (deep check 06:00 M45). */
 const CART_ADD_ACTIONS = new Set(["add", "resume-choice", "packs-choice", "ocean-choice"]);
-const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
+const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voicemail|pay-unconfirmed|pay-leg|pay-approved|pay-confirm-how|promo-|staff-)/.test(action);
 
 /** Item lists with 10 or more items: seconds to wait for a second key after the first (Abraham, Nov 17, 2026). */
 export const MULTI_KEY_WAIT_SECONDS = 2;
@@ -4569,16 +4594,15 @@ const handlers: Record<string, Handler> = {
     const first = (await callOrders(ctx))[0]?.order;
     const quote = await deliveryQuote(d.address, settings, fetch, first?.eventDate ?? new Date());
     if (quote.ok) {
-      // Deep check Nov 27 (item 10): the customer is attached only at checkout, so the offer (a free 4th Sunday pays
-      // twice the delivery) is worked out here for this caller's number, nothing saved, so the spoken price matches box 56
-      const note = first ? await offerNoteForCaller(first.id, first.offerNote ?? null, d.phone || toE164(ctx.from), settings) : null;
-      const cents = quote.kind ? deliveryFeeFor(quote.kind, settings, first?.eventDate ?? todayISO(), note) : quote.feeCents;
-      // Abraham, Nov 27, 2026, 1:15 AM: 1 item: the one price; 2 items: first and second item; 3 or more: first and
-      // each additional item (the zone price, and the Admin "Each additional item" price)
-      const { bookingItemCount, extraItemCents } = await import("@/lib/delivery-rule");
-      const count = bookingItemCount((await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))));
-      const key = count <= 1 || cents <= 0 ? "addr_saved_price" : count === 2 ? "addr_saved_price_two" : "addr_saved_price_more";
-      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(cents), extra: spokenMoney(extraItemCents(settings)) });
+      // Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET): one flat charge per booking (src/lib/delivery-flat.ts).
+      // No extra items: the one-price line with the whole charge. The 2-item and 3+-item lines ("for the second item",
+      // "for each additional item") only for extra paddle boats (or when the Owner's all-items amount is on): the flat
+      // part for "the first item", then the extra amount.
+      const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
+      const lines = (await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })));
+      const fee = await bookingFlatDelivery(lines, quote.kind ?? "outside", settings, first?.eventDate ?? todayISO());
+      const key = fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
       // cart is today: one notice with both ranges; the after-hours version when customer service is closed
       if ((await callOrders(ctx)).some((o) => o.order.eventDate === localISO(calendarNow()))) {
@@ -4856,12 +4880,11 @@ const handlers: Record<string, Handler> = {
     // Custom-amount services staff may have added to a held order (Nov 26, 2026) count in its total and tax
     const { servicesByOrder, sumServices, withServices } = await import("@/lib/order-services");
     const svc = await servicesByOrder(days.map((o) => o.order.id));
-    // Abraham, Nov 27, 2026, 1:06 AM: ONE delivery charge per booking (not per day): the first item's zone price plus
-    // the Admin "Each additional item" price for each more item; it is on the first day, the other days have none
-    const { bookingDeliveryCents, bookingItemCount } = await import("@/lib/delivery-rule");
+    // ONE delivery charge per booking (not per day), on the first day; the other days have none. The price: Abraham's
+    // flat delivery (Nov 27, 2026, 10:13-10:30 AM ET, src/lib/delivery-flat.ts), the same as the pay link and New booking
+    const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
-    const firstItemCents = quote.kind ? deliveryFeeFor(quote.kind, settings, firstDay.eventDate, firstDay.offerNote) : quote.feeCents;
-    const bookingFee = bookingDeliveryCents(firstItemCents, bookingItemCount(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })))), settings);
+    const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     for (const { o, t } of perDay) {
@@ -5361,8 +5384,9 @@ const handlers: Record<string, Handler> = {
     // and the caller is not told "did not go through"; they get the payment link menu (box 141), existing lines
     if (a && ctx.query.get("b") === "1" && PHONEPAY_NOT_REACHED.includes(status)) {
       await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
-      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; the payment link menu`, { attempt: a });
-      return back(vr, "paylink", { o });
+      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; card payment not confirmed line`, { attempt: a });
+      // Abraham y, Nov 29, 2026, 12:01 AM ET: Sola PhonePay did not pick up = the "Card payment not confirmed" line
+      return back(vr, "pay-unconfirmed", { o, a, nr: 1 });
     }
     if (a) {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
@@ -5377,10 +5401,9 @@ const handlers: Record<string, Handler> = {
       // payment. To try again, press 1."
       // Hark's 2nd phone check, A1: Sola could not be checked = the same box 147 line ("could not confirm"), never the
       // declined line and never an automatic new try (the first charge may have gone through)
-      if (r.result === "unclear" || r.result === "check_failed") return back(vr, "phonepay-retry", { o, n, u: 1 });
-      // Silence check (Abraham, Nov 18, 2026): 20 seconds with no Sola voice, no keys and no result in Sola's record, and
-      // still none on the last look = the same box 147 line
-      if (attempt?.solaSeen === "silence") return back(vr, "phonepay-retry", { o, n, u: 1 });
+      // Abraham y, Nov 29, 2026, 12:01 AM ET: Sola took the card but gave neither approved nor declined (unclear, Sola
+      // could not be checked, or the silence check): Sola is looked at once more, with hold music, before anything is said
+      if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });
     }
     return back(vr, "phonepay-retry", { o, n });
   },
@@ -5432,6 +5455,61 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, u: 1 }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") });
     sp(g, ctx, "phonepay_unclear", undefined, { draftOk: true });
     return back(vr, "phonepay-retry", { o, n, r: asked + 1, u: 1 });
+  },
+
+  /**
+   * Card payment not confirmed (Abraham y, Nov 29, 2026, 12:01 AM ET). After a card try with no clear answer, Sola is
+   * looked at once more while hold music plays: approved = paid (the usual approved lines and order number), declined
+   * (no charge) = the usual declined / try-again path, and only with no answer or no record the approved line:
+   * "We apologize, but we are unable to process your payment at this time. ... please press 1 now. ..." The same line
+   * when Sola PhonePay did not pick up (nr=1, nothing to look up). The items stay reserved, staff get an alert (a text,
+   * held over Shabbes and Yom Tov like every staff text, and an email) to call back; key 1 texts the payment link; no key
+   * in 5 seconds: the call ends (the goodbye is in the line). No card number is ever stored or logged.
+   */
+  async "pay-unconfirmed"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    const a = Number(ctx.query.get("a"));
+    const n = Number(ctx.query.get("n") || 1);
+    const group = o ? await getPaymentGroup(o) : null;
+    if (!group) return back(vr, "goodbye");
+    if (group.paid) return back(vr, "pay-approved", { o });
+    if (ctx.query.get("nr") !== "1" && a) {
+      if (ctx.query.get("c") !== "1") {
+        // hold music while Sola is checked again (one piece), then the check
+        const { nextPiece } = await import("@/lib/music");
+        const piece = await nextPiece("pay").catch(() => null);
+        if (piece) vr.play(piece.url);
+        else vr.pause({ length: T(vr, "timerNoMusicPause") });
+        return back(vr, "pay-unconfirmed", { o, a, n, c: 1 });
+      }
+      const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
+      await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}, second look in Sola: ${r.result}`, { attempt: a });
+      if (r.result === "paid") return back(vr, "pay-approved", { o });
+      if (r.result === "none" && attempt?.solaSeen !== "silence") return back(vr, "phonepay-retry", { o, n }); // declined: the usual path
+      // the try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
+      await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result})` }).where(eq(schema.phonepayAttempts.id, a));
+    }
+    // the items stay reserved for staff to call back (at least the phone payment link's hold from now)
+    const minutes = await linkHoldMinutes("phone");
+    const until = new Date(Date.now() + minutes * 60_000);
+    for (const d of group.orders) if (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) await db.update(orders).set({ holdExpiresAt: until, updatedAt: new Date() }).where(eq(orders.id, d.order.id));
+    if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group);
+    const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
+    sp(g, ctx, "card_not_confirmed");
+    vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
+    return vr;
+  },
+
+  "pay-unconfirmed-key"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    if (ctx.body.Digits === "1") return back(vr, "tx-which", { p: "pay", o }); // the payment link by text, the usual steps and link rules
+    if (ctx.body.Digits) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "pay-unconfirmed", { o, nr: 1, k: 1 }); // the line again (no second alert)
+    }
+    vr.hangup();
+    return vr;
   },
 
   "phonepay-retry-answer"(ctx, vr) {
@@ -5695,7 +5773,8 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "step", open ? "Office open" : "Office closed", { open, key: "7" });
     // Key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday (its recording, else the Google voice reads
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
-    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours"])) {
+    // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
+    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours", "delivery_charges"])) {
       if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
     }
     shortPause(vr);
@@ -5935,6 +6014,7 @@ const handlers: Record<string, Handler> = {
   async "vma-play"(ctx, vr) {
     if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
     const b = Number(ctx.query.get("b"));
+    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
     const i = Math.max(0, Number(ctx.query.get("i") || 0));
     const list = await vmaMessages(b);
     const v = list[i];
@@ -5966,6 +6046,7 @@ const handlers: Record<string, Handler> = {
   async "vma-choice"(ctx, vr) {
     if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
     const b = Number(ctx.query.get("b"));
+    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
     const i = Number(ctx.query.get("i") || 0);
     const id = Number(ctx.query.get("v"));
     const d = ctx.body.Digits;
@@ -6534,32 +6615,6 @@ export async function handleCallStatus(callSid: string, status: string) {
   );
 }
 
-class OfferNoteOnly extends Error {
-  constructor(readonly note: string | null) {
-    super("offer note only");
-  }
-}
-/**
- * The offer note this HOLD order would get once the caller's customer record is on it (checkout attaches it). Worked
- * out inside a transaction that is always undone. No customer with this number yet: the order's own note.
- */
-async function offerNoteForCaller(orderId: number, current: string | null, phone: string | null | undefined, settings: Awaited<ReturnType<typeof getSettings>>): Promise<string | null> {
-  if (!phone) return current;
-  const [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-  if (!c) return current;
-  try {
-    await db.transaction(async (tx) => {
-      await tx.update(orders).set({ customerId: c.id }).where(and(eq(orders.id, orderId), eq(orders.status, "HOLD")));
-      const { bestOffer } = await import("@/lib/offers");
-      const r = await bestOffer(tx as never, orderId, settings as never);
-      throw new OfferNoteOnly(r.note);
-    });
-  } catch (e) {
-    if (e instanceof OfferNoteOnly) return e.note;
-    console.error("[addr-price offer]", e);
-  }
-  return current;
-}
 
 /**
  * Deep check Nov 27 (item 5): the closed-day offer's "day before" is never today after the same-day cut-off (3:30 PM,

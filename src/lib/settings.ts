@@ -23,7 +23,21 @@ export const SETTING_DEFAULTS = {
   supportPhone: "",
   /* Checkout pricing (Abram's decisions; editable in admin). Lists are one place per line. */
   deliveryFeeKjCents: "1000",
-  /** Abraham, Nov 27, 2026, 1:06 AM: delivery is the zone price for the first item plus this for each more item */
+  /**
+   * Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET; src/lib/delivery-flat.ts): ONE flat charge per booking.
+   * Bounce houses, laser tag (wins when on the booking) and the first paddle boat, each inside / outside Kiryas Joel;
+   * ocean balls free; each extra paddle boat adds the extra-boat amount (on); "Add $5 for each extra item" for every
+   * item is off by default (its amount is deliveryExtraItemCents).
+   */
+  deliveryBounceKjCents: "1000",
+  deliveryBounceOutCents: "1500",
+  deliveryLaserKjCents: "1500",
+  deliveryLaserOutCents: "2000",
+  deliveryPaddleKjCents: "1000",
+  deliveryPaddleOutCents: "1500",
+  deliveryExtraBoatOn: true,
+  deliveryExtraBoatCents: "500",
+  deliveryExtraItemOn: false,
   deliveryExtraItemCents: "500",
   /** Abraham, Nov 27, 2026, 1:20 AM: which settings and prices are spoken inside which recordings (JSON; empty = the
    *  starting list), and the slots that need a new recording because one of them changed (filled in automatically) */
@@ -300,6 +314,12 @@ export const SETTING_DEFAULTS = {
   liveRefundsOn: false,
   invoiceEmailOn: true,
   staffPromoMode: "owner_preview",
+  /** Admin plan Phase 2 (Nov 28, 2026): the seasonal offers sign-up confirmation text (approved and on since Nov 27,
+   *  2026) was switched on in code; now an Owner setting, at today's value (on). */
+  seasonalJoinConfirmOn: true,
+  /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
+   *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
+  payClosedNotice: "Payments are closed at this time.",
   /** Admin handoff Phase 4 (Nov 27, 2026): explicit item types from Catalog > Item types (JSON); empty = from the names. */
   itemTypes: "",
   /** Abraham, Nov 26, 2026, 8:34 PM: staff may book Mutze Shabbes every week (not the phone, not the website) */
@@ -308,6 +328,12 @@ export const SETTING_DEFAULTS = {
   promosPerYear: "5",
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
+  /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
+  mutzePriceChanukah: "percent:100",
+  mutzePriceCholHamoed: "percent:100",
+  mutzePriceRegular: "percent:100",
+  /** Abraham, Nov 28, 2026, 10:40 PM: "Add the extra option ... But dont turn it on." Off; locked until the phone lines are approved */
+  phoneMutzeRegularWeeks: false,
   /** Bookkeeping (Abraham T): Sola processing rate, to estimate fees and the net deposit per payment. Owner sets them from the Sola statement. */
   solaFeePercent: "0",
   solaFeeCents: "0",
@@ -389,7 +415,8 @@ type Tx = Pick<typeof db, "select" | "insert" | "update">;
  */
 export async function rawSetting(key: string, tx: Tx = db): Promise<unknown> {
   const [row] = await tx.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, key)).limit(1);
-  const def = (SETTING_DEFAULTS as Record<string, unknown>)[key];
+  // customer words (words.<id>): their original text when never changed (Nov 28, 2026)
+  const def = (SETTING_DEFAULTS as Record<string, unknown>)[key] ?? (key.startsWith("words.") ? (await import("@/lib/customer-words")).wordDef(key)?.text : undefined);
   if (!row) return def;
   const v = row.value;
   return typeof def === "string" && v !== null && typeof v !== "string" ? (typeof v === "object" ? JSON.stringify(v) : String(v)) : v;
@@ -400,6 +427,7 @@ const sameValue = (a: unknown, b: unknown) => (typeof a === "object" || typeof b
 /** Write the live value only (no history row): used inside a publish, which records its own version. */
 export async function writeSettingValue(tx: Tx, key: string, value: unknown, userId: number | null) {
   clearSettingsCache();
+  if (key.startsWith("words.")) (await import("@/lib/customer-words")).clearWordsCache();
   await tx
     .insert(schema.appSettings)
     .values({ key, value: value as never, updatedBy: userId })

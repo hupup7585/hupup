@@ -1,3 +1,4 @@
+import { holdUntilLabel } from "@/lib/staff-hold";
 import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +19,7 @@ export default async function OrdersPage({
   searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string }>;
 }) {
   await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
+  await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
   const sp = await searchParams;
   const status = sp.status || "ALL";
   const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to });
@@ -84,6 +86,9 @@ export default async function OrdersPage({
                 </td>
                 <td className="td">
                   <StatusBadge status={o.status} />
+                  {o.hold_expires_at && o.status === "ON_HOLD" && (
+                    <div data-staff-hold-end className="mt-1 text-xs font-semibold text-navy">{holdUntilLabel(new Date(o.hold_expires_at))}</div>
+                  )}
                   {o.hold_expires_at && (o.status === "HOLD" || o.status === "PENDING_PAYMENT") && (
                     <div data-hold-end className="mt-1 text-xs font-semibold text-navy">
                       Hold ends {new Date(o.hold_expires_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}

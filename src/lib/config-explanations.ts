@@ -301,14 +301,69 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
   deliveryExtraItemCents: {
-    what: "Delivery is charged once per booking, not per day: the zone price for the first item, plus this amount for each additional item in the same booking (the same in every zone), in cents. 500 means $5.00. Examples: Kiryas Joel, 3 items for 2 days = $10 + $5 + $5 = $20; anywhere else in Orange County, 3 items = $20 + $5 + $5 = $30.",
-    where: "The delivery charge on the phone, New booking, the payment page and the payment total.",
+    what: "The amount for \"Add $5 for each extra item\", in cents (500 means $5.00). Only used while the switch for each extra item is on: then every item after the first in the same order adds this amount to its one delivery charge. Ocean balls never count, and an extra paddle boat uses the extra boat amount instead.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts, while the switch is on.",
+    ifChanged: "New orders use the new amount; orders already placed keep theirs.",
+  },
+  deliveryExtraItemOn: {
+    what: "\"Add $5 for each extra item\" for all items (Abraham, Nov 27, 2026): off by default. On: every item after the first in the same order adds the extra item amount to its one delivery charge.",
+    where: "The delivery charge on the phone (and the spoken \"for each additional item\" line), New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders are priced with or without the extra item amount; orders already placed keep theirs.",
+  },
+  deliveryBounceKjCents: {
+    what: "The one delivery charge for an order with bounce houses (and no laser tag) inside the Kiryas Joel line, in cents (1000 means $10.00), however many bounce houses (Abraham, Nov 27, 2026).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs. Change the website and phone delivery text too, if the price in it changes.",
+  },
+  deliveryBounceOutCents: {
+    what: "The one delivery charge for an order with bounce houses (and no laser tag) outside Kiryas Joel, in cents (1500 means $15.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryLaserKjCents: {
+    what: "The one delivery charge for an order with laser tag inside the Kiryas Joel line, in cents (1500 means $15.00), however many sets. An order with laser tag and other items pays this price.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryLaserOutCents: {
+    what: "The one delivery charge for an order with laser tag outside Kiryas Joel, in cents (2000 means $20.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryPaddleKjCents: {
+    what: "The delivery charge for the first paddle boat inside the Kiryas Joel line, in cents (1000 means $10.00), when the order has no other items (with other items, the order's own charge counts instead).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryPaddleOutCents: {
+    what: "The delivery charge for the first paddle boat outside Kiryas Joel, in cents (1500 means $15.00), when the order has no other items.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryExtraBoatOn: {
+    what: "Whether each extra paddle boat adds the extra boat amount to the order's one delivery charge (on by default, Abraham, Nov 27, 2026). Example: 3 boats in Kiryas Joel = $10 + $5 + $5 = $20.",
+    where: "The delivery charge on the phone (and the spoken \"for the second item\" / \"for each additional item\" lines), New booking, the payment page, invoices and receipts.",
+    ifChanged: "Off: extra boats add nothing. New orders only.",
+  },
+  deliveryExtraBoatCents: {
+    what: "The amount each extra paddle boat adds to the order's delivery charge, in cents (500 means $5.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
     ifChanged: "New orders use the new amount; orders already placed keep theirs.",
   },
   deliveryFeeOutsideCents: {
     what: "The delivery fee for the rest of Orange County, outside the colored map areas, in cents. 2000 means $20.00.",
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
+  },
+  payClosedNotice: {
+    what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
+    where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
+    ifChanged: "The new words show on the pay page right away. Payment stays closed in that window either way; only the notice changes. Blank: the placeholder shows.",
+  },
+  seasonalJoinConfirmOn: {
+    what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbes). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",
+    where: "Customers who join by pressing 1 on Line 8 after paying, by replying JOIN to the catalog text, or by replying YES after the website sign-up box.",
+    ifChanged: "Off: they are still signed up exactly the same way, but no confirmation text goes out. On: the text goes out once per number, never a second time.",
   },
   staffPromoMode: {
     what: "Whether the staff promo sign-up box on an order page shows a Preview mark. \"owner_preview\" shows the mark while Abraham reviews the box; \"live\" removes it. The box itself, its three lines and the confirmation text stay exactly as approved.",
@@ -763,6 +818,26 @@ const OTHER: Record<string, Explanation> = {
     what: "For a Mutze Shabbes booking made by staff: how many minutes after Shabbes ends (nightfall in Monroe) the delivery starts. 150 is two and a half hours.",
     where: "Admin New booking: the delivery time shown and saved on a Mutze Shabbes booking.",
     ifChanged: "New Mutze Shabbes bookings show the new delivery time. Bookings already made keep theirs.",
+  },
+  mutzePriceChanukah: {
+    what: "The price of a Mutze Shabbes booking (delivered Saturday night after Shabbes, picked up Sunday morning) during Chanukah: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 75 percent makes a $100.00 item $75.00; minus $20.00 makes it $80.00 (never below $0.00).",
+    where: "Every Mutze Shabbes booking in a Chanukah week: New booking, the cart, payment links, invoices, receipts and Bookkeeping, all with one calculation. Friday plus Mutze Shabbes keeps its own days setting.",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs. 100 percent is the full one-day price, as before.",
+  },
+  mutzePriceCholHamoed: {
+    what: "The price of a Mutze Shabbes booking during Chol Hamoed: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 50 percent makes a $100.00 item $50.00.",
+    where: "Every Mutze Shabbes booking in a Chol Hamoed week, everywhere it is priced. Friday plus Mutze Shabbes keeps its own days setting.",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+  },
+  mutzePriceRegular: {
+    what: "The price of a Mutze Shabbes booking on a regular week (not Chanukah or Chol Hamoed): a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: minus $20.00 makes a $100.00 item $80.00.",
+    where: "Mutze Shabbes bookings made by staff on New booking on regular weeks (and the phone, only once its regular-weeks switch is on).",
+    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+  },
+  phoneMutzeRegularWeeks: {
+    what: "When on, the phone would offer Mutze Shabbes every Saturday night (not on a Yom Tov night), at the regular-weeks Mutze Shabbes price, with the same delivery after Shabbes and Sunday 9:00 AM pickup as Chanukah.",
+    where: "Callers booking by phone.",
+    ifChanged: "Stays off. It cannot be switched on until Abraham approves the phone lines for regular weeks.",
   },
   sensitiveSwitchGuard: {
     what: "When on, turning on call recording, the paid Google voice, phone card payments or Stripe asks for a fresh code sent to the Owner's own phone and typed words, so none of them can be turned on by a stray click or on a device left signed in.",

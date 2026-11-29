@@ -41,7 +41,7 @@ describe("1. main menu key 7: customer service hours with Friday", () => {
   it("no recording yet: the Google voice reads its text, then the main menu as before (no office hours, no office closed line)", async () => {
     h.overrides = {};
     const xml = await call("hours");
-    expect(said(xml)).toEqual([KEY7]);
+    expect(said(xml)).toEqual([KEY7, PROMPTS.delivery_charges.text]); // then the delivery charges (Abraham, Nov 27, 2026, 10:30 AM ET)
     expect(xml).not.toContain(PROMPTS.office_closed.text);
     expect(xml).toMatch(/<Redirect method="POST">[^<]*\/api\/voice\/menu<\/Redirect>/);
   });
@@ -49,7 +49,7 @@ describe("1. main menu key 7: customer service hours with Friday", () => {
     h.overrides = { key7_cs_hours: { text: null, audioUrl: null, recordingId: 4401 } };
     const xml = await call("hours");
     expect(xml).toMatch(/<Play>[^<]*4401[^<]*<\/Play>/);
-    expect(said(xml)).toEqual([]);
+    expect(said(xml)).toEqual([PROMPTS.delivery_charges.text]); // only the delivery charges, until its own recording is uploaded
   });
   it("main menu key 7 goes there; the bookings menu still plays book_r3c after 3a", async () => {
     h.overrides = { book_r3c: { text: null, audioUrl: null, recordingId: 4402 } };

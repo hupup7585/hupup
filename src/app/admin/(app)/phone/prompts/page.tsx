@@ -90,11 +90,11 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         <button className="btn-dark">Search</button>
       </form>
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Filter by extension" data-prompt-filter>
-        <Link href={link()} className={`rounded-full border px-3 py-1 text-sm font-semibold ${!area ? "border-navy bg-navy text-white" : "border-line bg-white"}`}>
+        <Link href={link()} className={`pill rounded-full border text-sm font-semibold ${!area ? "border-navy bg-navy text-white" : "border-line bg-white"}`}>
           All
         </Link>
         {areas.map((a) => (
-          <Link key={a} href={link(a)} className={`rounded-full border px-3 py-1 text-sm font-semibold ${area === a ? "border-navy bg-navy text-white" : "border-line bg-white"}`}>
+          <Link key={a} href={link(a)} className={`pill rounded-full border text-sm font-semibold ${area === a ? "border-navy bg-navy text-white" : "border-line bg-white"}`}>
             {a}
           </Link>
         ))}

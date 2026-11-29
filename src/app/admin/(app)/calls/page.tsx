@@ -12,6 +12,8 @@ import SectionNotActive from "@/components/SectionNotActive";
 import { safeSection } from "@/lib/safe-section";
 import CallYiddishDay from "@/components/CallYiddishDay";
 import { callJourneys, type JourneyEvent } from "@/lib/call-journey";
+import { journeyLines, stepHelp } from "@/lib/journey-labels";
+import { PROMPTS } from "@/lib/ivr/prompts";
 import { orderPath } from "@/lib/order-path";
 
 const KIND_STYLE: Record<string, string> = {
@@ -34,21 +36,28 @@ const KIND_TAG: Record<string, string> = {
   date_closed: "Closed day", date_unclear: "Date unclear", unavailable: "Unavailable", typed: "Typed", said: "Said", booking_finished: "Booked", hung_up: "Ended",
 };
 
-function Timeline({ events, start }: { events: JourneyEvent[]; start: Date }) {
+/**
+ * Short lines (Abraham, Nov 28, 2026, 11:30 PM): each menu or step in at most six plain words, with the key or value;
+ * the technical text (box numbers, slot names, recorded or live voice) only behind "Details", for the Owner.
+ */
+function Timeline({ events, start, owner, catalog }: { events: JourneyEvent[]; start: Date; owner: boolean; catalog: Record<string, string> }) {
   if (!events.length) return <p className="text-xs text-muted">No step-by-step record for this call (calls before Nov 8, 2026 only have the outcome).</p>;
   return (
     <ol className="space-y-1.5" data-timeline>
-      {events.map((e) => {
-        const secs = Math.max(0, Math.round((new Date(e.at).getTime() - start.getTime()) / 1000));
-        const d = e.detail as Record<string, unknown>;
-        const extra = e.kind === "step" ? [d.key ? `pressed ${d.key}` : null, d.said ? `said "${d.said}"` : null].filter(Boolean).join(", ") : "";
+      {journeyLines(events, catalog).map((e) => {
+        const secs = Math.max(0, Math.round((e.at.getTime() - start.getTime()) / 1000));
         return (
-          <li key={e.id} className="flex min-w-0 items-start gap-2 text-xs">
+          <li key={e.id} className="flex min-w-0 items-start gap-2 text-xs" data-journey-line>
             <span className="w-12 shrink-0 pt-0.5 text-right font-mono text-muted">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
             <span className={`shrink-0 rounded px-1.5 py-0.5 font-bold ${KIND_STYLE[e.kind] ?? "bg-bg"}`}>{KIND_TAG[e.kind] ?? e.kind}</span>
             <span className="min-w-0 break-words">
-              {e.label}
-              {extra && <span className="text-muted"> · {extra}</span>}
+              {e.text}
+              {owner && (
+                <details className="inline-block align-top" data-journey-details>
+                  <summary className="ml-2 inline cursor-pointer text-[10px] font-semibold text-muted underline">Details</summary>
+                  <span className="mt-1 block whitespace-pre-wrap rounded bg-bg p-1.5 font-mono text-[10px] text-muted">{e.details.join("\n")}</span>
+                </details>
+              )}
             </span>
           </li>
         );
@@ -75,11 +84,21 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = process.env.BUSINESS_TIMEZONE || "America/New_York";
+  const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, (v as { label: string }).label]));
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call log</h1>
       {!journeySection.ok && <SectionNotActive title="Call journeys" reason={journeySection.reason} />}
       <p className="mb-5 text-muted">Every call to the hotline (times are Eastern time). Callers who hung up with items in their cart are marked so you can call them back. Open &ldquo;Journey&rdquo; on a call to see every menu, key, item, date and answer, and where the caller hung up.</p>
+      <details className="mb-4 text-sm" data-journey-help>
+        <summary className="cursor-pointer font-semibold text-navy">What the Journey lines mean</summary>
+        <p className="mt-2 text-muted">Each line says in a few words which menu or step the caller reached, with the key they pressed or what they entered. The Owner can open Details on a line to see the technical record (which recordings played, the phone system&rsquo;s step names) when something needs checking.</p>
+        <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          {stepHelp().map((h) => (
+            <div key={h.label}><dt className="inline font-semibold">{h.label}:</dt> <dd className="inline text-muted">{h.meaning}</dd></div>
+          ))}
+        </dl>
+      </details>
       <form className="mb-3 flex w-full gap-2" role="search" data-call-search>
         <input name="q" defaultValue={q} placeholder="Search a phone number or name" aria-label="Search calls" className="input" />
         <button className="btn-ghost">Search</button>
@@ -125,7 +144,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                     <details>
                       <summary className="cursor-pointer text-xs font-bold text-navy">Journey ({ev.filter((e) => e.kind !== "step").length} events, {ev.filter((e) => e.kind === "step").length} steps)</summary>
                       <div className="mt-2">
-                        <Timeline events={ev} start={new Date(c.started_at)} />
+                        <Timeline events={ev} start={new Date(c.started_at)} owner={staff.role === "owner"} catalog={catalog} />
                       </div>
                     </details>
                   </td>

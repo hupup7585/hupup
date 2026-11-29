@@ -8,7 +8,8 @@ const labels = (role: "owner" | "secretary" | "delivery") => Object.fromEntries(
 
 describe("grouped admin menu", () => {
   it("Owner sees every group in Abraham's order and items", () => {
-    expect(titles("owner")).toEqual([null, "Inbox", "Orders & bookings", "Deliveries", "Phone system", "Bookkeeping", "Staff", "Settings"]);
+    // Nov 28, 2026, 11:49 PM: the settings pages moved into the one "Settings" entry at the bottom (tests/owner-settings.test.ts)
+    expect(titles("owner")).toEqual([null, "Inbox", "Orders & bookings", "Deliveries", "Phone system", "Bookkeeping", "Staff"]);
     expect(labels("owner")).toEqual({
       top: ["Dashboard", "Search"],
       Inbox: ["Email", "SMS"], // Inbox: info@ (Abraham, Nov 12, 2026; Owner only)
@@ -17,7 +18,6 @@ describe("grouped admin menu", () => {
       "Phone system": ["Call log", "Voicemail", "Campaigns", "Hotline prompts", "Phone screens", "Recording library", "Menu order", "Compliance", "Phone settings", "Phone timing", "Music", "Sola PhonePay", "Card blocks"],
       Bookkeeping: ["Overview", "Income", "Invoices", "Expenses", "Bills I owe", "Sola fees", "Stripe fees", "Bank & card", "Sales tax", "Equipment", "Staff & 1099", "Mileage", "Reports", "All entries", "General ledger", "Settings"],
       Staff: ["Staff", "Tasks", "Activity"],
-      Settings: ["Hours", "Business hours & holidays", "General settings", "All settings", "System status", "API keys", "Staff screens (preview)"],
     });
   });
 
