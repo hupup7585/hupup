@@ -83,6 +83,25 @@ describe("booking each category to the payment link", () => {
     expect([o.status, o.totalCents]).toEqual(["PENDING_PAYMENT", 19463]);
   });
   it("laser tag list", async () => ok(await run("laser-list", ["1", "2", null, null])));
+  it("8:41 PM check 2 (Abraham's call): each laser tag key books exactly the item the list named for that key", async () => {
+    const text = heard(await run("laser-list-keys", ["1", "2", null]));
+    const named = new Map<string, string>();
+    for (const m of text.matchAll(/For (?:the |a )?([^.]*?laser guns[^.]*?), press (\d)/gi)) named.set(m[2], m[1].trim());
+    expect([...named.keys()]).toEqual(["1", "2", "3", "4"]);
+    const kind = (t: string) => `${/maze/i.test(t) && !/without the maze/i.test(t) ? "maze" : "guns"}-${/six|6/i.test(t) ? 6 : 4}`;
+    let day = 0; // Monday Feb 1 to Thursday Feb 4, 2027 (no Shabbes offer in between)
+    for (const [key, desc] of named) {
+      const date = `2027-02-0${++day}`;
+      const r = await run(`laser-key-${key}`, ["1", "2", key, null, "1", `020${day}`, "1", null]);
+      ok(r);
+      const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, date)).limit(1);
+      expect(o, `key ${key} (${desc}) booked nothing on ${date}:\n${transcript(r)}`).toBeTruthy();
+      const items = await db.select({ name: schema.products.name }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.orderId, o.id));
+      expect(items.map((i) => kind(i.name)), `key ${key}: the list said "${desc}"`).toEqual([kind(desc)]);
+      // 8:41 PM check 4: after a gun pack the second pack is offered with its price (key 9)
+      if (key === "3") expect(heard(r)).toContain("To add a second six-pack of laser guns for $110, press 9.");
+    }
+  });
   it("laser tag: the first item, then its add-ons", async () => ok(await run("laser-item", ["1", "2", "1", null, "1", "0119", "1", null, null, null])));
   it("paddle boats", async () => ok(await run("paddle", ["1", "3", null, "1", "0119", "1", null, null])));
   it("balloon with ocean balls (9 after adding)", async () => ok(await run("balloon-ocean", [...SOFT_HOP, "1", "9", null, null, null])));
