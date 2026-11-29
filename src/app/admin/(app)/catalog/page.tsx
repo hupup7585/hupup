@@ -8,6 +8,7 @@ import { saveCategoryAction, saveProductAction, trashProductAction } from "./act
 import PhotoUpload from "./PhotoUpload";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
+import { balloonEntry } from "@/lib/ivr/balloon-menu";
 
 function CategoryForm({ c }: { c?: Category }) {
   return (
@@ -28,7 +29,17 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
       {p && <input type="hidden" name="id" value={p.id} />}
-      <div className="sm:col-span-3"><label className="label">Item name *</label><input name="name" defaultValue={p?.name} className="input" required /></div>
+      <div className="sm:col-span-3">
+        <label className="label">Item name *</label>
+        <input name="name" defaultValue={p?.name} className="input" required />
+        {/* S22 (Nov 29, 2026): the phone's jumping balloons menu finds each balloon by its name */}
+        {p && balloonEntry(p.name) && (
+          <label className="mt-1 flex items-start gap-2 text-xs text-muted" data-phone-menu-rename>
+            <input type="checkbox" name="phoneMenuOk" className="mt-0.5" />
+            <span>On the phone as key {balloonEntry(p.name)!.key} (item {balloonEntry(p.name)!.number}), found by this name. A new name takes it off the phone menu until its recordings are changed; tick to rename anyway.</span>
+          </label>
+        )}
+      </div>
       <div className="sm:col-span-3">
         <label className="label">Category *</label>
         <select name="categoryId" defaultValue={p?.categoryId ?? categoryId} className="input">
@@ -88,6 +99,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {sp.error && <p className="mb-4 rounded-xl bg-coral/10 p-3 font-semibold text-coral-dark">{sp.error}</p>}
       {cats.map((c) => {
         const items = prods.filter((p) => p.categoryId === c.id && !p.trashedAt);
+        // the jumping balloons category: the one whose items are on the phone's balloon menu (S22)
+        const balloons = items.some((p) => balloonEntry(p.name));
         return (
           <section key={c.id} className={`card mb-5 p-5 ${c.active ? "" : "opacity-60"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -108,7 +121,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 <div key={p.id} className="flex items-start gap-2 py-3" data-item-row>
                 <details className="min-w-0 flex-1">
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-navy text-sm font-black text-white" title="Phone key in this category">{p.active ? items.filter((x) => x.active).indexOf(p) + 1 : "–"}</span>
+                    {balloons ? (
+                      // S22 (Nov 29, 2026): balloons have fixed phone keys (with their own recordings), found by name
+                      balloonEntry(p.name) ? (
+                        <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-navy px-1 text-sm font-black text-white" title={`Phone key ${balloonEntry(p.name)!.key} on the jumping balloons menu (item ${balloonEntry(p.name)!.number})`} data-balloon-key>{balloonEntry(p.name)!.key}</span>
+                      ) : (
+                        <span className="rounded-lg bg-[#FFE6E4] px-2 py-1 text-xs font-bold text-[#C83A2F]" title="The phone's jumping balloons menu has 12 keys, each with its own recordings, found by the balloon's name. This balloon's name is not one of them, so callers can't book it by phone (staff and the website can). Adding it needs its menu lines recorded first." data-balloon-not-on-phone>Not on the phone</span>
+                      )
+                    ) : (
+                      <span className="grid h-7 w-7 place-items-center rounded-lg bg-navy text-sm font-black text-white" title="Phone key in this category">{p.active ? items.filter((x) => x.active).indexOf(p) + 1 : "–"}</span>
+                    )}
                     <span className={`flex-1 font-bold ${p.active ? "" : "text-muted line-through"}`}>{p.name}</span>
                     <span className="text-sm text-muted">{p.quantity} owned</span>
                     <span className="font-bold">{formatMoney(p.priceCents)}</span>
