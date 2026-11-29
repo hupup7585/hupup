@@ -1,6 +1,6 @@
 import { signingSecret } from "@/lib/secret";
 import crypto from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 
@@ -45,7 +45,7 @@ export async function guardOn(): Promise<boolean> {
 
 /** Send a fresh code for one switch to the Owner's own phone (and email). devCode only on a test site. */
 export async function requestSwitchCode(userId: number | null, sw: SensitiveSwitch): Promise<{ ok: boolean; message: string; devCode?: string }> {
-  if (!(sw in SENSITIVE_SWITCHES)) return { ok: false, message: "Unknown switch." };
+  if (!Object.hasOwn(SENSITIVE_SWITCHES, sw)) return { ok: false, message: "Unknown switch." }; // U17: "constructor" is not a switch
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   await write({ userId, sw, hash: hash(code), exp: Date.now() + TTL_MIN * 60_000, tries: 0 }, userId);
   const text = `${BUSINESS_NAME} Admin: your code to turn on ${SENSITIVE_SWITCHES[sw].label} is ${code}. It expires in ${TTL_MIN} minutes. If you did not ask for it, ignore it.`;
@@ -61,15 +61,23 @@ export async function requestSwitchCode(userId: number | null, sw: SensitiveSwit
 
 /** Check the code and the typed words for this switch. The code works once. */
 export async function checkSwitchCode(userId: number | null, sw: SensitiveSwitch, code: string, typed: string): Promise<string | null> {
+  if (!Object.hasOwn(SENSITIVE_SWITCHES, sw)) return "Unknown switch.";
   const want = SENSITIVE_SWITCHES[sw].phrase;
   if ((typed ?? "").trim().toUpperCase() !== want) return `Type ${want} in the box to confirm.`;
   const s = await read();
   if (!s || s.sw !== sw || s.exp < Date.now()) return "Ask for a new code first (Send me a code). Codes work for 10 minutes.";
   if (s.tries >= MAX_TRIES) return "Too many wrong codes. Ask for a new code.";
-  if (hash((code ?? "").trim()) !== s.hash) {
-    await write({ ...s, tries: s.tries + 1 }, userId);
-    return "That code is not right. Check the text and try again.";
-  }
+  // Deep check Nov 29 U17: the try is counted in one database step before the compare (guesses sent at the same moment
+  // each use a try, as the API Keys page, S32), and the compare takes the same time whatever the code
+  const [used] = await db
+    .update(schema.appSettings)
+    .set({ value: sql`jsonb_set(${schema.appSettings.value}, '{tries}', to_jsonb(COALESCE((${schema.appSettings.value}->>'tries')::int, 0) + 1))`, updatedAt: new Date() })
+    .where(and(eq(schema.appSettings.key, KEY), sql`${schema.appSettings.value}->>'hash' = ${s.hash}`, sql`COALESCE((${schema.appSettings.value}->>'tries')::int, 0) < ${MAX_TRIES}`))
+    .returning({ key: schema.appSettings.key });
+  if (!used) return "Too many wrong codes. Ask for a new code.";
+  const a = Buffer.from(hash((code ?? "").trim()), "hex");
+  const b = Buffer.from(s.hash, "hex");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return "That code is not right. Check the text and try again.";
   await write(null, userId); // used once
   return null;
 }
