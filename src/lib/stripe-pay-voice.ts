@@ -1,7 +1,7 @@
 import { signingSecret } from "@/lib/secret";
 import twilio from "twilio";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config, BUSINESS_NAME } from "@/lib/config";
 import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } from "@/lib/orders";
@@ -20,21 +20,6 @@ import { linkHoldMinutes } from "@/lib/settings";
  */
 type VR = InstanceType<typeof twilio.twiml.VoiceResponse>;
 const MAX_TRIES = 3;
-
-/*
- * Board main 4 (Nov 29, 2026, latent while Stripe is off): the card tries of one hotline call are counted across every
- * hand-off to this keypad (star on box 141 hands the call over again), so a caller gets MAX_TRIES card tries per call,
- * never MAX_TRIES per hand-off. The count lives on the caller's hotline call record, written in one database step.
- */
-async function triesUsed(mainCallSid: string | null): Promise<number> {
-  if (!mainCallSid) return 0;
-  const r = (await db.execute(sql`SELECT COALESCE((data->>'stripeTries')::int, 0) AS n FROM call_sessions WHERE call_sid = ${mainCallSid}`)).rows[0] as { n: number } | undefined;
-  return Number(r?.n ?? 0);
-}
-async function markTry(mainCallSid: string | null, n: number) {
-  if (!mainCallSid) return;
-  await db.execute(sql`UPDATE call_sessions SET data = data || jsonb_build_object('stripeTries', GREATEST(${n}::int, COALESCE((data->>'stripeTries')::int, 0))) WHERE call_sid = ${mainCallSid}`);
-}
 
 const voice = () => ({ voice: config.voice() as never, language: "en-US" as const });
 const payUrl = (action: string, q: Record<string, string | number>) => `${config.baseUrl()}/api/pay-voice/${action}?${new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString()}`;
@@ -69,7 +54,7 @@ function line(prompts: PromptOverrides, key: PromptKey) {
   return promptText(prompts, key);
 }
 
-async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides, mainCallSid: string | null = null) {
+async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides) {
   const group = await getPaymentGroup(orderId);
   if (!group || group.primary.order.status !== "PENDING_PAYMENT") {
     vr.hangup();
@@ -93,7 +78,6 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
   // Deep check M19 / 09:00 P5: never record card numbers. The recording runs on the caller's hotline call (main
   // account), so it is paused there before this payment line is dialed (flow.ts "pay-keypad") and resumed after
   // ("pay-done"); this subaccount call is never recorded
-  await markTry(mainCallSid, tries); // board main 4: this card try counts for the whole hotline call
   const pay = vr.pay({
     paymentConnector: payConnector(),
     chargeAmount: (due / 100).toFixed(2),
@@ -104,7 +88,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     maxAttempts: 2,
     timeout: 10,
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    action: payUrl("result", { o: orderId, n: tries, t: tok(orderId, sid), c: due, ca: amountTok(orderId, sid, due), ...(mainCallSid ? { m: mainCallSid } : {}) }),
+    action: payUrl("result", { o: orderId, n: tries, t: tok(orderId, sid), c: due, ca: amountTok(orderId, sid, due) }),
   });
   pay.prompt({ for: "payment-card-number" }).say(voice(), line(prompts, "pay_card_number"));
   pay.prompt({ for: "expiration-date" }).say(voice(), line(prompts, "pay_expiration"));
@@ -177,14 +161,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup();
       return vr.toString();
     }
-    // board main 4: continue this hotline call's count; its tries used up: no card entry (back to the hotline, which
-    // offers the payment link as after the last try)
-    const start = (await triesUsed(v.mainCallSid)) + 1;
-    if (start > MAX_TRIES) {
-      vr.hangup();
-      return vr.toString();
-    }
-    return (await payTwiml(vr, v.orderId, sid, start, prompts, v.mainCallSid)).toString();
+    return (await payTwiml(vr, v.orderId, sid, 1, prompts)).toString();
   }
 
   const orderId = Number(query.get("o"));
@@ -193,7 +170,6 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     return vr.toString();
   }
   const tries = Number(query.get("n") || 1);
-  const mainCallSid = query.get("m") || null; // board main 4: the hotline call the tries are counted on
 
   if (action === "result") {
     const result = body.Result ?? "";
@@ -230,7 +206,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup(); // the hotline emails the payment link
       return vr.toString();
     }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, t: tok(orderId, sid), ...(mainCallSid ? { m: mainCallSid } : {}) }), method: "POST" });
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, t: tok(orderId, sid) }), method: "POST" });
     g.say(voice(), line(prompts, "pay_declined"));
     vr.hangup();
     return vr.toString();
@@ -247,7 +223,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         vr.hangup();
         return vr.toString();
       }
-      return (await payTwiml(vr, orderId, sid, tries + 1, prompts, mainCallSid)).toString();
+      return (await payTwiml(vr, orderId, sid, tries + 1, prompts)).toString();
     }
     vr.hangup(); // 2, or no key: the hotline emails the payment link
     return vr.toString();
