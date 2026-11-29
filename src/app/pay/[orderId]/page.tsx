@@ -17,9 +17,10 @@ import { LINK_TEXT, linkHoldKindOf, linkExpired, holdForCardPage, keepHoldWhileA
 import { checkAgainAction, chooseOptionAction } from "./actions";
 import { orderIdFromParam } from "@/lib/order-path";
 import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentence } from "@/lib/pay-breakdown";
+import { titleCase } from "@/lib/title-case";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false } };
+export const metadata = { title: "Review and Pay | Hup Up Attractions", robots: { index: false } };
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -51,7 +52,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
-          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+          <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
           {closed.lines.map((l, i) => (
             <p key={i} className={i === 0 ? "mt-4" : "mt-3 font-bold"} data-closed-line>{l}</p>
           ))}
@@ -64,7 +65,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payment-unavailable>
-          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
+          <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
           <h2 className="mt-3 text-xl font-bold">{PAYMENT_UNAVAILABLE}</h2>
         </div>
       </main>
@@ -83,11 +84,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6" data-link-expired>
-          <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
-          <h2 className="mt-3 text-xl font-bold">{LINK_TEXT.expiredTitle}</h2>
+          <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
+          <h2 className="mt-3 text-xl font-bold">{titleCase(LINK_TEXT.expiredTitle)}</h2>
           <p className="mt-3">{LINK_TEXT.expiredBody(count)}</p>
           <form action={checkAgainAction.bind(null, id, t!)} className="mt-5">
-            <button className="btn-dark w-full py-3" data-check-again>{LINK_TEXT.checkButton}</button>
+            <button className="btn-dark w-full py-3" data-check-again>{titleCase(LINK_TEXT.checkButton)}</button>
           </form>
         </div>
       </main>
@@ -119,8 +120,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">
-        <h1 className="text-2xl font-extrabold">{PAY_HEADING}</h1>
-        <h2 className="mt-2 text-xl font-bold">Review and pay for order #{orderNumber(id)}</h2>
+        <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
+        <h2 className="mt-2 text-xl font-bold">Review and Pay for Order #{orderNumber(id)}</h2>
         {sameDay && <p className="mt-3 rounded-xl bg-hu-tint p-3 text-sm" data-same-day-notice>{sameDay}</p>}
         {/* Abraham, Nov 27, 2026 (item 4): the lines add up to Total due; each heading only when it has lines */}
         {breakdown.days.map((day) => (
@@ -144,7 +145,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         ))}
         {breakdown.discounts.length > 0 && (
           <section data-pay-group="discount" className="mt-4 border-t border-hu-deep/15 pt-3">
-            <h2 className="text-sm font-extrabold">{BREAKDOWN_LABELS.discount}</h2>
+            <h2 className="text-sm font-extrabold">{titleCase(BREAKDOWN_LABELS.discount)}</h2>
             <ul className="mt-1 space-y-1 text-sm">
               {breakdown.discounts.map((l, n) => (
                 <li key={n} className="flex justify-between font-semibold" data-pay-discount>
@@ -157,7 +158,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         )}
         {breakdown.alreadyPaid.length > 0 && (
           <section data-pay-group="already-paid" className="mt-4 border-t border-hu-deep/15 pt-3">
-            <h2 className="text-sm font-extrabold">{BREAKDOWN_LABELS.alreadyPaid}</h2>
+            <h2 className="text-sm font-extrabold">{titleCase(BREAKDOWN_LABELS.alreadyPaid)}</h2>
             <ul className="mt-1 space-y-1 text-sm text-hu-deep/80">
               {breakdown.alreadyPaid.map((l, n) => (
                 <li key={n} className="flex justify-between gap-3" data-pay-already-paid>
@@ -170,7 +171,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         )}
         {breakdown.paidSoFarCents > 0 && (
           <section data-pay-group="partial" className="mt-4 border-t border-hu-deep/15 pt-3">
-            <h2 className="text-sm font-extrabold">{BREAKDOWN_LABELS.partial}</h2>
+            <h2 className="text-sm font-extrabold">{titleCase(BREAKDOWN_LABELS.partial)}</h2>
             <ul className="mt-1 text-sm">
               <li className="flex justify-between" data-pay-paid-so-far>
                 <span>{BREAKDOWN_LABELS.paidSoFar}: {money(breakdown.paidSoFarCents)}</span>
@@ -180,7 +181,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           </section>
         )}
         <ul className="mt-3 text-sm">
-          <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{BREAKDOWN_LABELS.totalDue}</span><span>{money(due)}</span></li>
+          <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(due)}</span></li>
         </ul>
         <p data-rental-window className="mt-3 rounded-lg bg-hu-tint px-3 py-2 text-sm">
           {DELIVERY_SENTENCE} {pickupLine}

@@ -83,7 +83,7 @@ async function sameEverywhere(r: CallResult & { sid?: string }) {
   expect(o.totalCents, "order total").toBe(spoken);
   const { default: PayPage } = await import("@/app/pay/[orderId]/page");
   const html = renderToStaticMarkup(await PayPage({ params: Promise.resolve({ orderId: orderNumber(o.id) }), searchParams: Promise.resolve({ t: payToken(o.id) }) }));
-  const due = html.match(/Total due<\/span><span>\$([\d,]+\.\d\d)/)?.[1];
+  const due = html.match(/Total Due<\/span><span>\$([\d,]+\.\d\d)/)?.[1];
   expect(due, "pay page Total due").toBeDefined();
   expect(Math.round(Number(due!.replace(/,/g, "")) * 100), "pay page Total due").toBe(spoken);
   return { o, spoken: spoken! };

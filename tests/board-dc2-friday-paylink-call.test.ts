@@ -96,7 +96,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
       const open = await payPage(o.id);
       expect(open, `${m} minutes after`).not.toContain("data-payments-closed");
       expect(open, `${m} minutes after`).not.toContain("data-link-expired");
-      expect(open, `${m} minutes after`).toContain("Total due");
+      expect(open, `${m} minutes after`).toContain("Total Due");
     }
     // today: opening the link added the one-time 4 minutes (keepHoldWhileActive), so it expires at 64 minutes
     at(min(end, 65));
@@ -110,7 +110,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
     at(min(candles, -14));
     expect(await payPage(o.id)).toContain("data-payments-closed");
     at(end);
-    expect(await payPage(o.id)).toContain("Total due");
+    expect(await payPage(o.id)).toContain("Total Due");
     at(min(end, 61));
     expect(await payPage(o.id)).toContain("data-link-expired");
   });

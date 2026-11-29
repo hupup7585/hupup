@@ -117,7 +117,7 @@ describe("the payment link over Shabbes", () => {
     expect(PAY_HEADING).toBe("Thank you for booking with Hup Up Attractions!");
     const h1s = page.match(/<h1[^>]*>[^<]*<\/h1>/g) ?? [];
     expect(h1s.length).toBeGreaterThanOrEqual(4);
-    for (const h of h1s) expect(h).toContain("{PAY_HEADING}");
+    for (const h of h1s) expect(h).toContain("{titleCase(PAY_HEADING)}");
     const closed = page.slice(page.indexOf("data-payments-closed"), page.indexOf("</main>", page.indexOf("data-payments-closed")));
     expect(closed).not.toMatch(/<button|<form/);
   });

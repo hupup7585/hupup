@@ -59,12 +59,12 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
             </>
           ) : declined && !paidNow ? (
             <>
-              <h1 className="text-2xl font-black">Payment did not go through</h1>
+              <h1 className="text-2xl font-black">Payment Did Not Go Through</h1>
               <p className="mt-2">Please try the link again, or call us at {config.hotlineDisplay}.</p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-black">Thank you!</h1>
+              <h1 className="text-2xl font-black">Thank You!</h1>
               <p className="mt-2">
                 {invoice ? `Order ${invoice.replace(/^HU-/, "#")}` : "Your order"} is being confirmed. You will receive a
                 text as soon as it&apos;s done.

@@ -21,6 +21,7 @@ const RENTAL_TILES_LIVE_APPROVED = true; // Abraham approved, Nov 19, 2026
 const rentalTilesOneColor = () => RENTAL_TILES_LIVE_APPROVED || process.env.VERCEL_ENV !== "production";
 import { websiteCatalogFormShown } from "@/lib/catalog-request";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
+import { titleCase } from "@/lib/title-case";
 
 export const revalidate = 60; // hours and catalog come from Admin; saves also refresh right away
 
@@ -273,7 +274,7 @@ export default async function Home() {
               <SectionTitle kicker="When to reach us" title="Our Hours" />
               <a href={`tel:${c.phoneE164}`} data-hours-note className="mt-6 flex items-center gap-3 rounded-2xl border border-hu-deep bg-white p-4 text-lg font-bold text-hu-deep hover:underline">
                 <PhoneCall className="h-6 w-6 shrink-0" strokeWidth={ICON_STROKE} aria-hidden />
-                <span>{w.hoursNote}</span>
+                <span>{titleCase(w.hoursNote)}</span>
               </a>
             </div>
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">

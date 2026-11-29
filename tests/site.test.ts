@@ -529,7 +529,7 @@ describe("website Hours (Abraham's simple list)", () => {
     expect(keepTimesTogether("Winter: 2 hours after Shabbes - 11:00 PM")).toBe("Winter: 2 hours after Shabbes\u00A0-\u00A011:00\u00A0PM");
     for (const l of WEBSITE_HOURS) expect(keepTimesTogether(l).replace(/\u00A0/g, " ")).toBe(l);
     expect(hours).toContain("keepTimesTogether(line.slice(i + 2))");
-    expect(hours).toContain("{w.hoursNote}");
+    expect(hours).toContain("{titleCase(w.hoursNote)}");
     // Abraham: left column centered against the card; the 24/7 box is white with a thin navy border and navy text, not yellow
     expect(hours).toMatch(/data-hours-grid className="[^"]*md:items-center/);
     const note = hours.match(/data-hours-note className="([^"]*)"/)![1];
@@ -546,7 +546,7 @@ describe("website Hours (Abraham's simple list)", () => {
 describe("text alerts promotional box (Abraham approved)", () => {
   it("'And much more' is the title on top, 'STAY INFORMED' directly under it; consent text unchanged", async () => {
     const c = await import("@/lib/sms-consent-copy");
-    expect(c.PROMO_TITLE).toBe("And much more");
+    expect(c.PROMO_TITLE).toBe("And Much More");
     expect(c.PROMO_HEADING).toBe("STAY INFORMED");
     expect(c.PROMO_BENEFITS).toEqual(["New item notices", "Promos and special offers", "Our catalog before each season"]);
     expect(c.PROMO_BENEFITS_NOTE).toBe("All in our occasional promotional texts. Message frequency varies.");

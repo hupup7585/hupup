@@ -1,7 +1,7 @@
 import { config, publicEmail } from "@/lib/config";
 import { DEFAULT_CATEGORIES, slugify } from "@/lib/site-defaults";
 import { TERMS_EFFECTIVE_DATE } from "@/lib/terms-content";
-import { ERROR_PAGE_BUTTON, ERROR_PAGE_HEADING, ERROR_PAGE_LINE_BEFORE_PHONE, ERROR_PAGE_PHONE, ERROR_PAGE_PHONE_TEL } from "@/lib/error-page-copy";
+import { ERROR_PAGE_BUTTON, ERROR_PAGE_HEADING, ERROR_PAGE_LINE_AFTER_PHONE, ERROR_PAGE_LINE_BEFORE_PHONE, ERROR_PAGE_PHONE, ERROR_PAGE_PHONE_TEL } from "@/lib/error-page-copy";
 import SiteHeader from "./SiteHeader";
 import SiteFooterView from "./SiteFooterView";
 
@@ -31,7 +31,7 @@ export default function ErrorScreen() {
             <a href={`tel:${ERROR_PAGE_PHONE_TEL}`} className="whitespace-nowrap font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 hover:decoration-hu-deep" data-error-phone>
               {ERROR_PAGE_PHONE}
             </a>
-            .
+            . {ERROR_PAGE_LINE_AFTER_PHONE}
           </p>
           <a href="/" className="hu-btn mt-9 inline-flex" data-error-home>
             {ERROR_PAGE_BUTTON}

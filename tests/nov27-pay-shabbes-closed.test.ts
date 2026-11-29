@@ -61,7 +61,7 @@ describe("payment links on Shabbes and Yom Tov", () => {
     setNow(tenBefore);
     const html = await page();
     expect(html).toContain("data-payments-closed");
-    expect(html).toContain("Thank you for booking with Hup Up Attractions!");
+    expect(html).toContain("Thank You for Booking With Hup Up Attractions!");
     expect(html).toContain("A good Shabbes!");
     expect(html).not.toContain("data-rental-window");
     expect(html).not.toMatch(/PayForm|xAmount/);

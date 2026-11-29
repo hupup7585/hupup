@@ -39,7 +39,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               </p>
             )}
             <label className="block" htmlFor="stay-phone">
-              <span className="font-bold">Mobile number</span>
+              <span className="font-bold">Mobile Number</span>
               <input id="stay-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
             </label>
             <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />

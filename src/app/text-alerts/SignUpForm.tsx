@@ -57,18 +57,18 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         </p>
       )}
       <label className="block">
-        <span className="font-bold">Mobile phone number</span>
+        <span className="font-bold">Mobile Phone Number</span>
         <input name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
       </label>
       <label className="block">
-        <span className="font-bold">First name</span> <span className="opacity-70">(optional)</span>
+        <span className="font-bold">First Name</span> <span className="opacity-70">(Optional)</span>
         <input name="firstName" type="text" autoComplete="given-name" className="mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none" />
       </label>
       {/* Honeypot: hidden from people, bots fill it in */}
       <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 font-bold">Choose the texts you want (check one or both)</legend>
+        <legend className="mb-2 font-bold">Choose the Texts You Want (Check One or Both)</legend>
         {/* Promotional list: the larger, highlighted choice (Abraham). Still unchecked; consent wording unchanged. */}
         <div data-consent="marketing" className="rounded-3xl border-[3px] border-hu-deep bg-hu-yellow/30 p-5 shadow-[6px_6px_0_#123D73] sm:p-7">
           <h2 data-promo-title className="text-2xl font-extrabold leading-tight sm:text-3xl">{PROMO_TITLE}</h2>
@@ -86,7 +86,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4">
             <input type="checkbox" name="marketing" className="mt-1 h-6 w-6 shrink-0 accent-hu-deep" />
             <span>
-              <span className="block text-lg font-bold">Promotional text messages</span>
+              <span className="block text-lg font-bold">Promotional Text Messages</span>
               <span className="mt-1 block text-base leading-relaxed">
                 <ConsentText text={marketingText} />
               </span>
@@ -96,7 +96,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         <label data-consent="transactional" className="flex items-start gap-3 rounded-2xl border-2 border-hu-deep/15 p-4">
           <input type="checkbox" name="transactional" className="mt-1 h-5 w-5 shrink-0 accent-hu-deep" />
           <span>
-            <span className="block font-bold">Order and service notifications</span>
+            <span className="block font-bold">Order and Service Notifications</span>
             <span className="mt-1 block text-base leading-relaxed">{transactionalText}</span>
           </span>
         </label>
