@@ -191,14 +191,18 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   if (own && !own.open) return false;
   // This schedule's own dates (a single day or a range)
   const o = sch.overrides.find((x) => x.from <= iso && iso <= (x.to || x.from));
-  if (o) return !o.closed && inWindows(o.windows) && cutoff();
+  // Deep check Nov 29 03:00 T11: a schedule's own dates never open a line during Shabbes or Yom Tov (closed always)
+  if (o) return !o.closed && !(info.closed && bookingLock(at, s).locked) && inWindows(o.windows) && cutoff();
   const d = dow(iso);
   if (d === 6) {
     // Saturday night (Motzei Shabbes) windows only once Shabbes (and any Yom Tov) is over
     const sat = sch.days["6"];
     return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
   }
-  if (info.closed) return false; // Shabbes, Yom Tov
+  // Shabbes, Yom Tov: closed until it is over by the clock (deep check T14 / U6, Nov 29, 2026): once a weekday Yom Tov
+  // ends (and no second day or Shabbes follows), that evening's own hours apply, like Saturday night above. Before, the
+  // whole date stayed closed, so customer service's 7:30-10 PM after Yom Tov went to voicemail.
+  if (info.closed && bookingLock(at, s).locked) return false;
   const keys = holidayKeys(iso);
   if (!own?.open && keys.some((k) => k.key === "Purim" || k.key.startsWith("Tish'a B'Av"))) return false; // the Owner can open one (Business hours & holidays)
   if (sch.closedShushanPurim && keys.some((k) => k.key === "Shushan Purim")) return false; // 15 Adar (Adar II in a leap year), this block only

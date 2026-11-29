@@ -263,7 +263,12 @@ export async function removeDeviceAction(form: FormData) {
 /** "Keep this device signed in" per role, and the new-device alert. */
 export async function saveLoginSettingsAction(form: FormData) {
   const me = await requireOwner();
-  const { saveSetting } = await import("@/lib/settings");
+  const { saveSetting, getSettings } = await import("@/lib/settings");
+  const before = await getSettings();
   for (const k of ["keepSignedInOwner", "keepSignedInOffice", "keepSignedInDriver", "newDeviceAlertOn"] as const) await saveSetting(k, form.get(k) === "on", me.userId);
+  // Deep check Nov 29 T15: a role's switch turned off ends its kept sign-ins too (12 hours from when each started)
+  const { shortenKeptSessions } = await import("@/lib/auth");
+  for (const [k, role] of [["keepSignedInOwner", "owner"], ["keepSignedInOffice", "secretary"], ["keepSignedInDriver", "delivery"]] as const)
+    if (before[k] && form.get(k) !== "on") await shortenKeptSessions(role);
   revalidatePath("/admin/staff");
 }

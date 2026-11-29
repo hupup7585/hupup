@@ -1,4 +1,5 @@
 "use server";
+import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -27,6 +28,8 @@ import {
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const n = (f: FormData, k: string) => (s(f, k) ? Number(s(f, k)) : null);
+/** Deep check Nov 29 T6: the booking number people type (1234 = id 234), never saved as the database id. */
+const bookingId = (f: FormData) => (s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null);
 const back = (tab: string, msg: string, err = false): never => redirect(`/admin/bookkeeping?tab=${tab}&${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 async function run(tab: string, fn: (userId: number | null) => Promise<string>) {
@@ -90,12 +93,12 @@ export async function addEntryAction(f: FormData) {
         taxCents,
         tipCents,
         deliveryCents,
-        rentalCents: kind === "income" && n(f, "orderId") ? amountCents - taxCents - tipCents - deliveryCents : 0,
+        rentalCents: kind === "income" && bookingId(f) ? amountCents - taxCents - tipCents - deliveryCents : 0,
         method: s(f, "method") || null,
         checkNo: s(f, "checkNo") || null,
         party: s(f, "party") || null,
         personName: s(f, "personName") || null,
-        orderId: n(f, "orderId"),
+        orderId: bookingId(f),
         invoiceId: n(f, "invoiceId"),
         billId: n(f, "billId"),
         productId: n(f, "productId"),
@@ -132,7 +135,7 @@ export async function addInvoiceAction(f: FormData) {
       .insert(schema.bookInvoices)
       .values({
         customerName,
-        orderId: n(f, "orderId"),
+        orderId: bookingId(f),
         issueDate: date(f, "issueDate", "invoice date"),
         dueDate: date(f, "dueDate", "due date"),
         amountCents: money(f, "amount"),
@@ -155,6 +158,22 @@ export async function payInvoiceAction(f: FormData) {
     // Deep check A11 (Nov 27, 2026): a payment only on an issued invoice (never a void one, a draft, a quote or a credit note)
     if (inv.kind !== "invoice") throw new BooksError(`This is a ${inv.kind === "quote" ? "quote" : "credit note"}, not an invoice. Payments are recorded on an invoice.`);
     if (inv.status !== "open") throw new BooksError(inv.status === "void" ? "This invoice was voided. A payment can't be recorded on it." : "Issue the invoice first, then record the payment.");
+    // Deep check Nov 29 03:00 T7: an invoice made from a booking: the payment is the booking's payment (the order's paid
+    // amount and status, as Record payment on the order page), booked once in Books and shown on this invoice; before,
+    // the booking stayed unpaid and the hold job could cancel it and free its items
+    if (inv.orderId) {
+      const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, inv.orderId));
+      if (o) {
+        const cents = money(f, "amount");
+        const method = s(f, "method") || "check";
+        const ref = `invoice-${inv.id}-${Date.now().toString(36)}`; // never a long run of digits (the card-number guard)
+        const { markPaid } = await import("@/lib/orders");
+        await markPaid(o.id, cents, ["cash", "check", "sola", "other", "zelle"].includes(method) ? method : "other", ref, { bookDate: date(f, "date"), book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: s(f, "notes") || null } });
+        const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method, invoiceId: inv.id } });
+        return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
+      }
+    }
     const row = await addEntry(
       {
         entryDate: date(f, "date"),
@@ -445,7 +464,7 @@ export async function addMileageAction(f: FormData) {
     const tripDate = date(f, "tripDate", "trip date");
     const [t] = await db
       .insert(schema.bookMileage)
-      .values({ tripDate, vehicle: s(f, "vehicle") || null, driver: s(f, "driver") || null, milesTenths: Math.round(miles * 10), purpose: s(f, "purpose") || "Delivery", orderId: n(f, "orderId"), notes: s(f, "notes") || null, createdBy: userId })
+      .values({ tripDate, vehicle: s(f, "vehicle") || null, driver: s(f, "driver") || null, milesTenths: Math.round(miles * 10), purpose: s(f, "purpose") || "Delivery", orderId: bookingId(f), notes: s(f, "notes") || null, createdBy: userId })
       .returning();
     await bookAudit(userId, "mileage_added", "book_mileage", t.id, { ...t });
     return `Trip saved (${miles} miles).`;
