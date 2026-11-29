@@ -817,6 +817,21 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     }
     return out;
   }
+  // Deep check Nov 29 14:58 V39-1: "Charge card now" on one day of a group charges that day's own balance with that day's
+  // invoice; its money goes on that day (it went to the group's waiting days or first day: a paid day showed overpaid,
+  // or a waiting day was confirmed with another day's money and its link could be paid again)
+  const named = group.orders.find((x) => x.order.id === orderId);
+  if (named && named.order.status !== "CANCELLED" && dueOf(named.order) >= cents) {
+    const [started] = await db
+      .select({ id: schema.auditLog.id })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.action, "order.staff_card_started"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), sql`(${schema.auditLog.after}->>'cents')::int = ${cents}`, sql`${schema.auditLog.createdAt} > now() - interval '24 hours'`))
+      .limit(1);
+    if (started) {
+      const one = await markPaid(orderId, cents, method, ref);
+      return one ? [one] : [];
+    }
+  }
   // Hark's website list 9 (Nov 26, 2026): the payment goes to the days still waiting for it, never to a day that was
   // cancelled or is already paid (the primary first when it is waiting; nothing waiting: the primary, as before)
   const all = [group.primary, ...group.orders.filter((x) => x.order.id !== group.primary.order.id)];
