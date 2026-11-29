@@ -48,7 +48,8 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
   // A number that replied STOP gets nothing (and no consent record: only START and YES lift a STOP)
   if (c?.smsOptOut) {
-    await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, after: { replied: false, reason: "opted_out" } });
+    // Deep check Nov 29 S39: the preview site shares the live database and writes nothing to it, this note included
+    if (!(await signUpsDisabledReason())) await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, after: { replied: false, reason: "opted_out" } });
     return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.stopped : CATALOG_FORM_DRAFT.failed };
   }
   // Extra check E7 (Nov 27, 2026): a number that already got the catalog today gets the "already sent" line before any

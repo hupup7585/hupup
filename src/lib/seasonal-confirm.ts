@@ -41,8 +41,18 @@ export async function seasonalJoinConfirmText(): Promise<string> {
  */
 export async function sendSeasonalJoinConfirm(phone: string, o: { customerId?: number | null; callSid?: string | null; alreadySignedUp?: boolean } = {}): Promise<boolean> {
   if (o.alreadySignedUp) return false;
-  if (await gotSeasonalJoinConfirm(phone)) return false;
-  const { sendMessage } = await import("@/lib/sms");
-  const r = await sendMessage({ to: phone, body: await seasonalJoinConfirmText(), kind: "system", event: SEASONAL_JOIN_CONFIRM_EVENT, customerId: o.customerId ?? null, callSid: o.callSid ?? null });
-  return r.sent;
+  // Deep check Nov 29 S34: two joins at the same moment (a JOIN text and Line 8 press 1) both passed the "already got
+  // it" check and both sent it. One claim per number (a short marker row, taken over after a minute if a run crashed)
+  const k = `lock:seasonal-confirm:${phone}`;
+  const got = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${k}, '"locked"'::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '60 seconds' RETURNING key`);
+  if (!got.rows.length) return false;
+  try {
+    if (await gotSeasonalJoinConfirm(phone)) return false;
+    const { sendMessage } = await import("@/lib/sms");
+    const r = await sendMessage({ to: phone, body: await seasonalJoinConfirmText(), kind: "system", event: SEASONAL_JOIN_CONFIRM_EVENT, customerId: o.customerId ?? null, callSid: o.callSid ?? null });
+    return r.sent;
+  } finally {
+    await db.execute(sql`DELETE FROM app_settings WHERE key = ${k}`).catch(() => undefined);
+  }
 }
