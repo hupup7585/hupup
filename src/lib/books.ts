@@ -132,6 +132,9 @@ export async function addEntry(e: NewEntry, userId: number | null, exec: Pick<ty
   const autoCheck = e.method === "check" && e.source === "auto" && !e.checkNo;
   if (e.method === "check" && e.kind !== "expense" && !e.checkNo && !e.correctsId && !autoCheck) throw new BooksError("Enter the check number.");
   if (autoCheck) e = { ...e, notes: [e.notes, "Check number not entered on the booking."].filter(Boolean).join(" ") };
+  // Deep check Nov 29 U13: an entry typed in (an invoice payment too, not only Add entry) never has tax, tip and delivery
+  // above its amount (the P&L showed negative income). Automatic and correction entries are worked out by the code.
+  if (e.source !== "auto" && !e.correctsId && (e.taxCents ?? 0) + (e.tipCents ?? 0) + (e.deliveryCents ?? 0) > e.amountCents) throw new BooksError("Tax, tip and delivery can't add up to more than the amount.");
   assertNoCardNumber(e.notes, e.party, e.checkNo, e.ref, e.personName, e.category);
   if (await isLocked(e.entryDate, exec)) throw new BooksError(`${e.entryDate.slice(0, 7)} is locked. Date the entry in an open month.`);
   const [row] = await exec
