@@ -99,7 +99,7 @@ describe("booking each category to the payment link", () => {
       const items = await db.select({ name: schema.products.name }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.orderId, o.id));
       expect(items.map((i) => kind(i.name)), `key ${key}: the list said "${desc}"`).toEqual([kind(desc)]);
       // 8:41 PM check 4: after a gun pack the second pack is offered with its price (key 9)
-      if (key === "3") expect(heard(r)).toContain("To add a second six-pack of laser guns for $110, press 9.");
+      if (key === "3") expect(heard(r)).toContain("To add a second six-pack of laser guns for 110 dollars, press 9."); // decision 29: the real price, in words
     }
   });
   it("laser tag: the first item, then its add-ons", async () => ok(await run("laser-item", ["1", "2", "1", null, "1", "0119", "1", null, null, null])));
@@ -123,7 +123,7 @@ describe("add-ons and offers", () => {
   it("laser maze, then key 9 for a second six-pack, then key 9 for a third (half price)", async () => {
     const r = await run("laser-sets", ["1", "2", "1", "0125", "1", "9", "9", "0", null]);
     ok(r);
-    expect(heard(r)).toContain("To add a second six-pack of laser guns for $75, press 9.");
+    expect(heard(r)).toContain("To add a second six-pack of laser guns for 75 dollars, press 9."); // decision 29
   });
   it("six laser guns without the maze, key 9 for a second set", async () => ok(await run("laser-nomaze", ["1", "2", "3", "0125", "1", "9", "0", null])));
   it("paddle boat: a second one (key 1)", async () => ok(await run("paddle-second", ["1", "3", "1", "0125", "1", "1", "0", null])));
@@ -320,10 +320,10 @@ describe("more paths: sub-menus, ringing staff, cart keys, offers through checko
     ok(r);
     expect(heard(r)).toContain("Your total is");
   });
-  it("Hark 1:55 AM: box 18 next day too + 200 ocean balls through checkout: the caller hears $10 for the balls and pays one day for them (decision 29 held)", async () => {
+  it("box 18 next day too + 200 ocean balls through checkout: the caller hears $15 for the balls and pays exactly $15 (decision 29, Abraham Nov 29, 2026, 3:48 PM)", async () => {
     const r = await run("nextday-ocean", ["1", "1", "1", null, "1", "0222", "2", "9", "1", null, ...CHECKOUT, "1", "1"]);
     ok(r);
-    expect(heard(r)).toContain("200 balls for $10");
+    expect(heard(r)).toContain("To add 200 balls for 15 dollars, press 1.");
     expect(heard(r)).toContain("Your total is");
     const { db, schema } = await import("@/lib/db");
     const { desc, eq } = await import("drizzle-orm");
@@ -332,8 +332,8 @@ describe("more paths: sub-menus, ringing staff, cart keys, offers through checko
     const ocean = items.find((i) => i.unit === 1000)!;
     expect(ocean).toBeTruthy();
     const rentals = items.filter((i) => i !== ocean).reduce((t, i) => t + i.qty * i.unit, 0);
-    expect(o.offerDiscountCents).toBe(-Math.round(rentals / 2)); // the balloon's half day only; the balls one day, as heard
-    expect(o.subtotalCents).toBe(rentals + 1000 + Math.round(rentals / 2));
+    expect(o.offerDiscountCents).toBe(-(Math.round(rentals / 2) + 500)); // both second days: the balloon's and the balls' ($5)
+    expect(o.subtotalCents).toBe(rentals + 1000 + Math.round(rentals / 2) + 500); // the balls: $15, as heard
   });
   it("Shabbes date: book the Friday-to-Sunday offer (1) through checkout", async () => {
     const r = await run("closed-offer-checkout", ["1", "1", "1", null, "1", "0213", "1", ...CHECKOUT, "1", "1"]);

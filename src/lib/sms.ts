@@ -409,7 +409,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
           kind,
           event: input.event ?? null,
           status: held ? "held" : blocked ? "blocked" : "queued",
-          errorMessage: blocked ? BLOCK_REASON[blocked] : null,
+          errorMessage: blocked ? await blockReasonText(blocked, exec) : null,
           sendAfter,
           customerId: customer?.id ?? null,
           orderId: input.orderId ?? null,
@@ -423,7 +423,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
     return { blocked, held, messageId };
   };
   const { blocked, held, messageId } = kind === "marketing" && typeof db.transaction === "function" ? await db.transaction((tx) => decideAndSave(tx as unknown as typeof db)) : await decideAndSave(db);
-  if (blocked) return { sent: false, blocked, held, messageId, error: BLOCK_REASON[blocked] };
+  if (blocked) return { sent: false, blocked, held, messageId, error: await blockReasonText(blocked) };
   return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
@@ -593,7 +593,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       await db.update(schema.messages).set({ sendAfter: nextPromoWindow(to, now, customer?.timeZone) }).where(eq(schema.messages.id, m.id));
       out.rescheduled++;
     } else if (blocked) {
-      await db.update(schema.messages).set({ status: "canceled", errorMessage: `Canceled before sending: ${BLOCK_REASON[blocked]}` }).where(eq(schema.messages.id, m.id));
+      await db.update(schema.messages).set({ status: "canceled", errorMessage: `Canceled before sending: ${await blockReasonText(blocked)}` }).where(eq(schema.messages.id, m.id));
       out.canceled++;
     } else {
       // Deep check Nov 27 (item 17): claimed first, so two runs at the same moment never send the same text twice
@@ -704,6 +704,12 @@ const BLOCK_REASON: Record<Blocked, string> = {
   not_active: TEXTING_NOT_ACTIVE,
   test_only: "Not sent: texting is in its test window, so only the test numbers get texts until Abraham opens it to everyone.",
 };
+
+/** Deep check Nov 29 14:58 V32: the yearly-limit note names the Owner's own limit (Admin), not always 5. */
+async function blockReasonText(b: keyof typeof BLOCK_REASON, exec: Pick<typeof db, "select"> = db): Promise<string> {
+  if (b !== "yearly_limit") return BLOCK_REASON[b];
+  return `Not sent: this customer already got ${await yearlyLimit(exec)} promotional texts this year (the most allowed).`;
+}
 
 async function markFailed(messageId: number | undefined, code: unknown, message: string | undefined) {
   if (!messageId) return;

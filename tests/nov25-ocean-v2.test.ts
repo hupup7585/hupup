@@ -28,7 +28,7 @@ const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].ma
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
 
 const OFFER = "To add ocean balls, press 9.";
-const MENU = ["To add 200 balls for $10, press 1.", "To add 500 balls for $15, press 2.", "To add 700 balls for $20, press 3.", "To go back, press star."];
+const MENU = ["To add 200 balls for 10 dollars, press 1.", "To add 500 balls for 15 dollars, press 2.", "To add 700 balls for 20 dollars, press 3.", "To go back, press star."];
 let balloon = 0;
 let laser = 0;
 const DAY = "2026-12-16";
@@ -49,7 +49,7 @@ describe("the approved lines, word for word, each its own slot; the old ones ret
   it("texts", () => {
     expect(PROMPTS.ocean_offer.text).toBe(OFFER);
     expect(PROMPTS.cart_ocean.text).toBe(OFFER);
-    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(MENU.slice(0, 3));
+    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(["To add 200 balls for {price}, press 1.", "To add 500 balls for {price}, press 2.", "To add 700 balls for {price}, press 3."]); // decision 29 (Nov 29, 2026): the real price, from Admin
     expect(RETIRED_PROMPTS.has("ocean_balls")).toBe(true);
     expect(RETIRED_PROMPTS.has("cart_add_balls")).toBe(true);
   });

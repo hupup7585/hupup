@@ -116,7 +116,7 @@ describe("laser tag set by the Owner (names say nothing)", () => {
   it("after the maze with 6, key 9 offers the extra six-pack (the Owner's add-on group) at its add-on price; 9 adds it", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${id.arenaA}&d=${date}&q=1`);
-    expect(said(screen)).toContain("To add a second six-pack of laser guns for $75, press 9.");
+    expect(said(screen)).toContain("To add a second six-pack of laser guns for 75 dollars, press 9.");
     const [a, qs = ""] = gatherAction(screen)!.split("?");
     await follow(a, { Digits: "9" }, qs);
     expect((await linesOf(h.session.orderId!)).map((l) => l.productId)).toEqual([id.arenaA, id.extraA]);
@@ -124,7 +124,7 @@ describe("laser tag set by the Owner (names say nothing)", () => {
   it("6 guns with no maze: key 9 offers a second 6 guns at its own price", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${id.kitA}&d=${date}&q=1`);
-    expect(said(screen)).toContain("To add a second six-pack of laser guns for $110, press 9.");
+    expect(said(screen)).toContain("To add a second six-pack of laser guns for 110 dollars, press 9.");
   });
   it("a category the Owner set as Other is never laser tag, even named 'Laser Lounge': a plain list, no laser keys", async () => {
     h.session.data = { day: nextDate() };

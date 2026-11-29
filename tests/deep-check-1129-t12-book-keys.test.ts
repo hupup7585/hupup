@@ -42,6 +42,8 @@ describe("deep check Nov 29 T12: bookings menu keys", () => {
     expect(cat).toContain("catalog-choice?f=book");
     const star = await handleVoice({ action: "catalog-choice", query: new URLSearchParams("f=book"), body: { CallSid: SID, Digits: "*" }, callSid: SID, from: "+18455550612" });
     expect(redirect(star)).toBe("book");
+    // from the main menu's key 8 (deep check 14:58 V21: pressing it clears the bookings-menu mark)
+    expect(redirect(await call("menu-choice", { Digits: "8" }))).toBe("catalog");
     expect(redirect(await call("catalog-choice", { Digits: "*" }))).toBe("menu");
   });
 });

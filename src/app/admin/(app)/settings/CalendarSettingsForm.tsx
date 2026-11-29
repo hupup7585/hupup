@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { saveCalendarSettingsAction } from "./calendar-actions";
+import { changedCalendarValues, refreshCalendarForm } from "./calendar-keys";
 
 const TOGGLES: [string, string][] = [
   ["closePurim", "Purim"],
@@ -14,15 +15,29 @@ const TOGGLES: [string, string][] = [
 
 export default function CalendarSettingsForm({ initial }: { initial: Record<string, string> }) {
   const [v, setV] = useState(initial);
+  // Deep check Nov 29 14:58 V5: what the form was loaded with; only fields changed since then are saved, and fields
+  // not edited here follow the page's fresh values (the holidays table on the same page saves calendarOverrides)
+  const [base, setBase] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const set = (k: string, val: string) => setV({ ...v, [k]: val });
+  const initialKey = JSON.stringify(initial);
+  useEffect(() => {
+    setV((cur) => refreshCalendarForm(base, cur, initial));
+    setBase(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialKey]);
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        start(async () => setMsg(await saveCalendarSettingsAction(v)));
+        start(async () => {
+          const sent = { ...v };
+          const r = await saveCalendarSettingsAction(changedCalendarValues(base, sent));
+          setMsg(r);
+          if (r.ok) setBase((b) => ({ ...b, ...sent }));
+        });
       }}
     >
       <p className="text-sm text-muted">Always closed: every Shabbes and every Yom Tov day (two-day Yom Tov). Zmanim for Monroe / Kiryas Joel.</p>

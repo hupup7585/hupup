@@ -1,4 +1,4 @@
-import { dayInfo, localISO, overrideFor, bookingLock, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
+import { dayInfo, localISO, overrideFor, bookingLock, isShabbosOrYomTov, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
 import { fixedFromISO } from "@/lib/hup-calendar/hebrew-date";
 import { holidaysOn } from "@/lib/hup-calendar/holidays";
 
@@ -202,7 +202,9 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   // Shabbes, Yom Tov: closed until it is over by the clock (deep check T14 / U6, Nov 29, 2026): once a weekday Yom Tov
   // ends (and no second day or Shabbes follows), that evening's own hours apply, like Saturday night above. Before, the
   // whole date stayed closed, so customer service's 7:30-10 PM after Yom Tov went to voicemail.
-  if (info.closed && bookingLock(at, s).locked) return false;
+  // Deep check Nov 29 14:58 V4: a day closed by an Admin calendar switch (Chol Hamoed, Chanukah, minor fasts, Lag
+  // Ba'Omer) is closed all day; only Shabbes and Yom Tov open again by the clock once they are over (T14 above).
+  if (info.closed && (bookingLock(at, s).locked || !isShabbosOrYomTov(iso))) return false;
   const keys = holidayKeys(iso);
   if (!own?.open && keys.some((k) => k.key === "Purim" || k.key.startsWith("Tish'a B'Av"))) return false; // the Owner can open one (Business hours & holidays)
   if (sch.closedShushanPurim && keys.some((k) => k.key === "Shushan Purim")) return false; // 15 Adar (Adar II in a leap year), this block only

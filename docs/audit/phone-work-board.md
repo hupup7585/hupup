@@ -83,6 +83,14 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
   renews an ended phone cart hold without a stock check (another customer may have booked the last unit meanwhile). Fix:
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
 - ~~U5~~ **done by the Admin session (de6a3bd, merged; test board-u5-hand-recorded-sola-ref)**.
+- U40 merged (live d10cdf1).
+- **In progress by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
+  6ae54f5 (live d10cdf1: decisions 36 and 38, Charge card now, Sola safety net, shared Bye for now, T31, U18) with whole
+  simulated calls; each bug found is posted here before it is fixed.
+  - **D1 DONE on claude/magical-thompson-0qdmwj (ready to merge)**: decision 36 (approved) missing in welcome back: `flow.ts`
+    `resume` reads "2 6 Laser Guns" (`${l.qty} ${l.name}`), not "2 sets of 6 laser guns" like the cart and readbacks;
+    and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
+    Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
 
 ## Admin column, later items
 
@@ -91,5 +99,20 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 - **Order 1094 (Hark 2:30 and 3:08 PM, HIGH, payments) DONE on claude/optimistic-lovelace-ss2ioj** (94674943, b560f100, a5f89622): a refused Sola notice is logged and emailed; every notice is written down and listed in Admin > System status; JSON bodies and as-sent signatures read; before any hold is released (and on /paid and when a waiting order is opened) Sola's own report is checked and an approved sale recorded, never on an order already paid in full. Tests sola-1094-safety-net, sola-webhook-log. Plus Charge card now (d33d3ed3, charge-card-now).
 - **Admin column empty** (Nov 29, ~3:20 PM ET); no unclaimed items in any column (U40 done by magical-thompson); the rest are decisions 29-43.
 - **FINDING for the main session**: welcome back (`resume`) reads the earlier cart's item name word by word ("Maze" "with" "laser" "guns" in the computer voice) instead of the item's name clip (item:<id>), so it stays the computer voice even with every recording on the line. Test of the fix: board-15-computer-voice-list (it.fails, turns green when fixed).
+- ~~FINDING for the main session~~ **FIXED (19d9812; board-15-computer-voice-list now a plain passing test)**: welcome back (`resume`) reads the earlier cart's item name word by word ("Maze" "with" "laser" "guns" in the computer voice) instead of the item's name clip (item:<id>), so it stays the computer voice even with every recording on the line. Test of the fix: board-15-computer-voice-list (it.fails, turns green when fixed).
 
 **MERGED by the main session (851ca0f), was: ready to merge: `claude/magical-thompson-0qdmwj`** (05:58 deep check; contains live `6ae54f5`; typecheck pass, full suite 3,847 passed / 0 failed, build pass; key 8 test 6/6): U36 (M66 checked-out cart, flow.ts), U37 (pieced line, prompts.ts), T32 (catalog star from bookings key 8, flow.ts), U7/M62 (erase forever, vmail.ts), U1/S48 second half, U2 PhonePay in Books, U8/T25, U9/S36 rest, U10/T23, U11/T24, U12, U13, U14, U15, U16, U17, U19/T27, U20, U22, U29/T26, U32, U34/S41. Phone-column files touched (flow.ts, prompts.ts, vmail.ts, pay page): each with a test that fails before.
+
+**ready to merge: `claude/ecstatic-bell-2wqvwk`** (14:58 deep check, docs/audit/2026-11-29-1458-deep-check.md; contains live
+`eb0b471`; typecheck pass, full suite 4,041 passed / 0 failed, build pass; key 8 test 6/6): V1 catalog box limits under
+requests at once, V2 same-day cut-off with an unconfirmed card try (double charge), V4 Admin close switches, V5 calendar
+form, V6 missed-call alert names the line (line 8), V7 (T18 rest), V8 Compliance page, V9-V11, V12 (U30 rest), V14 (N5),
+V16 (T10 group half), V17, V18 (U14 rest), V20 (N4), V21 (T32 rest), V22, V24 voicemail sign-in, V25 backup number after
+the cut-off, V27-V29, V32, V34. Conflicts with brave-dijkstra only in `cs-closed-key`: keep `d === "1" || d === "*"` and add
+`vmReached: undefined`. **For optimistic-lovelace (Admin):** V13, 9467494 keeps every expired link hold with no limit while
+Sola's report cannot be read: cap it and email the Owner before merging. **For brave-dijkstra:** V30, D26's `PAGE_IDS`
+misses `service-area`.
+
+- **V13 (14:58 deep check) in progress by claude/ecstatic-bell-2wqvwk** (deep-check column empty; payments item, now live
+  with the order 1094 safety net): while Sola's report cannot be read, expired link holds are kept with no limit and no
+  Owner alert (`sola-confirm.ts` `settleBeforeRelease`). Next on this branch: V26 (shared unclear refs), V23 (Box 34).

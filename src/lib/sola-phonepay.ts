@@ -1,6 +1,6 @@
 import { signingSecret } from "@/lib/secret";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
@@ -541,12 +541,22 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   const since = new Date(Math.min(...earlier.map((a) => a.startedAt.getTime())) - 60_000);
   const approved = await solaApprovedBetween(since, new Date(Date.now() + 60_000), fetcher).catch(() => null);
   const used = await usedSolaRefs();
+  // Deep check Nov 29 14:58 V26: two callers paying the same amount at the same moment both get the same unclear
+  // charges; a charge still unclear on another unpaid order may be that caller's own payment, so it is left alone
+  // (their own check sorts it out when they pay) instead of voiding another customer's real charge
+  const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000)))));
+  const otherOrder = new Map<string, number>();
+  for (const a of others) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) if (a.orderId) otherOrder.set(r, a.orderId);
   const lines: string[] = [];
   for (const ref of refs) {
     const t = approved?.find((x) => x.refNum === ref);
     if (!approved) lines.push(`Sola reference ${ref}: Sola could not be checked, please look at it in Sola`);
     else if (!t) lines.push(`Sola reference ${ref}: not approved in Sola, nothing to void`);
     else if (used.has(ref)) lines.push(`Sola reference ${ref}: it is another order's payment, so it was left alone`);
+    else if (otherOrder.has(ref)) {
+      const { orderNumber } = await import("@/lib/orders");
+      lines.push(`Sola reference ${ref}: also unclear on order #${orderNumber(otherOrder.get(ref)!)} (it may be that caller's payment), so it was left alone; please check it in Sola`);
+    }
     else {
       const v = await solaVoid(ref, fetcher);
       lines.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${ref}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);

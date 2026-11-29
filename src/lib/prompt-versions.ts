@@ -19,8 +19,9 @@ export function shortForm(text: string): string | null {
   return m ? m[1] : null;
 }
 
-/** Lines where Abraham approved "Let's" (Nov 22, 2026): the empty cart and the shared did-not-catch line. */
-export const LETS_ALLOWED = new Set(["cart_empty", "field_unclear"]);
+/** Lines where Abraham approved "Let's" (Nov 22, 2026): the empty cart and the shared did-not-catch line; and the cart
+ *  cleared line, his exact words of Nov 27, 12:01 AM ("... Let's start shopping."; deep check Nov 29 14:58 V29). */
+export const LETS_ALLOWED = new Set(["cart_empty", "field_unclear", "cart_cleared"]);
 
 export function validateWording(key: string, text: string): string {
   if (!(key in PROMPTS)) throw new PromptError("Unknown line.");

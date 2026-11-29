@@ -73,17 +73,21 @@ export async function receiveRawPiece(uploadId: string, idx: number, parts: numb
   return { complete: true as const, emailId: email.id, duplicate: false };
 }
 
-async function storeFile(input: { emailId?: number | null; fileName: string; contentType: string; data: Buffer; userId?: number | null }) {
+async function storeFile(input: { emailId?: number | null; fileName: string; contentType: string; data: Buffer; userId?: number | null }, exec: typeof db = db, usedBytes?: number) {
   // Deep check C1: past the 800 MB stop the file is listed but not kept, so bookings, calls and payments keep room
-  const tooBig = input.data.length > INBOX_FILE_MAX_BYTES || (await databaseBytes()) + input.data.length > ATTACHMENT_STORAGE_STOP_BYTES;
-  const [f] = await db
+  const tooBig = input.data.length > INBOX_FILE_MAX_BYTES || (usedBytes ?? (await databaseBytes())) + input.data.length > ATTACHMENT_STORAGE_STOP_BYTES;
+  // Deep check Nov 29 14:58 V14: "complete" only once every piece is written (a failure partway left a cut-off file
+  // the Inbox showed as whole)
+  const [f] = await exec
     .insert(schema.inboxFiles)
-    .values({ emailId: input.emailId ?? null, fileName: input.fileName.slice(0, 200) || "attachment", contentType: input.contentType || "application/octet-stream", sizeBytes: input.data.length, tooBig, complete: !tooBig, createdBy: input.userId ?? null })
+    .values({ emailId: input.emailId ?? null, fileName: input.fileName.slice(0, 200) || "attachment", contentType: input.contentType || "application/octet-stream", sizeBytes: input.data.length, tooBig, complete: false, createdBy: input.userId ?? null })
     .returning();
   if (!tooBig) {
     for (let i = 0; i * INBOX_CHUNK_BYTES < input.data.length; i++) {
-      await db.insert(schema.inboxFileChunks).values({ fileId: f.id, idx: i, data: input.data.subarray(i * INBOX_CHUNK_BYTES, (i + 1) * INBOX_CHUNK_BYTES) });
+      await exec.insert(schema.inboxFileChunks).values({ fileId: f.id, idx: i, data: input.data.subarray(i * INBOX_CHUNK_BYTES, (i + 1) * INBOX_CHUNK_BYTES) });
     }
+    await exec.update(schema.inboxFiles).set({ complete: true }).where(eq(schema.inboxFiles.id, f.id));
+    f.complete = true;
   }
   return f;
 }
@@ -122,7 +126,18 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
   const from = (mail.from?.address ?? "").trim().toLowerCase() || "unknown";
   const [contact] = from.includes("@") ? await db.select({ id: schema.customers.id }).from(schema.customers).where(sql`lower(${schema.customers.email}) = ${from}`).limit(1) : [];
   const received = mail.date ? new Date(mail.date) : now;
-  const [email] = await db
+  // Deep check Nov 29 14:58 V14 (= N5): the email and all its attachments are saved together (one transaction): an
+  // attachment that failed left the email saved, so the worker's retry found it, stopped, and the other attachments,
+  // the Owner's email and text and the Catalog reply were lost. Now a failure saves nothing and the retry files it all.
+  let used = 0;
+  try {
+    used = await databaseBytes();
+  } catch {
+    used = 0;
+  }
+  const email = await db.transaction(async (txRaw) => {
+  const tx = txRaw as unknown as typeof db;
+  const [email] = await tx
     .insert(schema.inboxEmails)
     .values({
       messageId,
@@ -139,8 +154,11 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
     .returning();
   for (const a of mail.attachments ?? []) {
     const data = Buffer.from(typeof a.content === "string" ? Buffer.from(a.content, "base64") : new Uint8Array(a.content as ArrayBuffer));
-    await storeFile({ emailId: email.id, fileName: a.filename ?? "attachment", contentType: a.mimeType, data });
+    const f = await storeFile({ emailId: email.id, fileName: a.filename ?? "attachment", contentType: a.mimeType, data }, tx, used);
+    if (!f.tooBig) used += data.length;
   }
+  return email;
+  });
   // Tell Abraham (the Gmail copy still arrives through the forward as well)
   const owner = process.env.ADMIN_EMAIL;
   if (owner) {

@@ -1,7 +1,7 @@
 import type { CallData } from "@/lib/db/schema";
 import bcrypt from "bcryptjs";
 import twilio from "twilio";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { addDays, spokenLongDate, todayISO } from "@/lib/dates";
@@ -1028,11 +1028,35 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   const todays = rows.filter((o) => o.eventDate === today && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT"].includes(o.status));
   const addsToday = ctx.query.get("d") === today && (ctx.action === "add" || ctx.action === "packs-choice" || ctx.action === "ocean-choice");
   if (!todays.length && !addsToday) return null;
-  if (todays.length) {
+  // Deep check Nov 29 14:58 V2: a day with a card try on this call's cart that could not be confirmed (box 147, a
+  // failed check, or Sola silent) may already be charged: it is never cancelled (nothing would void that charge once the
+  // caller books another day). It goes to Needs attention (keeps its items) and the Owner is emailed; the caller hears
+  // the same line and is out of it like the other days.
+  const unsure = todays.length ? await unconfirmedTryOrders(rows.map((o) => o.id)) : new Set<number>();
+  const unsureToday = todays.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && rows.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  const cancelToday = todays.filter((o) => !unsureToday.includes(o));
+  if (cancelToday.length) {
     await db
       .update(orders)
       .set({ status: "CANCELLED", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Same-day cut-off: today''s items were taken out of the phone cart. '` })
-      .where(and(inArray(orders.id, todays.map((o) => o.id)), eq(orders.paidCents, 0)));
+      .where(and(inArray(orders.id, cancelToday.map((o) => o.id)), eq(orders.paidCents, 0)));
+  }
+  if (unsureToday.length) {
+    const held = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Same-day cut-off with a card payment by phone that could not be confirmed: kept for staff to check in Sola (not cancelled). '` })
+      .where(and(inArray(orders.id, unsureToday.map((o) => o.id)), eq(orders.paidCents, 0)))
+      .returning({ id: orders.id });
+    if (held.length) {
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const { orderNumber } = await import("@/lib/order-number");
+      const list = held.map((o) => `#${orderNumber(o.id)}`).join(", ");
+      await alertOwner(
+        "Same-day booking with an unconfirmed card payment",
+        `The caller passed the same-day cut-off while a card payment by phone could not be confirmed. Booking ${list} was not cancelled: it is in Needs attention. Please check Sola for the charge and either confirm the booking or void the charge and cancel it.`,
+        { type: "order", id: String(held[0].id) },
+      ).catch(() => undefined);
+    }
   }
   const gone = new Set(todays.map((o) => o.id));
   // Deep check Nov 29 05:58 (M66 NOT FIXED for a checked-out cart): the other days of a booking already checked out
@@ -1057,6 +1081,16 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   sp(vr, ctx, "same_day_closed");
   const p = ctx.action === "add" ? (ctx.query.get("p") ?? undefined) : undefined;
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
+}
+
+/** Orders (of these) with a card try by phone in the last 48 hours that could not be confirmed (as the pay link's re-check). */
+async function unconfirmedTryOrders(orderIds: number[]): Promise<Set<number>> {
+  if (!orderIds.length) return new Set();
+  const tries = await db
+    .select({ orderId: schema.phonepayAttempts.orderId, result: schema.phonepayAttempts.result, solaSeen: schema.phonepayAttempts.solaSeen })
+    .from(schema.phonepayAttempts)
+    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
+  return new Set(tries.filter((a) => a.orderId != null && (a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid"))).map((a) => a.orderId!));
 }
 
 /** The older voicemail access (vma): only the boxes its menu offers (BOX_BY_NUMBER), never a personal box (M64). */
@@ -1547,22 +1581,6 @@ async function packOffer(ctx: Ctx, date: string) {
   return packs.map((x, i) => ({ ...x, key: String(i + 1), free: free[i] }));
 }
 
-/**
- * What the next extra gun set of this kind would cost on this booking (Abraham, Nov 25, 2026, 14:41): read from the
- * catalog through the same price rule the order uses (add-on price with a maze, regular price without; every 3rd set
- * half price). Before tax.
- */
-async function nextSetPrice(orderId: number, productId: number): Promise<number> {
-  const { laserAddonPrices } = await import("@/lib/orders");
-  const r = await db.execute(sql`
-    SELECT oi.id AS key, p.name, c.name AS cat, p.price_cents FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
-    WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
-  const rows = (r.rows as { key: number; name: string; cat: string; price_cents: number }[]).map((x) => ({ key: Number(x.key), name: x.name, cat: x.cat, priceCents: Number(x.price_cents) }));
-  const [p] = await db.select({ name: products.name, price: products.priceCents, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
-  const next = { key: Number.MAX_SAFE_INTEGER, name: p.name, cat: p.cat, priceCents: p.price };
-  return (await laserAddonPrices(db, [...rows, next])).get(next.key) ?? p.price;
-}
-
 /** A laser set on a booking line (Nov 26, 2026): a maze with its guns, guns only, or an extra pack; its size (6 or 4). */
 async function laserSetOf(productId: number): Promise<{ maze: boolean; size: 6 | 4 | null } | null> {
   const [x] = await db.select({ name: products.name, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
@@ -1612,7 +1630,7 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
-async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number } | null> {
+async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
   let sets = 0;
@@ -1639,14 +1657,10 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
     await track(ctx.callSid, "step", `Laser key 9 offer not played: no free ${maze ? "extra gun pack" : "guns-only set"} found for ${date}`).catch(() => undefined);
     return null; // both sizes gone for that day: no offer
   }
-  const spoken = /\$(\d+(?:\.\d\d)?)[^$]*$/.exec(promptText(ctx.prompts, key))?.[1];
-  const charge = await nextSetPrice(day.order.id, prod.id);
-  if (!spoken || Math.round(Number(spoken) * 100) !== charge) {
-    // never a wrong price: the line says one price and the booking would charge another (Catalog price differs)
-    await track(ctx.callSid, "step", `Laser key 9 offer not played: the line "${key}" says $${spoken ?? "?"} but ${prod.name} would charge $${(charge / 100).toFixed(2)}`).catch(() => undefined);
-    return null;
-  }
-  return { key, productId: prod.id };
+  // Decision 29 / U39 (Abraham, Nov 29, 2026, 3:48 PM): the line says the real price, what the set adds to this booking
+  // (a two-day booking: one and a half times), worked out by the cart's own pricing; never a fixed price
+  const { addOnChargeCents } = await import("@/lib/orders");
+  return { key, productId: prod.id, priceCents: await addOnChargeCents(day.order.id, prod.id) };
 }
 
 async function isBounceHouse(categoryId: number) {
@@ -2375,7 +2389,7 @@ const handlers: Record<string, Handler> = {
     if (!d) return menuNoChoice(vr, ctx);
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
-      await updateSession(ctx.callSid, { data: { menuKeys: [...(ctx.session.data?.menuKeys ?? []), d] } }, ctx.session);
+      await updateSession(ctx.callSid, { data: { menuKeys: [...(ctx.session.data?.menuKeys ?? []), d], ringLine: undefined } }, ctx.session);
     }
     await track(ctx.callSid, "step", `Main menu key ${d}: ${MAIN_KEY_LABELS[d] ?? "not a menu choice"}`, { key: d }, "menu-choice");
     switch (d) {
@@ -2398,6 +2412,7 @@ const handlers: Record<string, Handler> = {
       case "0":
         return back(vr, "ring", { k: d });
       case "8": // catalog by text or email
+        if (ctx.session?.data.catalogFromBook) await updateSession(ctx.callSid, { data: { catalogFromBook: false } }, ctx.session); // V21
         return back(vr, "catalog");
       case "7": // hours of operation, read from Admin (never rings the operator)
         return back(vr, "hours");
@@ -2479,7 +2494,7 @@ const handlers: Record<string, Handler> = {
 
   catalog(ctx, vr) {
     // Deep check Nov 29 (03:00 T32): reached from the bookings menu (f=book), star goes back there, not to the main menu
-    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    const f = ctx.query.get("f") === "book" || ctx.session?.data.catalogFromBook ? "book" : undefined;
     const g = keypad(vr, url("catalog-choice", { f }));
     menuRun(g, ctx, "catalog_menu", ["catalog_menu", "star"]);
     return repeatMenu(vr, ctx, "catalog", { f });
@@ -2487,7 +2502,7 @@ const handlers: Record<string, Handler> = {
 
   async "catalog-choice"(ctx, vr) {
     const d = ctx.body.Digits;
-    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    const f = ctx.query.get("f") === "book" || ctx.session?.data.catalogFromBook ? "book" : undefined;
     if (d === "*") return back(vr, f === "book" ? "book" : "menu"); // "To go back, press star": the menu the caller came from
     // Texting is approved (Twilio A2P, Nov 15, 2026; Abraham, Nov 26, 2026): text always offered; "not yet" only if a send fails
     if (d === "1") return back(vr, "tx-which", { p: "cat" });
@@ -2964,7 +2979,21 @@ const handlers: Record<string, Handler> = {
     // Nov 19, 2026: "... you had in your cart {items} for {date}." Several days: each day's items with their date, the
     // last day's date in {date}
     const days = [...new Set(lines.map((l) => l.date))];
-    const dayItems = (d: string) => lines.filter((l) => l.date === d).map((l) => (l.qty === 1 ? `one ${l.name}` : `${l.qty} ${l.name}`)).join(" and "); // the approved welcome-back wording
+    // the approved welcome-back wording; decision 36 (approved): a guns-only laser item is "one set of 6 laser guns",
+    // "2 sets of 6 laser guns" (it was "2 6 Laser Guns"), the same as the cart and the readbacks
+    const said = (l: { qty: number; name: string }) => (laserSetName(l.name, l.qty) ? countedName(l.qty, l.name) : l.name);
+    // the same item on the same day in two cart lines is said once with the total ("2 sets of 6 laser guns", not "one set
+    // of 6 laser guns and one set of 6 laser guns")
+    const grouped = (d: string) => {
+      const out: { productId: number; qty: number; name: string }[] = [];
+      for (const l of lines.filter((x) => x.date === d)) {
+        const g = out.find((x) => x.productId === l.productId);
+        if (g) g.qty += l.qty;
+        else out.push({ productId: l.productId, qty: l.qty, name: l.name });
+      }
+      return out;
+    };
+    const dayItems = (d: string) => grouped(d).map((l) => (l.qty === 1 ? `one ${said(l)}` : `${l.qty} ${said(l)}`)).join(" and ");
     const last = days[days.length - 1];
     const items = [...days.slice(0, -1).map((d) => `${dayItems(d)} for ${spokenDate(d)}`), dayItems(last)].join(", and ");
     sp(g, ctx, "resume_offer", { items, date: spokenDate(last) });
@@ -3125,14 +3154,14 @@ const handlers: Record<string, Handler> = {
   async "cs-closed-key"(ctx, vr) {
     const d = ctx.body.Digits;
     if (!d) return back(vr, "cs-closed");
-    if (d === "1") {
-      // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
-      // "reached voicemail and hung up" alert, not counted as a voicemail in the call log)
+    // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
+    // "reached voicemail and hung up" alert, not counted as a voicemail in the call log). Deep check 14:58 V7: star
+    // (back to the bookings menu) leaves voicemail the same way.
+    if (d === "1" || d === "*") {
       if (ctx.session?.outcome === "voicemail" || ctx.session?.data.missed === "closed")
         await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined } }, ctx.session);
-      return back(vr, "cats");
+      return back(vr, d === "1" ? "cats" : "book");
     }
-    if (d === "*") return back(vr, "book");
     sp(vr, ctx, "not_valid");
     return back(vr, "cs-closed");
   },
@@ -3168,7 +3197,12 @@ const handlers: Record<string, Handler> = {
     // customer service (main menu key 3's line), only in its hours; outside them the after-hours set (Nov 25, 2026, item 4)
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
-    if (d === "8") return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
+    if (d === "8") {
+      // Deep check Nov 29 14:58 V21: remembered on the call, so star still goes back to the bookings menu after the text
+      // or email steps (they come back to the catalog without f=book)
+      await updateSession(ctx.callSid, { data: { catalogFromBook: true } }, ctx.session);
+      return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
+    }
     // T12: a category switched off for the season leaves its key empty; the keys after it stay as recorded
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
@@ -3795,7 +3829,7 @@ const handlers: Record<string, Handler> = {
         const a = ctx.session?.data.lastAdded;
         if (a) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
-        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await nextSetPrice(day.order.id, p.id)) });
+        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id)) }); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
@@ -3845,7 +3879,7 @@ const handlers: Record<string, Handler> = {
       const a = ctx.session?.data.lastAdded;
       if (a) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
-      if (offer) sp(g, ctx, offer.key); // before the same-day and another-day lines
+      if (offer) sp(g, ctx, offer.key, { price: spokenMoney(offer.priceCents) }); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
@@ -3917,11 +3951,25 @@ const handlers: Record<string, Handler> = {
    * welcome-back added line, or the cart. 1 = 200 for $10, 2 = 500 for $15, 3 = 700 for $20; star = back.
    * n = resume (welcome back) or cart; none = box 25.
    */
-  ocean(ctx, vr) {
+  async ocean(ctx, vr) {
     const d = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("ocean-choice", { d, n }));
-    menuRun(g, ctx, "ocean_200", ["ocean_200", "ocean_500", "ocean_700", "star"]);
+    // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
+    // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
+    const sets = await oceanBallProducts();
+    const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
+    const { addOnChargeCents } = await import("@/lib/orders");
+    const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
+    for (let i = 0; i < keys.length; i++) {
+      const set = sets[i];
+      if (!set) continue;
+      // never a crash on the call: a price that cannot be worked out on the booking is the Admin price
+      const admin = async () => (await getProduct(set.id))?.priceCents ?? 0;
+      const cents = day ? await addOnChargeCents(day.order.id, set.id).catch(admin) : await admin();
+      sp(g, ctx, keys[i], { price: spokenMoney(cents) });
+    }
+    backLine(g, ctx);
     return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
   },
 
@@ -5585,6 +5633,13 @@ const handlers: Record<string, Handler> = {
     // PhonePay never answered: the backup number once, on the same card try (no "try" is used up)
     const status = ctx.body.DialCallStatus ?? "";
     if (a && (PHONEPAY_NOT_REACHED.includes(status) || ctx.query.get("nr") === "1") && ctx.query.get("b") !== "1") {
+      // Deep check Nov 29 14:58 V25: the try started before the Shabbes / Yom Tov cut-off and the main line never
+      // answered (nothing was charged): past the cut-off the backup number is not dialed; the cart is saved as at any step
+      if ((await phoneCutoff()).cut.cut) {
+        await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line did not answer (${status}); backup not dialed: Shabbes / Yom Tov cut-off` }).where(eq(schema.phonepayAttempts.id, a));
+        const stop = await shabbesStop(ctx, vr, "payment backup number");
+        if (stop) return stop;
+      }
       await track(ctx.callSid, "step", `Payment line did not answer (${status}); trying the backup number`, { attempt: a });
       const s = await getSettings();
       const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: group.due, orderNumber: orderNumber(o) });
@@ -5900,11 +5955,12 @@ const handlers: Record<string, Handler> = {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const settings = await getSettings();
     const list = ringListFor(settings, k);
+    // Deep check Nov 29 14:58 V6: the line rung is kept, so a missed-call alert names it (bookings 9 = schools, line 8)
     if (!list.targets.length || !(await lineRingsNowFor(k, settings))) {
-      await updateSession(ctx.callSid, { data: { missed: "closed" } }, ctx.session); // dashboard: missed call
+      await updateSession(ctx.callSid, { data: { missed: "closed", ringLine: k } }, ctx.session); // dashboard: missed call
       return back(vr, "voicemail", { x: k }); // the extension's own box, with the approved greeting
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now() } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k } }, ctx.session);
     // Abraham, Nov 27, 2026, 1:20 AM: customer service (main menu key 3, bookings key 0) has its own connecting line
     sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
@@ -6790,9 +6846,12 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
  * with hold music it is a "Waiting for staff" piece, or the queue exit after the caller hung up (never after a talk).
  */
-function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean } | null | undefined) {
+function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean; acceptedAt?: number; staffBridged?: string } | null | undefined) {
   // Deep check Nov 29 T5: the next number, the next round or customer service's wait-out ringing are logged as
   // "operator-done"; the caller hanging up there is a missed call too, unless a staff member talked with them
+  // Deep check Nov 29 14:58 V22: a staff member who pressed 1 (or was joined to the held caller) talked with them, even
+  // when Twilio's end-of-call notice is handled before the Dial / queue step that would log it
+  if (data?.acceptedAt || data?.staffBridged) return false;
   return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 
