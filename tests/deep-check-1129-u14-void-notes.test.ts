@@ -27,7 +27,6 @@ const act = async (p: Promise<unknown>) => {
     return String((e as Error).message);
   }
 };
-   and the P&L showed negative income); automatic entries are unchanged. */
 /* Deep check Nov 29, 2026 05:58 U14: voiding an invoice or a bill keeps its earlier notes under the VOID line. */
 describe("U14: void keeps the notes", () => {
   it("invoice and bill", async () => {
