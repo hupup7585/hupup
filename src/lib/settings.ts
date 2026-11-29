@@ -12,6 +12,12 @@ export const SETTING_DEFAULTS = {
   voicemailMms: true,
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
+  // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
+  keepSignedInOwner: true,
+  keepSignedInOffice: true,
+  keepSignedInDriver: true,
+  // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
+  newDeviceAlertOn: true,
   incomingTextEmail: true,
   smsForwardPhone: "",
   smsHelpReplyEnabled: true,

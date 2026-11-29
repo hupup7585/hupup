@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
@@ -157,7 +157,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
     ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
-  const offerOff = Math.max(0, o.offerDiscountCents ?? 0);
+  const offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
   return createDoc(
     {
       kind,
@@ -186,7 +186,18 @@ export async function docDetail(id: number) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
   const lines = await db.select().from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, id)).orderBy(asc(schema.bookInvoiceLines.sortOrder));
-  const payments = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.invoiceId, id)).orderBy(asc(schema.bookEntries.entryDate));
+  // Deep check Nov 29 S48: an invoice made from a booking also counts the booking's own payments and refunds (they are
+  // booked by the order, not the invoice), so a paid booking's invoice never says "Paid $0.00" with the whole total due.
+  // Only entries with no invoice of their own, so nothing is counted twice; a credit note or quote counts none.
+  const payments = await db
+    .select()
+    .from(schema.bookEntries)
+    .where(
+      doc.kind === "invoice" && doc.orderId
+        ? or(eq(schema.bookEntries.invoiceId, id), and(isNull(schema.bookEntries.invoiceId), eq(schema.bookEntries.orderId, doc.orderId), inArray(schema.bookEntries.kind, ["income", "refund"])))
+        : eq(schema.bookEntries.invoiceId, id),
+    )
+    .orderBy(asc(schema.bookEntries.entryDate));
   const credits = doc.kind === "invoice" ? await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open"))) : [];
   const paidCents = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amountCents : p.amountCents), 0);
   const creditCents = credits.reduce((s, c) => s + c.amountCents, 0);

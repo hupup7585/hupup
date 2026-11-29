@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { contentDisposition } from "@/lib/content-disposition";
 import { db, schema } from "@/lib/db";
 import { INBOX_CHUNK_BYTES } from "@/lib/inbox";
 import { linkPieceKey, verifyFileLink } from "@/lib/file-links";
@@ -29,14 +30,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       controller.enqueue(new Uint8Array(await r.arrayBuffer()));
     },
   });
-  const name = f.fileName.replace(/["\\\r\n]/g, "_");
   return new Response(stream, {
     headers: {
       // Deep check C6: only plain file types keep their type; anything else downloads as a file, never runs on our site
       "content-type": SAFE_TYPES.has(f.contentType) ? f.contentType : "application/octet-stream",
       "x-content-type-options": "nosniff",
       "content-length": String(f.sizeBytes),
-      "content-disposition": `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(f.fileName)}`,
+      "content-disposition": contentDisposition("attachment", f.fileName), // S31: Hebrew / Yiddish names too
       "x-robots-tag": "noindex",
       "cache-control": "private, no-store",
     },

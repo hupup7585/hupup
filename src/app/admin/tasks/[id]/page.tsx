@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isDbId } from "@/lib/db-id";
 import { notFound, redirect } from "next/navigation";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { ArrowLeft, Circle, CircleCheck, History, Play, Square, Timer } from "lucide-react";
@@ -17,7 +18,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const id = Number((await params).id);
   // Deep check B8: a bad task number is "not found", never a crash
-  const t = Number.isInteger(id) && id > 0 ? await getTask(id) : null;
+  const t = isDbId(id) ? await getTask(id) : null; // S36: 11+ digits too
   if (!t || !(await canAccess(staff, t))) notFound();
   if (t.parentId) redirect(`/admin/tasks/${t.parentId}`);
   const sp = await searchParams;

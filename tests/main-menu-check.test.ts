@@ -155,7 +155,7 @@ describe("key 2: instructions", () => {
     const after = text(await call("attraction-after", { Digits: "#" }, { m: "i", t: "1" }));
     expect(after).toContain(P("not_valid"));
     expect(redirect(after)).toBe("attraction-options?m=i&t=1");
-    expect(gatherTo(await call("attraction-options", {}, { m: "i", t: "1" }))).toBe("attraction-after?m=i&t=1");
+    expect(gatherTo(await call("attraction-options", {}, { m: "i", t: "1" }))).toBe("attraction-after?m=i&t=1&s=o");
   });
 });
 

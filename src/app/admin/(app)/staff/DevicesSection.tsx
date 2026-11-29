@@ -1,0 +1,95 @@
+import { Badge, Section } from "@/components/staff/ui";
+import { getSettings } from "@/lib/settings";
+import { rememberedDevices, signInReport } from "@/lib/known-devices";
+import { alertDateTime } from "@/lib/voicemail";
+import { removeDeviceAction, saveLoginSettingsAction, signOutSignInAction } from "./actions";
+
+/**
+ * Sign-ins and devices (Abraham, Nov 29, 2026, 12:14 and 12:15 AM), Owner only: every sign-in and every device signed
+ * in, with who, when (Eastern), the device and browser, about where (city and state from Vercel's free request
+ * location, "unknown" if it sent none) and whether it is kept signed in. The Owner can sign out or remove any device.
+ * Passwords and codes are never shown or kept here.
+ */
+export async function DevicesSection() {
+  const now = new Date();
+  const [report, devices, s] = await Promise.all([signInReport(200, now), rememberedDevices(), getSettings()]);
+  const active = report.filter((r) => !r.signedOutAt && r.expiresAt > now);
+  return (
+    <div id="devices" className="space-y-6" data-devices-section>
+      <Section title="Sign-in settings">
+        <form action={saveLoginSettingsAction} className="space-y-2 text-sm" data-login-settings>
+          <p className="text-muted">
+            &quot;Keep this device signed in&quot; is a box on the sign-in screen. Ticked, that computer or phone stays signed in until it is
+            signed out or removed here; not ticked, a sign-in lasts 12 hours. Turn it off for a role and that role always gets the 12 hours.
+          </p>
+          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInOwner" defaultChecked={Boolean(s.keepSignedInOwner)} /> Owner may keep a device signed in</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInOffice" defaultChecked={Boolean(s.keepSignedInOffice)} /> Secretary may keep a device signed in</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInDriver" defaultChecked={Boolean(s.keepSignedInDriver)} /> Delivery drivers may keep a device signed in</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="newDeviceAlertOn" defaultChecked={Boolean(s.newDeviceAlertOn)} /> Alert me when a computer or phone signs in for the first time (on Shabbes and Yom Tov the alert waits until they end)</label>
+          <button className="btn-dark">Save</button>
+        </form>
+      </Section>
+
+      <Section title={`Signed in now (${active.length})`}>
+        <p className="mb-2 text-sm text-muted">Every browser signed in to Admin right now. Sign out ends that sign-in at once.</p>
+        {!active.length && <p className="text-muted">Nobody is signed in.</p>}
+        <ul className="divide-y divide-line" data-signed-in-now>
+          {active.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <div className="text-sm">
+                <b>{r.name}</b> · {r.deviceName} · {r.place} · since {alertDateTime(r.signedInAt)} {r.kept && <Badge tone="muted">Kept signed in</Badge>}
+              </div>
+              <form action={signOutSignInAction}>
+                <input type="hidden" name="id" value={r.id} />
+                <button className="btn-ghost text-sm">Sign out</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={`Remembered devices (${devices.length})`}>
+        <p className="mb-2 text-sm text-muted">
+          A computer or phone where someone signed in before. The Owner&apos;s remembered devices can still sign in with the right code or
+          password while wrong tries from somewhere else have locked the account. Remove forgets the device and signs it out everywhere.
+        </p>
+        {!devices.length && <p className="text-muted">No remembered devices yet.</p>}
+        <ul className="divide-y divide-line" data-remembered-devices>
+          {devices.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <div className="text-sm">
+                <b>{d.name}</b> · {d.device ?? "Unknown device"} · {d.place} · first {alertDateTime(d.createdAt)} · last {alertDateTime(d.lastSeenAt)}
+              </div>
+              <form action={removeDeviceAction}>
+                <input type="hidden" name="id" value={d.id} />
+                <button className="btn-ghost text-sm">Remove</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Sign-in report">
+        <p className="mb-2 text-sm text-muted">Every sign-in, newest first (Eastern time). About where comes from the internet address, so it is only roughly right.</p>
+        <table className="w-full text-sm" data-sign-in-report>
+          <thead>
+            <tr><th className="th">Who</th><th className="th">When</th><th className="th">How</th><th className="th">Device</th><th className="th">About where</th><th className="th">Kept signed in</th><th className="th">Now</th></tr>
+          </thead>
+          <tbody>
+            {report.map((r) => (
+              <tr key={r.id}>
+                <td className="td">{r.name}{r.newDevice ? " (new device)" : ""}</td>
+                <td className="td">{alertDateTime(r.signedInAt)}</td>
+                <td className="td">{r.how}</td>
+                <td className="td">{r.deviceName}</td>
+                <td className="td">{r.place}</td>
+                <td className="td">{r.kept ? "Yes" : "No"}</td>
+                <td className="td">{r.out.words}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+    </div>
+  );
+}

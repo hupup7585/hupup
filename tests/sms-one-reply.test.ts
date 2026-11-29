@@ -77,12 +77,12 @@ describe("Twilio answers these words; the app sends nothing (and still does its 
 });
 
 describe("only the app answers these; exactly one reply", () => {
-  it("YES after START: one confirmation (Twilio is quiet on YES)", async () => {
+  it("YES after START: the order-texts confirmation, then the promotional YES question (Abraham, Nov 29, 2026; Twilio is quiet on YES)", async () => {
     const p = fresh();
     await withOrderTexts(p);
     await text(p, "STOP");
     await text(p, "START");
-    expect(await repliesTo(p, "YES")).toBe(1);
+    expect(await repliesTo(p, "YES")).toBe(2);
   });
   it("Stop texting me (a clear request to stop all texts): one opt-out confirmation", async () => {
     const p = fresh();

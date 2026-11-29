@@ -15,6 +15,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/voicemail/page.tsx",
   "lib/owner-alerts.ts"
  ],
+ "keepSignedInOwner": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/auth.ts"
+ ],
+ "keepSignedInOffice": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/auth.ts"
+ ],
+ "keepSignedInDriver": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/auth.ts"
+ ],
+ "newDeviceAlertOn": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/known-devices.ts"
+ ],
  "incomingTextEmail": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",

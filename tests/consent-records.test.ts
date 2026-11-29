@@ -198,7 +198,7 @@ describe("11. withdrawal and re-enrollment", () => {
     expect(consentInserts()[0].reenrollsAfterId).toBeNull();
   });
   it("only approved processes can enroll: no promotional opt-in by keyword, no staff yes without the full reading", async () => {
-    await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", wording: "START", wordingVersion: "keyword" })).rejects.toThrow(/new consent/);
+    await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", wording: "START", wordingVersion: "keyword" })).rejects.toThrow(/only with JOIN/); // Nov 29, 2026: JOIN is the one keyword
     await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "staff", method: "staff", wording: "W", wordingVersion: "v", disclosureRead: false })).rejects.toThrow(/entire disclosure/);
     expect(consentInserts()).toEqual([]);
   });

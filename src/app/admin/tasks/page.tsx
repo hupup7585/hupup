@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isDbId } from "@/lib/db-id";
 import { desc, inArray, sql } from "drizzle-orm";
 import { AlertTriangle, CalendarDays, CircleCheck, Circle, Clock, FolderKanban, ListChecks, Timer } from "lucide-react";
 import { db, schema } from "@/lib/db";
@@ -70,7 +71,7 @@ async function subCounts(ids: number[]) {
 
 async function ListView({ staff, sp, people, names, projects }: { staff: Awaited<ReturnType<typeof requireStaff>>; sp: SP; people: { id: number; name: string }[]; names: Map<number, string>; projects: (typeof schema.taskProjects.$inferSelect)[] }) {
   const status = sp.status ?? "open";
-  const list = await visibleTasks(staff, { status, mine: sp.mine === "1", projectId: Number(sp.project) || undefined });
+  const list = await visibleTasks(staff, { status, mine: sp.mine === "1", projectId: isDbId(Number(sp.project)) ? Number(sp.project) : undefined /* S36 */ });
   const subs = await subCounts(list.map((t) => t.id));
   const back = `/admin/tasks?status=${status}${sp.mine ? "&mine=1" : ""}`;
   return (
@@ -120,7 +121,8 @@ async function ListView({ staff, sp, people, names, projects }: { staff: Awaited
 /** "Task months" read as a monthly task calendar: tasks on their deadline day. */
 async function MonthView({ staff, m, names }: { staff: Awaited<ReturnType<typeof requireStaff>>; m?: string; names: Map<number, string> }) {
   const today = todayISO();
-  const month = /^\d{4}-\d{2}$/.test(m ?? "") ? m! : today.slice(0, 7);
+  // Deep check Nov 29 S35: a month that doesn't exist (2026-13, 2026-00) is this month, never an error page
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? "") ? m! : today.slice(0, 7);
   const first = `${month}-01`;
   const start = new Date(`${first}T12:00:00Z`);
   const offset = start.getUTCDay();

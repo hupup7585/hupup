@@ -310,6 +310,8 @@ export type CallData = {
   /** Hold music while staff are rung (Nov 27, 2026): the staff calls ringing now, and the one that took the call */
   staffLegs?: string[];
   staffBridged?: string;
+  /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
+  callerLeftQueue?: boolean;
   /** Staff legs that already ended on this call (deep check 06:00 M42): never counted as ringing again. */
   endedLegs?: string[];
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */
@@ -1344,7 +1346,39 @@ export const signIns = pgTable("sign_ins", {
   signedOutAt: timestamp("signed_out_at", { withTimezone: true }),
   /** signed_out | revoked (deactivated or password reset) */
   endReason: text("end_reason"),
+  /** Abraham, Nov 29, 2026: approximate place (city and state from Vercel's free request location), or null */
+  location: text("location"),
+  /** "Keep this device signed in" was ticked */
+  keptSignedIn: boolean("kept_signed_in").notNull().default(false),
+  /** The remembered device (known_devices) this sign-in came from */
+  deviceId: integer("device_id"),
+  /** First sign-in from this device */
+  newDevice: boolean("new_device").notNull().default(false),
+  /** The new-device alert waits for Shabbes / Yom Tov to end */
+  alertPending: boolean("alert_pending").notNull().default(false),
 });
+
+/**
+ * Remembered devices (Abraham, Nov 29, 2026, 12:14 AM): a computer or phone where someone signed in successfully, known
+ * by a lasting secure cookie (only its hash is kept). The Owner's remembered device can still sign in during a lockout
+ * caused by wrong tries from elsewhere; it has its own wrong-try count. Removed devices stay listed (removed_at).
+ */
+export const knownDevices = pgTable(
+  "known_devices",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    device: text("device"),
+    location: text("location"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    failedLogins: integer("failed_logins").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (t) => [index("known_devices_user_idx").on(t.userId)],
+);
 
 /* Stripe refunds, disputes, fees and payouts (Abraham, Nov 12, 2026). Nothing is ever deleted. */
 export const orderRefunds = pgTable("order_refunds", {

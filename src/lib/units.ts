@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import type { UnitStatus } from "@/lib/db/schema";
 import { config } from "@/lib/config";
 import { addDays, todayISO } from "@/lib/dates";
+import { lastHeldDay } from "@/lib/availability";
 import { sendEmail } from "@/lib/notify";
 
 /*
@@ -135,10 +136,14 @@ async function bookFreeUnit(productId: number, day: string, orderId: number, exe
   return null;
 }
 
-/** Days an order needs a unit: delivery day through pickup day. */
+/**
+ * Days an order needs a unit: delivery day through the day before pickup. Deep check Nov 28 S13 (Abraham, Nov 24, 2026,
+ * 11:11 PM / 11:14 PM: every item is picked up in the morning, so the pickup day is bookable the same day everywhere): the
+ * pickup day is not booked as used, so a booking on another booking's pickup day gets the unit (no false "no unit is free").
+ */
 function orderDays(o: { eventDate: string; pickupDate: string | null }) {
   const out: string[] = [];
-  const last = o.pickupDate && o.pickupDate > o.eventDate ? o.pickupDate : o.eventDate;
+  const last = lastHeldDay(o.eventDate, o.pickupDate);
   for (let d = o.eventDate; d <= last; d = addDays(d, 1)) out.push(d);
   return out;
 }

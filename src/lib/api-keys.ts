@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { hmac } from "@/lib/auth";
@@ -150,11 +150,26 @@ export async function checkCode(code: string, who: Who): Promise<{ ok: boolean; 
     .where(and(eq(schema.loginCodes.channel, CODE_CHANNEL), isNull(schema.loginCodes.usedAt), gt(schema.loginCodes.expiresAt, new Date())))
     .orderBy(desc(schema.loginCodes.createdAt))
     .limit(1);
-  if (!row || row.codeHash !== hmac(code.trim())) {
+  const wrong = { ok: false, message: "That code isn't right, or it has run out. Enter the password again for a new one." };
+  if (!row) {
     await noteFailure(who, "failed_code");
-    return { ok: false, message: "That code isn't right, or it has run out. Enter the password again for a new one." };
+    return wrong;
   }
-  await db.update(schema.loginCodes).set({ usedAt: new Date() }).where(eq(schema.loginCodes.id, row.id));
+  // Deep check Nov 29 S32: a try is used up on the code BEFORE it is compared (in one database step), so guesses sent at
+  // the same moment get 5 compares at most; the compare takes the same time whatever the guess; the code works once
+  const counted = await db
+    .update(schema.loginCodes)
+    .set({ attempts: sql`${schema.loginCodes.attempts} + 1` })
+    .where(and(eq(schema.loginCodes.id, row.id), sql`${schema.loginCodes.attempts} < ${MAX_TRIES}`, isNull(schema.loginCodes.usedAt)))
+    .returning({ id: schema.loginCodes.id });
+  const a = Buffer.from(row.codeHash);
+  const b = Buffer.from(hmac(code.trim()));
+  if (!counted.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    await noteFailure(who, "failed_code");
+    return wrong;
+  }
+  const used = await db.update(schema.loginCodes).set({ usedAt: new Date() }).where(and(eq(schema.loginCodes.id, row.id), isNull(schema.loginCodes.usedAt))).returning({ id: schema.loginCodes.id });
+  if (!used.length) return wrong;
   const token = crypto.randomBytes(32).toString("base64url");
   await db.insert(schema.apiKeysUnlocks).values({ userId: who.userId ?? 0, tokenHash: hmac(token), expiresAt: new Date(Date.now() + UNLOCK_MINUTES * 60_000) });
   await logKeys(who, "unlocked");
@@ -180,11 +195,16 @@ export async function lockNow(token: string | undefined) {
 
 /** First time (or a change): set the page password. Needs a code emailed to the Owner first. */
 export async function requestSetupCode(who: Who) {
+  // Deep check Nov 29 S32: only while no page password is set; once set, the page opens with the password and then the
+  // code (an emailed code alone never opens it)
+  if (await pagePasswordHash()) throw new Error(SETUP_DONE);
   return emailCode(who);
 }
+const SETUP_DONE = "The page password is already set. Enter it to open the page.";
 
 export async function setPagePassword(pw: string, code: string, who: Who): Promise<{ ok: boolean; message: string; token?: string }> {
   if (!validPagePassword(pw)) return { ok: false, message: "Use at least 12 characters." };
+  if (await pagePasswordHash()) return { ok: false, message: SETUP_DONE }; // S32: never replaced by an emailed code alone
   const r = await checkCode(code, who);
   if (!r.ok) return r;
   const value = await bcrypt.hash(pw, 12);
