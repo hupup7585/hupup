@@ -1,3 +1,4 @@
+import { firstParams } from "@/lib/filter-params";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { HEADER_LOGO } from "@/components/site/parts";
 import DualDate from "@/components/DualDate";
@@ -10,8 +11,8 @@ export const metadata = { title: "Thank You | Hup Up Attractions", description: 
  * itself comes from the webhook. Brand look (Abraham, Nov 17, 2026): the website logo on plain white, brand colors
  * #FFD84D, #8CCBFF, white and #123D73. Wording unchanged.
  */
-export default async function Paid({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams;
+export default async function Paid({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = firstParams(await searchParams); // T23: a value given twice
   const invoice = sp.invoice || sp.xInvoice;
   const declined = sp.xResult && sp.xResult !== "A";
   // Nov 24, 2026: the old test link (dev=1, no card step) on the live site never says thank you

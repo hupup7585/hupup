@@ -379,7 +379,7 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
       const b = num(ctx, "b");
       const vId = num(ctx, "v");
       if (ctx.body.Digits === "7") {
-        await eraseForever(vId);
+        await eraseForever(vId, { removeRecording: true });
         await log(ctx, "Erased forever", { boxId: b, voicemailId: vId });
         h.sp(vr, ctx, "vm_erased_forever");
         return next(vr, ctx, b, "deleted", vId);

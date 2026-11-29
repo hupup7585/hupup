@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
-import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoicePaidCents, isoDate } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { loadWords, word } from "@/lib/customer-words";
@@ -227,11 +227,7 @@ export async function listDocs(kind?: DocKind) {
   const docs = await db.select().from(schema.bookInvoices).orderBy(desc(schema.bookInvoices.id)).limit(200);
   const list = kind ? docs.filter((d) => d.kind === kind) : docs;
   const ids = list.map((d) => d.id);
-  const paid = new Map<number, number>();
-  if (ids.length) {
-    const rows = (await db.execute(sql`SELECT invoice_id AS id, sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END)::int AS cents FROM book_entries WHERE invoice_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)).rows as { id: number; cents: number }[];
-    for (const r of rows) paid.set(Number(r.id), Number(r.cents));
-  }
+  const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
   return list.map((d) => {
     const p = paid.get(d.id) ?? 0;

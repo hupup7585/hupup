@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
@@ -9,7 +10,9 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await currentStaff();
   if (!s || !(await canUseBooks(s))) return new Response("Not allowed", { status: 403 });
-  const [f] = await db.select().from(schema.bookFiles).where(eq(schema.bookFiles.id, Number((await ctx.params).id)));
+  const fileId = Number((await ctx.params).id);
+  if (!isDbId(fileId)) return new Response("Not found", { status: 404 }); // S36: letters or 11+ digits never reach the database
+  const [f] = await db.select().from(schema.bookFiles).where(eq(schema.bookFiles.id, fileId));
   if (!f) return new Response("Not found", { status: 404 });
   return new Response(new Uint8Array(f.data), {
     headers: {

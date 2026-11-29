@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
@@ -17,7 +18,7 @@ export const metadata = { title: "Email · Inbox · Hup Up Attractions" };
 export default async function InboxEmailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner();
   const id = Number((await params).id);
-  const found = Number.isInteger(id) ? await getInboxEmail(id) : null;
+  const found = isDbId(id) ? await getInboxEmail(id) : null;
   if (!found) notFound();
   const { email, files, replies, replyFiles, contact } = found;
   if (!email.readAt) await setRead(email.id, true); // opening it marks it read

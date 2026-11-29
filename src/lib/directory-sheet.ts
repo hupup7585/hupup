@@ -1,3 +1,4 @@
+import { csvSafe } from "@/lib/csv-cell";
 import { and, asc, eq, gt, lt, ne, desc, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { directoryPhone, splitTownStateZip } from "@/lib/directory-list";
@@ -154,7 +155,12 @@ export async function sheetTable(): Promise<{ header: string[]; rows: string[][]
   return { header: SHEET_COLUMNS.map((c) => c.label), rows: rows.map((r) => SHEET_KEYS.map((k) => r[k])) };
 }
 
-const csvCell = (s: string) => (/[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s);
+// Deep check Nov 29 U15: the shared Admin download cell (a tab or carriage return before a formula is protected too;
+// a plain negative number stays a number)
+const csvCell = (s: string) => {
+  const safe = csvSafe(s);
+  return /[",\n\r]/.test(safe) || safe !== s ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
 
 /** CSV with a byte-order mark, so Excel shows the Hebrew letters. */
 export function toCsv(t: { header: string[]; rows: string[][] }): string {

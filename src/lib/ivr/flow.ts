@@ -990,7 +990,20 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
       .where(and(inArray(orders.id, todays.map((o) => o.id)), eq(orders.paidCents, 0)));
   }
   const gone = new Set(todays.map((o) => o.id));
-  const left = ids.filter((id) => !gone.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
+  // Deep check Nov 29 05:58 (M66 NOT FIXED for a checked-out cart): the other days of a booking already checked out
+  // (Payment pending, unpaid) go back to the cart, so the caller hears them, checkout prices them again and they can be
+  // paid on this call. An ended hold comes back only if its items are still free (locked check, as S45); one taken
+  // meanwhile stays out of the cart and ends with its hold.
+  const pendingLeft = rows.filter((o) => !gone.has(o.id) && o.status === "PENDING_PAYMENT" && o.paidCents === 0).map((o) => o.id);
+  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, PHONE_HOLD_MINUTES) : []);
+  const backToCart = pendingLeft.filter((id) => !takenLeft.has(id));
+  if (backToCart.length) {
+    await db
+      .update(orders)
+      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), updatedAt: new Date() })
+      .where(and(inArray(orders.id, backToCart), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)));
+  }
+  const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
   if (ctx.session && gone.size) {
     const orderId = ctx.session.orderId && gone.has(ctx.session.orderId) ? (left[0] ?? null) : ctx.session.orderId;
     await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)) } }, ctx.session);
@@ -2414,19 +2427,22 @@ const handlers: Record<string, Handler> = {
   /* ---- Key 8 (Abraham, Phone Menu v3): our catalog by text or email. Never a promo sign-up. ---- */
 
   catalog(ctx, vr) {
-    const g = keypad(vr, url("catalog-choice"));
+    // Deep check Nov 29 (03:00 T32): reached from the bookings menu (f=book), star goes back there, not to the main menu
+    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    const g = keypad(vr, url("catalog-choice", { f }));
     menuRun(g, ctx, "catalog_menu", ["catalog_menu", "star"]);
-    return repeatMenu(vr, ctx, "catalog");
+    return repeatMenu(vr, ctx, "catalog", { f });
   },
 
   async "catalog-choice"(ctx, vr) {
     const d = ctx.body.Digits;
-    if (d === "*") return back(vr, "menu");
+    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    if (d === "*") return back(vr, f === "book" ? "book" : "menu"); // "To go back, press star": the menu the caller came from
     // Texting is approved (Twilio A2P, Nov 15, 2026; Abraham, Nov 26, 2026): text always offered; "not yet" only if a send fails
     if (d === "1") return back(vr, "tx-which", { p: "cat" });
     if (d === "2") return back(vr, "catalog-email", { p: "cat" });
     sp(vr, ctx, "not_valid");
-    return back(vr, "catalog");
+    return back(vr, "catalog", { f });
   },
 
   /** Older links to the key 8 text steps: the shared steps (boxes 142 to 144). */
@@ -3093,7 +3109,7 @@ const handlers: Record<string, Handler> = {
     // customer service (main menu key 3's line), only in its hours; outside them the after-hours set (Nov 25, 2026, item 4)
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
-    if (d === "8") return back(vr, "catalog"); // the catalog, also from the bookings menu (Nov 19, 2026)
+    if (d === "8") return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
     const cat = (await phoneCategories())[Number(d) - 1];
     if (!cat || !/^[1-7]$/.test(d)) {
       sp(vr, ctx, "not_valid");

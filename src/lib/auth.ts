@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config, BUSINESS_NAME, OWNER_FULL_NAME } from "@/lib/config";
 import { sendEmail, sendSms } from "@/lib/notify";
@@ -447,6 +447,12 @@ export async function setOwnPassword(current: string, next: string): Promise<{ o
     return { ok: false, message: (e as Error).message };
   }
   await db.update(adminUsers).set({ passwordHash: hash, passwordSetAt: new Date(), failedLogins: 0, lockedUntil: null }).where(eq(adminUsers.id, u.id));
-  await audit(u.passwordHash ? "account.password_changed" : "account.password_set", u.id, {});
+  // Deep check Nov 29 U16: a changed password signs out every other device of this account (as the Owner's reset of a
+  // staff password does); this device stays signed in, so a stolen session no longer outlives the new password
+  const gone = u.passwordHash
+    ? await db.delete(adminSessions).where(and(eq(adminSessions.userId, u.id), ne(adminSessions.id, me.sessionId))).returning({ tokenHash: adminSessions.tokenHash })
+    : [];
+  if (gone.length) await db.update(schema.signIns).set({ signedOutAt: new Date(), endReason: "revoked" }).where(and(inArray(schema.signIns.tokenHash, gone.map((g) => g.tokenHash)), isNull(schema.signIns.signedOutAt)));
+  await audit(u.passwordHash ? "account.password_changed" : "account.password_set", u.id, gone.length ? { otherDevicesSignedOut: gone.length } : {});
   return { ok: true, message: "Password saved. You can now sign in with your phone number and password." };
 }

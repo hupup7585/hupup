@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { TZ } from "@/lib/dates"; // deep check M36 / S40: New York days for first / last order
 
 /**
  * Possible duplicate customers (Hark for Abraham, Nov 27, 2026, 2:14 AM ET, item 2): a READ-ONLY list of customer
@@ -84,8 +85,8 @@ export async function findDuplicateCustomers(): Promise<DupGroup[]> {
       SELECT c.id, c.name, c.phone, c.email, c.address, c.sms_opt_out, c.marketing_opt_in, c.is_test, c.created_at::text AS created_at,
              COUNT(o.id)::int AS orders,
              COUNT(o.id) FILTER (WHERE o.status = 'CANCELLED')::int AS cancelled,
-             MIN(o.created_at)::date::text AS first_order,
-             MAX(o.created_at)::date::text AS last_order,
+             MIN((o.created_at AT TIME ZONE ${TZ})::date)::text AS first_order,
+             MAX((o.created_at AT TIME ZONE ${TZ})::date)::text AS last_order,
              array_remove(array_agg(DISTINCT CASE WHEN o.id IS NULL THEN NULL WHEN o.channel = 'POS' THEN 'Staff' WHEN o.call_sid IS NOT NULL THEN 'Phone' ELSE 'Website' END), NULL) AS channels,
              array_remove(array_agg(DISTINCT o.delivery_address), NULL) AS order_addresses
       FROM customers c
