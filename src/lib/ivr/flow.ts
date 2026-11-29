@@ -62,7 +62,7 @@ import {
   ConsentBlockedError,
 } from "@/lib/sms-consent";
 import { orderPath } from "@/lib/order-path";
-import { ensureSession, getSession, mergeSessionData, updateSession, type CallSession } from "./session";
+import { ensureSession, getSession, updateSession, type CallSession } from "./session";
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
 import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
@@ -5700,9 +5700,7 @@ const handlers: Record<string, Handler> = {
     const rejectedAt = ctx.session?.data.rejectedAt;
     const acceptedAt = Number(ctx.session?.data.acceptedAt ?? 0);
     // Deep check M18: a staff member who pressed 1 after the "press 2" took the call; the conversation is what ended
-    // Deep check 18:00 B4: once anyone took the call in this ring round, a "press 2" from another staff phone (before or
-    // a moment after) never sends the caller on after the conversation
-    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
+    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !(acceptedAt && acceptedAt >= Number(rejectedAt));
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     if (!rejected && ctx.body.DialCallStatus === "completed") {
       vr.hangup();
@@ -5759,15 +5757,19 @@ const handlers: Record<string, Handler> = {
       // Deep check M18 (Nov 27, 2026): in "ring all", someone took the call; remembered on the caller's call so an
       // earlier "press 2" from another staff phone can't send the caller back to ringing after the conversation
       const parent = ctx.body.ParentCallSid;
-      // Deep check 18:00 B4: written in one database step, so another staff phone's answer at the same moment can't wipe it
-      if (parent) await mergeSessionData(parent, { acceptedAt: Date.now() });
+      if (parent) {
+        const s = await getSession(parent);
+        if (s) await updateSession(parent, { data: { acceptedAt: Date.now() } }, s);
+      }
       return vr; // empty response = connect the caller
     }
     // Abraham (Nov 14, 2026): press 2 passes the call on to the next number or round (voicemail only after the last
     // round). Marked on the caller's call, so the next step moves on whatever Twilio reports for this leg.
     const parent = ctx.body.ParentCallSid;
-    // Deep check 18:00 B4: one database step, and not at all when someone already took the call
-    if (ctx.body.Digits === "2" && parent) await mergeSessionData(parent, { rejectedAt: Date.now() }, "acceptedAt");
+    if (ctx.body.Digits === "2" && parent) {
+      const s = await getSession(parent);
+      if (s) await updateSession(parent, { data: { rejectedAt: Date.now() } }, s);
+    }
     vr.hangup();
     return vr;
   },
