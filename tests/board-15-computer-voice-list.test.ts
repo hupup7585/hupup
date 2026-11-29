@@ -71,7 +71,7 @@ describe("Still the computer voice on a booking call", () => {
   // FINDING for the main session (board item 15): welcome back reads the earlier cart's item name word by word
   // ("Maze" "with" "laser" "guns" in the computer voice) instead of the item's own name clip (item:<id>), so even with
   // every recording on the line those words stay the computer voice. Marked expected-fail until the phone uses the clip.
-  it.fails("welcome back: the earlier cart's item name uses its recorded name clip (fails today: said word by word)", async () => {
+  it("welcome back: the earlier cart's item name uses its recorded name clip (fixed by the main session)", async () => {
     const from = "+18455569004";
     await simulateCall({ sid: "CAcv4a", from, keys: ["1", "2", "1", null, "1", "0205", "1", null], before: () => vi.setSystemTime(new Date(Date.now() + 8000)) } as never);
     const r = await simulateCall({ sid: "CAcv4b", from, keys: ["1", null, null], before: () => vi.setSystemTime(new Date(Date.now() + 8000)) } as never);
