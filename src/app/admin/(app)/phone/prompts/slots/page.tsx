@@ -46,7 +46,9 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
       </p>
       <div className="mb-4 flex flex-wrap gap-2 text-sm" data-slot-counts>
         <a href="?" className="btn-ghost !py-1">All {slots.length}</a>
-        {(["waiting", "confirmed", "recorded", "uploaded"] as const).map((st) => (
+        {/* Phone audit 18 (Nov 24, 2026): "Recorded" is an optional step (most lines go straight from Confirmed to
+            Uploaded), so its filter shows only when a line is in it */}
+        {(["waiting", "confirmed", "recorded", "uploaded"] as const).filter((st) => st !== "recorded" || count(st) > 0 || sp.s === st).map((st) => (
           <a key={st} href={`?s=${st}`} className={`btn-ghost !py-1 ${sp.s === st ? "!border-navy" : ""}`}>
             {STATUS_WORDS[st]} {count(st)}
           </a>

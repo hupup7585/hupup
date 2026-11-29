@@ -1,5 +1,6 @@
 import { dayInfo, type CalendarSettings } from "@/lib/jewish-calendar";
 import { messageDate } from "@/lib/dual-date";
+import { extraLineLabel } from "@/lib/second-day";
 import { pickupAfterShabbesMin, type HolidaySettings } from "@/lib/holiday-rentals";
 
 /**
@@ -78,8 +79,10 @@ function chargeLines(d: BreakdownDay): Line[] {
   }
   // An offer that adds to the rentals (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes, a Mutze Shabbes
   // price over 100 percent) is its own line by its name, so the day adds up (Nov 28, 2026: it was left out of the total due)
-  if (o.offerDiscountCents < 0) lines.push({ label: o.offerNote || "Rentals", cents: -o.offerDiscountCents });
+  // Abraham, Nov 28, 2026, 11:35 PM: one and a half days shows "Second day (50% off)"
+  if (o.offerDiscountCents < 0) lines.push({ label: extraLineLabel(o.offerNote), cents: -o.offerDiscountCents });
   // Every day adds up (an Owner custom charge with no item lines, or a total set by hand): the rest as one line
+  // (Deep check 09:00 P25 fixed the same total in the main session: an extra still left over shows as "Rentals" below)
   const shown = lines.reduce((n, l) => n + l.cents, 0) - Math.max(0, o.offerDiscountCents);
   const total = o.totalCents ?? o.subtotalCents;
   if (shown !== total) lines.push({ label: "Rentals", cents: total - shown });

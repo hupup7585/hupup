@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
+import { extraLineLabel } from "@/lib/second-day";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -151,7 +152,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
-    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: o.offerNote || "Rentals", qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []),
+    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
   const offerOff = Math.max(0, o.offerDiscountCents ?? 0);
   return createDoc(

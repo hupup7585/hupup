@@ -41,6 +41,11 @@ describe("Hark's bug check", () => {
   it("bug 12: a staff phone calling in is never rung itself; bug 22: the Terms line can play its recording", () => {
     const s = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(s).toContain("const others = list.targets.filter((t) => toE164(t.phone) !== self);");
+    // deep check 06:00 M47: the ring steps are counted from the same list (the caller's own phone left out)
+    expect(s).toContain("ringableTargets(list, from)");
+    expect(s).toContain("ringableTargets(list, from).length) * ringAttempts(settings, k)");
+    expect(s).toContain("const steps = ringSteps(settings, k, ctx.from);");
+    expect(s).not.toContain("list.targets.length) * ringAttempts");
     expect(s).toContain('sp(g, ctx, "terms_notice");');
   });
 });

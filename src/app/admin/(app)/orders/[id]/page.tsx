@@ -1,5 +1,6 @@
 import { paymentResultLabel } from "@/lib/payment-result";
 import { itemDisplayName } from "@/lib/item-name";
+import { extraLineLabel } from "@/lib/second-day";
 import { getSettings } from "@/lib/settings";
 import HoldPanel from "./HoldPanel";
 import Link from "next/link";
@@ -99,13 +100,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     <img src={i.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-md border border-line object-cover" data-order-item-photo />
                   ) : null}<span data-order-item-name>{itemDisplayName(i.categoryName, i.name)}</span></span></td><td className="td">{i.qty}</td><td className="td">{formatMoney(i.unitPriceCents)}</td><td className="td text-right">{formatMoney(i.qty * i.unitPriceCents)}</td></tr>
                 ))}
+                {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
+                {o.offerDiscountCents < 0 && (
+                  <tr data-second-day><td className="td font-semibold">{extraLineLabel(o.offerNote)}</td><td className="td">1</td><td className="td">{formatMoney(-o.offerDiscountCents)}</td><td className="td text-right">{formatMoney(-o.offerDiscountCents)}</td></tr>
+                )}
               </tbody>
             </table>
             <div className="mt-3 space-y-1 text-right">
               {o.totalCents !== null ? (
                 <>
                   <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{o.servicesCents ? ` · Services ${formatMoney(o.servicesCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
-                  {o.offerNote && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
+                  {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>
               ) : (
@@ -130,7 +135,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
                 if (!tries.length) return null;
-                const label = (r: string | null) => (r === "paid" ? "Paid" : r === "wrong_amount_voided" ? "Wrong amount, voided" : r === "wrong_amount_not_voided" ? "Wrong amount, NOT voided (check Sola)" : r === "check_failed" ? "Sola could not be checked" : r === "declined" ? "Did not go through" : "In progress");
+                const label = (r: string | null) => (r === "paid" ? "Paid" : r === "wrong_amount_voided" ? "Wrong amount, voided" : r === "wrong_amount_not_voided" ? "Wrong amount, NOT voided (check Sola)" : r === "check_failed" ? "Sola could not be checked" : r === "check_failed_seen" ? "Sola could not be checked (looked at again by the next try)" : r === "declined" ? "Did not go through" : "In progress");
                 return (
                   <ul className="mt-1 text-xs text-muted" data-phone-card-tries>
                     {tries.map((t) => (

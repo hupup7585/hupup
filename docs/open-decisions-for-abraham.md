@@ -113,10 +113,20 @@ confirmation itself when Twilio doesn't. Nothing was changed, so a customer neve
 19. **"(pickup {date})" in delivery texts (phone audit 26):** keep, or a different word?
 20. **Slot file check (phone audit 16, Hark):** the "Address step 1 - house number" slot holds a file named "22 Address
     step 2 - house number.mp3". Please listen in Admin and re-upload if it is the wrong recording.
-21. **Laser packs and the $5 extra-item charge (deep check M15):** today the phone/saved order counts 3 sets of one kind
-    as 1 item, the New booking screen as 3 ($20 vs $10 delivery). Which is right? Both will be made the same once you say.
+21. ~~Laser packs and the $5 extra-item charge (deep check M15)~~ **Settled (aa680d9)**: 3 sets of one kind count as 3
+    everywhere, the same as the New booking screen. Say if it should be 1 instead.
 22. **Same-day cut-off during checkout (deep check M66):** the cut-off is checked at the date step only. Re-checking at
     checkout needs the `same_day_closed` words (still waiting) so the caller hears why.
+23. **Old laser lines (deep check M44):** a laser tag set whose catalog name has no gun count (for example "Laser Tag
+    Set" instead of "6 Laser Guns") still gets the retired lines "second laser" / "second set" / "third set". Easiest:
+    keep the gun count (6 or 4) in every laser set's name (Catalog), then the approved lines play. Or say which line it should
+    hear. (The other retired lines in that check, the phone number and directions questions, are on steps no caller
+    reaches today.)
+24. **Yom Tov cut-off line (Abraham, 10:33 AM: "Same for Yom Tov with its own end time"):** the items are saved until one
+    hour after Yom Tov, as for Shabbes. The approved words say "Shabbes" and "Saturday night", so on Yom Tov the caller
+    still hears the Yom Tov closed greeting for now. Proposed words, for your OK: "Yom Tov is starting soon, so we cannot
+    finish your booking right now. We will save your items until one hour after Yom Tov, [day] night, at [time]. Please
+    call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov."
 
 ## Invoice page description (deep check 06:00, Nov 27, 2026)
 
@@ -124,3 +134,23 @@ The customer's invoice page (opened from the invoice link) now has its heading. 
 (the short text a phone may show under a shared link). The page is hidden from Google, so this only matters for link
 previews. Suggested wording, not used until approved: "Your invoice from Hup Up Attractions. View or print it here."
 
+## Welcome back with an item that is no longer free (extra check P4, Nov 27, 2026)
+
+Welcome back adds the old cart's items one at a time. When the caller presses a key after the first one (0 the cart, 1
+keep shopping, 2 another day), the other free items are added too (Hark's bug 4), but an old item that was taken in the
+meantime is skipped without a word: the caller never hears the "item taken" screen for it. Which should it be?
+1. Before going where the caller pressed, play the item-taken screen for each taken item (existing lines), then go on.
+2. Go where the caller pressed (as today), and mention nothing.
+Nothing was changed until you decide.
+
+
+## Phone booking and payments (deep check 09:00 list, Nov 27, 2026, claude/ecstatic-clarke-x12we8)
+
+25. **Text updates question (Box 49) after many wrong keys (P15):** today a wrong key plays "Sorry, that is not a valid
+    selection." and Box 49 again, with no limit (your Nov 16 rule for every menu). Should it stop after some number of
+    wrong keys, and then what: no texts and on with checkout (as with no key), or something else? Nothing was changed.
+26. **Payment link already sent when the Shabbes cut-off comes (P22):** the cut-off saves the cart and turns the order
+    back into a held cart, so after Shabbes "welcome back" can offer it on the phone, but the payment link the caller
+    already got says "This order is not waiting for payment". Which do you want after Shabbes (until one hour after the
+    phone reopens)? (a) As today: the phone's welcome back, the link no longer works; or (b) the link works again, and
+    the phone has no welcome back for that order (both at once would hold the items twice). Nothing was changed.
