@@ -129,13 +129,13 @@ describe("P17: a 'next day too' choice stays with its rental", () => {
 });
 
 describe("P18: Friday only is only Friday after an earlier closed-day span on that Friday", () => {
-  const fri = "2027-12-24"; // a Friday in Chanukah: box 150 asks Friday only or with Mutze Shabbes
+  const fri = "2028-04-14"; // a Chol Hamoed Friday: box 150 asks Friday only or with Mutze Shabbes (decision 38: never in Chanukah)
   for (const [key, label] of [["1", "Friday only"], ["2", "with Mutze Shabbes"]] as const) {
     it(`${label}: the earlier span is cleared`, async () => {
       const c = caller();
-      at("2027-12-20T17:00:00Z");
+      at("2028-04-10T16:00:00Z");
       await ensureSession(c.sid, c.from);
-      await updateSession(c.sid, { data: { spanDays: { [fri]: { after: "2027-12-26", days: 2 } } } });
+      await updateSession(c.sid, { data: { spanDays: { [fri]: { after: "2028-04-16", days: 2 } } } });
       const ask = await c.call("date-ask", {}, `p=${castle}&d=${fri}`);
       expect(gatherTo(ask)).toBe(`date-confirm?p=${castle}&d=${fri}&f=1`);
       expect(redirect(await c.call("date-confirm", { Digits: key }, `p=${castle}&d=${fri}&f=1`))).toBe(`qty?p=${castle}&d=${fri}`);
@@ -153,14 +153,14 @@ describe("P18: Friday only is only Friday after an earlier closed-day span on th
 describe("P21: the 'another day' and 'free that date' values are kept on every way back", () => {
   it("box 150 (Friday only or Mutze): a wrong key and star keep 'another day'", async () => {
     const c = caller();
-    at("2027-12-20T17:00:00Z");
+    at("2028-04-10T16:00:00Z");
     await ensureSession(c.sid, c.from);
-    const wrong = await c.call("date-confirm", { Digits: "7" }, `d=2027-12-24&f=1&a=1`);
+    const wrong = await c.call("date-confirm", { Digits: "7" }, `d=2028-04-14&f=1&a=1`);
     expect(say(wrong)).toContain("Sorry, that is not a valid selection.");
-    expect(redirect(wrong)).toBe("date-ask?d=2027-12-24&a=1");
-    expect(redirect(await c.call("date-confirm", { Digits: "*" }, `d=2027-12-24&f=1&a=1`))).toBe("date?a=1");
-    expect(redirect(await c.call("date-confirm", { Digits: "3" }, `d=2027-12-24&f=1&a=1`))).toBe("date?a=1");
-    expect(redirect(await c.call("date-confirm", {}, `d=2027-12-24&f=1&a=1`))).toBe("date-ask?d=2027-12-24&a=1");
+    expect(redirect(wrong)).toBe("date-ask?d=2028-04-14&a=1");
+    expect(redirect(await c.call("date-confirm", { Digits: "*" }, `d=2028-04-14&f=1&a=1`))).toBe("date?a=1");
+    expect(redirect(await c.call("date-confirm", { Digits: "3" }, `d=2028-04-14&f=1&a=1`))).toBe("date?a=1");
+    expect(redirect(await c.call("date-confirm", {}, `d=2028-04-14&f=1&a=1`))).toBe("date-ask?d=2028-04-14&a=1");
     at("2027-01-13T17:00:00Z");
   });
   it("an item list filtered to what is free that date: a wrong key, the cart (0) and back keep the filter", async () => {

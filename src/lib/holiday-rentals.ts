@@ -60,10 +60,20 @@ export const pickupAfterShabbesMin = (s: HolidaySettings) => {
   return Number.isFinite(n) && n >= 0 && n <= 300 ? n : 60;
 };
 
-/** Friday plus Mutze Shabbes is offered on this date (box 150): a Friday in a Chanukah or Chol Hamoed week with
- *  per-day pricing on, before a plain Shabbes. */
+/** Friday plus Mutze Shabbes is offered on this date (box 150): a Friday in a Chol Hamoed week with per-day pricing
+ *  on, before a plain Shabbes. Never in Chanukah (decision 38, Abraham, Nov 29, 2026, 3:18 PM: the phone does not offer
+ *  extra days during Chanukah; a Friday to Sunday the customer picks is two full days, chanukahFriSun). */
 export function friMutzeOffered(iso: string, s: HolidaySettings): boolean {
-  return Boolean(holidayFridayPickup(iso, s));
+  return Boolean(holidayFridayPickup(iso, s)) && holidayWeek(iso) !== "chanukah";
+}
+
+/**
+ * Decision 38 (Abraham, Nov 29, 2026, 3:18 PM): a Chanukah Friday kept until Sunday (the customer chose those dates;
+ * the phone never offers it) is two full days, like the other Chanukah closed days: a $165 item is $330. Phone,
+ * website and staff booking all price it through offers.ts.
+ */
+export function chanukahFriSun(o: { eventDate: string; pickupDate: string }, s: HolidaySettings): boolean {
+  return holidayWeek(o.eventDate) === "chanukah" && Boolean(holidayFridayPickup(o.eventDate, s)) && o.pickupDate === friMutzePickup(o.eventDate);
 }
 
 /** Friday plus Mutze Shabbes: picked up Sunday (9:00 AM). */
@@ -95,6 +105,8 @@ export function closedDayOffer(
   const before = addDays(closed, -1);
   const after = addDays(closed, 1);
   if (before < today || isClosed(before) || isClosed(after)) return null;
+  // Decision 38: never offered for a Shabbes in Chanukah (the Friday to Sunday the customer picks is two full days)
+  if (chanukahFriSun({ eventDate: before, pickupDate: after }, s)) return null;
   if (friMutzeOffered(before, s) && after === friMutzePickup(before)) return { before, after, days: friMutzeDays(s), spanDays: null };
   const days = perDayRules(before, s) || perDayRules(after, s) ? 2 : 1.5;
   return { before, after, days, spanDays: days };

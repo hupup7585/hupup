@@ -47,9 +47,11 @@ describe("closed-day offer", () => {
   });
   it("Chanukah or Chol Hamoed: two full day prices; a Friday with Mutze Shabbes: its own days (box 149)", () => {
     // Chanukah 2026 starts the night of Friday, December 4; Shabbes Chanukah is December 5 (the day before is Friday)
-    // Shabbes Chanukah (December 12): the Friday before is a Chanukah Friday, kept for Mutze Shabbes (box 149's days)
-    const fri = closedDayOffer("2026-12-12", TODAY, {}, closed(["2026-12-12"]));
-    expect(fri).toEqual({ before: "2026-12-11", after: "2026-12-13", days: 1.5, spanDays: null });
+    // Decision 38 (Abraham, Nov 29, 2026): a Shabbes in Chanukah is never offered from Friday to Sunday (the dates the
+    // customer picks are two full days, offers.ts); Shabbes Chol Hamoed (Pesach, April 15, 2028) keeps box 149's days
+    expect(closedDayOffer("2026-12-12", TODAY, {}, closed(["2026-12-12"]))).toBeNull();
+    const fri = closedDayOffer("2028-04-15", TODAY, {}, closed(["2028-04-15"]));
+    expect(fri).toEqual({ before: "2028-04-14", after: "2028-04-16", days: 1.5, spanDays: null });
     // A plain weekday closed in Chanukah week (Owner closure): both sides are Chanukah days
     const wk = closedDayOffer("2026-12-08", TODAY, {}, closed(["2026-12-08"]));
     expect(wk?.days).toBe(2);

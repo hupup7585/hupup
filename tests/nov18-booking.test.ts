@@ -30,7 +30,10 @@ const call = (action: string, body: Record<string, string> = {}, query = "") =>
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace("https://hupup.example/api/voice/", "").replace(/&amp;/g, "&");
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1].replace(/&apos;/g, "'").replace(/&amp;/g, "&"));
 
-const CHANUKAH_FRIDAY = "2026-12-11"; // Chanukah 2026; Shabbes December 12 is not Yom Tov
+// Decision 38 (Abraham, Nov 29, 2026): boxes 150 and 149 no longer play in Chanukah; they stay for Chol Hamoed. A Chol
+// Hamoed Friday before a plain Shabbes: Friday April 14, 2028 (Pesach); the old Chanukah Friday now gets the normal check
+const CHANUKAH_FRIDAY = "2028-04-14"; // (name kept) Chol Hamoed Pesach 2028; Shabbes April 15 is not Yom Tov
+const REAL_CHANUKAH_FRIDAY = "2026-12-11";
 const PLAIN_FRIDAY = "2026-11-27";
 let castle = 0;
 let boat = 0;
@@ -47,10 +50,12 @@ beforeAll(async () => {
 describe("box 150 and box 149 (approved Nov 18, 2026)", () => {
   it("box 150 plays only for a Friday in Chanukah or Chol Hamoed; every other date keeps the normal check", async () => {
     expect(said(await call("date-ask", {}, `p=${castle}&d=${CHANUKAH_FRIDAY}`))).toEqual([
-      "You entered Friday, December eleventh. If that is correct, press 1. To keep your rental for Mutze Shabbes, press 2. To enter a different date, press 3.", // approved Nov 24, 2026
+      "You entered Friday, April fourteenth. If that is correct, press 1. To keep your rental for Mutze Shabbes, press 2. To enter a different date, press 3.", // approved Nov 24, 2026
       "To go back, press star.",
     ]);
     expect(said(await call("date-ask", {}, `p=${castle}&d=${PLAIN_FRIDAY}`))[0]).toMatch(/^To book the .+ for Friday, November twenty-seventh, press 1\.$/); // box 18 (Nov 22, 2026)
+    // decision 38: a Chanukah Friday is not asked about Mutze Shabbes (the normal check)
+    expect(said(await call("date-ask", {}, `p=${castle}&d=${REAL_CHANUKAH_FRIDAY}`))[0]).toMatch(/^To book the .+ for Friday, December eleventh, press 1\.$/);
   });
   it("box 150: 2 = a different date", async () => {
     expect(redirect(await call("date-confirm", { Digits: "3" }, `p=${castle}&d=${CHANUKAH_FRIDAY}&f=1`))).toBe(`date?p=${castle}`);
@@ -61,13 +66,13 @@ describe("box 150 and box 149 (approved Nov 18, 2026)", () => {
   });
   it("box 150: 1 = Mutze Shabbes, then box 149 with the real price for one and a half days and the Sunday pickup", async () => {
     const xml = await call("date-confirm", { Digits: "2" }, `p=${castle}&d=${CHANUKAH_FRIDAY}&f=1`); // 2 = Mutze Shabbes (Nov 24, 2026)
-    expect(said(xml)).toContain("For Friday and Mutze Shabbes, you will be charged for only one and a half days, a total of 300 dollars. Your rental will be picked up on Sunday, December thirteenth, at 9:00 AM. Please make sure it is ready outside on time.");
+    expect(said(xml)).toContain("For Friday and Mutze Shabbes, you will be charged for only one and a half days, a total of 300 dollars. Your rental will be picked up on Sunday, April sixteenth, at 9:00 AM. Please make sure it is ready outside on time.");
     expect(redirect(xml)).toBe(`qty?p=${castle}&d=${CHANUKAH_FRIDAY}`);
     // one item, no "How many" question; the booking is picked up Sunday and priced at one and a half days
     expect(redirect(await call("qty", {}, `p=${castle}&d=${CHANUKAH_FRIDAY}`))).toBe(`add?p=${castle}&d=${CHANUKAH_FRIDAY}&q=1`);
     await call("add", {}, `p=${castle}&d=${CHANUKAH_FRIDAY}&q=1`);
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, h.session.orderId!));
-    expect(o.pickupDate).toBe("2026-12-13");
+    expect(o.pickupDate).toBe("2028-04-16");
     expect(o.subtotalCents).toBe(30000);
     expect(o.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
   });

@@ -1,4 +1,4 @@
-import { MENU_COMBOS, PROMPTS, RETIRED_PROMPTS, promptRecordable, type PromptKey } from "@/lib/ivr/prompts";
+import { MENU_COMBOS, PROMPTS, RETIRED_PROMPTS, promptRecordable, type PromptKey, BYE_FOR_NOW_KEY, byeLead, byeLeadKey } from "@/lib/ivr/prompts";
 import { SCREENS } from "@/lib/ivr/screens";
 import { NOT_RECORDED, allSlots, pieces, KEPT_OLD_PIECES } from "@/lib/recording-slots";
 import { RECORDING_USAGE } from "@/lib/recording-usage.generated";
@@ -61,6 +61,8 @@ export function recordingLibrary(): LibraryEntry[] {
     const slotKeys = [
       ...(kind === "one" || kind === "combined" ? [key] : kind === "pieces" ? asPieces() : kind === "shared" ? [...(d.parts ?? [])] : kind === "legacy" ? (d.parts ? [] : promptRecordable(key) ? [key] : asPieces()) : []),
       ...(KEPT_OLD_PIECES[key] ?? []).map((x) => x.key),
+      // "Bye for now!" (Abraham, Nov 29, 2026): the line's words before the shared piece are their own slot
+      ...(key !== BYE_FOR_NOW_KEY && byeLead(d.text) ? [byeLeadKey(key)] : []),
     ];
     const screens = screensOf.get(key) ?? (combo ? Object.entries(SCREENS).filter(([, s]) => s.combos.includes(combo)).map(([id]) => id) : []);
     const files = RECORDING_USAGE[key] ?? [];

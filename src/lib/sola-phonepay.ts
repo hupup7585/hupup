@@ -177,7 +177,7 @@ export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: 
  * and xEndDate (Eastern time, "YYYY-MM-DD HH:MM:SS"). Read-only; uses SOLA_API_KEY. Confirm the field names against
  * Sola's docs on the first real test (Abraham's test call).
  */
-export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<SolaTxn[]> {
+export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = 5_000): Promise<SolaTxn[]> {
   const key = env.SOLA_API_KEY;
   if (!key) throw new Error("Not active yet: SOLA_API_KEY isn't in Vercel.");
   const et = (d: Date) => d.toLocaleString("sv-SE", { timeZone: "America/New_York" }).replace("T", " ");
@@ -185,6 +185,10 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: BUSINESS_NAME, xSoftwareVersion: "1.0", xCommand: "Report:Approved", xBeginDate: et(from), xEndDate: et(to) }),
+    // Main session, Nov 29 (with the order 1094 safety net): a slow Sola report never holds a call's payment check, the
+    // hold release or an Admin page open; it fails after 5 s like any lookup error (the card-not-confirmed path, the
+    // hold kept for the next run), as the payment watcher's own report call already does (phonepay-watch.ts)
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const j = (await res.json().catch(() => ({}))) as { xResult?: string; xError?: string; xReportData?: Record<string, string>[] };
   if (j.xResult && j.xResult !== "S") throw new Error(`Sola report: ${j.xError || j.xResult}`);

@@ -666,7 +666,7 @@ export const PROMPTS = {
   goodbye_thanks_calling: { group: "Checkout", label: "Goodbye before payment, piece 1 (a cut of the main-menu greeting)", text: "Thank you for calling Hup Up Attractions" },
   goodbye_bye_for_now: { group: "Checkout", label: "Goodbye before payment, piece 2", text: "Bye for now!" },
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
-  disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
+  disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
   promo_ask: { group: "Promo texts by phone (keys only)", label: "Step 1: after the order", text: "To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1." },
   promo_which: { group: "Promo texts by phone (keys only)", label: "Step 2: which number", text: "To get texts at the number you are calling from, press 1. To use a different phone number, press 2." },
   promo_enter: { group: "Promo texts by phone (keys only)", label: "Step 3: enter a number", text: "Please enter the 10-digit mobile number. When you are finished, please press pound." },
@@ -1316,3 +1316,20 @@ export function promptAudio(overrides: PromptOverrides, key: PromptKey): string 
   if (o?.googleRecordingId) return promptRecordingLink(o.googleRecordingId); // the Google voice recording of this wording
   return o?.audioUrl || null;
 }
+
+
+/*
+ * "Bye for now!" (Abraham's phone rule, Nov 29, 2026, 3:35 PM ET): ONE shared recording, goodbye_bye_for_now, plays
+ * every time the phone says it. A line whose text (code or Admin) ends with "Bye for now!" plays its own words without
+ * them (its lead piece, key "<line>#lead"), a 0.3 s gap, then the shared piece; the computer voice does the same. The
+ * Admin text keeps the whole sentence. Three lines were re-recorded with the shared "Bye for now!" inside, so their
+ * uploaded recording plays as is (Hark, Nov 29, 2026).
+ */
+export const BYE_FOR_NOW_KEY = "goodbye_bye_for_now" as const;
+export const BYE_FULL_RECORDINGS: readonly string[] = ["disconnect_goodbye", "no_input_final", "catalog_texted"];
+const BYE_END = /\s*bye for now!\s*$/i;
+/** The words before "Bye for now!" when the text ends with it, else null. */
+export function byeLead(text: string): string | null {
+  return BYE_END.test(text) ? text.replace(BYE_END, "").trim() : null;
+}
+export const byeLeadKey = (key: string) => `${key}#lead`;

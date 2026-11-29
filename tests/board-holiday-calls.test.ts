@@ -75,14 +75,15 @@ describe("holiday weeks: whole calls", () => {
     expect(ask.said.join(" ")).not.toMatch(/Mutze Shabbes/);
     expect(visited(r)).toContain("add");
   });
-  it("Shabbes in Chanukah (Dec 25, 2027): the closed-day offer from Friday to Sunday at the Friday-plus-Mutze-Shabbes price (1.5 days), booked through checkout to the link", async () => {
+  it("Shabbes in Chanukah (Dec 25, 2027): decision 38, no Friday to Sunday offer: closed for Shabbes, pick another date; the Friday books as a one-day Chanukah Friday", async () => {
     at("2027-12-20T15:00:00Z");
-    const r = await run("h-chan-sat", ["1", "1", "1", null, "1", "1225", "1", ...CHECK, "1", "1", null]);
+    const r = await run("h-chan-sat", ["1", "1", "1", null, "1", "1225", "1224", "1", ...CHECK, "1", "1", null]);
     ok(r);
-    expect(heard(r)).toContain("You can get it the day before, on Friday, December twenty-fourth, and keep it until Sunday, December twenty-sixth, at 9:00 AM, for a total of 247 dollars and 50 cents.");
+    expect(heard(r)).toContain("Sorry, we are closed on Saturday, December twenty-fifth for Shabbes. Let us pick another date.");
+    expect(heard(r)).not.toMatch(/You can get it the day before|one and a half days|Mutze Shabbes/);
     expect(heard(r)).toContain("We just sent you the payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-12-24"));
-    expect(o.pickupDate).toBe("2027-12-26");
+    expect(o.pickupDate).toBe("2027-12-25"); // the Chanukah Friday rule: picked up Saturday night, one day
   });
   it("Shabbes into Yom Tov (Shavuos, Sat May 19, 2029): a Friday booking crossing the cut-off is saved; Saturday night is still closed; the pay link stays closed until Yom Tov ends", async () => {
     const candles = erevCandleLighting("2029-05-18")!;
