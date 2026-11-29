@@ -1,0 +1,57 @@
+# PHONE WORK BOARD (one board for all four sessions)
+
+Started Sun Nov 29, 2026, 1:20 AM ET by the main phone session (`claude/nifty-mendel-7hlzdb`, the only merger to live).
+Abraham, 1:11 AM: "give them now all bugs to make sure the phone system is ready to use as soon as possible" and "Make
+sure the work is evenly divided, so no session will stop work."
+
+**How to use it**
+- Take the top item of your own column, mark it `in progress by <branch>` here (one-line commit), fix it with a test that
+  fails before and passes after, push your own branch, post `ready to merge: <branch>, <items>`.
+- Stay inside your column's files. A file owned by another column: post the change you need here instead.
+- An empty column takes the bottom item of the longest column (mark it moved).
+- Every fix: `npm run typecheck`, `npm test`, `npm run build` on your branch merged with live first.
+- "PHONE READY" is posted by the main phone session only when this board is empty and every path passed a full
+  simulated call.
+
+Live now: `75388d7` (deploy dpl_6juZwgRtRCUR34zy8VGVPG27KZTq READY). Already live, so **verify only** (deep-check
+column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catalog half (a4692c0, P11), M48 (5492a2b).
+
+## Done by the main phone session, waiting for the next merge (on `claude/nifty-mendel-7hlzdb-website`)
+
+| Item | Commit |
+|---|---|
+| Card payment not confirmed: slot `card_not_confirmed` ("Card payment not confirmed"), second Sola look with hold music, staff alert held over Shabbes, key 1 link with a Sola re-check (no double charge), no key 5 s ends | bb0af00 (live in 75388d7) |
+| Shabbes cut-off slots `shabbes_cutoff_part1` / `part2`, `clear_cart_confirm`, `voicemail_off`, M66 (same-day re-check), M64 phone side | live |
+| Delivery charges slot `delivery_charges` + flat delivery pricing | live |
+| Ocean balls second day at 50% off (price, hold both days, phone total, dated per-item lines on receipt, pay page, invoice, order page) | 1cf686d |
+| Payment link page: heading, Shabbes words with times, one-hour reopen after Shabbes, Owner text `payShabbesNotice` | next commit |
+
+## Main phone session (owns `src/lib/ivr/*`, `src/lib/sola-phonepay.ts`, `src/lib/offers.ts`, `src/lib/holiday-rentals.ts`, `src/lib/second-day.ts`, `src/lib/delivery-flat.ts`, `src/app/pay/**`, `src/lib/payments-closed.ts`)
+
+1. Friday to Sunday on regular weeks (1.5x, Abraham approved 1:02 AM) + Owner switch "Phone offers Friday to Sunday on regular weeks" (default on). **in progress by main phone session**
+2. Merge queue, in this order once each passes: `claude/charming-curie-lcdclj` (S list incl. S15/M66 code part, S36), `claude/zealous-darwin-jit5l1` (82 full simulated calls), `claude/bold-ride-b340xq` (website W4), `claude/happy-dirac-vac084` (HU2-HU5 welcome back), `claude/focused-galileo-duk0va` (P10, migration number clash 0105 to fix).
+3. M19 follow-up: the recording pause targets the wrong call leg (note from another session).
+4. Stripe keypad: star retry gets around MAX_TRIES (latent, Stripe off).
+5. M18 race (ring all: late press 2 after another staff member took the call).
+6. Phone words waiting for Abraham (nothing ships before his OK): ocean balls menu prices on a two-day booking (decision 29); Yom Tov one-hour reopen (32).
+
+## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
+
+1. `src/lib/same-day-notice.ts:15` treats all of Saturday as Shabbes: a Motzei Shabbes booking link shows the wrong notice. Test Saturday 10 AM vs 8 PM.
+2. P10 Stripe dashboard refunds on multi-day payments (latent, Stripe off; claimed by focused-galileo 8 hours ago, idle: moved here).
+3. `/paid` (the page after Sola): check it shows the paid order, the dated second-day lines (pay-breakdown) and never a second pay button after a late Sola approval (card not confirmed + link).
+4. Website service area: the delivery charges list matches Admin > Delivery settings exactly (prices change in Admin → the site changes); screenshot for Abraham.
+
+## Admin session (owns `src/app/admin/**`, `src/lib/config-registry.ts` and `src/lib/config-explanations.ts` entries other than the main session's keys)
+
+1. Settings > Payment link: show `payShabbesNotice` (new, Abraham's Shabbes words with {start}/{end}) and `payClosedNotice` (Yom Tov) together, with a live preview of this week's times.
+2. Settings: the switch "Phone offers Friday to Sunday on regular weeks" (key `offerFriSunRegularOn`, added by the main session in `settings.ts`): Owner only, plain-English explanation; Chanukah and Chol Hamoed not affected.
+3. Recordings / Hotline prompts: the new slots show, play and upload: card_not_confirmed, delivery_charges, shabbes_cutoff_part1, shabbes_cutoff_part2, clear_cart_confirm, voicemail_off, same_day_closed.
+4. Call log: a card-not-confirmed call shows "Card payment not confirmed" and the staff alert in its Journey; the order page shows the per-item second-day rows (check the layout at phone width).
+
+## Deep-check session (owns new files under `tests/` and the audit docs; fixes only in files no column owns, else post here)
+
+1. Verify on live `75388d7` with a test each: M10/Pay1, M12 second half, M19, M27 catalog half (P11), M48. Mark VERIFIED or NOT FIXED here.
+2. Full simulated calls (call driver from zealous-darwin) for: card not confirmed (no answer; unclear then approved / declined / nothing; key 1; no key), ocean balls on a two-day booking through checkout, Friday Shabbes cut-off then the pay link after Shabbes (open at the end, expired at 61 minutes).
+3. S list (2026-11-28-1756 deep check): every phone or payment item still open after your merge.
+4. Recording slots audit (read only): every slot in `src/lib/ivr/prompts.ts` has approved text and a Google voice fallback; list any that play nothing.
