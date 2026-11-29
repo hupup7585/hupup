@@ -1,4 +1,3 @@
-import { firstParams } from "@/lib/filter-params";
 import { after } from "next/server";
 import { runWhileAwake } from "@/lib/cron-schedule";
 import { prefillFor } from "@/lib/pay-prefill";
@@ -29,11 +28,11 @@ function minutesLeft(until: Date, now = Date.now()) {
 }
 
 /** Review-and-pay page (from the payment text). Terms must be accepted with an unchecked box before Sola. */
-export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ t?: string; held?: string }> }) {
   // The payment page reads the database anyway: the time-sensitive jobs get a chance to run, after the page
   after(() => runWhileAwake().catch((e) => console.error("[run while awake]", e)));
   const { orderId } = await params;
-  const { t, held } = firstParams(await searchParams); // T23: a value given twice
+  const { t, held } = await searchParams;
   const id = orderIdFromParam(orderId); // the order number (1077) or an older id link (77)
   if (!Number.isInteger(id) || !verifyPayToken(id, t)) notFound();
   // Every link charges items + delivery + tax: price any order not priced yet (made in Admin, or older ones)

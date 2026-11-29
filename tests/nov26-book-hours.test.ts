@@ -80,7 +80,7 @@ describe("the Bookings menu", () => {
   it("information only: no key is tied to it (the bookings keys are unchanged)", async () => {
     const xml = await call("book");
     expect(xml.match(/<Gather [^>]*action="[^"]*book-choice/)).toBeTruthy();
-    for (const [d, to] of [["0", "cs-closed"], ["8", "catalog?f=book"], ["9", "ring?k=8"], ["*", "menu"]] as const) {
+    for (const [d, to] of [["0", "cs-closed"], ["8", "catalog"], ["9", "ring?k=8"], ["*", "menu"]] as const) {
       const r = await call("book-choice", { Digits: d });
       expect(r.match(/<Redirect method="POST">[^<]*\/api\/voice\/([^<]+)<\/Redirect>/)?.[1].replace(/&amp;/g, "&")).toBe(to);
     }
