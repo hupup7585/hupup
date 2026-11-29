@@ -38,5 +38,5 @@ export const SETTINGS_TILES: SettingsTile[] = [
   { title: "Shabbes and hours", help: "Opening hours of every line, Shabbes and Yom Tov closing, holidays.", links: [["/admin/hours", "Hours"], ["/admin/holidays", "Business hours & holidays"]] },
   { title: "Staff and logins", help: "Staff members and their roles, API keys, the staff screens.", links: [["/admin/staff", "Staff"], ["/admin/keys", "API keys"], ["/admin/design", "Staff screens (preview)"]] },
   { title: "Bookkeeping settings", help: "Sola and Stripe fees, invoices by email, live refunds.", links: [[bookTabHref("settings"), "Bookkeeping settings"]] },
-  { title: "Everything in one list", help: "Every setting with its value, original value, explanation, history, Undo last change and Reset to original.", links: [["/admin/config", "All settings"], ["/admin/status", "System status"]] },
+  { title: "Everything in one list", help: "Every setting with its value, original value, explanation, history, Undo last change and Reset to original.", links: [["/admin/config", "All settings"], ["/admin/website", "Website preview (live beside the drafts)"], ["/admin/status", "System status"]] },
 ];

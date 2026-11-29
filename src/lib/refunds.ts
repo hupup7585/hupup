@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
@@ -69,11 +69,30 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
   const [exists] = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.stripeRefundId, input.refundId)).limit(1);
   if (exists) return exists;
   const status = input.status ?? "succeeded";
+  // Deep check 17:56 S25 (Nov 28, 2026): Stripe's refund notice can arrive before a refund sent from Admin saves its
+  // id. Then the notice finishes Admin's own waiting row (same order, same amount, still "sending") instead of adding a
+  // second row, so the waiting row never stays "sending" for 24 hours blocking the rest of the refund. It keeps who
+  // sent it (Admin, the staff member).
+  if (!input.reservedId && input.provider === "stripe" && input.source === "stripe_dashboard") {
+    const [waiting] = await db
+      .select()
+      .from(schema.orderRefunds)
+      .where(and(eq(schema.orderRefunds.orderId, o.id), eq(schema.orderRefunds.provider, "stripe"), eq(schema.orderRefunds.status, "sending"), eq(schema.orderRefunds.amountCents, input.amountCents), isNull(schema.orderRefunds.stripeRefundId), sql`${schema.orderRefunds.createdAt} > now() - interval '24 hours'`))
+      .orderBy(asc(schema.orderRefunds.id))
+      .limit(1);
+    if (waiting) input = { ...input, reservedId: waiting.id, source: "admin", userId: waiting.userId };
+  }
   const values = { orderId: o.id, amountCents: input.amountCents, stripeRefundId: input.refundId, status, source: input.source, provider: input.provider, userId: input.userId };
   // A refund sent from Admin already has its row (reserved before the card company was asked, deep check A7)
+  // S25: a waiting row is finished once only (the first of Admin's save and Stripe's notice to fill in the refund id);
+  // the other finds it done and counts nothing again
   const [row] = input.reservedId
-    ? await db.update(schema.orderRefunds).set(values).where(eq(schema.orderRefunds.id, input.reservedId)).returning()
+    ? await db.update(schema.orderRefunds).set(values).where(and(eq(schema.orderRefunds.id, input.reservedId), isNull(schema.orderRefunds.stripeRefundId))).returning()
     : await db.insert(schema.orderRefunds).values(values).returning();
+  if (!row) {
+    const [done] = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.id, input.reservedId!)).limit(1);
+    return done;
+  }
   if (status === "succeeded" || status === "pending") {
     await db.update(schema.orders).set({ refundedCents: sql`${schema.orders.refundedCents} + ${input.amountCents}`, updatedAt: new Date() }).where(eq(schema.orders.id, o.id));
     // Deep check A4 (Nov 27, 2026): the refund gives back its share of the sales tax, so tax collected goes down.

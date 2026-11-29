@@ -1,0 +1,46 @@
+import { getSettings } from "@/lib/settings";
+import { currentDraft, unwrap } from "@/lib/config-versions";
+import { configDef } from "@/lib/config-registry";
+import { SITE_WORD_KEYS, siteWordsFrom, type SiteWords } from "@/lib/site-words";
+import { SEO_KEYS, SEO_PAGES, seoFor, type SeoPage } from "@/lib/site-seo";
+
+/**
+ * Website preview in Admin (Admin handoff, website Phase W5, Nov 27, 2026): the home page's words, each page's Google
+ * listing and the website switches as they are live now, beside how they will be once the open drafts are published.
+ * It only reads: nothing is saved, published or shown to the public.
+ */
+export const PREVIEW_KEYS = [...SITE_WORD_KEYS, ...SEO_KEYS, "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay"] as const;
+
+export type PreviewRow = { key: string; label: string; group: string; live: string; draft: string | null; draftBy: string | null };
+export type WebsitePreview = {
+  rows: PreviewRow[];
+  words: { live: SiteWords; draft: SiteWords };
+  seo: { page: SeoPage; path: string; name: string; live: { title: string; description: string }; draft: { title: string; description: string } }[];
+  switches: { live: { cardOn: boolean; perDay: string }; draft: { cardOn: boolean; perDay: string } };
+  draftCount: number;
+};
+
+const show = (v: unknown) => (typeof v === "boolean" ? (v ? "On" : "Off") : String(v ?? ""));
+
+export async function websitePreview(): Promise<WebsitePreview> {
+  const live = (await getSettings()) as unknown as Record<string, unknown>;
+  const withDrafts: Record<string, unknown> = { ...live };
+  const rows: PreviewRow[] = [];
+  for (const key of PREVIEW_KEYS) {
+    const def = configDef(key);
+    const d = await currentDraft(key);
+    const dv = d ? unwrap(d.value) : undefined;
+    if (d) withDrafts[key] = dv;
+    rows.push({ key, label: def?.label ?? key, group: def?.group ?? "", live: show(live[key]), draft: d ? show(dv) : null, draftBy: d?.reason ?? null });
+  }
+  return {
+    rows,
+    words: { live: siteWordsFrom(live), draft: siteWordsFrom(withDrafts) },
+    seo: (Object.keys(SEO_PAGES) as SeoPage[]).map((page) => ({ page, path: SEO_PAGES[page].path, name: SEO_PAGES[page].name, live: seoFor(page, live), draft: seoFor(page, withDrafts) })),
+    switches: {
+      live: { cardOn: live.siteCatalogCardOn !== false, perDay: show(live.siteCatalogSendsPerAddressPerDay) },
+      draft: { cardOn: withDrafts.siteCatalogCardOn !== false, perDay: show(withDrafts.siteCatalogSendsPerAddressPerDay) },
+    },
+    draftCount: rows.filter((r) => r.draft !== null).length,
+  };
+}

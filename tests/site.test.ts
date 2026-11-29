@@ -90,7 +90,7 @@ describe("service area", () => {
     expect(saComp.indexOf("serviceArea.mainLabel")).toBeLessThan(saComp.indexOf("serviceArea.alsoTitle"));
     expect(page).toContain("areaServed");
     expect(page).not.toMatch(/Kiryas Joel and Town of Palm Tree/);
-    expect(page).toContain("Kiryas Joel (Town of Palm Tree)");
+    expect(page + readFileSync("src/lib/site-seo.ts", "utf8")).toContain("Kiryas Joel (Town of Palm Tree)"); // meta description (website W3: in site-seo.ts)
     expect(page).not.toMatch(/Call to check your area/);
   });
 });
@@ -133,11 +133,11 @@ describe("delivery fee wording", () => {
     }
     const page = readFileSync("src/app/page.tsx", "utf8");
     // Hero card: "Delivery option available" as a line inside the card (Abraham: no corner circle)
-    expect(page).toMatch(/data-hero-delivery[^>]*>[\s\S]*?Delivery option available/);
+    expect(page).toMatch(/data-hero-delivery[^>]*>[\s\S]*?\{w\.heroDelivery\}/); // website W2: from Admin, starting "Delivery option available"
     expect(page).not.toContain("fee applies");
     expect(page).not.toMatch(/rounded-full bg-white px-1\.5/);
-    expect(page).toContain("Delivery available for an additional fee"); // meta description
-    expect(page).toContain("{noLonelyWord(HOW_IT_WORKS_DELIVERY)}"); // How It Works (Abraham's approved sentence)
+    expect(readFileSync("src/lib/site-seo.ts", "utf8")).toContain("Delivery available for an additional fee"); // meta description (website W3)
+    expect(page).toContain("{noLonelyWord(w.howItWorksDelivery)}"); // How It Works (Abraham's approved sentence)
   });
 });
 
@@ -153,7 +153,7 @@ describe("business name never splits across lines", () => {
     expect(parts).toContain("{keepName(title)}");
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain("{keepName(INTRO_REST)}"); // hero subtitle: first sentence has no business name
-    expect(page).toContain("{keepName(FINAL_CTA_TEXT)}");
+    expect(page).toContain("{keepName(w.finalCtaText)}");
     expect(readFileSync("src/components/site/SiteFooterView.tsx", "utf8")).toContain("{BUSINESS_NAME_NB}");
   });
 });
@@ -166,6 +166,7 @@ describe("Jumping Balloons and no slashes", () => {
     const stripHints = (t: string) =>
       t
         .replace(/export const metadata[\s\S]*?\n};\n/g, "")
+        .replace(/export async function generateMetadata[\s\S]*?\n}\n/g, "") // website W3: the same hints, built from Admin
         .replace(/const jsonLd = \{[\s\S]*?\n  \};\n/g, "");
     const all = visible
       .map((f) => stripHints(readFileSync(f, "utf8")))
@@ -176,7 +177,7 @@ describe("Jumping Balloons and no slashes", () => {
     expect(all).not.toMatch(/Bounce Houses/);
     expect(all.match(/bounce house/gi) ?? []).toEqual([]); // never in visible copy
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain("Jumping Balloons (bounce houses)");
+    expect(readFileSync("src/lib/site-seo.ts", "utf8")).toContain("Jumping Balloons (bounce houses)"); // meta description (website W3)
     expect(page).toContain("Jumping Balloon (bounce house)");
   });
   it("starter category data uses the new name and description", async () => {
@@ -219,7 +220,7 @@ describe("Why Choose layout and badge (Abram 10:25-10:30 PM)", () => {
     expect(noLonelyWord("Options for all types of events")).toBe("Options for all types of events");
     expect(noLonelyWord("Single")).toBe("Single");
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain("[text-wrap:balance]\">{whyLabel(w)}");
+    expect(page).toContain("[text-wrap:balance]\">{whyLabel(item)}");
     expect(page).toContain("grid auto-rows-fr gap-x-10 sm:grid-cols-2");
   });
   it("heading column is sized to the business name with a 64px gap", () => {
@@ -298,7 +299,7 @@ describe("Kiryas Joel box delivery line (Abram 10:46 PM)", () => {
     const box = saFile.slice(saFile.indexOf("data-sa-delivery-note"), saFile.indexOf("data-sa-delivery-note") + 600);
     expect(box).toContain("{noLonelyWord(SERVICE_AREA_DELIVERY_NOTE)}");
     const how = page.slice(page.indexOf('id="how-it-works"'), page.indexOf("<ServiceAreaC c={c} />"));
-    expect(how).toContain("{noLonelyWord(HOW_IT_WORKS_DELIVERY)}");
+    expect(how).toContain("{noLonelyWord(w.howItWorksDelivery)}");
     const { HOW_IT_WORKS_DELIVERY } = await import("@/lib/site-copy");
     expect(HOW_IT_WORKS_DELIVERY).toBe("We deliver our rentals right to your door.");
   });
@@ -451,8 +452,12 @@ describe("SEO rule (Abraham)", () => {
   });
   it("every public page has its own title and description; the rule is saved in CLAUDE.md", () => {
     const titles = new Set<string>();
-    for (const f of ["src/app/page.tsx", "src/app/text-alerts/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/sms-terms/page.tsx", "src/app/paid/page.tsx"]) {
-      const t = readFileSync(f, "utf8");
+    // website W3: the five pages with an Admin search listing keep their starting title and description in site-seo.ts
+    const seo = readFileSync("src/lib/site-seo.ts", "utf8");
+    const pageBlock = (key: string) => seo.slice(seo.indexOf(`  ${key}: {`), seo.indexOf("  },", seo.indexOf(`  ${key}: {`)));
+    for (const [key, f] of [["home", "src/app/page.tsx"], ["textAlerts", "src/app/text-alerts/page.tsx"], ["privacy", "src/app/privacy/page.tsx"], ["terms", "src/app/terms/page.tsx"], ["smsTerms", "src/app/sms-terms/page.tsx"]]) expect(readFileSync(f, "utf8"), f).toContain(`seoMetadata("${key}"`);
+    for (const f of ["home", "textAlerts", "privacy", "terms", "smsTerms", "src/app/paid/page.tsx"]) {
+      const t = f.startsWith("src/") ? readFileSync(f, "utf8") : pageBlock(f);
       const title = t.match(/title: "([^"]+)"/)?.[1];
       expect(title, f).toBeTruthy();
       expect(t, f).toMatch(/description:/);
@@ -524,7 +529,7 @@ describe("website Hours (Abraham's simple list)", () => {
     expect(keepTimesTogether("Winter: 2 hours after Shabbes - 11:00 PM")).toBe("Winter: 2 hours after Shabbes\u00A0-\u00A011:00\u00A0PM");
     for (const l of WEBSITE_HOURS) expect(keepTimesTogether(l).replace(/\u00A0/g, " ")).toBe(l);
     expect(hours).toContain("keepTimesTogether(line.slice(i + 2))");
-    expect(hours).toContain("{WEBSITE_HOURS_NOTE}");
+    expect(hours).toContain("{w.hoursNote}");
     // Abraham: left column centered against the card; the 24/7 box is white with a thin navy border and navy text, not yellow
     expect(hours).toMatch(/data-hours-grid className="[^"]*md:items-center/);
     const note = hours.match(/data-hours-note className="([^"]*)"/)![1];
@@ -559,7 +564,7 @@ describe("Service Area Kiryas Joel card (Abraham)", () => {
     expect(c).not.toContain("data-sa-badge");
     expect(c).not.toMatch(/rounded-full[^"]*bg-hu-yellow/);
     expect(c).toContain("<IconTile icon={Truck} tone=\"sky\" />");
-    expect(c).toContain("{noLonelyWord(SERVICE_AREA_DELIVERY_NOTE)}");
+    expect(c).toContain("{noLonelyWord(c.words.serviceAreaDeliveryNote)}");
   });
 });
 

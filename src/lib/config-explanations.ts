@@ -779,6 +779,142 @@ const OTHER: Record<string, Explanation> = {
   hoursMotzeiSeason: { what: "Which Motzei Shabbes closing applies: summer while the clocks are on summer time.", where: "Saturday night calls.", ifChanged: "Switches between the winter and summer closing rule." },
   hoursCholHamoed: { what: "Office hours on Chol Hamoed.", where: "Website and live calls during Chol Hamoed.", ifChanged: "Chol Hamoed follows the new hours." },
   hoursChanukah: { what: "Office hours on Chanukah.", where: "Website and live calls during Chanukah.", ifChanged: "Chanukah follows the new hours." },
+  siteSlogan: {
+    what: "The big heading at the top of the home page (the slogan), shown in capital letters.",
+    where: "Every website visitor, first thing on the home page. It is also the page's one main heading for Google.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteIntro: {
+    what: "The line under the slogan at the top of the home page. The part up to the first \"!\" sits on its own line on computers.",
+    where: "Every website visitor, under the slogan.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteWhyList: {
+    what: "The items in \"Why Choose Hup Up Attractions\", one per line, in order (up to 6; each line keeps its picture in the same place).",
+    where: "Website visitors, in the Why Choose section.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep1Word: {
+    what: "The big word of step 1 in How It Works (now EXPLORE).",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep1Text: {
+    what: "The sentence under step 1 in How It Works.",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep2Word: {
+    what: "The big word of step 2 in How It Works (now CALL).",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep2Text: {
+    what: "The sentence under step 2 in How It Works.",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep3Word: {
+    what: "The big word of step 3 in How It Works (now CONFIRM).",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteStep3Text: {
+    what: "The sentence under step 3 in How It Works.",
+    where: "Website visitors, in How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteHowItWorksDelivery: {
+    what: "The delivery sentence with the truck picture under the three steps.",
+    where: "Website visitors, under How It Works.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteHeroDelivery: {
+    what: "The delivery line with the truck picture at the bottom of the Call to book card at the top of the home page.",
+    where: "Website visitors, at the top of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteServiceAreaDeliveryNote: {
+    what: "The delivery note in the Kiryas Joel box of the Service Area section.",
+    where: "Website visitors, in Service Area.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteFinalCtaTitle: {
+    what: "The heading of the yellow band with the big call button near the bottom of the home page.",
+    where: "Website visitors, near the bottom of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteFinalCtaText: {
+    what: "The sentence under that heading in the yellow band.",
+    where: "Website visitors, near the bottom of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteHoursNote: {
+    what: "The words in the box beside the hours, which also dials the hotline when tapped (now \"Book by phone 24 hours.\").",
+    where: "Website visitors, in Our Hours.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  seoHomeTitle: {
+    what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
+    where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
+    ifChanged: "The page shows the new title within about an hour; Google updates its results when it next visits the page (days or weeks). Customer words: publishing needs the Owner's \"I approve these exact words\". The starting title is today's; Undo puts back the version before.",
+  },
+  seoHomeDescription: {
+    what: "The short description of the Home page (/) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
+    where: "People searching on Google and other search engines (not shown on the page itself).",
+    ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  seoPrivacyTitle: {
+    what: "The title of the Privacy Policy page (/privacy): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
+    where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
+    ifChanged: "The page shows the new title within about an hour; Google updates its results when it next visits the page (days or weeks). Customer words: publishing needs the Owner's \"I approve these exact words\". The starting title is today's; Undo puts back the version before.",
+  },
+  seoPrivacyDescription: {
+    what: "The short description of the Privacy Policy page (/privacy) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
+    where: "People searching on Google and other search engines (not shown on the page itself).",
+    ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  seoTermsTitle: {
+    what: "The title of the Terms and Conditions page (/terms): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
+    where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
+    ifChanged: "The page shows the new title within about an hour; Google updates its results when it next visits the page (days or weeks). Customer words: publishing needs the Owner's \"I approve these exact words\". The starting title is today's; Undo puts back the version before.",
+  },
+  seoTermsDescription: {
+    what: "The short description of the Terms and Conditions page (/terms) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
+    where: "People searching on Google and other search engines (not shown on the page itself).",
+    ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  seoSmsTermsTitle: {
+    what: "The title of the text message terms page (/sms-terms): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
+    where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
+    ifChanged: "The page shows the new title within about an hour; Google updates its results when it next visits the page (days or weeks). Customer words: publishing needs the Owner's \"I approve these exact words\". The starting title is today's; Undo puts back the version before.",
+  },
+  seoSmsTermsDescription: {
+    what: "The short description of the text message terms page (/sms-terms) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
+    where: "People searching on Google and other search engines (not shown on the page itself).",
+    ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  seoTextAlertsTitle: {
+    what: "The title of the Text updates sign-up page (/text-alerts): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
+    where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
+    ifChanged: "The page shows the new title within about an hour; Google updates its results when it next visits the page (days or weeks). Customer words: publishing needs the Owner's \"I approve these exact words\". The starting title is today's; Undo puts back the version before.",
+  },
+  seoTextAlertsDescription: {
+    what: "The short description of the Text updates sign-up page (/text-alerts) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
+    where: "People searching on Google and other search engines (not shown on the page itself).",
+    ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  siteCatalogCardOn: {
+    what: "Shows the catalog card on the home page, with the \"Email me the catalog\" and \"Text me the catalog\" boxes. Off: the card and both boxes are gone, and only the approved line to email info@ for the catalog stays; a box sent from an old open page answers that it could not send.",
+    where: "Website visitors, under Our Rentals on the home page.",
+    ifChanged: "The home page changes within about a minute. Nothing else changes: the catalog by phone (key 8) and by texting CATALOG keep working.",
+  },
+  siteCatalogSendsPerAddressPerDay: {
+    what: "The most catalogs (by email and by text together) that one internet address can ask for from the website in 24 hours. It stops a robot from sending the catalog to many numbers or emails, since each text costs money. Each email address or number still gets the catalog once a day.",
+    where: "Website visitors using the catalog card. Past the limit, the visitor sees the approved line that the catalog could not be sent, with our phone number.",
+    ifChanged: "Takes effect at once. Higher lets more sends from one place (an office or school that shares one internet address); lower blocks robots sooner. Allowed from 1 to 100; the starting value was 10.",
+    example: "At 10: a visitor who already asked for 10 catalogs today gets the could-not-send line on the 11th.",
+  },
   hoursWebsiteNote: {
     what: "The note shown under the hours on the website.",
     where: "Website visitors, in the hours section.",
