@@ -2957,7 +2957,21 @@ const handlers: Record<string, Handler> = {
     // Nov 19, 2026: "... you had in your cart {items} for {date}." Several days: each day's items with their date, the
     // last day's date in {date}
     const days = [...new Set(lines.map((l) => l.date))];
-    const dayItems = (d: string) => lines.filter((l) => l.date === d).map((l) => (l.qty === 1 ? `one ${l.name}` : `${l.qty} ${l.name}`)).join(" and "); // the approved welcome-back wording
+    // the approved welcome-back wording; decision 36 (approved): a guns-only laser item is "one set of 6 laser guns",
+    // "2 sets of 6 laser guns" (it was "2 6 Laser Guns"), the same as the cart and the readbacks
+    const said = (l: { qty: number; name: string }) => (laserSetName(l.name, l.qty) ? countedName(l.qty, l.name) : l.name);
+    // the same item on the same day in two cart lines is said once with the total ("2 sets of 6 laser guns", not "one set
+    // of 6 laser guns and one set of 6 laser guns")
+    const grouped = (d: string) => {
+      const out: { productId: number; qty: number; name: string }[] = [];
+      for (const l of lines.filter((x) => x.date === d)) {
+        const g = out.find((x) => x.productId === l.productId);
+        if (g) g.qty += l.qty;
+        else out.push({ productId: l.productId, qty: l.qty, name: l.name });
+      }
+      return out;
+    };
+    const dayItems = (d: string) => grouped(d).map((l) => (l.qty === 1 ? `one ${said(l)}` : `${l.qty} ${said(l)}`)).join(" and ");
     const last = days[days.length - 1];
     const items = [...days.slice(0, -1).map((d) => `${dayItems(d)} for ${spokenDate(d)}`), dayItems(last)].join(", and ");
     sp(g, ctx, "resume_offer", { items, date: spokenDate(last) });
