@@ -37,36 +37,7 @@ beforeAll(async () => {
   cartId = o.id;
 });
 
-describe("HU1: a caller silent at the name question is not kept on the line forever", () => {
-  it("nothing said for the silence time, items in the cart: the disconnect check, back to the same question on a key", async () => {
-    h.session.orderId = cartId;
-    h.session.data = { dayOrderIds: [cartId], lastKeyAt: Date.now() - 60 * 60_000 };
-    const x = await call("heard", { SpeechResult: "", Digits: "" }, "f=name&n=1");
-    expect(said(x)).toContain(PROMPTS.disconnect_check.text);
-    expect(x).toContain("<Hangup/>");
-    const a = new URL(gatherAction(x));
-    expect(a.pathname).toMatch(/disconnect-key$/);
-    expect(a.searchParams.get("to")).toBe("ask");
-    expect(a.searchParams.get("q")).toBe("f=name");
-  });
-  it("nothing typed on the keypad for the silence time: the same check, back to typing", async () => {
-    h.session.data = { dayOrderIds: [cartId], lastKeyAt: Date.now() - 60 * 60_000 };
-    const x = await call("typed", { Digits: "" }, "f=name");
-    expect(said(x)).toContain(PROMPTS.disconnect_check.text);
-    const a = new URL(gatherAction(x));
-    expect(a.searchParams.get("to")).toBe("type");
-  });
-  it("a caller who just spoke or pressed keys is asked again as before (no check)", async () => {
-    h.session.data = { dayOrderIds: [cartId], lastKeyAt: Date.now() - 5_000 };
-    const x = await call("heard", { SpeechResult: "", Digits: "" }, "f=name&n=1");
-    expect(said(x)).not.toContain(PROMPTS.disconnect_check.text);
-    expect(redirect(x)).toMatch(/^ask\?f=name/);
-    const y = await call("typed", { Digits: "" }, "f=name");
-    expect(said(y)).not.toContain(PROMPTS.disconnect_check.text);
-    expect(redirect(y)).toMatch(/^type\?f=name/);
-  });
-});
-
+// HU1 (silent caller at a question): live has its own version (focused-darwin 3900afa, tests keypad-typing "phone pass 3"); this copy was not merged
 describe("HU3: a number with STOP on another customer record never ends the call with the technical-error line", () => {
   it("box 49 key 1: the STOP line, no sign-up, and checkout carries on", async () => {
     const phone = "+18455550377";

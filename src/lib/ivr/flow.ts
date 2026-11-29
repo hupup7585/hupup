@@ -702,24 +702,6 @@ async function disconnectCheckDue(since: number) {
   const minutes = Number.isInteger(m) && m >= 1 && m <= 10 ? m : 3; // the same limits as Admin (Hark's review H4)
   return Date.now() - since >= minutes * 60_000;
 }
-/**
- * Extra check HU1 (Nov 28, 2026): a question that keeps coming back when the caller says or types nothing (name,
- * address and the other spoken fields) follows the same silence rule as every other step: with items in the cart, the
- * disconnect check after the Admin silence time; without, the usual end after no key. Null = carry on as before.
- */
-async function silentFieldEnd(ctx: Ctx, vr: VR, to: string, params: Record<string, string | number | undefined>): Promise<VR | null> {
-  const since = Date.now() - idleMs(ctx);
-  if (await cartSilence(ctx)) {
-    if (!(await disconnectCheckDue(since))) return null;
-    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString();
-    return disconnectCheck(vr, ctx, { to, q });
-  }
-  if (Date.now() - since < T(vr, "timerNoKeyEnd") * 1000) return null;
-  sp(vr, ctx, "no_input_final");
-  vr.hangup();
-  return vr;
-}
-
 async function disconnectCheck(vr: VR, ctx: Ctx, target?: { to: string; q: string }) {
   const s = await getSettings();
   const w = Number(s.disconnectCheckSeconds);
@@ -950,7 +932,9 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
     // not counted here. Yom Tov: its own end time plus one hour.
     const opensRaw = cut.opensAt ?? now;
-    const opens = cut.reason === "Yom Tov" ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+    // the 2 minutes are added only when the phone opens on a Saturday night (Shabbes straight into Yom Tov: none, HT5)
+    const opensOnSaturday = new Date(`${localISO(opensRaw)}T12:00:00Z`).getUTCDay() === 6;
+    const opens = cut.reason === "Yom Tov" || !opensOnSaturday ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
     const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
@@ -4087,11 +4071,6 @@ const handlers: Record<string, Handler> = {
     // Extra check P2: no key at all (the keypad wait ran out): the usual no-key rule, never typing forever with the cart held
     if (!value && !(ctx.body.Digits ?? "") && ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "type", { f, again: 1 });
     if (!value) {
-      // HU1: nothing typed at all for the silence time: the disconnect check (with a cart), never an endless loop
-      if (!(ctx.body.Digits ?? "")) {
-        const end = await silentFieldEnd(ctx, vr, "type", { f, again: 1 });
-        if (end) return end;
-      }
       sp(vr, ctx, "field_unclear");
       return back(vr, "type", { f, again: 1 });
     }
@@ -4162,14 +4141,7 @@ const handlers: Record<string, Handler> = {
       if (ctx.body.Digits && !ctx.body.SpeechResult) return back(vr, "ask", { f }); // another key: ask again
     } else if (ctx.body.Digits === "#" && f === "email") return required ? back(vr, "ask", { f }) : back(vr, "phone");
     const raw = (viaStt ? typedUp?.text || "" : ctx.body.SpeechResult || "").trim();
-    // an answer typed up by speech to text counts as the caller speaking (the idle clock)
-    if (viaStt && raw) await updateSession(ctx.callSid, { data: { lastKeyAt: Date.now() } }, ctx.session);
     const value = raw ? spec.normalize(raw) : null;
-    if (!value && !raw && !(ctx.body.Digits ?? "")) {
-      // HU1: nothing said for the silence time: the disconnect check (with a cart), never an endless ask/heard loop
-      const end = await silentFieldEnd(ctx, vr, "ask", { f });
-      if (end) return end;
-    }
     if (!value) {
       const n = Number(ctx.query.get("n") || 0) + 1;
       // Box 40 (Abraham, Nov 24, 2026): skipping the email goes straight to the texting number step, no line between
