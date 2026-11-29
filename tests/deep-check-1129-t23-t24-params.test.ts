@@ -29,7 +29,10 @@ describe("deep check Nov 29 T23", () => {
 describe("deep check Nov 29 T24", () => {
   it("the Bookkeeping page reads only real dates, account ids and years from the link", () => {
     const src = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
-    expect(src).toContain("new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v");
+    // one version kept on merge (main session): live's isValidISO (a real calendar date) and yearOf (2000-2100)
+    expect(src).toContain('isValidISO(sp.from ?? "")');
+    expect(src).toContain("Number(v) >= 2000 && Number(v) <= 2100");
+    expect(src).toContain("isDbId(Number(sp.account))");
     expect(src).not.toMatch(/accountId=\{Number\(sp\.account\) \|\| undefined\}/);
     expect(src).not.toMatch(/year=\{Number\(sp\.year\) \|\|/);
   });
