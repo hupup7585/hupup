@@ -26,7 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ report: string 
     console.error(`[export ${found.report.file}] failed:`, e);
     return new Response("This report is temporarily unavailable. Please try again later.", { status: 503 });
   }
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = (await import("@/lib/dates")).todayISO(); // New York date (deep check 0600 M36)
   if (u.searchParams.get("format") === "csv") {
     const s = sheets[0];
     const body = [s.header, ...s.rows].map((r) => r.map(csvCell).join(",")).join("\n");

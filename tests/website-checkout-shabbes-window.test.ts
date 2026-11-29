@@ -10,7 +10,6 @@ vi.mock("@/lib/db", async () => {
 
 import { addDaysISO, bookingCutoff, calendarDefaults, erevCandleLighting, isShabbosOrYomTov, sunsetOn } from "@/lib/jewish-calendar";
 import { RABBEINU_TAM_MINUTES, websiteCheckoutWindow } from "@/lib/website-checkout-window";
-import { PAYMENTS_CLOSED_PLACEHOLDER, paymentsClosedLine } from "@/lib/payments-closed";
 
 const s = calendarDefaults();
 const MIN = 60_000;
@@ -72,11 +71,6 @@ describe("website checkout: shkiah to Rabbeinu Tam", () => {
     }
     expect(checked).toBeGreaterThan(1000);
   });
-  it("the pay page and Agree and pay show the existing closed notice in the window (no new wording)", async () => {
-    const shkiah = sunsetOn("2026-12-11", s);
-    expect(await paymentsClosedLine(at(shkiah, 1))).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
-    expect(await paymentsClosedLine(at(sunsetOn("2026-12-12", s), RABBEINU_TAM_MINUTES - 1))).toBe(PAYMENTS_CLOSED_PLACEHOLDER);
-    expect(await paymentsClosedLine(at(sunsetOn("2026-12-12", s), RABBEINU_TAM_MINUTES + 3))).toBeNull(); // after Rabbeinu Tam (and the phone's 2 extra minutes)
-    expect(await paymentsClosedLine(at(sunsetOn("2027-01-13", s), 0))).toBeNull();
-  });
+  // The pay page and its closed notice are the main phone session's files (phone work board, Nov 29, 2026): whether
+  // they use this window is its call, so no pay page check here (Abraham's Shabbes words are on live).
 });

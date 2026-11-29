@@ -92,11 +92,19 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
     return done ? "ok" : "locked"; // locked by another call's wrong tries meanwhile
   }
   if (r.tries < VM_PIN_TRIES) return "wrong";
-  const until = new Date(now.getTime() + VM_LOCK_MINUTES * 60_000);
+  // Deep check 0300 item 20 (Nov 29, 2026): the third lockout of this box within 24 hours locks it for 24 hours
+  const { VM_LONG_LOCK_AFTER, VM_LONG_LOCK_HOURS } = await import("@/lib/vm-access");
+  const earlier = await db
+    .select({ id: schema.auditLog.id })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, "voicemail.box_locked"), eq(schema.auditLog.entityId, String(box.id)), gte(schema.auditLog.createdAt, new Date(now.getTime() - VM_LONG_LOCK_HOURS * 3_600_000))));
+  const long = earlier.length + 1 >= VM_LONG_LOCK_AFTER;
+  const until = new Date(now.getTime() + (long ? VM_LONG_LOCK_HOURS * 3_600_000 : VM_LOCK_MINUTES * 60_000));
   // Only the call that sets the lock emails the Owner
   const [locked] = await db.update(b).set({ wrongTries: 0, lockedUntil: until }).where(and(open, gte(b.wrongTries, VM_PIN_TRIES))).returning({ id: b.id });
+  if (locked) await db.insert(schema.auditLog).values({ action: "voicemail.box_locked", entityType: "voicemail_box", entityId: String(box.id), after: { until: until.toISOString(), long } });
   if (locked && config.adminEmail())
-    await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail box ${box.boxNumber ?? box.id} locked`, `Voicemail box ${box.boxNumber ?? ""} (${box.name}) was locked for ${VM_LOCK_MINUTES} minutes after ${VM_PIN_TRIES} wrong passwords on the phone.`).catch(() => null);
+    await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail box ${box.boxNumber ?? box.id} locked`, `Voicemail box ${box.boxNumber ?? ""} (${box.name}) was locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day)` : `${VM_LOCK_MINUTES} minutes`} after ${VM_PIN_TRIES} wrong passwords on the phone. The Owner can unlock it in Admin > Voicemail by setting its password again.`).catch(() => null);
   return "locked";
 }
 

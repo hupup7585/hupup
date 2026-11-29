@@ -61,6 +61,7 @@ const EXACT: Record<string, Spec> = {
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code
   // One line of plain words, up to 200 characters (blank = the placeholder); never a link or a page tag
   payClosedNotice: { mode: "edit", label: "Payment link: notice on Shabbes and Yom Tov", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 200 ? "Keep the notice to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
+  payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbes", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
   seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
   staffPromoMode: { mode: "edit", label: "Staff promo sign-up box: Preview mark", group: "Texts and promotions", type: "choice", choices: ["owner_preview", "live"] },
   liveRefundsOn: page("/admin/bookkeeping?tab=settings", "Payments", { label: "Live refunds (real money back to cards)", type: "bool" }),

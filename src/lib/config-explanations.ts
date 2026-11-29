@@ -360,6 +360,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
     ifChanged: "The new words show on the pay page right away. Payment stays closed in that window either way; only the notice changes. Blank: the placeholder shows.",
   },
+  payShabbesNotice: {
+    what: "The words a customer sees on a payment link from the Erev Shabbes cut-off until Shabbes ends, with no pay button (Abraham's words, Nov 29, 2026). {start} becomes the time Shabbes ends (Rabbeinu Tam) and {end} one hour later, like \"5:41 PM\". A new line (\\n) starts a new line on the page, as before \"A good Shabbes!\".",
+    where: "Customers who open a payment link (text or email) from the Friday cut-off until Saturday night.",
+    ifChanged: "The new words show on the pay page right away. The times stay automatic. The link still opens at Shabbes end for one hour either way. Yom Tov keeps its own notice (Payment link: notice on Shabbes and Yom Tov).",
+  },
   seasonalJoinConfirmOn: {
     what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbes). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",
     where: "Customers who join by pressing 1 on Line 8 after paying, by replying JOIN to the catalog text, or by replying YES after the website sign-up box.",

@@ -17,9 +17,16 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
 export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }): Promise<{ error: string } | void> {
   {
-    const { paymentsClosedLine } = await import("@/lib/payments-closed");
-    const closed = await paymentsClosedLine();
-    if (closed) return { error: closed };
+    const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
+    const closed = await paymentsClosed();
+    if (closed) {
+      // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for one hour (its items held)
+      if (closed.until && verifyPayToken(orderId, token)) {
+        const g = await getPaymentGroup(orderId);
+        if (g) await holdRefusedLinkForShabbes(g.orders.map((d) => d.order.id), closed.until);
+      }
+      return { error: closed.lines.join(" ") };
+    }
   }
   if (!verifyPayToken(orderId, token)) return { error: "This payment link is not valid. Please call us." };
   if (!agreed) return { error: "Please check the box to agree to the Terms and Conditions before paying." };

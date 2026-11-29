@@ -1,6 +1,6 @@
 import { dayInfo, type CalendarSettings } from "@/lib/jewish-calendar";
 import { messageDate } from "@/lib/dual-date";
-import { extraLineLabel } from "@/lib/second-day";
+import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { word } from "@/lib/customer-words";
 import { pickupAfterShabbesMin, type HolidaySettings } from "@/lib/holiday-rentals";
 
@@ -19,7 +19,7 @@ import { pickupAfterShabbesMin, type HolidaySettings } from "@/lib/holiday-renta
  * minutes, Offers page); every other rental keeps the 9:00 AM sentence.
  */
 
-type Item = { qty: number; name: string; unitPriceCents: number };
+type Item = { qty: number; name: string; unitPriceCents: number; categoryName?: string | null };
 type Service = { name: string; amountCents: number; note?: string | null; showNoteOnReceipt?: boolean | null };
 export type BreakdownDay = {
   order: {
@@ -77,8 +77,12 @@ export function discountLabel(note: string | null, cents: number): string {
 
 function chargeLines(d: BreakdownDay): Line[] {
   const o = d.order;
+  // Abraham, Nov 29, 2026: a one-and-a-half-day booking lists the first-day items, then each item's second day, every
+  // line under the item name starting with its date
+  const sd = secondDayItemLines(d.items, o);
   const lines: Line[] = [
-    ...d.items.map((i) => ({ label: `${i.qty} × ${i.name}`, cents: i.qty * i.unitPriceCents })),
+    ...d.items.map((i) => ({ label: `${i.qty} × ${i.name}`, cents: i.qty * i.unitPriceCents, ...(sd ? { note: sd.firstDay } : {}) })),
+    ...(sd ? sd.lines.map((l) => ({ label: `${l.qty} × ${l.name}`, cents: l.cents, note: sd.label })) : []),
     ...(d.services ?? []).map((s) => ({ label: s.name, cents: s.amountCents, ...(s.showNoteOnReceipt && s.note ? { note: s.note } : {}) })),
   ];
   if (o.totalCents !== null) {
@@ -88,7 +92,7 @@ function chargeLines(d: BreakdownDay): Line[] {
   // An offer that adds to the rentals (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes, a Mutze Shabbes
   // price over 100 percent) is its own line by its name, so the day adds up (Nov 28, 2026: it was left out of the total due)
   // Abraham, Nov 28, 2026, 11:35 PM: one and a half days shows "Second day (50% off)"
-  if (o.offerDiscountCents < 0) lines.push({ label: extraLineLabel(o.offerNote), cents: -o.offerDiscountCents });
+  if (o.offerDiscountCents < 0 && !sd) lines.push({ label: extraLineLabel(o.offerNote), cents: -o.offerDiscountCents });
   // Every day adds up (an Owner custom charge with no item lines, or a total set by hand): the rest as one line
   // (Deep check 09:00 P25 fixed the same total in the main session: an extra still left over shows as "Rentals" below)
   const shown = lines.reduce((n, l) => n + l.cents, 0) - Math.max(0, o.offerDiscountCents);

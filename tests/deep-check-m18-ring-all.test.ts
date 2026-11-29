@@ -32,6 +32,15 @@ describe("ring all: press 2, then someone else takes the call", () => {
     expect(xml).toContain("<Hangup/>");
     expect(xml).not.toContain("<Dial");
   });
+  it("board item 5 (race): staff B presses 1 first, staff A's press 2 arrives later: after the talk the call still ends", async () => {
+    h.session.data = {};
+    await call("whisper-accept", { Digits: "1", ParentCallSid: "CAm18" });
+    await new Promise((r) => setTimeout(r, 5));
+    await call("whisper-accept", { Digits: "2", ParentCallSid: "CAm18" });
+    const xml = String(await call("operator-done", { DialCallStatus: "completed" }, "k=0&i=0"));
+    expect(xml).toContain("<Hangup/>");
+    expect(xml).not.toContain("<Dial");
+  });
   it("staff pressed 2 and no one took it: the call moves on as before", async () => {
     h.session.data = {};
     await call("whisper-accept", { Digits: "2", ParentCallSid: "CAm18" });
