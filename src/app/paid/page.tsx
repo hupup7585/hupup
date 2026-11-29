@@ -30,7 +30,11 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // this URL alone); an approved sale not recorded yet is recorded now, as Sola's notice would (src/lib/sola-confirm.ts)
   if (orderId) {
     const before = await getPaymentGroup(orderId).catch(() => null);
-    if (before && !before.paid) await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "customer back from the card page").catch(() => null);
+    // Deep check Nov 29 14:58 V39-10: only an order whose card page may really be out (as the Admin order page checks),
+    // so a typed /paid?invoice=HU-n cannot make the site call Sola's report for any order
+    const { worthSolaCheck } = await import("@/lib/sola-confirm");
+    const worth = before && !before.paid ? (await Promise.all(before.orders.map((d) => worthSolaCheck(d.order).catch(() => false)))).some(Boolean) : false;
+    if (worth) await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "customer back from the card page").catch(() => null);
   }
   const group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
   const paidNow = Boolean(group?.paid && group.orders.some((d) => d.order.paidCents > 0));
