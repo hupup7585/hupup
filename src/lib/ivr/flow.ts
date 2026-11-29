@@ -1898,7 +1898,11 @@ async function vmBoxLive(x: string): Promise<{ box: Awaited<ReturnType<typeof ma
  */
 async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides): Promise<PromptKey> {
   if (x === "9") return "vm9_greeting";
-  if (officeOpenNow(new Date(), await getSettings())) return "vm_greeting";
+  const settings = await getSettings();
+  if (officeOpenNow(new Date(), settings)) return "vm_greeting";
+  // Deep check Nov 29 03:00 T20: a line that rings after office hours (e.g. delivery problems until 10:30 PM) and was
+  // not answered gets the standard "unable to answer" greeting, never "our office is closed" right after "connecting you"
+  if (x && (RING_KEYS as readonly string[]).includes(x) && (await lineRingsNowFor(x as RingKey, settings))) return "vm_greeting";
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
