@@ -92,6 +92,7 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
   const id = Number(fd.get("id"));
   const file = fd.get("photo") as File | null;
   if (!id || !file || typeof file === "string") return { ok: false, message: "Choose a photo first." };
+  if (!(await import("@/lib/db-id")).isDbId(id)) return { ok: false, message: "That item was not found. Reload the page and try again." }; // re-check Nov 28
   // Deep check B6: checked before anything is stored, so a refused picture never takes up storage
   if (kind === "text" && id !== 1 && id !== 2) return { ok: false, message: "Choose picture 1 or picture 2." };
   // Deep check 06:00 M69 (B6 leftover): the item or category must exist before its photo is stored

@@ -85,18 +85,23 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
   const present = new Map(units.map((u) => [u.part, u]));
   const inLayout = new Set(layout.map((l) => l.ref));
   const out: string[] = [];
+  // where each layout line ends in `out` (so a part placed "after" a switched-off line goes where that line would be)
+  const endAt = new Map<string, number>();
   const emit = (u: { part: string; pre: number }) => out.push(...Array(u.pre).fill("pause"), u.part);
   for (const l of layout) {
     const u = present.get(l.ref);
     if (u) {
       if (l.on) emit(u);
     } else if (l.on && !isBuiltRef(l.ref)) out.push(l.ref); // an added line (only when on)
+    endAt.set(l.ref, out.length);
   }
-  // built parts the layout does not know (new in the code): after the part before them, as built
+  // built parts the layout does not know (new in the code): after the part before them, as built; when that part is
+  // switched off, where it would have played (after the lines the Owner put before and after it)
   units.forEach((u, i) => {
     if (inLayout.has(u.part)) return;
     const prev = units[i - 1]?.part;
-    const at = prev ? out.lastIndexOf(prev) + 1 : 0;
+    const shown = prev ? out.lastIndexOf(prev) : -1;
+    const at = !prev ? 0 : shown >= 0 ? shown + 1 : inLayout.has(prev) ? Math.min(out.length, endAt.get(prev) ?? 0) : 0;
     out.splice(at, 0, ...Array(u.pre).fill("pause"), u.part);
   });
   return out;

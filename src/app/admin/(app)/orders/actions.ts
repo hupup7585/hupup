@@ -24,7 +24,7 @@ class NoLongerFree extends Error {}
 export type ActionResult = { ok: boolean; message: string };
 
 // Code audit M2: NEEDS_ATTENTION holds its items too (availability counts it), so moving it on is not a re-booking
-const OCCUPYING: OrderStatus[] = ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "NEEDS_ATTENTION"];
+const OCCUPYING: OrderStatus[] = ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "NEEDS_ATTENTION", "ON_HOLD"];
 
 /** Deep check A2: this order was delivered at some point (its status history says so). */
 async function wasDelivered(orderId: number): Promise<boolean> {
@@ -35,6 +35,8 @@ async function wasDelivered(orderId: number): Promise<boolean> {
 export async function updateStatusAction(orderId: number, status: OrderStatus, reason = ""): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!ORDER_STATUSES.includes(status)) return { ok: false, message: "Unknown status" };
+  // Staff hold (Nov 26, 2026): put on hold, change or release only with the hold's own buttons (they need an end time)
+  if (status === "ON_HOLD" || status === "HOLD_EXPIRED") return { ok: false, message: "Use Put on hold (with how long) or Release the hold instead." };
   const why = reason.trim().slice(0, 300);
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
@@ -66,7 +68,7 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   }
   const wasOccupying =
     OCCUPYING.includes(full.order.status) &&
-    !(["HOLD", "PENDING_PAYMENT"].includes(full.order.status) && full.order.holdExpiresAt && full.order.holdExpiresAt < new Date());
+    !(["HOLD", "PENDING_PAYMENT", "ON_HOLD"].includes(full.order.status) && full.order.holdExpiresAt && full.order.holdExpiresAt < new Date());
   if (!wasOccupying && OCCUPYING.includes(status)) {
     // Re-activating an order: make sure the items are still free. Code audit M2 (Nov 24, 2026): the order's own
     // pickup day, and the check and the change in one locked step (the items and their shared groups locked in id
@@ -135,8 +137,19 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
   // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
-  if (full.order.status !== "PENDING_PAYMENT") return { ok: false, message: "No link sent. The payment page only takes payment for an order waiting for payment, and this order is not. Record the payment when it comes in (Record payment)." };
+  // (an order on hold becomes waiting for payment just below; an ended hold gets its own message)
+  if (full.order.status !== "PENDING_PAYMENT" && full.order.status !== "ON_HOLD" && full.order.status !== "HOLD_EXPIRED") return { ok: false, message: "No link sent. The payment page only takes payment for an order waiting for payment, and this order is not. Record the payment when it comes in (Record payment)." };
   const link = payPageLink(orderId); // review-and-pay page: Terms box, then Sola
+  // Staff hold (Nov 26, 2026): an order on hold becomes a payment-link order that keeps the hold's time (the later of
+  // the hold's end and the usual link time); if it is not paid by then it shows Hold expired, never Cancelled
+  if (full.order.status === "HOLD_EXPIRED") return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before sending a payment link." };
+  if (full.order.status === "ON_HOLD") {
+    const { activeHold } = await import("@/lib/staff-hold");
+    if (!activeHold(full.order)) return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before sending a payment link." };
+    const linkEnd = minutesFromNow(await linkHoldMinutes("admin"));
+    const end = full.order.holdExpiresAt! > linkEnd ? full.order.holdExpiresAt! : linkEnd;
+    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: end, linkHoldKind: "staff_hold" }, { reason: "Payment link sent from a staff hold", userId: session.userId ?? null });
+  }
   if (full.order.status === "PENDING_PAYMENT") {
     // Deep check 09:00 P24: a hold that already ran out is held again only when the whole order is still free (locked
     // check, as a late payment); someone booked an item meanwhile: no link (it would confirm a double booking)
@@ -170,9 +183,12 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   // Deep check 0600 M23 (Nov 27, 2026): the notes box was saved back as it was when the page opened, erasing notes the
   // system added since (for example "refund it"). Untouched: the notes stay as they are now. Changed by staff while the
   // system also added a note: the staff text is kept and the system's addition is put back after it.
-  const typed = String(form.get("notes") ?? "");
-  const opened = form.has("notesBefore") ? String(form.get("notesBefore") ?? "") : null;
-  const nowNotes = before.notes ?? "";
+  // Re-check Nov 28: browsers send line breaks as CRLF while the database keeps LF; compared the same way, or every save
+  // of notes with a line break added the old notes again
+  const lf = (t: string) => t.replace(/\r\n?/g, "\n");
+  const typed = lf(String(form.get("notes") ?? ""));
+  const opened = form.has("notesBefore") ? lf(String(form.get("notesBefore") ?? "")) : null;
+  const nowNotes = lf(before.notes ?? "");
   let notes: string | null;
   if (opened === null) notes = typed || null; // an old open page without the field: as before
   else if (typed === opened) notes = before.notes;
@@ -205,3 +221,31 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   return { ok: true, message: "Saved" };
 }
 
+
+/**
+ * Staff hold (Abraham, Nov 26, 2026, 11:19 PM): put an order on hold for a custom time, change its end (extend or
+ * shorten), or release it early. Owner and Secretary. The end is a length (minutes, hours or days) or an exact date and
+ * time in Eastern time.
+ */
+export async function putOnHoldAction(orderId: number, form: FormData): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { HoldError, holdEndFrom, putOnHold } = await import("@/lib/staff-hold");
+  let end: Date;
+  try {
+    end = await holdEndFrom({ amount: String(form.get("amount") ?? ""), unit: String(form.get("unit") ?? ""), date: String(form.get("date") ?? ""), time: String(form.get("time") ?? "") });
+  } catch (e) {
+    if (e instanceof HoldError) return { ok: false, message: e.message };
+    throw e;
+  }
+  const r = await putOnHold(orderId, end, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function releaseHoldAction(orderId: number): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { releaseHold } = await import("@/lib/staff-hold");
+  const r = await releaseHold(orderId, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}

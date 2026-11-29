@@ -17,7 +17,9 @@ describe("deep check 09:00 P25: the lines add up to what is charged", () => {
     expect(b.totalDueCents).toBe(33438);
     expect(sum(b)).toBe(33438);
     expect(b.discounts).toEqual([]);
-    expect(b.days[0].lines).toContainEqual({ label: "Rentals", cents: 10000 });
+    // Abraham, Nov 28, 2026, 11:35 PM: the extra half day is "Second day (50% off)" (it was "Rentals")
+    expect(b.days[0].lines).toContainEqual({ label: "Second day (50% off)", cents: 10000 });
+    expect(b.days[0].lines.some((l) => l.label === "Rentals")).toBe(false);
   });
   it("the receipt for that payment says Total due $334.38", () => {
     const b = payBreakdown([day(-10000, 33438, "Thursday to Sunday: 1.5 times the rental", "CONFIRMED", 33438)], { paidNowCents: 33438 });

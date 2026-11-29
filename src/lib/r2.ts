@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { AwsClient } from "aws4fetch";
-import { eq, sum } from "drizzle-orm";
+import { count, eq, isNull, like, sum } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -55,8 +55,23 @@ export async function r2Used(): Promise<number> {
   // a phone piece is at most 8 kHz x 16-bit x 8 seconds (+ header), counted at that size
   const [music] = await db.select({ orig: sum(schema.musicTracks.originalBytes), pieces: sum(schema.musicTracks.pieces) }).from(schema.musicTracks);
   const [inbox] = await db.select({ n: sum(schema.inboxFiles.sizeBytes) }).from(schema.inboxFiles).where(eq(schema.inboxFiles.inR2, true));
-  return Number(row?.n ?? 0) + Number(files?.n ?? 0) + Number(music?.orig ?? 0) + Number(music?.pieces ?? 0) * MUSIC_PIECE_MAX_BYTES + Number(inbox?.n ?? 0);
+  // Re-check Nov 28 (HP2 leftover): voicemail pieces (5 seconds of 8 kHz 16-bit phone audio each, a forwarded copy uses
+  // the original's) and catalog photos (no size is saved, so each one in use counts at the 4 MB photo limit)
+  const [vm] = await db.select({ n: sum(schema.voicemails.pieces) }).from(schema.voicemails).where(isNull(schema.voicemails.audioOf));
+  const inCatalog = like(schema.products.imageUrl, "/api/catalog-photo/%");
+  const [prod] = await db.select({ n: count() }).from(schema.products).where(inCatalog);
+  const [cats] = await db.select({ n: count() }).from(schema.categories).where(like(schema.categories.imageUrl, "/api/catalog-photo/%"));
+  return (
+    Number(row?.n ?? 0) +
+    Number(files?.n ?? 0) +
+    Number(music?.orig ?? 0) +
+    Number(music?.pieces ?? 0) * MUSIC_PIECE_MAX_BYTES +
+    Number(inbox?.n ?? 0) +
+    Number(vm?.n ?? 0) * VM_PIECE_MAX_BYTES +
+    (Number(prod?.n ?? 0) + Number(cats?.n ?? 0)) * PHOTO_MAX_BYTES
+  );
 }
+const VM_PIECE_MAX_BYTES = 8000 * 2 * 5 + 1024;
 const MUSIC_PIECE_MAX_BYTES = 8000 * 2 * 8 + 1024;
 
 export async function r2Put(key: string, data: Uint8Array, contentType: string) {

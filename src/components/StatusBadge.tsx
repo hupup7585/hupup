@@ -9,6 +9,8 @@ const MAP: Record<OrderStatus, [string, string]> = {
   PICKED_UP: ["Picked up", "badge-done"],
   CANCELLED: ["Cancelled", "badge-muted line-through"],
   NEEDS_ATTENTION: ["Needs staff attention", "badge-pending"],
+  ON_HOLD: ["On hold", "badge-pending"],
+  HOLD_EXPIRED: ["Hold expired", "badge-muted"],
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {

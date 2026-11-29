@@ -1,5 +1,7 @@
 import { dayInfo, type CalendarSettings } from "@/lib/jewish-calendar";
 import { messageDate } from "@/lib/dual-date";
+import { extraLineLabel } from "@/lib/second-day";
+import { word } from "@/lib/customer-words";
 import { pickupAfterShabbesMin, type HolidaySettings } from "@/lib/holiday-rentals";
 
 /**
@@ -51,7 +53,14 @@ export type PayBreakdown = {
   totalDueCents: number;
 };
 
-export const BREAKDOWN_LABELS = { discount: "Discount", alreadyPaid: "Already paid", partial: "Partial payment", paidSoFar: "Paid so far", totalDue: "Total due" } as const;
+/** The line names, in the Owner's words (Settings > Wording, Nov 28, 2026; today's words to start). */
+export const BREAKDOWN_LABELS = {
+  get discount() { return word("receipt.discount"); },
+  get alreadyPaid() { return word("receipt.alreadyPaid"); },
+  get partial() { return word("receipt.partial"); },
+  get paidSoFar() { return word("receipt.paidSoFar"); },
+  get totalDue() { return word("receipt.totalDue"); },
+};
 export const PICKUP_9AM_SENTENCE = "On your pickup day, please have the rental outside your door by 9:00 AM.";
 export const DELIVERY_SENTENCE = "We deliver between 9:00 AM and 12:00 PM on your delivery day.";
 
@@ -61,7 +70,8 @@ const CUSTOMER_DISCOUNT = /^Customer discount: /;
 /** "Offer: 4th Sunday free, minus $25.00" (a customer discount keeps its own name: "Customer discount: 10%, minus $5.00"). */
 export function discountLabel(note: string | null, cents: number): string {
   const n = (note ?? "").trim();
-  const name = CUSTOMER_DISCOUNT.test(n) ? n : `Offer: ${n || "discount"}`;
+  // Mutze Shabbes price (Nov 28, 2026): its own name, "Mutze Shabbes price (75% of one-day price), minus $25.00"
+  const name = CUSTOMER_DISCOUNT.test(n) || /^Mutze Shabbes price \(/.test(n) ? n : `Offer: ${n || "discount"}`;
   return `${name}, minus ${money(cents)}`;
 }
 
@@ -72,13 +82,15 @@ function chargeLines(d: BreakdownDay): Line[] {
     ...(d.services ?? []).map((s) => ({ label: s.name, cents: s.amountCents, ...(s.showNoteOnReceipt && s.note ? { note: s.note } : {}) })),
   ];
   if (o.totalCents !== null) {
-    lines.push({ label: "Delivery", cents: o.deliveryFeeCents });
-    lines.push({ label: `Sales tax (${o.taxPercent ?? "0"}%)`, cents: o.taxCents });
+    lines.push({ label: word("receipt.delivery"), cents: o.deliveryFeeCents });
+    lines.push({ label: word("receipt.salesTax", { percent: o.taxPercent ?? "0" }), cents: o.taxCents });
   }
+  // An offer that adds to the rentals (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes, a Mutze Shabbes
+  // price over 100 percent) is its own line by its name, so the day adds up (Nov 28, 2026: it was left out of the total due)
+  // Abraham, Nov 28, 2026, 11:35 PM: one and a half days shows "Second day (50% off)"
+  if (o.offerDiscountCents < 0) lines.push({ label: extraLineLabel(o.offerNote), cents: -o.offerDiscountCents });
   // Every day adds up (an Owner custom charge with no item lines, or a total set by hand): the rest as one line
-  // Deep check 09:00 P25: only a real discount (above 0) is listed under "Discount"; an extra charge saved as a negative
-  // offer (Thursday to Sunday, a closed day booked from the day before, Friday plus Mutze Shabbes) is part of this day's
-  // charges, so it shows in the "Rentals" line below and the lines add up to Total due
+  // (Deep check 09:00 P25 fixed the same total in the main session: an extra still left over shows as "Rentals" below)
   const shown = lines.reduce((n, l) => n + l.cents, 0) - Math.max(0, o.offerDiscountCents);
   const total = o.totalCents ?? o.subtotalCents;
   if (shown !== total) lines.push({ label: "Rentals", cents: total - shown });

@@ -37,9 +37,10 @@ describe("deep check Nov 27: rules", () => {
     expect(flow).toMatch(/checkEventDate\(r\.date, cal\)\.ok && sameDayOpen\(r\.date, calendarNow\(\), cal as never\)/);
   });
 
-  it("item 10: the price spoken after the address uses the caller's offer (a 4th Sunday's double delivery)", () => {
-    expect(flow).toContain("offerNoteForCaller(first.id");
-    expect(flow).toMatch(/class OfferNoteOnly extends Error/);
+  it("item 10, replaced (Abraham, Nov 27, 2026, 10:22 AM ET: the 4th Sunday delivery \"Should not be double\"): the spoken price is the flat delivery, never doubled", () => {
+    expect(flow).not.toContain("offerNoteForCaller(");
+    expect(flow).not.toContain("deliveryFeeFor(");
+    expect(flow).toContain("bookingFlatDelivery(lines, quote.kind");
   });
 
 

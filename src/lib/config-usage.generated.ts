@@ -36,9 +36,55 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts",
   "lib/pricing.ts"
  ],
+ "deliveryBounceKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryBounceOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryLaserKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryLaserOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryPaddleKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryPaddleOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraBoatOn": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraBoatCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraItemOn": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
  "deliveryExtraItemCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts",
   "lib/delivery-rule.ts"
  ],
  "recordingLinks": [
@@ -953,11 +999,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/feature-switches.ts",
+  "lib/invoice-send.ts",
   "lib/invoice-share.ts"
  ],
  "staffPromoMode": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/feature-switches.ts"
+ ],
+ "seasonalJoinConfirmOn": [
+  "lib/feature-switches.ts",
+  "lib/seasonal-confirm.ts"
+ ],
+ "payClosedNotice": [
+  "lib/payments-closed.ts"
  ],
  "itemTypes": [
   "app/admin/(app)/catalog/types/actions.ts",
@@ -965,6 +1019,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
   "lib/availability.ts",
+  "lib/delivery-flat.ts",
   "lib/item-types.ts"
  ],
  "staffMutzeEveryWeek": [
@@ -977,6 +1032,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffMutzeDeliveryAfterMin": [
   "lib/staff-mutze.ts"
+ ],
+ "mutzePriceChanukah": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceCholHamoed": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "mutzePriceRegular": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts",
+  "lib/offers.ts"
+ ],
+ "phoneMutzeRegularWeeks": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/mutze-price.ts"
  ],
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
@@ -1204,6 +1279,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerPhonePayRetry": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerCardNotConfirmedKey": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

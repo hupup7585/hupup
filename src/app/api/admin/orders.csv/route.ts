@@ -2,6 +2,7 @@ import { csvCell as cell } from "@/lib/csv-cell";
 import { currentStaff } from "@/lib/auth";
 import { listOrders } from "@/lib/admin-queries";
 import { orderNumber } from "@/lib/orders";
+import { extraLineLabel } from "@/lib/second-day";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,9 @@ export async function GET(req: Request) {
   });
   const header = ["Order", "Status", "Channel", "Event date", "Pickup date", "Customer", "Phone", "Address", "Items", "Total", "Paid", "Payment", "Payment date and time", "Card last 4", "Payment ID (Stripe or Sola)", "Refund", "Refunded", "Notes"];
   const lines = list.map((o) =>
-    [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address, o.items,
+    [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address,
+      // One and a half days (Abraham, Nov 28, 2026): the extra half day is its own part of the items
+      Number(o.offer_discount_cents ?? 0) < 0 ? `${o.items}, ${extraLineLabel(o.offer_note)} ${(-Number(o.offer_discount_cents) / 100).toFixed(2)}` : o.items,
       ((o.total_cents ?? o.subtotal_cents) / 100).toFixed(2), (o.paid_cents / 100).toFixed(2),
       o.payment_result === "approved" ? "Paid" : o.payment_result === "declined" ? "Declined" : "",
       o.payment_result_at ? new Date(o.payment_result_at).toLocaleString("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "",

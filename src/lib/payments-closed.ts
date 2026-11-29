@@ -17,5 +17,7 @@ export const PAYMENTS_CLOSED_PLACEHOLDER = "Payments are closed at this time.";
 export async function paymentsClosedLine(at: Date = calendarNow()): Promise<string | null> {
   const st = await getSettings();
   const cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
-  return cut.cut ? PAYMENTS_CLOSED_PLACEHOLDER : null;
+  if (!cut.cut) return null;
+  // Admin plan (Nov 28, 2026): the Owner's published words (All settings, Texts and emails), else the placeholder
+  return String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER;
 }

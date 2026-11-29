@@ -84,14 +84,13 @@ describe("deep check 09:00 P1, simulated call", () => {
     expect([...voided].sort()).toEqual(["C2-1", "C2-2"]);
   });
 
-  it("Sola still cannot be checked: box 147 (try again), nothing marked paid", async () => {
+  it("Sola still cannot be checked: the card payment not confirmed path (Abraham, Nov 29, 2026), nothing marked paid", async () => {
     const sid = "CAp1call3";
     const o = await payingCaller(sid, "2027-04-20", 18041);
     const [a1] = await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, tryNumber: 1, amountCents: 18041, startedAt: new Date(Date.now() - 60_000) }).returning();
     vi.stubGlobal("fetch", (async () => new Response(JSON.stringify({ xResult: "E", xError: "down" }))) as unknown as typeof fetch);
     const r = redirect(await call(sid, "phonepay-done", `o=${o}&a=${a1.id}`));
-    expect(r).toContain("phonepay-retry");
-    expect(r).toContain("u=1");
+    expect(r).toBe(`pay-unconfirmed?o=${o}&a=${a1.id}&n=1`);
     const [row] = await db.select().from(schema.orders).where(eq(schema.orders.id, o));
     expect(row.paidCents).toBe(0);
   }, 30_000);

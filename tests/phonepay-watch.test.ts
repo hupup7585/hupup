@@ -188,7 +188,7 @@ describe("matching each charge to its own call (Abraham, Nov 18, 2026): never gu
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.phonepay_unclear.text).toBe("Sorry, we could not confirm your payment. To try again, press 1.");
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(f).toContain('if (r.result === "unclear" || r.result === "check_failed") return back(vr, "phonepay-retry", { o, n, u: 1 });');
+    expect(f).toContain('if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });'); // Abraham, Nov 29, 2026: the card payment not confirmed path
     expect(f).toContain('sp(g, ctx, "phonepay_unclear"');
   });
 });
@@ -285,7 +285,7 @@ describe("Sola hang-up helper (Abraham, Nov 18, 2026, option a)", () => {
     const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, none.id));
     expect(after.solaSeen).toBe("silence");
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(f).toContain('if (attempt?.solaSeen === "silence") return back(vr, "phonepay-retry", { o, n, u: 1 });');
+    expect(f).toContain('if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });');
   });
 
   it("the helper's addresses are signed; silence seconds are an Admin setting (20 to start)", async () => {

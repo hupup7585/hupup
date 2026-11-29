@@ -1,8 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-/* Abraham's delivery rule (Nov 27, 2026, 1:06-1:17 AM): ONE delivery charge per booking, not per day: the first
-   item's zone price plus "Each additional item" ($5.00, Admin) for each more item; the address-saved line names both
-   prices for 2 and 3+ items; Box 49 plays after Box 34 for the calling number. */
+/* ONE delivery charge per booking, not per day (Abraham, Nov 27, 2026, 1:06 AM). Since 10:13-10:30 AM ET the price is
+   Abraham's flat delivery (tests/delivery-flat.test.ts has every combination); Box 49 plays after Box 34. */
 const h = vi.hoisted(() => ({ kind: "local" as "local" | "area", session: { callSid: "CAdel", fromNumber: "+18455550414", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "browsing" } }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -71,22 +70,20 @@ describe("one delivery charge per booking", () => {
     const rows = (await db.select().from(schema.orders).where(inArray(schema.orders.id, ids))).sort((a, b) => a.id - b.id);
     expect(rows.map((r) => r.deliveryFeeCents)).toEqual([1000, 0]);
   });
-  it("New booking: 3 items for 1 day nearby is $25", async () => {
+  it("New booking: 3 bounce houses for 1 day outside Kiryas Joel is one flat $15 (Abraham, Nov 27, 2026, 10:13 AM ET)", async () => {
     h.kind = "area";
     const q = await quoteBooking({ items: p.map((id) => ({ productId: id, qty: 1 })), eventDate: "2027-03-16", thuSun: false, phone: null, address: "1 Main St, Monroe, NY 10950" });
-    expect(q.deliveryCents).toBe(2500);
+    expect(q.deliveryCents).toBe(1500);
   });
 });
 
 describe("the address-saved delivery line", () => {
-  it("1 item: the one price; 2 items: first and second item; 3 items: first and each additional item", async () => {
+  it("bounce houses: one flat price however many (the one-price line; the 2 and 3+ item lines are only for extra paddle boats)", async () => {
     h.kind = "local";
-    await cart([{ date: "2027-04-10", items: [p[0]] }]);
-    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 10 dollars.");
-    await cart([{ date: "2027-04-11", items: [p[0], p[1]] }]);
-    expect(said(await call("addr-price"))).toContain("is 10 dollars for the first item, and 5 dollars for the second item.");
-    await cart([{ date: "2027-04-12", items: p }]);
-    expect(said(await call("addr-price"))).toContain("is 10 dollars for the first item, and 5 dollars for each additional item.");
+    for (const items of [[p[0]], [p[0], p[1]], p]) {
+      await cart([{ date: "2027-04-10", items }]);
+      expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 10 dollars.");
+    }
   });
   it("Hark's three new recording slots", () => {
     const keys = allSlots().map((s) => s.key);

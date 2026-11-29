@@ -68,7 +68,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
       <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
         {TABS.map(([k, label]) => (
-          <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`rounded-full px-3 py-1.5 text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
+          <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`pill rounded-full text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
             {label}
           </Link>
         ))}
@@ -102,7 +102,7 @@ function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string;
     <p className="mb-1 text-sm font-semibold text-muted">Pick a period, or choose your own dates below and press Show these dates.</p>
     <div className="mb-2 flex flex-wrap gap-2" data-date-presets>
       {datePresets(todayISO()).map((p) => (
-        <Link key={p.key} href={`/admin/bookkeeping?tab=${tab}&from=${p.from}&to=${p.to}${group ? `&group=${group}` : ""}`} className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-line ${p.from === from && p.to === to ? "bg-navy text-white" : "bg-white text-navy hover:bg-bg"}`}>
+        <Link key={p.key} href={`/admin/bookkeeping?tab=${tab}&from=${p.from}&to=${p.to}${group ? `&group=${group}` : ""}`} className={`pill rounded-full text-sm font-semibold ring-1 ring-line ${p.from === from && p.to === to ? "bg-navy text-white" : "bg-white text-navy hover:bg-bg"}`}>
           {p.label}
         </Link>
       ))}

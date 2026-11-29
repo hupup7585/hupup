@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   session: { callSid: "CAPROMO", fromNumber: "+18455550611", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "checked_out", startedAt: new Date() },
   sent: [] as { to: string; body: string }[],
+  sid: 0, // a running number, so a Twilio id is never reused after h.sent is emptied
 }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -23,7 +24,7 @@ vi.mock("@/lib/ivr/session", () => ({
 }));
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/twilio-client", () => ({
-  getTwilio: () => ({ messages: { create: async (p: { to: string; body: string }) => (h.sent.push({ to: p.to, body: p.body }), { sid: `SM${h.sent.length}`, status: "queued" }) } }),
+  getTwilio: () => ({ messages: { create: async (p: { to: string; body: string }) => (h.sent.push({ to: p.to, body: p.body }), { sid: `SM${++h.sid}`, status: "queued" }) } }),
 }));
 
 import { readFileSync } from "node:fs";
@@ -131,6 +132,24 @@ describe("Line 8: seasonal offers by text after a paid order", () => {
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, customerId));
     expect(c.marketingOptIn).toBe(true);
     expect(h.sent).toEqual([{ to: CALLER, body: SEASONAL_JOIN_CONFIRM_TEXT }]); // Nov 27, 2026: the approved text, once
+  });
+  it("Owner setting seasonalJoinConfirmOn off (Nov 28, 2026): press 1 still signs up and plays the joined line, but no text goes out; back on: the text goes out again", async () => {
+    const NEWNUM = "+18455550644";
+    await saveSetting("seasonalJoinConfirmOn", false, null);
+    try {
+      await call("tx-which-choice", { Digits: "2" }, "p=promo");
+      await call("tx-heard", { Digits: "8455550644#" }, "p=promo");
+      const done = await call("tx-confirm", { Digits: "1" }, "p=promo");
+      expect(said(done)).toEqual([JOINED]);
+      expect(redirect(done)).toBe("goodbye");
+      expect(await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, NEWNUM))).toHaveLength(1);
+      expect(h.sent).toEqual([]);
+    } finally {
+      await saveSetting("seasonalJoinConfirmOn", true, null);
+    }
+    const { sendSeasonalJoinConfirm } = await import("@/lib/seasonal-confirm");
+    expect(await sendSeasonalJoinConfirm(NEWNUM)).toBe(true);
+    expect(h.sent).toEqual([{ to: NEWNUM, body: SEASONAL_JOIN_CONFIRM_TEXT }]);
   });
   it("a caller already signed up skips straight to the goodbye", async () => {
     expect(redirect(await call("promo-consent"))).toBe("goodbye");

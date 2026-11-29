@@ -17,7 +17,7 @@ const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -119,6 +119,16 @@ export async function bestOfferFor(
   if (isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
     return { discountCents: -Math.round(rentals * (friMutzeDays(s as never) - 1)), note: OFFER_NOTES.friMutze };
+  }
+  // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
+  // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks), its own price, never an offer. At 100
+  // percent (the starting value) nothing changes: the booking is priced exactly as before.
+  {
+    const { isMutzeAlone, mutzeAdjustment, mutzeRuleFor } = await import("@/lib/mutze-price");
+    if (isMutzeAlone(o)) {
+      const adj = mutzeAdjustment(ls.filter(isRental), mutzeRuleFor(o.eventDate, s as never));
+      if (adj) return adj;
+    }
   }
   // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price, never an offer
   const span = o.spanDays;

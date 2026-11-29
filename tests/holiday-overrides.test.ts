@@ -65,7 +65,9 @@ describe("the admin list", () => {
     const a = readFileSync("src/app/admin/(app)/holidays/actions.ts", "utf8");
     expect((a.match(/await requireOwner\(\)/g) || []).length).toBe(2);
     expect(a).toContain('saveSetting("calendarOverrides"');
-    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/holidays", CalendarClock, "Business hours & holidays", O]');
+    // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
+    expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/holidays", "Business hours & holidays"]');
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');
     for (const f of ["src/app/page.tsx", "src/components/site/SiteFooterView.tsx", "src/components/site/SiteHeader.tsx"]) expect(readFileSync(f, "utf8")).not.toMatch(/admin\/holidays|calendarOverrides|overrideFor|holidayRows/);
   });
 });

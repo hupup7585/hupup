@@ -5,7 +5,8 @@ import StockAddressForm from "../settings/StockAddressForm";
 import { DeliveryPricingForm } from "../settings/PricingForms";
 import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
 import { PROMO_CENTS, deliveryPromoActive, priceFor, savedAreas, zoneFee } from "@/lib/delivery-areas";
-import { checkAddressAction, reloadMapAction, saveAddressCheckAction, saveAreasAction, saveLocalStreetsAction, saveZonePricesAction } from "./area-actions";
+import { checkAddressAction, reloadMapAction, saveAddressCheckAction, saveAreasAction, saveFlatDeliveryAction, saveLocalStreetsAction, saveZonePricesAction } from "./area-actions";
+import { flatPrices } from "@/lib/delivery-flat";
 
 const usd = (c: number | string) => `$${(Number(c) / 100).toFixed(2)}`;
 
@@ -21,10 +22,47 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Delivery settings</h1>
       <p className="mb-5 text-muted">Delivery area and fees, where the day&rsquo;s run starts, and the texts drivers can send.</p>
       {m && <p className="mb-4 rounded-lg bg-[#E7F1FB] p-3 text-sm font-semibold text-navy" data-areas-message>{m}</p>}
+      {(() => {
+        const p = flatPrices(settings as never);
+        const money = (k: string) => (Number((settings as Record<string, unknown>)[k] ?? 0) / 100).toFixed(2);
+        const row = (label: string, kj: string, out: string) => (
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr_1fr] sm:items-end">
+            <span className="font-semibold">{label}</span>
+            <label className="block"><span className="label">In Kiryas Joel ($)</span><input name={kj} defaultValue={money(kj)} inputMode="decimal" className="input" /></label>
+            <label className="block"><span className="label">Outside Kiryas Joel ($)</span><input name={out} defaultValue={money(out)} inputMode="decimal" className="input" /></label>
+          </div>
+        );
+        return (
+          <section className="card mb-6 p-5" id="flat" data-flat-delivery>
+            <h2 className="mb-1 text-lg font-extrabold">Delivery prices (one charge per order)</h2>
+            <p className="mb-3 text-sm text-muted">
+              Each order pays ONE delivery charge, however many days and items it has, and the same price every day of the week (the 4th Sunday is not doubled).
+              Inside the Kiryas Joel line on the map is &ldquo;in Kiryas Joel&rdquo;; every other colored area is &ldquo;outside&rdquo;. An order with laser tag pays the laser tag price;
+              an order with bounce houses (and no laser tag) pays the bounce house price; ocean balls have no delivery charge. Paddle boats: the first boat pays the
+              paddle boat price (or nothing extra when the order already has another item), and each extra boat adds the extra boat amount. Examples today: 3 paddle
+              boats in Kiryas Joel = ${(p.paddle.kj / 100).toFixed(2)} + ${(p.extraBoat / 100).toFixed(2)} + ${(p.extraBoat / 100).toFixed(2)}; 2 paddle boats with laser tag in Kiryas Joel = ${(p.laser.kj / 100).toFixed(2)} + ${(p.extraBoat / 100).toFixed(2)}. The phone, New booking, the payment page, invoices and receipts all use these prices.
+            </p>
+            <form action={saveFlatDeliveryAction} className="grid gap-3 rounded-xl border border-line p-4">
+              {row("Bounce houses", "deliveryBounceKjCents", "deliveryBounceOutCents")}
+              {row("Laser tag", "deliveryLaserKjCents", "deliveryLaserOutCents")}
+              {row("Paddle boats (first boat)", "deliveryPaddleKjCents", "deliveryPaddleOutCents")}
+              <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="deliveryExtraBoatOn" defaultChecked={p.extraBoat > 0 || settings.deliveryExtraBoatOn !== false} /> Add an amount for each extra paddle boat (on by default)</label>
+                <label className="block"><span className="label">Each extra boat ($)</span><input name="deliveryExtraBoatCents" defaultValue={money("deliveryExtraBoatCents")} inputMode="decimal" className="input" /></label>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="deliveryExtraItemOn" defaultChecked={Boolean(settings.deliveryExtraItemOn)} /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</label>
+                <label className="block"><span className="label">Each extra item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
+              </div>
+              <button className="btn-dark w-fit">Save delivery prices</button>
+            </form>
+          </section>
+        );
+      })()}
       <section className="card mb-6 p-5" id="areas" data-delivery-areas>
         <h2 className="mb-1 text-lg font-extrabold">Delivery prices by map area</h2>
         <p className="mb-3 text-sm text-muted">
-          The delivery price is decided by the house, not the street: the zone on your Google map (&ldquo;Price list&rdquo;) that the house sits in. Inside the KJ line {usd(zoneFee("local", settings))}, inside any other colored area {usd(zoneFee("area", settings))}, anywhere else in Orange County {usd(zoneFee("outside", settings))}; on a zone line, the lower price. The phone line, New booking and the payment total all use it, and nobody can change the price on an order by hand. To change a shape, edit it on the Google map, then press Reload the map; your names and prices here are kept.
+          The house decides, not the street: the zone on your Google map (&ldquo;Price list&rdquo;) that the house sits in. Inside the KJ line is &ldquo;in Kiryas Joel&rdquo;; any other colored area is &ldquo;outside Kiryas Joel&rdquo; for the delivery prices above; outside every colored area there is no delivery. Since Nov 27, 2026 the zone prices below are no longer the order&rsquo;s delivery charge (they stay for the free delivery promo and the town lists). Nobody can change the price on an order by hand. To change a shape, edit it on the Google map, then press Reload the map; your names and prices here are kept.
         </p>
         <form action={saveZonePricesAction} className="mb-4 grid gap-3 rounded-xl border border-line p-4" data-zone-prices>
           <h3 className="font-bold">Zone prices</h3>
@@ -33,13 +71,6 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
             <label className="block"><span className="label">Nearby towns ($)</span><input name="area" defaultValue={(Number(settings.deliveryFeeAreaCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
             <label className="block"><span className="label">Anywhere else in Orange County ($)</span><input name="outside" defaultValue={(Number(settings.deliveryFeeOutsideCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
           </div>
-          <label className="block max-w-xs" data-extra-item>
-            <span className="label">Each additional item ($)</span>
-            <input name="extra" defaultValue={(Number(settings.deliveryExtraItemCents ?? 500) / 100).toFixed(2)} inputMode="decimal" className="input" />
-            <span className="mt-1 block text-xs text-muted">
-              Delivery is charged once per booking, not per day. The zone price above is for the first item; each additional item in the same booking adds this amount (the same in every zone). Examples: Kiryas Joel, 3 items for 2 days = $10 + $5 + $5 = $20. Anywhere else in Orange County, 3 items = $20 + $5 + $5 = $30.
-            </span>
-          </label>
           <h3 className="mt-2 font-bold">Free delivery promo</h3>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="promoOn" defaultChecked={Boolean(settings.deliveryPromoOn)} /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</label>
           <div className="grid gap-3 sm:grid-cols-2">
