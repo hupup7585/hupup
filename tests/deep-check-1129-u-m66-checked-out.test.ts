@@ -95,7 +95,7 @@ describe("M66 for a checked-out cart", () => {
     const [n] = (await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: tomorrow, pickupDate: addDays(tomorrow, 1), holdExpiresAt: new Date(Date.now() - 60_000), callSid: "CAm66b", subtotalCents: 12000, totalCents: 12000 }).returning());
     await db.insert(schema.orderItems).values({ orderId: n.id, productId: pid, qty: 1, unitPriceCents: 12000 });
     // another customer booked the last unit for tomorrow meanwhile
-    const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "WEB", eventDate: tomorrow, pickupDate: addDays(tomorrow, 1), subtotalCents: 12000, totalCents: 12000 }).returning();
+    const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: tomorrow, pickupDate: addDays(tomorrow, 1), subtotalCents: 12000, totalCents: 12000 }).returning();
     await db.insert(schema.orderItems).values({ orderId: other.id, productId: pid, qty: 1, unitPriceCents: 12000 });
     h.session.data = { dayOrderIds: [t, n.id] };
     process.env.HUP_CALENDAR_NOW = LATE;
