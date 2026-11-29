@@ -348,7 +348,9 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
 
 /** Deep check 06:00 M26: did this call count the payment (not only find it already counted)? Then the paid notice goes out. */
 function newlyCounted(rows: object[]): boolean {
-  return rows.some((r) => !("duplicate" in r && r.duplicate));
+  // Phone pass 4 #2: a second charge on an order already paid in full (overpaid) sends the customer no new "paid"
+  // notice (the Owner is emailed to refund it), as markPaid says
+  return rows.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
 }
 
 /** Make sure the payments subaccount's call to Sola is fully hung up (and anything it dialed). Best effort, quiet. */

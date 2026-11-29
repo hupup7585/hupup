@@ -3975,6 +3975,14 @@ const handlers: Record<string, Handler> = {
       const n = Number(ctx.query.get("n") || 0) + 1;
       // Box 40 (Abraham, Nov 24, 2026): skipping the email goes straight to the texting number step, no line between
       if (f === "email" && n >= 2 && !required) return back(vr, "phone");
+      // Phone pass 3: nothing said or pressed for the Admin silence time (3 minutes) with items in the cart: the usual
+      // disconnect check (Abraham, Nov 26, 2026), then back to this question; before that, "did not catch that" and
+      // box 41 as decided. Without it a silent line asked forever with the cart held.
+      const lastHeard = Date.now() - idleMs(ctx);
+      if (!raw && !ctx.body.Digits && (await disconnectCheckDue(lastHeard))) {
+        vr.redirect({ method: "POST" }, url("idle", { ...encodeTo("ask", { f }), nk: lastHeard }));
+        return vr;
+      }
       if (n >= MAX_NO_INPUT) {
         // Box 41 (Abraham, Nov 24, 2026): never a person, never typing on its own; back to this field's first menu, where
         // the caller says it again or presses 9 to type
@@ -5279,7 +5287,19 @@ const handlers: Record<string, Handler> = {
     const dialsBackup = Boolean(a && (PHONEPAY_NOT_REACHED.includes(ctx.body.DialCallStatus ?? "") || ctx.query.get("nr") === "1") && ctx.query.get("b") !== "1" && group && !group.paid && group.due > 0);
     if (ctx.session?.data.recording && !dialsBackup) await resumeRecording(ctx.callSid).catch(() => null);
     if (!group) return back(vr, "goodbye");
-    if (group.paid) return back(vr, "pay-approved", { o });
+    if (group.paid) {
+      // Phone pass 4 #1: the order was paid another way (the payment link, Admin) while the caller was on Sola's line.
+      // This try's own charge is still looked up first, so it is recorded (as an overpayment: the Owner is emailed to
+      // refund it) and never left in Sola with no record
+      const [open] = a ? await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1) : [];
+      if (open && !open.result && !open.endedAt) {
+        if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
+        await endMainPayLeg(open.payLegSid ?? ctx.body.DialCallSid);
+        const r = await checkPhonePayTry(o, a, open.amountCents);
+        await track(ctx.callSid, "step", `Card payment try ${open.tryNumber ?? "?"} after the order was already paid: ${r.result}`, { attempt: a });
+      }
+      return back(vr, "pay-approved", { o });
+    }
     // Hark's 2nd check, A2: the hold ran out during payment and nothing was paid: never "approved", no new try
     if (group.due <= 0) {
       // Deep check 09:00 P3: the hold ran out (released) while the caller was on the Sola line. The charge of this try is
