@@ -60,3 +60,17 @@ describe("deep check Nov 29 T2", () => {
     expect(a.unclearRefs).toBeNull();
   });
 });
+
+describe("deep check Nov 29 T26", () => {
+  it("a phone card payment notice (the caller's number in Invoice) sends no 'could not be matched' email", async () => {
+    h.emails.length = 0;
+    const r = await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "PH26", xAmount: "150.00", xInvoice: "8455550299" });
+    expect(r.status).toBe(200);
+    expect(h.emails.filter((s) => s.includes("could not be matched"))).toHaveLength(0);
+  });
+  it("a notice with no invoice at all still emails the Owner (as before)", async () => {
+    h.emails.length = 0;
+    await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "NOINV26", xAmount: "150.00" });
+    expect(h.emails.some((s) => s.includes("could not be matched"))).toBe(true);
+  });
+});
