@@ -197,6 +197,11 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
   );
 }
 
+/** D7: an entry recorded on an earlier, voided invoice of the same booking (replaced after the booking changed). */
+function replacedInvoiceOf(orderId: number) {
+  return sql`${schema.bookEntries.invoiceId} IN (SELECT id FROM book_invoices WHERE order_id = ${orderId} AND kind = 'invoice' AND status = 'void')`;
+}
+
 export async function docDetail(id: number) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
@@ -209,7 +214,7 @@ export async function docDetail(id: number) {
     .from(schema.bookEntries)
     .where(
       doc.kind === "invoice" && doc.orderId
-        ? or(eq(schema.bookEntries.invoiceId, id), and(isNull(schema.bookEntries.invoiceId), eq(schema.bookEntries.orderId, doc.orderId), inArray(schema.bookEntries.kind, ["income", "refund"])))
+        ? or(eq(schema.bookEntries.invoiceId, id), and(or(isNull(schema.bookEntries.invoiceId), replacedInvoiceOf(doc.orderId)), eq(schema.bookEntries.orderId, doc.orderId), inArray(schema.bookEntries.kind, ["income", "refund"])))
         : eq(schema.bookEntries.invoiceId, id),
     )
     .orderBy(asc(schema.bookEntries.entryDate));
@@ -296,7 +301,26 @@ export async function quoteToInvoice(id: number, userId: number | null) {
 export async function statement(customerName: string) {
   const docs = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.customerName, customerName))).filter((d) => d.status === "open" && d.kind !== "quote");
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);
-  const pays = invIds.length ? await db.select().from(schema.bookEntries).where(inArray(schema.bookEntries.invoiceId, invIds)) : [];
+  // Deep check Nov 29 08:58 D4 (S48 / U1 rule): an invoice made from a booking also counts that booking's own payments
+  // and refunds (booked by the order, with no invoice of their own), as the invoice page and the invoice list do
+  const orderIds = docs.filter((d) => d.kind === "invoice" && d.orderId != null).map((d) => d.orderId as number);
+  const pays = invIds.length
+    ? await db
+        .select()
+        .from(schema.bookEntries)
+        .where(
+          or(
+            inArray(schema.bookEntries.invoiceId, invIds),
+            orderIds.length
+              ? and(
+                  or(isNull(schema.bookEntries.invoiceId), sql`${schema.bookEntries.invoiceId} IN (SELECT v.id FROM book_invoices v WHERE v.order_id = ${schema.bookEntries.orderId} AND v.kind = 'invoice' AND v.status = 'void')`),
+                  inArray(schema.bookEntries.orderId, orderIds),
+                  inArray(schema.bookEntries.kind, ["income", "refund"]),
+                )
+              : undefined,
+          ),
+        )
+    : [];
   const rows = [
     ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? d.amountCents : -d.amountCents })),
     ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${p.method}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),

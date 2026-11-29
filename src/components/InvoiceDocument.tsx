@@ -8,6 +8,13 @@ import { word } from "@/lib/customer-words";
 const TITLE: Record<DocKind, string> = { invoice: "invoice.titleInvoice", quote: "invoice.titleQuote", credit_note: "invoice.titleCredit" };
 
 const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
+/** D7 lines ("Paid: $232.47", "Total due: $0.00"): always dollars and cents, as Abraham wrote them. */
+const mc = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** D7: one line per payment on the invoice (oldest first), a refund as a minus; the same entries that make "paid". */
+export function invoicePaidLines(d: { payments?: { id: number; kind: string; amountCents: number }[] }) {
+  return (d.payments ?? []).filter((p) => p.amountCents !== 0).map((p) => ({ key: p.id, cents: p.kind === "refund" ? -p.amountCents : p.amountCents })); // as docDetail's paidCents
+}
 
 /** The printed invoice, quote or credit note: the same in Admin and on the customer's own page. Every fixed word comes
  * from Settings > Wording (call loadWords() on the page first so the newest words show). */
@@ -62,9 +69,13 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         {doc.kind === "invoice" && (
           <>
             {doc.depositRequiredCents > 0 && <div className="flex justify-between"><span>{word("invoice.deposit")}</span><span>{m(doc.depositRequiredCents)}</span></div>}
-            <div className="flex justify-between"><span>{word("invoice.paid")}</span><span>{m(d.paidCents)}</span></div>
+            {/* Abraham, Nov 29, 2026, 3:00 PM (decision D7): each payment the customer made is its own line "Paid: {amount}",
+                then one "Total due: {amount}" (the balance left; $0.00 when nothing is left). A refund shows as a minus. */}
+            {invoicePaidLines(d).map((p) => (
+              <div key={p.key} className="flex justify-between" data-invoice-paid><span>{word("invoice.paid")}:</span><span>{mc(p.cents)}</span></div>
+            ))}
             {d.creditCents > 0 && <div className="flex justify-between"><span>{word("invoice.credits")}</span><span>-{m(d.creditCents)}</span></div>}
-            <div className="flex justify-between text-base font-black"><span>{word("invoice.balanceDue")}</span><span>{m(d.balanceCents)}</span></div>
+            <div className="flex justify-between text-base font-black" data-invoice-total-due><span>{word("invoice.balanceDue")}:</span><span>{mc(Math.max(0, d.balanceCents))}</span></div>
           </>
         )}
       </div>

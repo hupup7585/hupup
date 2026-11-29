@@ -18,6 +18,7 @@ export async function GET(req: Request) {
     to: u.searchParams.get("to") || undefined,
     limit: 10000,
   });
+  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), rows: list.length }); // D23
   const header = ["Order", "Status", "Channel", "Event date", "Pickup date", "Customer", "Phone", "Address", "Items", "Total", "Paid", "Payment", "Payment date and time", "Card last 4", "Payment ID (Stripe or Sola)", "Refund", "Refunded", "Notes"];
   const lines = list.map((o) =>
     [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address,

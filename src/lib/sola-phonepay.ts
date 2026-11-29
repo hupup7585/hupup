@@ -391,7 +391,7 @@ export async function endPayLeg(paySid: string | null | undefined, fetcher: type
  * paid = the order is marked paid; wrong_amount = voided, not paid, the Owner is emailed; none = no charge.
  * Every try is logged on the order (time and result; never card numbers).
  */
-export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
+export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
@@ -444,6 +444,10 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const { sendEmail } = await import("@/lib/notify");
     await sendEmail(to, subject, `${text}\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
   };
+  // Deep check Nov 29 08:58 D31: the pay page's re-check of an old try (every time the link is opened, link-preview
+  // bots too) does not email the same "could not be confirmed / checked" news again when the try's result is unchanged
+  const prevResult = attempt?.result;
+  const news = (r: string) => !(deps.recheck && prevResult === r);
   // Never guess (Abraham, Nov 18, 2026). Not certain = two or more charges of exactly this amount in this try's window,
   // or one charge without this caller's phone in Invoice while another caller was paying the same amount at the same
   // time. Then nothing is marked paid or voided now; the caller hears box 147 and may try again. The unclear charges
@@ -472,7 +476,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const refs = c.matches.map((t) => t.refNum);
     await db.update(schema.phonepayAttempts).set({ result: "unclear", unclearRefs: refs.join(",") }).where(eq(schema.phonepayAttempts.id, attemptId));
     await finishAttempt(attemptId, { matched: false, note: "Payment could not be confirmed (box 147)" });
-    await mail(
+    if (news("unclear")) await mail(
       `Hup Up Attractions: phone payment could not be confirmed, order #${num}`,
       `A caller paying order #${num} ($${(dueCents / 100).toFixed(2)}) by phone could not be matched for certain:\n\n${c.matches.map((t) => `$${(t.amountCents / 100).toFixed(2)}, Sola reference ${t.refNum}, card ending ${t.last4 ?? "?"}, Invoice ${t.invoice ?? "(empty)"}`).join("\n")}\n\nNothing was marked paid. The caller was asked to try again; if a later try goes through, these charges are voided automatically and you get another email.`,
     );
@@ -512,7 +516,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   if (attempt?.solaSeen === "approved") {
     await db.update(schema.phonepayAttempts).set({ result: "unclear" }).where(eq(schema.phonepayAttempts.id, attemptId));
     await finishAttempt(attemptId, { matched: false, note: "Payment could not be confirmed (box 147): the watcher saw an approved charge that the payment check did not find" });
-    await mail(
+    if (news("unclear")) await mail(
       `Hup Up Attractions: phone payment could not be confirmed, order #${num}`,
       `A caller paying order #${num} ($${(dueCents / 100).toFixed(2)}) by phone: while the call to Sola was up, Sola's record showed an approved charge of this amount, but the payment check after the call did not find it${failed ? ` (Sola could not be checked: ${failed})` : ""}.\n\nNothing was marked paid. The caller was asked to try again. Please look in Sola for this charge and void or refund it if the caller is charged again.`,
     );
@@ -526,7 +530,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   await finishAttempt(attemptId, { matched: false, note: label });
   // Hark's 2nd phone check, A1: "Sola could not be checked" is never recorded as declined on the order
   if (result !== "check_failed") await recordPaymentResult(ids, "declined", null, null);
-  if (result === "check_failed") await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
+  if (result === "check_failed" && news("check_failed")) await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
   return { result };
 }
 
@@ -534,11 +538,21 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
  * Box 147 follow-up (Abraham, Nov 18, 2026): once a later try for the same order goes through, the charges set aside
  * as unclear on earlier tries are voided if Sola shows them approved, and the Owner gets an email.
  */
+/**
+ * Decision D30 (Abraham, Nov 29, 2026, 3:03 PM): once the customer pays by the link (also when the items were taken
+ * meanwhile and the order is refunded or moved: Needs attention), every phone card charge of this order that could not
+ * be confirmed is voided in Sola, so the customer is never charged twice. That is each try kept as unclear (its charges
+ * set aside), and each try Sola could not check or the watcher saw approved without a match: there, a charge of the try's
+ * amount in the try's own time that carries the caller's number, or that no other caller could have made (never
+ * another order's payment, never the link's own charge). Each void is written on the order (status history) and in the
+ * audit log; a void that fails, or Sola that cannot be checked, alerts the Owner by email.
+ */
 export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch) {
-  const earlier = (await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId))).filter((a) => a.unclearRefs);
-  const refs = [...new Set(earlier.flatMap((a) => (a.unclearRefs ?? "").split(",").filter(Boolean)))].filter((r) => r !== paidRef);
-  if (!refs.length) return;
-  const since = new Date(Math.min(...earlier.map((a) => a.startedAt.getTime())) - 60_000);
+  const tries = (await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId))).filter(
+    (a) => a.unclearRefs || ["unclear", "check_failed", "check_failed_seen"].includes(a.result ?? "") || ((a.solaSeen === "approved" || a.solaSeen === "silence") && a.result !== "paid"),
+  );
+  if (!tries.length) return;
+  const since = new Date(Math.min(...tries.map((a) => a.startedAt.getTime())) - 60_000);
   const approved = await solaApprovedBetween(since, new Date(Date.now() + 60_000), fetcher).catch(() => null);
   const used = await usedSolaRefs();
   // Deep check Nov 29 14:58 V26: two callers paying the same amount at the same moment both get the same unclear
@@ -547,11 +561,37 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000)))));
   const otherOrder = new Map<string, number>();
   for (const a of others) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) if (a.orderId) otherOrder.set(r, a.orderId);
+  // the charges to void: refs set aside on a try, plus the charges found in the time of a try that kept none
+  const targets = new Map<string, number>(); // ref -> try id
+  for (const a of tries) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) targets.set(r, a.id);
+  if (approved)
+    for (const a of tries.filter((t) => !t.unclearRefs)) {
+      const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
+      const phone = (a.callerPhone ?? "").replace(/\D/g, "").slice(-10);
+      for (const t of approved) {
+        if (t.amountCents !== a.amountCents || t.at.getTime() < a.startedAt.getTime() - 60_000 || t.at.getTime() > end || targets.has(t.refNum)) continue;
+        const byPhone = Boolean(phone) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone;
+        if (byPhone || (!t.invoice && !(await otherCallPaying(a, t.at)))) targets.set(t.refNum, a.id);
+      }
+    }
+  targets.delete(paidRef);
+  if (!targets.size && approved) return;
+  const { orderNumber } = await import("@/lib/orders");
+  const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId));
+  const note = async (reason: string, after: Record<string, unknown>) => {
+    await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o?.status ?? null, toStatus: o?.status ?? "PENDING_PAYMENT", reason: reason.slice(0, 300) });
+    await db.insert(schema.auditLog).values({ action: "phonepay.unconfirmed_void", entityType: "order", entityId: String(orderId), after });
+  };
   const lines: string[] = [];
-  for (const ref of refs) {
+  let failed = !approved;
+  if (!approved) {
+    lines.push("Sola could not be checked, so the phone charges that could not be confirmed were not voided: please look in Sola now.");
+    await note("Unconfirmed phone charges not voided: Sola could not be checked (Owner emailed)", { paidRef, voided: false, reason: "sola_unreachable" });
+  }
+  for (const [ref] of targets) {
     const t = approved?.find((x) => x.refNum === ref);
-    if (!approved) lines.push(`Sola reference ${ref}: Sola could not be checked, please look at it in Sola`);
-    else if (!t) lines.push(`Sola reference ${ref}: not approved in Sola, nothing to void`);
+    if (!approved) continue;
+    if (!t) lines.push(`Sola reference ${ref}: not approved in Sola, nothing to void`);
     else if (used.has(ref)) lines.push(`Sola reference ${ref}: it is another order's payment, so it was left alone`);
     else if (otherOrder.has(ref)) {
       const { orderNumber } = await import("@/lib/orders");
@@ -559,12 +599,17 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
     }
     else {
       const v = await solaVoid(ref, fetcher);
-      lines.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${ref}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
+      const amount = `$${(t.amountCents / 100).toFixed(2)}`;
+      lines.push(`${amount} (Sola reference ${ref}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
+      if (!v.ok) failed = true;
+      await note(v.ok ? `Unconfirmed phone charge ${amount} voided in Sola (reference ${ref}); paid by the link (${paidRef})` : `Unconfirmed phone charge ${amount} could NOT be voided in Sola (reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: v.ok, error: v.error });
     }
   }
-  await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, earlier.map((a) => a.id)));
-  const { orderNumber } = await import("@/lib/orders");
-  await mail(`Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`, `Order #${orderNumber(orderId)} is now paid (Sola reference ${paidRef}). The earlier charges that could not be confirmed:\n\n${lines.join("\n")}`);
+  if (approved) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
+  await mail(
+    failed ? `Hup Up Attractions: phone charge NOT voided, order #${orderNumber(orderId)}` : `Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`,
+    `Order #${orderNumber(orderId)} was paid by the link (Sola reference ${paidRef}). The earlier phone charges that could not be confirmed:\n\n${lines.join("\n")}`,
+  );
 }
 
 /** How many card tries this call has made for this order (the next try number is this plus 1). */
@@ -764,7 +809,7 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
  * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
  * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
  */
-export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number } = {}): Promise<boolean> {
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<boolean> {
   if (!orderIds.length) return false;
   const rows = await db
     .select()
@@ -774,7 +819,12 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   let found = false;
   for (const a of open) {
     try {
-      const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: deps.waitMs ?? 0 });
+      // Deep check Nov 29 08:58 D1: the try's own window ends when the try ended (plus 2 minutes, as during the call),
+      // never at the moment the link is opened: a charge keyed in Sola hours later (a walk-in, another customer) is
+      // never voided as this try's "wrong amount" or counted as this order's payment
+      const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
+      const tryEnd = new Date(Math.min(end, (deps.now?.() ?? new Date()).getTime()));
+      const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: deps.waitMs ?? 0, now: () => tryEnd, recheck: true });
       if (r.result === "paid") found = true;
     } catch (e) {
       console.error("[recheck unconfirmed phone try]", (e as Error).message);

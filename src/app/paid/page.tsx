@@ -66,7 +66,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
             <>
               <h1 className="text-2xl font-black">Thank you!</h1>
               <p className="mt-2">
-                {invoice ? `Order ${invoice.replace(/^HU-/, "#")}` : "Your order"} is being confirmed. You will receive a
+                {orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order"} is being confirmed. You will receive a
                 text as soon as it&apos;s done.
               </p>
               {lines && (

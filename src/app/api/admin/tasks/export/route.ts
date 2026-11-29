@@ -14,6 +14,7 @@ export async function GET(req: Request) {
   const report = u.searchParams.get("report") as TaskReport;
   if (!TASK_REPORTS.includes(report)) return new Response("Unknown report", { status: 400 });
   if (report === "projects" && s.role !== "owner") return new Response("Not allowed", { status: 403 });
+  await (await import("@/lib/export-audit")).logExport(s.userId, `tasks:${report}`); // D23
   const sheets = await buildTaskReport(report, s);
   const name = `hup-up-${report}-${todayISO()}`;
   if (u.searchParams.get("format") === "xlsx")

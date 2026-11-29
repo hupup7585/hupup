@@ -3147,7 +3147,7 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
     if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed" } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
 
@@ -3159,7 +3159,7 @@ const handlers: Record<string, Handler> = {
     // (back to the bookings menu) leaves voicemail the same way.
     if (d === "1" || d === "*") {
       if (ctx.session?.outcome === "voicemail" || ctx.session?.data.missed === "closed")
-        await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined } }, ctx.session);
+        await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined, vmReached: undefined } }, ctx.session);
       return back(vr, d === "1" ? "cats" : "book");
     }
     sp(vr, ctx, "not_valid");
@@ -6080,13 +6080,16 @@ const handlers: Record<string, Handler> = {
     // at the end of every ring round, so a press 1 from an earlier round never counts
     const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
-    if (!rejected && ctx.body.DialCallStatus === "completed") {
+    const settings = await getSettings();
+    const list = ringListFor(settings, k);
+    // Deep check Nov 29 08:58 D2: with the press-1 announcement on, a call counts as taken only after a press 1. A staff
+    // phone that answered and pressed nothing (its own voicemail picked up) ends with the announcement's hang-up, which
+    // Twilio also reports as completed: that is no answer (next number, round, then voicemail), never a conversation.
+    if (!rejected && ctx.body.DialCallStatus === "completed" && (!list.accept || acceptedAt)) {
       await updateSession(ctx.callSid, { data: { staffTalked: true } }, ctx.session); // T5: never a missed call after this
       vr.hangup();
       return vr;
     }
-    const settings = await getSettings();
-    const list = ringListFor(settings, k);
     const i = Number(ctx.query.get("i") ?? -1);
     const next = i + 1;
     const steps = ringSteps(settings, k, ctx.from);
@@ -6187,8 +6190,10 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined } }, ctx.session);
-    return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x, ctx.prompts));
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined, vmReached: true } }, ctx.session);
+    // Deep check Nov 29 08:58 D13 (T20 completed): the greeting follows the line the caller rang, also when that line's
+    // own box is off and Main takes the message (key 9 keeps Main's greeting then, T19)
+    return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x ?? (entry !== "9" ? entry : null), ctx.prompts));
   },
 
   /** A key during the Shabbes / Yom Tov closed message: pound or the end = the tone; any other key = the message again. */
@@ -6889,7 +6894,8 @@ export async function handleCallStatus(callSid: string, status: string) {
   // message left on key 9 gets the usual voicemail alert; hanging up without one sends nothing.
   const feedbackBox = s.data?.vmEntry === "9" && !s.data?.missed;
   if (!feedbackBox && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
-    const how = s.outcome === "voicemail" || last?.step === "voicemail" ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
+    // Deep check Nov 29 08:58 D11: a caller with items in the cart who reached voicemail (outcome stays "carted") too
+    const how = s.outcome === "voicemail" || last?.step === "voicemail" || s.data?.vmReached ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
     if (how) {
       await updateSession(callSid, { data: { missedAlerted: true } }, s);
       await alertMissedCall({ callSid, from: s.fromNumber, at: new Date(), how, data: s.data }).catch((e) => console.error("missed-call alert failed", e));
