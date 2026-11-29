@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 /*
  * Phone work board, deep-check item 2, one part (website session, Nov 29, 2026; test file only): a full simulated call on
  * Friday sends the payment link just before the Shabbes cut-off; the customer opens it after the cut-off (closed, with
- * Abraham's Shabbes words and the times; the link is kept until one hour after Shabbes), then after Shabbes (open), and
- * at 61 minutes (expired). New York times, Friday Jan 15, 2027: candle lighting 4:37 PM, cut-off 4:22 PM; Shabbes ends
+ * Abraham's Shabbes words and the times; the link is kept until one hour after Shabbes, with no 4 extra minutes for opening it), then
+ * after Shabbes (open), and at 61 minutes (expired). New York times, Friday Jan 15, 2027: candle lighting 4:37 PM, cut-off 4:22 PM; Shabbes ends
  * (Rabbeinu Tam) Saturday 6:05 PM, so the link is open until 7:05 PM.
  */
 vi.mock("@/lib/db", async () => {

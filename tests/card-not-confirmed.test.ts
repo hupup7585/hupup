@@ -14,6 +14,7 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "test" }), cookies: async () => ({ get: () => undefined, set: () => {} }) }));
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw Object.assign(new Error("NEXT_REDIRECT"), { url: u }); } }));
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/notify", async (orig) => {
@@ -171,6 +172,31 @@ describe("card payment not confirmed: every path is a simulated call", () => {
     const { agreeAndPayAction } = await import("@/app/pay/[orderId]/actions");
     const r = await agreeAndPayAction(o, payToken(o), true).catch((e: { url?: string }) => ({ redirected: e.url }));
     expect(r).toEqual({ error: "This order is not waiting for payment. Please call us." }); // the existing wording: never sent to Sola
+    const after = await order(o);
+    expect(after.paidCents).toBe(15000);
+    expect(after.status).not.toBe("PENDING_PAYMENT");
+  });
+
+  it("deep check Nov 29 T1: the LIVE pay page (Terms still a draft, straight to Sola) checks Sola first too: a late approval counts and the customer is never sent to pay again", async () => {
+    const { o, a, call } = await cardTry("CAcnc7b");
+    sola = "down";
+    await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o}&a=${a}`);
+    await call("pay-unconfirmed", {}, `o=${o}&a=${a}&n=1&c=1`);
+    expect((await order(o)).paidCents).toBe(0);
+    sola = [{ xRefNum: "LATE7B", xAmount: "150.00", xEnteredDate: eastern(new Date(Date.now() - 80_000)), xInvoice: "8455550177" }];
+    process.env.SOLA_PAYMENTSITE_NAME = "hupuptest";
+    const was = process.env.VERCEL_ENV;
+    process.env.VERCEL_ENV = "production";
+    try {
+      const { payToken } = await import("@/lib/rental-terms");
+      const PayPage = (await import("@/app/pay/[orderId]/page")).default;
+      const r = await PayPage({ params: Promise.resolve({ orderId: String(1000 + o) }), searchParams: Promise.resolve({ t: payToken(o) }) }).catch((e: { url?: string; message?: string }) => (e.url ? { redirected: e.url } : { error: e.message }));
+      expect(r).not.toHaveProperty("error");
+      expect(r).not.toHaveProperty("redirected"); // never on to Sola for the same amount again
+    } finally {
+      if (was === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = was;
+    }
     const after = await order(o);
     expect(after.paidCents).toBe(15000);
     expect(after.status).not.toBe("PENDING_PAYMENT");

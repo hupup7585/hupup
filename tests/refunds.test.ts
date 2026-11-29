@@ -82,7 +82,9 @@ describe("Admin", () => {
     expect(refundQuestion(2500, "1234")).toBe("Refund $25.00 to card ending 1234? This cannot be undone.");
   });
   it("Owner only: the Refund box is shown only to the Owner; refunds need the Owner on the server too", () => {
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('staff.role === "owner" && (o.paymentMethod === "stripe" || o.paymentMethod === "sola" || o.paymentMethod === "sola_phonepay" || o.paymentMethod === "sola_phonepay_custom")');
+    // deep check Nov 29 T10: shown for the Owner when a card payment can be refunded (cardRefundTarget), not by the last way of paying
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('staff.role === "owner" && o.paidCents > 0 && (await (async () => {');
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("cardRefundTarget(o)");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/stripe-actions.ts", "utf8")).toMatch(/export async function refundAction[\s\S]*?await requireOwner\(\)/);
     expect(readFileSync("src/app/admin/(app)/orders/[id]/RefundPanel.tsx", "utf8")).toContain("? This cannot be undone.");
   });

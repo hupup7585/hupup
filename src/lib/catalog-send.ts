@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, PUBLIC_PHONE_DISPLAY, config } from "@/lib/config";
 import { sendEmail, sendSms } from "@/lib/notify";
@@ -203,12 +203,20 @@ export async function catalogTextedToday(phone: string, now = new Date(), exec: 
   const sent = await exec
     .select({ at: schema.messages.createdAt })
     .from(schema.messages)
-    .where(and(eq(schema.messages.toNumber, phone), eq(schema.messages.event, "catalog_reply"), gte(schema.messages.createdAt, since)));
+    // Deep check Nov 29 03:00 T13: a catalog text that failed, was blocked or canceled never counts as sent (the customer
+    // could otherwise not get it again that day and was told it was sent); a held one still goes out, so it counts
+    .where(and(eq(schema.messages.toNumber, phone), eq(schema.messages.event, "catalog_reply"), gte(schema.messages.createdAt, since), notInArray(schema.messages.status, ["failed", "blocked", "undelivered", "canceled"])));
   const claimed = await exec
     .select({ at: schema.auditLog.createdAt })
     .from(schema.auditLog)
     .where(and(eq(schema.auditLog.action, CATALOG_TEXT_CLAIM), eq(schema.auditLog.entityId, phone), gte(schema.auditLog.createdAt, since)));
-  return [...sent, ...claimed].some((r) => nyDay(r.at) === nyDay(now));
+  // T13: a claim whose texts all failed afterwards (the carrier) no longer counts; one still sending does
+  const failed = await exec
+    .select({ at: schema.messages.createdAt })
+    .from(schema.messages)
+    .where(and(eq(schema.messages.toNumber, phone), eq(schema.messages.event, "catalog_reply"), gte(schema.messages.createdAt, since), inArray(schema.messages.status, ["failed", "blocked", "undelivered", "canceled"])));
+  const live = claimed.filter((c) => !failed.some((f) => f.at.getTime() >= c.at.getTime()) || sent.some((m) => m.at.getTime() >= c.at.getTime()));
+  return [...sent, ...live].some((r) => nyDay(r.at) === nyDay(now));
 }
 
 /**
