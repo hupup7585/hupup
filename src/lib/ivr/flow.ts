@@ -3078,7 +3078,8 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
     if (d === "0") return back(vr, "cart");
-    const cat = /^[1-7]$/.test(d) ? (await phoneCategories())[Number(d) - 1] : undefined;
+    // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
+    const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
       sp(vr, ctx, "not_valid");
       return back(vr, "cats");
@@ -3094,8 +3095,9 @@ const handlers: Record<string, Handler> = {
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
     if (d === "8") return back(vr, "catalog"); // the catalog, also from the bookings menu (Nov 19, 2026)
-    const cat = (await phoneCategories())[Number(d) - 1];
-    if (!cat || !/^[1-7]$/.test(d)) {
+    // T12: a category switched off for the season leaves its key empty; the keys after it stay as recorded
+    const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
+    if (!cat) {
       sp(vr, ctx, "not_valid");
       return back(vr, "book");
     }
