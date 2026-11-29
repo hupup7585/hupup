@@ -35,6 +35,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   // One charge for every rental day booked together (payment group)
   let pre = await getPaymentGroup(orderId);
   if (!pre) return { error: "Order not found." };
+  // Decision D16: the hour after Shabbes for a link refused for Shabbes (a Friday booking whose hold had ended), while free
+  {
+    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    if ((await reopenRefusedShabbesLink(pre.orders.map((d) => d.order.id))).length) pre = (await getPaymentGroup(orderId)) ?? pre;
+  }
   // Card payment not confirmed (Abraham y, Nov 29, 2026): a phone card try of this order that could not be confirmed is
   // looked up in Sola again first; a charge found counts, so the link takes nothing more (nobody pays twice)
   {

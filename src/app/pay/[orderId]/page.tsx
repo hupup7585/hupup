@@ -58,6 +58,12 @@ export default async function PayPage({ params, searchParams }: { params: Promis
       </main>
     );
   }
+  // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the hour after Shabbes, a link refused for Shabbes whose hold had
+  // ended (a Friday booking) is brought back while its items are still free; else the expired page below, as before
+  {
+    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
+  }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step
   if (before.due > 0 && !onlinePaymentReady())
     return (
