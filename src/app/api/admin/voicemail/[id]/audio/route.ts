@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { fetchRecordingAudio } from "@/lib/voicemail";
@@ -11,7 +12,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!staff) return new Response("Unauthorized", { status: 401 });
   if (staff.role === "delivery") return new Response("Forbidden", { status: 403 });
   const id = Number((await ctx.params).id);
-  const [v] = Number.isInteger(id) ? await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, id)).limit(1) : [];
+  const [v] = isDbId(id) /* S36 */ ? await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, id)).limit(1) : [];
   // Deleted messages are hidden, not gone: only the Owner can still play them, until deleted for good
   if (!v || v.purgedAt || (v.deletedAt && staff.role !== "owner")) return new Response("Not found", { status: 404 });
   const audio = await fetchRecordingAudio(v);

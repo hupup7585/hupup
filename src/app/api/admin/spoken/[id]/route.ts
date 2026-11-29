@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { fetchRecordingAudio } from "@/lib/voicemail";
@@ -11,7 +12,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!staff) return new Response("Unauthorized", { status: 401 });
   if (staff.role === "delivery") return new Response("Forbidden", { status: 403 });
   const id = Number((await ctx.params).id);
-  const [a] = Number.isInteger(id) ? await db.select().from(schema.spokenAnswers).where(eq(schema.spokenAnswers.id, id)).limit(1) : [];
+  const [a] = isDbId(id) /* S36 */ ? await db.select().from(schema.spokenAnswers).where(eq(schema.spokenAnswers.id, id)).limit(1) : [];
   if (!a?.recordingUrl) return new Response("Not found", { status: 404 });
   const audio = await fetchRecordingAudio({ recordingUrl: a.recordingUrl });
   if (!audio?.body) return new Response("Recording unavailable", { status: 502 });

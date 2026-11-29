@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
 import { contentDisposition } from "@/lib/content-disposition";
 import { currentStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
@@ -15,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const s = await currentStaff();
   if (!s || s.role !== "owner") return new Response("Unauthorized", { status: 401 });
   const id = Number((await ctx.params).id);
-  const [t] = id ? await db.select().from(schema.musicTracks).where(eq(schema.musicTracks.id, id)).limit(1) : [];
+  const [t] = isDbId(id) /* S36 */ ? await db.select().from(schema.musicTracks).where(eq(schema.musicTracks.id, id)).limit(1) : [];
   if (!t || !t.complete) return new Response("Not found", { status: 404 });
   const { r2Get } = await import("@/lib/r2");
   const download = new URL(req.url).searchParams.get("download") === "1";
