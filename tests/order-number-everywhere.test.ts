@@ -33,7 +33,8 @@ describe("order number everywhere", () => {
   });
   it("the printed and PDF receipt/invoice shows the order number, not the database id", () => {
     const src = readFileSync("src/components/InvoiceDocument.tsx", "utf8");
-    expect(src).toContain("Order {orderNumber(doc.orderId)}");
+    // Nov 28, 2026: the words are the Owner's (Settings > Wording, "Order {order}" to start); the number is still orderNumber
+    expect(src).toContain('word("invoice.order", { order: orderNumber(doc.orderId) })');
     expect(src).not.toContain("Booking #{doc.orderId}");
   });
 });

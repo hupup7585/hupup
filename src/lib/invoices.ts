@@ -4,6 +4,7 @@ import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, isoDate } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel } from "@/lib/second-day";
+import { loadWords, word } from "@/lib/customer-words";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -139,6 +140,7 @@ async function insertDoc(d: NewDoc, number: string, due: string, t: { subtotalCe
 export async function docFromBooking(orderId: number, kind: DocKind, userId: number | null, termsDays = 0) {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
   if (!o) throw new BooksError("Booking not found.");
+  await loadWords();
   const items = await db
     .select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, productId: schema.products.id })
     .from(schema.orderItems)
@@ -146,8 +148,9 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     .where(eq(schema.orderItems.orderId, orderId));
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)) : [];
   const lines: LineInput[] = [
-    ...items.map((i) => ({ description: `${i.name} (rental ${o.eventDate})`, qty: i.qty, unitCents: i.unit, productId: i.productId })),
-    ...(o.deliveryFeeCents ? [{ description: "Delivery", qty: 1, unitCents: o.deliveryFeeCents }] : []),
+    // the Owner's words (Settings > Wording): "{item} (rental {date})" and "Delivery" to start
+    ...items.map((i) => ({ description: word("invoice.rentalLine", { item: i.name, date: o.eventDate }), qty: i.qty, unitCents: i.unit, productId: i.productId })),
+    ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the

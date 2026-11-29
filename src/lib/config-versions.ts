@@ -128,8 +128,9 @@ export async function resetToOriginal(key: string, userId: number | null) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
   const { SETTING_DEFAULTS } = await import("@/lib/settings");
-  if (!(key in SETTING_DEFAULTS)) throw new ConfigError("This setting has no original value to go back to.");
-  const original = (SETTING_DEFAULTS as Record<string, unknown>)[key];
+  const { isWordKey, wordDef } = await import("@/lib/customer-words");
+  if (!(key in SETTING_DEFAULTS) && !isWordKey(key)) throw new ConfigError("This setting has no original value to go back to.");
+  const original = isWordKey(key) ? wordDef(key)!.text : (SETTING_DEFAULTS as Record<string, unknown>)[key];
   return inTx(async (tx) => {
     const [waiting] = await tx.select({ id: schema.configVersions.id }).from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "draft"))).limit(1);
     if (waiting) throw new ConfigError("A draft is waiting for this setting. Publish or discard it first.");

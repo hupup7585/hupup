@@ -1,6 +1,7 @@
 import { dayInfo, type CalendarSettings } from "@/lib/jewish-calendar";
 import { messageDate } from "@/lib/dual-date";
 import { extraLineLabel } from "@/lib/second-day";
+import { word } from "@/lib/customer-words";
 import { pickupAfterShabbesMin, type HolidaySettings } from "@/lib/holiday-rentals";
 
 /**
@@ -52,7 +53,14 @@ export type PayBreakdown = {
   totalDueCents: number;
 };
 
-export const BREAKDOWN_LABELS = { discount: "Discount", alreadyPaid: "Already paid", partial: "Partial payment", paidSoFar: "Paid so far", totalDue: "Total due" } as const;
+/** The line names, in the Owner's words (Settings > Wording, Nov 28, 2026; today's words to start). */
+export const BREAKDOWN_LABELS = {
+  get discount() { return word("receipt.discount"); },
+  get alreadyPaid() { return word("receipt.alreadyPaid"); },
+  get partial() { return word("receipt.partial"); },
+  get paidSoFar() { return word("receipt.paidSoFar"); },
+  get totalDue() { return word("receipt.totalDue"); },
+};
 export const PICKUP_9AM_SENTENCE = "On your pickup day, please have the rental outside your door by 9:00 AM.";
 export const DELIVERY_SENTENCE = "We deliver between 9:00 AM and 12:00 PM on your delivery day.";
 
@@ -74,8 +82,8 @@ function chargeLines(d: BreakdownDay): Line[] {
     ...(d.services ?? []).map((s) => ({ label: s.name, cents: s.amountCents, ...(s.showNoteOnReceipt && s.note ? { note: s.note } : {}) })),
   ];
   if (o.totalCents !== null) {
-    lines.push({ label: "Delivery", cents: o.deliveryFeeCents });
-    lines.push({ label: `Sales tax (${o.taxPercent ?? "0"}%)`, cents: o.taxCents });
+    lines.push({ label: word("receipt.delivery"), cents: o.deliveryFeeCents });
+    lines.push({ label: word("receipt.salesTax", { percent: o.taxPercent ?? "0" }), cents: o.taxCents });
   }
   // An offer that adds to the rentals (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes, a Mutze Shabbes
   // price over 100 percent) is its own line by its name, so the day adds up (Nov 28, 2026: it was left out of the total due)

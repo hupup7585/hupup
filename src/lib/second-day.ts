@@ -1,3 +1,5 @@
+import { word } from "@/lib/customer-words";
+
 /**
  * "Second day (50% off)" (Abraham, Nov 28, 2026, 11:35 PM, his exact label): a booking charged one and a half days
  * (Thursday to Sunday, a closed day booked from the day before, Friday plus Mutze Shabbes) shows the extra half day as
@@ -15,6 +17,7 @@ export const isHalfDayExtra = (note: string | null | undefined) => HALF_DAY_NOTE
 
 /** The line for an offer that adds to the rentals (a negative offer discount). */
 export function extraLineLabel(note: string | null | undefined): string {
-  if (isHalfDayExtra(note)) return SECOND_DAY_LABEL;
-  return (note ?? "").trim() || SECOND_DAY_LABEL;
+  // the Owner's words (Settings > Wording; "Second day (50% off)" to start)
+  if (isHalfDayExtra(note)) return word("receipt.secondDay");
+  return (note ?? "").trim() || word("receipt.secondDay");
 }

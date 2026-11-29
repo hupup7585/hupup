@@ -3,6 +3,7 @@ import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
+import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 
 /**
  * Admin handoff Phase 2 (Abraham, Nov 26, 2026), tightened after Hark's Phase 1-2 review (H1, H4, H5, H6, M1, M2, M7,
@@ -193,6 +194,11 @@ export function configDefs(): ConfigDef[] {
 }
 
 export function configDef(key: string): ConfigDef | null {
+  // Customer words (Abraham, Nov 28, 2026, 11:40 PM): "words.<id>", edited in Settings > Wording, with the blank guard
+  if (isWordKey(key)) {
+    const w = wordDef(key)!;
+    return { key, label: w.label, help: w.explain, group: "Customer words", type: "text", default: w.text, wording: true, mode: "edit", rule: (v) => checkWords(w.id, v), usedBy: [], explain: { what: w.explain, where: WORD_SECTIONS[w.section]?.help ?? "", ifChanged: `Customers see the new words from the next page or message. Example: ${w.example}` } };
+  }
   return configDefs().find((d) => d.key === key) ?? null;
 }
 

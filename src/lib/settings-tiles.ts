@@ -16,8 +16,8 @@ export const SETTINGS_TILES: SettingsTile[] = [
   { title: "Delivery", help: "Delivery zones and prices, the warehouse address, delivery texts.", links: [["/admin/delivery-settings", "Delivery settings"]] },
   {
     title: "Wording",
-    help: "Customer words you can change today: email signature, website hours note and every setting marked as customer words.",
-    links: [["/admin/settings", "General settings (words and switches)"], ["/admin/config?q=words", "All customer words"]],
+    help: "Your own words for customers: invoices, receipts and payment lines (more places are added step by step), email signature, website hours note.",
+    links: [["/admin/owner-settings/words?section=invoice", "Invoices and quotes"], ["/admin/owner-settings/words?section=receipt", "Receipt and payment lines"], ["/admin/settings", "General settings (words and switches)"], ["/admin/config?q=words", "Other customer words"]],
   },
   {
     title: "Phone and recordings",
