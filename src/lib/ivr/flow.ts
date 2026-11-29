@@ -5721,7 +5721,6 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment stopped: the hold had run out and an item was booked by someone else meanwhile").catch(() => undefined);
       return back(vr, "goodbye"); // Hark's 2nd check, A3
     }
-    await updateSession(ctx.callSid, { data: { stripeHandoffs: Number(ctx.session?.data.stripeHandoffs ?? 0) + 1 } }, ctx.session); // phone pass 2 #3
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
     // Deep check 09:00 P5 (M19): never record card numbers. The call recording (when on) runs on this hotline call: it is
     // paused before the card entry is dialed, and resumed back on our line (pay-done). A pause that fails: no card entry
@@ -5729,8 +5728,14 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment by keypad not started: the call recording could not be paused").catch(() => undefined);
       return back(vr, "paylink", { o });
     }
+    const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
+    await updateSession(ctx.callSid, { data: { stripeHandoffs: handoffs + 1 } }, ctx.session); // phone pass 2 #3; counted only once the card entry is dialed (focused-darwin 7a4e159)
+    // Deep check T31: this hand-off allows only the card tries the call has left (the Owner's tries per call 1 or 2,
+    // or 4 or 5 after a first hand-off of 3), never the keypad's own 3 when fewer are left
+    const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+    const left = Math.max(1, Math.min(perHandoff, phonePayLimits(await getSettings()).triesPerCall - handoffs * perHandoff));
     const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
-    dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid));
+    dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid, process.env, left));
     return vr;
   },
 
