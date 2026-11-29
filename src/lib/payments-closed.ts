@@ -69,6 +69,7 @@ export async function holdRefusedLinkForShabbes(orderIds: number[], until: Date,
   const { and, eq, gt, inArray, lt } = await import("drizzle-orm");
   await db
     .update(schema.orders)
-    .set({ holdExpiresAt: until, updatedAt: now })
+    // the one-time "4 more minutes once you open it" counts as used: Abraham's hour ends exactly at {end} (board finding)
+    .set({ holdExpiresAt: until, linkOpenedAt: now, updatedAt: now })
     .where(and(inArray(schema.orders.id, orderIds), eq(schema.orders.status, "PENDING_PAYMENT"), eq(schema.orders.paidCents, 0), gt(schema.orders.holdExpiresAt, now), lt(schema.orders.holdExpiresAt, until)));
 }

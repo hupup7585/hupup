@@ -318,15 +318,18 @@ export async function notifyVoicemail(id: number): Promise<{ sent: number }> {
   if (!v) return { sent: 0 };
   // Deep check 06:00 M71 (G1 leftover): an error anywhere between the claim and the sending frees the claim, so the
   // scheduled job tries this alert again (the error is still reported)
+  // Deep check 11-28 B6: only when nothing went out yet (nothing sent, nothing held for after Shabbes); an error after
+  // some alerts went out keeps the claim, so those people are never alerted a second time
+  const progress = { sent: 0, held: 0 };
   try {
-    return await sendVoicemailAlert(v);
+    return await sendVoicemailAlert(v, progress);
   } catch (e) {
-    await db.update(schema.voicemails).set({ notifiedAt: null }).where(eq(schema.voicemails.id, v.id)).catch(() => null);
+    if (!progress.sent && !progress.held) await db.update(schema.voicemails).set({ notifiedAt: null }).where(eq(schema.voicemails.id, v.id)).catch(() => null);
     throw e;
   }
 }
 
-async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect): Promise<{ sent: number }> {
+async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect, progress: { sent: number; held: number } = { sent: 0, held: 0 }): Promise<{ sent: number }> {
   const box = await boxById(v.boxId);
   const [session] = v.callSid ? await db.select({ data: schema.callSessions.data }).from(schema.callSessions).where(eq(schema.callSessions.callSid, v.callSid)).limit(1) : [];
   const phone = toE164(v.fromNumber || "");
@@ -353,7 +356,7 @@ async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect): Pro
   const rcpt = await ownerOnlyRecipients(box.id, box.notifyEmail, box.notifySms);
   for (const to of rcpt.emails) {
     tried++;
-    if ((await sendEmail(to, alert.subject, alert.email, attachments).catch(() => ({ sent: false }))).sent) sent++;
+    if ((await sendEmail(to, alert.subject, alert.email, attachments).catch(() => ({ sent: false }))).sent) progress.sent = ++sent;
   }
   // Text alerts start by themselves once Twilio approves texting. The MP3 rides along as an MMS only when the Owner
   // has turned that on (it costs more per message) and the file is small enough for carriers; the link is always there.
@@ -362,8 +365,8 @@ async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect): Pro
     for (const to of rcpt.phones) {
       tried++;
       const r = await sendSms(to, alert.text, { kind: "system", event: "owner_alert", ...(mms ? { mediaUrls: [playLink] } : {}) }).catch(() => ({ sent: false, blocked: undefined }));
-      if (r.sent) sent++;
-      else if (r.blocked === "quiet_hours") held++; // held for Shabbes or Yom Tov: it goes out after, by itself
+      if (r.sent) progress.sent = ++sent;
+      else if (r.blocked === "quiet_hours") progress.held = ++held; // held for Shabbes or Yom Tov: it goes out after, by itself
     }
   }
   // Extra check G1 (Nov 27, 2026): when there was someone to tell but nothing went out (and nothing is waiting for
