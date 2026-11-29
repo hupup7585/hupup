@@ -185,7 +185,9 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
       return true;
     });
   let seasonal = false;
-  const cutoff = () => seasonal || !(info.closesAt && at >= info.closesAt); // never past the Erev close (chatzos or candle lighting)
+  // never past the Erev close (chatzos or candle lighting). Deep check Nov 29 08:58 D12: a season Friday close is not cut
+  // at chatzos, but it never runs into Shabbes or Yom Tov (a season close set after candle lighting)
+  const cutoff = () => (seasonal ? !bookingLock(at, s).locked : !(info.closesAt && at >= info.closesAt));
   // Admin's own day (Business hours & holidays): closed closes every line; own hours apply to the office hours only
   const own = overrideFor(iso, s);
   if (own && !own.open) return false;
