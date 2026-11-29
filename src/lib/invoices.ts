@@ -148,6 +148,10 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(o.deliveryFeeCents ? [{ description: "Delivery", qty: 1, unitCents: o.deliveryFeeCents }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
+    // Deep check 17:56 S12 (Nov 28, 2026): a negative offer amount is an extra charge, not a discount (Thursday to
+    // Sunday, Friday plus Mutze Shabbes, a closed day booked from the day before). It is its own line, named by the
+    // order's offer note, so the invoice total equals the order's and the invoice can be made (it was refused before)
+    ...((o.offerDiscountCents ?? 0) < 0 ? [{ description: (o.offerNote ?? "").trim() || "Extra rental time", qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []),
   ];
   return createDoc(
     {
@@ -163,7 +167,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       lines,
       // Deep check 0600 M28 (Nov 27, 2026): the booking's offer discount comes off the invoice too (its total was higher
       // than the order's)
-      discountCents: o.offerDiscountCents ?? 0,
+      discountCents: Math.max(0, o.offerDiscountCents ?? 0), // only a real discount (S12: an extra charge is a line above)
       taxCents: o.taxCents,
       taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
     },
