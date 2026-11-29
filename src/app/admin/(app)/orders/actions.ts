@@ -1,4 +1,5 @@
 "use server";
+import { isDbId } from "@/lib/db-id";
 
 import { addDays, todayISO } from "@/lib/dates";
 
@@ -115,6 +116,7 @@ const RECORD_METHODS = ["cash", "check", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string): Promise<ActionResult> {
   const staff = await requireAdmin();
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
   if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, card (Sola) or other." };

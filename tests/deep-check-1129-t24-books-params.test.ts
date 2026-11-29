@@ -31,7 +31,7 @@ describe("T24: Bookkeeping link values", () => {
     { tab: "tax", year: "99999" },
     { tab: "people", year: "-5" },
     { tab: "reports", from: "2025-00-10" },
-  ]) {
+  ] as Record<string, string>[]) {
     it(`${JSON.stringify(sp)} does not fail`, async () => {
       await expect(render(sp)).resolves.toContain("data-bookkeeping");
     });

@@ -1,4 +1,5 @@
 "use server";
+import { isDbId } from "@/lib/db-id";
 
 import { saveSetting } from "@/lib/settings";
 import { revalidatePath } from "next/cache";
@@ -11,7 +12,7 @@ import { setVmPin, validPin } from "@/lib/vm-access";
 
 /** M64 (Abraham, Nov 27, 2026): a message in the Owner's personal box is never changed by anyone else. */
 async function allowed(s: { role: string }, id: number): Promise<boolean> {
-  if (!Number.isInteger(id) || id <= 0) return false;
+  if (!isDbId(id)) return false; // S36: 11+ digits never reach the database
   const [v] = await db.select({ boxId: schema.voicemails.boxId }).from(schema.voicemails).where(eq(schema.voicemails.id, id)).limit(1);
   const { canSeeVoicemail } = await import("@/lib/vm-privacy");
   return canSeeVoicemail(s, v);
