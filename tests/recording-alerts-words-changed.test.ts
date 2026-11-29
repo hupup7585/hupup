@@ -113,6 +113,20 @@ describe("recordings whose words changed in the system itself", () => {
     expect(cleared.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("decision 29: ocean_200 now says {price}; its old whole recording is listed with the pieces around the price", async () => {
+    // Hark's old whole recording, made for the confirmed words of the time
+    const old = "To add 200 balls for 10 dollars, press 1.";
+    await db.insert(schema.recordingSlots).values({ key: "ocean_200", confirmedText: old, confirmedAt: new Date(Date.now() - 86_400_000) } as never).onConflictDoNothing();
+    const [rec] = await db.insert(schema.promptRecordings).values({ promptKey: "ocean_200", source: "upload", fileName: "ocean.mp3", contentType: "audio/mpeg", sizeBytes: 3, complete: true } as never).returning();
+    await db.insert(schema.voicePrompts).values({ key: "ocean_200", recordingId: rec.id } as never).onConflictDoUpdate({ target: schema.voicePrompts.key, set: { recordingId: rec.id } });
+    await syncTextFlags();
+    const f = (await flags()).find((x) => x.slot === "ocean_200")!;
+    expect(f).toMatchObject({ oldWords: old, playable: false });
+    expect(f.pieces!.length).toBeGreaterThan(0);
+    expect(f.pieces!.every((k) => k.startsWith("ocean_200#"))).toBe(true);
+    expect(f.newWords).toContain("To add 200 balls for");
+  });
+
   it("an older recording whose words are not known (no confirmed text before it): never guessed", async () => {
     const key = (Object.keys(PROMPTS) as PromptKey[]).find((k) => k !== WHOLE && k !== BYE && !(PROMPTS[k] as { vars?: string[] }).vars?.length && !byeLead(PROMPTS[k].text))!;
     const [rec] = await db.insert(schema.promptRecordings).values({ promptKey: key, source: "upload", fileName: "old.mp3", contentType: "audio/mpeg", sizeBytes: 3, complete: true } as never).returning();
