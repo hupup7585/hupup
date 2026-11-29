@@ -15,7 +15,7 @@ import { orderIdFromParam } from "@/lib/order-path";
  */
 const bookingNo = (v: string) => {
   const id = orderIdFromParam(v);
-  return id ? 1000 + id : null;
+  return id && id + 1000 <= 2_147_483_647 ? 1000 + id : null; // re-check Nov 28: never past what the column holds
 };
 import { db, schema } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
