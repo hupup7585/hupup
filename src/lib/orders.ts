@@ -621,7 +621,28 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
   await db
     .update(orders)
     .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
-    .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), ...(opts.keyPressed ? [] : [sql`${orders.holdExpiresAt} > now()`])));
+    .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
+  if (!opts.keyPressed) return;
+  // Deep check Nov 29 U40: an ended hold stopped counting, so another customer may have booked its last unit meanwhile.
+  // On a key press it comes back only if its items are still free (locked, the whole day checked as one, as S45);
+  // otherwise it stays ended (the hold check and the hourly tidy-up handle it). A day that is still free: as before.
+  const ended = await db.select().from(orders).where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`));
+  if (!ended.length) return;
+  const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
+  for (const o of ended) {
+    await withFitCheck(db, async (tx) => {
+      const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+      await lockStock(tx, [...new Set(lines.map((l) => l.productId))].sort((x, y) => x - y));
+      const [renewed] = await tx
+        .update(orders)
+        .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
+        .where(and(eq(orders.id, o.id), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`))
+        .returning({ id: orders.id });
+      if (!renewed) return true; // renewed or released meanwhile
+      await assertOrderFits(tx as never, o);
+      return true;
+    }).catch((e) => console.error("[keep cart held] ended hold", o.id, e));
+  }
 }
 
 /** Owner email: a payment for less than the order's total (Audit C1, Nov 24, 2026). */
