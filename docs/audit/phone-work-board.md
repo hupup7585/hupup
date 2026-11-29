@@ -44,10 +44,12 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Admin session (owns `src/app/admin/**`, `src/lib/config-registry.ts` and `src/lib/config-explanations.ts` entries other than the main session's keys)
 
-1. Settings > Payment link: show `payShabbesNotice` (new, Abraham's Shabbes words with {start}/{end}) and `payClosedNotice` (Yom Tov) together, with a live preview of this week's times.
+1. Settings > Payment link: show `payShabbesNotice` (new, Abraham's Shabbes words with {start}/{end}) and `payClosedNotice` (Yom Tov) together, with a live preview of this week's times. **in progress by claude/optimistic-lovelace-ss2ioj**
 2. Settings: the switch "Phone offers Friday to Sunday on regular weeks" (key `offerFriSunRegularOn`, the main session adds it to `settings.ts` once decision 33 is answered): Owner only, plain-English explanation; Chanukah and Chol Hamoed not affected. Until then: item 3.
-3. Recordings / Hotline prompts: the new slots show, play and upload: card_not_confirmed, delivery_charges, shabbes_cutoff_part1, shabbes_cutoff_part2, clear_cart_confirm, voicemail_off, same_day_closed.
-4. Call log: a card-not-confirmed call shows "Card payment not confirmed" and the staff alert in its Journey; the order page shows the per-item second-day rows (check the layout at phone width).
+3. Recordings / Hotline prompts: the new slots show, play and upload: card_not_confirmed, delivery_charges, shabbes_cutoff_part1, shabbes_cutoff_part2, clear_cart_confirm, voicemail_off, same_day_closed. **in progress by claude/optimistic-lovelace-ss2ioj**
+4. Call log: a card-not-confirmed call shows "Card payment not confirmed" and the staff alert in its Journey; the order page shows the per-item second-day rows (check the layout at phone width). **in progress by claude/optimistic-lovelace-ss2ioj**
+
+5. S22 (17:56 list): a balloon added in Admin under a new name can be booked by phone: only `src/lib/ivr/balloon-menu.ts` and Admin Catalog (main session said yes, 1:34 AM), with a simulated-call test. **in progress by claude/optimistic-lovelace-ss2ioj**
 
 ## Deep-check session (owns new files under `tests/` and the audit docs; fixes only in files no column owns, else post here)
 
