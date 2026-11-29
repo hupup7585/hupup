@@ -103,7 +103,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 ))}
                 {/* Abraham, Nov 29, 2026: each item's second day, dated, after all the first-day items */}
                 {secondDayItemLines(items, o)?.lines.map((l, n) => (
-                  <tr key={`sd${n}`} data-second-day-item><td className="td font-semibold">{l.name}<span className="block text-xs font-normal text-muted">{secondDayItemLines(items, o)!.label}</span></td><td className="td">{l.qty}</td><td className="td">{l.cents % l.qty === 0 ? formatMoney(l.cents / l.qty) : "—"}</td><td className="td text-right">{formatMoney(l.cents)}</td></tr>
+                  <tr key={`sd${n}`} data-second-day-item><td className="td font-semibold">{(() => { const it = items.find((i) => i.name === l.name); return it ? itemDisplayName(it.categoryName, it.name) : l.name; })()}<span className="block text-xs font-normal text-muted">{secondDayItemLines(items, o)!.label}</span></td><td className="td">{l.qty}</td><td className="td">{l.cents % l.qty === 0 ? formatMoney(l.cents / l.qty) : "—"}</td><td className="td text-right">{formatMoney(l.cents)}</td></tr>
                 ))}
                 {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
                 {o.offerDiscountCents < 0 && !secondDayItemLines(items, o) && (

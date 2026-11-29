@@ -1,6 +1,41 @@
 # Hotline recording text list
 
-1020 slots, plus one per rental name (on the Admin page). Hark records a slot in Achird only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1158 slots, plus one per rental name (on the Admin page). Hark records a slot in Achird only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+
+## Whole menus (one recording each)
+
+| Slot | Line | Exact text |
+|---|---|---|
+| whole_hours | Whole menu: Key 7 hours (plays instead of the hours read from the Hours page once a recording is chosen) | Our hours, as one recording. |
+| whole_instr_menu | Whole menu: Key 2 menu (instructions) (plays instead of its separate lines once a recording is chosen) | For jumping balloon instructions, press 1. For laser tag, press 2. For paddle boats, press 3. To go back, press star. |
+| whole_attraction_choice | Whole menu: Key 6 menu (learn about our rentals) (plays instead of its separate lines once a recording is chosen) | For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. To go back, press star. |
+| whole_catalog_menu | Whole menu: Key 8 catalog menu (plays instead of its separate lines once a recording is chosen) | To receive our catalog by text, press 1. To get it by email, press 2. To go back, press star. |
+| whole_text_which | Whole menu: Which number to text (plays instead of its separate lines once a recording is chosen) | To text it to the number you are calling from, press 1. To enter a different number, press 2. To go back, press star. |
+| whole_catalog_ending | Whole menu: Catalog sent: ending menu (plays instead of its separate lines once a recording is chosen) | Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5. To go back, press star. |
+| whole_box108a_ask | Whole menu: Box 108a: save the email (plays instead of its separate lines once a recording is chosen) | To save this email address with your phone number, press 1. To skip, press pound. To go back, press star. |
+| whole_catalog_emailed | Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen) | We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family. To go to the main menu, press star. Thank you for calling Hup Up Attractions! Bye for now! |
+| whole_cart_key | Whole menu: Shared ending: shopping cart (0) and go back (star), after item lists and offers (plays instead of its separate lines once a recording is chosen) | To go to your shopping cart, press 0. To go back, press star. |
+| whole_book_r2 | Whole menu: Box 12a: the categories menu (plays instead of its separate lines once a recording is chosen) | For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. To go to your shopping cart, press 0. To go back, press star. |
+| whole_product_options | Whole menu: An item's menu (plays instead of its separate lines once a recording is chosen) | To hear more about it, press 1. To add it to your cart, press 2. To go to your shopping cart, press 0. To go back, press star. |
+| whole_book_date_prompt | Whole menu: The date prompt (plays instead of its separate lines once a recording is chosen) | Using your keypad, please enter your event date: two digits for the month, then two digits for the day. For example, for March fifth, press 0, 3, 0, 5. To go back, press star. |
+| whole_closed_book_it | Whole menu: Box 17: closed day options (plays instead of its separate lines once a recording is chosen) | To book it, press 1. To pick another date, press 2. To go back, press star. |
+| whole_box18_other_date | Whole menu: Box 18: other date and go back (plays instead of its separate lines once a recording is chosen) | To choose a different date, press 3. To go back, press star. |
+| whole_stay_on_line | Whole menu: Laser gun sets: stay on the line and go back (plays instead of its separate lines once a recording is chosen) | Otherwise, stay on the line. To go back, press star. |
+| whole_skip_pound | Whole menu: Laser packs: skip and go back (plays instead of its separate lines once a recording is chosen) | To skip, press pound. To go back, press star. |
+| whole_ocean_200 | Whole menu: Ocean balls amounts menu (plays instead of its separate lines once a recording is chosen) | To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3. To go back, press star. |
+| whole_remove_enter | Whole menu: Remove an item: how many (plays instead of its separate lines once a recording is chosen) | Using your keypad, please enter the amount you would like to remove. To go back, press star. |
+| whole_lookup_intro | Whole menu: Address lookup menu (plays instead of its separate lines once a recording is chosen) | Next, we need the delivery address. To look it up with the number you are calling from, press 1. To look it up with a different phone number, press 2. To enter the address manually, press 3. To go back, press star. |
+| whole_lookup_phone_enter | Whole menu: Lookup: enter the phone number (plays instead of its separate lines once a recording is chosen) | Please enter a 10-digit phone number, starting with the area code. When you are done, press pound. To go back, press star. |
+| whole_addr_house | Whole menu: Address: house number (plays instead of its separate lines once a recording is chosen) | Now, with your keypad, please enter the house number. When you are done, press pound. To go back, press star. |
+| whole_addr_unit_ask | Whole menu: Address: unit question (plays instead of its separate lines once a recording is chosen) | If this address has a unit number, press 1. If not, press 2. To go back, press star. |
+| whole_addr_unit | Whole menu: Address: unit number (plays instead of its separate lines once a recording is chosen) | Thanks, with your keypad, please enter the unit number. When you are done, press pound. To go back, press star. |
+| whole_addr_zip | Whole menu: Address: zip menu (plays instead of its separate lines once a recording is chosen) | For Monroe, New York, one zero nine five zero, press 1. For Highland Mills, New York, one zero nine three zero, press 2. For Chester, New York, one zero nine one eight, press 3. For Washingtonville, New York, one zero nine nine two, press 4. For Central Valley, New York, one zero nine one seven, press 5. For Harriman, New York, one zero nine two six, press 6. To enter a different zip code, press 7. To go back, press star. |
+| whole_addr_street_menu | Whole menu: Address: street menu (plays instead of its separate lines once a recording is chosen) | To search for the street name by voice, press 1. To search it with your keypad, press 2. To go back, press star. |
+| whole_addr_outside | Whole menu: Address outside the area (plays instead of its separate lines once a recording is chosen) | We are sorry, we do not deliver to this area. We deliver only in Orange County, New York. To enter a different zip code, press 1. To go back, press star. |
+| whole_promo_ask | Whole menu: Promotional texts question (plays instead of its separate lines once a recording is chosen) | To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1. To skip, press pound. |
+| whole_book | Whole menu: Bookings menu (first time) (plays instead of its separate lines once a recording is chosen) | To receive our catalog by text or email, press 8. The fastest way to place an order is with our easy automated system. For information or questions, press 0 for customer service. For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. For schools, corporate events, and organizational bookings, press 9. To go back, press star. |
+| whole_book_again | Whole menu: Bookings menu (coming back, without line 1b) (plays instead of its separate lines once a recording is chosen) | To receive our catalog by text or email, press 8. For information or questions, press 0 for customer service. For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. For schools, corporate events, and organizational bookings, press 9. To go back, press star. |
+| whole_after_hours_closed | Whole menu: Bookings key 0 after hours (lines 1, 3, 4) (plays instead of its separate lines once a recording is chosen) | Our customer service is currently closed. For the best availability and fastest booking, please use our easy automated system to ensure your booking today. To get started, press 1. Otherwise, leave a message after the tone, and a customer service representative will return your call on the next open day, and will help you find the best available options for your needs. |
 
 ## Welcome & main menu
 
@@ -25,19 +60,23 @@ Thank you for choosing Hup Up Attractions! |
 | confirm_ending | Confirm ending (plays after every confirm or read-back line) | If that is correct, press 1. To try again, press 2. |
 | not_valid | Any menu: a key that is not a choice (Abraham) | Sorry, that is not a valid selection. |
 | menu_category#1 | Menu option for a category, piece 1 | For |
-| menu_category#2 | Menu option for a category, piece 2 | , press |
+| menu_category#2 | Menu option for a category, piece 2 | press |
 | menu_cart | Menu option: review cart | Ready to check out? Press 9 to hear your cart. |
 | menu_operator | Menu option: talk to a person | To talk with someone from our team, press 0. |
 | menu_speech | Menu: you can also speak | Or just tell me what you are looking for. |
 | menu_repeat | Menu option: repeat | To hear this again, press star. |
 | menu_empty | No rentals set up yet | We are getting our rentals ready right now. Please call back soon! |
+| delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
+| shabbes_cutoff_part1 | Shabbes cut-off, part 1 (before the time) | Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at |
+| shabbes_cutoff_part2 | Shabbes cut-off, part 2 (after the time; ends the call) | Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes. |
 | closed_shabbos_greeting#1 | Whole hotline on Shabbes: closed greeting (approved Nov 16), piece 1 | Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on |
 | closed_shabbos_greeting#2 | Whole hotline on Shabbes: closed greeting (approved Nov 16), piece 2 | at |
 | closed_shabbos_greeting#3 | Whole hotline on Shabbes: closed greeting (approved Nov 16), piece 3 | . Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes! |
 | closed_yomtov_greeting#1 | Whole hotline on Yom Tov: closed greeting (approved Nov 16), piece 1 | Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on |
 | closed_yomtov_greeting#2 | Whole hotline on Yom Tov: closed greeting (approved Nov 16), piece 2 | at |
 | closed_yomtov_greeting#3 | Whole hotline on Yom Tov: closed greeting (approved Nov 16), piece 3 | . Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov! |
+| key7_cs_hours | Main menu key 7: customer service hours with Friday | Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM. Friday, from 10:30 AM till chatzos. |
 | office_closed | Office closed (after the greeting, only when the office is closed; also key 7) | Our office is closed right now, but you can still book anytime using our automated system. |
 
 ## Booking by item (key 1)
@@ -45,18 +84,22 @@ Thank you for choosing Hup Up Attractions! |
 | Slot | Line | Exact text |
 |---|---|---|
 | book_r1 | Bookings menu, recording 1 | To receive our catalog by text or email, press 8. |
-| book_orders_only | Bookings menu: orders-only line (first time only) | Please note, orders can be placed only through our automated system. |
+| book_orders_only | Bookings menu, recording 1b: fastest way to order (every time) | The fastest way to place an order is with our easy automated system. |
 | book_r2 | Bookings menu, recording 2 | For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. |
 | book_r3a | Bookings menu, recording 3a (customer service) | For information or questions, press 0 for customer service. |
+| book_r3c | Bookings menu, recording 3c: customer service hours | Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM. |
+| after_hours_closed | Bookings key 0 after hours, line 1: customer service closed | Our customer service is currently closed. |
+| after_hours_auto | Bookings key 0 after hours, line 3: use the automated system (key 1) | For the best availability and fastest booking, please use our easy automated system to ensure your booking today. To get started, press 1. |
+| after_hours_message | Bookings key 0 after hours, line 4: leave a message | Otherwise, leave a message after the tone, and a customer service representative will return your call on the next open day, and will help you find the best available options for your needs. |
 | book_r3b | Bookings menu, recording 3b (schools and organizations) | For schools, corporate events, and organizational bookings, press 9. |
 | book_intro | Before the categories | Let us find the right rental for your event. |
 | book_category_list#1 | Before the items in a category, piece 1 | Here are our |
 | book_date_prompt | Ask for the event date (keypad) | Using your keypad, please enter your event date: two digits for the month, then two digits for the day. For example, for March fifth, press 0, 3, 0, 5. |
 | fri_mutze_check#1 | Box 150: Friday date check (Chanukah and Chol Hamoed only), piece 1 | You entered |
-| fri_mutze_check#2 | Box 150: Friday date check (Chanukah and Chol Hamoed only), piece 2 | . If that is correct, press pound. To keep your rental for Mutze Shabbes, press 1. To enter a different date, press 2. |
+| fri_mutze_check#2 | Box 150: Friday date check (Chanukah and Chol Hamoed only), piece 2 | . If that is correct, press 1. To keep your rental for Mutze Shabbes, press 2. To enter a different date, press 3. |
 | fri_mutze_price#1 | Box 149: Friday plus Mutze Shabbes, piece 1 | For Friday and Mutze Shabbes, you will be charged for only one and a half days, a total of |
 | fri_mutze_price#2 | Box 149: Friday plus Mutze Shabbes, piece 2 | . Your rental will be picked up on |
-| fri_mutze_price#3 | Box 149: Friday plus Mutze Shabbes, piece 3 | , at 9:00 AM. Please make sure it is ready outside on time. |
+| fri_mutze_price#3 | Box 149: Friday plus Mutze Shabbes, piece 3 | at 9:00 AM. Please make sure it is ready outside on time. |
 | fri_only#1 | Friday only (after pound in box 150), NOT APPROVED yet (Abraham's draft, Nov 19), piece 1 | For Friday, you will be charged for one full day, a total of |
 | fri_only#2 | Friday only (after pound in box 150), NOT APPROVED yet (Abraham's draft, Nov 19), piece 2 | . Your rental will be picked up one hour after Shabbes. Please make sure it is ready outside on time. |
 | box25_added#1 | Box 25: Successfully added to your cart (every item), piece 1 | Successfully added to your cart: |
@@ -64,29 +107,29 @@ Thank you for choosing Hup Up Attractions! |
 | second_paddle | Box 25, paddle boats: To add a second one, press 1 | To add a second one, press 1. |
 | stay_on_line | Shared: Otherwise, stay on the line (add-on offers) | Otherwise, stay on the line. |
 | box25_keep | Box 25: keep shopping (every item) | To keep shopping, for same day, press 1. For another day, press 2. |
-| balloon_name_7201 | Jumping balloons list: Soft Hop, name | For the Soft Hop, |
+| balloon_name_7201 | Jumping balloons list: Soft Hop, name | For the Soft-Hop, |
 | balloon_num_7201 | Jumping balloons list: Soft Hop, item number | item seven two zero one |
-| balloon_name_7202 | Jumping balloons list: Sunlight Spot, name | For the Sunlight Spot, |
+| balloon_name_7202 | Jumping balloons list: Sunlight Spot, name | For the Sunlight-Spot, |
 | balloon_num_7202 | Jumping balloons list: Sunlight Spot, item number | item seven two zero two |
-| balloon_name_7203 | Jumping balloons list: Blue Bounce, name | For the Blue Bounce, |
+| balloon_name_7203 | Jumping balloons list: Blue Bounce, name | For the Blue-Bounce, |
 | balloon_num_7203 | Jumping balloons list: Blue Bounce, item number | item seven two zero three |
-| balloon_name_7204 | Jumping balloons list: Ball Buster, name | For the Ball Buster, |
+| balloon_name_7204 | Jumping balloons list: Ball Buster, name | For the Ball-Buster, |
 | balloon_num_7204 | Jumping balloons list: Ball Buster, item number | item seven two zero four |
-| balloon_name_7205 | Jumping balloons list: Rising Joy, name | For the Rising Joy, |
+| balloon_name_7205 | Jumping balloons list: Rising Joy, name | For the Rising-Joy, |
 | balloon_num_7205 | Jumping balloons list: Rising Joy, item number | item seven two zero five |
-| balloon_name_7206 | Jumping balloons list: Family Fun, name | For the Family Fun, |
+| balloon_name_7206 | Jumping balloons list: Family Fun, name | For the Family-Fun, |
 | balloon_num_7206 | Jumping balloons list: Family Fun, item number | item seven two zero six |
-| balloon_name_7207 | Jumping balloons list: Adventure Zone, name | For the Adventure Zone, |
+| balloon_name_7207 | Jumping balloons list: Adventure Zone, name | For the Adventure-Zone, |
 | balloon_num_7207 | Jumping balloons list: Adventure Zone, item number | item seven two zero seven |
-| balloon_name_7208 | Jumping balloons list: Wide Slide, name | For the Wide Slide, |
+| balloon_name_7208 | Jumping balloons list: Wide Slide, name | For the Wide-Slide, |
 | balloon_num_7208 | Jumping balloons list: Wide Slide, item number | item seven two zero eight |
-| balloon_name_7209 | Jumping balloons list: Amusing Obstacle, name | For the Amusing Obstacle, |
+| balloon_name_7209 | Jumping balloons list: Amusing Obstacle, name | For the Amusing-Obstacle, |
 | balloon_num_7209 | Jumping balloons list: Amusing Obstacle, item number | item seven two zero nine |
-| balloon_name_7210 | Jumping balloons list: Mega Mountain, name | For the Mega Mountain, |
+| balloon_name_7210 | Jumping balloons list: Mega Mountain, name | For the Mega-Mountain, |
 | balloon_num_7210 | Jumping balloons list: Mega Mountain, item number | item seven two one zero |
-| balloon_name_7211 | Jumping balloons list: Wheel Thrill, name | For the Wheel Thrill, |
+| balloon_name_7211 | Jumping balloons list: Wheel Thrill, name | For the Wheel-Thrill, |
 | balloon_num_7211 | Jumping balloons list: Wheel Thrill, item number | item seven two one one |
-| balloon_name_7212 | Jumping balloons list: Bounce Blast, name | For the Bounce Blast, |
+| balloon_name_7212 | Jumping balloons list: Bounce Blast, name | For the Bounce-Blast, |
 | balloon_num_7212 | Jumping balloons list: Bounce Blast, item number | item seven two one two |
 | balloon_key_1 | Jumping balloons list: press 1 | press 1. |
 | balloon_key_2 | Jumping balloons list: press 2 | press 2. |
@@ -107,22 +150,38 @@ Thank you for choosing Hup Up Attractions! |
 | balloons_open | Jumping balloons list: opening | Here are our jumping balloons. Please note, our jumping balloons are not for water use. |
 | laser_open | Laser tag list: opening | Here are our laser tag sets. |
 | paddle_open | Paddle boat list: opening | Here are our paddle boat packages. |
-| box154#1 | Box 154: jumping balloon chosen, piece 1 | , item |
+| box154#1 | Box 154: jumping balloon chosen, piece 1 | item |
 | box154#2 | Box 154: jumping balloon chosen, piece 2 | . To add it to your shopping cart, press 1. For description and dimensions, press 2. |
-| box155#1 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 1 | The |
-| box155#2 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 2 | is |
-| box155#3 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 3 | . The dimensions are as follows: |
-| box155#4 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 4 | feet long, |
-| box155#5 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 5 | feet wide, and |
-| box155#6 | Box 155: balloon description and dimensions (NOT APPROVED yet), piece 6 | feet tall. To add it to your shopping cart, press 1. |
+| box155#1 | Box 155: balloon description (from the Catalog) and dimensions, piece 1 | The |
+| box155#2 | Box 155: balloon description (from the Catalog) and dimensions, piece 2 | measures |
+| box155#3 | Box 155: balloon description (from the Catalog) and dimensions, piece 3 | feet long, |
+| box155#4 | Box 155: balloon description (from the Catalog) and dimensions, piece 4 | feet wide, and |
+| box155#5 | Box 155: balloon description (from the Catalog) and dimensions, piece 5 | feet tall. To add it to your shopping cart, press 1. |
 | book_date_entered#1 | Confirm the date, piece 1 | You entered |
 | resume_offer#1 | Welcome back: last call's unfinished cart, piece 1 | Welcome back! On your last call you had in your cart |
 | resume_offer#2 | Welcome back: last call's unfinished cart, piece 2 | for |
 | resume_offer#3 | Welcome back: last call's unfinished cart, piece 3 | . To check if they are still available, press 1. To start a new order, press 2. |
-| item_taken#1 | Item taken (whole phone system), piece 1 | We are sorry, the |
-| item_taken#2 | Item taken (whole phone system), piece 2 | is no longer available for |
-| item_taken#3 | Item taken (whole phone system), piece 3 | . To check the closest available |
-| item_taken#4 | Item taken (whole phone system), piece 4 | on the same date, press 1. For the nearest available date, press 2. |
+| item_not_available | Item taken (whole phone system, one recording) | Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2. |
+| item_taken#1 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 1 | We are sorry, the |
+| item_taken#2 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 2 | is no longer available for |
+| item_taken#3 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 3 | . To check the closest available |
+| item_taken#4 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 4 | on the same date, press 1. For the nearest available date, press 2. |
+| taken_size_down#1 | Item taken, key 1: the next size down, piece 1 | For the next size down, the |
+| taken_size_down#2 | Item taken, key 1: the next size down, piece 2 | press 1. |
+| taken_size_up#1 | Item taken, key 1: the next size up, piece 1 | For the next size up, the |
+| taken_size_up#2 | Item taken, key 1: the next size up, piece 2 | press 2. |
+| taken_day_before#1 | Item taken, key 2: the day before, piece 1 | The |
+| taken_day_before#2 | Item taken, key 2: the day before, piece 2 | is available on |
+| taken_day_before#3 | Item taken, key 2: the day before, piece 3 | the day before. To choose that day, press 1. |
+| taken_day_after#1 | Item taken, key 2: also the day after, piece 1 | It is also available on |
+| taken_day_after#2 | Item taken, key 2: also the day after, piece 2 | the day after. To choose that day, press 2. |
+| taken_day_after_only#1 | Item taken, key 2: only the day after, piece 1 | The |
+| taken_day_after_only#2 | Item taken, key 2: only the day after, piece 2 | is available on |
+| taken_day_after_only#3 | Item taken, key 2: only the day after, piece 3 | the day after. To choose that day, press 2. |
+| taken_nearest_before#1 | Item taken, key 2: the nearest date before, piece 1 | The nearest date before your date is |
+| taken_nearest_before#2 | Item taken, key 2: the nearest date before, piece 2 | . To choose it, press 1. |
+| taken_nearest_after#1 | Item taken, key 2: the nearest date after, piece 1 | The nearest date after your date is |
+| taken_nearest_after#2 | Item taken, key 2: the nearest date after, piece 2 | . To choose it, press 2. |
 | nearest_date#1 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 1 | The |
 | nearest_date#2 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 2 | is available on |
 | nearest_date#3 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 3 | . To book it for that date, press 1. Otherwise, please pick another date. |
@@ -137,6 +196,9 @@ Thank you for choosing Hup Up Attractions! |
 | instr_intro | Key 2 opening line | We are happy to help you get the most out of your rental. |
 | instr_balloons | Instructions: jumping balloons | Here is how to enjoy your jumping balloon safely. Setup: our team sets it up on a flat, open area, away from trees, fences, power lines and anything sharp. Keep the blower running and its cord and air tube clear the whole time it is in use. Safe use: everyone takes off their shoes, glasses and anything in their pockets. No food, drinks, gum, silly string or sharp toys inside. Keep big and small children apart, and do not overcrowd it. No flips, wrestling or climbing on the walls. Supervision: a responsible adult must watch the jumping balloon at all times while it is in use. Please follow the age and rider limits printed on the unit. Weather: if the wind picks up, if it rains, or if you hear thunder, have everyone get out right away and unplug the blower. Getting ready for pickup: make sure everyone is out, unplug the blower, remove any toys or trash, and leave the unit where it is. We will take care of folding it. Thank you! |
 | instr_laser | Instructions: laser tag | Here is how to enjoy your laser tag safely. Setup: our team sets up the maze and gets the blasters and vests ready. Keep the blower running and its cord clear, and charge the equipment as our team shows you. Safe use: players walk, never run, inside the maze, and no shoes inside the inflatable. Never point the blasters at anyone's eyes up close, and keep vests fastened. No food or drinks inside. Supervision: a responsible adult must supervise the game at all times. Laser tag is best for children around age six and up, and teens and adults love it too. Weather: if it gets windy, starts to rain, or you hear thunder, stop the game, have everyone get out, and unplug the blower. Bring the blasters and vests inside, out of the rain. Getting ready for pickup: collect every blaster and vest, count them, and put them back in their bins. Make sure the maze is empty and unplugged. We will take care of the rest. Thank you! |
+| instr_laser_1 | Instructions: laser tag, part 1 | Here is how to use your laser tag set from Hup Up Attractions. First, charge everything. Place each gun upside down in the charging station, and plug a cable into the side of each vest. A full charge takes one to two hours. Before every game, pair each gun with its vest. Turn on the vest first, then the gun. When the gun says, Ready to Pair, aim it at your vest and shoot. |
+| instr_laser_2 | Instructions: laser tag, part 2 | Then, within ten seconds, press the Team button on the back of the front piece of the vest to choose your team color. Press plus or minus on the back of the vest to set your lives. Wait until you hear, Setup complete. Good luck. To play, aim at the other player's vest and pull the trigger. When your gun runs out of shots, press the Reload button. Also press Reload after you change weapons. When your lives run out, you are out of the game. |
+| instr_laser_3 | Instructions: laser tag, part 3 | For safety, please keep the set dry, do not push or wrestle, and an adult must watch young children. To turn off a gun or vest, hold the power button for three seconds. A full written guide comes with your rental. If you need help, please call us. Thank you for choosing Hup Up Attractions! |
 | instr_paddle | Instructions: paddle boats | Here is how to enjoy your paddle boats safely. Setup: our team places the boats in the pool or water area and shows you how they work. Safe use: one rider per boat, unless the boat says otherwise. Riders stay seated, keep their hands and feet inside, and never stand up or bump boats hard. Children who cannot swim should wear a life jacket. Supervision: a responsible adult must watch the water at all times while the boats are in use, and stay close enough to reach a child right away. Please follow the age and weight limits on each boat. Weather: if it gets windy, starts to rain, or you hear thunder, have everyone get out of the water right away. Getting ready for pickup: take the boats out of the water if you can, line them up in one place, and remove any toys or trash. We will take care of the rest. Thank you! |
 | attraction_after | After instructions or a description: options (keys 2 and 3) | To hear this again, press the star key. To choose another attraction, press 1. To go back to the main menu, press 2. |
 
@@ -170,7 +232,7 @@ Thank you for choosing Hup Up Attractions! |
 |---|---|---|
 | category_intro#1 | Category intro, piece 1 | Awesome, |
 | category_item#1 | Item option in a category, piece 1 | For the |
-| category_item#2 | Item option in a category, piece 2 | , press |
+| category_item#2 | Item option in a category, piece 2 | press |
 | back_to_menu | Go back option (replaced by the one shared star line, Nov 19) | To go back, press star. |
 | category_empty | Category has no items | Sorry, nothing is available in that section right now. Please check again later. |
 
@@ -187,6 +249,12 @@ Thank you for choosing Hup Up Attractions! |
 | retry_spoken | Any spoken answer not understood (approved; the step's own line is not repeated) | Sorry, we did not catch that. Please try again. |
 | addr_house | Address step 1 - house number | Now, with your keypad, please enter the house number. |
 | pound_done | Shared - When you are done, press pound | When you are done, press pound. |
+| addr_street_menu | Address street step - voice or keypad search | To search for the street name by voice, press 1. To search it with your keypad, press 2. |
+| street_keys_intro | Street keypad search - first four letters (draft) | Please enter the first four letters of the street name, then press pound. |
+| street_pick_item#1 | Street keypad search - one of several streets (draft), piece 1 | For |
+| street_pick_item#2 | Street keypad search - one of several streets (draft), piece 2 | press |
+| street_none | Street keypad search - no street found (draft) | We could not find a street that starts with those letters. To try again, press 1. To search by voice, press 2. |
+| addr_unit_ask | Unit question (address not in the directory): has a unit, press 1; not, press 2 | If this address has a unit number, press 1. If not, press 2. |
 | addr_unit | Address step 3 - unit number | Thanks, with your keypad, please enter the unit number. |
 | addr_unit_skip | Address step 3 - no unit, press pound to skip | If there is no unit number, press pound to skip. |
 | addr_zip | Slot C - Zip menu, all towns, press 1 to 7 (one take) | For Monroe, New York, one zero nine five zero, press 1. For Highland Mills, New York, one zero nine three zero, press 2. For Chester, New York, one zero nine one eight, press 3. For Washingtonville, New York, one zero nine nine two, press 4. For Central Valley, New York, one zero nine one seven, press 5. For Harriman, New York, one zero nine two six, press 6. To enter a different zip code, press 7. |
@@ -213,6 +281,15 @@ Thank you for choosing Hup Up Attractions! |
 | addr_price#1 | Step 7 - Delivery to {town} is {price}, piece 1 | Delivery to |
 | addr_price#2 | Step 7 - Delivery to {town} is {price}, piece 2 | is |
 | addr_saved | Step 7 - Thank you. Your delivery address has been saved. | Thank you. Your delivery address has been saved. |
+| box34_menu | Box 34: delivery instructions menu | To add any special delivery instructions, press 1. To skip, press pound. To go back, press star. |
+| box34_record | Box 34 after key 1: leave the message after the tone (then the shared pound_done line) | Please leave a clear and detailed message with all your delivery instructions after the tone. |
+| box34_thanks | Box 34 after pound: saved | Thank you. We have saved your delivery instructions. |
+| almost_done | After box 34, right before box 56 | Almost done! |
+| addr_saved_price_two#3 | Menu 2: address saved, exactly 2 items (first item and second item prices), piece 3 | for the first item, and |
+| addr_saved_price_two#4 | Menu 2: address saved, exactly 2 items (first item and second item prices), piece 4 | for the second item. |
+| addr_saved_price_more#4 | Menu 2: address saved, 3 or more items (first item and each additional item), piece 4 | for each additional item. |
+| addr_saved_price#1 | Menu 2: address saved, delivery to {town} is {price}, piece 1 | Your delivery address has been saved, delivery to |
+| addr_saved_price#2 | Menu 2: address saved, delivery to {town} is {price}, piece 2 | is |
 | ask_directions | Ask for delivery directions (optional) | Is there anything our delivery team should know, like a gate code, where to park, or where to set up? Please say it now. |
 | directions_saved | Delivery directions saved | Thank you, we saved that for our delivery team. |
 | ask_email_required | Ask for email (required: no texts) | To send your secure payment link, we need your email address. Please say your email address, like john at gmail dot com. |
@@ -231,23 +308,32 @@ Thank you for choosing Hup Up Attractions! |
 | phone_confirm#2 | Confirm texting number, piece 2 | . Press 1 to use this number, or 2 to enter a different one. |
 | phone_enter | Type a cell number | Sure thing! Please type your 10 digit cell phone number, starting with the area code. |
 | phone_bad | Bad phone number | Hmm, that does not look like a 10 digit number. Let us try again. |
-| phone_heard#1 | Read back phone number, piece 1 | I have |
+| phone_heard#1 | Box 48: We have {number} (then: If that is correct, press 1. To enter a different number, press 2.), piece 1 | We have |
 | thanks_order#1 | Order placed, piece 1 | You are all set, |
 | thanks_order#2 | Order placed, piece 2 | ! Your order number is |
 | link_sent#1 | Payment link texted (Abraham, Nov 13, 2026), piece 1 | We just texted you a secure payment link. Your party rentals are saved for |
 | link_sent#2 | Payment link texted (Abraham, Nov 13, 2026), piece 2 | minutes while you pay. After that, they go back into stock, and you will need to book them again. |
 | link_failed | Couldn't text the link | We could not send the text, so someone from our team will call you back shortly to finish up. |
-| goodbye_order_days | Goodbye after ordering several days | We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
-| goodbye_order#1 | Goodbye after ordering, piece 1 | We will deliver on |
-| goodbye_order#2 | Goodbye after ordering, piece 2 | and pick up on |
-| goodbye_order#3 | Goodbye after ordering, piece 3 | . Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
+| goodbye_order_days | Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026) | We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
+| goodbye_order#1 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 1 | We will deliver on |
+| goodbye_order#2 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 2 | and pick up on |
+| goodbye_order#3 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 3 | . Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
+| cart_hold_check | Box 30: cart hold ran out, a caller with items who stopped responding (any key = keep the items, back to the same step) | It sounds like we got disconnected. To keep the items in your cart, press any key to continue. |
+| cart_hold_released | Box 30: no key, the items are released (then the two goodbye pieces) | The items in your cart will now be released. You can call us back at any time. |
+| goodbye_thanks_calling | Goodbye before payment, piece 1 (a cut of the main-menu greeting) | Thank you for calling Hup Up Attractions |
+| goodbye_bye_for_now | Goodbye before payment, piece 2 | Bye for now! |
+| disconnect_check | Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends) | It sounds like we got disconnected. To continue, press any key. |
+| disconnect_goodbye | After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls) | We look forward serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now! |
+| lookup_hall | Lookup screen 1: key 4 hall line (not on the menu yet) | To find an address for a hall, press 4. |
+| same_day_notice_open | Same-day notice - open | Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please call our customer service after the order was placed, and we will do our best to help you. |
+| same_day_notice_after | Same-day notice - after hours | Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please leave a message for customer service after the order was placed, and we will do our best to help you. |
 | address_outside_area | Address outside the delivery area | Sorry, we only deliver in Kiryas Joel and nearby Orange County towns. Please say a delivery address in our area. |
 | address_not_found | Address not found on the map | Sorry, we could not find that address. Please say the full address again: the house number, the street, and the town. |
-| checkout_total#1 | Order total read-back, piece 1 | Your total is |
-| checkout_total#2 | Order total read-back, piece 2 | . That is |
-| checkout_total#3 | Order total read-back, piece 3 | for the rentals, |
-| checkout_total#4 | Order total read-back, piece 4 | for delivery, and |
-| checkout_total#5 | Order total read-back, piece 5 | sales tax. |
+| checkout_order_number#1 | Your order number is {number} (not played before payment: the order number is said only after the payment is approved, Abraham), piece 1 | Your order number is |
+| checkout_total#1 | Box 56: Your total is {total}, piece 1 | Your total is |
+| checkout_includes#1 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 1 | That includes |
+| checkout_includes#2 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 2 | for delivery, and |
+| checkout_includes#3 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 3 | sales tax. |
 | terms_link_sent | Terms link texted | We just texted you the link to our Terms and Conditions. |
 | terms_link_no_text | Can't text the Terms link (no text consent) | We cannot text you, because you did not agree to text messages, but you can read our Terms at hupupattractions.com/terms. |
 | terms_required | Terms not accepted | To finish your booking, you need to accept our Terms and Conditions. Please call us back anytime. Goodbye! |
@@ -278,6 +364,7 @@ Thank you for choosing Hup Up Attractions! |
 | only_some_left#2 | Fewer left than asked, piece 2 | are left for that date. |
 | just_booked#1 | Someone just booked it, piece 1 | Oh no, someone just grabbed the last |
 | just_booked#2 | Someone just booked it, piece 2 | for that date. |
+| same_day_closed | Today asked after the same-day cut-off | Sorry, it is too late to book for today. Please choose another day. |
 | date_closed#1 | Chosen date is a closed day (no offer: the day before or after is closed too), piece 1 | Sorry, we are closed on |
 | date_closed#2 | Chosen date is a closed day (no offer: the day before or after is closed too), piece 2 | for |
 | date_closed#3 | Chosen date is a closed day (no offer: the day before or after is closed too), piece 3 | . Let us pick another date. |
@@ -299,9 +386,17 @@ Thank you for choosing Hup Up Attractions! |
 
 | Slot | Line | Exact text |
 |---|---|---|
+| ocean_offer | Ocean balls: offer after the first jumping balloon of the call | To add ocean balls, press 9. |
+| ocean_200 | Ocean balls menu: 200 balls | To add 200 balls for $10, press 1. |
+| ocean_500 | Ocean balls menu: 500 balls | To add 500 balls for $15, press 2. |
+| ocean_700 | Ocean balls menu: 700 balls | To add 700 balls for $20, press 3. |
+| cart_ocean | Cart: add ocean balls (while a jumping balloon is in the cart) | To add ocean balls, press 9. |
 | ocean_balls | Ocean balls (after every jumping balloon) | Would you like to add ocean balls? To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3. |
 | skip_pound | Shared: skip (after ocean balls, laser guns, delivery directions, promo texts) | To skip, press pound. |
 | cart_add_balls | Cart: add ocean balls (draft, waiting for Abraham's wording) | To add ocean balls, press 5. |
+| laser_second_set | Box 25b: after the first extra gun set (key 1 = one more of the same) | To add a second one, press 1. |
+| laser_third_set#1 | Box 25b: after the second extra gun set, the third at half price (the price is said between the two pieces), piece 1 | To add a third gun set for half price, only |
+| laser_third_set#2 | Box 25b: after the second extra gun set, the third at half price (the price is said between the two pieces), piece 2 | press 1. |
 | laser_packs | Laser guns add-on (only right after an inflatable maze is added) | Would you like to add more laser guns? To add a six-pack laser tag for $75, press 1. To add a four-pack laser tag for $50, press 2. |
 | added#1 | Item added to cart, piece 1 | Woohoo! I added |
 | added#2 | Item added to cart, piece 2 | to your cart for |
@@ -310,100 +405,91 @@ Thank you for choosing Hup Up Attractions! |
 | cart_empty | Cart is empty (0 in an item list; then the same list again) | Your shopping cart is empty right now. Let's start shopping! |
 | checkout_tax_note | Before checkout (Abraham, Phone Menu v3) | Taxes will be calculated after checkout. |
 | cart_summary#1 | Cart summary, piece 1 | Here is your cart: |
-| cart_summary#2 | Cart summary, piece 2 | , for |
+| cart_summary#2 | Cart summary, piece 2 | for |
 | cart_summary#3 | Cart summary, piece 3 | . Your rental total is |
-| cart_summary#4 | Cart summary, piece 4 | , plus delivery and sales tax. |
+| cart_summary#4 | Cart summary, piece 4 | plus delivery and sales tax. |
 | day_choice | After an item: same day or another day (Abraham) | For the same day, press 1. For another day, press 2. |
-| cart_key | Shared cart line: every booking step before the cart or checkout (not after row 11) | To go to your shopping cart, press 0. |
+| cart_key | Shared cart line: every booking step before the cart or checkout | To go to your shopping cart, press 0. |
 | cart_intro | Cart: opening line | Here is your cart. |
 | cart_day#1 | Cart: one rental day (each item with its number; and before the second item on), piece 1 | For |
 | cart_total#1 | Cart: rental total, piece 1 | Your rental total is |
-| cart_total#2 | Cart: rental total, piece 2 | , plus delivery and sales tax. |
+| cart_total#2 | Cart: rental total, piece 2 | plus delivery and sales tax. |
 | cart_options | Cart options (then the shared star line; no cart line) | To check out, press 1. To keep shopping, press 2. To remove an item from your cart, press 3. To refresh your cart and start over, press 4. |
 | remove_count#1 | Remove an item: how many items, piece 1 | You have in your cart |
 | remove_count#2 | Remove an item: how many items, piece 2 | items. |
 | remove_item#1 | Remove an item: one line per item, piece 1 | To remove the |
-| remove_item#2 | Remove an item: one line per item, piece 2 | , press |
+| remove_item#2 | Remove an item: one line per item, piece 2 | press |
 | remove_item_date#1 | Remove an item: the same item on two days (with its date), piece 1 | To remove |
 | remove_item_date#2 | Remove an item: the same item on two days (with its date), piece 2 | for |
-| remove_item_date#3 | Remove an item: the same item on two days (with its date), piece 3 | , press |
+| remove_item_date#3 | Remove an item: the same item on two days (with its date), piece 3 | press |
 | remove_qty#1 | Remove an item: more than one of it, piece 1 | You have |
 | remove_enter | Remove an item: how many to remove | Using your keypad, please enter the amount you would like to remove. |
 | removed#1 | Item removed, piece 1 | Successfully removed from your cart: |
 | removed#2 | Item removed, piece 2 | for |
 | cart_updated | Item removed: the updated cart (then the cart from its date line) | Here is your updated cart. |
-| cart_cleared | Cart emptied | All set, your cart is empty. Let us start fresh! |
+| clear_cart_confirm | Cart key 4: the warning before the cart is cleared | This will remove every item from your cart. |
+| cart_cleared | Cart emptied (cart key 4: the cart was just cleared) | Your cart has been cleared. It is now empty. Let's start shopping. |
 | cart_expired | Cart timed out | Sorry, your cart timed out. Let us start again. |
 | piece:one_item | Cart - one item | one, item |
 
-## Text message consent
+## Laser tag extra sets (key 9)
 
 | Slot | Line | Exact text |
 |---|---|---|
-| consent_marketing_sent | Promotional confirmation text sent (SMS v3) | Thank you. We just texted you a confirmation. Reply YES to that text within 24 hours to sign up for promotional texts. |
-| consent_unclear | Didn't understand the answer | Sorry, I did not get that. Please press 1 for yes, or 2 for no. |
-| consent_stopped | Number replied STOP before | This number has opted out of our text messages, so we will not text you. To get our texts again, text the word START to this hotline number. |
-| consent_marketing_yes | Signed up for promotional texts | Thank you, you are signed up for promotional texts. We just texted you a confirmation. |
-| consent_marketing_no | Said no to promotional texts | No problem, you will not get promotional texts. |
-
-## Promo texts by phone (keys only)
-
-| Slot | Line | Exact text |
-|---|---|---|
-| promo_ask | Step 1: after the order | To get seasonal offers, discounts, and deals by text, up to 6 a year, press 1. |
-| promo_which | Step 2: which number | To get texts at the number you are calling from, press 1. To use a different phone number, press 2. |
-| promo_enter | Step 3: enter a number | Please enter the 10-digit mobile number. When you are finished, please press pound. |
-| promo_heard#1 | Step 3: read the number back, piece 1 | You entered |
-| promo_bad | Step 3: not 10 digits | Sorry, that number did not work. Please try again. |
-| promo_final | Final line | Thanks! We just sent a text. Reply YES within 24 hours to finish signing up. |
-| promo_disclosure | Disclosure line (right after the Final line) | Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text. |
+| lset_nomaze_second_6 | Box 25 laser offer 1. Without maze: second six-pack | To add a second six-pack of laser guns for $110, press 9. |
+| lset_nomaze_second_4 | Box 25 laser offer 2. Without maze: second four-pack | To add a second four-pack of laser guns for $75, press 9. |
+| lset_nomaze_third_6 | Box 25 laser offer 3. Without maze: third six-pack, half price | To add a third six-pack of laser guns for half price, only $55, press 9. |
+| lset_nomaze_third_4 | Box 25 laser offer 4. Without maze: third four-pack, half price | To add a third four-pack of laser guns for half price, only $37.50, press 9. |
+| lset_nomaze_second_no6 | Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead | We have no more six-packs to add for that day. To add a four-pack of laser guns for $75, press 9. |
+| lset_nomaze_second_no4 | Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead | We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9. |
+| lset_nomaze_third_no6 | Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9. |
+| lset_nomaze_third_no4 | Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9. |
+| lset_maze_second_6 | Box 25 laser offer 9. With maze: second six-pack | To add a second six-pack of laser guns for $75, press 9. |
+| lset_maze_second_4 | Box 25 laser offer 10. With maze: second four-pack | To add a second four-pack of laser guns for $50, press 9. |
+| lset_maze_third_6 | Box 25 laser offer 11. With maze: third six-pack, half price | To add a third six-pack of laser guns for half price, only $37.50, press 9. |
+| lset_maze_third_4 | Box 25 laser offer 12. With maze: third four-pack, half price | To add a third four-pack of laser guns for half price, only $25, press 9. |
+| lset_maze_second_no6 | Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead | We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9. |
+| lset_maze_second_no4 | Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead | We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9. |
+| lset_maze_third_no6 | Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9. |
+| lset_maze_third_no4 | Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9. |
 
 ## Pay by card (Sola PhonePay)
 
 | Slot | Line | Exact text |
 |---|---|---|
+| card_not_confirmed | Card payment not confirmed | We apologize, but we are unable to process your payment at this time. Your items have been reserved for you. A customer service representative will contact you shortly to complete your order. To receive a secure payment link by text message instead, please press 1 now. We are sorry for the inconvenience, and we are working to make sure this does not happen again. Thank you for your understanding, and thank you for calling Hup Up Attractions. |
+| box35_receipt | Box 35: receipt by email, after the payment is approved (1 = the email steps, pound = skip) | To receive a receipt by email, press 1. To skip, press pound. |
 | phonepay_link_option | Before the card: get a payment link by text instead | To pay by card now, please stay on the line. To get a secure payment link by text instead, press 0. |
-| pay_card_line | Box 140: card line (no key: the payment line; 0: a payment link) | If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0. |
+| pay_card_line | Box 140: card line (no key: the hold line, then the payment line; 0: a payment link) | If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0. |
 | pay_link_how | Box 141: payment link by text or email | To receive the payment link by text, press 1. To receive by email, press 2. |
-| pay_link_sent | Box 146: payment link sent | Done! We just sent you the payment link. To keep your booking, please complete your payment within the next ten minutes. Otherwise, the booking will be released. Thank you for choosing Hup Up Attractions! |
-| pay_hold_secure | Box 56: connecting to the secure payment line | We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. |
+| pay_link_sent | Box 146: payment link sent | Done! We just sent you the payment link. To keep your booking, please complete your payment within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions! |
+| pay_hold_secure | Box 56: connecting to the secure payment line | We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. Once your payment has been processed, please remain on the line to receive your booking confirmation. |
 | phonepay_back | Back from the payment line | Thank you. Let us finish your order. |
 | phonepay_paid | Payment found | Your payment was received. You are all set! |
 | phonepay_third_decline | Third decline on a call (not active yet) | Not active yet: Abraham will send this line. |
 | phonepay_blocked | Card payment blocked for this number (not active yet) | Not active yet: Abraham will send this line. |
-| phonepay_approved#1 | Box 148: payment approved, piece 1 | You are all set, |
-| phonepay_approved#2 | Box 148: payment approved, piece 2 | ! Your payment was approved, and your booking is confirmed. Your order number is |
-| phonepay_approved#3 | Box 148: payment approved, piece 3 | . We will text your confirmation to the number you are calling from. To send it to a different number, press 1. Thank you for choosing Hup Up Attractions! |
+| phonepay_approved#1 | After payment, Line 1: payment approved and the order number (the order number is spoken only here, after the payment is approved), piece 1 | Thank you! Your payment was approved, and your booking is confirmed. Your order number is |
+| pay_approved_dates#1 | After payment, Line 2: delivery and pickup dates (piece 1 is Line 2a, piece 2 is Line 2b; the dates are spoken by the system), piece 1 | We will deliver on |
+| pay_approved_dates#2 | After payment, Line 2: delivery and pickup dates (piece 1 is Line 2a, piece 2 is Line 2b; the dates are spoken by the system), piece 2 | and pick up on |
+| pay_approved_pickup_note | After payment, Line 3: rental ready outside by 9 AM for pickup | Please make sure your rental is ready outside for pickup by 9 AM, to ensure an on-time pickup. |
+| phonepay_approved_star | After payment, line 3: star replays lines 1 and 2 (about 3 seconds for a key) | To hear it again, press star. |
+| pay_confirm_offer | After payment, line 5: confirmation and receipt by text or email (no wait: key 1 works while it plays, else straight on) | To get your confirmation and receipt by text or email, press 1. |
+| pay_confirm_how | After payment, line 5 sub-menu: 1 text, 2 email, 3 both (then the number or email steps) | For text, press 1. For email, press 2. For both, press 3. |
+| pay_texted_receipt | After payment, line 5 for callers signed up for text updates (no wait: key 1 = the receipt by email) | We have texted you your order confirmation. To get your receipt by email, press 1. |
+| phonepay_approved_text | After payment, Line 5a: confirmation by text (callers signed up for order texts; 1 = a different number) | We will text your confirmation to the number you are calling from. To send it to a different number, press 1. |
+| phonepay_approved_bye | Old after-payment closing (removed Nov 26, 2026; no longer played) | We look forward to serving you again. Thank you for choosing Hup Up Attractions! |
+| pay_approved_optin | After payment, Line 5b: order texts sign-up (callers not signed up for order texts; 1 = sign up the calling number) | To receive your confirmation and order updates by text, press 1. |
+| phonepay_approved_join | Box 148: confirmation and order updates by text (callers who did not agree to texts; draft) | To receive your confirmation and order updates by text, press 1. |
 | phonepay_unclear | Box 147: payment could not be confirmed | Sorry, we could not confirm your payment. To try again, press 1. |
-| phonepay_retry | Card did not go through (tries 1 to 4) | Your card did not go through. To try again, press 1. |
-| phonepay_retry_last | Card did not go through (try 5, last chance) | Your card did not go through. You have one more chance to try. To try again, press 1. |
-| phonepay_failed | Card did not go through (try 6, call ends) | Sorry, your card did not go through. Please call us back to try again. Goodbye. |
-
-## Pay by keypad
-
-| Slot | Line | Exact text |
-|---|---|---|
-| pay_start | Before the card steps | Let us take care of your payment now. Please have your card ready. |
-| pay_card_number | Card number | Please enter your card number on your keypad. When you are finished, please press pound. |
-| pay_expiration | Expiration date | Please enter the expiration date, two digits for the month and two digits for the year. When you are finished, please press pound. |
-| pay_security_code | Security code | Please enter the security code on your card. When you are finished, please press pound. |
-| pay_postal_code | Billing ZIP code | Please enter the billing ZIP code for your card. When you are finished, please press pound. |
-| pay_processing | While the payment goes through | One moment while we process your payment. |
-| pay_success | Payment approved (Abraham) | Payment received, thank you! |
-| pay_declined | Card declined: try again or link | Sorry, that card did not go through. To try again, press 1. To get a secure payment link by email instead, press 2. |
-
-## Talk to a person
-
-| Slot | Line | Exact text |
-|---|---|---|
-| transfer_connecting | Connecting | Sure thing! Hang tight while I connect you to our team. |
-| transfer_failed | No one answered (then voicemail) | Sorry, we missed your call, our team is busy helping others right now. Please leave a message after the tone and someone will get back to you shortly. Thank you and have a wonderful day! |
-| operator_unavailable | No one available (then voicemail) | Sorry, we missed your call, our team is busy helping others right now. Please leave a message after the tone and someone will get back to you shortly. Thank you and have a wonderful day! |
+| phonepay_retry | Card did not go through (tries 1 to 4) | We are sorry, your card did not go through. To try again, press 1. |
+| phonepay_retry_last | Card did not go through (try 5, last chance) | We are sorry, your card did not go through. You have one more chance. To try again, press 1. |
+| phonepay_failed | Card did not go through (try 6, call ends) | We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye. |
 
 ## Voicemail
 
 | Slot | Line | Exact text |
 |---|---|---|
+| voicemail_off | Voicemail switched off, and the main voicemail too (then the call ends) | Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions. |
 | menu_voicemail | Menu option when the office is closed: leave a message | To leave us a message, press 0. |
 | voicemail_offer | Offer after no one answered | To leave a message, press 1. To keep booking, press star. |
 | vm_greeting | Greeting while the office is open (every box except key 9) | We apologize that we are unable to answer your call. Our team is assisting other customers right now. Please feel free to leave a message after the tone and we will get back to you as soon as possible. When you are finished, you may hang up or press the pound key. |
@@ -418,8 +504,8 @@ Thank you for choosing Hup Up Attractions! |
 | vm_shared_menu | Full voicemail: a shared box (new line, waiting for Abraham's y) | For new messages, press 1. For saved messages, press 3. For deleted messages, press 6. |
 | vm_goodbye | Full voicemail: goodbye | Goodbye. |
 | vm_header#1 | Full voicemail: before each message, piece 1 | Message received |
-| vm_header#2 | Full voicemail: before each message, piece 2 | , at |
-| vm_header#3 | Full voicemail: before each message, piece 3 | , from |
+| vm_header#2 | Full voicemail: before each message, piece 2 | at |
+| vm_header#3 | Full voicemail: before each message, piece 3 | from |
 | vm_during | Full voicemail: keys during a message (once, as the first message starts) | During a message: to go back 5 seconds, press 1. To pause, press 2. To go forward 5 seconds, press 3. To hear the date and number again, press 5. To erase, press 7. To save, press 9. To skip to the end, press pound. |
 | vm_paused | Full voicemail: paused | Paused. To continue, press 2. |
 | vm_after | Full voicemail: after a message | To replay, press 4. For the date and number, press 5. To forward, press 6. To erase, press 7. To reply, press 8. To save, press 9. To keep it as new, press pound. |
@@ -429,7 +515,7 @@ Thank you for choosing Hup Up Attractions! |
 | vm_no_more | Full voicemail: no more messages | You have no more messages. |
 | vm_fwd_menu | Full voicemail: forward | To forward to another voicemail box, press 1. To forward by email, press 2. |
 | vm_for_key#1 | Full voicemail: one box or person in a list, piece 1 | For |
-| vm_for_key#2 | Full voicemail: one box or person in a list, piece 2 | , press |
+| vm_for_key#2 | Full voicemail: one box or person in a list, piece 2 | press |
 | vm_note_offer | Full voicemail: forward, add a note | To add a recorded note before the message, press 1. Otherwise, stay on the line. |
 | vm_note_record | Full voicemail: record the note | Please record your note after the tone. When you are finished, press pound. |
 | vm_forwarded | Full voicemail: forwarded | Message forwarded. |
@@ -480,8 +566,8 @@ Thank you for choosing Hup Up Attractions! |
 | vma_count#2 | Staff access: how many messages, piece 2 | messages, newest first. |
 | vma_none | Staff access: empty box | There are no messages in this box. |
 | vma_message#1 | Staff access: before each message, piece 1 | Message |
-| vma_message#2 | Staff access: before each message, piece 2 | , from |
-| vma_message#3 | Staff access: before each message, piece 3 | , on |
+| vma_message#2 | Staff access: before each message, piece 2 | from |
+| vma_message#3 | Staff access: before each message, piece 3 | on |
 | vma_message#4 | Staff access: before each message, piece 4 | at |
 | vma_options | Staff access: after each message | To replay this message, press 1. For the next message, press 2. To mark it as heard, press 3. To call this person back, press 4. To choose another box, press star. |
 | vma_heard | Staff access: marked as heard | Marked as heard. |
@@ -507,6 +593,55 @@ To delete and re-record, press 3. |
 | voicemail_thanks | After the message (no longer played; replaced by Message sent) | Thanks! We got your message and will call you back soon. Bye for now! |
 | voicemail_none | Caller didn't leave a message | We did not get a message. Please call back anytime. Bye for now! |
 
+## Text message consent
+
+| Slot | Line | Exact text |
+|---|---|---|
+| consent_transactional | Box 49: text updates about your reservation (press 1) | To receive text updates to your phone number, about your reservation, press 1. |
+| consent_tx_thanks#1 | Box 49 after key 1: thank you (piece 1, then the number; Abraham, Nov 27, 2026: it ends with the number), piece 1 | Thank you. You will get text updates about your reservation, to |
+| consent_marketing_sent | Promotional confirmation text sent (SMS v3) | Thank you. We just texted you a confirmation. Reply YES to that text within 24 hours to sign up for promotional texts. |
+| consent_unclear | Didn't understand the answer | Sorry, I did not get that. Please press 1 for yes, or 2 for no. |
+| consent_stopped | Number replied STOP before | This number has opted out of our messages. To get messages again, text the word START to 8 4 5 4 1 5 7 5 8 5. |
+| consent_marketing_yes | Signed up for promotional texts | Thank you, you are signed up for promotional texts. We just texted you a confirmation. |
+| consent_marketing_no | Said no to promotional texts | No problem, you will not get promotional texts. |
+| consent_tx_thanks#2 | Box 49 after key 1: thank you, piece 2 (not used since Nov 27, 2026) | . Message and data rates may apply. |
+
+## Promo texts by phone (keys only)
+
+| Slot | Line | Exact text |
+|---|---|---|
+| paid_promo_offer | After payment, Line 8 (step 1): seasonal offers by text. 1 signs up; any other key or no key moves on to the goodbye | To stay informed, join our seasonal offers by text. You will never miss a deal, a special, or a new rental, with up to 5 messages a year. To sign up, press 1. To stop, you can reply stop at any time. |
+| promo_joined | After payment, Line 8 (step 3): joined the seasonal offers (then Line 7 and the call ends) | You have now joined our seasonal offers! You will stay informed about new rentals and special deals. Thank you! |
+| promo_ask | Step 1: after the order | To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1. |
+| promo_which | Step 2: which number | To get texts at the number you are calling from, press 1. To use a different phone number, press 2. |
+| promo_enter | Step 3: enter a number | Please enter the 10-digit mobile number. When you are finished, please press pound. |
+| promo_heard#1 | Step 3: read the number back, piece 1 | You entered |
+| promo_bad | Step 3: not 10 digits | Sorry, that number did not work. Please try again. |
+| promo_final | Final line | Thanks! We just sent a text. Reply YES within 24 hours to finish signing up. |
+| promo_disclosure | Disclosure line (right after the Final line) | Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text. |
+
+## Pay by keypad
+
+| Slot | Line | Exact text |
+|---|---|---|
+| pay_start | Before the card steps | Let us take care of your payment now. Please have your card ready. |
+| pay_card_number | Card number | Please enter your card number on your keypad. When you are finished, please press pound. |
+| pay_expiration | Expiration date | Please enter the expiration date, two digits for the month and two digits for the year. When you are finished, please press pound. |
+| pay_security_code | Security code | Please enter the security code on your card. When you are finished, please press pound. |
+| pay_postal_code | Billing ZIP code | Please enter the billing ZIP code for your card. When you are finished, please press pound. |
+| pay_processing | While the payment goes through | One moment while we process your payment. |
+| pay_success | Payment approved (Abraham) | Payment received, thank you! |
+| pay_declined | Card declined: try again or link | Sorry, that card did not go through. To try again, press 1. To get a secure payment link by email instead, press 2. |
+
+## Talk to a person
+
+| Slot | Line | Exact text |
+|---|---|---|
+| transfer_connecting | Connecting | One moment, please. We are connecting you to our team. |
+| transfer_connecting_cs | Connecting to customer service | One moment, please. We are connecting you to our customer service. |
+| transfer_failed | No one answered (then voicemail) | Sorry, we missed your call, our team is busy helping others right now. Please leave a message after the tone and someone will get back to you shortly. Thank you and have a wonderful day! |
+| operator_unavailable | No one available (then voicemail) | Sorry, we missed your call, our team is busy helping others right now. Please leave a message after the tone and someone will get back to you shortly. Thank you and have a wonderful day! |
+
 ## Catalog (key 8)
 
 | Slot | Line | Exact text |
@@ -515,8 +650,8 @@ To delete and re-record, press 3. |
 | catalog_text_which | Text: which number | We will text it to the number you are calling from. To use this number, press 1. To enter a different number, press 2. |
 | catalog_text_enter | Text: enter a number | Please enter the 10-digit phone number, then press pound. |
 | catalog_text_heard#1 | Text: read the number back, piece 1 | I have |
-| catalog_texted | Text: done | Done! We just texted you our catalog. Thank you for choosing Hup Up Attractions! |
-| catalog_text_not_yet | Text: not available yet | Sorry, we cannot send it by text just yet. Let us send it by email instead. |
+| catalog_texted | Text: done | Done! We just texted you our catalog. Thank you for calling Hup Up Attractions! |
+| catalog_text_not_yet | Text: the text could not be sent (email instead) | Sorry, we cannot send it by text just yet. Let us send it by email instead. |
 | catalog_email_info | Email: send us an empty email (plays once the info@ auto-reply is on) | You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you. |
 | catalog_email_local | Email step 1: the first part | Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound. |
 | catalog_keypad_help | Email: keypad directions (when the caller starts typing; every email typed on the keypad, in every flow) | Press a key once for the first letter, twice for the second letter, and three times for the third letter. Example, to type letter C, press 2 three times. To type a number, press it one more time after the last letter. Example, to type number 7, press 7 five times. For 0, press 0 once. For number 1, press 1 once. For a dot, press 1 twice. For a dash, press 1 three times. For an underscore, press 1 four times. If the next letter is on the same key, wait one second first. To go back one letter, press star one time. When you are done, press pound, or you can hang up. |
@@ -525,9 +660,11 @@ To delete and re-record, press 3. |
 | catalog_ending | Email: choose the ending | Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5. |
 | catalog_domain | Email: a different ending | Please give us the ending, after the at symbol. To type it, start pressing keys now. To say it, wait for the tone. When you are finished, please press pound. |
 | catalog_final#1 | Email: final check, piece 1 | Your email address is |
+| box108a_ask | Box 108a: save the email with the phone number | To save this email address with your phone number, press 1. To skip, press pound. |
+| box108a_saved | Box 108a after key 1: saved | Thank you. Your email address has been saved. |
 | catalog_emailed | Email: done | We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family. |
 | catalog_main_star | Email: done, star for the main menu | To go to the main menu, press star. |
-| catalog_bye | Email: done, goodbye | Thank you for choosing Hup Up Attractions! Bye for now! |
+| catalog_bye | Email: done, goodbye | Thank you for calling Hup Up Attractions! Bye for now! |
 
 ## Texts to the caller (every flow)
 
@@ -551,7 +688,7 @@ To delete and re-record, press 3. |
 
 | Slot | Line | Exact text |
 |---|---|---|
-| msg_catalog_text | Catalog by text (key 8 and texting CATALOG) | Hup Up Attractions: Here is our {Catalog Name}! You can call us anytime to book with our automated system at (845) 777-7585 Ext. 1. |
+| msg_catalog_text | Catalog by text (key 8 and Admin) | Hup Up Attractions: Here is our {Catalog Name}! You can call us anytime to book with our automated system at (845) 777-7585 Ext. 1. |
 | msg_catalog_email_subject | Catalog email: subject (key 8 and info@ Catalog) | Hup Up Attractions catalog |
 | msg_catalog_email_top | Catalog email: before the list of rentals | Thank you for your interest in Hup Up Attractions!
 
@@ -583,6 +720,9 @@ hupupattractions.com |
 | msg_payment_received_days#1 | Payment received (several rental days), piece 1 | Hup Up Attractions: payment received for order # |
 | msg_payment_received_days#2 | Payment received (several rental days), piece 2 | . You are all set for |
 | msg_payment_received_days#3 | Payment received (several rental days), piece 3 | ! We will deliver and pick up on the days you chose. |
+| msg_seasonal_join_confirm | Seasonal offers sign-up confirmation. Texted once, right away, when a number joins the seasonal offers (phone Line 8 press 1, a JOIN text reply, or the website sign-up box confirmed with YES), also on Shabbes because the customer asked for it. A number that already signed up never gets it a second time. | Hup Up Attractions: You have joined our seasonal offers. You will never miss a deal, special, or new rentals, with up to 5 messages a year. Message and data rates may apply. Reply STOP to stop, or HELP for help. |
+| msg_first_text_stop_help | Ending of the very first text a number gets from us (catalog, order or payment link). Added once, never to later texts, and not when the text already says STOP and HELP. | Reply STOP to stop, or HELP for help. |
+| msg_first_text_footer#1 | Added to the first text after texting consent, piece 1 | Msg frequency varies. Msg and data rates may apply. Reply STOP to opt out, HELP for help. Terms: |
 | msg_terms_link#1 | Terms and Conditions link by text (during checkout), piece 1 | Hup Up Attractions Terms and Conditions: |
 
 ## Number clips (live numbers, item digits, prices)
@@ -809,6 +949,19 @@ hupupattractions.com |
 | zip:10992 | Zip - one zero nine nine two | one zero nine nine two |
 | zip:10917 | Zip - one zero nine one seven | one zero nine one seven |
 | zip:10926 | Zip - one zero nine two six | one zero nine two six |
+
+## Box 56 rental types
+
+| Slot | Line | Exact text |
+|---|---|---|
+| type:jumping_balloon | Box 56 type (one): for the jumping balloon | for the jumping balloon |
+| type:jumping_balloons | Box 56 type (two or more): for the jumping balloons | for the jumping balloons |
+| type:laser_tag_set | Box 56 type (one): for the laser tag set | for the laser tag set |
+| type:laser_tag_sets | Box 56 type (two or more): for the laser tag sets | for the laser tag sets |
+| type:paddle_boat | Box 56 type (one): for the paddle boat | for the paddle boat |
+| type:paddle_boats | Box 56 type (two or more): for the paddle boats | for the paddle boats |
+| type:paddle_boat_package | Box 56 type (one): for the paddle boat package | for the paddle boat package |
+| type:paddle_boat_packages | Box 56 type (two or more): for the paddle boat packages | for the paddle boat packages |
 
 ## Streets
 
