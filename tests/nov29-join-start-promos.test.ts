@@ -125,4 +125,15 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     expect(await hasTransactionalConsent(p)).toBe(true);
     expect(await promoOn(p)).toBe(true); // still signed up for promotions
   });
+  it("deep check Nov 29 T30: START + YES and the promotional YES keep the request time in New York time (ET), never UTC", async () => {
+    const p = "+18455550962";
+    await text(p, "HELLO");
+    await text(p, "STOP");
+    await text(p, "START");
+    await text(p, "YES");
+    const rows = await db.select().from(schema.smsConsents).where(and(eq(schema.smsConsents.phone, p), eq(schema.smsConsents.action, "opt_in")));
+    const r = rows.find((x) => x.scope === "transactional");
+    expect(r?.response).toMatch(/to the START confirmation sent [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s?[AP]M ET$/);
+    expect(r?.response).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
+  });
 });

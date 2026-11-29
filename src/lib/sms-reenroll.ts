@@ -16,6 +16,9 @@ import { promoConfirmRequestSms, PROMO_CONFIRM_VERSION, PROMO_CONFIRM_WINDOW_HOU
 
 type Customer = typeof schema.customers.$inferSelect;
 
+/** Deep check Nov 29 03:00 T30: times in consent records in New York time, like JOIN's ("Nov 29, 2026, 1:05 AM ET"). */
+const easternStamp = (d: Date) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET`;
+
 async function activePending(tx: Exec, phone: string, now: Date, scope: "transactional" | "marketing" = "transactional") {
   const rows = await tx
     .select()
@@ -75,7 +78,7 @@ export async function handleYes(
       method: "keyword",
       wording: pending.promptText,
       wordingVersion: START_CONFIRMATION_VERSION,
-      response: `texted "${text.trim()}" to the START confirmation sent ${pending.requestedAt.toISOString()}`,
+      response: `texted "${text.trim()}" to the START confirmation sent ${easternStamp(pending.requestedAt)}`,
       viaStartConfirmation: true,
     },
     tx,
@@ -128,7 +131,7 @@ export async function handlePromoYes(tx: Exec, customer: Customer, phone: string
       method: "sms_reply",
       wording: pending.promptText,
       wordingVersion: PROMO_CONFIRM_VERSION,
-      response: `texted "${text.trim()}" to the promotional confirmation sent ${pending.requestedAt.toISOString()} (requested by ${pending.startMessage ?? "unknown"})`,
+      response: `texted "${text.trim()}" to the promotional confirmation sent ${easternStamp(pending.requestedAt)} (requested by ${pending.startMessage ?? "unknown"})`,
       viaPromoConfirmation: true,
     },
     tx,
