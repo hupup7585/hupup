@@ -39,7 +39,16 @@ const etTime = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", min
  */
 export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
   const st = await getSettings();
-  const cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  let cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  // Deep check Nov 29 08:58 D21: Abraham, Nov 28, 2026, 11:05 PM ("only from the shkiah till the rabbanu tam"): never
+  // open before Rabbeinu Tam, also if the reopen time in Admin is set earlier (tzeis or fewer minutes)
+  const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
+  const win = websiteCheckoutWindow(at, st as never);
+  if (!cut.cut && win.closed && win.opensAt) {
+    const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
+    const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
+    cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? SHABBES_EXTRA_MINUTES * 60_000 : 0)) };
+  }
   if (!cut.cut) return null;
   // Deep check (Hark, Nov 29, 1:55 AM): Abraham's words are for Shabbes ending Saturday night. When the closed run ends
   // on another night (Shabbes straight into Yom Tov: Shavuos on Sunday, Erev Pesach on Shabbes), the Yom Tov rule
@@ -47,7 +56,7 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
   if (cut.reason === "Shabbes" && cut.opensAt && etWeekday(cut.opensAt) === 6) {
     const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
-    const reopens = new Date(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000); // Rabbeinu Tam
+    const reopens = new Date(Math.max(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000, win.closed && win.opensAt ? win.opensAt.getTime() : 0)); // Rabbeinu Tam (D21: never earlier)
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again from Shabbes end
     const until = new Date(reopens.getTime() + 60 * 60_000);
     const text = (String(st.payShabbesNotice ?? "").trim() || PAY_SHABBES_DEFAULT).replace(/\\n/g, "\n"); // "\\n" typed in Admin = a new line
