@@ -30,7 +30,7 @@ const V3 = [
   "Promotional Texts",
   "Seasonal offers, discount codes, and rental deals, limited to 5 per customer per calendar year. Each promotional text begins with \"Hup Up Attractions:\" and ends with \"Reply NOPROMO to stop promos, STOP to stop all texts.\" Promotional texts are sent only between 8:00 AM and 9:00 PM your local time. If your time zone is unknown, we send only when both your area code's time zone and Eastern Time are within those hours.",
   "How to Join Promotional Texts",
-  "You may request our confirmation text by checking the promotional box on our website, pressing a key on our phone line, asking our team, or texting JOIN to (845) 415-7585. You are enrolled only when you reply YES to that confirmation text within 24 hours. Your YES reply is your express written consent. Texting JOIN alone does not enroll you.",
+  "Texting JOIN to (845) 415-7585 signs you up right away, and your JOIN text is your express written consent. You may also request our confirmation text by checking the promotional box on our website, pressing a key on our phone line, asking our team, or texting START to (845) 415-7585. You are then enrolled when you reply YES to that confirmation text within 24 hours, and your YES reply is your express written consent.",
   "Automated and Staff Messages",
   "Some texts are sent automatically by our booking system. Authorized Hup Up Attractions staff may also send texts using approved templates and reply to your questions.",
   "Cost",
