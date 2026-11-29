@@ -24,6 +24,12 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   contractor: "Staff or contractor payment",
 };
 export const METHODS = ["cash", "check", "zelle", "card", "sola", "stripe", "bank", "other"] as const;
+/**
+ * Deep check Nov 29 05:58: a card payment by phone (Sola PhonePay, either line) is booked as "sola_phonepay" (shown
+ * "Sola (phone)"), so it is matched to the Sola deposit and gets its fee estimate; it was booked as "other". Not on the
+ * hand-typed method list (only the phone line books it).
+ */
+const AUTO_METHODS: Record<string, string> = { sola_phonepay: "sola_phonepay", sola_phonepay_custom: "sola_phonepay" };
 export const isMoneyIn = (k: string) => (MONEY_IN as readonly string[]).includes(k);
 /** + for money in, - for money out */
 export const signed = (kind: string, cents: number) => (isMoneyIn(kind) ? cents : -cents);
@@ -120,12 +126,15 @@ export async function addEntry(e: NewEntry, userId: number | null, exec: Pick<ty
   if (!isoDate(e.entryDate)) throw new BooksError("Enter a date.");
   if (![...MONEY_IN, ...MONEY_OUT].includes(e.kind)) throw new BooksError("Choose a type.");
   if (!Number.isInteger(e.amountCents) || (e.amountCents <= 0 && !e.correctsId)) throw new BooksError("Enter an amount greater than zero.");
-  if (e.method && !(METHODS as readonly string[]).includes(e.method)) throw new BooksError("Choose a payment method.");
+  if (e.method && !(METHODS as readonly string[]).includes(e.method) && e.method !== "sola_phonepay") throw new BooksError("Choose a payment method.");
   // Hark's Admin list 1 (Nov 26, 2026): a check recorded on a booking (New booking, the order page) is booked
   // automatically even without its number, so it is never missing from Bookkeeping; the entry says so
   const autoCheck = e.method === "check" && e.source === "auto" && !e.checkNo;
   if (e.method === "check" && e.kind !== "expense" && !e.checkNo && !e.correctsId && !autoCheck) throw new BooksError("Enter the check number.");
   if (autoCheck) e = { ...e, notes: [e.notes, "Check number not entered on the booking."].filter(Boolean).join(" ") };
+  // Deep check Nov 29 U13: an entry typed in (an invoice payment too, not only Add entry) never has tax, tip and delivery
+  // above its amount (the P&L showed negative income). Automatic and correction entries are worked out by the code.
+  if (e.source !== "auto" && !e.correctsId && (e.taxCents ?? 0) + (e.tipCents ?? 0) + (e.deliveryCents ?? 0) > e.amountCents) throw new BooksError("Tax, tip and delivery can't add up to more than the amount.");
   assertNoCardNumber(e.notes, e.party, e.checkNo, e.ref, e.personName, e.category);
   if (await isLocked(e.entryDate, exec)) throw new BooksError(`${e.entryDate.slice(0, 7)} is locked. Date the entry in an open month.`);
   const [row] = await exec
@@ -239,7 +248,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         taxCents,
         tipCents,
         servicesCents,
-        method: (METHODS as readonly string[]).includes(method) ? method : "other",
+        method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
         orderId,
         ref: ref ?? null,
         county: countyFor(o.deliveryAddress),
@@ -327,13 +336,33 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
 /** Issued customer invoices (not quotes, drafts or credit notes), with payments and credit notes applied. */
 export async function openInvoices() {
   const inv = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.status, "open"))).filter((i) => i.kind === "invoice" && i.manualStatus !== "written_off");
-  const paid = await paidBy("invoice_id", inv.map((i) => i.id));
+  const paid = await invoicePaidCents(inv.map((i) => i.id));
   const credits = await creditsFor(inv.map((i) => i.id));
   return inv.map((i) => {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
     return { ...i, paidCents: p, creditCents: c, balanceCents: i.amountCents - p - c };
   });
+}
+
+/**
+ * Money received on each invoice, less refunds. Deep check Nov 29 05:58 (S48 second half): an invoice made from a booking
+ * also counts that booking's own payments and refunds (booked by the order, with no invoice of their own), the same rule
+ * as the invoice page (`docDetail`), so the invoice list, money owed to you, the aging report and the overdue reminders
+ * no longer show a paid booking's invoice as owed. A credit note or quote counts only its own entries.
+ */
+export async function invoicePaidCents(ids: number[]) {
+  const m = new Map<number, number>();
+  if (!ids.length) return m;
+  const rows = (
+    await db.execute(sql`SELECT i.id, sum(CASE WHEN e.kind = 'refund' THEN -e.amount_cents ELSE e.amount_cents END)::int AS cents
+      FROM book_invoices i
+      JOIN book_entries e ON e.invoice_id = i.id
+        OR (i.kind = 'invoice' AND i.order_id IS NOT NULL AND e.invoice_id IS NULL AND e.order_id = i.order_id AND e.kind IN ('income', 'refund'))
+      WHERE i.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) GROUP BY 1`)
+  ).rows as { id: number; cents: number }[];
+  for (const r of rows) m.set(Number(r.id), Number(r.cents));
+  return m;
 }
 
 /** Credit notes issued against invoices (Bookkeeping spec 3.1). */

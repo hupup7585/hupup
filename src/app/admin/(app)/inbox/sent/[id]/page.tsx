@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -14,7 +15,7 @@ export const metadata = { title: "Sent email · Inbox · Hup Up Attractions" };
 export default async function SentEmailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner();
   const id = Number((await params).id);
-  const [r] = Number.isInteger(id) ? await db.select().from(schema.inboxReplies).where(eq(schema.inboxReplies.id, id)).limit(1) : [];
+  const [r] = isDbId(id) ? await db.select().from(schema.inboxReplies).where(eq(schema.inboxReplies.id, id)).limit(1) : [];
   if (!r) notFound();
   const files = await db.select().from(schema.inboxFiles).where(eq(schema.inboxFiles.replyId, r.id));
   return (

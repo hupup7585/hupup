@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type AnyColumn } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
 import { saveSetting } from "@/lib/settings";
@@ -176,11 +176,17 @@ export async function payInvoiceAction(f: FormData) {
   });
 }
 
+/** "VOID: reason", then the notes the invoice or bill already had (deep check Nov 29 U14). */
+function voidNotes(col: AnyColumn, reason: string) {
+  return sql`${`VOID: ${reason}`} || CASE WHEN COALESCE(${col}, '') = '' THEN '' ELSE ${"\n"} || ${col} END`;
+}
+
 export async function voidInvoiceAction(f: FormData) {
   return run("invoices", async (userId) => {
     const id = Number(s(f, "id"));
     if (!s(f, "reason")) throw new BooksError("Say why the invoice is being voided.");
-    await db.update(schema.bookInvoices).set({ status: "void", notes: `VOID: ${s(f, "reason")}` }).where(eq(schema.bookInvoices.id, id));
+    // Deep check Nov 29 U14: the earlier notes are kept under the VOID line (they were overwritten and lost)
+    await db.update(schema.bookInvoices).set({ status: "void", notes: voidNotes(schema.bookInvoices.notes, s(f, "reason")) }).where(eq(schema.bookInvoices.id, id));
     await bookAudit(userId, "invoice_voided", "book_invoice", id, { reason: s(f, "reason") });
     return `Invoice number ${id} voided (kept on record).`;
   });
@@ -220,7 +226,8 @@ export async function voidBillAction(f: FormData) {
   return run("bills", async (userId) => {
     const id = Number(s(f, "id"));
     if (!s(f, "reason")) throw new BooksError("Say why the bill is being voided.");
-    await db.update(schema.bookBills).set({ status: "void", notes: `VOID: ${s(f, "reason")}` }).where(eq(schema.bookBills.id, id));
+    // Deep check Nov 29 U14: the earlier notes are kept under the VOID line (they were overwritten and lost)
+    await db.update(schema.bookBills).set({ status: "void", notes: voidNotes(schema.bookBills.notes, s(f, "reason")) }).where(eq(schema.bookBills.id, id));
     await bookAudit(userId, "bill_voided", "book_bill", id, { reason: s(f, "reason") });
     return `Bill number ${id} voided (kept on record).`;
   });

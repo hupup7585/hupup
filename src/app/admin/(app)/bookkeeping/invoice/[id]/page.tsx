@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { notFound } from "next/navigation";
 import { requireBooks } from "@/lib/books";
@@ -18,7 +19,8 @@ const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 /** A branded invoice, quote or credit note (Bookkeeping spec 3.1). Print, or save as PDF from the browser. */
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
   await requireBooks();
-  const d = await docDetail(Number((await params).id));
+  const docId = Number((await params).id);
+  const d = isDbId(docId) ? await docDetail(docId) : null; // S36
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d) notFound();
   const sp = await searchParams;

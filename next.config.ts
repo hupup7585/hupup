@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
       { source: "/catalog", destination: "/#rentals", permanent: false },
       { source: "/jumping-balloons", destination: "/#jumping-balloons", permanent: false },
       { source: "/paddle-boats", destination: "/#paddle-boats", permanent: false },
-      { source: "/laser-tag", destination: "/#laser-tag", permanent: false },
+      { source: "/laser-tag", destination: "/#laser-tag-and-inflatable-mazes", permanent: false }, // deep check Nov 29 U22: the section id is the category name
     ];
   },
 };

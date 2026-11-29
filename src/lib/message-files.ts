@@ -1,3 +1,4 @@
+import { todayISO } from "@/lib/dates";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db, schema } from "@/lib/db";
@@ -83,7 +84,7 @@ export async function saveMessageFile(input: {
 }) {
   if ((await r2Used()) + input.data.length > R2_STOP_BYTES) throw new Error("File storage is almost at the free limit, so new files are paused. The Owner was told.");
   const ext = EXT[input.contentType] ?? "bin";
-  const key = `messages/${input.contactPhone.replace(/\D/g, "")}/${new Date().toISOString().slice(0, 10)}-${randomUUID()}.${ext}`;
+  const key = `messages/${input.contactPhone.replace(/\D/g, "")}/${todayISO()}-${randomUUID()}.${ext}`;
   await r2Put(key, input.data, input.contentType);
   const [row] = await db
     .insert(schema.messageFiles)

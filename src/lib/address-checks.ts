@@ -204,7 +204,18 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
 export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked: number; pending: number; nextAt: Date | null }> {
   const now = deps.now ?? new Date();
   const due = await db.select().from(schema.addressChecks).where(and(inArray(schema.addressChecks.status, ["unconfirmed", "problem"]), lte(schema.addressChecks.nextAt, now)));
-  for (const r of due) await checkOne(r, deps).catch((e) => console.error("[address check]", r.orderId, (e as Error).message));
+  // Deep check Nov 29 U21: each due row is claimed first (its next time moved 10 minutes on, only if no other run moved
+  // it), so two runs at the same moment never both check one address or both text the Owner; checkOne sets the real
+  // next time, and a row whose check fails is simply tried again 10 minutes later
+  for (const r of due) {
+    const [claimed] = await db
+      .update(schema.addressChecks)
+      .set({ nextAt: new Date(now.getTime() + 10 * 60_000) })
+      .where(and(eq(schema.addressChecks.orderId, r.orderId), lte(schema.addressChecks.nextAt, now)))
+      .returning({ orderId: schema.addressChecks.orderId });
+    if (!claimed) continue;
+    await checkOne(r, deps).catch((e) => console.error("[address check]", r.orderId, (e as Error).message));
+  }
   // texts held for Shabbes on rows that are not due yet
   // Extra check G6 (Nov 27, 2026): only addresses still unconfirmed or with a problem; a confirmed address (or a
   // cancelled or finished order) no longer sends a problem text that waited over Shabbes. Each row on its own, so one
