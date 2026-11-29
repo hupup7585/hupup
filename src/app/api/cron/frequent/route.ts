@@ -43,6 +43,8 @@ export async function GET(req: Request) {
     if (await wakeDue("held-texts")) {
       out.heldTexts = await runJob("Held texts (when due)", () => processHeldPromotions());
       if (out.heldTexts === null) await armWake("held-texts", inAnHour());
+      // new-device sign-in alerts held over Shabbes / Yom Tov (Abraham, Nov 29, 2026) wake with the held staff alerts
+      out.deviceAlerts = await runJob("New-device alerts held for Shabbes (when due)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
     }
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
@@ -57,6 +59,7 @@ export async function GET(req: Request) {
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted());
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
+  await runJob("New-device alerts held for Shabbes (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,

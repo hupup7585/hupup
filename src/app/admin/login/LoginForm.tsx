@@ -162,7 +162,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
         )}
 
         <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Keep me signed in on this device for 30 days
+          <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Keep this device signed in
         </label>
         {error && (
           <p role="alert" className="rounded-lg bg-[#ffe6e4] p-2 text-sm font-semibold text-[#b3261e]">

@@ -21,7 +21,8 @@ export const SESSION_COOKIE = "hup_admin";
 const CODE_TTL_MIN = 10;
 const MAX_ATTEMPTS = 5;
 const MAX_SENDS_PER_10_MIN = 5;
-const TRUSTED_DAYS = 30;
+/** A session kept signed in has no end of its own (signed out or removed only); this is just a far date. */
+const KEPT_YEARS = 50;
 const SHORT_SESSION_HOURS = 12;
 export const MAX_PASSWORD_FAILURES = 5;
 export const LOCK_MINUTES = 15;
@@ -97,6 +98,17 @@ const GENERIC = "If that username has a staff account that can use this, the cod
 /** Abraham: the Owner can also get the sign-in code by email; it always goes to this address. */
 export const OWNER_CODE_EMAIL = "hupupattractions@gmail.com";
 
+/**
+ * The Owner's remembered device (Abraham, Nov 29, 2026, 12:14 AM): codes asked for on it have their own channel and
+ * limits, so wrong tries or code requests from anywhere else never lock it out. Everyone else: null (as before).
+ */
+async function ownerDevice(staff: { role: Role; userId: number | null }) {
+  if (staff.role !== "owner" || !staff.userId) return null;
+  const { currentDevice } = await import("@/lib/known-devices");
+  return currentDevice(staff.userId).catch(() => null);
+}
+const deviceChannel = (base: string, dev: { id: number } | null) => (dev ? `${base}:d${dev.id}` : base);
+
 /** Where a staff member's email code goes: their saved email; the Owner falls back to the business email. */
 async function staffEmail(staff: StaffUser): Promise<string | null> {
   if (staff.userId) {
@@ -137,9 +149,12 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
     await audit("login.email_code_refused", staff?.userId ?? null, { phone: toE164(rawPhone), role: staff?.role ?? null, reason: !staff ? "unknown" : staff.role === "delivery" ? "delivery_text_only" : "no_email" });
     return { ok: true, message: GENERIC_EMAIL };
   }
-  const channel = `email:${staff.phone}`;
+  const channel = deviceChannel(`email:${staff.phone}`, await ownerDevice(staff));
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
-  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
+  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
+    await audit("login.code_limit", staff.userId, { role: staff.role, by: "email" });
+    return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
+  }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   const res = await sendEmail(to, `${BUSINESS_NAME} sign-in code: ${code}`, `${BUSINESS_NAME} staff sign-in code: ${code}\n\nIt expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this email.`, undefined, { kind: "code" });
   await audit("login.email_code_sent", staff.userId, { role: staff.role, sent: res.sent });
@@ -156,12 +171,17 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
     await audit("login.code_unknown_number", null, { phone: toE164(rawPhone) });
     return { ok: true, message: GENERIC };
   }
-  // Rate limit per staff phone (not business-wide, so one person can't block everyone else's codes).
-  const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${`sms:${staff.phone}`} AND created_at > now() - interval '10 minutes'`);
-  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
+  // Rate limit per staff phone (not business-wide, so one person can't block everyone else's codes); the Owner's
+  // remembered device has its own (Nov 29, 2026)
+  const channel = deviceChannel(`sms:${staff.phone}`, await ownerDevice(staff));
+  const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
+  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
+    await audit("login.code_limit", staff.userId, { role: staff.role, by: "text" });
+    return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
+  }
 
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-  await db.insert(loginCodes).values({ userId: staff.userId, channel: `sms:${staff.phone}`, codeHash: hmac(code), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) });
+  await db.insert(loginCodes).values({ userId: staff.userId, channel, codeHash: hmac(code), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) });
   const msg = `${BUSINESS_NAME} staff sign-in code: ${code}. It expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this message.`;
   const res = await sendSms(staff.phone, msg, { kind: "system", event: "login_code", log: false });
   await audit("login.code_sent", staff.userId, { role: staff.role, sent: res.sent });
@@ -193,15 +213,37 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
     staff = { ...staff, userId: owner.id };
   }
   const token = crypto.randomBytes(32).toString("base64url");
-  const ms = trustDevice ? TRUSTED_DAYS * 86_400_000 : SHORT_SESSION_HOURS * 3_600_000;
-  const expiresAt = new Date(Date.now() + ms);
-  const ua = (await headers()).get("user-agent")?.slice(0, 300) ?? null;
+  // "Keep this device signed in" (Abraham, Nov 29, 2026, 12:15 AM): signed in until signed out or removed, when the
+  // Owner allows it for this role (Admin settings); otherwise the normal 12 hours
+  const { getSettings } = await import("@/lib/settings");
+  const st = await getSettings();
+  // keepSignedInOffice = the Secretary, keepSignedInDriver = delivery drivers
+  const allowed = staff.role === "owner" ? st.keepSignedInOwner : staff.role === "secretary" ? st.keepSignedInOffice : st.keepSignedInDriver;
+  const kept = trustDevice && Boolean(allowed);
+  const kd = await import("@/lib/known-devices");
+  const expiresAt = kept ? new Date(Date.now() + KEPT_YEARS * 365 * 86_400_000) : new Date(Date.now() + SHORT_SESSION_HOURS * 3_600_000);
+  const h = await headers();
+  const ua = h.get("user-agent")?.slice(0, 300) ?? null;
+  const location = kd.requestLocation(h);
   await db.insert(adminSessions).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua });
-  // The sign-in log (Abraham, Nov 20, 2026): kept after sign-out, with the sign-out time
-  await db.insert(schema.signIns).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua }).catch((e) => console.error("could not log the sign-in", e));
+  // Remembered device (Nov 29, 2026): every successful sign-in remembers its computer or phone
+  const known = staff.userId ? await kd.rememberDevice(staff.userId, ua, location).catch((e) => (console.error("could not remember the device", e), null)) : null;
+  // The sign-in log (Abraham, Nov 20, 2026): kept after sign-out, with the sign-out time; and (Nov 29) about where,
+  // kept signed in or not, and the device
+  const [logged] = await db
+    .insert(schema.signIns)
+    .values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua, location, keptSignedIn: kept, deviceId: known?.device.id ?? null, newDevice: Boolean(known?.isNew) })
+    .returning({ id: schema.signIns.id })
+    .catch((e) => (console.error("could not log the sign-in", e), [] as { id: number }[]));
   if (staff.userId) await db.update(adminUsers).set({ lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null }).where(eq(adminUsers.id, staff.userId));
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", expires: expiresAt });
-  await audit("login.success", staff.userId, { role: staff.role, method });
+  const jar = await cookies();
+  // a kept session's cookie is kept fresh by the middleware (browsers end any cookie after 400 days)
+  jar.set(SESSION_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", ...(kept ? { maxAge: kd.COOKIE_DAYS * 86_400 } : { expires: expiresAt }) });
+  if (kept) jar.set(kd.KEEP_COOKIE, "1", { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", maxAge: kd.COOKIE_DAYS * 86_400 });
+  else jar.delete(kd.KEEP_COOKIE);
+  await audit("login.success", staff.userId, { role: staff.role, method, kept, newDevice: Boolean(known?.isNew), location });
+  if (known && !known.isNew && staff.role === "owner") await audit("login.remembered_device", staff.userId, { deviceId: known.device.id });
+  if (known?.isNew && logged?.id) await kd.newDeviceAlert(logged.id).catch((e) => console.error("new-device alert failed", e));
 }
 
 export async function verifyLoginCode(rawPhone: string, code: string, trustDevice: boolean, via: "sms" | "email" = "sms"): Promise<{ ok: boolean; error?: string; role?: Role }> {
@@ -212,7 +254,7 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
   const [latest] = await db
     .select()
     .from(loginCodes)
-    .where(and(eq(loginCodes.channel, `${via}:${staff.phone}`), isNull(loginCodes.usedAt), gt(loginCodes.expiresAt, new Date())))
+    .where(and(eq(loginCodes.channel, deviceChannel(`${via}:${staff.phone}`, await ownerDevice(staff))), isNull(loginCodes.usedAt), gt(loginCodes.expiresAt, new Date())))
     .orderBy(desc(loginCodes.createdAt))
     .limit(1);
   if (!latest) return { ok: false, error: "That code expired. Request a new one." };
@@ -223,7 +265,10 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
     .set({ attempts: sql`${loginCodes.attempts} + 1` })
     .where(and(eq(loginCodes.id, latest.id), sql`${loginCodes.attempts} < ${MAX_ATTEMPTS}`, isNull(loginCodes.usedAt)))
     .returning({ id: loginCodes.id });
-  if (!counted.length) return { ok: false, error: "Too many attempts. Request a new code." };
+  if (!counted.length) {
+    await audit("login.code_locked", staff.userId, { role: staff.role });
+    return { ok: false, error: "Too many attempts. Request a new code." };
+  }
   if (!safeEqual(hmac(clean), latest.codeHash)) {
     await audit("login.code_failed", staff.userId, { role: staff.role });
     return { ok: false, error: "Incorrect code. Try again." };
@@ -247,6 +292,24 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
   if (u.role === "delivery") {
     await audit("login.password_refused_delivery", u.id, {});
     return { ok: false, error: "Delivery accounts sign in with a texted code." };
+  }
+  // The Owner's remembered device (Abraham, Nov 29, 2026, 12:14 AM): never locked by wrong tries from elsewhere; its own
+  // 5 tries (used up before the compare, as below), then 15 minutes
+  const dev = await ownerDevice({ role: u.role, userId: u.id });
+  if (dev) {
+    const { useDeviceTry, lockDeviceIfDue } = await import("@/lib/known-devices");
+    if (!(await useDeviceTry(dev.id))) {
+      await audit("login.device_locked", u.id, { deviceId: dev.id });
+      return { ok: false, error: `${generic} Too many tries: try again later or use a texted code.` };
+    }
+    if (!(await bcrypt.compare(password, u.passwordHash))) {
+      await lockDeviceIfDue(dev.id);
+      await audit("login.password_failed", u.id, { deviceId: dev.id, remembered: true });
+      return { ok: false, error: generic };
+    }
+    if (u.lockedUntil && u.lockedUntil > new Date()) await audit("login.remembered_device_during_lockout", u.id, { deviceId: dev.id });
+    await startSession({ userId: u.id, role: u.role, name: u.name, phone: u.phone }, "password", trustDevice);
+    return { ok: true, role: u.role };
   }
   if (u.lockedUntil && u.lockedUntil > new Date()) {
     await audit("login.password_locked", u.id, {});
@@ -346,6 +409,7 @@ export async function logout() {
     await db.update(schema.signIns).set({ signedOutAt: new Date(), endReason: "signed_out" }).where(and(eq(schema.signIns.tokenHash, hmac(token)), isNull(schema.signIns.signedOutAt)));
   }
   jar.delete(SESSION_COOKIE);
+  jar.delete("hup_keep"); // the remembered device cookie stays: the device is still known after signing out
 }
 
 /** Revoke every session for a staff member (deactivation, password reset). */

@@ -244,6 +244,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: in voicemail alert texts.",
     ifChanged: "Off: the alert text has only the details and a link to listen in Admin.",
   },
+  keepSignedInOwner: {
+    what: "Lets the Owner tick \"Keep this device signed in\" when signing in, so that computer or phone stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for the Owner; each sign-in lasts the normal 12 hours.",
+  },
+  keepSignedInOffice: {
+    what: "Lets the Secretary tick \"Keep this device signed in\" when signing in, so that device stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for the Secretary; each sign-in lasts the normal 12 hours.",
+  },
+  keepSignedInDriver: {
+    what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Off: the box does nothing for drivers; each sign-in lasts the normal 12 hours.",
+  },
+  newDeviceAlertOn: {
+    what: "Sends the Owner an alert when anyone signs in to Admin from a computer or phone that never signed in before: who, when, the device and about where.",
+    where: "Staff only: an alert email (and text once texting is approved). On Shabbes and Yom Tov it waits until they end.",
+    ifChanged: "Off: no alert; every sign-in is still listed in Staff > Sign-ins and devices.",
+  },
   missedCallAlerts: {
     what: "Sends the Owner an alert when a caller hangs up or is sent to voicemail without reaching anyone.",
     where: "Staff only: an alert text or email.",
