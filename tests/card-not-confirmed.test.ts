@@ -223,7 +223,7 @@ describe("deep check Nov 29 (new code review, high): an ended hold is never brou
     const { product } = await import("./helpers/payment-check2-common");
     const pid = await product();
     for (let i = 0; i < 5; i++) {
-      const [x] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "WEB", eventDate: date, pickupDate: "2027-06-15", subtotalCents: 15000 }).returning();
+      const [x] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: date, pickupDate: "2027-06-15", subtotalCents: 15000 }).returning();
       await db.insert(schema.orderItems).values({ orderId: x.id, productId: pid, qty: 1, unitPriceCents: 15000 });
     }
     const xml = await caller(sid, FROM)("pay-unconfirmed", {}, `o=${o}&nr=1`);

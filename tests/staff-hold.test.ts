@@ -170,6 +170,38 @@ describe("how a hold ends", () => {
   });
 });
 
+describe("deep check Nov 29 S47: the payment link sent again from a staff hold", () => {
+  it("keeps the hold's own end and stays a staff-hold link (never cut to 25 minutes; ends as Hold expired)", async () => {
+    const r = await createBookingAction({ ...base, date: "2026-12-29", items: { [castle]: 1 }, phone: "845-555-0189", payment: "hold", holdAmount: "72", holdUnit: "hours" });
+    expect(r.ok).toBe(true);
+    const id = r.orderId!;
+    const end = (await order(id)).holdExpiresAt!;
+    expect((await sendPayLinkAction(id)).ok).toBe(true);
+    expect((await sendPayLinkAction(id)).ok).toBe(true); // "the text never came": sent again
+    const o = await order(id);
+    expect(o.linkHoldKind).toBe("staff_hold");
+    expect(o.holdExpiresAt!.getTime()).toBe(end.getTime());
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    await releaseExpired();
+    await expireStaffHolds();
+    expect((await order(id)).status).toBe("HOLD_EXPIRED");
+  });
+});
+
+describe("deep check Nov 29 S49: a staff hold changed to Payment pending from the status menu", () => {
+  it("stays a staff hold: at its end it is Hold expired, not Cancelled", async () => {
+    const r = await createBookingAction({ ...base, date: "2026-12-30", items: { [castle]: 1 }, phone: "845-555-0188", payment: "hold", holdAmount: "5", holdUnit: "hours" });
+    expect(r.ok).toBe(true);
+    const id = r.orderId!;
+    expect((await updateStatusAction(id, "PENDING_PAYMENT", "test")).ok).toBe(true);
+    expect((await order(id)).linkHoldKind).toBe("staff_hold");
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    await releaseExpired();
+    await expireStaffHolds();
+    expect((await order(id)).status).toBe("HOLD_EXPIRED");
+  });
+});
+
 describe("refusals and stock locks", () => {
   it("a booked or paid order can't be put on hold; the status buttons can't set On hold", async () => {
     const b = await createBookingAction({ ...base, date: "2027-01-05", items: { [castle]: 1 }, phone: "845-555-0192", payment: "later" });
