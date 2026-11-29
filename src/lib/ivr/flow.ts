@@ -990,7 +990,20 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
       .where(and(inArray(orders.id, todays.map((o) => o.id)), eq(orders.paidCents, 0)));
   }
   const gone = new Set(todays.map((o) => o.id));
-  const left = ids.filter((id) => !gone.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
+  // Deep check Nov 29 05:58 (M66 NOT FIXED for a checked-out cart): the other days of a booking already checked out
+  // (Payment pending, unpaid) go back to the cart, so the caller hears them, checkout prices them again and they can be
+  // paid on this call. An ended hold comes back only if its items are still free (locked check, as S45); one taken
+  // meanwhile stays out of the cart and ends with its hold.
+  const pendingLeft = rows.filter((o) => !gone.has(o.id) && o.status === "PENDING_PAYMENT" && o.paidCents === 0).map((o) => o.id);
+  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, PHONE_HOLD_MINUTES) : []);
+  const backToCart = pendingLeft.filter((id) => !takenLeft.has(id));
+  if (backToCart.length) {
+    await db
+      .update(orders)
+      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), updatedAt: new Date() })
+      .where(and(inArray(orders.id, backToCart), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)));
+  }
+  const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
   if (ctx.session && gone.size) {
     const orderId = ctx.session.orderId && gone.has(ctx.session.orderId) ? (left[0] ?? null) : ctx.session.orderId;
     await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)) } }, ctx.session);
