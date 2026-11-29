@@ -682,7 +682,7 @@ export const PROMPTS = {
   office_closed: { group: "Welcome & main menu", label: "Office closed (after the greeting, only when the office is closed; also key 7)", text: "Our office is closed right now, but you can still book anytime using our automated system." },
   // Abraham, Nov 27, 2026, 12:19 AM: same-day bookings. Draft wording (Abraham is confirming; Hark records): waits for
   // approval on the live line
-  same_day_closed: { group: "Date & quantity", label: "Today asked after the same-day cut-off (draft, waiting for Abraham)", text: "Sorry, it is too late to book for today. Please pick another date.", pending: true },
+  same_day_closed: { group: "Date & quantity", label: "Today asked after the same-day cut-off", text: "Sorry, it is too late to book for today. Please choose another day." }, // approved Nov 27, 2026, 10:10 AM (recording live in Admin); also later in the call (M66)
   // Abraham's approved words (Nov 27, 2026, 12:47 AM): one notice naming both ranges, played right after the address is
   // saved on a same-day booking; the after-hours version when customer service is closed (Admin hours)
   same_day_notice_open: { group: "Checkout", label: "Same-day notice - open", text: "Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please call our customer service after the order was placed, and we will do our best to help you." },

@@ -1214,6 +1214,53 @@ async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
 
 
 
+/**
+ * Deep check M66 (Abraham, Nov 27, 2026, 10:10 AM: the line approved and recorded): the same-day cut-off (3:30 PM; chatzos
+ * on Friday and Erev Yom Tov) can pass later in the call, after the date step let today in. At adding an item, keep
+ * shopping, checkout and payment: "Sorry, it is too late to book for today. Please choose another day." (same_day_closed),
+ * then the date step again for that item; the rest of the cart is kept. A booking already placed and not paid yet goes
+ * back to the cart first (as before checkout). Nothing else changes while today is still open.
+ */
+async function sameDayPassed(ctx: Ctx, vr: VR, o: { date?: string; p?: number; placed?: number } = {}): Promise<VR | null> {
+  const cal = await getSettings();
+  const now = calendarNow();
+  const late = (iso: string) => !sameDayOpen(iso, now, cal as never);
+  const tell = async (date: string, p: number | undefined, what: string) => {
+    await track(ctx.callSid, "date_closed", `Today (${spokenDate(date)}) after the same-day cut-off, at ${what}`, { date, reason: "same-day cut-off" });
+    sp(vr, ctx, "same_day_closed");
+    return back(vr, "date", { p });
+  };
+  // an item about to be added for today
+  if (o.date) return late(o.date) ? tell(o.date, o.p, "adding an item") : null;
+  // a booking placed on this call, not paid yet: back to the cart (HOLD), as before checkout
+  if (o.placed) {
+    const group = await getPaymentGroup(o.placed);
+    const unpaid = (group?.orders ?? []).filter((d) => d.order.status === "PENDING_PAYMENT" && d.order.paidCents === 0);
+    if (!unpaid.some((d) => late(d.order.eventDate))) return null;
+    await db
+      .update(orders)
+      .set({ status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), updatedAt: new Date() })
+      .where(and(inArray(orders.id, unpaid.map((d) => d.order.id)), eq(orders.status, "PENDING_PAYMENT")));
+    const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...unpaid.map((d) => d.order.id)])];
+    await updateSession(ctx.callSid, { outcome: "carted", data: { dayOrderIds: ids, placedOrderId: undefined } }, ctx.session);
+    if (ctx.session) Object.assign(ctx.session, { outcome: "carted", data: { ...ctx.session.data, dayOrderIds: ids, placedOrderId: undefined } });
+  }
+  // a line for today in the cart: taken out (it can't be delivered today), then the date step for that item
+  const line = (await cartLines(ctx)).find((l) => late(l.date));
+  if (!line) return null;
+  const [item] = await db.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.id, line.itemId)).limit(1);
+  await db.delete(schema.orderItems).where(eq(schema.orderItems.id, line.itemId));
+  await dropOrphanPacks(db, line.orderId);
+  const [left] = await db.select({ id: schema.orderItems.id }).from(schema.orderItems).where(eq(schema.orderItems.orderId, line.orderId)).limit(1);
+  if (left) await refreshOrderTotals(line.orderId);
+  else await cancelHold(line.orderId, "Today after the same-day cut-off (the caller picks another day)");
+  if (ctx.session?.data.day === line.date) {
+    await updateSession(ctx.callSid, { orderId: null, data: { day: undefined } }, ctx.session);
+    Object.assign(ctx.session, { orderId: null, data: { ...ctx.session.data, day: undefined } });
+  }
+  return tell(line.date, item?.productId, o.placed ? "payment" : "checkout or keep shopping");
+}
+
 async function customerByPhone(phone: string) {
   const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
   return c ?? null;
@@ -2750,7 +2797,7 @@ const handlers: Record<string, Handler> = {
     if (k && ["*", "0", "1", "2"].includes(k)) await addRemainingResume(ctx); // Hark's bug 4: no old item is dropped
     if (k === "*") return back(vr, "book"); // star: one step back, the bookings menu
     if (k === "0") return back(vr, "cart");
-    if (k === "1") return back(vr, "cats"); // keep shopping, the same day: the categories menu (box 12a)
+    if (k === "1") return (await sameDayPassed(ctx, vr)) ?? back(vr, "cats"); // keep shopping, the same day: the categories menu (box 12a); M66
     if (k === "2") return back(vr, "date", { a: 1 }); // another day (a: back to box 25 on star, the categories after the date)
     const o = ctx.query.get("o") ?? undefined;
     if (k === "9" && o) return back(vr, "ocean", { d: o, n: "resume" });
@@ -3347,6 +3394,8 @@ const handlers: Record<string, Handler> = {
     const p = await getProduct(Number(ctx.query.get("p")));
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "menu");
+    const tooLate = await sameDayPassed(ctx, vr, { date, p: p.id }); // M66: today after the same-day cut-off
+    if (tooLate) return tooLate;
     // Abraham, Nov 20, 2026: no quantity questions on the phone; every item goes in as one
     const asked = Number(ctx.query.get("q") || 1);
     const q = asked >= 1 && asked <= 9 ? asked : 1;
@@ -3502,7 +3551,7 @@ const handlers: Record<string, Handler> = {
   async "after-add"(ctx, vr) {
     const d = ctx.body.Digits;
     if (d === "*") return back(vr, "book"); // star: one menu back, the bookings menu (Abraham, Nov 18, 2026)
-    if (d === "1") return back(vr, "cats"); // keep shopping, the same day: the categories menu (box 12a, Nov 22, 2026)
+    if (d === "1") return (await sameDayPassed(ctx, vr)) ?? back(vr, "cats"); // keep shopping, the same day: the categories menu (box 12a, Nov 22, 2026); M66
     if (d === "2") return back(vr, "date", { a: 1 }); // "To book another day, press 2." (Abraham, Nov 17, 2026); a = another day
     if (d === "0") return back(vr, "cart");
     const o = ctx.query.get("o") ?? undefined;
@@ -3635,7 +3684,7 @@ const handlers: Record<string, Handler> = {
       if (addrStepsActive(ctx) && directoryLookupOn()) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
-    if (d === "2") return c ? back(vr, "category", { c }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
+    if (d === "2") return (await sameDayPassed(ctx, vr)) ?? (c ? back(vr, "category", { c }) : back(vr, "cats")); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026); M66
     if (d === "3") return back(vr, "remove"); // remove an item (box 29b)
     if (d === "9") {
       const day = await cartBalloonDay(ctx);
@@ -4650,6 +4699,8 @@ const handlers: Record<string, Handler> = {
   async finalize(ctx, vr) {
     const stop = await shabbesStop(ctx, vr, "checkout");
     if (stop) return stop;
+    const tooLate = await sameDayPassed(ctx, vr); // M66: a day of the cart is today, after the same-day cut-off
+    if (tooLate) return tooLate;
     const days = await callOrders(ctx);
     const data = ctx.session?.data ?? {};
     if (!days.length) return cartGone(vr, ctx);
@@ -4784,6 +4835,8 @@ const handlers: Record<string, Handler> = {
     if (!o) return back(vr, "goodbye");
     const stop = await shabbesStop(ctx, vr, "payment link");
     if (stop) return stop;
+    const tooLate = await sameDayPassed(ctx, vr, { placed: o }); // M66
+    if (tooLate) return tooLate;
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "tx-which", { p: "pay", o }); // texting approved (Nov 15, 2026)
     if (d === "2") return back(vr, "catalog-email", { p: "pay", o });
@@ -4860,6 +4913,8 @@ const handlers: Record<string, Handler> = {
     if (group?.paid) return back(vr, "promo-consent");
     const stop = await shabbesStop(ctx, vr, "payment");
     if (stop) return stop;
+    const tooLate = await sameDayPassed(ctx, vr, { placed: o }); // M66
+    if (tooLate) return tooLate;
     // Hark's 2nd check, A2: the hold ran out during payment (nothing due, nothing paid): no new try, the unpaid goodbye
     if (!group || group.due <= 0) return back(vr, "goodbye");
     // Any Sola call from an earlier try is hung up first
@@ -5256,6 +5311,8 @@ const handlers: Record<string, Handler> = {
     if (!o) return back(vr, "goodbye");
     const stop = await shabbesStop(ctx, vr, "card payment");
     if (stop) return stop;
+    const tooLate = await sameDayPassed(ctx, vr, { placed: o }); // M66
+    if (tooLate) return tooLate;
     // The rentals stay held for the whole payment (a fresh hold now; each try in the payment line renews it)
     const group = await getPaymentGroup(o);
     const waiting = group?.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id) ?? [];
