@@ -28,7 +28,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Main phone session (owns `src/lib/ivr/*`, `src/lib/sola-phonepay.ts`, `src/lib/offers.ts`, `src/lib/holiday-rentals.ts`, `src/lib/second-day.ts`, `src/lib/delivery-flat.ts`, `src/app/pay/**`, `src/lib/payments-closed.ts`)
 
-1. Friday to Sunday on regular weeks (1.5x, Abraham approved 1:02 AM) + Owner switch "Phone offers Friday to Sunday on regular weeks" (default on). **in progress by main phone session**
+1. Friday to Sunday on regular weeks (1.5x, Abraham approved 1:02 AM) + Owner switch "Phone offers Friday to Sunday on regular weeks" (default on). **Waiting for Abraham: decision 33 (what the 1.5x includes on a regular week, since a Friday booking is already picked up Sunday today)**
 2. Merge queue, in this order once each passes: `claude/charming-curie-lcdclj` (S list incl. S15/M66 code part, S36), `claude/zealous-darwin-jit5l1` (82 full simulated calls), `claude/bold-ride-b340xq` (website W4), `claude/happy-dirac-vac084` (HU2-HU5 welcome back), `claude/focused-galileo-duk0va` (P10, migration number clash 0105 to fix).
 3. M19 follow-up: the recording pause targets the wrong call leg (note from another session).
 4. Stripe keypad: star retry gets around MAX_TRIES (latent, Stripe off).
@@ -45,7 +45,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 ## Admin session (owns `src/app/admin/**`, `src/lib/config-registry.ts` and `src/lib/config-explanations.ts` entries other than the main session's keys)
 
 1. Settings > Payment link: show `payShabbesNotice` (new, Abraham's Shabbes words with {start}/{end}) and `payClosedNotice` (Yom Tov) together, with a live preview of this week's times.
-2. Settings: the switch "Phone offers Friday to Sunday on regular weeks" (key `offerFriSunRegularOn`, added by the main session in `settings.ts`): Owner only, plain-English explanation; Chanukah and Chol Hamoed not affected.
+2. Settings: the switch "Phone offers Friday to Sunday on regular weeks" (key `offerFriSunRegularOn`, the main session adds it to `settings.ts` once decision 33 is answered): Owner only, plain-English explanation; Chanukah and Chol Hamoed not affected. Until then: item 3.
 3. Recordings / Hotline prompts: the new slots show, play and upload: card_not_confirmed, delivery_charges, shabbes_cutoff_part1, shabbes_cutoff_part2, clear_cart_confirm, voicemail_off, same_day_closed.
 4. Call log: a card-not-confirmed call shows "Card payment not confirmed" and the staff alert in its Journey; the order page shows the per-item second-day rows (check the layout at phone width).
 

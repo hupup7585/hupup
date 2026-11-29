@@ -190,3 +190,13 @@ Nothing was changed until you decide.
 32. **Yom Tov and the payment link (Nov 29, 2026, 12:09 AM):** a link refused for Shabbes reopens at Shabbes end for one
     hour. On Yom Tov the link keeps today's rule (closed until the phone reopens). Do you want the same one-hour reopen
     after Yom Tov?
+33. **Friday to Sunday on regular weeks (approved Nov 29, 1:02 AM): what exactly is included?** Today on a regular week a
+    Friday booking is already picked up on Sunday (the next open day) for the one-day price. On Chanukah and Chol Hamoed
+    a Friday booking is picked up Saturday night, and the 1.5x choice keeps it for Mutze Shabbes with pickup Sunday at
+    9:00 AM (box 150 / box 149). For regular weeks, which one do you mean?
+    (a) 1.5x = the caller also uses it on Sunday, and it is picked up Monday; a plain Friday booking stays as today
+        (picked up Sunday, one-day price).
+    (b) The same as Chanukah: a plain Friday booking is picked up Saturday night (one day), and 1.5x keeps it for Mutze
+        Shabbes with pickup Sunday at 9:00 AM.
+    Box 150 and box 149 would be used as they are (their words fit both weeks for (b); for (a) box 149 says "Friday and
+    Mutze Shabbes", so new words would be needed and posted first). Nothing is built until you answer.
