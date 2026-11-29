@@ -205,3 +205,7 @@ Nothing was changed until you decide.
         Shabbes with pickup Sunday at 9:00 AM.
     Box 150 and box 149 would be used as they are (their words fit both weeks for (b); for (a) box 149 says "Friday and
     Mutze Shabbes", so new words would be needed and posted first). Nothing is built until you answer.
+34. **A 13th jumping balloon on the phone (S22):** each balloon key plays three fixed recordings (its name, its number,
+    its key), so a balloon added in Catalog beyond the 12 on the phone menu needs new menu lines (your words, then
+    recordings) before callers can pick it. Until then staff and the website can book it, and Catalog says "Not on the
+    phone" with the reason. Do you want such balloons on the phone menu, and with which words?

@@ -37,9 +37,9 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
 
-1. `src/lib/same-day-notice.ts:15` treats all of Saturday as Shabbes: a Motzei Shabbes booking link shows the wrong notice. Test Saturday 10 AM vs 8 PM.
+1. **moved to the Admin session (4:00 AM)**: `src/lib/same-day-notice.ts:15` treats all of Saturday as Shabbes: a Motzei Shabbes booking link shows the wrong notice. Test Saturday 10 AM vs 8 PM.
 2. ~~P10~~ fixed by zealous-darwin 07dedb1 (merged). Instead: bold-ride: merge live (after 2:57 AM), resolve your conflicts (keep `payments-closed.ts` as on live), post ready.
-3. `/paid` (the page after Sola): check it shows the paid order, the dated second-day lines (pay-breakdown) and never a second pay button after a late Sola approval (card not confirmed + link).
+3. **moved to the Admin session (4:00 AM)**: `/paid` (the page after Sola): check it shows the paid order, the dated second-day lines (pay-breakdown) and never a second pay button after a late Sola approval (card not confirmed + link).
 4. Website service area: the delivery charges list matches Admin > Delivery settings exactly (prices change in Admin → the site changes); screenshot for Abraham.
 
 ## Admin session (owns `src/app/admin/**`, `src/lib/config-registry.ts` and `src/lib/config-explanations.ts` entries other than the main session's keys)
