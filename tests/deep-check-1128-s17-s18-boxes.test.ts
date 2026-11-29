@@ -55,3 +55,23 @@ describe("deep check Nov 28 S18: switched-off box after a closed greeting", () =
     expect(recordBox(await call("closed-key", { Digits: "#" }))).toBe(main.id);
   });
 });
+
+describe("deep check Nov 29 T17: the box AND Main both switched off", () => {
+  it("bookings key 0 after hours and the Shabbes closed message: the safety line and the call ends, nothing recorded", async () => {
+    const main = await mainBox();
+    const cs = await boxForKey("4");
+    const b9 = await boxForKey("9");
+    await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, main.id));
+    await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, cs.id));
+    await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, b9.id));
+    vi.setSystemTime(new Date("2026-12-01T20:00:00Z"));
+    const a = await call("cs-closed");
+    expect(a).not.toContain("<Record");
+    expect(a).toMatch(/<Hangup\/>/);
+    vi.setSystemTime(new Date("2026-12-05T17:00:00Z"));
+    const b = await call("closed-key", { Digits: "#" });
+    expect(b).not.toContain("<Record");
+    expect(b).toMatch(/<Hangup\/>/);
+    for (const id of [main.id, cs.id, b9.id]) await db.update(schema.voicemailBoxes).set({ enabled: true }).where(eq(schema.voicemailBoxes.id, id));
+  });
+});

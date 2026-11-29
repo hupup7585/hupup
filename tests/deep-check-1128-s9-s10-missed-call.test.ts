@@ -115,4 +115,25 @@ describe("deep check Nov 28 S9 + S10: caller hangs up while waiting with hold mu
     expect(h.alerts).toEqual([]);
     await saveSetting("staffHoldMusicOn", true);
   });
+  it("deep check Nov 29 T18: bookings key 0 after hours, then key 1 and keep booking, then hang up: no 'reached voicemail' alert", async () => {
+    await fresh();
+    await call("cs-closed");
+    expect(h.session.outcome).toBe("voicemail");
+    await call("cs-closed-key", { Digits: "1" });
+    expect(h.session.outcome).toBe("browsing");
+    await call("cats");
+    await handleCallStatus("CAs9", "completed");
+    expect(h.alerts).toEqual([]);
+  });
+  it("deep check Nov 29 T19: key 9 with its own box switched off (Main takes the message): hang up with no message, never a missed-call alert", async () => {
+    await fresh();
+    const { boxForKey } = await import("@/lib/voicemail");
+    const { eq } = await import("drizzle-orm");
+    const b9 = await boxForKey("9");
+    await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, b9.id));
+    await call("voicemail", {}, "x=9");
+    await handleCallStatus("CAs9", "completed");
+    expect(h.alerts).toEqual([]);
+    await db.update(schema.voicemailBoxes).set({ enabled: true }).where(eq(schema.voicemailBoxes.id, b9.id));
+  });
 });

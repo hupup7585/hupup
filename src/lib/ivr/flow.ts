@@ -756,7 +756,19 @@ async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; 
   // voicemail; no key works (pound skips the message to the tone, as in every voicemail greeting)
   const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerClosedKey"), finishOnKey: "#", actionOnEmptyResult: true, action: url("closed-key", { n: n || undefined }), method: "POST" });
   sp(g, ctx, closedKey, vars, { draftOk: true });
-  return vmRecord(vr, (await vmBoxLive("9")).box, "closed"); // S18: a switched-off box 9 uses Main
+  const live = await vmBoxLive("9"); // S18: a switched-off box 9 uses Main
+  // Deep check Nov 29 03:00 T17: box 9 and Main both switched off: the safety line and the end of the call, as the
+  // voicemail step does, never a message into a switched-off box
+  if (!live.box.enabled) return vmOffLine(ctx, vr);
+  return vmRecord(vr, live.box, "closed");
+}
+
+/** Every voicemail that could take the message is switched off: the safety line ("voicemail_off"), then hang up. */
+async function vmOffLine(ctx: Ctx, vr: VR): Promise<VR> {
+  await track(ctx.callSid, "step", "Voicemail switched off (and the main voicemail too): safety line, call ended").catch(() => undefined);
+  sp(vr, ctx, "voicemail_off");
+  vr.hangup();
+  return vr;
 }
 
 /**
@@ -3050,6 +3062,7 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("cs-closed-key"), { timeout: T(vr, "timerCsClosedKey") });
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
+    if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed" } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
@@ -3057,7 +3070,13 @@ const handlers: Record<string, Handler> = {
   async "cs-closed-key"(ctx, vr) {
     const d = ctx.body.Digits;
     if (!d) return back(vr, "cs-closed");
-    if (d === "1") return back(vr, "cats");
+    if (d === "1") {
+      // Deep check Nov 29 03:00 T18: the caller took key 1 and goes on booking: no longer a voicemail call (no false
+      // "reached voicemail and hung up" alert, not counted as a voicemail in the call log)
+      if (ctx.session?.outcome === "voicemail" || ctx.session?.data.missed === "closed")
+        await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined } }, ctx.session);
+      return back(vr, "cats");
+    }
     if (d === "*") return back(vr, "book");
     sp(vr, ctx, "not_valid");
     return back(vr, "cs-closed");
@@ -6029,6 +6048,9 @@ const handlers: Record<string, Handler> = {
    */
   async voicemail(ctx, vr) {
     let x = ctx.query.get("x");
+    // Deep check Nov 29 03:00 T19: key 9 (a message box only) stays key 9 for the missed-call rule when its own box is
+    // switched off and Main takes the message (never a missed-call alert from key 9)
+    const entry = x;
     let box = await vmBox(x);
     if (!box.enabled && x) {
       // Batch 3 item 26b (Nov 25, 2026): a switched-off extension box uses the Main box, with its greeting
@@ -6049,7 +6071,7 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: x ?? undefined } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined } }, ctx.session);
     return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x, ctx.prompts));
   },
 
@@ -6061,7 +6083,9 @@ const handlers: Record<string, Handler> = {
       const again = await hotlineClosed(ctx, vr, n + 1);
       if (again) return again;
     }
-    return vmRecord(vr, (await vmBoxLive("9")).box, "closed");
+    const live = await vmBoxLive("9");
+    if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: box 9 and Main both switched off
+    return vmRecord(vr, live.box, "closed");
   },
 
   /**
