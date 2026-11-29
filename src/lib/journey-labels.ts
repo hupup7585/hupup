@@ -168,6 +168,8 @@ export const SHORT_STEP: Record<string, string> = {
   "pay-leg-joined": "Card payment line joined",
   "pay-leg-status": "Card payment line ended",
   "pay-leg-wait": "Waiting for the payment line",
+  "pay-unconfirmed": "Card payment not confirmed",
+  "pay-unconfirmed-key": "Card not confirmed: key pressed",
   "pay-done": "Card payment finished",
   "pay-approved": "Payment approved",
   "pay-approved-choice": "Payment approved",
