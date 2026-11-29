@@ -40,7 +40,7 @@ async function refsSeen(refs: string[]): Promise<Set<string>> {
   for (const r of await db.select({ ref: schema.bookEntries.ref }).from(schema.bookEntries).where(inArray(schema.bookEntries.ref, refs))) if (r.ref) seen.add(r.ref);
   for (const r of await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts).where(inArray(schema.phonepayAttempts.solaRef, refs))) if (r.ref) seen.add(r.ref);
   for (const ref of refs) {
-    const a = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.approved' AND after->>'solaRef' = ${ref} LIMIT 1`);
+    const a = await db.execute(sql`SELECT 1 FROM audit_log WHERE action IN ('payment.approved', 'payment.sola_found_recorded_by_hand') AND after->>'solaRef' = ${ref} LIMIT 1`); // V39-3: a sale noted as recorded by hand
     if (a.rows.length) seen.add(ref);
   }
   return seen;
@@ -78,7 +78,34 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
     }
     const { processSolaNotice } = await import("@/lib/sola-notice");
     const done: string[] = [];
+    // Deep check Nov 29 14:58 V39-3: a card payment recorded by hand with no Sola reference (before U5, or as "other")
+    // is the same money as a Sola sale of that amount: the sale is noted for the Owner, never counted a second time.
+    // Each hand record answers for one sale only.
+    const handRows = (
+      await db.execute(sql`SELECT a.id, (a.after->>'cents')::int AS cents FROM audit_log a
+        WHERE a.action = 'order.payment_recorded' AND a.entity_type = 'order' AND a.entity_id IN (${sql.join([...ids].map((i) => sql`${String(i)}`), sql`, `)})
+          AND COALESCE(a.after->>'solaRef', '') = '' AND COALESCE(a.after->>'method', '') IN ('sola', 'card', 'other')
+          AND NOT EXISTS (SELECT 1 FROM audit_log n WHERE n.action = 'payment.sola_found_recorded_by_hand' AND n.after->>'handRecord' = a.id::text)
+        ORDER BY a.id`)
+    ).rows as { id: number; cents: number }[];
+    const toRecord: SolaTxn[] = [];
     for (const t of fresh) {
+      const hand = handRows.find((r) => Number(r.cents) === t.amountCents);
+      if (!hand) {
+        toRecord.push(t);
+        continue;
+      }
+      handRows.splice(handRows.indexOf(hand), 1);
+      await db.insert(schema.auditLog).values({ action: "payment.sola_found_recorded_by_hand", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, handRecord: String(hand.id), source: opts.source, note: "Approved in Sola; a payment of the same amount was recorded by hand with no Sola reference, so it was not counted again" } });
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const { orderNumber } = await import("@/lib/orders");
+      await alertOwner(
+        "a Sola payment may already be recorded by hand",
+        `Sola shows an approved card payment of $${(t.amountCents / 100).toFixed(2)} (reference ${t.refNum}) for order #${orderNumber(orderOf(t))}. A payment of the same amount was recorded by hand on this booking with no Sola reference, so it was not counted again. Please check that they are the same payment.`,
+        { type: "order", id: String(orderOf(t)) },
+      ).catch(() => undefined);
+    }
+    for (const t of toRecord) {
       const fields: Record<string, string> = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: t.invoice ?? "", xAuthAmount: (t.amountCents / 100).toFixed(2), xRefNum: t.refNum };
       if (t.last4) fields.xMaskedCardNumber = `xxxxxxxxxxxx${t.last4}`;
       const r = await processSolaNotice(fields);
