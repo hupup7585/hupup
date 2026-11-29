@@ -14,6 +14,11 @@ import { handleVoice } from "@/lib/ivr/flow";
 import { todayISO } from "@/lib/dates";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { readFileSync } from "node:fs";
+// "Today" is a Monday at noon (Eastern), so the test never depends on the real day (it failed on Saturdays, when
+// today is closed for Shabbes)
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2027-01-11T17:00:00Z"));
+afterAll(() => void vi.useRealTimers());
 const PINNED = process.env.HUP_CALENDAR_NOW; // the test setup's pinned day, put back after each test
 afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
 
@@ -50,10 +55,9 @@ describe("same-day cut-off", () => {
     process.env.HUP_CALENDAR_NOW = new Date(`${today}T23:59:00-05:00`).toISOString(); // late tonight: closed
     if (localISO(new Date(process.env.HUP_CALENDAR_NOW)) === today) {
       const xml = await call("date-heard", { Digits: digits });
-      // the approved line (Nov 27, 2026, 10:10 AM), then the date step again
+      // M66 (Abraham y, Nov 27, 2026, 10:10 AM ET): the approved line, then the date step again
+      expect(said(xml)).toContain("Sorry, it is too late to book for today. Please choose another day.");
       expect(redirect(xml)).toBe("date");
-      // (this test uses the real date: on Shabbes and Yom Tov the closed-day line plays instead)
-      if (!said(xml).includes("we are closed")) expect(said(xml)).toContain("Sorry, it is too late to book for today. Please choose another day.");
     }
     process.env.HUP_CALENDAR_NOW = new Date(`${today}T00:30:00-05:00`).toISOString(); // just after midnight: open
     if (localISO(new Date(process.env.HUP_CALENDAR_NOW)) === today) {
@@ -62,7 +66,6 @@ describe("same-day cut-off", () => {
       expect(said(ok)).toBe("");
     }
     process.env.HUP_CALENDAR_NOW = PINNED;
-    expect("pending" in PROMPTS.same_day_closed).toBe(false); // approved Nov 27, 2026, 10:10 AM
     expect(PROMPTS.same_day_closed.text).toBe("Sorry, it is too late to book for today. Please choose another day.");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).toContain('sp(vr, ctx, csOpen ? "same_day_notice_open" : "same_day_notice_after");');

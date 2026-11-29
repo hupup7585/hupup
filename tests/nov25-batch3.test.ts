@@ -61,8 +61,18 @@ describe("Batch 3", () => {
     expect(xml).not.toMatch(/<Redirect[^>]*>[^<]*\/menu</);
     expect(h.session.data.vmEntry).toBeUndefined(); // the Main box, not extension 4
     expect(main.enabled).toBe(true);
-    // Main switched off too: the unavailable line and the menu
+    // Main switched off too (Abraham y, Nov 27, 2026, 10:34 AM ET): the voicemail_off line, then the call ends
     await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, main.id));
-    expect(redirect(await call("voicemail", {}, "x=4"))).toBe("menu");
+    const LINE = "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions.";
+    const { boxForKey: bk } = await import("@/lib/voicemail");
+    const nine = await bk("9", "Feedback");
+    await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, nine.id)); // its own box off too
+    for (const q of ["x=4", "", "x=9"]) {
+      const off = await call("voicemail", {}, q);
+      expect(off.replace(/&apos;/g, "'"), q).toContain(LINE);
+      expect(off.trim().endsWith("<Hangup/></Response>"), q).toBe(true);
+      expect(off, q).not.toContain("<Record");
+    }
+    await db.update(schema.voicemailBoxes).set({ enabled: true }).where(eq(schema.voicemailBoxes.id, main.id));
   });
 });

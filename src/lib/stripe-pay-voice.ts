@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config, BUSINESS_NAME } from "@/lib/config";
-import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, minutesFromNow, orderNumber } from "@/lib/orders";
+import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } from "@/lib/orders";
 import { RECEIPT_APPROVED, sendPhoneReceipt } from "@/lib/phone-receipt";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { loadPromptOverrides, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
@@ -33,6 +33,22 @@ function tokOk(orderId: number, sid: string, t: string | null) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/**
+ * The amount this <Pay> charges, signed into its result address (Hark's payment check, Nov 27, 2026, bug 5): the
+ * result records what Stripe charged, never the amount still due when the result arrives (the hold could have been
+ * released in between, which recorded $0 for a real charge).
+ */
+const amountTok = (orderId: number, sid: string, cents: number) => createHmac("sha256", signingSecret()).update(`pay-amount:${orderId}:${sid}:${cents}`).digest("hex").slice(0, 32);
+/** For tests: the signed amount on a result address. */
+export const _payAmountToken = (orderId: number, sid: string, cents: number) => amountTok(orderId, sid, cents);
+export function chargedCents(orderId: number, sid: string, c: string | null, ca: string | null): number | null {
+  const cents = Number(c);
+  if (!c || !ca || !Number.isInteger(cents) || cents <= 0) return null;
+  const a = Buffer.from(amountTok(orderId, sid, cents));
+  const b = Buffer.from(ca);
+  return a.length === b.length && timingSafeEqual(a, b) ? cents : null;
+}
+
 /** Pay drafts are heard only on the Owner's own test calls until he approves them (live mode needs them approved). */
 function line(prompts: PromptOverrides, key: PromptKey) {
   return promptText(prompts, key);
@@ -47,16 +63,21 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
   const waiting = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
   await ensureGroupPriced(waiting);
   // The rentals stay held for the whole payment: every try starts a fresh hold (Abraham, Nov 12, 2026)
-  await db.update(schema.orders).set({ holdExpiresAt: minutesFromNow(await linkHoldMinutes("phone")), updatedAt: new Date() }).where(inArray(schema.orders.id, waiting));
+  // Deep check 09:00 P6: a hold that already ended is renewed only when the whole order is still free (locked check,
+  // as on the Sola path, M7); someone else booked it meanwhile: no card entry, the call goes back (not charged)
+  const { renewPaymentHold } = await import("@/lib/ivr/flow");
+  if ((await renewPaymentHold(waiting, await linkHoldMinutes("phone"))).length) {
+    vr.hangup();
+    return vr;
+  }
   const due = (await getPaymentGroup(orderId))!.due;
   if (due <= 0) {
     vr.hangup();
     return vr;
   }
-  // Deep check M19 (Nov 27, 2026): never record card numbers. The call recording (when on) is paused before the keypad
-  // card entry, like the Sola PhonePay path; no recording running = nothing to pause (the error is ignored)
-  const { pauseRecording } = await import("@/lib/call-recording");
-  await pauseRecording(sid).catch(() => null);
+  // Deep check M19 / 09:00 P5: never record card numbers. The recording runs on the caller's hotline call (main
+  // account), so it is paused there before this payment line is dialed (flow.ts "pay-keypad") and resumed after
+  // ("pay-done"); this subaccount call is never recorded
   const pay = vr.pay({
     paymentConnector: payConnector(),
     chargeAmount: (due / 100).toFixed(2),
@@ -67,7 +88,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     maxAttempts: 2,
     timeout: 10,
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    action: payUrl("result", { o: orderId, n: tries, t: tok(orderId, sid) }),
+    action: payUrl("result", { o: orderId, n: tries, t: tok(orderId, sid), c: due, ca: amountTok(orderId, sid, due) }),
   });
   pay.prompt({ for: "payment-card-number" }).say(voice(), line(prompts, "pay_card_number"));
   pay.prompt({ for: "expiration-date" }).say(voice(), line(prompts, "pay_expiration"));
@@ -163,7 +184,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         ? await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id })
         : [];
       if (claimed.length && group) {
-        const cents = group.due;
+        const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
         await markGroupPaid(orderId, cents, "stripe", null);
         await recordPaymentResult(ids, "approved", last4, code);
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)

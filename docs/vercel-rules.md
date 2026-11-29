@@ -22,18 +22,30 @@ on your own branch. (A session updating this note when the limit clears: change 
 
 ## What builds on Vercel
 
-Only two branches build. Everything else is skipped (vercel.json `git.deploymentEnabled`, plus the project's
+Only the live branch builds (Abraham, via Hark, Nov 27, 10:08 AM ET). Everything else is skipped (vercel.json `git.deploymentEnabled`, plus the project's
 Ignored Build Step as a backup):
 
 | Branch | Builds as |
 |---|---|
 | `claude/nifty-mendel-7hlzdb` | Production (hupupattractions.com) |
-| `claude/nifty-mendel-7hlzdb-website` | Preview (noindex) |
+| `claude/nifty-mendel-7hlzdb-website` | **not built** since Nov 27, 10:08 AM ET (Abraham, via Hark); kept in sync only |
 | any other `claude/*` session branch | **not built** — test locally |
+
+## One merger, every 2 hours (Abraham, via Hark, Nov 27, 2026, 10:08 AM ET)
+
+- **Only one session merges to the live branch**: the phone/payments session (session_01AJYYQbBobzHU4bxZij1ea3, local
+  branch `claude/nifty-mendel-7hlzdb-website`). Every other session pushes **only its own branch** and posts "ready to
+  merge" with the branch name.
+- **Merge to live at most once every 2 hours**: about 12:45 PM and 2:45 PM ET, plus a final one at 3:45 PM ET on
+  Fridays (before the 3:56 PM Shabbes stop).
+- Each merge: fetch the finished branches, merge only the ones whose `npm run typecheck`, `npm test` and
+  `npm run build` pass, run all three again on the merged result, then **one normal push** to the live branch (and the
+  same commit to the preview branch, which no longer builds). Never force-push.
+- The rules below still apply to that merge.
 
 ## Rules
 
-1. **Batch your merges.** Merge to the live branch at most about **once every 30 minutes**, or several finished
+1. **Batch your merges.** (Now: one merger, every 2 hours; see above.) Merge to the live branch at most about **once every 30 minutes**, or several finished
    fixes at once. Do not merge one small fix at a time. 30 minutes is about 48 merges a day = 96 deployments,
    already near the 100 limit, so fewer is better.
 2. **Before every merge to the live branch**, on your own branch:

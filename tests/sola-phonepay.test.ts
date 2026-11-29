@@ -18,6 +18,10 @@ describe("Sola PhonePay", () => {
     expect(buildSendDigits("{dollars}#", { pin: "1", amountCents: 23050, orderNumber: "1" })).toBe("230#");
     expect(digitsTemplateError("ww{pin}#")).toBeNull();
     expect(digitsTemplateError("ww{pin}#abc")).toMatch(/only numbers/);
+    // deep check 06:00 M61: a pattern that fits the short sample but not the longest real values is refused on save
+    const long = `${"w".repeat(90)}{pin}#{amount}#{order}#`; // 90 + 4+1+5+1+4+1 = 106 with the sample; 90 + 8+1+7+1+6+1 = 114 real
+    expect(digitsTemplateError(long)).toBeNull();
+    expect(digitsTemplateError(`${"w".repeat(100)}{pin}#{amount}#{order}#`)).toMatch(/too long/);
   });
   it("the hand-over to the subaccount is signed: order, call and amount can't be changed", () => {
     process.env.AUTH_SECRET = "test-secret-phonepay-0123456789";

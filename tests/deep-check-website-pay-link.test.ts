@@ -138,3 +138,31 @@ describe("#11: Check availability again and Choose this option are locked on Sha
     expect(src).toMatch(/chooseOptionAction[\s\S]*?\(await paymentsClosedNow\(\)\)\) redirect/);
   });
 });
+
+describe("deep check 06:00 M40: the Sola notice marks only the days it paid as approved", () => {
+  it("a staff-cancelled day in the group is never marked approved", async () => {
+    const crypto = await import("node:crypto");
+    const { invoiceFor } = await import("@/lib/sola");
+    const { POST } = await import("@/app/api/sola/webhook/route");
+    const p = await product();
+    const a = await day(p, "PENDING_PAYMENT", "2027-05-10", null, 10);
+    const b = await day(p, "CANCELLED", "2027-05-11", a, -5);
+    await staffCancel(b);
+    process.env.SOLA_WEBHOOK_PIN = "pin";
+    const fields = { xResult: "A", xInvoice: invoiceFor(a), xAuthAmount: "100.00", xRefNum: "M40" };
+    const lowered = Object.entries(fields).map(([k, v]) => [k.toLowerCase(), v] as const).sort(([x], [y]) => (x < y ? -1 : 1));
+    const sig = crypto.createHash("md5").update(lowered.map(([, v]) => v).join("") + "pin").digest("hex");
+    const res = await POST(new Request("https://hupup.example/api/sola/webhook", { method: "POST", body: new URLSearchParams(fields).toString(), headers: { "ck-signature": sig } }));
+    expect(res.status).toBe(200);
+    expect([(await get(a)).paymentResult, (await get(b)).paymentResult]).toEqual(["approved", null]);
+  });
+});
+
+describe("deep check 06:00 M39: on Shabbes an expired link never shows a button that does nothing", () => {
+  it("the closed notice comes before the expired screen (same cut-off as the button's action)", () => {
+    const page = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
+    expect(page.indexOf("data-payments-closed")).toBeGreaterThan(0);
+    expect(page.indexOf("data-payments-closed")).toBeLessThan(page.indexOf("data-check-again"));
+    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toMatch(/checkAgainAction[\s\S]{0,200}paymentsClosedNow\(\)/);
+  });
+});

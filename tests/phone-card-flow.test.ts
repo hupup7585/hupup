@@ -110,6 +110,39 @@ describe("card payment on the phone line", () => {
     await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o2.id));
   });
 
+  it("phone pass 4 #1, #2: paid another way while the caller was on Sola's line: this try's charge is still recorded (overpaid, Owner emailed), no second 'paid' notice", async () => {
+    const { eq } = await import("drizzle-orm");
+    const [o4] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-11-24", pickupDate: "2026-11-24", subtotalCents: 42000, totalCents: 42000, paidCents: 42000, solaRefNum: "LINKPAID" }).returning();
+    const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o4.id, callSid: "CApp4", tryNumber: 1, amountCents: 42000, startedAt: new Date(Date.now() - 60_000) }).returning();
+    h.sola = [{ xRefNum: "SECOND4", xAmount: "420.00", xEnteredDate: nowEastern() }];
+    h.emails = [];
+    const x = await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o4.id}&a=${t.id}`);
+    expect(redirect(x)).toBe(`pay-approved?o=${o4.id}`);
+    const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, t.id));
+    expect(after.result).toBeTruthy(); // the try was checked and finished, not left open
+    expect(h.emails.some((e) => e.includes("second payment on order"))).toBe(true);
+    expect(h.emails.some((e) => /payment received|confirmed/i.test(e) && !e.includes("second payment"))).toBe(false);
+    await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o4.id));
+  });
+
+  it("phone pass 2 #4: the payment line and the backup both did not answer: no decline, no 'did not go through', the payment link menu", async () => {
+    const { eq } = await import("drizzle-orm");
+    const [o3] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-23", pickupDate: "2026-11-23", subtotalCents: 50000, totalCents: 50000, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
+    const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o3.id, callSid: "CApp", tryNumber: 1, amountCents: 50000 }).returning();
+    for (const st of ["no-answer", "busy", "failed"]) {
+      await db.update(schema.phonepayAttempts).set({ endedAt: null }).where(eq(schema.phonepayAttempts.id, t.id));
+      const x = await call("phonepay-done", { DialCallStatus: st }, `o=${o3.id}&a=${t.id}&b=1`);
+      expect(redirect(x), st).toBe(`paylink?o=${o3.id}`);
+      expect(said(x).join(" ")).not.toMatch(/did not go through/);
+    }
+    const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o3.id));
+    expect(after.paymentResult).not.toBe("declined");
+    // the backup line answered (completed): the usual check, as before
+    const done = await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o3.id}&a=${t.id}&b=1`);
+    expect(redirect(done)).toMatch(/^phonepay-retry/);
+    await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o3.id));
+  });
+
   it("no charge: the try-again menu on our line; a wrong amount is voided and the Owner is emailed", async () => {
     const tries = await db.select().from(schema.phonepayAttempts);
     // PhonePay did not answer: the backup number on the same try, no retry menu
@@ -145,6 +178,14 @@ describe("card payment on the phone line", () => {
     expect(x).toContain("<Hangup/>");
     expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(true);
     expect(x).not.toMatch(/payment link/i);
+  });
+
+  it("09:00 P13: when the last try could not be confirmed, the caller hears the same line but the Owner email says a charge may have gone through", async () => {
+    h.emails = [];
+    const x = await call("phonepay-retry", {}, `o=${orderId}&n=3&u=1`);
+    expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye."]);
+    expect(h.emails.some((e) => e.includes("could not be confirmed 3 times"))).toBe(true);
+    expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(false);
   });
 
   it("the order total found in Sola: paid, and the thank-you plays", async () => {

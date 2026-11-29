@@ -20,8 +20,16 @@ vi.mock("@/lib/delivery-areas", async (orig) => ({ ...(await orig<typeof import(
 import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
 import { todayISO, addDays } from "@/lib/dates";
+// "Today" is a Monday at noon (Eastern), so the test never depends on the real day (it failed on Saturdays, when
+// today is closed for Shabbes)
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2027-01-11T17:00:00Z"));
+afterAll(() => void vi.useRealTimers());
 const PINNED = process.env.HUP_CALENDAR_NOW; // the test setup's pinned day, put back after each test
-afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
+afterAll(() => {
+  vi.useRealTimers();
+  process.env.HUP_CALENDAR_NOW = PINNED;
+});
 
 const call = (action: string) => handleVoice({ action, query: new URLSearchParams(), body: { CallSid: "CAzone" }, callSid: "CAzone", from: "+18455550818" });
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1]).join(" ");
@@ -38,13 +46,16 @@ describe("same-day notice after the address", () => {
   // (Admin still keeps the ranges and the close-by areas for the website and records)
   it("customer service open: the open version; closed: the after-hours version", async () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
-    process.env.HUP_CALENDAR_NOW = new Date().toISOString(); // the test setup pins another day; today is real here
-    await cartFor(todayISO());
+    // An ordinary open weekday, noon (Wednesday, January 13, 2027, as the phone baseline): with the real clock this test
+    // failed every Saturday night before the Motzei Shabbes opening time (customer service not open yet)
+    process.env.HUP_CALENDAR_NOW = "2027-01-13T17:00:00.000Z";
+    await cartFor("2027-01-13");
     h.open = true;
     const x1 = await call("addr-price");
     expect(said(x1)).toContain("please call our customer service after the order was placed");
     h.open = false;
     expect(said(await call("addr-price"))).toContain("please leave a message for customer service after the order was placed");
+    vi.useRealTimers();
   });
   it("no notice when no day in the cart is today", async () => {
     await cartFor(addDays(todayISO(), 5));
