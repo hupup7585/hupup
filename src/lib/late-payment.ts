@@ -230,8 +230,12 @@ export async function chooseLinkOption(primaryId: number, index: number, product
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
     await lockStock(tx, [productId]); // K2: with the laser pools too
     const [p] = await tx.select().from(schema.products).where(eq(schema.products.id, productId)).limit(1);
-    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1);
+    // Deep check Nov 28 S6: the order row is locked and the taken item must still be the one the customer tapped, so a
+    // double tap (or a second tab) never adds the item twice or takes another taken item off the list
+    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1).for("update");
     if (!p?.active || !primary) return false;
+    const still = (primary.linkRemoved ?? [])[index];
+    if (!still || still.name !== entry.name || still.qty !== entry.qty || still.eventDate !== entry.eventDate) return false;
     const holdMin = holdFor[linkHoldKindOf(primary)]; // the hold of the link that was sent (Nov 26, 2026)
     if ((await checkBookable(p.id, p.quantity, date, tx, pickup)) < entry.qty) return false;
     const groupIds = primary.paymentGroupId
