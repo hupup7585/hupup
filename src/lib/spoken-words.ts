@@ -58,6 +58,9 @@ export function wordSlotsFor(value: string, items: { id: number; name: string }[
   if (town) return [town];
   // Keypad echo (Nov 22, 2026): dot, dash, underscore and basement have their own recordings
   if (/^(dot|dash|underscore|basement)$/i.test(value.trim())) return [`word:${value.trim().toLowerCase()}`];
+  // Decision 36: "set of 6 laser guns" and the three others are one recording each
+  const set = LASER_SET_PHRASES.find((x) => x === value.trim().toLowerCase());
+  if (set) return [laserSetSlotKey(set)];
   const item = items.find((i) => i.name.trim().toLowerCase() === value.trim().toLowerCase());
   if (item) return [`item:${item.id}`];
   // "2 paddle boats": the number, then the plural name recording (Nov 19, 2026)
@@ -65,9 +68,11 @@ export function wordSlotsFor(value: string, items: { id: number; name: string }[
   if (plural) return [`item:${plural.id}:plural`];
   // Board finding (Nov 29, 2026, welcome back): an item named inside a longer phrase ("one Maze with 6 laser guns and
   // 2 Paddle Boats") plays its name recording; the words around it go word by word as before (longest names first)
-  if (items.length) {
-    const names = items
-      .flatMap((i) => [{ text: i.name.trim(), key: `item:${i.id}` }, ...(pluralName(i.name) !== i.name ? [{ text: pluralName(i.name).trim(), key: `item:${i.id}:plural` }] : [])])
+  if (items.length || LASER_SET_PHRASES.some((x) => value.toLowerCase().includes(x))) {
+    const names = [
+      ...LASER_SET_PHRASES.map((x) => ({ text: x, key: laserSetSlotKey(x) })), // decision 36: inside "1 Castle, and 2 sets of 6 laser guns"
+      ...items.flatMap((i) => [{ text: i.name.trim(), key: `item:${i.id}` }, ...(pluralName(i.name) !== i.name ? [{ text: pluralName(i.name).trim(), key: `item:${i.id}:plural` }] : [])]),
+    ]
       .filter((n) => n.text.length > 2)
       .sort((x, y) => y.text.length - x.text.length);
     const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -120,6 +125,23 @@ export function wordSlotsFor(value: string, items: { id: number; name: string }[
     }
   }
   return keys;
+}
+
+/**
+ * Decision 36 (Abraham, Nov 29, 2026, 3:26 PM, his build rule): a guns-only laser item ("Only 6 laser guns", "Only 4
+ * laser guns") read with a count is the number, then one recorded phrase: 1 "set of 6 laser guns", 2 or more "sets of
+ * 6 laser guns" (never "2 6 Laser Guns"). Each phrase is its own recording slot; the number uses the number clips.
+ */
+export const LASER_SET_PHRASES = ["set of 6 laser guns", "set of 4 laser guns", "sets of 6 laser guns", "sets of 4 laser guns"] as const;
+export const laserSetSlotKey = (phrase: string) => phrase.trim().toLowerCase().replace(/\s+/g, "_");
+/** The set phrase for a guns-only laser item with this count, or null for any other item (a maze item included). */
+export function laserSetName(name: string, qty: number): string | null {
+  const m = /^(?:only\s+)?([46])\s+laser\s+guns?$/i.exec(name.trim());
+  return m ? `${qty === 1 ? "set" : "sets"} of ${m[1]} laser guns` : null;
+}
+/** The name said after a count: the set phrase for a guns-only laser item, else singular for 1 and plural for more. */
+export function countedName(qty: number, name: string): string {
+  return laserSetName(name, qty) ?? (qty === 1 ? name : pluralName(name));
 }
 
 /** A rental's name for 2 or more ("2 paddle boats", "2 Castle Combos"); a name already plural stays. */

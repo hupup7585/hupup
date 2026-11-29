@@ -55,7 +55,7 @@ const LINE5B = "To receive your confirmation and order updates by text, press 1.
 // Abraham, Nov 26, 2026, 15:00 ET: the new Line 8 (no pound key)
 const LINE8 = "To stay informed, join our seasonal offers by text. You will never miss a deal, a special, or a new rental, with up to 5 messages a year. To sign up, press 1. To stop, you can reply stop at any time.";
 const JOINED = "You have now joined our seasonal offers! You will stay informed about new rentals and special deals. Thank you!";
-const LINE7 = "We look forward serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!";
+const LINE7 = "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!";
 const CHECK = "It sounds like we got disconnected. To continue, press any key.";
 
 beforeAll(async () => {
@@ -89,7 +89,7 @@ describe("Line 8: seasonal offers by text after a paid order", () => {
     const x = await call("promo-consent-answer");
     expect(redirect(x)).toBe("goodbye");
     const end = await call("goodbye");
-    expect(said(end)).toEqual([LINE7]);
+    expect(said(end)).toEqual([LINE7.replace(/ Bye for now!$/, ""), "Bye for now!"]); // the shared "Bye for now!" (Nov 29, 2026)
     expect(end).toContain("<Hangup/>");
     expect(h.sent).toEqual([]);
   });

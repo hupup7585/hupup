@@ -184,7 +184,7 @@ describe("normal offers: the same size, second at the catalog price, third at ha
   it("the offer comes right after the added line and before the same-day and another-day lines; 1, 2, 0 and star as before", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${ids.guns6}&d=${date}&q=1`);
-    expect(said(screen)).toEqual(["Successfully added to your cart: 6 Laser Guns.", T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
+    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
     const go = async (d: string) => redirect(await call(gatherAction(screen)!.split("?")[0], { Digits: d }, gatherAction(screen)!.split("?")[1]));
     expect(await go("1")).toBe("cats");
     expect(await go("2")).toBe("date?a=1");
