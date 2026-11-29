@@ -83,3 +83,21 @@ describe("short call log labels", () => {
     expect(page).toContain('owner={staff.role === "owner"}');
   });
 });
+
+describe("board item 4: a card-not-confirmed call", () => {
+  it("shows Card payment not confirmed and the staff alert, short", () => {
+    const lines = journeyLines(
+      [
+        ev("step", "Card payment try 1 of 3 started for order #1068", {}),
+        ev("step", "Card payment try 1, second look in Sola: unclear", {}),
+        ev("step", "pay-unconfirmed", {}, "pay-unconfirmed"),
+        ev("step", "pay-unconfirmed-key", { key: "1" }, "pay-unconfirmed-key"),
+        ev("step", "Card payment not confirmed: staff alerted to call back", {}),
+        ev("step", "Payment link sent by text (order #1068)", {}),
+      ],
+      catalog,
+    ).map((l) => l.text);
+    expect(lines).toEqual(["Card payment try 1 started", "Second Sola check: unclear", "Card payment not confirmed", "Card not confirmed: 1", "Staff alerted to call back", "Payment link sent"]);
+    for (const l of lines) expect(wordCount(l)).toBeLessThanOrEqual(MAX_WORDS);
+  });
+});

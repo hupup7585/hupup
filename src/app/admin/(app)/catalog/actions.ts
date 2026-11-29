@@ -92,7 +92,15 @@ export async function saveProductAction(fd: FormData) {
     })(),
     active: fd.get("active") === "on",
   };
-  const [was] = id ? await db.select({ priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  // S22 (Nov 29, 2026): the jumping balloons phone menu finds each balloon by its name (each key has its own
+  // recordings). Renaming a balloon that is on the phone menu takes it off the menu, so it needs a tick first.
+  {
+    const { balloonEntry } = await import("@/lib/ivr/balloon-menu");
+    const before = was ? balloonEntry(was.name) : null;
+    if (before && balloonEntry(name)?.key !== before.key && fd.get("phoneMenuOk") !== "on")
+      done(`Not saved. "${was!.name}" is key ${before.key} on the phone's jumping balloons menu, which finds it by this name. With the new name, callers can't book it by phone. To rename it anyway, tick the box under the name and save again.`, true);
+  }
   if (id) await db.update(schema.products).set(values).where(eq(schema.products.id, id));
   else {
     // Extra check HQ7: a double "Add item" adds it once (a second identical item would shift every later phone key)
