@@ -750,7 +750,7 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
  * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
  * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
  */
-export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number } = {}): Promise<boolean> {
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<boolean> {
   if (!orderIds.length) return false;
   const rows = await db
     .select()
@@ -760,7 +760,12 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   let found = false;
   for (const a of open) {
     try {
-      const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: deps.waitMs ?? 0 });
+      // Deep check Nov 29 08:58 D1: the try's own window ends when the try ended (plus 2 minutes, as during the call),
+      // never at the moment the link is opened: a charge keyed in Sola hours later (a walk-in, another customer) is
+      // never voided as this try's "wrong amount" or counted as this order's payment
+      const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
+      const tryEnd = new Date(Math.min(end, (deps.now?.() ?? new Date()).getTime()));
+      const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: deps.waitMs ?? 0, now: () => tryEnd });
       if (r.result === "paid") found = true;
     } catch (e) {
       console.error("[recheck unconfirmed phone try]", (e as Error).message);
