@@ -145,7 +145,7 @@ describe("Abraham U checks", () => {
     expect(isCurrentStop({ status: "CONFIRMED", eventDate: "2026-11-20", pickupDate: "2026-11-22" }, now)).toBe(false);
     expect(isCurrentStop({ status: "CANCELLED", eventDate: "2026-11-08", pickupDate: "2026-11-09" }, now)).toBe(false);
     const a = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
-    expect(a).toContain("const t = DELIVERY_TEMPLATES[key]");
+    expect(a).toContain("const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined"); // S37: the approved list only
     expect(a).toContain("body: t.body");
     expect(a).toContain("phone: textTo"); // the order's own text number (Nov 25, 2026), else the customer's phone
     expect(a).toContain("full.order.textPhone || full.customer?.phone");

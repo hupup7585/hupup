@@ -20,7 +20,7 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey): Pro
   // Deep check Nov 29 S37 + S36: only a key of the approved list itself (never "constructor" and the like), and a real id
   const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined;
   if (!t) return { ok: false, message: "Choose an approved message." };
-  if (!(await import("@/lib/db-id")).isDbId(orderId)) return { ok: false, message: "No customer phone on this order." };
+  if (!isDbId(orderId)) return { ok: false, message: "No customer phone on this order." };
   const full = await getOrderWithItems(orderId);
   const textTo = full ? full.order.textPhone || full.customer?.phone : null; // the order's text number (Nov 25, 2026)
   if (!full?.customer || !textTo) return { ok: false, message: "No customer phone on this order." };
