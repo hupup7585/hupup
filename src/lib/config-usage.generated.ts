@@ -36,9 +36,55 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts",
   "lib/pricing.ts"
  ],
+ "deliveryBounceKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryBounceOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryLaserKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryLaserOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryPaddleKjCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryPaddleOutCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraBoatOn": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraBoatCents": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryExtraItemOn": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts"
+ ],
  "deliveryExtraItemCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts",
   "lib/delivery-rule.ts"
  ],
  "recordingLinks": [
@@ -965,6 +1011,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
   "lib/availability.ts",
+  "lib/delivery-flat.ts",
   "lib/item-types.ts"
  ],
  "staffMutzeEveryWeek": [

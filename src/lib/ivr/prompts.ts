@@ -524,6 +524,8 @@ export const PROMPTS = {
   remove_enter: { group: "Cart", label: "Remove an item: how many to remove", text: "Using your keypad, please enter the amount you would like to remove." },
   removed: { group: "Cart", label: "Item removed", text: "Successfully removed from your cart: {qty} {item} for {date}.", vars: ["qty", "item", "date"] },
   cart_updated: { group: "Cart", label: "Item removed: the updated cart (then the cart from its date line)", text: "Here is your updated cart." },
+  // Abraham y, Nov 27, 2026, 10:30 AM ET (exact words, for the website and the hotline); key 7 after the hours
+  delivery_charges: { group: "Welcome & main menu", label: "Delivery charges (key 7, after the hours)", text: "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price." },
   voicemail_off: { group: "Voicemail", label: "Voicemail switched off, and the main voicemail too (then the call ends)", text: "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions." }, // Abraham y, Nov 27, 2026, 10:34 AM ET
   clear_cart_confirm: { group: "Cart", label: "Cart key 4: the warning before the cart is cleared", text: "This will remove every item from your cart." }, // Abraham y, Nov 27, 2026, 10:31 AM ET
   cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let's start shopping." }, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM

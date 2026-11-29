@@ -1,6 +1,6 @@
 import { Truck } from "lucide-react";
 import type { SiteContent } from "@/lib/site-content";
-import { DELIVERY_FEE_SHORT, SERVICE_AREA_DELIVERY_NOTE, noLonelyWord } from "@/lib/site-copy";
+import { DELIVERY_CHARGES, SERVICE_AREA_DELIVERY_NOTE, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, SectionTitle } from "./parts";
 
 /** Card styles Abraham reviewed on /mockups/service-area. Both cards share one style (no heavy border). */
@@ -54,7 +54,16 @@ export default function ServiceArea({ c, style = LIVE_SERVICE_AREA_STYLE, badge 
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-base font-medium leading-7">{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
+            <div className="mt-5 text-base font-medium leading-7" data-delivery-charges>
+              <p>{noLonelyWord(`All in ${c.serviceArea.region}.`)}</p>
+              {/* Abraham y, Nov 27, 2026, 10:30 AM ET: the delivery charges, each item on its own line */}
+              <p className="mt-2 font-bold">{DELIVERY_CHARGES.title}</p>
+              <ul className="mt-1 space-y-0.5">
+                {DELIVERY_CHARGES.lines.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </div>

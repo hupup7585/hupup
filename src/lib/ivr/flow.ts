@@ -38,7 +38,6 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
 import { nextPiece, placeTracks } from "@/lib/music";
-import { deliveryFeeFor } from "@/lib/offer-delivery";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -4564,16 +4563,15 @@ const handlers: Record<string, Handler> = {
     const first = (await callOrders(ctx))[0]?.order;
     const quote = await deliveryQuote(d.address, settings, fetch, first?.eventDate ?? new Date());
     if (quote.ok) {
-      // Deep check Nov 27 (item 10): the customer is attached only at checkout, so the offer (a free 4th Sunday pays
-      // twice the delivery) is worked out here for this caller's number, nothing saved, so the spoken price matches box 56
-      const note = first ? await offerNoteForCaller(first.id, first.offerNote ?? null, d.phone || toE164(ctx.from), settings) : null;
-      const cents = quote.kind ? deliveryFeeFor(quote.kind, settings, first?.eventDate ?? todayISO(), note) : quote.feeCents;
-      // Abraham, Nov 27, 2026, 1:15 AM: 1 item: the one price; 2 items: first and second item; 3 or more: first and
-      // each additional item (the zone price, and the Admin "Each additional item" price)
-      const { bookingItemCount, extraItemCents } = await import("@/lib/delivery-rule");
-      const count = bookingItemCount((await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))));
-      const key = count <= 1 || cents <= 0 ? "addr_saved_price" : count === 2 ? "addr_saved_price_two" : "addr_saved_price_more";
-      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(cents), extra: spokenMoney(extraItemCents(settings)) });
+      // Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET): one flat charge per booking (src/lib/delivery-flat.ts).
+      // No extra items: the one-price line with the whole charge. The 2-item and 3+-item lines ("for the second item",
+      // "for each additional item") only for extra paddle boats (or when the Owner's all-items amount is on): the flat
+      // part for "the first item", then the extra amount.
+      const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
+      const lines = (await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })));
+      const fee = await bookingFlatDelivery(lines, quote.kind ?? "outside", settings, first?.eventDate ?? todayISO());
+      const key = fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
       // cart is today: one notice with both ranges; the after-hours version when customer service is closed
       if ((await callOrders(ctx)).some((o) => o.order.eventDate === localISO(calendarNow()))) {
@@ -4851,12 +4849,11 @@ const handlers: Record<string, Handler> = {
     // Custom-amount services staff may have added to a held order (Nov 26, 2026) count in its total and tax
     const { servicesByOrder, sumServices, withServices } = await import("@/lib/order-services");
     const svc = await servicesByOrder(days.map((o) => o.order.id));
-    // Abraham, Nov 27, 2026, 1:06 AM: ONE delivery charge per booking (not per day): the first item's zone price plus
-    // the Admin "Each additional item" price for each more item; it is on the first day, the other days have none
-    const { bookingDeliveryCents, bookingItemCount } = await import("@/lib/delivery-rule");
+    // ONE delivery charge per booking (not per day), on the first day; the other days have none. The price: Abraham's
+    // flat delivery (Nov 27, 2026, 10:13-10:30 AM ET, src/lib/delivery-flat.ts), the same as the pay link and New booking
+    const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
-    const firstItemCents = quote.kind ? deliveryFeeFor(quote.kind, settings, firstDay.eventDate, firstDay.offerNote) : quote.feeCents;
-    const bookingFee = bookingDeliveryCents(firstItemCents, bookingItemCount(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })))), settings);
+    const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     for (const { o, t } of perDay) {
@@ -5687,7 +5684,8 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "step", open ? "Office open" : "Office closed", { open, key: "7" });
     // Key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday (its recording, else the Google voice reads
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
-    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours"])) {
+    // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
+    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours", "delivery_charges"])) {
       if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
     }
     shortPause(vr);
@@ -6520,32 +6518,6 @@ export async function handleCallStatus(callSid: string, status: string) {
   );
 }
 
-class OfferNoteOnly extends Error {
-  constructor(readonly note: string | null) {
-    super("offer note only");
-  }
-}
-/**
- * The offer note this HOLD order would get once the caller's customer record is on it (checkout attaches it). Worked
- * out inside a transaction that is always undone. No customer with this number yet: the order's own note.
- */
-async function offerNoteForCaller(orderId: number, current: string | null, phone: string | null | undefined, settings: Awaited<ReturnType<typeof getSettings>>): Promise<string | null> {
-  if (!phone) return current;
-  const [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-  if (!c) return current;
-  try {
-    await db.transaction(async (tx) => {
-      await tx.update(orders).set({ customerId: c.id }).where(and(eq(orders.id, orderId), eq(orders.status, "HOLD")));
-      const { bestOffer } = await import("@/lib/offers");
-      const r = await bestOffer(tx as never, orderId, settings as never);
-      throw new OfferNoteOnly(r.note);
-    });
-  } catch (e) {
-    if (e instanceof OfferNoteOnly) return e.note;
-    console.error("[addr-price offer]", e);
-  }
-  return current;
-}
 
 /**
  * Deep check Nov 27 (item 5): the closed-day offer's "day before" is never today after the same-day cut-off (3:30 PM,

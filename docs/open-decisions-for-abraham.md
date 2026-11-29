@@ -143,6 +143,12 @@ Nothing was changed until you decide.
 
 ## Phone booking and payments (deep check 09:00 list, Nov 27, 2026, claude/ecstatic-clarke-x12we8)
 
+27. **Ocean balls only, the line after the address (new delivery pricing):** the delivery charge is $0, so the line says
+    "Your delivery address has been saved, delivery to {town} is 0 dollars." Proposed words, for your OK: "Your delivery
+    address has been saved, delivery to {town} is free." (Nothing else changed; it plays as above until you decide.)
+28. **"Other" items in the catalog (new delivery pricing):** an item whose category is not bounce houses, laser tag,
+    paddle boats or ocean balls (Catalog > Item types: Other) is charged the bounce house price. Say if it should be
+    different.
 25. **Text updates question (Box 49) after many wrong keys (P15):** today a wrong key plays "Sorry, that is not a valid
     selection." and Box 49 again, with no limit (your Nov 16 rule for every menu). Should it stop after some number of
     wrong keys, and then what: no texts and on with checkout (as with no key), or something else? Nothing was changed.

@@ -281,8 +281,53 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
   deliveryExtraItemCents: {
-    what: "Delivery is charged once per booking, not per day: the zone price for the first item, plus this amount for each additional item in the same booking (the same in every zone), in cents. 500 means $5.00. Examples: Kiryas Joel, 3 items for 2 days = $10 + $5 + $5 = $20; anywhere else in Orange County, 3 items = $20 + $5 + $5 = $30.",
-    where: "The delivery charge on the phone, New booking, the payment page and the payment total.",
+    what: "The amount for \"Add $5 for each extra item\", in cents (500 means $5.00). Only used while the switch for each extra item is on: then every item after the first in the same order adds this amount to its one delivery charge. Ocean balls never count, and an extra paddle boat uses the extra boat amount instead.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts, while the switch is on.",
+    ifChanged: "New orders use the new amount; orders already placed keep theirs.",
+  },
+  deliveryExtraItemOn: {
+    what: "\"Add $5 for each extra item\" for all items (Abraham, Nov 27, 2026): off by default. On: every item after the first in the same order adds the extra item amount to its one delivery charge.",
+    where: "The delivery charge on the phone (and the spoken \"for each additional item\" line), New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders are priced with or without the extra item amount; orders already placed keep theirs.",
+  },
+  deliveryBounceKjCents: {
+    what: "The one delivery charge for an order with bounce houses (and no laser tag) inside the Kiryas Joel line, in cents (1000 means $10.00), however many bounce houses (Abraham, Nov 27, 2026).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs. Change the website and phone delivery text too, if the price in it changes.",
+  },
+  deliveryBounceOutCents: {
+    what: "The one delivery charge for an order with bounce houses (and no laser tag) outside Kiryas Joel, in cents (1500 means $15.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryLaserKjCents: {
+    what: "The one delivery charge for an order with laser tag inside the Kiryas Joel line, in cents (1500 means $15.00), however many sets. An order with laser tag and other items pays this price.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryLaserOutCents: {
+    what: "The one delivery charge for an order with laser tag outside Kiryas Joel, in cents (2000 means $20.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts; the website delivery text.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryPaddleKjCents: {
+    what: "The delivery charge for the first paddle boat inside the Kiryas Joel line, in cents (1000 means $10.00), when the order has no other items (with other items, the order's own charge counts instead).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryPaddleOutCents: {
+    what: "The delivery charge for the first paddle boat outside Kiryas Joel, in cents (1500 means $15.00), when the order has no other items.",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
+    ifChanged: "New orders use the new price; orders already placed keep theirs.",
+  },
+  deliveryExtraBoatOn: {
+    what: "Whether each extra paddle boat adds the extra boat amount to the order's one delivery charge (on by default, Abraham, Nov 27, 2026). Example: 3 boats in Kiryas Joel = $10 + $5 + $5 = $20.",
+    where: "The delivery charge on the phone (and the spoken \"for the second item\" / \"for each additional item\" lines), New booking, the payment page, invoices and receipts.",
+    ifChanged: "Off: extra boats add nothing. New orders only.",
+  },
+  deliveryExtraBoatCents: {
+    what: "The amount each extra paddle boat adds to the order's delivery charge, in cents (500 means $5.00).",
+    where: "The delivery charge on the phone, New booking, the payment page, invoices and receipts.",
     ifChanged: "New orders use the new amount; orders already placed keep theirs.",
   },
   deliveryFeeOutsideCents: {

@@ -61,15 +61,14 @@ export async function saveZonePricesAction(form: FormData) {
   const kj = toCents(form.get("kj"));
   const area = toCents(form.get("area"));
   const outside = toCents(form.get("outside"));
-  const extra = toCents(form.get("extra") ?? "5.00");
-  if (kj === null || area === null || outside === null || extra === null) return back("Enter each price as dollars, like 10 or 15.00.");
+  if (kj === null || area === null || outside === null) return back("Enter each price as dollars, like 10 or 15.00.");
   const promoOn = form.get("promoOn") === "on";
   const start = isoDate(form.get("promoStart"));
   const end = isoDate(form.get("promoEnd"));
   if (start && end && end < start) return back("The promo end date is before its start date.");
   const s = await getSettings();
-  const before = { deliveryFeeKjCents: s.deliveryFeeKjCents, deliveryFeeAreaCents: s.deliveryFeeAreaCents, deliveryFeeOutsideCents: s.deliveryFeeOutsideCents, deliveryPromoOn: s.deliveryPromoOn, deliveryPromoStart: s.deliveryPromoStart, deliveryPromoEnd: s.deliveryPromoEnd, deliveryExtraItemCents: s.deliveryExtraItemCents };
-  const after = { deliveryFeeKjCents: kj, deliveryFeeAreaCents: area, deliveryFeeOutsideCents: outside, deliveryPromoOn: promoOn, deliveryPromoStart: start, deliveryPromoEnd: end, deliveryExtraItemCents: extra };
+  const before = { deliveryFeeKjCents: s.deliveryFeeKjCents, deliveryFeeAreaCents: s.deliveryFeeAreaCents, deliveryFeeOutsideCents: s.deliveryFeeOutsideCents, deliveryPromoOn: s.deliveryPromoOn, deliveryPromoStart: s.deliveryPromoStart, deliveryPromoEnd: s.deliveryPromoEnd };
+  const after = { deliveryFeeKjCents: kj, deliveryFeeAreaCents: area, deliveryFeeOutsideCents: outside, deliveryPromoOn: promoOn, deliveryPromoStart: start, deliveryPromoEnd: end };
   for (const [k, v] of Object.entries(after)) await saveSetting(k as keyof typeof after, v as never, owner.userId);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_zone_prices_updated", entityType: "settings", entityId: "delivery_zone_prices", before, after });
   revalidatePath("/admin", "layout");
@@ -118,4 +117,28 @@ export async function saveAddressCheckAction(form: FormData) {
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.address_check", entityType: "settings", entityId: "address_check", before, after });
   revalidatePath("/admin/delivery-settings");
   redirect(`/admin/delivery-settings?${msgQuery("Saved.")}#address-check`);
+}
+
+/**
+ * Owner only: Abraham's delivery prices (Nov 27, 2026, 10:13-10:30 AM ET), one flat charge per order: bounce houses,
+ * laser tag and the first paddle boat, inside and outside Kiryas Joel; the extra paddle boat amount (on/off) and the
+ * "Add $5 for each extra item" amount (on/off, off by default). Every price is checked before anything is saved. Audited.
+ */
+export async function saveFlatDeliveryAction(form: FormData) {
+  const owner = await requireOwner();
+  const keys = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents", "deliveryExtraItemCents"] as const;
+  const after: Record<string, string | boolean> = {};
+  for (const k of keys) {
+    const c = toCents(form.get(k));
+    if (c === null) redirect(`/admin/delivery-settings?${msgQuery("Not saved: enter each price as dollars, like 10 or 15.00. Nothing was changed.")}#flat`);
+    after[k] = c;
+  }
+  after.deliveryExtraBoatOn = form.get("deliveryExtraBoatOn") === "on";
+  after.deliveryExtraItemOn = form.get("deliveryExtraItemOn") === "on";
+  const s = (await getSettings()) as Record<string, unknown>;
+  const before = Object.fromEntries(Object.keys(after).map((k) => [k, s[k]]));
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_flat_prices_updated", entityType: "settings", entityId: "delivery_flat_prices", before, after });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/delivery-settings?${msgQuery("Saved. New orders use these delivery prices; orders already placed keep theirs.")}#flat`);
 }
