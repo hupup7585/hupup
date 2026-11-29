@@ -854,7 +854,7 @@ async function endStaffLegs(callerSid: string, keep?: string) {
 /** One staff leg ended. Nobody took the call and no leg of this round is left: the next round, or the voicemail path. */
 async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: string) {
   const s = await getSession(callerSid);
-  if (!s || s.data?.staffBridged || s.status === "completed") return;
+  if (!s || s.data?.staffBridged || s.data?.callerLeftQueue || s.status === "completed") return; // S10: caller gone
   // Deep check Nov 27 (item 25): the leg is taken out of the list in one database step, so two legs ending at the
   // same moment both come off (a read-then-write could put the other one back, and the next round never started)
   const r = await db.execute(sql`
@@ -5434,6 +5434,9 @@ const handlers: Record<string, Handler> = {
   async "staff-queue-exit"(ctx, vr) {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const result = ctx.body.QueueResult ?? "";
+    // Deep check Nov 28 S9/S10: a caller who hung up in the queue is marked first, so the staff calls ended next never
+    // start another ring round, and the hang-up handling sends the missed-call alert ("hung up while ringing")
+    if (result === "hangup") await updateSession(ctx.callSid, { data: { callerLeftQueue: true } }, ctx.session).catch(() => undefined);
     await endStaffLegs(ctx.callSid).catch(() => undefined);
     if (result === "bridged" || result === "hangup") {
       vr.hangup();
@@ -6243,6 +6246,14 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
 }
 
 /** Twilio call status callback: release held stock when the call ends. */
+/**
+ * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
+ * with hold music it is a "Waiting for staff" piece, or the queue exit after the caller hung up (never after a talk).
+ */
+function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean } | null | undefined) {
+  return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue));
+}
+
 export async function handleCallStatus(callSid: string, status: string) {
   const ended = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
   if (!ended) return;
@@ -6277,7 +6288,7 @@ export async function handleCallStatus(callSid: string, status: string) {
   // message left on key 9 gets the usual voicemail alert; hanging up without one sends nothing.
   const feedbackBox = s.data?.vmEntry === "9" && !s.data?.missed;
   if (!feedbackBox && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
-    const how = s.outcome === "voicemail" || last?.step === "voicemail" ? "voicemail_no_message" : last?.step === "ring" ? "hung_up_ringing" : null;
+    const how = s.outcome === "voicemail" || last?.step === "voicemail" ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
     if (how) {
       await updateSession(callSid, { data: { missedAlerted: true } }, s);
       await alertMissedCall({ callSid, from: s.fromNumber, at: new Date(), how, data: s.data }).catch((e) => console.error("missed-call alert failed", e));

@@ -304,6 +304,8 @@ export type CallData = {
   /** Hold music while staff are rung (Nov 27, 2026): the staff calls ringing now, and the one that took the call */
   staffLegs?: string[];
   staffBridged?: string;
+  /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
+  callerLeftQueue?: boolean;
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */
   shabbesSaved?: string;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */
