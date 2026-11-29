@@ -2397,6 +2397,7 @@ const handlers: Record<string, Handler> = {
       case "0":
         return back(vr, "ring", { k: d });
       case "8": // catalog by text or email
+        if (ctx.session?.data.catalogFromBook) await updateSession(ctx.callSid, { data: { catalogFromBook: false } }, ctx.session); // V21
         return back(vr, "catalog");
       case "7": // hours of operation, read from Admin (never rings the operator)
         return back(vr, "hours");
@@ -2478,7 +2479,7 @@ const handlers: Record<string, Handler> = {
 
   catalog(ctx, vr) {
     // Deep check Nov 29 (03:00 T32): reached from the bookings menu (f=book), star goes back there, not to the main menu
-    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    const f = ctx.query.get("f") === "book" || ctx.session?.data.catalogFromBook ? "book" : undefined;
     const g = keypad(vr, url("catalog-choice", { f }));
     menuRun(g, ctx, "catalog_menu", ["catalog_menu", "star"]);
     return repeatMenu(vr, ctx, "catalog", { f });
@@ -2486,7 +2487,7 @@ const handlers: Record<string, Handler> = {
 
   async "catalog-choice"(ctx, vr) {
     const d = ctx.body.Digits;
-    const f = ctx.query.get("f") === "book" ? "book" : undefined;
+    const f = ctx.query.get("f") === "book" || ctx.session?.data.catalogFromBook ? "book" : undefined;
     if (d === "*") return back(vr, f === "book" ? "book" : "menu"); // "To go back, press star": the menu the caller came from
     // Texting is approved (Twilio A2P, Nov 15, 2026; Abraham, Nov 26, 2026): text always offered; "not yet" only if a send fails
     if (d === "1") return back(vr, "tx-which", { p: "cat" });
@@ -3167,7 +3168,12 @@ const handlers: Record<string, Handler> = {
     // customer service (main menu key 3's line), only in its hours; outside them the after-hours set (Nov 25, 2026, item 4)
     if (d === "0") return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
     if (d === "9") return back(vr, "ring", { k: "8" }); // schools, corporate events and organizations
-    if (d === "8") return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
+    if (d === "8") {
+      // Deep check Nov 29 14:58 V21: remembered on the call, so star still goes back to the bookings menu after the text
+      // or email steps (they come back to the catalog without f=book)
+      await updateSession(ctx.callSid, { data: { catalogFromBook: true } }, ctx.session);
+      return back(vr, "catalog", { f: "book" }); // the catalog, also from the bookings menu (Nov 19, 2026)
+    }
     // T12: a category switched off for the season leaves its key empty; the keys after it stay as recorded
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {

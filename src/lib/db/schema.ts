@@ -340,6 +340,8 @@ export type CallData = {
   txPhone?: string;
   /** The email steps are for a payment link (not the catalog), and the order */
   emailFor?: "pay" | "receipt";
+  /** Deep check Nov 29 14:58 V21: the catalog was reached from the bookings menu (key 8), so star goes back there */
+  catalogFromBook?: boolean;
   payOrder?: number;
   catLocal?: string;
   /** The catalog email letters came from speech to text (read back in the Google voice). */
