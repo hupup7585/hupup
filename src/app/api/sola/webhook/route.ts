@@ -128,7 +128,9 @@ async function handle(req: Request): Promise<Response> {
   // Deep check Nov 29 03:00 T2: a phone card try of this booking that could not be confirmed (its charges set aside as
   // unclear) is settled now the booking is paid by the link: those charges are voided as after a later phone try that
   // goes through (another order's payment is left alone) and the Owner is emailed; before, the caller stayed charged twice
-  if (fresh && ref && updated.some((u) => u.status === "CONFIRMED")) {
+  // Decision D30 (Abraham, Nov 29, 2026, 3:03 PM): also when the link payment lands as Needs attention (items taken
+  // meanwhile, the order refunded or moved) or is an overpayment: any link payment counted on this order settles them
+  if (fresh && ref && updated.some((u) => !("duplicate" in u && u.duplicate))) {
     const { voidUnclearAfterPaid } = await import("@/lib/sola-phonepay");
     const mail = async (subject: string, text: string) => {
       const { config } = await import("@/lib/config");
