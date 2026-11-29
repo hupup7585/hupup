@@ -18,7 +18,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentence } from "@/lib/pay-breakdown";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false } };
+export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false }, description: null }; // S42: no description inherited from the home page (noindex)
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 

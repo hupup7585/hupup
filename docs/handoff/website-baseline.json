@@ -135,7 +135,7 @@
  "/unsubscribe": {
   "status": 200,
   "title": "Unsubscribe | Hup Up Attractions",
-  "description": "Hup Up Attractions makes party planning easy with bounce house, laser tag, inflatable maze and paddle boat rentals in Kiryas Joel and Orange County, NY. Call (845) 777-7585.",
+  "description": "",
   "robots": "noindex, nofollow",
   "canonical": "",
   "h1": [
@@ -171,7 +171,7 @@
  "/this-page-does-not-exist": {
   "status": 404,
   "title": "Page unavailable | Hup Up Attractions",
-  "description": "Hup Up Attractions makes party planning easy with bounce house, laser tag, inflatable maze and paddle boat rentals in Kiryas Joel and Orange County, NY. Call (845) 777-7585.",
+  "description": "",
   "robots": "noindex",
   "canonical": "",
   "h1": [
