@@ -1,6 +1,7 @@
-import { field, verifyWebhookSignature } from "@/lib/sola";
+import { field } from "@/lib/sola";
 import { alertOwner, withCallbackAlert } from "@/lib/ops-alerts";
 import { processSolaNotice } from "@/lib/sola-notice";
+import { logWebhookHit, parseSolaBody, signatureMatch } from "@/lib/sola-webhook-log";
 
 export const dynamic = "force-dynamic";
 
@@ -9,28 +10,40 @@ export async function POST(req: Request) {
   return withCallbackAlert("Sola", () => handle(req));
 }
 
+/**
+ * Order 1094 (Nov 29, 2026): every notice is written down (src/lib/sola-webhook-log.ts, Admin > System status), a form
+ * or a JSON body is read, and a refused one is logged and emailed to the Owner, never silent.
+ */
 async function handle(req: Request): Promise<Response> {
   const raw = await req.text();
-  const fields: Record<string, string> = {};
-  new URLSearchParams(raw).forEach((v, k) => {
-    fields[k] = v;
-  });
+  const contentType = req.headers.get("content-type");
+  const { fields, format } = parseSolaBody(raw, contentType);
+  const signature = req.headers.get("ck-signature");
+  const inv = field(fields, "xInvoice") ?? "(no invoice)";
+  const ref = field(fields, "xRefNum") ?? "(no reference)";
 
   const pin = process.env.SOLA_WEBHOOK_PIN;
   if (!pin) {
     console.error("SOLA_WEBHOOK_PIN not set - rejecting webhook");
-    await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${field(fields, "xInvoice") ?? "(no invoice)"} (reference ${field(fields, "xRefNum") ?? "none"}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" }).catch(() => null);
+    await logWebhookHit({ fields, format, contentType, status: 503, answer: "Webhook PIN not configured", reason: "SOLA_WEBHOOK_PIN is not set in Vercel", signature: "not_checked" });
+    await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${inv} (reference ${ref}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Webhook PIN not configured", { status: 503 });
   }
-  if (!verifyWebhookSignature(fields, req.headers.get("ck-signature"), pin)) {
-    // Order 1094 (Nov 29, 2026): a rejected notice was silent (no log, no email), so a paid order stayed "Not paid".
-    // Now it is logged (invoice and reference only, never card data) and the Owner is emailed; the safety net in
-    // src/lib/sola-confirm.ts still finds the sale in Sola's own report
-    const inv = field(fields, "xInvoice") ?? "(no invoice)";
-    const ref = field(fields, "xRefNum") ?? "(no reference)";
-    console.error(`[sola webhook] bad signature for ${inv} ref ${ref}; ck-signature header ${req.headers.get("ck-signature") ? "present" : "missing"}`);
-    await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) whose signature did not match SOLA_WEBHOOK_PIN, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
+  const how = signatureMatch(fields, raw, signature, pin, format);
+  if (!how) {
+    // Order 1094: a refused notice was silent (no log, no email), so a paid order stayed "Not paid"
+    const reason = signature ? "the ck-signature did not match SOLA_WEBHOOK_PIN" : "no ck-signature header";
+    console.error(`[sola webhook] refused for ${inv} ref ${ref}: ${reason}`);
+    await logWebhookHit({ fields, format, contentType, status: 401, answer: "Bad signature", reason, signature: signature ? "mismatch" : "missing" });
+    await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Bad signature", { status: 401 });
   }
-  return processSolaNotice(fields);
+  try {
+    const res = await processSolaNotice(fields);
+    await logWebhookHit({ fields, format, contentType, status: res.status, answer: await res.clone().text(), signature: how });
+    return res;
+  } catch (e) {
+    await logWebhookHit({ fields, format, contentType, status: 500, answer: "error", reason: ((e as Error)?.message ?? String(e)).slice(0, 200), signature: how });
+    throw e;
+  }
 }
