@@ -135,6 +135,20 @@ export type Exec = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[
 
 export class ConsentBlockedError extends Error {}
 
+/**
+ * Deep check Nov 29 03:00 T4: order and service texts are still stopped for this number (its last order-text record is
+ * an opt-out by a text keyword such as STOP), even when JOIN has since lifted the block for promotions.
+ */
+export async function orderTextsStopped(exec: Exec, phone: string): Promise<boolean> {
+  const [last] = await exec
+    .select({ action: schema.smsConsents.action, source: schema.smsConsents.source })
+    .from(schema.smsConsents)
+    .where(and(eq(schema.smsConsents.phone, phone), eq(schema.smsConsents.scope, "transactional")))
+    .orderBy(desc(schema.smsConsents.createdAt), desc(schema.smsConsents.id))
+    .limit(1);
+  return last?.action === "opt_out" && (last.source === "keyword" || last.source === "carrier");
+}
+
 /** Append a consent row (creating a minimal customer record for the number if needed) and update current state. */
 export async function recordConsent(input: RecordConsentInput, exec: Exec = db): Promise<number> {
   return (await recordConsentDetailed(input, exec)).customerId;
@@ -144,14 +158,18 @@ export async function recordConsentDetailed(input: RecordConsentInput, exec: Exe
   assertApprovedEnrollment(input);
   // Re-enrollment after a withdrawal is documented as its own row that points at that withdrawal.
   let reenrollsAfterId: number | null = null;
+  let stoppedByKeyword = false;
   if (input.action === "opt_in") {
     const [last] = await exec
-      .select({ id: schema.smsConsents.id, action: schema.smsConsents.action })
+      .select({ id: schema.smsConsents.id, action: schema.smsConsents.action, source: schema.smsConsents.source })
       .from(schema.smsConsents)
       .where(and(eq(schema.smsConsents.phone, input.phone), eq(schema.smsConsents.scope, input.scope)))
       .orderBy(desc(schema.smsConsents.createdAt), desc(schema.smsConsents.id))
       .limit(1);
     if (last?.action === "opt_out") reenrollsAfterId = last.id;
+    // Deep check Nov 29 03:00 T4: order texts whose last record is a STOP by text stay stopped even when JOIN lifted
+    // the block for promotions (only START + YES brings them back)
+    stoppedByKeyword = input.scope === "transactional" && last?.action === "opt_out" && (last.source === "keyword" || last.source === "carrier");
   }
   let [customer] = await exec.select().from(schema.customers).where(eq(schema.customers.phone, input.phone)).limit(1);
   if (!customer) [customer] = await exec.insert(schema.customers).values({ phone: input.phone, name: null }).returning();
@@ -160,6 +178,7 @@ export async function recordConsentDetailed(input: RecordConsentInput, exec: Exe
   // Deep check 06:00 M27: a STOP on ANY record with this number counts (duplicate records), not only the first found
   const stopped =
     customer.smsOptOut ||
+    stoppedByKeyword ||
     (input.action === "opt_in" &&
       (await exec.select({ phone: schema.customers.phone, optOut: schema.customers.smsOptOut }).from(schema.customers).where(and(eq(schema.customers.phone, input.phone), eq(schema.customers.smsOptOut, true))).limit(1)).some((r) => r.optOut === true && r.phone === input.phone));
   if (input.action === "opt_in" && stopped && !input.viaStartConfirmation && !input.viaJoinKeyword) {
