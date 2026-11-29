@@ -222,9 +222,22 @@ export async function sendPendingDeviceAlerts(now = new Date()) {
   const { getSettings } = await import("@/lib/settings");
   const { bookingLock } = await import("@/lib/jewish-calendar");
   if (bookingLock(now, (await getSettings()) as never).locked) return { sent: 0 };
-  const due = await db.update(schema.signIns).set({ alertPending: false }).where(eq(schema.signIns.alertPending, true)).returning({ id: schema.signIns.id });
-  for (const d of due) await sendAlert(d.id);
-  return { sent: due.length };
+  // Deep check Nov 29 U20: each alert is claimed on its own and a failed one does not stop the rest (all were cleared
+  // first, so one error lost that alert and every later one)
+  const waiting = await db.select({ id: schema.signIns.id }).from(schema.signIns).where(eq(schema.signIns.alertPending, true));
+  let sent = 0;
+  for (const w of waiting) {
+    const [claimed] = await db.update(schema.signIns).set({ alertPending: false }).where(and(eq(schema.signIns.id, w.id), eq(schema.signIns.alertPending, true))).returning({ id: schema.signIns.id });
+    if (!claimed) continue; // another run has it
+    try {
+      await sendAlert(w.id);
+      sent++;
+    } catch (e) {
+      console.error("[new-device alert] could not send, kept for the next run:", e);
+      await db.update(schema.signIns).set({ alertPending: true }).where(eq(schema.signIns.id, w.id));
+    }
+  }
+  return { sent };
 }
 
 /* ---------- the report (Staff > Sign-ins and devices) ---------- */
