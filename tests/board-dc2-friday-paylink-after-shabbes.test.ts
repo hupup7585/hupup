@@ -88,10 +88,10 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
     expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false);
     expect(await agree(orderId)).toMatch(/^redirect: .*hupupsandbox/);
   });
-  it("Saturday 7:06 PM: a link opened after Shabbes still has the link rule's 4 more minutes (once); 7:10 PM: expired", async () => {
+  it("Abraham's hour exactly: a link opened after Shabbes gets no 4 extra minutes; 7:04 PM payable, 7:06 PM (61 minutes) expired", async () => {
+    at("2027-01-17T00:04:00Z");
+    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false); // opened at 6:35 PM: until 7:05 PM
     at("2027-01-17T00:06:00Z");
-    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false); // opened at 6:35 PM: until 7:09 PM
-    at("2027-01-17T00:10:00Z");
     expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(true);
     expect(await agree(orderId)).toBe("error: This payment link has expired.");
   });
