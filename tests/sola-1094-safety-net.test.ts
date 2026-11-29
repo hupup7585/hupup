@@ -74,7 +74,7 @@ describe("order 1094: a Sola notice that is rejected is no longer silent", () =>
     const f = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: invoiceFor(id), xAuthAmount: "232.47", xRefNum: "11228112506" };
     const r = await post(f, "0".repeat(32));
     expect(r.status).toBe(401);
-    expect(err.mock.calls.some((c) => String(c[0]).includes("bad signature") && String(c[0]).includes(invoiceFor(id)))).toBe(true);
+    expect(err.mock.calls.some((c) => String(c[0]).includes("refused") && String(c[0]).includes(invoiceFor(id)))).toBe(true);
     err.mockRestore();
     expect(h.emails.some((s) => s.includes("Sola payment notice was rejected"))).toBe(true);
     expect((await get(id)).paidCents).toBe(0);

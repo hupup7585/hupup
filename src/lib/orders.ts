@@ -242,6 +242,36 @@ async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
   }
 }
 
+/**
+ * Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): what adding one of this item adds to the booking's total before
+ * delivery and tax, worked out by the cart's own pricing (laser set prices, the one offer, the second day of a
+ * two-day booking), so the price a phone offer says is always the price charged. Nothing is saved (rolled back).
+ */
+export async function addOnChargeCents(orderId: number, productId: number): Promise<number> {
+  const UNDO = new Error("undo");
+  let out: number | null = null;
+  const subtotal = async (tx: Tx) => Number(((await tx.execute(sql`SELECT subtotal_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { subtotal_cents: number } | undefined)?.subtotal_cents ?? 0);
+  await db
+    .transaction(async (tx) => {
+      await recalcSubtotal(tx, orderId);
+      const before = await subtotal(tx);
+      const [p] = await tx.select({ price: products.priceCents }).from(products).where(eq(products.id, productId));
+      if (!p) throw UNDO;
+      await tx.execute(sql`INSERT INTO order_items (order_id, product_id, qty, unit_price_cents) VALUES (${orderId}, ${productId}, 1, ${p.price})`);
+      await recalcSubtotal(tx, orderId);
+      out = (await subtotal(tx)) - before;
+      throw UNDO;
+    })
+    .catch((e) => {
+      if (e !== UNDO) throw e;
+    });
+  if (out === null) {
+    const [p] = await db.select({ price: products.priceCents }).from(products).where(eq(products.id, productId));
+    return p?.price ?? 0;
+  }
+  return out;
+}
+
 async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   await repriceLaserAddOns(tx, orderId);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer

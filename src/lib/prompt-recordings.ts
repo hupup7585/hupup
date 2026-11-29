@@ -59,6 +59,15 @@ export async function saveRecordingChunk(id: number, idx: number, data: Buffer, 
   const kind = audioKind(bytes.subarray(0, 16));
   if (!kind) throw new Error("That file isn't an MP3 or WAV recording.");
   await db.update(schema.promptRecordings).set({ complete: true, contentType: kind }).where(eq(schema.promptRecordings.id, id));
+  // Abraham, Nov 29, 2026, 3:40 PM (point 3): a new recording uploaded for a slot whose words changed goes on the line
+  // by itself and clears that slot's alert (a recording made before the change never does)
+  const { clearRecordingFlag, flaggedBefore } = await import("@/lib/recording-flags");
+  if (await flaggedBefore(r.promptKey, r.createdAt)) {
+    await chooseRecording(r.promptKey, id, userId);
+    await clearRecordingFlag(r.promptKey, userId, r.createdAt);
+    await db.insert(schema.auditLog).values({ userId, action: "recording.alert_upload_used", entityType: "recording_slot", entityId: r.promptKey, after: { recordingId: id, note: "New recording for a changed line: put on the line by itself" } });
+    return { complete: true, live: true };
+  }
   return { complete: true };
 }
 

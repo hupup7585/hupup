@@ -85,7 +85,7 @@ import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staf
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
-import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -151,6 +151,13 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
+  // Abraham, Nov 29, 2026, 3:40 PM: a line whose words a changed Admin setting made wrong plays the Owner's choice
+  // (new computer voice clip, or split recordings with the value filled in) until its new recording is uploaded
+  const flagged = flagPieces(ctx.prompts, key);
+  if (flagged) {
+    logVoice(ctx.prompts, `${key} (words changed in Admin)`, flagged);
+    return void flagged.forEach((p) => ("url" in p ? target.play(p.url) : say(target, p.say)));
+  }
   const audio = promptAudio(ctx.prompts, key);
   // "Bye for now!" (Abraham, Nov 29, 2026): one shared recording every time (prompts.ts byeLead)
   // Deep check Nov 29 14:58 V39-7: only Hark's own upload of those three lines has the shared "Bye for now!" inside; a
@@ -1577,22 +1584,6 @@ async function packOffer(ctx: Ctx, date: string) {
   return packs.map((x, i) => ({ ...x, key: String(i + 1), free: free[i] }));
 }
 
-/**
- * What the next extra gun set of this kind would cost on this booking (Abraham, Nov 25, 2026, 14:41): read from the
- * catalog through the same price rule the order uses (add-on price with a maze, regular price without; every 3rd set
- * half price). Before tax.
- */
-async function nextSetPrice(orderId: number, productId: number): Promise<number> {
-  const { laserAddonPrices } = await import("@/lib/orders");
-  const r = await db.execute(sql`
-    SELECT oi.id AS key, p.name, c.name AS cat, p.price_cents FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
-    WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
-  const rows = (r.rows as { key: number; name: string; cat: string; price_cents: number }[]).map((x) => ({ key: Number(x.key), name: x.name, cat: x.cat, priceCents: Number(x.price_cents) }));
-  const [p] = await db.select({ name: products.name, price: products.priceCents, cat: categories.name }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
-  const next = { key: Number.MAX_SAFE_INTEGER, name: p.name, cat: p.cat, priceCents: p.price };
-  return (await laserAddonPrices(db, [...rows, next])).get(next.key) ?? p.price;
-}
-
 /** A laser set on a booking line (Nov 26, 2026): a maze with its guns, guns only, or an extra pack; its size (6 or 4). */
 async function laserSetOf(productId: number): Promise<{ maze: boolean; size: 6 | 4 | null } | null> {
   const [x] = await db.select({ name: products.name, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(eq(products.id, productId));
@@ -1642,7 +1633,7 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
-async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number } | null> {
+async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
   let sets = 0;
@@ -1669,14 +1660,10 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
     await track(ctx.callSid, "step", `Laser key 9 offer not played: no free ${maze ? "extra gun pack" : "guns-only set"} found for ${date}`).catch(() => undefined);
     return null; // both sizes gone for that day: no offer
   }
-  const spoken = /\$(\d+(?:\.\d\d)?)[^$]*$/.exec(promptText(ctx.prompts, key))?.[1];
-  const charge = await nextSetPrice(day.order.id, prod.id);
-  if (!spoken || Math.round(Number(spoken) * 100) !== charge) {
-    // never a wrong price: the line says one price and the booking would charge another (Catalog price differs)
-    await track(ctx.callSid, "step", `Laser key 9 offer not played: the line "${key}" says $${spoken ?? "?"} but ${prod.name} would charge $${(charge / 100).toFixed(2)}`).catch(() => undefined);
-    return null;
-  }
-  return { key, productId: prod.id };
+  // Decision 29 / U39 (Abraham, Nov 29, 2026, 3:48 PM): the line says the real price, what the set adds to this booking
+  // (a two-day booking: one and a half times), worked out by the cart's own pricing; never a fixed price
+  const { addOnChargeCents } = await import("@/lib/orders");
+  return { key, productId: prod.id, priceCents: await addOnChargeCents(day.order.id, prod.id) };
 }
 
 async function isBounceHouse(categoryId: number) {
@@ -2995,17 +2982,21 @@ const handlers: Record<string, Handler> = {
     // Nov 19, 2026: "... you had in your cart {items} for {date}." Several days: each day's items with their date, the
     // last day's date in {date}
     const days = [...new Set(lines.map((l) => l.date))];
-    // Deep check Nov 29 14:58 V39-4 (decision 36): a guns-only laser item is said with its set phrase, its lines merged
-    // ("2 sets of 6 laser guns", never "one Only 6 laser guns and one Only 6 laser guns"); other items as approved
-    const dayItems = (d: string) => {
-      const out: { name: string; qty: number }[] = [];
+    // the approved welcome-back wording; decision 36 (approved): a guns-only laser item is "one set of 6 laser guns",
+    // "2 sets of 6 laser guns" (it was "2 6 Laser Guns"), the same as the cart and the readbacks
+    const said = (l: { qty: number; name: string }) => (laserSetName(l.name, l.qty) ? countedName(l.qty, l.name) : l.name);
+    // the same item on the same day in two cart lines is said once with the total ("2 sets of 6 laser guns", not "one set
+    // of 6 laser guns and one set of 6 laser guns")
+    const grouped = (d: string) => {
+      const out: { productId: number; qty: number; name: string }[] = [];
       for (const l of lines.filter((x) => x.date === d)) {
-        const same = laserSetName(l.name, 1) ? out.find((o) => o.name === l.name) : undefined;
-        if (same) same.qty += l.qty;
-        else out.push({ name: l.name, qty: l.qty });
+        const g = out.find((x) => x.productId === l.productId);
+        if (g) g.qty += l.qty;
+        else out.push({ productId: l.productId, qty: l.qty, name: l.name });
       }
-      return out.map((l) => (laserSetName(l.name, l.qty) ? `${l.qty === 1 ? "one" : l.qty} ${countedName(l.qty, l.name)}` : l.qty === 1 ? `one ${l.name}` : `${l.qty} ${l.name}`)).join(" and "); // the approved welcome-back wording
+      return out;
     };
+    const dayItems = (d: string) => grouped(d).map((l) => (l.qty === 1 ? `one ${said(l)}` : `${l.qty} ${said(l)}`)).join(" and ");
     const last = days[days.length - 1];
     const items = [...days.slice(0, -1).map((d) => `${dayItems(d)} for ${spokenDate(d)}`), dayItems(last)].join(", and ");
     sp(g, ctx, "resume_offer", { items, date: spokenDate(last) });
@@ -3841,7 +3832,7 @@ const handlers: Record<string, Handler> = {
         const a = ctx.session?.data.lastAdded;
         if (a) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
-        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await nextSetPrice(day.order.id, p.id)) });
+        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id)) }); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
@@ -3891,7 +3882,7 @@ const handlers: Record<string, Handler> = {
       const a = ctx.session?.data.lastAdded;
       if (a) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
-      if (offer) sp(g, ctx, offer.key); // before the same-day and another-day lines
+      if (offer) sp(g, ctx, offer.key, { price: spokenMoney(offer.priceCents) }); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
@@ -3963,11 +3954,25 @@ const handlers: Record<string, Handler> = {
    * welcome-back added line, or the cart. 1 = 200 for $10, 2 = 500 for $15, 3 = 700 for $20; star = back.
    * n = resume (welcome back) or cart; none = box 25.
    */
-  ocean(ctx, vr) {
+  async ocean(ctx, vr) {
     const d = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("ocean-choice", { d, n }));
-    menuRun(g, ctx, "ocean_200", ["ocean_200", "ocean_500", "ocean_700", "star"]);
+    // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
+    // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
+    const sets = await oceanBallProducts();
+    const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
+    const { addOnChargeCents } = await import("@/lib/orders");
+    const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
+    for (let i = 0; i < keys.length; i++) {
+      const set = sets[i];
+      if (!set) continue;
+      // never a crash on the call: a price that cannot be worked out on the booking is the Admin price
+      const admin = async () => (await getProduct(set.id))?.priceCents ?? 0;
+      const cents = day ? await addOnChargeCents(day.order.id, set.id).catch(admin) : await admin();
+      sp(g, ctx, keys[i], { price: spokenMoney(cents) });
+    }
+    backLine(g, ctx);
     return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
   },
 

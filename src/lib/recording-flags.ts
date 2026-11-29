@@ -1,6 +1,7 @@
 import { getSettings, saveSetting } from "@/lib/settings";
 import { PROMPTS, type PromptKey } from "@/lib/ivr/prompts";
 import { numberWords } from "@/lib/spoken-words";
+import type { FlagChoice } from "@/lib/recording-flag-play";
 
 /*
  * "Needs a new recording" (Abraham, Nov 27, 2026, 1:20 AM). Some recordings speak a value that is also an Admin
@@ -13,7 +14,24 @@ import { numberWords } from "@/lib/spoken-words";
 
 /** A source is "setting:<key>" or "product:<category>:<size order>" (that item's price). */
 export type RecordingLink = { source: string; label: string; slots: string[] };
-export type RecordingFlag = { slot: string; source: string; label: string; from: string; to: string; at: string; fromRaw?: string };
+export type RecordingFlag = {
+  slot: string;
+  source: string;
+  label: string;
+  from: string;
+  to: string;
+  at: string;
+  fromRaw?: string;
+  /** Abraham, Nov 29, 2026, 3:40 PM: the slot's own name, the words its recording says, the words it should say now */
+  slotLabel?: string;
+  oldWords?: string | null;
+  newWords?: string | null;
+  toRaw?: string;
+  /** Until the new recording: A = a new computer voice clip of the exact new words (default), B = split recordings */
+  choice?: FlagChoice;
+  /** Option A's clip (a Google voice recording of the new words, Puck, normal speed), when it could be made */
+  clipId?: number | null;
+};
 
 const tenMinuteLines = () => (Object.entries(PROMPTS) as [PromptKey, { text: string }][]).filter(([, d]) => /\bten minutes\b/i.test(d.text)).map(([k]) => k);
 
@@ -82,6 +100,52 @@ function shown(source: string, v: string) {
   return v.length > 60 ? "new hours" : v;
 }
 
+/** Eastern time for the audit log ("Sun, Nov 29, 2026, 3:40 PM ET"). */
+const eastern = (d = new Date()) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+
+/** Every alert, choice and clear in the audit log (who, when Eastern; Abraham, Nov 29, 2026, 3:40 PM, point 5). */
+async function auditFlag(action: "recording.alert" | "recording.alert_choice" | "recording.alert_cleared", slot: string, after: Record<string, unknown>, userId: number | null) {
+  const { db, schema } = await import("@/lib/db");
+  await db.insert(schema.auditLog).values({ userId, action, entityType: "recording_slot", entityId: slot, after: { ...after, at: eastern() } }).catch((e) => console.error("[recording flags audit]", (e as Error).message));
+}
+
+/** The slot's name and the words it says now (its live text for a phone line; a word or custom slot's own text). */
+async function slotNow(slot: string): Promise<{ label: string; words: string | null }> {
+  if (slot in PROMPTS) {
+    const { liveText } = await import("@/lib/prompt-versions");
+    return { label: (PROMPTS as Record<string, { label: string }>)[slot].label, words: await liveText(slot as PromptKey) };
+  }
+  const { findSlot } = await import("@/lib/slot-status");
+  const s = await findSlot(slot).catch(() => null);
+  return { label: s?.label ?? slot, words: s?.text ?? null };
+}
+
+/** The recorded words with the new value in place of the one the recording says; null when it can't be found. */
+export function wordsWithValue(recorded: string | null | undefined, source: string, fromRaw: string, to: string): string | null {
+  if (!recorded) return null;
+  const [oldWord] = spokenForms(source, fromRaw).filter((w) => hasSpoken(recorded, w));
+  const [newWord] = spokenForms(source, to);
+  if (!oldWord || !newWord) return null;
+  const next = replaceSpoken(recorded, oldWord, newWord);
+  return next === recorded ? null : next;
+}
+
+/**
+ * Option A's clip: a Google voice recording of the exact new words in the hotline voice (Puck, normal speed), made once
+ * per wording and reused (a few dozen characters, inside Google's free monthly allowance). Null when it can't be made
+ * (no Google voice key, or Google did not answer): Puck then says the new words live.
+ */
+async function clipFor(slot: string, words: string, userId: number | null): Promise<number | null> {
+  if (!(slot in PROMPTS)) return null;
+  try {
+    const { makeGoogleRecording } = await import("@/lib/prompt-recordings");
+    return (await makeGoogleRecording(slot, words, userId))?.id ?? null;
+  } catch (e) {
+    console.error("[recording flags] new computer voice clip", slot, (e as Error).message);
+    return null;
+  }
+}
+
 /**
  * A linked value was saved. Flags (or, when it is back to its old value, unflags) every linked slot, makes a draft of
  * the slot text with the new value when the old one is found in it, and emails the Owner once. Never throws.
@@ -105,18 +169,27 @@ export async function linkedValueChanged(source: string, before: unknown, after:
           if (old.fromRaw !== undefined ? old.fromRaw === to : old.from === shown(source, to)) {
             flags = flags.filter((f) => f !== old); // changed back: the recording is right again
             await draftWithNewValue(slot, source, from, to, userId); // and its automatic draft is set aside
+            await auditFlag("recording.alert_cleared", slot, { why: "The setting was changed back: the recording says the right words again", source, label: link.label }, userId);
             continue;
           }
           old.to = shown(source, to);
+          old.toRaw = to;
           old.at = now;
+          old.newWords = wordsWithValue(old.oldWords, source, old.fromRaw ?? from, to);
           touched.push(old);
         } else {
-          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, from), to: shown(source, to), at: now, fromRaw: from };
+          const here = await slotNow(slot);
+          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, from), to: shown(source, to), at: now, fromRaw: from, toRaw: to, slotLabel: here.label, oldWords: here.words, newWords: wordsWithValue(here.words, source, from, to), choice: "A", clipId: null };
           flags.push(f);
           touched.push(f);
         }
         await draftWithNewValue(slot, source, from, to, userId);
       }
+    }
+    // Option A (the default): the new words' computer voice clip, made now so the next call plays it
+    for (const f of touched) {
+      f.clipId = (f.choice ?? "A") === "A" && f.newWords ? await clipFor(f.slot, f.newWords, userId) : (f.clipId ?? null);
+      await auditFlag("recording.alert", f.slot, { slotLabel: f.slotLabel, oldWords: f.oldWords, newWords: f.newWords, source, label: f.label, from: f.from, to: f.to, choice: f.choice ?? "A", clipMade: Boolean(f.clipId) }, userId);
     }
     await saveSetting("recordingFlags" as never, JSON.stringify(flags) as never, userId, "Needs a new recording (automatic)");
     if (touched.length) await emailOwner(touched);
@@ -163,7 +236,34 @@ export async function clearRecordingFlag(slot: string, userId: number | null = n
   // Extra check HP6 (Nov 27, 2026): a recording made before the value changed still says the old value, so choosing it
   // keeps the flag; only a recording made after the change clears it (no date given: cleared, as before)
   const left = flags.filter((f) => f.slot !== slot || (recordedAt !== null && Date.parse(f.at) > recordedAt.getTime()));
-  if (left.length !== flags.length) await saveSetting("recordingFlags" as never, JSON.stringify(left) as never, userId, "New recording put on the line");
+  if (left.length !== flags.length) {
+    await saveSetting("recordingFlags" as never, JSON.stringify(left) as never, userId, "New recording put on the line");
+    await auditFlag("recording.alert_cleared", slot, { why: "A new recording was put on the line" }, userId);
+  }
+}
+
+/** Is this slot flagged with an alert that a recording made at `recordedAt` would clear? */
+export async function flaggedBefore(slot: string, recordedAt: Date): Promise<boolean> {
+  const flags = recordingFlags((await getSettings()) as never);
+  return flags.some((f) => f.slot === slot && Date.parse(f.at) <= recordedAt.getTime());
+}
+
+/**
+ * The Owner's choice for a flagged slot (A: new computer voice, B: split recordings). Choosing A makes the clip of the
+ * exact new words when it isn't made yet. Logged. Returns false when the slot is not flagged.
+ */
+export async function setFlagChoice(slot: string, choice: FlagChoice, userId: number | null): Promise<boolean> {
+  if (choice !== "A" && choice !== "B") return false;
+  const flags = recordingFlags((await getSettings()) as never);
+  const mine = flags.filter((f) => f.slot === slot);
+  if (!mine.length) return false;
+  for (const f of mine) {
+    f.choice = choice;
+    if (choice === "A" && f.newWords && !f.clipId) f.clipId = await clipFor(slot, f.newWords, userId);
+  }
+  await saveSetting("recordingFlags" as never, JSON.stringify(flags) as never, userId, `Recording alert: option ${choice} chosen`);
+  await auditFlag("recording.alert_choice", slot, { choice, meaning: choice === "A" ? "New computer voice" : "Split recordings", clipMade: Boolean(mine[0].clipId) }, userId);
+  return true;
 }
 
 async function emailOwner(list: RecordingFlag[]) {

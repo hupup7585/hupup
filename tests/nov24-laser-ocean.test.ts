@@ -71,10 +71,10 @@ describe("2 (revised). additional packs only with a maze; the offer repeats afte
     h.session.orderId = null;
     h.session.data = {};
     expect(redirect(await call("add", {}, `p=${maze6}&d=${day2}&q=1`))).toBe(`added-menu?z=${day2}%3A6`);
-    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a second six-pack of laser guns for $75, press 9.");
+    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a second six-pack of laser guns for 75 dollars, press 9.");
     expect(redirect(await call("after-add", { Digits: "9" }, `z=${day2}:6`))).toBe(`add?p=${ids.pack6}&d=${day2}&q=1`);
     await call("add", {}, `p=${ids.pack6}&d=${day2}&q=1`);
-    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a third six-pack of laser guns for half price, only $37.50, press 9.");
+    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a third six-pack of laser guns for half price, only 37 dollars and 50 cents, press 9.");
   });
   it("plain 6 guns + an additional 6-pack is refused (server side), on the phone and the staff screen", async () => {
     const r = await reserveItem({ orderId: null, productId: guns6, qty: 1, eventDate: "2027-03-29", channel: "POS", status: "CONFIRMED" });
