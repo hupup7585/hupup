@@ -85,7 +85,7 @@ describe("the hotline hands the call to the payment subaccount", () => {
     expect(xml).toMatch(/<Sip username="hotline" password="pw">/);
     expect(xml).not.toContain("<Pay");
     const v = verifyPaySip(sipHeaders(paySipUri(orderId, "CAmain")));
-    expect(v).toEqual({ orderId, mainCallSid: "CAmain" });
+    expect(v).toEqual({ orderId, mainCallSid: "CAmain", maxTries: 3 }); // T31: the keypad's own 3 unless the call has fewer left
     expect(verifyPaySip({ ...sipHeaders(paySipUri(orderId, "CAmain")), "SipHeader_X-Hup-Order": String(orderId + 1) })).toBeNull(); // tampered
   });
 });
