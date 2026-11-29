@@ -1,4 +1,5 @@
 "use server";
+import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -27,6 +28,8 @@ import {
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const n = (f: FormData, k: string) => (s(f, k) ? Number(s(f, k)) : null);
+/** Deep check Nov 29 T6: the booking number people type (1234 = id 234), never saved as the database id. */
+const bookingId = (f: FormData) => (s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null);
 const back = (tab: string, msg: string, err = false): never => redirect(`/admin/bookkeeping?tab=${tab}&${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 async function run(tab: string, fn: (userId: number | null) => Promise<string>) {
@@ -90,12 +93,12 @@ export async function addEntryAction(f: FormData) {
         taxCents,
         tipCents,
         deliveryCents,
-        rentalCents: kind === "income" && n(f, "orderId") ? amountCents - taxCents - tipCents - deliveryCents : 0,
+        rentalCents: kind === "income" && bookingId(f) ? amountCents - taxCents - tipCents - deliveryCents : 0,
         method: s(f, "method") || null,
         checkNo: s(f, "checkNo") || null,
         party: s(f, "party") || null,
         personName: s(f, "personName") || null,
-        orderId: n(f, "orderId"),
+        orderId: bookingId(f),
         invoiceId: n(f, "invoiceId"),
         billId: n(f, "billId"),
         productId: n(f, "productId"),
@@ -132,7 +135,7 @@ export async function addInvoiceAction(f: FormData) {
       .insert(schema.bookInvoices)
       .values({
         customerName,
-        orderId: n(f, "orderId"),
+        orderId: bookingId(f),
         issueDate: date(f, "issueDate", "invoice date"),
         dueDate: date(f, "dueDate", "due date"),
         amountCents: money(f, "amount"),
@@ -438,7 +441,7 @@ export async function addMileageAction(f: FormData) {
     const tripDate = date(f, "tripDate", "trip date");
     const [t] = await db
       .insert(schema.bookMileage)
-      .values({ tripDate, vehicle: s(f, "vehicle") || null, driver: s(f, "driver") || null, milesTenths: Math.round(miles * 10), purpose: s(f, "purpose") || "Delivery", orderId: n(f, "orderId"), notes: s(f, "notes") || null, createdBy: userId })
+      .values({ tripDate, vehicle: s(f, "vehicle") || null, driver: s(f, "driver") || null, milesTenths: Math.round(miles * 10), purpose: s(f, "purpose") || "Delivery", orderId: bookingId(f), notes: s(f, "notes") || null, createdBy: userId })
       .returning();
     await bookAudit(userId, "mileage_added", "book_mileage", t.id, { ...t });
     return `Trip saved (${miles} miles).`;
