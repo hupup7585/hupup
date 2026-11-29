@@ -5590,6 +5590,13 @@ const handlers: Record<string, Handler> = {
     // PhonePay never answered: the backup number once, on the same card try (no "try" is used up)
     const status = ctx.body.DialCallStatus ?? "";
     if (a && (PHONEPAY_NOT_REACHED.includes(status) || ctx.query.get("nr") === "1") && ctx.query.get("b") !== "1") {
+      // Deep check Nov 29 14:58 V25: the try started before the Shabbes / Yom Tov cut-off and the main line never
+      // answered (nothing was charged): past the cut-off the backup number is not dialed; the cart is saved as at any step
+      if ((await phoneCutoff()).cut.cut) {
+        await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line did not answer (${status}); backup not dialed: Shabbes / Yom Tov cut-off` }).where(eq(schema.phonepayAttempts.id, a));
+        const stop = await shabbesStop(ctx, vr, "payment backup number");
+        if (stop) return stop;
+      }
       await track(ctx.callSid, "step", `Payment line did not answer (${status}); trying the backup number`, { attempt: a });
       const s = await getSettings();
       const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: group.due, orderNumber: orderNumber(o) });
@@ -6791,9 +6798,12 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
  * with hold music it is a "Waiting for staff" piece, or the queue exit after the caller hung up (never after a talk).
  */
-function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean } | null | undefined) {
+function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: boolean; staffTalked?: boolean; acceptedAt?: number; staffBridged?: string } | null | undefined) {
   // Deep check Nov 29 T5: the next number, the next round or customer service's wait-out ringing are logged as
   // "operator-done"; the caller hanging up there is a missed call too, unless a staff member talked with them
+  // Deep check Nov 29 14:58 V22: a staff member who pressed 1 (or was joined to the held caller) talked with them, even
+  // when Twilio's end-of-call notice is handled before the Dial / queue step that would log it
+  if (data?.acceptedAt || data?.staffBridged) return false;
   return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 

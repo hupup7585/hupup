@@ -90,3 +90,19 @@ describe("V7 (NOT FIXED T18): bookings key 0 after hours, then star", () => {
     expect(h.session.outcome).not.toBe("voicemail");
   });
 });
+
+describe("V22 talked with staff, then Twilio's end-of-call notice before the Dial step", () => {
+  it("staff pressed 1 and talked; the call ends before operator-done is logged: no missed-call alert", async () => {
+    await fresh();
+    await call("ring", {}, "k=8");
+    await call("whisper-accept", { Digits: "1", ParentCallSid: "CAv6" }, "", "CAstaffleg");
+    await handleCallStatus("CAv6", "completed");
+    expect(h.alerts).toEqual([]);
+  });
+  it("still a missed call when nobody pressed 1", async () => {
+    await fresh();
+    await call("ring", {}, "k=8");
+    await handleCallStatus("CAv6", "completed");
+    expect(h.alerts.map((a) => a.how)).toEqual(["hung_up_ringing"]);
+  });
+});
