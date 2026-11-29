@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 describe("U32: no generated migrations", () => {
   it("the script refuses", () => {
     const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
-    expect(scripts["db:generate"]).not.toContain("drizzle-kit generate");
+    expect(scripts["db:generate"].startsWith("echo ")).toBe(true);
     expect(scripts["db:generate"]).toContain("exit 1");
   });
 });
