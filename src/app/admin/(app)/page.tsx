@@ -83,7 +83,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <StaffGreeting staff={staff} />
         <div className="flex flex-wrap gap-2">
           {(Object.keys(RANGES) as Range[]).map((r) => (
-            <Link key={r} href={`/admin?range=${r}`} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${r === range ? "border-transparent bg-[#D3E7F8] text-navy" : "border-line bg-white hover:bg-bg"}`} data-range-chip aria-current={r === range ? "page" : undefined}>
+            <Link key={r} href={`/admin?range=${r}`} className={`pill rounded-full border text-sm font-semibold ${r === range ? "border-transparent bg-[#D3E7F8] text-navy" : "border-line bg-white hover:bg-bg"}`} data-range-chip aria-current={r === range ? "page" : undefined}>
               {RANGES[r]}
             </Link>
           ))}

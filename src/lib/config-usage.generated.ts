@@ -979,14 +979,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/staff-mutze.ts"
  ],
  "mutzePriceChanukah": [
+  "app/admin/(app)/offers/page.tsx",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
  "mutzePriceCholHamoed": [
+  "app/admin/(app)/offers/page.tsx",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
  "mutzePriceRegular": [
+  "app/admin/(app)/offers/page.tsx",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
