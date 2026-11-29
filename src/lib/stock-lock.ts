@@ -14,15 +14,22 @@ type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] 
  * paths that lock again later (reserveInTx per item) keep working.
  */
 export async function lockStock(tx: Exec, productIds: number[]): Promise<number[]> {
-  const ids = [...new Set(productIds.filter((n) => Number.isInteger(n) && n > 0))];
-  if (!ids.length) return [];
+  const asked = [...new Set(productIds.filter((n) => Number.isInteger(n) && n > 0))];
+  if (!asked.length) return [];
+  // Extra check (09:00 P12): the laser gun pools as availability counts them (Catalog > Item types once the Owner sets
+  // them, else the names), so a laser item outside a "laser" category is locked too; the category-name rule below stays
+  const { laserPoolInfo } = await import("@/lib/availability");
+  const pools = await laserPoolInfo(tx as never);
+  const ids = asked.some((i) => pools.items.has(i)) ? [...new Set([...asked, ...pools.items.keys()])] : asked;
   const list = sql.join(
     ids.map((i) => sql`${i}`),
     sql`, `,
   );
+  // Deep check 09:00 P12 (M48 completed; the same fix as the extra check above, one copy kept)
+  const all = list;
   const r = await tx.execute(sql`
     SELECT p.id FROM products p LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.id IN (${list})
+    WHERE p.id IN (${all})
        OR (p.stock_group IS NOT NULL AND p.stock_group IN (SELECT stock_group FROM products WHERE id IN (${list}) AND stock_group IS NOT NULL))
        OR (c.name ~* 'laser' AND EXISTS (SELECT 1 FROM products q JOIN categories qc ON qc.id = q.category_id WHERE q.id IN (${list}) AND qc.name ~* 'laser'))
     ORDER BY p.id

@@ -495,7 +495,10 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   const staffCancelled = o.status === "CANCELLED" && (await cancelledByStaff(orderId));
   const late = !staffCancelled && holdEnded(o);
   // Deep check Nov 27 #4: the whole order checked as one, locked (shared units counted), as "Check availability again"
-  const stillFree = late ? await claimIfStillFree(orderId) : true;
+  // Deep check 09:00 P2: a day "Check availability again" emptied (every item taken, cancelled at $0) has nothing left to
+  // confirm; paying it (an old card page with the old amount) is a late payment whose items were taken, never confirmed
+  const emptied = late && (await nothingOnOrder(orderId));
+  const stillFree = late ? !emptied && (await claimIfStillFree(orderId)) : true;
   // Audit C1 (Nov 24, 2026): confirmed only when paid in full; less than the total needs staff attention
   const owed = o.totalCents ?? o.subtotalCents;
   const short = paid < owed;
@@ -531,6 +534,13 @@ export async function markPaid(orderId: number, cents: number, method: string, r
     const paidText = `Paid $${(cents / 100).toFixed(2)} by ${method}`;
     const why = shortNote ? `${paidText}: ${shortNote.trim()}` : paidText;
     await (await import("@/lib/status-history")).explainStatus(orderId, status, late ? (stillFree ? `${why} after the hold ended; the items were still free` : `${why} after the hold ended; the items were taken by another booking`) : why);
+  }
+  // Deep check 09:00 P2: some items were taken off by "Check availability again" and the old (larger) amount was paid:
+  // the booking is confirmed for what is left, and the Owner is emailed to refund the difference
+  if (waiting && status === "CONFIRMED" && paid > owed && (await linkShrunk(o))) {
+    const extra = paid - owed;
+    await db.update(orders).set({ notes: sql`COALESCE(${orders.notes}, '') || ${`Paid $${(extra / 100).toFixed(2)} more than the total after items were taken off the payment link: refund the difference. `}` }).where(eq(orders.id, orderId));
+    await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[shrunk paid alert]", e));
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
@@ -615,6 +625,33 @@ async function cancelledPaidAlert(orderId: number, cents: number, method: string
 }
 
 /** Owner email: a payment on an order that was already paid in full (Hark's backend list 2, Nov 26, 2026). */
+/** Deep check 09:00 P2: no items and no services left on the order (every item was taken). */
+async function nothingOnOrder(orderId: number): Promise<boolean> {
+  const [i] = await db.select({ n: sql<number>`count(*)::int` }).from(orderItems).where(eq(orderItems.orderId, orderId));
+  const [v] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.orderServices).where(eq(schema.orderServices.orderId, orderId));
+  return !Number(i?.n) && !Number(v?.n);
+}
+
+/** Deep check 09:00 P2: "Check availability again" took items off this day's payment link (listed on the group's first day). */
+async function linkShrunk(o: { id: number; paymentGroupId: number | null; eventDate: string }): Promise<boolean> {
+  const [p] = await db.select({ removed: orders.linkRemoved }).from(orders).where(eq(orders.id, o.paymentGroupId ?? o.id)).limit(1);
+  return (p?.removed ?? []).some((r) => r.eventDate === o.eventDate);
+}
+
+async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: number, method: string, ref: string | null) {
+  const { config, BUSINESS_NAME } = await import("@/lib/config");
+  const to = config.adminEmail();
+  if (!to) return;
+  const { sendEmail } = await import("@/lib/notify");
+  const n = orderNumber(orderId);
+  const extra = paidCents - owedCents;
+  await sendEmail(
+    to,
+    `${BUSINESS_NAME}: order #${n} was paid $${(extra / 100).toFixed(2)} too much`,
+    [`Order #${n} was paid $${(paidCents / 100).toFixed(2)}, but its total is now $${(owedCents / 100).toFixed(2)}: some items were taken off its payment link ("Check availability again") before the customer paid the old amount.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", `The booking is confirmed for the items left. Please refund the difference of $${(extra / 100).toFixed(2)}.`, `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
+  );
+}
+
 async function overpaidAlert(orderId: number, cents: number, method: string, ref: string | null) {
   const { config, BUSINESS_NAME } = await import("@/lib/config");
   const to = config.adminEmail();
@@ -691,13 +728,25 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   }
   // duplicate webhook (deep check Nov 27 #7: unless the first try stopped halfway; markPaid finishes it then)
   const primaryDone = (x: FullOrder) => !(x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD" || x.order.status === "CANCELLED");
-  if (ref && group.primary.order.solaRefNum === ref) {
-    if (primaryDone(group.primary)) return [];
-    // Retry after a halfway stop: only the days that already carry this payment are finished (status and Books), each
-    // with the amount already saved on it; no money is moved again
+  const carrying = ref ? group.orders.filter((x) => x.order.solaRefNum === ref) : [];
+  if (carrying.length) {
+    // Retry after a halfway stop: the days that already carry this payment are finished (status and Books), each with
+    // the amount already saved on it; no money is moved again
     const out = [];
-    for (const x of group.orders) if (x.order.solaRefNum === ref && !primaryDone(x) && x.order.paidCents > 0) {
+    for (const x of carrying) if (!primaryDone(x) && x.order.paidCents > 0) {
       const u = await markPaid(x.order.id, x.order.paidCents, method, ref);
+      if (u) out.push(u);
+    }
+    // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
+    // only the money not yet saved under this payment goes on to the days still waiting for it (before, the retry
+    // stopped at a finished first day and the later day's money was never recorded)
+    const saved = carrying.reduce((n, x) => n + x.order.paidCents, 0);
+    let rest = cents - saved;
+    const waiting = group.orders.filter((x) => x.order.solaRefNum !== ref && (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0);
+    for (let i = 0; i < waiting.length && rest > 0; i++) {
+      const pay = i === waiting.length - 1 ? rest : Math.min(rest, dueOf(waiting[i].order));
+      rest -= pay;
+      const u = await markPaid(waiting[i].order.id, pay, method, ref);
       if (u) out.push(u);
     }
     return out;
@@ -705,7 +754,9 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   // Hark's website list 9 (Nov 26, 2026): the payment goes to the days still waiting for it, never to a day that was
   // cancelled or is already paid (the primary first when it is waiting; nothing waiting: the primary, as before)
   const all = [group.primary, ...group.orders.filter((x) => x.order.id !== group.primary.order.id)];
-  const open = (x: FullOrder) => x.order.status !== "CANCELLED" && dueOf(x.order) > 0;
+  // Extra check Pay3: only the days still waiting for payment, the same days the link amount ("due") counted; a confirmed
+  // day with a balance (staff added an item) is never paid from a link that did not charge for it
+  const open = (x: FullOrder) => (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0;
   // Deep check Nov 27 #2: when every day's hold ran out (released, paid nothing), the late payment goes to each released
   // day with its own amount, so each day is checked and confirmed on its own (never all of it to the first day while the
   // other days stay cancelled). A day staff cancelled is never one of them.
@@ -718,13 +769,34 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   const ordered = all.some(open) || released.length ? [...all.filter(open), ...released] : [group.primary];
   let remaining = cents;
   const out = [];
+  const short: number[] = [];
   for (let i = 0; i < ordered.length; i++) {
     const o = ordered[i].order;
     const pay = i === ordered.length - 1 ? remaining : Math.min(remaining, dueOf(o));
     remaining -= pay;
-    if (pay <= 0 && i > 0) continue; // nothing left for a later day: it stays as it is
+    if (pay <= 0 && i > 0) {
+      // Hark's payment check (Nov 27, 2026, bug 3): the payment ran out before this day. A day still waiting for
+      // payment is never left looking paid or quietly released: it goes to Needs attention (its items stay held) and
+      // the Owner is emailed once below. A released day stays as it is.
+      if (o.status === "PENDING_PAYMENT" || o.status === "HOLD") short.push(o.id);
+      continue;
+    }
     const u = await markPaid(o.id, pay, method, ref);
     if (u) out.push(u);
+  }
+  if (short.length) {
+    const note = `The payment of $${(cents / 100).toFixed(2)} did not cover this day. `;
+    const moved = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || ${note}` })
+      .where(and(inArray(orders.id, short), inArray(orders.status, ["PENDING_PAYMENT", "HOLD"])))
+      .returning();
+    const { explainStatus } = await import("@/lib/status-history");
+    for (const m of moved) await explainStatus(m.id, "NEEDS_ATTENTION", note.trim());
+    const owed = group.orders.filter((x) => x.order.status !== "CANCELLED" || released.some((r) => r.order.id === x.order.id)).reduce((t, x) => t + (x.order.totalCents ?? x.order.subtotalCents), 0);
+    const paidNow = group.orders.reduce((t, x) => t + x.order.paidCents, 0) + cents;
+    await underpaidAlert(group.primary.order.id, paidNow, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+    out.push(...moved);
   }
   return out;
 }

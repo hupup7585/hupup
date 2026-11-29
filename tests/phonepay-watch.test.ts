@@ -85,6 +85,42 @@ describe("watching Sola while the call to Sola is up", () => {
     const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, att.id));
     expect(after.solaSeen).toBe("declined");
   });
+  it("phone pass 4 #3, #4: a database error on one look never stops the watcher; a chunk stops looking 10 seconds early", async () => {
+    const [att] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAwatch4", amountCents: 16000, startedAt: start, payLegSid: "CAleg4" }).returning();
+    let calls = 0;
+    const fetcher = (async (_u: string, init: { body: string }) => {
+      calls++;
+      const cmd = JSON.parse(init.body).xCommand;
+      const rows = calls > 4 && cmd === "Report:Declined" ? [{ xRefNum: "D16", xAmount: "160.00", xEnteredDate: "2026-11-18 10:00:40", xInvoice: "8454157585" }] : [];
+      return new Response(JSON.stringify({ xResult: "S", xReportData: rows }));
+    }) as unknown as typeof fetch;
+    process.env.SOLA_API_KEY = "test";
+    const real = db.select.bind(db);
+    let failOnce = true;
+    const spy = vi.spyOn(db, "select").mockImplementation(((...args: unknown[]) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error("Connection terminated unexpectedly");
+      }
+      return (real as (...x: unknown[]) => unknown)(...args);
+    }) as never);
+    let t = start.getTime() + 10_000;
+    const ended: string[] = [];
+    try {
+      const more = await runWatchChunk(att.id, 30_000, { fetcher, declineWaitMs: 6000, helperOn: false, now: () => new Date(t), sleep: async (ms) => void (t += ms), end: async (x) => void ended.push(x.payLegSid ?? "") });
+      expect(more).toBe(false);
+      expect(ended).toEqual(["CAleg4"]); // the decline still hung up the Sola line after the failed look
+    } finally {
+      spy.mockRestore();
+    }
+    // nothing shows: the 40-second chunk looks for 30 seconds, then hands over to the next chunk
+    const [att2] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAwatch5", amountCents: 17000, startedAt: start, payLegSid: "CAleg5" }).returning();
+    const quiet = (async () => new Response(JSON.stringify({ xResult: "S", xReportData: [] }))) as unknown as typeof fetch;
+    let t2 = start.getTime() + 10_000;
+    const began = t2;
+    expect(await runWatchChunk(att2.id, 40_000, { fetcher: quiet, helperOn: false, now: () => new Date(t2), sleep: async (ms) => void (t2 += ms), end: async () => undefined })).toBe(true);
+    expect(t2 - began).toBeLessThanOrEqual(31_000);
+  });
   it("approved: Sola reads the reference and hangs up by itself; we never cut it off", async () => {
     const [att] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAok", amountCents: 15000, startedAt: start, payLegSid: "CAleg2" }).returning();
     const fetcher = (async (_u: string, init: { body: string }) =>

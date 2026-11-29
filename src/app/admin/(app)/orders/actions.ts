@@ -133,8 +133,17 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   if (!phone) return { ok: false, message: "This customer has no phone number" };
   const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
+  // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
+  // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
+  if (full.order.status !== "PENDING_PAYMENT") return { ok: false, message: "No link sent. The payment page only takes payment for an order waiting for payment, and this order is not. Record the payment when it comes in (Record payment)." };
   const link = payPageLink(orderId); // review-and-pay page: Terms box, then Sola
   if (full.order.status === "PENDING_PAYMENT") {
+    // Deep check 09:00 P24: a hold that already ran out is held again only when the whole order is still free (locked
+    // check, as a late payment); someone booked an item meanwhile: no link (it would confirm a double booking)
+    if (full.order.holdExpiresAt && full.order.holdExpiresAt < new Date()) {
+      const { claimIfStillFree } = await import("@/lib/late-payment");
+      if (!(await claimIfStillFree(orderId))) return { ok: false, message: "No link sent. The hold on this order ran out and some of its items were booked by someone else meanwhile. Change the items or the date first." };
+    }
     await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */, linkHoldKind: "admin" });
   }
   const r = await sendOrderText({

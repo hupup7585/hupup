@@ -48,6 +48,7 @@ export async function solaTransactionsBetween(from: Date, to: Date, fetcher: typ
   const one = async (command: "Report:Approved" | "Report:Declined") => {
     const res = await fetcher("https://x1.cardknox.com/reportjson", {
       method: "POST",
+      signal: AbortSignal.timeout(5_000), // phone pass 4 #4: a slow report never holds a watcher chunk past its minute
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: BUSINESS_NAME, xSoftwareVersion: "1.0", xCommand: command, xBeginDate: et(from), xEndDate: et(to) }),
     });
@@ -148,16 +149,28 @@ export async function runWatchChunk(
   const settings = await getSettings();
   const declineWait = deps.declineWaitMs ?? declineHangupMs(settings);
   const helperOn = deps.helperOn ?? settings.solaListenOn === true;
-  while (now().getTime() < until) {
-    const [a] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
-    if (!a) return false;
-    let txns: SolaTxn[] = [];
+  // Phone pass 4 #4: stop looking 10 seconds before the chunk's budget ends, so acting on a result (the helper's
+  // grace time, the decline wait, the hang-up) still fits in the one-minute function; the next chunk goes on looking
+  const lookUntil = budgetMs > 20_000 ? until - 10_000 : until;
+  while (now().getTime() < lookUntil) {
+    // Phone pass 4 #3: a database error on one look (a cold start) never stops the watcher: it looks again
+    let a: typeof schema.phonepayAttempts.$inferSelect | undefined;
+    let d: ReturnType<typeof watchDecision>;
     try {
-      txns = await solaTransactionsBetween(new Date(a.startedAt.getTime() - 60_000), new Date(now().getTime() + 60_000), deps.fetcher);
-    } catch {
-      /* Sola could not be checked this time: look again */
+      [a] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
+      if (!a) return false;
+      let txns: SolaTxn[] = [];
+      try {
+        txns = await solaTransactionsBetween(new Date(a.startedAt.getTime() - 60_000), new Date(now().getTime() + 60_000), deps.fetcher);
+      } catch {
+        /* Sola could not be checked this time: look again */
+      }
+      d = watchDecision(a, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a));
+    } catch (e) {
+      console.error("[phonepay watch] one look failed; looking again", (e as Error).message);
+      await sleep(WATCH_INTERVAL_MS);
+      continue;
     }
-    const d = watchDecision(a, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a));
     if (d === "stop") return false;
     if (d !== "wait") {
       await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));

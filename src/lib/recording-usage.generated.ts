@@ -411,6 +411,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "checkout_total": [
   "lib/ivr/flow.ts"
  ],
+ "clear_cart_confirm": [
+  "lib/ivr/flow.ts"
+ ],
  "closed_book_it": [
   "lib/ivr/flow.ts"
  ],
@@ -776,9 +779,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "only_some_left": [],
- "operator_unavailable": [
-  "lib/ivr/flow.ts"
- ],
+ "operator_unavailable": [],
  "paddle_open": [
   "lib/ivr/flow.ts"
  ],
@@ -984,6 +985,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "second_paddle": [
   "lib/ivr/flow.ts"
  ],
+ "shabbes_cutoff_part1": [],
+ "shabbes_cutoff_part2": [],
  "shabbes_cutoff_saved": [
   "lib/ivr/flow.ts"
  ],
@@ -1323,6 +1326,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "voicemail_none": [],
+ "voicemail_off": [
+  "lib/ivr/flow.ts"
+ ],
  "voicemail_offer": [],
  "voicemail_prompt": [],
  "voicemail_thanks": [],

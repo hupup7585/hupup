@@ -180,12 +180,13 @@ describe("hotline voicemail", () => {
     delete process.env.FORWARD_PHONE;
   });
 
-  it("voicemail switched off: the caller goes back to the menu", async () => {
+  it("voicemail switched off (the main box too): the voicemail_off line, then the call ends (Abraham y, Nov 27, 2026, 10:34 AM ET)", async () => {
     const box = await mainBox();
     await db.update(schema.voicemailBoxes).set({ enabled: false }).where(eq(schema.voicemailBoxes.id, box.id));
     const xml = await call("voicemail");
     expect(xml).not.toContain("<Record");
-    expect(xml).toContain("/api/voice/menu");
+    expect(xml).toContain("Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions.");
+    expect(xml.trim().endsWith("<Hangup/></Response>")).toBe(true);
     await db.update(schema.voicemailBoxes).set({ enabled: true }).where(eq(schema.voicemailBoxes.id, box.id));
   });
 

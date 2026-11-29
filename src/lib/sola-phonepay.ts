@@ -348,7 +348,9 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
 
 /** Deep check 06:00 M26: did this call count the payment (not only find it already counted)? Then the paid notice goes out. */
 function newlyCounted(rows: object[]): boolean {
-  return rows.some((r) => !("duplicate" in r && r.duplicate));
+  // Phone pass 4 #2: a second charge on an order already paid in full (overpaid) sends the customer no new "paid"
+  // notice (the Owner is emailed to refund it), as markPaid says
+  return rows.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
 }
 
 /** Make sure the payments subaccount's call to Sola is fully hung up (and anything it dialed). Best effort, quiet. */
@@ -391,18 +393,33 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   const num = orderNumber(orderId);
   const group = await getPaymentGroup(orderId);
   const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
+  // Deep check 09:00 P1 (M10 completed): charges an earlier try of this order already set aside as unclear are not
+  // counted again (they are voided once a try goes through), so one unclear try never makes every later try unclear
+  const setAside = (await db.select({ id: schema.phonepayAttempts.id, refs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId)))
+    .filter((r) => r.id !== attemptId)
+    .flatMap((r) => (r.refs ?? "").split(",").filter(Boolean));
   let c: ReturnType<typeof classifyTry> | null = null;
   let failed = "";
   for (let i = 0; i < 3 && c?.kind !== "paid"; i++) {
     if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
     try {
       const now = deps.now?.() ?? new Date();
-      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone }, await usedSolaRefs());
+      const used = await usedSolaRefs();
+      for (const r of setAside) used.add(r);
+      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone }, used);
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
     }
   }
+  // Extra check Pay1: once a try has looked back over the earlier "could not be checked" tries, they are marked as
+  // seen, so the next try looks at its own time only (before, every later try saw the same old charges again, came out
+  // "unclear" every time, and the caller could be charged three times with nothing counted or voided)
+  if (c && unchecked.length)
+    await db
+      .update(schema.phonepayAttempts)
+      .set({ result: "check_failed_seen" })
+      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
   const mail = async (subject: string, text: string) => {
     const to = config.adminEmail();
     if (!to) return;
@@ -418,6 +435,21 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .from(schema.phonepayAttempts)
     .where(gte(schema.phonepayAttempts.startedAt, new Date(from.getTime() - 15 * 60_000)));
   const rivalSameAmount = sameTime.some((o) => o.callSid !== attempt?.callSid && o.amountCents === dueCents && (!o.endedAt || o.endedAt >= from));
+  // Deep check 09:00 P1 (M10 completed): two charges of the total only because the window reached back to an earlier
+  // try of this order that Sola could not check: both are this order's (no other caller paying the same amount, or
+  // this caller's phone on them). This try's own charge is the payment; the earlier try's charge is set aside on this
+  // try and voided right after (voidUnclearAfterPaid), so the caller is charged once, never once per try
+  let reachedBack: string[] = [];
+  if (c?.kind === "ambiguous" && unchecked.length && (c.byPhone || !rivalSameAmount)) {
+    const ownFrom = started.getTime() - 30_000;
+    const own = c.matches.filter((t) => t.at.getTime() >= ownFrom);
+    const earlier = c.matches.filter((t) => t.at.getTime() < ownFrom);
+    if (own.length === 1 && earlier.length) {
+      reachedBack = earlier.map((t) => t.refNum);
+      await db.update(schema.phonepayAttempts).set({ unclearRefs: reachedBack.join(",") }).where(eq(schema.phonepayAttempts.id, attemptId));
+      c = { ...c, kind: "paid", paid: own[0] };
+    }
+  }
   if (c && (c.kind === "ambiguous" || (c.kind === "paid" && !c.byPhone && rivalSameAmount))) {
     const refs = c.matches.map((t) => t.refNum);
     await db.update(schema.phonepayAttempts).set({ result: "unclear", unclearRefs: refs.join(",") }).where(eq(schema.phonepayAttempts.id, attemptId));
@@ -448,14 +480,29 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   if (voids.length) await mail(`Hup Up Attractions: wrong phone payment amount, order #${num}`, `A caller paying order #${num} by phone was charged an amount that is not the order total ($${(dueCents / 100).toFixed(2)}).\n\n${voids.join("\n")}\n\nThat charge does not count as payment.`);
   if (c?.kind === "paid" && c.paid) {
     await db.update(schema.phonepayAttempts).set({ result: "paid" }).where(eq(schema.phonepayAttempts.id, attemptId));
-    await finishAttempt(attemptId, { matched: true, solaRef: c.paid.refNum, last4: c.paid.last4, cardType: c.paid.cardType, note: `${voids.length ? "Paid; a second charge was voided" : "Paid"}${c.paid.invoice ? ` (Sola Invoice field: ${c.paid.invoice})` : ""}` });
+    await finishAttempt(attemptId, { matched: true, solaRef: c.paid.refNum, last4: c.paid.last4, cardType: c.paid.cardType, note: `${voids.length || reachedBack.length ? "Paid; a second charge was voided" : "Paid"}${c.paid.invoice ? ` (Sola Invoice field: ${c.paid.invoice})` : ""}` });
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
     await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at);
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
     await voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher);
     return { result: "paid" };
   }
-  const result = failed && !c ? "check_failed" : c?.kind === "wrong_amount" ? "wrong_amount" : "none";
+  // Hark's payment check (Nov 28, 2026, suspicion 1): the watcher saw an approved charge of this amount in Sola while
+  // the call to Sola was up, but this check did not find it (a charge a little earlier than its window, or Sola's report
+  // lagging). Never "declined" and never straight back to Sola (a second charge): the same box 147 path as an unclear
+  // charge, and the Owner is emailed to look in Sola.
+  if (attempt?.solaSeen === "approved") {
+    await db.update(schema.phonepayAttempts).set({ result: "unclear" }).where(eq(schema.phonepayAttempts.id, attemptId));
+    await finishAttempt(attemptId, { matched: false, note: "Payment could not be confirmed (box 147): the watcher saw an approved charge that the payment check did not find" });
+    await mail(
+      `Hup Up Attractions: phone payment could not be confirmed, order #${num}`,
+      `A caller paying order #${num} ($${(dueCents / 100).toFixed(2)}) by phone: while the call to Sola was up, Sola's record showed an approved charge of this amount, but the payment check after the call did not find it${failed ? ` (Sola could not be checked: ${failed})` : ""}.\n\nNothing was marked paid. The caller was asked to try again. Please look in Sola for this charge and void or refund it if the caller is charged again.`,
+    );
+    return { result: "unclear" };
+  }
+  // suspicion 1, part C: the last look at Sola failed (an earlier look found nothing yet): "could not be checked", never
+  // "declined" (the charge may have gone through after that earlier look)
+  const result = failed && (!c || c.kind === "none") ? "check_failed" : c?.kind === "wrong_amount" ? "wrong_amount" : "none";
   const label = result === "check_failed" ? `Sola could not be checked (${failed})` : result === "wrong_amount" ? "Wrong amount, voided" : "No charge";
   await db.update(schema.phonepayAttempts).set({ result: result === "wrong_amount" ? (voids.every((v) => v.includes(": voided")) ? "wrong_amount_voided" : "wrong_amount_not_voided") : result === "check_failed" ? "check_failed" : "declined" }).where(eq(schema.phonepayAttempts.id, attemptId));
   await finishAttempt(attemptId, { matched: false, note: label });
