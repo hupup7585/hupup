@@ -115,7 +115,7 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     // Deep check 0600 M12: a charge's refund notices are handled one at a time (two arriving together both recorded it)
     await oneAtATime(`stripe-refund:${c.id}`, async () => {
       const list = c.refunds?.data ?? [];
-      for (const r of list) await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+      for (const r of list) await refundAcrossDays(o, [c.id, c.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
       // Deep check 16 (Nov 27, 2026): newer Stripe API versions send no refunds list on the charge. Then the charge's
       // total refunded is compared with what is already recorded, and only the part not recorded yet is added.
       // Deep check 0600 M11: a payment that covered several days has the same payment id on every day, so what is
@@ -124,7 +124,7 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
         const ids = (await db.select({ id: schema.orders.id }).from(schema.orders).where(inArray(schema.orders.stripePaymentId, [c.id, c.payment_intent].filter((x): x is string => Boolean(x))))).map((x) => x.id);
         const rec = (await db.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id IN (${sql.join((ids.length ? ids : [o.id]).map((i) => sql`${i}`), sql`, `)}) AND provider = 'stripe' AND status <> 'failed'`)).rows[0] as { c: number };
         const missing = (c.amount_refunded ?? 0) - Number(rec?.c ?? 0);
-        if (missing > 0) await applyRefund(o, { amountCents: missing, refundId: `stripe-charge:${c.id}:${c.amount_refunded}`, provider: "stripe", source: "stripe_dashboard", userId: null, status: "succeeded" });
+        if (missing > 0) await refundAcrossDays(o, [c.id, c.payment_intent], { amountCents: missing, refundId: `stripe-charge:${c.id}:${c.amount_refunded}`, status: "succeeded" });
       }
     });
     return;
@@ -153,8 +153,34 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       // by that staff member, counted once, and the row is never left "sending" (blocking that amount for 24 hours)
       const [mine] = (await db.execute(sql`SELECT id, user_id FROM order_refunds WHERE order_id = ${o.id} AND provider = 'stripe' AND status = 'sending' AND stripe_refund_id IS NULL AND amount_cents = ${r.amount} AND created_at > now() - interval '10 minutes' ORDER BY id LIMIT 1`)).rows as { id: number; user_id: number | null }[];
       if (mine) await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
-      else await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+      // Deep check 09:00 P10: a dashboard refund on a payment for several rental days is spread over the days
+      else await refundAcrossDays(o, [r.charge, r.payment_intent], { amountCents: r.amount, refundId: r.id, status: r.status });
     });
+  }
+}
+
+/**
+ * Deep check 09:00 P10: one phone payment can cover several rental days (every day carries the same Stripe payment id).
+ * A refund made in Stripe's dashboard is spread over those days in date order, each up to what it was paid and not
+ * yet refunded (any rest on the last day), so each day's refund and its sales tax share are right; it used to go all on
+ * whichever day the database returned first. One day: exactly as before. A refund already recorded is never again.
+ */
+async function refundAcrossDays(first: typeof schema.orders.$inferSelect, paymentIds: (string | null | undefined)[], r: { amountCents: number; refundId: string; status: string }) {
+  if ((await db.execute(sql`SELECT 1 FROM order_refunds WHERE stripe_refund_id = ${r.refundId} OR stripe_refund_id LIKE ${`${r.refundId}:day%`} LIMIT 1`)).rows.length) return;
+  const ids = paymentIds.filter((x): x is string => Boolean(x));
+  const days = (ids.length ? await db.select().from(schema.orders).where(inArray(schema.orders.stripePaymentId, ids)) : [first]).sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+  if (days.length <= 1) {
+    await applyRefund(first, { amountCents: r.amountCents, refundId: r.refundId, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+    return;
+  }
+  let left = r.amountCents;
+  for (let i = 0; i < days.length && left > 0; i++) {
+    const d = days[i];
+    const room = Math.max(0, d.paidCents - d.refundedCents);
+    const part = i === days.length - 1 ? left : Math.min(left, room);
+    if (part <= 0) continue;
+    left -= part;
+    await applyRefund(d, { amountCents: part, refundId: i === 0 ? r.refundId : `${r.refundId}:day${d.id}`, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
   }
 }
 

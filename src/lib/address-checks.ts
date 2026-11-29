@@ -147,6 +147,12 @@ async function sendWaiting(alerts: CheckRow["alerts"], deps: CheckDeps): Promise
   return out;
 }
 
+/** Deep check 09:00 P29: unpaid, and its payment hold ran out (the booking is waiting to be released). */
+async function holdRanOut(o: typeof schema.orders.$inferSelect, now: Date) {
+  const { holdEnded } = await import("@/lib/late-payment");
+  return o.paidCents === 0 && (o.status === "PENDING_PAYMENT" || o.status === "HOLD") && holdEnded(o, now);
+}
+
 /** One check of one order's address. */
 async function checkOne(row: CheckRow, deps: CheckDeps) {
   const now = deps.now ?? new Date();
@@ -156,6 +162,12 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
     return;
   }
   const s = (await getSettings()) as Record<string, unknown>;
+  // Deep check 09:00 P29: an unpaid booking whose hold ran out (not released yet) has nothing to deliver: no map
+  // lookups and no Owner text now; it is looked at again at the next check time (paid late = checked as before)
+  if (await holdRanOut(o, now)) {
+    await db.update(schema.addressChecks).set({ nextAt: nextCheckAt(row.firstAt, now, s), updatedAt: now }).where(eq(schema.addressChecks.orderId, row.orderId));
+    return;
+  }
   const on = (v: unknown) => v !== false && v !== "false";
   const { geocodeDetail, deliveryQuote } = await import("@/lib/delivery-areas");
   const look = await geocodeDetail(o.deliveryAddress, deps.fetcher ?? fetch, { census: on(s.geoBackupCensusOn), osm: on(s.geoBackupOsmOn), fresh: true });
@@ -201,11 +213,12 @@ export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked:
   for (const r of held) {
     if (!(r.alerts ?? []).some((a) => !a.sentAt)) continue;
     try {
-      const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, r.orderId)).limit(1);
+      const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)).limit(1);
       if (!o || DONE.includes(o.status)) {
         await db.update(schema.addressChecks).set({ status: "stopped", updatedAt: now }).where(eq(schema.addressChecks.orderId, r.orderId));
         continue;
       }
+      if (await holdRanOut(o, now)) continue; // P29: the held text waits too (sent only if the booking is paid late)
       const alerts = await sendWaiting(r.alerts, deps);
       await db.update(schema.addressChecks).set({ alerts }).where(eq(schema.addressChecks.orderId, r.orderId));
     } catch (e) {
