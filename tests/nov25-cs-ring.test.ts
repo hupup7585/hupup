@@ -79,6 +79,7 @@ describe("customer service: three full 25-second calls", () => {
   it("answered (staff pressed 1) on call 3: connected, no more calls; on call 1: the same", async () => {
     await call("ring", {}, { k: "4" });
     at(10);
+    h.session.data.acceptedAt = Date.now(); // the staff member pressed 1 (whisper-accept marks the caller's call; deep check D2)
     const done = await call("operator-done", { DialCallStatus: "completed" }, { i: "2", k: "4" });
     expect(done).toContain("<Hangup/>");
     expect(dials(done)).toBe(0);

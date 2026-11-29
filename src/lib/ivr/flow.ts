@@ -5984,13 +5984,16 @@ const handlers: Record<string, Handler> = {
     // at the end of every ring round, so a press 1 from an earlier round never counts
     const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
-    if (!rejected && ctx.body.DialCallStatus === "completed") {
+    const settings = await getSettings();
+    const list = ringListFor(settings, k);
+    // Deep check Nov 29 08:58 D2: with the press-1 announcement on, a call counts as taken only after a press 1. A staff
+    // phone that answered and pressed nothing (its own voicemail picked up) ends with the announcement's hang-up, which
+    // Twilio also reports as completed: that is no answer (next number, round, then voicemail), never a conversation.
+    if (!rejected && ctx.body.DialCallStatus === "completed" && (!list.accept || acceptedAt)) {
       await updateSession(ctx.callSid, { data: { staffTalked: true } }, ctx.session); // T5: never a missed call after this
       vr.hangup();
       return vr;
     }
-    const settings = await getSettings();
-    const list = ringListFor(settings, k);
     const i = Number(ctx.query.get("i") ?? -1);
     const next = i + 1;
     const steps = ringSteps(settings, k, ctx.from);
