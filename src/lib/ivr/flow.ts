@@ -85,7 +85,7 @@ import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staf
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
-import { MENU_COMBOS, PROMPTS, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -152,6 +152,11 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
   const audio = promptAudio(ctx.prompts, key);
+  // "Bye for now!" (Abraham, Nov 29, 2026): one shared recording every time (prompts.ts byeLead)
+  if (key !== BYE_FOR_NOW_KEY && !(audio && BYE_FULL_RECORDINGS.includes(key))) {
+    const lead = byeLead(promptText(ctx.prompts, key, vars));
+    if (lead !== null) return byeSplit(target, ctx, key, lead);
+  }
   if (audio) return void target.play(audio);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
   const clips = vars ? composeClips(ctx.prompts, key, vars) : null;
@@ -173,6 +178,27 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
 }
 
 const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gather";
+/** For tests: the line player. */
+export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
+
+/** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
+export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
+function byeSplit(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: string, lead: string) {
+  if (lead) {
+    const rec = clipUrls(ctx.prompts, [byeLeadKey(key)]);
+    if (rec) target.play(rec[0]);
+    else {
+      liveLine(ctx.prompts, byeLeadKey(key));
+      say(target, lead);
+    }
+    target.play(`${config.baseUrl()}${BYE_GAP_FILE}`);
+  }
+  sp(target, ctx, BYE_FOR_NOW_KEY);
+}
+/** A whole-menu recording that ends with "Bye for now!" plays only once its lead is re-recorded (else its lines play). */
+function wholeByeReady(ctx: { prompts: PromptOverrides }, whole: PromptKey): boolean {
+  return byeLead(promptText(ctx.prompts, whole)) === null || Boolean(clipUrls(ctx.prompts, [byeLeadKey(whole)]));
+}
 
 /**
  * Which parts of a line with changing parts played from a recording and which in the live voice (Abraham, Nov 24, 2026:
@@ -302,7 +328,7 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts);
   // Hark's review 2, item 1: the combined recording only when what would play is exactly its lines (every line on,
   // none moved or added) and those lines still have the words and recordings it was made for
-  if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts)) return void sp(g, ctx, whole);
+  if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts) && wholeByeReady(ctx, whole)) return void sp(g, ctx, whole);
   for (const part of run) {
     if (part === "star") backLine(g, ctx);
     else if (part === "pause") halfPause(g);

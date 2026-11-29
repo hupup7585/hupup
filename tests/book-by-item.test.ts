@@ -122,7 +122,7 @@ describe("key 1: booking by item", () => {
     // a full minute with no key: the goodbye line, then the call ends
     const end = await call("idle", {}, `to=booked&q=${enc}&nk=${Date.now() - 61_000}`);
     // the disconnect line only (Abraham, Nov 26, 2026, 12:27 ET: never Line 7 on a silent call)
-    expect(said(end)).toEqual(["It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!"]);
+    expect(said(end)).toEqual(["It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.", "Bye for now!"]); // the shared "Bye for now!" (Nov 29, 2026)
     expect(end).toContain("<Hangup/>");
   });
 
