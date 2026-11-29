@@ -726,6 +726,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "msg_first_text_footer": [
   "lib/sms.ts"
  ],
+ "msg_first_text_stop_help": [
+  "lib/sms.ts"
+ ],
  "msg_payment_link": [
   "lib/ivr/flow.ts"
  ],

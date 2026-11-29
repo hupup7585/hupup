@@ -73,3 +73,53 @@ describe("seasonal offers sign-up confirmation text", () => {
     await db.delete(schema.voicePrompts);
   });
 });
+
+describe("Admin plan Phase 2 (Nov 28, 2026): the confirmation text is an Owner setting", () => {
+  it("starts at today's value (on), is listed with a plain-English explanation and editable in All settings", async () => {
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    const { CONFIG_EXPLANATIONS } = await import("@/lib/config-explanations");
+    const { configDef } = await import("@/lib/config-registry");
+    const { featureSwitches } = await import("@/lib/feature-switches");
+    const { PHONE_PROMO_TEXT_APPROVED } = await import("@/lib/ivr/flow");
+    const { CATALOG_JOIN_CONFIRM_ON } = await import("@/lib/catalog-join");
+    expect(SETTING_DEFAULTS.seasonalJoinConfirmOn).toBe(true);
+    expect(PHONE_PROMO_TEXT_APPROVED && CATALOG_JOIN_CONFIRM_ON).toBe(true);
+    const e = CONFIG_EXPLANATIONS.seasonalJoinConfirmOn;
+    expect(e?.what && e.where && e.ifChanged).toBeTruthy();
+    expect(configDef("seasonalJoinConfirmOn")).toMatchObject({ type: "bool" });
+    expect(featureSwitches(SETTING_DEFAULTS as never).find((x) => x.id === "seasonal_join_confirm")).toMatchObject({ state: "On", settingKey: "seasonalJoinConfirmOn" });
+    expect(featureSwitches({ ...SETTING_DEFAULTS, seasonalJoinConfirmOn: false } as never).find((x) => x.id === "seasonal_join_confirm")?.state).toBe("Off");
+  });
+
+  it("off: a JOIN reply and a website-box YES still sign up, but no text; on again: the text goes once", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const { requestPromoByCustomer } = await import("@/lib/sms-reenroll");
+    await saveSetting("seasonalJoinConfirmOn", false, null);
+    try {
+      await gotCatalog("+18455550411");
+      await text("+18455550411", "JOIN", "SMo1");
+      expect(to("+18455550411")).toEqual([]);
+      const [c] = await db.select().from(schema.customers).where((await import("drizzle-orm")).eq(schema.customers.phone, "+18455550411"));
+      expect(c.marketingOptIn).toBe(true);
+      // website box: the YES request goes out (unchanged), the YES signs up, no confirmation text
+      await requestPromoByCustomer("+18455550412", "website box test");
+      const before = to("+18455550412").length;
+      await text("+18455550412", "YES", "SMo2");
+      const [c2] = await db.select().from(schema.customers).where((await import("drizzle-orm")).eq(schema.customers.phone, "+18455550412"));
+      expect(c2.marketingOptIn).toBe(true);
+      expect(to("+18455550412").slice(before)).toEqual([]);
+    } finally {
+      await saveSetting("seasonalJoinConfirmOn", true, null);
+    }
+    expect(await sendSeasonalJoinConfirm("+18455550413")).toBe(true);
+    expect(await sendSeasonalJoinConfirm("+18455550413")).toBe(false);
+    expect(to("+18455550413")).toEqual([EXACT]);
+  });
+
+  it("the All settings Save parses on/off into a real true/false (what the sender reads)", async () => {
+    const { configDef, validateConfig } = await import("@/lib/config-registry");
+    const def = configDef("seasonalJoinConfirmOn")!;
+    expect(validateConfig(def, "off")).toEqual({ ok: true, value: false });
+    expect(validateConfig(def, "on")).toEqual({ ok: true, value: true });
+  });
+});
