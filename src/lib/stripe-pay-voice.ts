@@ -55,7 +55,25 @@ function line(prompts: PromptOverrides, key: PromptKey) {
   return promptText(prompts, key);
 }
 
-async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides) {
+/**
+ * Deep check 03:00 T31 (board deep-check item 6): the card tries this hand-off may use. The tries per call (Admin,
+ * Payments) count every card in the keypad: with 1 or 2 tries per call the first hand-off gets 1 or 2, not 3; a later
+ * hand-off gets what is left (at least 1: the hotline only hands off while tries are left), never more than MAX_TRIES.
+ */
+async function handoffTries(mainCallSid: string): Promise<number> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const { phonePayLimits } = await import("@/lib/phonepay-watch");
+    const { getSession } = await import("@/lib/ivr/session");
+    const perCall = phonePayLimits((await getSettings()) as unknown as Record<string, unknown>).triesPerCall;
+    const before = Math.max(0, Number((await getSession(mainCallSid))?.data?.stripeHandoffs ?? 1) - 1); // this hand-off was counted before dialing
+    return Math.min(MAX_TRIES, Math.max(1, perCall - before * MAX_TRIES));
+  } catch {
+    return MAX_TRIES;
+  }
+}
+
+async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides, max = MAX_TRIES) {
   const group = await getPaymentGroup(orderId);
   if (!group || group.primary.order.status !== "PENDING_PAYMENT") {
     vr.hangup();
@@ -89,7 +107,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     maxAttempts: 2,
     timeout: 10,
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    action: payUrl("result", { o: orderId, n: tries, t: tok(orderId, sid), c: due, ca: amountTok(orderId, sid, due) }),
+    action: payUrl("result", { o: orderId, n: tries, m: max, t: tok(orderId, sid), c: due, ca: amountTok(orderId, sid, due) }),
   });
   pay.prompt({ for: "payment-card-number" }).say(voice(), line(prompts, "pay_card_number"));
   pay.prompt({ for: "expiration-date" }).say(voice(), line(prompts, "pay_expiration"));
@@ -162,7 +180,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup();
       return vr.toString();
     }
-    return (await payTwiml(vr, v.orderId, sid, 1, prompts)).toString();
+    return (await payTwiml(vr, v.orderId, sid, 1, prompts, await handoffTries(v.mainCallSid))).toString();
   }
 
   const orderId = Number(query.get("o"));
@@ -171,6 +189,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     return vr.toString();
   }
   const tries = Number(query.get("n") || 1);
+  const max = Math.min(MAX_TRIES, Math.max(1, Number(query.get("m") || MAX_TRIES))); // T31 (the URL is Twilio-signed)
 
   if (action === "result") {
     const result = body.Result ?? "";
@@ -207,11 +226,11 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     if (result === "caller-hung-up") return vr.toString();
     // Declined or not completed: recorded (with last 4 when there was a card), then try again or get the link
     if (body.PaymentError || result === "payment-connector-error" || last4) await recordPaymentResult(ids, "declined", last4, null);
-    if (tries >= MAX_TRIES) {
+    if (tries >= max) {
       vr.hangup(); // the hotline emails the payment link
       return vr.toString();
     }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, t: tok(orderId, sid) }), method: "POST" });
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, m: max, t: tok(orderId, sid) }), method: "POST" });
     g.say(voice(), line(prompts, "pay_declined"));
     vr.hangup();
     return vr.toString();
@@ -228,7 +247,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         vr.hangup();
         return vr.toString();
       }
-      return (await payTwiml(vr, orderId, sid, tries + 1, prompts)).toString();
+      return (await payTwiml(vr, orderId, sid, tries + 1, prompts, max)).toString();
     }
     vr.hangup(); // 2, or no key: the hotline emails the payment link
     return vr.toString();
