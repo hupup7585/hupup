@@ -82,3 +82,23 @@ describe("STOP and HELP in the first text each number gets", () => {
     expect(h.sent.filter((m) => m.to === "+18455550704").map((m) => m.body)).toEqual([SEASONAL_JOIN_CONFIRM_TEXT]);
   });
 });
+
+describe("Admin plan (Nov 28, 2026): the first-text ending is an editable message", () => {
+  it("defaults to the approved words; the Owner's edited words go on a new number's first text only", async () => {
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    expect(PROMPTS.msg_first_text_stop_help).toMatchObject({ group: "Texts and emails", message: true, text: FIRST_TEXT_STOP_HELP.trim() });
+    expect(PROMPTS.msg_first_text_stop_help.label).toMatch(/very first text/);
+    await db.insert(schema.voicePrompts).values({ key: "msg_first_text_stop_help", text: "Reply STOP to opt out, HELP for help." });
+    try {
+      const P = "+18455550705";
+      await sendMessage({ to: P, body: "Hup Up Attractions: Here is our catalog!", kind: "system", event: "catalog_request" });
+      await sendMessage({ to: P, body: "Hup Up Attractions: Here is our catalog!", kind: "system", event: "catalog_request" });
+      const bodies = h.sent.filter((m) => m.to === P).map((m) => m.body);
+      expect(bodies).toEqual(["Hup Up Attractions: Here is our catalog! Reply STOP to opt out, HELP for help.", "Hup Up Attractions: Here is our catalog!"]);
+    } finally {
+      await db.delete(schema.voicePrompts);
+    }
+    await sendMessage({ to: "+18455550706", body: "Catalog.", kind: "system", event: "catalog_request" });
+    expect(h.sent.filter((m) => m.to === "+18455550706").map((m) => m.body)).toEqual(["Catalog. Reply STOP to stop, or HELP for help."]);
+  });
+});

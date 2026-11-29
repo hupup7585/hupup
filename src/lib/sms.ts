@@ -209,8 +209,17 @@ function FIRST_TEXT_KINDS(kind: MessageKind, event: string | undefined): boolean
 }
 /** The text already tells how to stop and get help (the sign-up confirmation, for one). */
 export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP\b/.test(body);
-export function withFirstTextLine(body: string): string {
-  return `${body.trimEnd()}${FIRST_TEXT_STOP_HELP}`;
+export function withFirstTextLine(body: string, ending: string = FIRST_TEXT_STOP_HELP): string {
+  return `${body.trimEnd()} ${ending.trim()}`;
+}
+/** The ending as the Owner set it (Hotline prompts > Texts and emails, msg_first_text_stop_help), else the approved words. */
+async function firstTextEnding(): Promise<string> {
+  try {
+    const { messageText } = await import("@/lib/ivr/prompts");
+    return (await messageText("msg_first_text_stop_help")).trim() || FIRST_TEXT_STOP_HELP;
+  } catch {
+    return FIRST_TEXT_STOP_HELP;
+  }
 }
 /** True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). */
 export async function neverTexted(phone: string): Promise<boolean> {
@@ -350,7 +359,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // lines say only "Message and data rates may apply."). Catalog, order and payment link texts to a number that never
   // got a text from us end with exactly " Reply STOP to stop, or HELP for help."; later texts do not.
   const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && (await neverTexted(to));
-  if (first) input = { ...input, body: withFirstTextLine(input.body) };
+  if (first) input = { ...input, body: withFirstTextLine(input.body, await firstTextEnding()) };
   else if (kind === "transactional" && !input.mmsResend) {
     // The first text after a texting consent carries the full disclosure and the terms link (Abraham, Nov 24, 2026)
     const footer = (await needsConsentFooter(to)) ? await consentFooter() : null;

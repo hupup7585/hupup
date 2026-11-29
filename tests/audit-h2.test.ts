@@ -11,7 +11,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/delivery-areas", async (orig) => ({
   ...(await orig<typeof import("@/lib/delivery-areas")>()),
   deliveryQuote: async (address: string | null) =>
-    !address ? { ok: false, reason: "no_address" } : /kiryas/i.test(address) ? { ok: true, zone: "KJ", feeCents: 1000, kind: "local" } : /monroe/i.test(address) ? { ok: true, zone: "Monroe", feeCents: 1500, kind: "local" } : { ok: false, reason: "outside" },
+    !address ? { ok: false, reason: "no_address" } : /kiryas/i.test(address) ? { ok: true, zone: "KJ", feeCents: 1000, kind: "local" } : /monroe/i.test(address) ? { ok: true, zone: "Monroe", feeCents: 1500, kind: "area" } : { ok: false, reason: "outside" },
 }));
 
 import { eq } from "drizzle-orm";

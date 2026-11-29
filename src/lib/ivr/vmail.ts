@@ -118,7 +118,7 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
     return vr;
   }
 
-  return {
+  const handlers: Record<string, (ctx: Ctx, vr: VR) => Promise<VR> | VR> = {
     // ---- sign in ----
     async "vm-start"(ctx, vr) {
       if (!vmAccessActive()) return h.back(vr, "menu");
@@ -682,4 +682,29 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
       return h.back(vr, "vm-opts");
     },
   };
+
+  /**
+   * M64, phone side (Admin session's note, Nov 28, 2026): a signed-in person opens only their own box and the shared
+   * boxes. The box number (b) and the message (v) in the address are checked on every step, so changing them never
+   * opens someone else's personal box (the Owner's included); anything else goes back to their own main menu.
+   */
+  const mayOpen = async (ctx: Ctx, b: number) => b === ownBox(ctx) || (await sharedBoxes()).some((x) => x.id === b);
+  const guarded: typeof handlers = {};
+  // the sign-in steps choose a box and ask for its own password; they are not opening anything yet
+  const SIGN_IN = new Set(["vm-start", "vm-num", "vm-num-heard", "vm-pass", "vm-pass-heard"]);
+  for (const [name, fn] of Object.entries(handlers)) {
+    guarded[name] = async (ctx, vr) => {
+      if (!SIGN_IN.has(name) && signedIn(ctx)) {
+        const b = Number(ctx.query.get("b")) || 0;
+        const v = Number(ctx.query.get("v")) || 0;
+        const msg = v ? await getMsg(v) : null;
+        if ((b && !(await mayOpen(ctx, b))) || (msg && !(await mayOpen(ctx, Number(msg.boxId))))) {
+          await log(ctx, "Refused: a box that is not theirs", { boxId: b || Number(msg?.boxId) || null });
+          return h.back(vr, "vm-main", { s: 1 });
+        }
+      }
+      return fn(ctx, vr);
+    };
+  }
+  return guarded;
 }

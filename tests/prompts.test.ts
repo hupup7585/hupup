@@ -56,6 +56,7 @@ describe("hotline voice", () => {
 describe("delivery is an additional fee on the phone", () => {
   it("no prompt says the price includes delivery", () => {
     for (const [k, def] of Object.entries(PROMPTS) as [string, PromptDef][]) {
+      if (k === "delivery_charges") continue; // Abraham's approved delivery charges (Nov 27, 2026, 10:30 AM ET): "Ocean balls: free delivery."
       expect(def.text, k).not.toMatch(/includes delivery|free delivery|delivery is free/i);
     }
     expect(PROMPTS.product_intro.text).toBe("Great choice! The {item} is {price}. Delivery is available for an additional fee, and our team will give you the delivery price.");

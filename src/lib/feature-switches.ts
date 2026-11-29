@@ -26,6 +26,7 @@ const mode = (m: string) => MODE_WORDS[m] ?? m;
 
 export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFAULTS as Record<string, unknown>): FeatureSwitch[] {
   const yes = (k: string) => onOff(Boolean(settings[k]));
+  const on = (v: unknown) => onOff(v !== false && v !== "false"); // a setting that is on unless turned off
   return [
     { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON), waitsFor: "Abraham's OK (stays off)" },
     { id: "phone_promo_old", label: "Old three-step promo sign-up on the phone", state: mode(PHONE_PROMO_MODE), waitsFor: "Replaced by the paid-order question" },
@@ -35,6 +36,7 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
     { id: "vm_access", label: "Staff voicemail by phone", state: onOff(VM_ACCESS_LIVE_APPROVED), waitsFor: "Approved" },
     { id: "hebrew_dates", label: "Hebrew dates in messages", state: onOff(MESSAGE_DUAL_DATES), waitsFor: "Abraham's OK (stays off)" },
     { id: "staff_promo", label: "Staff promo sign-up box", state: mode(String(settings.staffPromoMode ?? "owner_preview")), waitsFor: "Abraham's OK", settingKey: "staffPromoMode" },
+    { id: "seasonal_join_confirm", label: "Seasonal offers: sign-up confirmation text", state: on(settings.seasonalJoinConfirmOn), waitsFor: "Approved Nov 27, 2026", settingKey: "seasonalJoinConfirmOn" },
     { id: "pay_dates", label: "After payment: the delivery and pickup dates line", state: onOff(PAY_DATES_LIVE), waitsFor: "Approved Nov 26, 2026" },
     { id: "directory_lookup", label: "Caller lookup in the directory", state: "Preview only", waitsFor: "Abraham's OK on its lines" },
     { id: "speech_to_text", label: "Speech to text for spoken answers", state: onOff(STT_LIVE_APPROVED), waitsFor: "Approved Nov 17, 2026" },
