@@ -35,16 +35,38 @@ export type ReserveResult =
  * Locks the product row so two simultaneous callers can never both get the last unit.
  */
 /** An additional gun pack (the hidden "Laser tag add-ons" group). */
-export async function isLaserAddon(exec: { execute: typeof db.execute }, productId: number): Promise<boolean> {
-  const r = await exec.execute(sql`SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ${productId} AND c.name ~* '^laser tag add-ons$'`);
-  return r.rows.length > 0;
+/** Catalog > Item types as saved by the Owner (empty = the name rule everywhere). */
+async function savedItemTypes(exec: { execute: typeof db.execute }) {
+  const { parseItemTypes } = await import("@/lib/item-types");
+  const raw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'itemTypes' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  return parseItemTypes(raw);
 }
-/** The booking has an inflatable maze (laser category, "maze" in the name). */
+
+/**
+ * A laser tag add-on pack (only with a maze). Board item (ecstatic-clarke, Nov 29, 2026): Catalog > Item types when the
+ * Owner set them, the same rule the phone uses; else the category name, as before.
+ */
+export async function isLaserAddon(exec: { execute: typeof db.execute }, productId: number): Promise<boolean> {
+  const r = await exec.execute(sql`SELECT c.id AS cat_id, c.name AS cat FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ${productId}`);
+  const row = r.rows[0] as { cat_id: number; cat: string } | undefined;
+  if (!row) return false;
+  const { categoryKind } = await import("@/lib/item-types");
+  return categoryKind({ id: Number(row.cat_id), name: String(row.cat) }, await savedItemTypes(exec)) === "laser_addons";
+}
+/**
+ * The booking has an inflatable maze: a laser tag item whose role is a maze (Catalog > Item types when set, the same
+ * rule as the phone), else as before a laser category item with "maze" in its name.
+ */
 export async function orderHasMaze(exec: { execute: typeof db.execute }, orderId: number): Promise<boolean> {
   const r = await exec.execute(sql`
-    SELECT 1 FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
-    WHERE oi.order_id = ${orderId} AND c.name ~* 'laser' AND c.name !~* 'add-ons' AND p.name ~* 'maze' LIMIT 1`);
-  return r.rows.length > 0;
+    SELECT p.id, p.name, c.id AS cat_id, c.name AS cat FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
+    WHERE oi.order_id = ${orderId}`);
+  const { categoryKind, laserRole, isMazeRole } = await import("@/lib/item-types");
+  const types = await savedItemTypes(exec);
+  return (r.rows as { id: number; name: string; cat_id: number; cat: string }[]).some((x) => {
+    const kind = categoryKind({ id: Number(x.cat_id), name: String(x.cat) }, types);
+    return kind === "laser_tag" && isMazeRole(laserRole({ id: Number(x.id), name: String(x.name) }, kind, types));
+  });
 }
 /**
  * Abraham, Nov 25, 2026, 15:06: removing the maze no longer drops the extra gun sets. They are guns, and a guns-only

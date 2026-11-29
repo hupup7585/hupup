@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config, publicEmail } from "@/lib/config";
-import { SERVICE_AREA } from "@/lib/site-copy";
+import { DELIVERY_CHARGES, SERVICE_AREA, deliveryChargeLines } from "@/lib/site-copy";
 import { getSettings } from "@/lib/settings";
 import { hoursLines, officeOpenNow, todayHours } from "@/lib/business-hours";
 
@@ -21,6 +21,8 @@ export type SiteContent = {
   phoneDisplay: string;
   phoneE164: string;
   categories: { id: number; name: string; description: string; slug: string }[];
+  /** The delivery charges list, with the prices from Admin > Delivery settings. */
+  deliveryCharges: { title: string; lines: readonly string[] };
 };
 
 /** Website content keys in app_settings (edited from /admin/website). */
@@ -64,5 +66,13 @@ export async function getSiteContent(): Promise<SiteContent> {
     phoneDisplay: config.hotlineDisplay,
     phoneE164: config.hotlineE164,
     categories: cats,
+    deliveryCharges: await (async () => {
+      try {
+        const { flatPrices } = await import("@/lib/delivery-flat");
+        return deliveryChargeLines(flatPrices((await getSettings()) as never));
+      } catch {
+        return DELIVERY_CHARGES;
+      }
+    })(),
   };
 }
