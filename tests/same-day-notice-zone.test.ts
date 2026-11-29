@@ -26,7 +26,10 @@ vi.useFakeTimers({ toFake: ["Date"] });
 vi.setSystemTime(new Date("2027-01-11T17:00:00Z"));
 afterAll(() => void vi.useRealTimers());
 const PINNED = process.env.HUP_CALENDAR_NOW; // the test setup's pinned day, put back after each test
-afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
+afterAll(() => {
+  vi.useRealTimers();
+  process.env.HUP_CALENDAR_NOW = PINNED;
+});
 
 const call = (action: string) => handleVoice({ action, query: new URLSearchParams(), body: { CallSid: "CAzone" }, callSid: "CAzone", from: "+18455550818" });
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1]).join(" ");
@@ -52,6 +55,7 @@ describe("same-day notice after the address", () => {
     expect(said(x1)).toContain("please call our customer service after the order was placed");
     h.open = false;
     expect(said(await call("addr-price"))).toContain("please leave a message for customer service after the order was placed");
+    vi.useRealTimers();
   });
   it("no notice when no day in the cart is today", async () => {
     await cartFor(addDays(todayISO(), 5));
