@@ -97,3 +97,29 @@ describe("API keys page", () => {
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/keys", KeyRound, "API keys", O]');
   });
 });
+
+describe("deep check Nov 29 S32: API Keys page code", () => {
+  it("once the page password is set, an emailed setup code is refused, and the password can't be replaced by a code alone", async () => {
+    // (the page password was set by the earlier test in this file)
+    await expect(k.requestSetupCode(who)).rejects.toThrow("already set");
+    const r = await k.setPagePassword("another long password", "123456", who);
+    expect(r.ok).toBe(false);
+  });
+  it("a code that has had 5 tries is refused even when right (a burst gets at most 5 compares); a code works once", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 40 * 60_000)); // past the lock the earlier test set
+    try {
+      await k.checkPagePassword("correct horse battery", who);
+      const right = codeFrom();
+      await db.update(schema.loginCodes).set({ attempts: k.MAX_TRIES }).where(eq(schema.loginCodes.channel, "api-keys:email"));
+      expect((await k.checkCode(right, who)).ok).toBe(false);
+      vi.setSystemTime(new Date(Date.now() + 40 * 60_000));
+      await k.checkPagePassword("correct horse battery", who);
+      const again = codeFrom();
+      expect((await k.checkCode(again, who)).ok).toBe(true);
+      expect((await k.checkCode(again, who)).ok).toBe(false); // once
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
