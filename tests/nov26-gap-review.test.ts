@@ -235,7 +235,7 @@ describe("server-side guards", () => {
 
 describe("no card data in logs", () => {
   it("payment code never logs the raw notice, its fields, or card numbers", () => {
-    const paymentFiles = [...files("src/app/api/sola"), ...files("src/app/api/stripe"), ...files("src/app/api/pay-voice"), "src/lib/sola.ts", "src/lib/sola-phonepay.ts", "src/lib/stripe.ts", "src/lib/stripe-ops.ts", "src/lib/payment-result.ts"].filter((p) => /\.tsx?$/.test(p));
+    const paymentFiles = [...files("src/app/api/sola"), ...files("src/app/api/stripe"), ...files("src/app/api/pay-voice"), "src/lib/sola.ts", "src/lib/sola-notice.ts", "src/lib/sola-confirm.ts", "src/lib/sola-phonepay.ts", "src/lib/stripe.ts", "src/lib/stripe-ops.ts", "src/lib/payment-result.ts"].filter((p) => /\.tsx?$/.test(p));
     for (const f of paymentFiles) {
       for (const line of readFileSync(f, "utf8").split("\n").filter((l) => /console\.(log|error|warn|info)\(/.test(l))) {
         expect(line.replace(/field\(fields, "x(Invoice|RefNum)"\)/g, ""), f).not.toMatch(/\b(raw|fields|payload|body|xCardNum|cardNumber|xMaskedCardNumber|xCVV|xExp)\b(?!["'])/);
