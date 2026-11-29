@@ -39,6 +39,8 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 10. **funny-noether fixes taken by the main session (4:45 AM; its session paused)**: R2, R4, B5 (cherry-picked; B5 now locks through the same step so one email), N1, N3, N6 (from b06b0d6 without its R1 Sola change, which live covers). Full suite 3,787 pass. Live at the 5:50 AM merge.
 11. ~~R5 (18:00 list): a resumed multi-day payment booked a day's earlier money again~~ **FIXED** (only this payment's share is finished and booked; test extra-check-p-payments "R5", fails before). B3/B4 of that list = items 4/5 above (fixed).
 12. ~~B6, N2 (18:00 list, its session paused)~~ **FIXED by the main session**: B6 a voicemail alert error after some alerts went out keeps the claim (nobody alerted twice); N2 a text our sweep guessed "failed" takes Twilio's late real status. Tests fail before, pass after. Left on that list: N4, N5 (owner session).
+13. ~~Board finding: the Shabbes link hour got 4 extra minutes when opened~~ **FIXED** (the refusal counts as the one opening; the Admin session's Friday call test is green and unmarked).
+14. **Website session (bold-ride, active again)**: merge live after the 5:50 AM push; conflicts in ServiceArea/ServiceAreaC (keep live's `(c.deliveryCharges ?? DELIVERY_CHARGES)` list from Admin prices), `orders.ts` (keep live), the board.
 6. Phone words waiting for Abraham (nothing ships before his OK): ocean balls menu prices on a two-day booking (decision 29); Yom Tov one-hour reopen (32).
 
 ## Website session (owns `src/app/(site)/**`, `src/components/site/**`, `src/lib/site-copy.ts` layout only, `src/lib/same-day-notice.ts`, `src/lib/stripe*.ts`, `src/app/paid/**`)
