@@ -202,6 +202,22 @@ describe("deep check Nov 29 S49: a staff hold changed to Payment pending from th
   });
 });
 
+describe("deep check Nov 29 S50: New York times around the clock changes", () => {
+  it("an Eastern date and time is the right moment on both clock-change days (Sola report times and staff holds)", async () => {
+    const { easternToDate } = await import("@/lib/sola-phonepay");
+    const ny = (s: string) => easternToDate(s).toLocaleString("en-US", { timeZone: "America/New_York", hour12: false });
+    for (const [s, want] of [
+      ["2027-03-14 01:30", "3/14/2027, 01:30:00"],
+      ["2027-03-14 03:30", "3/14/2027, 03:30:00"],
+      ["2027-03-14 06:00", "3/14/2027, 06:00:00"],
+      ["2027-11-07 03:00", "11/7/2027, 03:00:00"],
+      ["2027-11-07 05:30", "11/7/2027, 05:30:00"],
+      ["2027-07-01 18:00", "7/1/2027, 18:00:00"],
+      ["2027-01-15 09:15", "1/15/2027, 09:15:00"],
+    ]) expect(ny(s), s).toBe(want);
+  });
+});
+
 describe("refusals and stock locks", () => {
   it("a booked or paid order can't be put on hold; the status buttons can't set On hold", async () => {
     const b = await createBookingAction({ ...base, date: "2027-01-05", items: { [castle]: 1 }, phone: "845-555-0192", payment: "later" });

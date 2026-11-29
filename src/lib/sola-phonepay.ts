@@ -163,7 +163,11 @@ export function easternToDate(s: string): Date {
     const mm = /GMT([+-])(\d{2}):(\d{2})/.exec(p);
     return mm ? (mm[1] === "-" ? -1 : 1) * (+mm[2] * 60 + +mm[3]) : -300;
   };
-  return new Date(asUtc - off(asUtc) * 60_000);
+  // Deep check Nov 29 S50: the offset is the one in force at the real moment, not at the wall time read as UTC (that was
+  // an hour off for a few hours after each clock change: Sola's report times and staff holds "until" a time)
+  const first = asUtc - off(asUtc) * 60_000;
+  const second = off(first);
+  return new Date(second === off(asUtc) ? first : asUtc - second * 60_000);
 }
 
 export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: string | null; last4: string | null; cardType: string | null; approved: boolean };
