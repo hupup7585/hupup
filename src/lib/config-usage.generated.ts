@@ -953,6 +953,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/feature-switches.ts",
+  "lib/invoice-send.ts",
   "lib/invoice-share.ts"
  ],
  "staffPromoMode": [

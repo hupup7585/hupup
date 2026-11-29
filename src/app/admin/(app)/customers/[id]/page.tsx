@@ -5,6 +5,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { visibleBoxSql } from "@/lib/vm-privacy";
 import { db, schema } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
+import { sendOrderInvoiceAction } from "../../orders/[id]/invoice-send-actions";
 import { formatPhone } from "@/lib/phone";
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/orders";
@@ -135,9 +136,21 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : "Booked in person"}
                   {showMoney && ` · ${payState(o).label}`}
                 </span>
+                {/* Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time; logged on the order */}
+                {o.status !== "CANCELLED" && (
+                  <form action={sendOrderInvoiceAction.bind(null, o.id)} data-customer-send-invoice>
+                    <ConfirmSubmit message={`Email the invoice for order ${orderNumber(o.id)} to ${c.email || "the customer"}?`} className="text-sm font-semibold text-navy underline">Send invoice</ConfirmSubmit>
+                  </form>
+                )}
               </li>
             ))}
           </ul>
+          {staff.role === "owner" && (
+            <p className="mt-3 text-sm" data-customer-new-invoice>
+              <Link className="font-semibold text-navy underline" href="/admin/bookkeeping?tab=invoices">New invoice for any amount</Link>{" "}
+              <span className="text-muted">(Bookkeeping, Invoices: free lines with your own description and price, discount, tax, then issue and email it).</span>
+            </p>
+          )}
         </div>
       </div>
 

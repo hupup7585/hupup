@@ -3,6 +3,7 @@ import { itemDisplayName } from "@/lib/item-name";
 import { extraLineLabel } from "@/lib/second-day";
 import { getSettings } from "@/lib/settings";
 import HoldPanel from "./HoldPanel";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrderWithItems, orderNumber } from "@/lib/orders";
@@ -37,7 +38,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
   const { id } = await params;
   const staff = await requireAdmin();
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // a staff hold whose time is up shows Hold expired
@@ -332,6 +333,33 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <PromoSignupPanel orderId={o.id} phoneDisplay={customer?.phone ? formatPhone(customer.phone) : ""} step2={customer?.phone ? staffPromoStep2(customer.phone) : "Should we text your number, or a different number?"} preview={String((await getSettings()).staffPromoMode ?? "owner_preview") !== "live"} stopped={textStatus === "stopped"} />
           )}
         </div>
+        {staff.role !== "delivery" && (await (async () => {
+          // Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time, as often as needed; every send logged
+          const { invoiceSends } = await import("@/lib/invoice-send");
+          const { sendOrderInvoiceAction } = await import("./invoice-send-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.invoice, sp.invoices);
+          const sends = await invoiceSends(o.id);
+          return (
+            <section className="card mb-5 p-5" data-send-invoice>
+              <h2 className="mb-1 font-bold">Invoice</h2>
+              <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbes or Yom Tov, it goes out by itself right after.</p>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-send-invoice-msg>{m}</p>}
+              <form action={sendOrderInvoiceAction.bind(null, o.id)}>
+                <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send invoice by email</ConfirmSubmit>
+              </form>
+              <p className="mt-2 text-xs text-muted">By text: waits for Abraham&rsquo;s approval of the text words.</p>
+              {sends.length > 0 && (
+                <ul className="mt-3 grid gap-1 text-sm" data-invoice-sends>
+                  {sends.map((x, n) => (
+                    <li key={n}><DualDate at={x.at} /> · {x.by} · Invoice {x.number} by {x.how} to {x.to}{x.held ? ` (held until after Shabbes or Yom Tov)` : ""}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })())}
         {staff.role !== "delivery" && (await (async () => {
           // Staff hold (Abraham, Nov 26, 2026, 11:19 PM): Admin only
           const H = await import("@/lib/staff-hold");
