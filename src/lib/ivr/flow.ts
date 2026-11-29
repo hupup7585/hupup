@@ -1651,6 +1651,17 @@ async function clearSpan(ctx: Ctx, date: string) {
   if (ctx.session) ctx.session.data.spanDays = spans;
 }
 
+/**
+ * Deep check 09:00 P17: another item for the day already chosen on this call (the date step is skipped). A "next day
+ * too" (Box 18 key 2) or closed-day choice belongs to the item it was made for: the new item is booked for that date
+ * only (its own pickup, no 1.5x), as when the date is entered again and confirmed.
+ */
+async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
+  await clearSpan(ctx, day);
+  await chooseDay(ctx, day);
+  return back(vr, "qty", { p: productId, d: day });
+}
+
 /** This day becomes the one being shopped for on the call; an order already held for the same rental is reused. */
 async function chooseDay(ctx: Ctx, date: string) {
   const sameDay = await dayOrder(ctx, date);
@@ -1674,17 +1685,18 @@ async function sayFriMutzePrice(target: VR | Gather, ctx: Ctx, friday: string, p
  * Box 150 keys (Abraham, Nov 18, 2026): pound = Friday only; 1 = keep the rental for Mutze Shabbes (picked up Sunday
  * 9:00 AM), then box 149; 2 = a different date. The Friday only line is not approved yet (preview only).
  */
-async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: string, d: string | undefined) {
+async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: string, d: string | undefined, a?: string) {
   // Approved Nov 24, 2026: 1 = correct (Friday only), 2 = keep it for Mutze Shabbes, 3 or star = a different date;
-  // pound or any other key is not valid
-  // Phone pass 2 #5: "another day" (a) keeps its way back (star at the date step: box 25, never the bookings menu)
-  const a = ctx.query.get("a") ?? undefined;
+  // pound or any other key is not valid. P21: "another day" (a) stays on every way back.
   if (d === "3" || d === "*") return back(vr, "date", { p, a });
   if (d !== "1" && d !== "2") {
     if (d) sp(vr, ctx, "not_valid");
     return back(vr, "date-ask", { p, d: date, a });
   }
   d = d === "2" ? "1" : "#"; // the code below: "1" keeps it for Mutze Shabbes, "#" is Friday only
+  // P18: the caller chose here (Friday only, or Friday with Mutze Shabbes): no span left on this Friday from an earlier
+  // closed-day offer, so "Friday only" is never booked as Friday through Sunday
+  await clearSpan(ctx, date);
   await chooseDay(ctx, date);
   const kept = new Set(ctx.session?.data.mutzeDays ?? []);
   const prod = p ? await getProduct(Number(p)) : null;
@@ -1842,8 +1854,12 @@ async function lineRingsNowFor(k: RingKey, settings: Awaited<ReturnType<typeof g
   const line = RING_KEY_LINE[k] ?? "office";
   if (!effectiveLine(hours, line).on) return false; // switched off: this line goes to its voicemail
   const inHours = line === "office" ? officeOpenNow(at, settings) : lineOpen(hours, line, at, settings);
-  if (opts.hoursOnly) return inHours && !isShabbosOrYomTov(iso); // bookings key 0: the line's own hours only (no after-hours ringing)
-  return lineRingsNow(k, at, settings, { officeOpen: inHours, shabbosOrYomTov: isShabbosOrYomTov(iso), candleLighting: erevCandleLighting(iso, settings) });
+  // Deep check 09:00 P16: Shabbes and Yom Tov by the clock (candle lighting to the end), not by the date, so a line's
+  // own Saturday-night (Motzei Shabbes) hours on the Hours page ring once Shabbes is out. The after-hours switch still
+  // never rings on a Shabbes or Yom Tov date outside the line's own hours (as before).
+  const locked = bookingLock(at, settings).locked;
+  if (opts.hoursOnly) return inHours && !locked; // bookings key 0: the line's own hours only (no after-hours ringing)
+  return lineRingsNow(k, at, settings, { officeOpen: inHours && !locked, shabbosOrYomTov: locked || (isShabbosOrYomTov(iso) && !inHours), candleLighting: erevCandleLighting(iso, settings) });
 }
 
 /**
@@ -3004,31 +3020,33 @@ const handlers: Record<string, Handler> = {
       return back(vr, "balloons", { c, f });
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
-    return back(vr, "balloon", { p: p.id });
+    return back(vr, "balloon", { p: p.id, f }); // P21: the list's "free that date" filter comes along for star
   },
 
   /** Box 154: "{Item}, item {item number}, {price}. To add it to your shopping cart, press 1. ..." */
   async balloon(ctx, vr) {
     const p = await getProduct(Number(ctx.query.get("p")));
     if (!p) return back(vr, "book");
-    const g = keypad(vr, url("balloon-choice", { p: p.id }));
+    const f = ctx.query.get("f") ?? undefined;
+    const g = keypad(vr, url("balloon-choice", { p: p.id, f }));
     // the whole item recording ("item seven two zero one") for "item {number}" when it is uploaded (Nov 24, 2026)
     const bn = balloonEntry(p.name)?.number;
     sp(g, ctx, "box154", { item: p.name, number: digitWords(bn ?? ""), price: spokenMoney(p.priceCents), ...(bn ? { "@number": `balloon_num_${bn}` } : {}) });
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
-    return bookNoInput(vr, ctx, "balloon", { p: p.id });
+    return bookNoInput(vr, ctx, "balloon", { p: p.id, f });
   },
 
   async "balloon-choice"(ctx, vr) {
     const p = await getProduct(Number(ctx.query.get("p")));
     if (!p) return back(vr, "book");
+    const f = ctx.query.get("f") ?? undefined; // P21
     const d = ctx.body.Digits;
-    if (!d) return bookNoInput(vr, ctx, "balloon", { p: p.id });
-    if (d === "*") return back(vr, "balloons", { c: p.categoryId });
+    if (!d) return bookNoInput(vr, ctx, "balloon", { p: p.id, f });
+    if (d === "*") return back(vr, "balloons", { c: p.categoryId, f });
     if (d === "0") return back(vr, "cart");
     if (d === "1") {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+      return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
     }
     if (d === "2") {
       await track(ctx.callSid, "item_details", `Heard the details of ${p.name}`, { item: p.name, productId: p.id });
@@ -3039,7 +3057,7 @@ const handlers: Record<string, Handler> = {
       if (description && !/[.!?]$/.test(description)) description += ".";
       if (description) description = description[0].toUpperCase() + description.slice(1);
       if (sizes || description) {
-        const g = keypad(vr, url("balloon-choice", { p: p.id }));
+        const g = keypad(vr, url("balloon-choice", { p: p.id, f }));
         if (sizes) sp(g, ctx, "box155", { description, item: p.name, ...sizes });
         else {
           say(g, description);
@@ -3047,15 +3065,15 @@ const handlers: Record<string, Handler> = {
           if (tail) say(g, tail);
         }
         menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
-        return bookNoInput(vr, ctx, "balloon", { p: p.id });
+        return bookNoInput(vr, ctx, "balloon", { p: p.id, f });
       }
       if (p.spokenDescription || p.description) say(vr, p.spokenDescription || p.description);
       else sp(vr, ctx, "product_default_desc", { item: p.name });
       pause(vr);
-      return back(vr, "balloon", { p: p.id });
+      return back(vr, "balloon", { p: p.id, f });
     }
     sp(vr, ctx, "not_valid");
-    return back(vr, "balloon", { p: p.id });
+    return back(vr, "balloon", { p: p.id, f });
   },
 
   async "category-choice"(ctx, vr) {
@@ -3063,17 +3081,18 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "category", { c, f: ctx.query.get("f") ?? undefined }); // keeps the "free that date" filter (audit L3)
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
-    if (d === "0") return back(vr, "cart", { c, f: ctx.query.get("f") ?? undefined }); // after the cart, the same item list plays again (extra check P5: still only what is free that day)
+    const f = ctx.query.get("f") ?? undefined; // P21: the "free that date" filter stays on every way back
+    if (d === "0") return back(vr, "cart", { c, f }); // after the cart, the same item list plays again
     const items = await listItems(c, ctx.query.get("f"));
     const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // extra check P5: a wrong key keeps the "free that day" list
+      return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // deep check 09:00 P21: keeps the "free that date" filter, as no key does
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
     // Item first, then the date (Abraham). Adding more items for a day already chosen on this call skips the date.
     const day = ctx.session?.data.day;
-    return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+    return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
   },
 
   async product(ctx, vr) {
@@ -3104,7 +3123,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "2") {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+      return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
     }
     sp(vr, ctx, "not_valid");
     return back(vr, "product", { p: p.id, again: 1 });
@@ -3261,7 +3280,7 @@ const handlers: Record<string, Handler> = {
     const p = ctx.query.get("p") ?? undefined;
     const date = ctx.query.get("d")!;
     const d = ctx.body.Digits;
-    if (ctx.query.get("f") === "1") return friMutzeChoice(ctx, vr, p, date, d);
+    if (ctx.query.get("f") === "1") return friMutzeChoice(ctx, vr, p, date, d, ctx.query.get("a") ?? undefined);
     // Nov 23, 2026: 1 confirms; 2 tries again (the date step); star one step back; pound or another key is not valid
     const a = ctx.query.get("a") ?? undefined;
     if (d === "2" || d === "*") return back(vr, "date", { p, a });
@@ -3375,6 +3394,8 @@ const handlers: Record<string, Handler> = {
     const date = ctx.query.get("d") ?? undefined;
     const pick = ({ "1": ctx.query.get("b"), "2": ctx.query.get("a") } as Record<string, string | null>)[ctx.body.Digits ?? ""];
     if (pick) {
+      // Deep check 09:00 P17: another date for this item: a next-day choice made earlier for that date (another item's) never carries over
+      if (pick !== date) await clearSpan(ctx, pick);
       await chooseDay(ctx, pick);
       return back(vr, "qty", { p, d: pick });
     }
@@ -3689,11 +3710,12 @@ const handlers: Record<string, Handler> = {
   async cart(ctx, vr) {
     const days = await callOrders(ctx);
     const c = ctx.query.get("c") ?? undefined; // the item list the caller came from (Abraham, Phone Menu v3)
+    const f = ctx.query.get("f") ?? undefined; // P21: and its "free that date" filter
     if (!days.length) {
       sp(vr, ctx, "cart_empty");
-      return c ? back(vr, "category", { c }) : back(vr, "book");
+      return c ? back(vr, "category", { c, f }) : back(vr, "book");
     }
-    const g = keypad(vr, url("cart-choice", { c, f: ctx.query.get("f") ?? undefined }));
+    const g = keypad(vr, url("cart-choice", { c, f }));
     // Item removed (box 29a): "Here is your updated cart." then the cart from its date line
     sp(g, ctx, ctx.query.get("u") ? "cart_updated" : "cart_intro");
     for (const o of days) sp(g, ctx, "cart_day", { date: spokenDate(o.order.eventDate), items: itemsPhrase(o.items) });
@@ -3703,16 +3725,17 @@ const handlers: Record<string, Handler> = {
     if (await cartBalloonDay(ctx)) sp(g, ctx, "cart_ocean");
     backLine(g, ctx);
     // From an item list: once the cart has been read, the same item list plays again (Abraham, Phone Menu v3)
-    if (c) return back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }); // extra check P5: the same list, filter kept
+    if (c) return back(vr, "category", { c, f });
     return noInput(vr, ctx, "cart");
   },
 
   async "cart-choice"(ctx, vr) {
     const d = ctx.body.Digits;
     const c = ctx.query.get("c") ?? undefined;
+    const f = ctx.query.get("f") ?? undefined; // P21
     // Star: one step back. With no list to return to, box 25 (when something is in the cart), else the bookings menu;
     // never the main menu (Hark's audit M6, Nov 24, 2026)
-    if (d === "*") return c ? back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
+    if (d === "*") return c ? back(vr, "category", { c, f }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
     if (d === "1") {
       sp(vr, ctx, "checkout_tax_note"); // Abraham (Phone Menu v3): before checkout
       // Nov 23, 2026 (Abraham): the address lookup comes BEFORE the name; a found family gives the name, no name question
@@ -3720,7 +3743,7 @@ const handlers: Record<string, Handler> = {
       if (addrStepsActive(ctx) && directoryLookupOn()) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
-    if (d === "2") return c ? back(vr, "category", { c, f: ctx.query.get("f") ?? undefined }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
+    if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
     if (d === "3") return back(vr, "remove"); // remove an item (box 29b)
     if (d === "9") {
       const day = await cartBalloonDay(ctx);
@@ -3738,7 +3761,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid"); // # or any other key
       return back(vr, "cart", { c });
     }
-    return c ? back(vr, "category", { c }) : noInput(vr, ctx, "cart");
+    return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
   },
 
   /**
@@ -5152,8 +5175,8 @@ const handlers: Record<string, Handler> = {
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "promo-consent");
     if (!group.paid) return back(vr, "goodbye"); // Hark's 2nd check, A2: "approved" only after a real payment
-    // Extra check Pay4: paid, but a day needs staff (the hold ran out and an item was taken meanwhile): never "your
-    // booking is confirmed"; the goodbye, as for an unpaid order (the Owner was emailed to sort it out)
+    // Deep check 09:00 P3: a late payment whose items were taken (Needs attention) is paid but not booked: never "your
+    // booking is confirmed"; the Owner was emailed to call the customer (late payment rule, Abraham, Nov 13, 2026)
     if (group.orders.some((x) => x.order.status === "NEEDS_ATTENTION")) return back(vr, "goodbye");
     const number = spokenDigits(orderNumber(o));
     const g = keypad(vr, url("pay-approved-choice", { o }), { numDigits: 1, timeout: T(vr, "timerPaidWait") });
@@ -5259,6 +5282,19 @@ const handlers: Record<string, Handler> = {
     if (group.paid) return back(vr, "pay-approved", { o });
     // Hark's 2nd check, A2: the hold ran out during payment and nothing was paid: never "approved", no new try
     if (group.due <= 0) {
+      // Deep check 09:00 P3: the hold ran out (released) while the caller was on the Sola line. The charge of this try is
+      // still looked for: found = a late payment (confirmed when the items are still free, else Needs attention and
+      // the Owner told), never a charge left unseen. Only a booking that is now paid hears the approved lines.
+      if (a) {
+        const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+        if (attempt && !attempt.result && attempt.amountCents > 0) {
+          if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
+          await endMainPayLeg(ctx.body.DialCallSid ?? attempt.payLegSid);
+          const r = await checkPhonePayTry(o, a, attempt.amountCents);
+          await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber} after the hold ran out: ${r.result}`, { attempt: a }).catch(() => undefined);
+          if (r.result === "paid") return back(vr, "pay-approved", { o }); // it checks paid and booked (not Needs attention)
+        }
+      }
       await track(ctx.callSid, "step", "Payment step reached after the hold ran out (nothing paid): unpaid goodbye").catch(() => undefined);
       return back(vr, "goodbye");
     }
@@ -6248,7 +6284,7 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     }
     case "item": {
       const day = ctx.session?.data.day;
-      return day ? back(vr, "qty", { p: a.productId, d: day }) : back(vr, "date", { p: a.productId });
+      return day ? sameDayItem(ctx, vr, a.productId, day) : back(vr, "date", { p: a.productId });
     }
     case "back":
       return handlers[ctx.action]({ ...ctx, body: { ...ctx.body, Digits: "*" } }, vr);

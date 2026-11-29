@@ -140,3 +140,14 @@ meantime is skipped without a word: the caller never hears the "item taken" scre
 2. Go where the caller pressed (as today), and mention nothing.
 Nothing was changed until you decide.
 
+
+## Phone booking and payments (deep check 09:00 list, Nov 27, 2026, claude/ecstatic-clarke-x12we8)
+
+25. **Text updates question (Box 49) after many wrong keys (P15):** today a wrong key plays "Sorry, that is not a valid
+    selection." and Box 49 again, with no limit (your Nov 16 rule for every menu). Should it stop after some number of
+    wrong keys, and then what: no texts and on with checkout (as with no key), or something else? Nothing was changed.
+26. **Payment link already sent when the Shabbes cut-off comes (P22):** the cut-off saves the cart and turns the order
+    back into a held cart, so after Shabbes "welcome back" can offer it on the phone, but the payment link the caller
+    already got says "This order is not waiting for payment". Which do you want after Shabbes (until one hour after the
+    phone reopens)? (a) As today: the phone's welcome back, the link no longer works; or (b) the link works again, and
+    the phone has no welcome back for that order (both at once would hold the items twice). Nothing was changed.
