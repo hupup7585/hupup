@@ -38,6 +38,7 @@ export async function setTestEntryAction(form: FormData) {
   const id = Number(form.get("id"));
   if (!(await import("@/lib/db-id")).isDbId(id)) return; // extra check N6: a bad id is ignored, never an error page
   const isTest = form.get("isTest") === "1";
+  if (!(await import("@/lib/db-id")).isDbId(id)) return; // S36: a bad id is ignored, never an error page
   const [before] = await db.select({ isTest: schema.customers.isTest }).from(schema.customers).where(eq(schema.customers.id, id)).limit(1);
   if (!before) return;
   await db.update(schema.customers).set({ isTest }).where(eq(schema.customers.id, id));

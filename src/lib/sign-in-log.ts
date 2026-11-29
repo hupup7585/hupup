@@ -37,7 +37,7 @@ export async function signInLog(limit = 100, now = new Date()) {
   const s = schema.signIns;
   const u = schema.adminUsers;
   const rows = await db
-    .select({ id: s.id, method: s.method, signedInAt: s.signedInAt, signedOutAt: s.signedOutAt, expiresAt: s.expiresAt, endReason: s.endReason, userAgent: s.userAgent, name: u.name, role: u.role })
+    .select({ id: s.id, method: s.method, signedInAt: s.signedInAt, signedOutAt: s.signedOutAt, expiresAt: s.expiresAt, endReason: s.endReason, userAgent: s.userAgent, location: s.location, keptSignedIn: s.keptSignedIn, deviceId: s.deviceId, newDevice: s.newDevice, userId: s.userId, name: u.name, role: u.role })
     .from(s)
     .leftJoin(u, eq(u.id, s.userId))
     .orderBy(desc(s.signedInAt), desc(s.id))

@@ -148,7 +148,12 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     await oneAtATime(`stripe-refund:${r.charge ?? r.payment_intent ?? r.id}`, async () => {
       // a charge.refunded notice with no list already recorded this charge's refunds by its total (fallback): not again
       if ((await db.execute(sql`SELECT 1 FROM order_refunds WHERE stripe_refund_id LIKE ${`stripe-charge:${r.charge ?? ""}:%`} LIMIT 1`)).rows.length) return;
-      await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
+      // Deep check Nov 28 S25: a refund sent from Admin whose notice arrives before Admin saved Stripe's answer takes over
+      // Admin's own "sending" row (same order and amount, no refund id yet, the last 10 minutes), so it is one refund,
+      // by that staff member, counted once, and the row is never left "sending" (blocking that amount for 24 hours)
+      const [mine] = (await db.execute(sql`SELECT id, user_id FROM order_refunds WHERE order_id = ${o.id} AND provider = 'stripe' AND status = 'sending' AND stripe_refund_id IS NULL AND amount_cents = ${r.amount} AND created_at > now() - interval '10 minutes' ORDER BY id LIMIT 1`)).rows as { id: number; user_id: number | null }[];
+      if (mine) await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "admin", userId: mine.user_id ?? null, status: r.status, reservedId: Number(mine.id) });
+      else await applyRefund(o, { amountCents: r.amount, refundId: r.id, provider: "stripe", source: "stripe_dashboard", userId: null, status: r.status });
     });
   }
 }

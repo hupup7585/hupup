@@ -161,7 +161,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
     ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
-  const offerOff = Math.max(0, o.offerDiscountCents ?? 0);
+  const offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
   return createDoc(
     {
       kind,

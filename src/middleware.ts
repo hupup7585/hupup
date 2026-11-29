@@ -13,7 +13,15 @@ export function middleware(req: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  // "Keep this device signed in" (Abraham, Nov 29, 2026): browsers end any cookie after 400 days, so a kept session's
+  // cookie is given a fresh 400 days on each Admin visit; it then lasts until signed out or removed (checked server-side)
+  const res = NextResponse.next();
+  if (req.cookies.get("hup_keep")?.value === "1") {
+    const opts = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: 400 * 86_400 };
+    res.cookies.set("hup_admin", req.cookies.get("hup_admin")!.value, opts);
+    res.cookies.set("hup_keep", "1", opts);
+  }
+  return res;
 }
 
 export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };

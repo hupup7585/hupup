@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
+import { contentDisposition } from "@/lib/content-disposition";
 import { currentStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { joinWav, originalKey, pieceKey } from "@/lib/music";
@@ -14,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const s = await currentStaff();
   if (!s || s.role !== "owner") return new Response("Unauthorized", { status: 401 });
   const id = Number((await ctx.params).id);
-  const [t] = id ? await db.select().from(schema.musicTracks).where(eq(schema.musicTracks.id, id)).limit(1) : [];
+  const [t] = isDbId(id) /* S36 */ ? await db.select().from(schema.musicTracks).where(eq(schema.musicTracks.id, id)).limit(1) : [];
   if (!t || !t.complete) return new Response("Not found", { status: 404 });
   const { r2Get } = await import("@/lib/r2");
   const download = new URL(req.url).searchParams.get("download") === "1";
@@ -29,7 +31,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     return new Response(new Uint8Array(wav), {
       headers: {
         "content-type": "audio/wav",
-        "content-disposition": `${download ? "attachment" : "inline"}; filename="${t.name.replace(/["\\\r\n]/g, "_")} (phone quality).wav"`,
+        "content-disposition": contentDisposition(download ? "attachment" : "inline", `${t.name} (phone quality).wav`), // S31
         "cache-control": "private, no-store",
       },
     });
@@ -48,7 +50,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     headers: {
       "content-type": /^audio\//.test(t.originalType ?? "") ? t.originalType! : "audio/mpeg",
       "content-length": String(t.originalBytes),
-      "content-disposition": `${download ? "attachment" : "inline"}; filename="${name.replace(/["\\\r\n]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "content-disposition": contentDisposition(download ? "attachment" : "inline", name), // S31
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

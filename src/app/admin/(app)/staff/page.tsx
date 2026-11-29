@@ -6,6 +6,7 @@ import { Badge, PageHeader, Section } from "@/components/staff/ui";
 import { AddStaffForm, OwnerUsernameForm, StaffRowActions } from "./StaffForms";
 import { getSettings } from "@/lib/settings";
 import { SimpleStaff } from "./SimpleStaff";
+import { DevicesSection } from "./DevicesSection";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         </details>
+        <DevicesSection />
       </div>
     );
   }
@@ -71,6 +73,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           ))}
         </ul>
       </Section>
+      {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
+      <DevicesSection />
       <Section title="What each role can do">
         <table className="w-full text-sm" data-staff-permissions>
           <thead>

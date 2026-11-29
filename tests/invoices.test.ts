@@ -86,6 +86,18 @@ describe("invoices, quotes and credit notes", () => {
     expect((await docDetail(inv.id))!.doc.amountCents).toBe(22755);
   });
 
+  it("deep check Nov 28 S12: a Thursday-to-Sunday extra (negative offer) is a Rentals line, never a refused invoice", async () => {
+    const [cat] = await db.insert(schema.categories).values({ name: "Bounce S12", sortOrder: 3, active: true }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: cat.id, name: "Castle S12", priceCents: 10000, quantity: 2, active: true, sortOrder: 1 }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-10", pickupDate: "2026-12-14", subtotalCents: 10000, offerDiscountCents: -5000, offerNote: "Thursday to Sunday", deliveryFeeCents: 2000, taxCents: 1381, totalCents: 18381, deliveryAddress: "5 Main St, Monroe" }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 10000 });
+    const inv = await docFromBooking(o.id, "invoice", 1);
+    const d = (await docDetail(inv.id))!;
+    expect(d.doc.amountCents).toBe(18381);
+    expect(d.doc.discountCents).toBe(0);
+    expect(d.lines.filter((l) => l.unitCents === 5000)).toHaveLength(1); // the extra, once (its line is named after the offer)
+  });
+
   it("nothing is deleted; card numbers are refused; screens and 'Not active yet' note are in place", async () => {
     const [l] = await db.select().from(schema.bookInvoiceLines);
     await expect(db.delete(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.id, l.id))).rejects.toThrow();
