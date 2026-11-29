@@ -35,7 +35,7 @@ describe("M36: New York dates", () => {
   });
   it("the Payments report runs and shows 'Last updated' in New York time", async () => {
     const [c] = await db.insert(schema.customers).values({ name: "M36 Test", phone: "+18455550136" }).returning();
-    await db.insert(schema.orders).values({ customerId: c.id, eventDate: "2026-11-29", pickupDate: "2026-11-30", status: "CONFIRMED", channel: "web", subtotalCents: 10000, paidCents: 10000, updatedAt: new Date("2026-11-28T01:30:00Z") } as typeof schema.orders.$inferInsert);
+    await db.insert(schema.orders).values({ customerId: c.id, eventDate: "2026-11-29", pickupDate: "2026-11-30", status: "CONFIRMED", channel: "PHONE", subtotalCents: 10000, paidCents: 10000, updatedAt: new Date("2026-11-28T01:30:00Z") });
     const found = reportFor("payments", "owner");
     if ("error" in found) throw new Error(found.error);
     const [sheet] = await found.report.build({});
