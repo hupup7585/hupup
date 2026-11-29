@@ -114,12 +114,17 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 /** Code audit M6: the ways staff can record a payment by hand (the list on the order page) */
 const RECORD_METHODS = ["cash", "check", "sola", "other"] as const;
 
-export async function recordPaymentAction(orderId: number, amount: string, method: string): Promise<ActionResult> {
+export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
   if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, card (Sola) or other." };
+  // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
+  // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
+  // Sola), so the notice is recognised as the same payment.
+  const ref = (solaRef ?? "").replace(/\s/g, "");
+  if (method === "sola" && !/^\d{1,20}$/.test(ref)) return { ok: false, message: "Enter the Sola reference number (the Ref # of the transaction in Sola, digits only), so Sola's own notice for this payment is not counted again." };
   // Deep check 0600 M54 (Nov 27, 2026): a double click counted the cash twice. The order is locked while a payment of
   // the same amount and way recorded by hand in the last 15 seconds is looked for; the first click claims it.
   const claimed = await db.transaction(async (tx) => {
@@ -130,9 +135,9 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
     return true;
   });
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
-  const r = await markPaid(orderId, cents, method);
+  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null);
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
-  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status } });
+  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}) } });
   revalidatePath("/admin", "layout");
   return r ? { ok: true, message: "Payment recorded" } : { ok: false, message: "Order not found" };
 }
