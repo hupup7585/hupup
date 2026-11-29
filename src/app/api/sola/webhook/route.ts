@@ -64,6 +64,10 @@ async function handle(req: Request): Promise<Response> {
   if (!isApproved(fields)) return new Response("ignored (not approved)");
 
   const cents = parseMoneyToCents(field(fields, "xAuthAmount") || field(fields, "xAmount") || "");
+  // Deep check Nov 29 03:00 T26: a phone card payment (Sola PhonePay puts the caller's phone number in Invoice) is
+  // matched by the phone payment check, never here: no "could not be matched" email for every phone payment
+  const invDigits = (field(fields, "xInvoice") ?? "").replace(/\D/g, "");
+  if (!orderId && (invDigits.length === 10 || (invDigits.length === 11 && invDigits.startsWith("1")))) return new Response("ignored (phone payment: matched by the phone payment check)");
   if (!orderId || cents === null) {
     await alertOwner("a Sola payment could not be matched to an order", `Sola sent an approved payment (reference ${field(fields, "xRefNum") ?? "none"}) without an order number or amount. Please check it in Sola and in Admin.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" });
     return new Response("ignored (no invoice/amount)");
@@ -117,6 +121,20 @@ async function handle(req: Request): Promise<Response> {
       .where(and(eq(schema.orders.id, before.order.id), sql`${schema.orders.paidNoticeRef} IS DISTINCT FROM ${key}`))
       .returning({ id: schema.orders.id });
     if (claimed) await paymentReceivedNotices(orderId, cents);
+  }
+  // Deep check Nov 29 03:00 T2: a phone card try of this booking that could not be confirmed (its charges set aside as
+  // unclear) is settled now the booking is paid by the link: those charges are voided as after a later phone try that
+  // goes through (another order's payment is left alone) and the Owner is emailed; before, the caller stayed charged twice
+  if (fresh && ref && updated.some((u) => u.status === "CONFIRMED")) {
+    const { voidUnclearAfterPaid } = await import("@/lib/sola-phonepay");
+    const mail = async (subject: string, text: string) => {
+      const { config } = await import("@/lib/config");
+      const to = config.adminEmail();
+      if (!to) return;
+      const { sendEmail } = await import("@/lib/notify");
+      await sendEmail(to, subject, text).catch(() => null);
+    };
+    for (const d of days) await voidUnclearAfterPaid(d.order.id, ref, mail).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
   }
   return new Response("ok");
 }

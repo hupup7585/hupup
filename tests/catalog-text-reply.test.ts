@@ -37,6 +37,27 @@ describe("CATALOG by text", () => {
     expect(out[0].body).toBe("Hup Up Attractions: Here is our catalog! You can call us anytime to book with our automated system at (845) 777-7585 Ext. 1. Reply STOP to stop, or HELP for help.");
     expect(out[1].body ?? "").not.toContain("Reply STOP to stop, or HELP for help.");
   });
+  it("deep check Nov 29 T13: a catalog text that failed (at once, or later by the carrier) never counts as sent today: it can be sent again", async () => {
+    const { replyToCatalogText, catalogTextedToday } = await import("@/lib/catalog-send");
+    const { eq } = await import("drizzle-orm");
+    let fail = true;
+    const { sendMessage } = await import("@/lib/sms");
+    const sendFn = async (to: string, body: string, media?: string[]) => {
+      const r = await sendMessage({ to, body, ...(media?.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_reply" });
+      if (!fail) return r;
+      await db.update(schema.messages).set({ status: "failed" }).where(eq(schema.messages.toNumber, to));
+      return { sent: false };
+    };
+    const first = await replyToCatalogText("+18455550131", { optedOut: false, send: sendFn });
+    expect(first.replied).toBe(false);
+    expect(await catalogTextedToday("+18455550131")).toBe(false);
+    fail = false;
+    const again = await replyToCatalogText("+18455550131", { optedOut: false, send: sendFn });
+    expect(again.replied).toBe(true);
+    // sent, then the carrier reports it undelivered: it can be sent again too
+    await db.update(schema.messages).set({ status: "undelivered" }).where(eq(schema.messages.toNumber, "+18455550131"));
+    expect(await catalogTextedToday("+18455550131")).toBe(false);
+  });
   it("never after STOP", async () => {
     const { replyToCatalogText } = await import("@/lib/catalog-send");
     const r = await replyToCatalogText("+18455550112", { optedOut: true, send: async () => ({ sent: true }) });

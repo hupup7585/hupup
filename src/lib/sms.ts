@@ -427,6 +427,15 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
+/**
+ * Deep check Nov 29 03:00 T29: a held picture text (a campaign photo, a voicemail MMS alert) whose picture fails when it
+ * goes out is sent again as plain text, as a live one is (extra check J4); its words are already final.
+ */
+function heldPlainRetry(m: { body: string; kind: string; event: string | null; customerId: number | null; orderId: number | null; mediaUrls: string[] | null }, to: string): (() => Promise<SendResult>) | undefined {
+  if (!m.mediaUrls?.length) return undefined;
+  return () => sendMessage({ to, body: m.body, kind: m.kind as MessageKind, event: m.event ?? undefined, customerId: m.customerId, orderId: m.orderId, mmsResend: true });
+}
+
 async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult> }): Promise<SendResult> {
   const { messageId, to } = m;
   const client = getTwilio();
@@ -568,7 +577,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (lock.locked) {
         await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
-      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true })).sent) out.sent++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: heldPlainRetry(m, to) })).sent) out.sent++;
       continue;
     }
     let blocked = await checkEligibility({ to, kind: "marketing", customer, now, heldRecheck: true });
@@ -583,14 +592,19 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     } else {
       // Deep check Nov 27 (item 17): claimed first, so two runs at the same moment never send the same text twice
       if (!(await claimHeld(m.id))) continue;
-      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true });
+      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: heldPlainRetry(m, to) });
       if (r.sent) out.sent++;
     }
   }
   // the free timer: when the next held text is due (or nothing waiting)
   const wake = await import("@/lib/wake-flags");
   const nextHeld = async () => (await db.select({ at: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.status, "held")).orderBy(asc(schema.messages.sendAfter)).limit(1))[0]?.at ?? null;
-  const next = await nextHeld();
+  // Deep check Nov 29 03:00 T27: new-device sign-in alerts held over Shabbes / Yom Tov share this timer; it is never
+  // moved past (or cleared before) the end of Shabbes while one is waiting, so they go out right after, not hours later
+  const deviceWaiting = (await db.select({ id: schema.signIns.id }).from(schema.signIns).where(eq(schema.signIns.alertPending, true)).limit(1)).length > 0;
+  const deviceAt = deviceWaiting ? (smsBookingLock(now).opensAt ?? now) : null;
+  const held = await nextHeld();
+  const next = held && deviceAt ? (held.getTime() < deviceAt.getTime() ? held : deviceAt) : (held ?? deviceAt);
   await wake.armWake("held-texts", next);
   // Extra check G10 (Nov 27, 2026): a text held while this run was finishing could be overwritten by a later time;
   // read again after writing and move the timer earlier if needed (never later)

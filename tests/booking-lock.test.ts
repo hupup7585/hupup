@@ -55,7 +55,9 @@ describe("choice A: the whole hotline is closed on Shabbes and Yom Tov (Abraham,
   it("closed greeting with the opening day and time, then every message to the general voicemail; live only once approved", async () => {
     const { readFileSync } = await import("node:fs");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('return vmRecord(vr, (await vmBoxLive("9")).box, "closed");'); // S18: box 9, or Main when box 9 is switched off
+    expect(flow).toContain('const live = await vmBoxLive("9"); // S18: a switched-off box 9 uses Main'); // S18: box 9, or Main when box 9 is switched off
+    expect(flow).toContain('if (!live.box.enabled) return vmOffLine(ctx, vr);'); // deep check Nov 29 T17: both off = the safety line
+    expect(flow).toContain('return vmRecord(vr, live.box, "closed");');
     expect(flow).toContain('if (!lock.locked || (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey))) return null;');
     const { PROMPTS, fill } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.closed_shabbos_greeting.vars).toEqual(["day", "time"]);

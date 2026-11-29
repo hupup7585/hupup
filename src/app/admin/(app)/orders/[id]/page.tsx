@@ -163,12 +163,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
           />
-          {staff.role === "owner" && (o.paymentMethod === "stripe" || o.paymentMethod === "sola" || o.paymentMethod === "sola_phonepay" || o.paymentMethod === "sola_phonepay_custom") && o.paidCents > 0 && (await (async () => {
+          {staff.role === "owner" && o.paidCents > 0 && (await (async () => {
+            // Deep check Nov 29 T10: shown when a card payment can be refunded (a later cash payment no longer hides it),
+            // for at most that card payment
+            const target = await (await import("@/lib/refunds")).cardRefundTarget(o);
+            if (!target) return null;
             // Refund (Owner only; Secretary and Delivery never see it). Stripe phone or Sola website payments.
-            const [refunds, disputes] = await Promise.all([refundsFor(o.id), o.paymentMethod === "stripe" ? disputesFor(o.id) : Promise.resolve([])]);
+            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target.provider === "stripe" ? disputesFor(o.id) : Promise.resolve([])]);
             const users = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers);
             const who = (r: { source: string; userId: number | null }) => (r.source === "stripe_dashboard" ? "Stripe dashboard" : r.userId ? (users.find((u) => u.id === r.userId)?.name ?? "Staff") : "Owner");
-            const provider = o.paymentMethod === "stripe" ? "stripe" : "sola";
+            const provider = target.provider;
             const ready = (await liveRefundsOn()) || refundsSandbox(provider);
             const notReady =
               provider === "stripe"
@@ -183,7 +187,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <RefundPanel
                   orderId={o.id}
                   provider={provider === "stripe" ? "Stripe" : "Sola"}
-                  leftCents={Math.max(0, o.paidCents - o.refundedCents)}
+                  leftCents={target.leftCents}
                   last4={o.cardLast4}
                   status={refundStatus(o)}
                   ready={ready}

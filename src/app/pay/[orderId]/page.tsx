@@ -37,7 +37,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (!Number.isInteger(id) || !verifyPayToken(id, t)) notFound();
   // Every link charges items + delivery + tax: price any order not priced yet (made in Admin, or older ones)
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording) on this page at once
-  const before = await getPaymentGroup(id);
+  let before = await getPaymentGroup(id);
   if (!before) notFound();
   // Abraham, Nov 27, 2026: payment links do not work from the phone cut-off (15 minutes before candle lighting) until
   // the phone reopens after Shabbes / Yom Tov: a closed notice, no card form
@@ -68,6 +68,13 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         </div>
       </main>
     );
+  // Deep check Nov 29 03:00 T1: a phone card try of this order that could not be confirmed is looked up in Sola again
+  // before anything else, here too (the live site goes straight on to Sola while the Terms are a draft, so the pay
+  // button's check never ran): a charge found counts, and the customer is never sent to pay a second time
+  if (before.due > 0 && !before.paid) {
+    const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
+    if (await recheckUnconfirmedPhoneTries(before.orders.map((d) => d.order.id))) before = (await getPaymentGroup(id)) ?? before;
+  }
   // The link rule (Abraham, Nov 13, 2026; preview until he approves the wording)
   const rules = linkRulesActive();
   if (rules && (await linkExpired(before.orders))) {

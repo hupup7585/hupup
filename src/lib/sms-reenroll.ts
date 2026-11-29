@@ -1,6 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
 import { schema } from "@/lib/db";
-import { recordConsentDetailed, type Exec } from "@/lib/sms-consent";
+import { orderTextsStopped, recordConsentDetailed, type Exec } from "@/lib/sms-consent";
 import { REENROLL_WINDOW_HOURS, START_CONFIRMATION_SMS, START_CONFIRMATION_VERSION } from "@/lib/sms-consent-copy";
 import { promoConfirmRequestSms, PROMO_CONFIRM_VERSION, PROMO_CONFIRM_WINDOW_HOURS } from "@/lib/sms-terms-v2";
 
@@ -15,6 +15,9 @@ import { promoConfirmRequestSms, PROMO_CONFIRM_VERSION, PROMO_CONFIRM_WINDOW_HOU
  */
 
 type Customer = typeof schema.customers.$inferSelect;
+
+/** Deep check Nov 29 03:00 T30: times in consent records in New York time, like JOIN's ("Nov 29, 2026, 1:05 AM ET"). */
+const easternStamp = (d: Date) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET`;
 
 async function activePending(tx: Exec, phone: string, now: Date, scope: "transactional" | "marketing" = "transactional") {
   const rows = await tx
@@ -31,7 +34,9 @@ async function activePending(tx: Exec, phone: string, now: Date, scope: "transac
 
 /** Returns whether a new confirmation text should be sent (false for ineligible numbers and repeated STARTs). */
 export async function handleStart(tx: Exec, customer: Customer | null, phone: string, text: string, now = new Date()): Promise<{ sendConfirmation: boolean; reason: string }> {
-  if (!customer?.smsOptOut) return { sendConfirmation: false, reason: "not_opted_out" };
+  // Deep check Nov 29 03:00 T4: after STOP then JOIN the block is lifted for promotions only; order texts are still
+  // stopped, so START still asks YES for them
+  if (!customer?.smsOptOut && !(customer && (await orderTextsStopped(tx, phone)))) return { sendConfirmation: false, reason: "not_opted_out" };
   if (await activePending(tx, phone, now)) return { sendConfirmation: false, reason: "already_pending" };
   await tx.insert(schema.smsReenrollRequests).values({
     phone,
@@ -54,8 +59,11 @@ export async function handleYes(
   text: string,
   now = new Date(),
 ): Promise<{ confirmed: boolean; reason: string; scope?: "transactional" | "marketing" }> {
-  if (customer && !customer.smsOptOut) return handlePromoYes(tx, customer, phone, text, now);
-  if (!customer?.smsOptOut) return { confirmed: false, reason: "not_opted_out" };
+  // T4: a START confirmation waiting after STOP then JOIN (order texts still stopped) is answered first
+  const afterJoin = Boolean(customer && !customer.smsOptOut && (await orderTextsStopped(tx, phone)) && (await activePending(tx, phone, now)));
+  if (customer && !customer.smsOptOut && !afterJoin) return handlePromoYes(tx, customer, phone, text, now);
+  if (!customer?.smsOptOut && !afterJoin) return { confirmed: false, reason: "not_opted_out" };
+  if (!customer) return { confirmed: false, reason: "not_opted_out" };
   const pending = await activePending(tx, phone, now);
   if (!pending) return { confirmed: false, reason: "no_active_confirmation" };
   // Lift the block first (same transaction) so the new consent can be recorded; promotions stay off.
@@ -70,7 +78,7 @@ export async function handleYes(
       method: "keyword",
       wording: pending.promptText,
       wordingVersion: START_CONFIRMATION_VERSION,
-      response: `texted "${text.trim()}" to the START confirmation sent ${pending.requestedAt.toISOString()}`,
+      response: `texted "${text.trim()}" to the START confirmation sent ${easternStamp(pending.requestedAt)}`,
       viaStartConfirmation: true,
     },
     tx,
@@ -123,7 +131,7 @@ export async function handlePromoYes(tx: Exec, customer: Customer, phone: string
       method: "sms_reply",
       wording: pending.promptText,
       wordingVersion: PROMO_CONFIRM_VERSION,
-      response: `texted "${text.trim()}" to the promotional confirmation sent ${pending.requestedAt.toISOString()} (requested by ${pending.startMessage ?? "unknown"})`,
+      response: `texted "${text.trim()}" to the promotional confirmation sent ${easternStamp(pending.requestedAt)} (requested by ${pending.startMessage ?? "unknown"})`,
       viaPromoConfirmation: true,
     },
     tx,
