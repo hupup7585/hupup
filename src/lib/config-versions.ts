@@ -27,12 +27,22 @@ export async function configHistory(key: string, limit = 10) {
   return db.select().from(schema.configVersions).where(eq(schema.configVersions.key, key)).orderBy(desc(schema.configVersions.id)).limit(limit);
 }
 
+/** D19: a website title or description another page already uses is refused (each page its own). */
+async function refuseSeoClash(key: string, value: string) {
+  const { SEO_KEYS, seoClash } = await import("@/lib/site-seo");
+  if (!SEO_KEYS.includes(key)) return;
+  const { getSettings } = await import("@/lib/settings");
+  const clash = seoClash(key, value, (await getSettings()) as unknown as Record<string, unknown>);
+  if (clash) throw new ConfigError(clash);
+}
+
 /** Save a draft (an earlier draft of the same setting is kept as discarded). A reason is required (it is recorded). */
 export async function saveDraft(key: string, raw: string, userId: number | null, reason = "") {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
   const v = validateConfig(def, raw);
   if (!v.ok) throw new ConfigError(v.error);
+  await refuseSeoClash(key, String(v.value));
   const why = reason.trim();
   if (why.length < 3) throw new ConfigError("Write a short reason for the change (it is kept in the history).");
   return inTx(async (tx) => {
@@ -53,6 +63,9 @@ export async function saveDraft(key: string, raw: string, userId: number | null,
 export async function publishDraft(key: string, versionId: number, userId: number | null, opts: { approveWords?: boolean } = {}) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  // D19: checked before the locked step (reads the other pages' live values)
+  const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
+  if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
   return inTx(async (tx) => {
     const [draft] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key))).for("update");
     if (!draft || draft.status !== "draft") throw new ConfigError("This draft is no longer waiting (it was published, discarded or replaced). Nothing changed. Review the page again.");
