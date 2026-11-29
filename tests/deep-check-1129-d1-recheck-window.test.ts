@@ -39,7 +39,7 @@ async function order(total: number, phone: string) {
   return o;
 }
 
-describe("tmp dc0858 money: pay-link re-check window", () => {
+describe("D1: pay-link re-check window", () => {
   it("a later unrelated Sola charge of another amount is not voided when the link is opened", async () => {
     const o = await order(15000, "+18455550301");
     // phone try 3 hours ago, Sola could not be checked (nothing was really charged)
@@ -47,7 +47,7 @@ describe("tmp dc0858 money: pay-link re-check window", () => {
     // 1 hour ago staff keyed a $50 walk-in charge in Sola (no invoice)
     h.report = [{ xRefNum: "VT50", xAmount: "50.00", xEnteredDate: eastern(new Date(Date.now() - 3600_000)), xInvoice: "", xResponseResult: "Approved" }];
     await recheckUnconfirmedPhoneTries([o.id], { waitMs: 0 });
-    expect(h.voids).toEqual([]); // fails on current code: ["VT50"]
+    expect(h.voids).toEqual([]); // before the fix: ["VT50"]
   });
   it("a later unrelated Sola charge of the same amount does not mark this booking paid", async () => {
     h.voids.length = 0;
@@ -56,7 +56,23 @@ describe("tmp dc0858 money: pay-link re-check window", () => {
     h.report = [{ xRefNum: "VT120", xAmount: "120.00", xEnteredDate: eastern(new Date(Date.now() - 3600_000)), xInvoice: "", xResponseResult: "Approved" }];
     const found = await recheckUnconfirmedPhoneTries([o.id], { waitMs: 0 });
     const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
-    expect(found).toBe(false); // fails on current code: true
-    expect(after.paidCents).toBe(0); // fails on current code: 12000 (someone else's charge)
+    expect(found).toBe(false); // before the fix: true
+    expect(after.paidCents).toBe(0); // before the fix: 12000 (someone else's charge)
+  });
+});
+
+describe("D31: opening the link again does not repeat the Owner email", () => {
+  it("an unclear try (two charges of the amount in its time) re-checked on each of three opens: no repeated 'could not be confirmed' email", async () => {
+    h.emails.length = 0;
+    const o = await order(9000, "+18455550303");
+    const start = new Date(Date.now() - 2 * 3600_000);
+    await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAw3", amountCents: 9000, startedAt: start, endedAt: new Date(start.getTime() + 120_000), tryNumber: 1, callerPhone: "+18455550303", result: "unclear", unclearRefs: "U1,U2" });
+    const at = eastern(new Date(start.getTime() + 60_000));
+    h.report = [
+      { xRefNum: "U1", xAmount: "90.00", xEnteredDate: at, xInvoice: "", xResponseResult: "Approved" },
+      { xRefNum: "U2", xAmount: "90.00", xEnteredDate: at, xInvoice: "", xResponseResult: "Approved" },
+    ];
+    for (let i = 0; i < 3; i++) await recheckUnconfirmedPhoneTries([o.id], { waitMs: 0 });
+    expect(h.emails.filter((e) => /could not be confirmed/.test(e))).toHaveLength(0); // before the fix: 3
   });
 });
