@@ -71,6 +71,8 @@ export async function sendOrderInvoice(orderId: number, userId: number | null, n
     // Shabbes or Yom Tov: kept and sent by itself right after (the Inbox's scheduled send, which never sends then)
     held = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
     await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId, sendAt: held });
+    // deep check Nov 29 14:58 V28: wake the jobs at that time (as held texts do), not up to 3 hours later
+    await (await import("@/lib/wake-flags")).armWake("held-texts", held, { earliest: true }).catch(() => undefined);
   } else {
     const { sendEmail } = await import("@/lib/notify");
     sent = Boolean((await sendEmail(to, subject, body))?.sent);
