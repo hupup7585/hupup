@@ -64,10 +64,13 @@ async function handle(req: Request): Promise<Response> {
   if (!isApproved(fields)) return new Response("ignored (not approved)");
 
   const cents = parseMoneyToCents(field(fields, "xAuthAmount") || field(fields, "xAmount") || "");
-  // Deep check Nov 29 03:00 T26: a phone card payment (Sola PhonePay puts the caller's phone number in Invoice) is
-  // matched by the phone payment check, never here: no "could not be matched" email for every phone payment
-  const invDigits = (field(fields, "xInvoice") ?? "").replace(/\D/g, "");
-  if (!orderId && (invDigits.length === 10 || (invDigits.length === 11 && invDigits.startsWith("1")))) return new Response("ignored (phone payment: matched by the phone payment check)");
+  // Deep check Nov 29 U29 (= 03:00 T26): a card payment by phone (Sola PhonePay) carries the caller's phone number as its
+  // invoice; the phone line's own check records it, so it is logged here, never emailed as "could not be matched"
+  const inv = field(fields, "xInvoice");
+  if (!orderId && inv && (inv.replace(/\D/g, "").length === 10 || (inv.replace(/\D/g, "").length === 11 && inv.replace(/\D/g, "").startsWith("1"))) && !/HU/i.test(inv)) {
+    console.log(`[sola webhook] phone card payment ${field(fields, "xRefNum") ?? ""}: recorded by the phone line's check`);
+    return new Response("ok (phone payment)");
+  }
   if (!orderId || cents === null) {
     await alertOwner("a Sola payment could not be matched to an order", `Sola sent an approved payment (reference ${field(fields, "xRefNum") ?? "none"}) without an order number or amount. Please check it in Sola and in Admin.`, { type: "payment_callback", id: field(fields, "xRefNum") ?? "sola" });
     return new Response("ignored (no invoice/amount)");

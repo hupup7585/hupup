@@ -1,3 +1,4 @@
+import { firstParams } from "@/lib/filter-params";
 import type { Metadata } from "next";
 import { UNSUBSCRIBE_TEXT, unsubscribe } from "@/lib/unsubscribe";
 import { verifyUnsubscribe } from "@/lib/signed-link";
@@ -6,9 +7,8 @@ export const metadata: Metadata = { title: "Unsubscribe | Hup Up Attractions", r
 export const dynamic = "force-dynamic";
 
 /** The Unsubscribe link at the bottom of promotional emails: one button (so link checkers cannot unsubscribe anyone). */
-export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<{ e?: string; s?: string; done?: string }> }) {
-  // Deep check Nov 29 03:00 T23: a value given twice in the link is read once (it crashed the page)
-  const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as { e?: string; s?: string; done?: string };
+export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = firstParams(await searchParams); // T23: a value given twice
   const ok = verifyUnsubscribe(sp.e ?? null, sp.s ?? null);
   async function confirm() {
     "use server";

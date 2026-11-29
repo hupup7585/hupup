@@ -37,10 +37,10 @@ describe("deep check Nov 29 T12: bookings menu keys", () => {
   });
   it("deep check Nov 29 T32: bookings key 8 (catalog), then star: back to the bookings menu; from the main menu's key 8, star still goes to the main menu", async () => {
     const toCat = redirect(await call("book-choice", { Digits: "8" }))!;
-    expect(toCat).toBe("catalog?b=1");
-    const cat = await handleVoice({ action: "catalog", query: new URLSearchParams("b=1"), body: { CallSid: SID }, callSid: SID, from: "+18455550612" });
-    expect(cat).toContain("catalog-choice?b=1");
-    const star = await handleVoice({ action: "catalog-choice", query: new URLSearchParams("b=1"), body: { CallSid: SID, Digits: "*" }, callSid: SID, from: "+18455550612" });
+    expect(toCat).toBe("catalog?f=book");
+    const cat = await handleVoice({ action: "catalog", query: new URLSearchParams("f=book"), body: { CallSid: SID }, callSid: SID, from: "+18455550612" });
+    expect(cat).toContain("catalog-choice?f=book");
+    const star = await handleVoice({ action: "catalog-choice", query: new URLSearchParams("f=book"), body: { CallSid: SID, Digits: "*" }, callSid: SID, from: "+18455550612" });
     expect(redirect(star)).toBe("book");
     expect(redirect(await call("catalog-choice", { Digits: "*" }))).toBe("menu");
   });

@@ -196,7 +196,7 @@ describe("every key, office open", () => {
       "For schools, corporate events, and organizational bookings, press 9.",
       "To go back, press star.",
     ]);
-    expect(redirect(await call("book-choice", { Digits: "8" }))).toBe("catalog?b=1"); // deep check Nov 29 T32: star in the catalog comes back to the bookings menu
+    expect(redirect(await call("book-choice", { Digits: "8" }))).toBe("catalog?f=book") // deep check Nov 29 T32: star then goes back to the bookings menu;
     expect(gatherOf(book)).not.toContain("pause-750ms.wav");
     expect(redirect(await call("book-choice", { Digits: "0" }))).toBe("ring?k=4");
     expect(redirect(await call("book-choice", { Digits: "9" }))).toBe("ring?k=8");

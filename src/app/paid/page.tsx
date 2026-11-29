@@ -1,3 +1,4 @@
+import { firstParams } from "@/lib/filter-params";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { HEADER_LOGO } from "@/components/site/parts";
 import DualDate from "@/components/DualDate";
@@ -10,9 +11,8 @@ export const metadata = { title: "Thank You | Hup Up Attractions", description: 
  * itself comes from the webhook. Brand look (Abraham, Nov 17, 2026): the website logo on plain white, brand colors
  * #FFD84D, #8CCBFF, white and #123D73. Wording unchanged.
  */
-export default async function Paid({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  // Deep check Nov 29 03:00 T23: a value given twice in the link (?invoice=a&invoice=b) is read once (it crashed the page)
-  const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
+export default async function Paid({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = firstParams(await searchParams); // T23: a value given twice
   const invoice = sp.invoice || sp.xInvoice;
   const declined = sp.xResult && sp.xResult !== "A";
   // Nov 24, 2026: the old test link (dev=1, no card step) on the live site never says thank you

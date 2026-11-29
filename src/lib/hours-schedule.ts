@@ -201,8 +201,9 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
     const sat = sch.days["6"];
     return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
   }
-  // Shabbes, Yom Tov. Deep check Nov 29 03:00 T14 (= P16 rest): the night after Yom Tov (the lock lifted, no second day
-  // or Shabbes after it) the day's own evening windows apply, as on Motzei Shabbes
+  // Shabbes, Yom Tov: closed until it is over by the clock (deep check T14 / U6, Nov 29, 2026): once a weekday Yom Tov
+  // ends (and no second day or Shabbes follows), that evening's own hours apply, like Saturday night above. Before, the
+  // whole date stayed closed, so customer service's 7:30-10 PM after Yom Tov went to voicemail.
   if (info.closed && bookingLock(at, s).locked) return false;
   const keys = holidayKeys(iso);
   if (!own?.open && keys.some((k) => k.key === "Purim" || k.key.startsWith("Tish'a B'Av"))) return false; // the Owner can open one (Business hours & holidays)

@@ -15,7 +15,7 @@ describe("star key", () => {
   it("only the main menu's own sub-menus send star to the main menu", () => {
     const lines = f.split("\n").filter((l) => /"\*"\) return back\(vr, "menu"\)/.test(l));
     expect(lines).toHaveLength(4); // keys 2 and 3, bookings (key 1), welcome back, catalog emailed (box 109)
-    // the catalog (key 8): the main menu, or the bookings menu when it came from there (deep check Nov 29 T32)
-    expect(step("catalog-choice")).toContain('if (d === "*") return back(vr, b ? "book" : "menu");');
+    // deep check Nov 29 T32: the catalog (key 8) goes back to the menu the caller came from (main menu or bookings)
+    expect(f).toContain('if (d === "*") return back(vr, f === "book" ? "book" : "menu");');
   });
 });
