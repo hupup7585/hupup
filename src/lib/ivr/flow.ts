@@ -753,7 +753,7 @@ async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; 
   // voicemail; no key works (pound skips the message to the tone, as in every voicemail greeting)
   const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerClosedKey"), finishOnKey: "#", actionOnEmptyResult: true, action: url("closed-key", { n: n || undefined }), method: "POST" });
   sp(g, ctx, closedKey, vars, { draftOk: true });
-  return vmRecord(vr, await vmBox("9"), "closed");
+  return vmRecord(vr, (await vmBoxLive("9")).box, "closed"); // S18: a switched-off box 9 uses Main
 }
 
 /**
@@ -1629,6 +1629,18 @@ export function customerDiscountLine(days: { note: string | null; discountCents:
 async function vmBox(x: string | null | undefined) {
   if (x && ((RING_KEYS as readonly string[]).includes(x) || x === "9") && x !== "0") return boxForKey(x, extensionName(await getSettings(), x as RingKey | "9"));
   return mainBox();
+}
+
+/**
+ * Deep check Nov 28 S18: the box a message goes to straight after a closed or after-hours greeting follows the same rule as
+ * the voicemail step (Batch 3 item 26b): a switched-off extension box uses the Main box when Main is on. The greeting the
+ * caller hears is unchanged. x is null when Main takes the message.
+ */
+async function vmBoxLive(x: string): Promise<{ box: Awaited<ReturnType<typeof mainBox>>; x: string | null }> {
+  const box = await vmBox(x);
+  if (box.enabled) return { box, x };
+  const main = await mainBox();
+  return main.enabled ? { box: main, x: null } : { box, x };
 }
 
 /**
@@ -2765,9 +2777,9 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "step", "Bookings key 0: customer service closed (after-hours set)");
     const g = keypad(vr, url("cs-closed-key"), { timeout: T(vr, "timerCsClosedKey") });
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
-    const box = await vmBox("4");
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: "4", missed: "closed" } }, ctx.session);
-    return vmRecord(vr, box, "4");
+    const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed" } }, ctx.session);
+    return vmRecord(vr, live.box, live.x);
   },
 
   async "cs-closed-key"(ctx, vr) {
@@ -5606,7 +5618,7 @@ const handlers: Record<string, Handler> = {
       const again = await hotlineClosed(ctx, vr, n + 1);
       if (again) return again;
     }
-    return vmRecord(vr, await vmBox("9"), "closed");
+    return vmRecord(vr, (await vmBoxLive("9")).box, "closed");
   },
 
   /**
