@@ -44,9 +44,10 @@ async function reportSkipped(pool: Pool) {
       // activity log) once for each new list of skipped updates, never on every build.
       const last = (await pool.query(`SELECT after->>'tags' AS tags FROM audit_log WHERE action = 'deploy.migrations_skipped' ORDER BY id DESC LIMIT 1`)).rows[0] as { tags?: string } | undefined;
       if (last?.tags !== tags) {
-        await pool.query(`INSERT INTO audit_log (action, entity_type, entity_id, after) VALUES ('deploy.migrations_skipped', 'system', '0', $1)`, [JSON.stringify({ tags })]);
+        // Deep check 11-28 N6: the list is remembered only once the Owner was told (an email that failed tries again)
         const { alertOwner } = await import("../src/lib/ops-alerts");
-        await alertOwner("database updates were skipped by a deploy", `These database updates are in the code but were never applied to the live database: ${tags}.\n\nThe site may be missing a table or column they add. A developer needs to apply them (they are additive) or give them a later date in drizzle/meta/_journal.json.`).catch(() => false);
+        const told = await alertOwner("database updates were skipped by a deploy", `These database updates are in the code but were never applied to the live database: ${tags}.\n\nThe site may be missing a table or column they add. A developer needs to apply them (they are additive) or give them a later date in drizzle/meta/_journal.json.`).catch(() => false);
+        if (told) await pool.query(`INSERT INTO audit_log (action, entity_type, entity_id, after) VALUES ('deploy.migrations_skipped', 'system', '0', $1)`, [JSON.stringify({ tags })]);
       }
     }
   } catch (e) {

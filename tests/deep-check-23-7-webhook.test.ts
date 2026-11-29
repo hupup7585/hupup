@@ -42,6 +42,17 @@ describe("Sola notices", () => {
     expect((await get(a.id)).paymentResult).toBe("approved");
     expect((await get(b.id)).paymentResult).toBeNull();
   });
+  it("deep check 11-28 R2: a copy inside the 20 seconds is told to try again later (503); Sola's repeat after that finishes the payment", async () => {
+    const [o] = await db
+      .insert(schema.orders)
+      .values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-10-22", pickupDate: "2027-10-23", subtotalCents: 7000, totalCents: 7000, paidCents: 7000, solaRefNum: "R2X", holdExpiresAt: new Date(Date.now() + 600_000), updatedAt: new Date() })
+      .returning();
+    expect((await post({ xResult: "A", xInvoice: invoiceFor(o.id), xAuthAmount: "70.00", xRefNum: "R2X" })).status).toBe(503);
+    expect((await get(o.id)).status).toBe("PENDING_PAYMENT");
+    await db.update(schema.orders).set({ updatedAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o.id));
+    expect((await post({ xResult: "A", xInvoice: invoiceFor(o.id), xAuthAmount: "70.00", xRefNum: "R2X" })).status).toBe(200);
+    expect([(await get(o.id)).status, (await get(o.id)).paidCents]).toEqual(["CONFIRMED", 7000]);
+  });
   it("#7: a payment saved halfway is confirmed by Sola's repeat notice, with one paid text", async () => {
     const [cu] = await db.insert(schema.customers).values({ name: "Sara", phone: "+18455550777" }).returning();
     const [o] = await db

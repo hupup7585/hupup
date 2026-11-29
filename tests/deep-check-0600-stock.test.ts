@@ -65,3 +65,17 @@ describe("deep check 06:00 M8: Admin re-activating a cancelled order", () => {
   });
 });
 
+
+describe("deep check 11-28 R4: Admin re-activating a cancelled order to Payment pending", () => {
+  it("two items sharing one unit: refused (the order counts with a live hold while it is checked)", async () => {
+    const id = await order("CANCELLED", await shared());
+    expect((await updateStatusAction(id, "PENDING_PAYMENT")).ok).toBe(false);
+    expect((await get(id)).status).toBe("CANCELLED");
+  });
+  it("an order that fits gets a live hold", async () => {
+    const [a] = await shared();
+    const id = await order("CANCELLED", [a]);
+    expect((await updateStatusAction(id, "PENDING_PAYMENT")).ok).toBe(true);
+    expect((await get(id)).holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+  });
+});
