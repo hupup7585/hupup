@@ -19,7 +19,8 @@ import { linkHoldMinutes } from "@/lib/settings";
  * Nothing here logs request bodies.
  */
 type VR = InstanceType<typeof twilio.twiml.VoiceResponse>;
-const MAX_TRIES = 3;
+/** Card tries inside one hand-off to the Stripe keypad (each hand-off counts as this many tries of the call's limit). */
+export const MAX_TRIES = 3;
 
 const voice = () => ({ voice: config.voice() as never, language: "en-US" as const });
 const payUrl = (action: string, q: Record<string, string | number>) => `${config.baseUrl()}/api/pay-voice/${action}?${new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString()}`;

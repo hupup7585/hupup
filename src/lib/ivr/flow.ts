@@ -6527,8 +6527,11 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
     const mode = stripePhonePayMode(process.env, payCfg);
     // Phone pass 2 #3: the same limits as Sola: the tries per call (each hand-off to the Stripe keypad, whose own
     // retries are counted inside it) and the per-number block, so the line can't be used to try card after card
+    // Board item 4 (Nov 29, 2026): each hand-off allows MAX_TRIES card tries inside the keypad, so a new hand-off is
+    // allowed only while hand-offs x MAX_TRIES is below the tries per call (3 tries per call = one hand-off, not 9 cards)
     const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
-    if (handoffs >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
+    const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+    if (handoffs * perHandoff >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
     return keypadPayFor(caller, mode, process.env, payCfg.paymentTestNumbers) && PAY_PROMPTS.every((k) => mode !== "live" || !promptWaiting(ctx.prompts, k)) ? "pay-keypad" : null;
   }
   if (phonePayOffered(caller, payCfg) && !(await isPhonePayBlocked(callerPhoneOf(ctx))) && (payCfg.solaPhonePayOwnerOnly || PHONEPAY_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k)))) return "phonepay-go";
