@@ -39,7 +39,8 @@ export async function startRecordingUpload(key: string, fileName: string, sizeBy
   await (await import("@/lib/db-room")).assertDatabaseRoom(sizeBytes); // extra check HP3: room left in the free database
   const [r] = await db
     .insert(schema.promptRecordings)
-    .values({ promptKey: key, source: "upload", fileName: fileName.slice(0, 200), contentType: /\.wav$/i.test(fileName) ? "audio/wav" : "audio/mpeg", sizeBytes, createdBy: userId })
+    // the words it is recorded for (Nov 29, 2026): a later change to the line's words is then found by itself
+    .values({ promptKey: key, source: "upload", fileName: fileName.slice(0, 200), contentType: /\.wav$/i.test(fileName) ? "audio/wav" : "audio/mpeg", sizeBytes, createdBy: userId, wording: (await findSlot(key))?.text ?? null })
     .returning();
   return r;
 }
