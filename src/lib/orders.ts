@@ -765,14 +765,20 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     // Retry after a halfway stop: the days that already carry this payment are finished (status and Books), each with
     // the amount already saved on it; no money is moved again
     const out = [];
-    for (const x of carrying) if (!primaryDone(x) && x.order.paidCents > 0) {
-      const u = await markPaid(x.order.id, x.order.paidCents, method, ref);
+    // Deep check 11-28 R5: a day's saved amount can include money from an earlier payment (a deposit, an earlier day's
+    // link); only this payment's share is finished and booked, never that earlier money a second time
+    const earlierOn = async (id: number) =>
+      Number(((await db.execute(sql`SELECT coalesce(sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::int AS n FROM book_entries WHERE order_id = ${id} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund') AND (ref IS NULL OR ref <> ${ref})`)).rows[0] as { n?: number } | undefined)?.n ?? 0);
+    const shareOf = new Map<number, number>();
+    for (const x of carrying) shareOf.set(x.order.id, Math.max(0, x.order.paidCents - (await earlierOn(x.order.id))));
+    for (const x of carrying) if (!primaryDone(x) && (shareOf.get(x.order.id) ?? 0) > 0) {
+      const u = await markPaid(x.order.id, shareOf.get(x.order.id)!, method, ref);
       if (u) out.push(u);
     }
     // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
     // only the money not yet saved under this payment goes on to the days still waiting for it (before, the retry
     // stopped at a finished first day and the later day's money was never recorded)
-    const saved = carrying.reduce((n, x) => n + x.order.paidCents, 0);
+    const saved = carrying.reduce((n, x) => n + (shareOf.get(x.order.id) ?? 0), 0);
     let rest = cents - saved;
     const waiting = group.orders.filter((x) => x.order.solaRefNum !== ref && (x.order.status === "PENDING_PAYMENT" || x.order.status === "HOLD") && dueOf(x.order) > 0);
     for (let i = 0; i < waiting.length && rest > 0; i++) {
