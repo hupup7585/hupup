@@ -121,6 +121,22 @@ describe("E8: Twilio status notices out of order", () => {
     await handleSmsStatus({ MessageSid: "SMe8b", MessageStatus: "undelivered", ErrorCode: "30005" });
     expect((await db.select().from(schema.messages).where(eq(schema.messages.twilioSid, "SMe8b")))[0].status).toBe("undelivered");
   });
+  it("deep check 11-28 N2: 'failed' guessed by our 15-minute sweep is replaced by Twilio's late 'delivered'; a real Twilio failure is not", async () => {
+    const { processHeldPromotions, CUT_OFF_GUESS } = await import("@/lib/sms");
+    const [m] = await db.insert(schema.messages).values({ direction: "out", kind: "system", toNumber: "+18455550403", contactPhone: "+18455550403", fromNumber: "+18454157585", body: "n2", status: "submitting", sendAfter: new Date(Date.now() - 20 * 60_000) }).returning();
+    await processHeldPromotions();
+    const row = async () => (await db.select().from(schema.messages).where(eq(schema.messages.id, m.id)))[0];
+    expect((await row()).status).toBe("failed");
+    expect((await row()).errorMessage).toMatch(new RegExp(`^${CUT_OFF_GUESS}`));
+    // Twilio took it after all: its notice (with our row id from the signed address) saves the id and the real status
+    await handleSmsStatus({ MessageSid: "SMn2", MessageStatus: "delivered" }, m.id);
+    expect((await row()).status).toBe("delivered");
+    expect((await row()).errorMessage).toBeNull();
+    // a real failure from Twilio stays final, as before
+    await db.insert(schema.messages).values({ direction: "out", toNumber: "+18455550404", contactPhone: "+18455550404", fromNumber: "+18454157585", body: "x", twilioSid: "SMn2b", status: "failed", errorCode: "30003", errorMessage: "Twilio error 30003" });
+    await handleSmsStatus({ MessageSid: "SMn2b", MessageStatus: "delivered" });
+    expect((await db.select().from(schema.messages).where(eq(schema.messages.twilioSid, "SMn2b")))[0].status).toBe("failed");
+  });
 });
 
 describe("E9: inbound email filed once", () => {

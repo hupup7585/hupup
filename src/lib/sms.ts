@@ -499,6 +499,8 @@ async function claimHeld(id: number): Promise<boolean> {
 export const HELD_TEXTS_PER_RUN = 200;
 /** A held text claimed ("sending") this long ago whose run was cut off goes back to "held" (Extra check G4). */
 export const STUCK_SENDING_MS = 15 * 60_000;
+/** The start of the note our own sweep writes on a text cut off while being handed to Twilio (deep check 11-28 N2). */
+export const CUT_OFF_GUESS = "Cut off while being handed to Twilio";
 
 /** A text Twilio already has (deep check 06:00 M58): same number and words, sent since `since`; "unknown" when Twilio
  *  can't be asked. */
@@ -519,7 +521,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   // Deep check 06:00 M58: cut off while being handed to Twilio: Twilio may have sent it, so it is never sent again
   await db
     .update(schema.messages)
-    .set({ status: "failed", errorMessage: "Cut off while being handed to Twilio: the result is unknown, so it was not sent again (check Twilio's log)." })
+    .set({ status: "failed", errorMessage: `${CUT_OFF_GUESS}: the result is unknown, so it was not sent again (check Twilio's log).` })
     .where(
       and(
         eq(schema.messages.status, "submitting"),
