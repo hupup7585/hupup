@@ -23,6 +23,9 @@ export const SITE_WORD_DEFAULTS = {
   siteFinalCtaTitle: FINAL_CTA_TITLE,
   siteFinalCtaText: FINAL_CTA_TEXT,
   siteHoursNote: WEBSITE_HOURS_NOTE,
+  // Abraham, Nov 30, 2026, 12:29 AM ET (approved, final): the page shown right after a successful website text sign-up
+  siteSignupDoneTitle: "Thank you, you are now signed up.",
+  siteSignupDoneLine: "A confirmation text is on its way. You may reply STOP at any time to unsubscribe.",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -44,6 +47,8 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteFinalCtaTitle: 60,
   siteFinalCtaText: 200,
   siteHoursNote: 60,
+  siteSignupDoneTitle: 80,
+  siteSignupDoneLine: 200,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -73,6 +78,9 @@ export type SiteWords = {
   finalCtaTitle: string;
   finalCtaText: string;
   hoursNote: string;
+  /** The text updates page, right after a successful sign-up (Abraham, Nov 30, 2026, 12:29 AM ET). */
+  signupDoneTitle: string;
+  signupDoneLine: string;
 };
 
 /** The words the website shows now: each published value, or its starting value when none is set or it is not valid. */
@@ -96,5 +104,7 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     finalCtaTitle: get("siteFinalCtaTitle"),
     finalCtaText: get("siteFinalCtaText"),
     hoursNote: get("siteHoursNote"),
+    signupDoneTitle: get("siteSignupDoneTitle"),
+    signupDoneLine: get("siteSignupDoneLine"),
   };
 }

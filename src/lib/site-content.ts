@@ -3,12 +3,14 @@ import { db, schema } from "@/lib/db";
 import { config, publicEmail } from "@/lib/config";
 import { DELIVERY_CHARGES, SERVICE_AREA, deliveryChargeLines } from "@/lib/site-copy";
 import { getSettings } from "@/lib/settings";
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { siteWordsFrom, type SiteWords } from "@/lib/site-words";
 import { hoursLines, officeOpenNow, todayHours } from "@/lib/business-hours";
 
 async function officeHours(): Promise<SiteContent["officeHours"]> {
   const s = await getSettings();
-  return { lines: hoursLines(s), today: todayHours(new Date(), s), openNow: officeOpenNow(new Date(), s), note: s.hoursWebsiteNote };
+  // written on the website: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET)
+  return { lines: hoursLines(s).map(writtenShabbos), today: writtenShabbos(todayHours(new Date(), s)), openNow: officeOpenNow(new Date(), s), note: s.hoursWebsiteNote };
 }
 
 export type SiteContent = {

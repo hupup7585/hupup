@@ -70,7 +70,7 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
   it("Friday 4:23 PM (after the cut-off): closed with Abraham's Shabbes words and times; the link is kept until 7:05 PM Saturday", async () => {
     at("2027-01-15T21:23:00Z");
     const line = await paymentsClosedLine();
-    expect(line).toContain("Our payments are closed for Shabbes");
+    expect(line).toContain("Our payments are closed for Shabbos");
     expect(line).toContain("on Saturday night at 6:05 PM");
     expect(line).toContain("until 7:05 PM");
     expect(await agree(orderId)).toBe(`error: ${line}`);
@@ -79,8 +79,8 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
   });
   it("Saturday 6:04 PM (before Rabbeinu Tam): still closed", async () => {
     at("2027-01-16T23:04:00Z");
-    expect(await paymentsClosedLine()).toContain("Our payments are closed for Shabbes");
-    expect(await agree(orderId)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await paymentsClosedLine()).toContain("Our payments are closed for Shabbos");
+    expect(await agree(orderId)).toMatch(/^error: Our payments are closed for Shabbos/);
   });
   it("Saturday 6:35 PM (after Shabbes): open; Agree and pay goes on to the secure card page", async () => {
     at("2027-01-16T23:35:00Z");
@@ -102,7 +102,7 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
       .values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-01-19", pickupDate: "2027-01-20", subtotalCents: 15000, totalCents: 16219, deliveryAddress: "12 Forest Road, Monroe, NY 10950", holdExpiresAt: new Date(Date.now() + 10 * 60_000) })
       .returning();
     at("2027-01-15T21:25:00Z");
-    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     at("2027-01-17T00:04:00Z"); // Saturday 7:04 PM: still open
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders)).toBe(false);
     at("2027-01-17T00:06:00Z"); // 7:06 PM: 61 minutes after Shabbes

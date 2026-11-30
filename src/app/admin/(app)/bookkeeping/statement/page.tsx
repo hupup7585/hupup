@@ -20,7 +20,7 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
       <article className="card bg-white p-8 print:p-0" data-statement>
         <header className="mb-6 flex justify-between gap-4 border-b border-line pb-4">
           <div className="text-sm leading-6"><div className="text-lg font-black">Hup Up Attractions</div><div>(845) 777-7585</div><div>{publicEmail()}</div></div>
-          <div className="text-right text-sm leading-6"><div className="text-2xl font-black uppercase">Statement</div><div>{todayISO()}</div><div className="font-bold">{name}</div></div>
+          <div className="text-right text-sm leading-6"><div className="text-2xl font-black">Statement</div><div>{todayISO()}</div><div className="font-bold">{name}</div></div>
         </header>
         <table className="w-full text-sm">
           <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">Date</th><th className="py-2">Reference</th><th className="py-2">Details</th><th className="py-2 text-right">Amount</th><th className="py-2 text-right">Balance</th></tr></thead>

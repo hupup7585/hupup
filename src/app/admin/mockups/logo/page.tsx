@@ -105,9 +105,9 @@ export default async function LogoMockup() {
         <div className="bg-hu-yellow">
           <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6">
             <LogoOnBlue size="h-20" pad="px-4 py-2" />
-            <h2 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">READY TO MAKE YOUR EVENT SPECIAL?</h2>
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">Ready to Make Your Event Special?</h2>
             <a href={`tel:${c.phoneE164}`} className="mt-6 inline-flex min-h-14 items-center gap-3 rounded-full bg-hu-deep px-9 py-4 text-lg font-bold tracking-wide text-white">
-              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> CALL NOW TO BOOK
+              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> Call Now to Book
             </a>
           </div>
         </div>

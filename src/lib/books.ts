@@ -450,8 +450,11 @@ export function parseStatementCsv(text: string): { lineDate: string; description
   const h = rows[hi].map((c) => c.trim().toLowerCase());
   const col = (re: RegExp) => h.findIndex((c) => re.test(c));
   const di = col(/date/);
-  const desc = col(/description|memo|payee|details|name|transaction/);
-  const amt = col(/^amount$|amount/);
+  // Deep check Nov 30 03:00 Z10: the description is looked for in this order and never a date column (a Chase card file's
+  // "Transaction Date" was taken as the description); the single Amount column is never a Debit / Credit Amount column
+  // (with "Debit Amount" and "Credit Amount" the debit was read as money in)
+  const desc = [/description/, /memo/, /payee/, /details/, /name/, /transaction/].map((re) => h.findIndex((c) => re.test(c) && !/date/.test(c))).find((i) => i >= 0) ?? -1;
+  const amt = h.findIndex((c) => /amount/.test(c) && !/debit|credit|withdrawal|deposit/.test(c));
   const debit = col(/debit|withdrawal/);
   const credit = col(/credit|deposit/);
   const out: { lineDate: string; description: string; amountCents: number }[] = [];

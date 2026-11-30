@@ -34,6 +34,7 @@ async function wasDelivered(orderId: number): Promise<boolean> {
 }
 
 export async function updateStatusAction(orderId: number, status: OrderStatus, reason = ""): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   if (!ORDER_STATUSES.includes(status)) return { ok: false, message: "Unknown status" };
   // Staff hold (Nov 26, 2026): put on hold, change or release only with the hold's own buttons (they need an end time)
@@ -150,6 +151,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
 }
 
 export async function sendPayLinkAction(orderId: number): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
   // Hark's Admin list 7 (Nov 26, 2026): no payment link for a cancelled order
   const [st] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -225,6 +227,7 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
 }
 
 export async function updateDetailsAction(orderId: number, form: FormData): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   const [before] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!before) return { ok: false, message: "Not saved. Order not found." };
@@ -277,6 +280,7 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
  * time in Eastern time.
  */
 export async function putOnHoldAction(orderId: number, form: FormData): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   const { HoldError, holdEndFrom, putOnHold } = await import("@/lib/staff-hold");
   let end: Date;
@@ -292,6 +296,7 @@ export async function putOnHoldAction(orderId: number, form: FormData): Promise<
 }
 
 export async function releaseHoldAction(orderId: number): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   const { releaseHold } = await import("@/lib/staff-hold");
   const r = await releaseHold(orderId, staff.userId ?? null);
@@ -310,6 +315,7 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
  * (Card (Sola)) once, with the usual paid text; a partial payment leaves the rest due.
  */
 export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
@@ -411,6 +417,7 @@ export async function uploadExemptFileAction(form: FormData): Promise<ActionResu
 }
 
 export async function sendCertificateFormAction(orderId: number): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   const { sendCertificateForm } = await import("@/lib/tax-exempt");
   const r = await sendCertificateForm(orderId, staff.userId ?? null, "button");
@@ -421,6 +428,7 @@ export async function sendCertificateFormAction(orderId: number): Promise<Action
 
 /** "Delivery info" (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): any office staff member; logged who and when. */
 export async function saveDeliveryInfoAction(orderId: number, text: string): Promise<ActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const staff = await requireAdmin();
   const { saveDeliveryInfo } = await import("@/lib/delivery-info");
   const r = await saveDeliveryInfo(Number(orderId), String(text ?? ""), { userId: staff.userId ?? null, name: (staff as { name?: string | null }).name ?? null });

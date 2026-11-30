@@ -139,7 +139,7 @@ describe("a saved order and its invoice", () => {
     const { docFromBooking } = await import("@/lib/invoices");
     const doc = await docFromBooking(o.id, "invoice", null);
     expect(doc.discountCents).toBe(5000);
-    expect(doc.notes).toBe("Discount: Mutze Shabbes price (75% of one-day price)");
+    expect(doc.notes).toBe("Discount: Mutze Shabbos price (75% of one-day price)" /* written Shabbos on the invoice, deep check Z15 */);
     await saveSetting("mutzePriceRegular", "percent:100");
   });
   it("an offer that adds to the rentals is an invoice line, never a refused draft", async () => {

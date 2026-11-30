@@ -30,8 +30,8 @@ export const WEB_CONSENT_MARKETING =
  */
 export const PROMO_BENEFITS = ["New item notices", "Promos and special offers", "Our catalog before each season"] as const;
 /** Top of the promotional box (Abraham approved): title, then the heading directly under it. */
-export const PROMO_TITLE = "And much more";
-export const PROMO_HEADING = "STAY INFORMED";
+export const PROMO_TITLE = "And Much More";
+export const PROMO_HEADING = "Stay Informed"; // capitals guide (Nov 30, 2026): Title Case, no ALL CAPS
 export const PROMO_BENEFITS_NOTE = "All in our occasional promotional texts. Message frequency varies.";
 
 /** Website checkbox: transactional (Abram's earlier wording plus the same provider-sharing clause). Unchecked by default. */
@@ -71,3 +71,14 @@ export const START_CONFIRMATION_VERSION = "start-confirm-2026-11-05";
 
 /** A START confirmation is valid for this long; after that a new START is needed. */
 export const REENROLL_WINDOW_HOURS = 24;
+
+/** Decision D18 (Abraham, Nov 29, 2026, 2:55 PM ET, approved words): the website sign-up when the number is already
+ *  signed up for promotional texts (no text is sent then). */
+export const ALREADY_PROMO_LINE = "This phone number is already signed up for our text offers.";
+
+/** Decision 17 (Abraham, Nov 29, 2026, 10:58 PM ET, final words with these line breaks, a blank line between parts;
+ *  no period after the link; replaces his 10:53 PM text): the one
+ *  text a WEBSITE promotions sign-up gets. The website box enrolls right away (no YES reply); the phone key, staff
+ *  sign-ups and START keep their YES confirmation. */
+export const WEBSITE_PROMO_SIGNED_UP_SMS =
+  "Hup Up Attractions:\n\nYou are now signed up for our text offers!\n\nYou will stay informed about our latest deals and new attractions, you will never miss any offer!\n\nUp to 5 offers a year, Message and data rates may apply. Reply HELP for help or STOP to cancel. You can see our SMS Terms by visiting hupupattractions.com/sms-terms";

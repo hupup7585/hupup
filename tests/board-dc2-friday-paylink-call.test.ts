@@ -87,7 +87,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
     const closed = await payPage(o.id);
     expect(closed).toContain("data-payments-closed");
     expect(closed).toContain(`on Saturday night at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}`);
-    expect(closed).toContain("A good Shabbes!");
+    expect(closed).toContain("A Good Shabbos!"); // the blessing heading (Abraham, Nov 30, 12:39 and 12:42 AM)
     expect(closed).not.toMatch(/<button|<form/);
     expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].holdExpiresAt!.getTime()).toBe(min(end, 60).getTime());
     // Shabbes end and 59 minutes after: open and payable
@@ -96,7 +96,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
       const open = await payPage(o.id);
       expect(open, `${m} minutes after`).not.toContain("data-payments-closed");
       expect(open, `${m} minutes after`).not.toContain("data-link-expired");
-      expect(open, `${m} minutes after`).toContain("Total due");
+      expect(open, `${m} minutes after`).toContain("Total Due");
     }
     // today: opening the link added the one-time 4 minutes (keepHoldWhileActive), so it expires at 64 minutes
     at(min(end, 65));
@@ -110,7 +110,7 @@ describe("Friday call, payment link opened over Shabbes and after", () => {
     at(min(candles, -14));
     expect(await payPage(o.id)).toContain("data-payments-closed");
     at(end);
-    expect(await payPage(o.id)).toContain("Total due");
+    expect(await payPage(o.id)).toContain("Total Due");
     at(min(end, 61));
     expect(await payPage(o.id)).toContain("data-link-expired");
   });

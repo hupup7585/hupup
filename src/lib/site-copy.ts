@@ -1,5 +1,5 @@
 /** Abram's exact website copy. Do not paraphrase. */
-export const SLOGAN = "BRINGING SOMETHING SPECIAL TO EVERY OCCASION";
+export const SLOGAN = "Bringing Something Special to Every Occasion"; // Abraham, Nov 30, 2026, 12:52 AM ET (approved exact; capitals guide)
 export const INTRO =
   "Make your next event unforgettable with our exciting rentals! Affordable and suitable for any party, gathering, celebration & occasion, or just because.";
 export const WHY = [
@@ -11,9 +11,9 @@ export const WHY = [
   "Simple booking process",
 ];
 export const STEPS = [
-  ["STEP 1", "EXPLORE", "Browse our rental categories."],
-  ["STEP 2", "CALL", "Call us to discuss rental options, availability, and pricing."],
-  ["STEP 3", "CONFIRM", "Complete your reservation over the phone with our team."],
+  ["Step 1", "Explore", "Browse our rental categories."],
+  ["Step 2", "Call", "Call us to discuss rental options, availability, and pricing."],
+  ["Step 3", "Confirm", "Complete your reservation over the phone with our team."],
 ] as const;
 /** Delivery always costs extra. Never state an amount (not supplied yet) or suggest it costs nothing. */
 export const DELIVERY_FEE_NOTE = "Delivery available. Call for pricing.";
@@ -72,7 +72,7 @@ export function deliveryChargeLines(p: { bounce: { kj: number; out: number }; la
   };
 }
 
-export const FINAL_CTA_TITLE = "READY TO MAKE YOUR EVENT SPECIAL?";
+export const FINAL_CTA_TITLE = "Ready to Make Your Event Special?"; // capitals guide (Nov 30, 2026): Title Case, no ALL CAPS
 export const FINAL_CTA_TEXT = "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.";
 
 /** Service area from Abram (exact wording). Main area first; the rest are secondary. */

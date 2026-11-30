@@ -62,7 +62,8 @@ describe("Abraham's approved website wording (Nov 10, 2026)", () => {
     const { readFileSync } = await import("node:fs");
     expect(readFileSync("src/app/text-alerts/SignUpForm.tsx", "utf8")).toContain("You can also text JOIN to {smsNumber} to request a confirmation text. You are signed up only when you reply YES to that text within 24 hours.");
     const si = readFileSync("src/components/site/StayInformed.tsx", "utf8");
-    expect(si).toContain("Almost done! Check your phone and reply YES to our text to confirm.");
+    // Deep check Nov 30 03:00 Z4: decision 17 signs up at once, so the homepage shows the /text-alerts done lines
+    expect(si).not.toContain("Almost done! Check your phone and reply YES to our text to confirm.");
     expect(si).toContain("Or text JOIN to {smsNumber}.");
     expect(readFileSync("src/components/ConsentText.tsx", "utf8")).toContain('href="/privacy"');
   });

@@ -19,7 +19,7 @@ export default function CatalogRequest() {
   return (
     <div className="mt-2" data-catalog-request>
       <form action={action} className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3" data-catalog-email-form>
-        <label className="sr-only" htmlFor="catalog-email">Email address</label>
+        <label className="sr-only" htmlFor="catalog-email">Email Address</label>
         <input id="catalog-email" name="email" type="email" required autoComplete="email" placeholder={CATALOG_FORM_DRAFT.placeholder} className={INPUT} />
         {/* left empty by people; robots fill it */}
         <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
@@ -35,7 +35,7 @@ export default function CatalogRequest() {
       {/* Text me the catalog (Abraham, Nov 18, 2026) */}
       <form action={tAction} className="mt-3" data-catalog-text-form>
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <label className="sr-only" htmlFor="catalog-phone">Cell phone number</label>
+          <label className="sr-only" htmlFor="catalog-phone">Cell Phone Number</label>
           <input id="catalog-phone" name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder={CATALOG_FORM_DRAFT.phonePlaceholder} className={INPUT} />
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <button disabled={tPending || !agreed} className={`${BUTTON} bg-[#8CCBFF] hover:bg-[#74BEF9]`} data-catalog-text-button>

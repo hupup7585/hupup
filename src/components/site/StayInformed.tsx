@@ -5,13 +5,16 @@ import { signUpForTexts, type SignUpState } from "@/app/text-alerts/actions";
 import ConsentText from "@/components/ConsentText";
 import { SectionTitle } from "@/components/site/parts";
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
-import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
+import { ALREADY_PROMO_LINE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 
 /**
- * Homepage "Stay Informed" (Abraham, SMS v3): promo sign-up only. The box is never checked for the customer; signing
- * up sends the confirmation text, and only a YES reply within 24 hours adds them.
+ * Homepage "Stay Informed" (Abraham, SMS v3): promo sign-up only. The box is never checked for the customer.
+ * Deep check Nov 30 03:00 Z4: since decision 17 the number is signed up at once (no YES), so the homepage shows the same
+ * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
+ * already on the promotions list (no text is sent then).
  */
-export default function StayInformed({ marketingText, smsNumber, notActive, disabledReason }: { marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null }) {
+export default function StayInformed({ marketingText, smsNumber, notActive, disabledReason, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine } }: { marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   return (
     <section id="stay-informed" data-stay-informed className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
@@ -23,7 +26,14 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (
           <div data-stay-informed-done className="mt-6 rounded-2xl border-2 border-hu-deep bg-white p-5">
-            <p className="text-lg font-bold">Almost done! Check your phone and reply YES to our text to confirm.</p>
+            {state.alreadyPromo ? (
+              <p data-already-promo className="text-lg font-bold">{ALREADY_PROMO_LINE}</p>
+            ) : (
+              <>
+                <p className="text-lg font-bold" data-signup-done-title>{done.title}</p>
+                <p className="mt-2" data-signup-done-line>{done.line}</p>
+              </>
+            )}
           </div>
         ) : (
           <form action={action} className="mt-6 space-y-4" noValidate>
@@ -39,9 +49,10 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               </p>
             )}
             <label className="block" htmlFor="stay-phone">
-              <span className="font-bold">Mobile number</span>
+              <span className="font-bold">Mobile Number</span>
               <input id="stay-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
             </label>
+            <input type="hidden" name="source" value="/" />
             <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4">
               <input type="checkbox" name="marketing" className="mt-1 h-6 w-6 shrink-0 accent-hu-deep" />

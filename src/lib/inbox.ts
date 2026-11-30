@@ -277,6 +277,17 @@ export async function saveReplyFileChunk(fileId: number, idx: number, data: Buff
     const { r2Put } = await import("@/lib/r2");
     const { linkPieceKey } = await import("@/lib/file-links");
     await r2Put(linkPieceKey(fileId, idx), data, "application/octet-stream");
+    // Deep check Nov 30 03:00 Z25: a piece sent again (a retry) overwrites its R2 object but must not count its bytes
+    // twice, or the file never completes: each piece index is counted once (a marker row, removed when complete)
+    const mark = `piece:inbox:${fileId}:${idx}`;
+    const first = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${mark}, to_jsonb(${data.length}::int), now()) ON CONFLICT (key) DO NOTHING RETURNING key`);
+    if (!first.rows.length) {
+      const [f] = await db.select({ got: schema.inboxFiles.receivedBytes, size: schema.inboxFiles.sizeBytes }).from(schema.inboxFiles).where(eq(schema.inboxFiles.id, fileId)).limit(1);
+      if (!last || !f || f.got !== f.size) return false;
+      await db.update(schema.inboxFiles).set({ complete: true }).where(eq(schema.inboxFiles.id, fileId));
+      await db.execute(sql`DELETE FROM app_settings WHERE key LIKE ${`piece:inbox:${fileId}:%`}`);
+      return true;
+    }
     const [u] = await db
       .update(schema.inboxFiles)
       .set({ receivedBytes: sql`${schema.inboxFiles.receivedBytes} + ${data.length}` })
@@ -284,6 +295,7 @@ export async function saveReplyFileChunk(fileId: number, idx: number, data: Buff
       .returning({ got: schema.inboxFiles.receivedBytes, size: schema.inboxFiles.sizeBytes });
     if (!last || !u || u.got !== u.size) return false;
     await db.update(schema.inboxFiles).set({ complete: true }).where(eq(schema.inboxFiles.id, fileId));
+    await db.execute(sql`DELETE FROM app_settings WHERE key LIKE ${`piece:inbox:${fileId}:%`}`);
     return true;
   }
   await db.insert(schema.inboxFileChunks).values({ fileId, idx, data }).onConflictDoNothing();

@@ -40,8 +40,8 @@ describe("the payment link over Shabbes", () => {
       const c = await paymentsClosed(min(candles, -10)); // after the 15-minute cut-off, before candle lighting
       expect(c?.reason).toBe("Shabbes");
       expect(c!.lines).toEqual([
-        `Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}. Please make sure to finish your payment then, and your order will be all set.`,
-        "A good Shabbes!",
+        `Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}. Please make sure to finish your payment then, and your order will be all set.`,
+        "A good Shabbos!",
       ]);
       expect(c!.reopens!.getTime()).toBe(end.getTime());
       expect(c!.until!.getTime()).toBe(min(end, 60).getTime());
@@ -111,7 +111,7 @@ describe("the payment link over Shabbes", () => {
     await saveSetting("payShabbesNotice" as never, "Closed until {start}, open until {end}.\\nGood Shabbes" as never);
     clearSettingsCache?.();
     const { candles, end } = week("2027-01-15");
-    expect((await paymentsClosed(min(candles, -10)))!.lines).toEqual([`Closed until ${et(end)}, open until ${et(min(end, 60))}.`, "Good Shabbes"]);
+    expect((await paymentsClosed(min(candles, -10)))!.lines).toEqual([`Closed until ${et(end)}, open until ${et(min(end, 60))}.`, "Good Shabbos"]); // written: Shabbos
     await saveSetting("payShabbesNotice" as never, "" as never);
     clearSettingsCache?.();
   });
@@ -120,7 +120,7 @@ describe("the payment link over Shabbes", () => {
     expect(PAY_HEADING).toBe("Thank you for booking with Hup Up Attractions!");
     const h1s = page.match(/<h1[^>]*>[^<]*<\/h1>/g) ?? [];
     expect(h1s.length).toBeGreaterThanOrEqual(4);
-    for (const h of h1s) expect(h).toContain("{PAY_HEADING}");
+    for (const h of h1s) expect(h).toContain("{titleCase(PAY_HEADING)}");
     const closed = page.slice(page.indexOf("data-payments-closed"), page.indexOf("</main>", page.indexOf("data-payments-closed")));
     expect(closed).not.toMatch(/<button|<form/);
   });

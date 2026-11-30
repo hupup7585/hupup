@@ -167,8 +167,19 @@ export async function payInvoiceAction(f: FormData) {
         const cents = money(f, "amount");
         const method = s(f, "method") || "check";
         const ref = `invoice-${inv.id}-${Date.now().toString(36)}`; // never a long run of digits (the card-number guard)
+        // Deep check Nov 30 03:00 Z2: "Record payment" pressed twice recorded the booking's payment twice (each click its
+        // own ref). The same locked 15-second claim as Record payment on the order page (M54), shared with it.
+        const payMethod = ["cash", "check", "sola", "other", "zelle"].includes(method) ? method : "other";
+        const claimed = await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
+          const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.payment_claim' AND entity_type = 'order' AND entity_id = ${String(o.id)} AND after->>'cents' = ${String(cents)} AND after->>'method' = ${payMethod} AND created_at > now() - interval '15 seconds' LIMIT 1`);
+          if (recent.rows.length) return false;
+          await tx.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } });
+          return true;
+        });
+        if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
         const { markPaid } = await import("@/lib/orders");
-        await markPaid(o.id, cents, ["cash", "check", "sola", "other", "zelle"].includes(method) ? method : "other", ref, { bookDate: date(f, "date"), book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: s(f, "notes") || null } });
+        await markPaid(o.id, cents, payMethod, ref, { bookDate: date(f, "date"), book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: s(f, "notes") || null } });
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
         await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method, invoiceId: inv.id } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;

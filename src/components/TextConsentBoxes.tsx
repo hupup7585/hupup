@@ -36,7 +36,7 @@ export default function TextConsentBoxes({
   );
   return (
     <fieldset className="space-y-3 rounded-xl border border-hu-deep/15 p-4" data-text-consent>
-      <legend className="px-1 text-sm font-bold">Text messages (optional)</legend>
+      <legend className="px-1 text-sm font-bold">Text Messages (Optional)</legend>
       {staff && <p className="text-xs text-muted">Read each box to the customer. Check a box only if they say yes. Neither is needed to book.</p>}
       {box(transactional, (v) => onChange({ transactional: v, marketing }), transactionalText, "smsTransactional")}
       {box(marketing, (v) => onChange({ transactional, marketing: v }), marketingText, "smsMarketing")}

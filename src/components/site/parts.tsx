@@ -1,6 +1,7 @@
 import { Phone, type LucideIcon } from "lucide-react";
 export { categoryIcon } from "@/lib/category-icons";
 import { keepName } from "@/lib/site-copy";
+import { titleCase } from "@/lib/title-case";
 import type { SiteContent } from "@/lib/site-content";
 
 /*
@@ -41,7 +42,7 @@ export function Wordmark({ logoUrl, light = false }: { logoUrl: string | null; l
   );
 }
 
-export function CallButton({ phone, label = "CALL TO BOOK", variant = "solid", className = "" }: { phone: string; label?: string; variant?: "solid" | "outline"; className?: string }) {
+export function CallButton({ phone, label = "Call to Book", variant = "solid", className = "" }: { phone: string; label?: string; variant?: "solid" | "outline"; className?: string }) {
   return (
     <a href={`tel:${phone}`} className={`${variant === "solid" ? "hu-btn" : "hu-btn-outline"} ${className}`}>
       <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> {label}
@@ -86,7 +87,7 @@ export function SectionTitle({
 }) {
   return (
     <div className={className}>
-      {kicker && <p className={`${kickerSpacing} text-sm font-extrabold uppercase tracking-[0.18em] text-hu-deep`}>{keepName(kicker)}</p>}
+      {kicker && <p className={`${kickerSpacing} text-sm font-extrabold tracking-[0.18em] text-hu-deep`}>{keepName(titleCase(kicker))}</p>}
       <h2 className={`font-display text-[1.7rem] font-extrabold leading-tight text-hu-deep min-[370px]:text-3xl sm:text-4xl ${compactLg ? "lg:text-4xl xl:text-5xl" : "lg:text-5xl"}`}>{keepName(title)}</h2>
     </div>
   );

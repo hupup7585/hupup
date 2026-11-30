@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+// Deep check Nov 30 03:00 Z15: written text says "Shabbos" (Abraham, Nov 30, 12:42 AM ET)
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoicePaidCents, isoDate } from "@/lib/books";
@@ -159,7 +161,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
-    ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
+    ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: writtenShabbos(extraLineLabel(o.offerNote)), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
   let offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
   // Deep check Nov 29 03:00 T9: the invoice adds up to the booking's total, like the pay page (an Owner custom charge with
@@ -189,7 +191,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       // than the order's)
       discountCents: offerOff,
       // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
-      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: `${BREAKDOWN_LABELS.discount}: ${o.offerNote}` } : {}),
+      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: writtenShabbos(`${BREAKDOWN_LABELS.discount}: ${o.offerNote}`) } : {}),
       taxCents: o.taxCents,
       // Tax exempt order (Abraham, Nov 26 / Nov 29, 2026): the invoice says so, with the exempt organization number
       taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0),

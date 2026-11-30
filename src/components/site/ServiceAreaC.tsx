@@ -1,5 +1,6 @@
 import { MapPin, Truck } from "lucide-react";
 import type { SiteContent } from "@/lib/site-content";
+import { titleCase } from "@/lib/title-case";
 import { DELIVERY_CHARGES, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
 
@@ -8,7 +9,7 @@ import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
  * plus the same solid navy offset shadow as the hero "Call to book" card.
  */
 const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8";
-const EYEBROW = "text-sm font-extrabold uppercase tracking-[0.18em] opacity-75";
+const EYEBROW = "text-sm font-extrabold tracking-[0.18em] opacity-75";
 
 /**
  * Service Area on the home page (Option C, approved by Abraham; also shown on /mockups/service-area): both cards styled like the hero call-to-book board (even border),
@@ -22,7 +23,7 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
         <SectionTitle kicker="Right to your door" title="Service Area" />
         <div data-sa-layout className="mt-8 grid gap-8 lg:grid-cols-[5fr_7fr] lg:items-stretch">
           <div className={CARD}>
-            <p className={EYEBROW}>{c.serviceArea.mainLabel}</p>
+            <p className={EYEBROW}>{titleCase(c.serviceArea.mainLabel)}</p>
             <ul className="mt-4 divide-y-2 divide-hu-deep/10 border-t-2 border-hu-deep/10">
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={MapPin} tone="sky" />
@@ -49,7 +50,7 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
           </div>
 
           <div className={CARD}>
-            <p className={EYEBROW}>{c.serviceArea.alsoTitle}</p>
+            <p className={EYEBROW}>{titleCase(c.serviceArea.alsoTitle)}</p>
             {/* 2 per row on phones, 3 per row from 768px; every tile the same size */}
             <ul data-town-grid className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 border-t-2 border-hu-deep/10 pt-4 md:grid-cols-3">
               {c.serviceArea.also.map((town) => (

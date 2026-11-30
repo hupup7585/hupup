@@ -2,6 +2,7 @@ import type { Prefill } from "@/lib/pay-prefill";
 import crypto from "node:crypto";
 import { config } from "@/lib/config";
 import { orderNumber } from "@/lib/orders";
+import { payToken } from "@/lib/rental-terms";
 
 /**
  * Sola Payments (formerly Cardknox).
@@ -84,7 +85,16 @@ export function paymentLink(o: {
   }
   if (phone) params.set("xShipPhone", phone);
   if (f.description) params.set("xDescription", f.description);
-  params.set("xRedirectURL", `${config.siteUrl()}/paid?invoice=${invoiceFor(o.orderId)}`); // the real site, never vercel.app (item 7)
+  // Abraham, Nov 30, 2026, 12:44 AM ET: the return to /paid is signed (t = the same signed token as the pay link), so only a
+  // real return from this order's card page shows the order; a typed or changed address shows nothing about it
+  // (never blocks the card page: without the signing secret the return carries no token and /paid relies on Sola's reference)
+  let signedReturn = "";
+  try {
+    signedReturn = `&t=${payToken(o.orderId)}`;
+  } catch {
+    signedReturn = "";
+  }
+  params.set("xRedirectURL", `${config.siteUrl()}/paid?invoice=${invoiceFor(o.orderId)}${signedReturn}`); // the real site, never vercel.app (item 7)
   if (!site) {
     if (!devPaymentFallbackAllowed()) {
       console.error(`[sola] SOLA_PAYMENTSITE_NAME is not set: no payment link for ${invoiceFor(o.orderId)}`);
