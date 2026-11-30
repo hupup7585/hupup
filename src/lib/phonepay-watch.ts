@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
-import { easternToDate, endMainPayLeg, isPhonePayInvoice, type SolaTxn } from "@/lib/sola-phonepay";
+import { easternToDate, endMainPayLeg, isPhonePayInvoice, isSaleTxn, type SolaTxn } from "@/lib/sola-phonepay";
 export { isPhonePayInvoice };
 
 /*
@@ -63,6 +63,9 @@ export async function solaTransactionsBetween(from: Date, to: Date, fetcher: typ
         last4: (String(r.xMaskedCardNumber ?? "").match(/(\d{4})\s*$/) ?? [])[1] ?? null,
         cardType: r.xCardType ? String(r.xCardType) : null,
         approved: command === "Report:Approved",
+        // Deep check Nov 30 W: the kind and void flag, as solaApprovedBetween reads them (a refund is never a payment)
+        command: r.xCommand ? String(r.xCommand) : null,
+        voided: /^(1|true|yes)$/i.test(String(r.xVoid ?? "")) || /void/i.test(String(r.xStatus ?? "")),
       }),
     );
   };
@@ -88,7 +91,9 @@ export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used:
   // Extra check HS1 (Nov 27, 2026): a charge from before this call's previous try ended belongs to that try (its decline
   // is never seen again as this try's, which used to hang up every later try during Sola's PIN tones)
   const from = Math.max(a.startedAt.getTime() - 60_000, a.notBefore?.getTime() ?? 0);
-  let mine = txns.filter((t) => t.refNum && !used.has(t.refNum) && t.amountCents === a.amountCents && isPhonePayInvoice(t.invoice) && t.at.getTime() >= from);
+  // Deep check Nov 30 W: a refund or voided sale of the same amount is not this caller's charge (it hung up the caller's
+  // call to Sola while they were typing the card)
+  let mine = txns.filter((t) => isSaleTxn(t) && t.refNum && !used.has(t.refNum) && t.amountCents === a.amountCents && isPhonePayInvoice(t.invoice) && t.at.getTime() >= from);
   const byPhone = Boolean(phone) && mine.some((t) => invPhone(t) === phone);
   if (byPhone) mine = mine.filter((t) => invPhone(t) === phone);
   else if (sameAmountElsewhere) mine = [];
