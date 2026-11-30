@@ -288,3 +288,28 @@ Nothing was changed until you decide.
     delivery address already filled in as the billing address (they can change it there). Choose: (a) leave it like that
     until the Terms go live; (b) show your box before Sola's page now (your words only, no new text); or (c) send no
     billing address on that straight path, so Sola's page asks for it.
+
+## From the Nov 30, 12:00 AM deep check (docs/audit/2026-11-30-0000-deep-check.md)
+
+54. **Website text sign-up when no YES text goes out (W8).** When someone who is already on the promo list (for
+    example after texting JOIN) signs up again on the website, or a "reply YES" question for order texts is still
+    waiting, no text is sent, but the page still says "Almost done! Check your phone and reply YES to our text to
+    confirm." Please give the words for these two cases (for example "You're already signed up for our text alerts."
+    and "Please answer the text we already sent you first."), or say to keep the page as it is.
+55. **Laser tag third set at half price on Chanukah and Chol Hamoed (W22).** The third set of laser guns is still half
+    price in those weeks, also on bookings priced as two full days (a Chanukah Friday to Sunday with three sets of 6
+    guns costs $550, not $660). That goes against "no promos, discounts or offers those weeks" and decision 47 ("never
+    the 50% rate"). Should the half price be off in Chanukah and Chol Hamoed weeks? The price the phone says always
+    matches the price charged.
+56. **0.3 second pause before the shared "Bye for now!" (W23).** In the technical-error goodbye and the hold-release
+    goodbye (Box 30), "Thank you for calling Hup Up Attractions" is followed straight away by the shared "Bye for now!"
+    recording, with no 0.3 second pause. Every line whose own words end in "Bye for now!" has the pause. Add the pause
+    in these two goodbyes too?
+57. **Friday plus Mutze Shabbes set to 2 days on the Offers page (W14).** The price now follows decision 47 (every item
+    two full prices). But the booking's note still says "one and a half days", the pay page calls the extra day
+    "Second day (50% off)", and Box 149 says "one and a half days". The setting is 1.5 today, so nothing shows now.
+    If you ever set it to 2, which words should these use?
+58. **Check by hand, with decision 46 (W24):** Chanukah two-day bookings saved between decision 38 and decision 47
+    (Nov 29, about 3:18 PM to 10:35 PM ET) were priced with ocean balls for one day. When their total is next
+    refreshed, the ocean balls add a second day, so a paid booking would show a balance due. Please check the Dec 4 and
+    Dec 11 bookings that have ocean balls.
