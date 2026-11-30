@@ -490,7 +490,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "disconnect_goodbye": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/vmail.ts"
  ],
  "email_skip": [],
  "email_unclear": [],
@@ -821,7 +822,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "not_valid": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/vmail.ts"
  ],
  "ocean_200": [
   "lib/ivr/flow.ts",
