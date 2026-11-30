@@ -28,7 +28,12 @@ async function handle(req: Request): Promise<Response> {
   if (!pin) {
     console.error("SOLA_WEBHOOK_PIN not set - rejecting webhook");
     await logWebhookHit({ fields, format, contentType, status: 503, answer: "Webhook PIN not configured", reason: "SOLA_WEBHOOK_PIN is not set in Vercel", signature: "not_checked" });
-    await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${inv} (reference ${ref}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
+    // Deep check Nov 30 17:58 D23: as B5, at most one email an hour (anyone can post here; every post is still logged)
+    const pinClaim = await db
+      .execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('lock:sola-no-pin-alert', '"sent"'::jsonb, now())
+        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '1 hour' RETURNING key`)
+      .catch(() => ({ rows: [] as unknown[] }));
+    if (pinClaim.rows.length) await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${inv} (reference ${ref}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Webhook PIN not configured", { status: 503 });
   }
   const how = signatureMatch(fields, raw, signature, pin, format);
