@@ -20,6 +20,14 @@ import { createBookingAction } from "@/app/admin/(app)/pos/actions";
 import { putOnHoldAction, releaseHoldAction, sendPayLinkAction, updateStatusAction } from "@/app/admin/(app)/orders/actions";
 import { markPaid, releaseExpired } from "@/lib/orders";
 import { runsForDay, staffHoldsForDay } from "@/lib/admin-queries";
+import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
+// Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
+// them past days, or their holds and staff holds ended, from early to late December)
+pinBeforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+});
+pinAfterAll(() => vi.useRealTimers());
 
 let castle = 0;
 const DATE = "2026-12-16"; // a Wednesday

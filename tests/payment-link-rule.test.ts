@@ -12,6 +12,14 @@ vi.mock("@/lib/db", async () => {
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { LINK_TEXT, LINK_WORDING_APPROVED, holdAgain, holdEnded, holdForCardPage, keepHoldWhileActive, linkRulesActive } from "@/lib/late-payment";
+import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
+// Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
+// them past days, or their holds and staff holds ended, from early to late December)
+pinBeforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+});
+pinAfterAll(() => vi.useRealTimers());
 
 const MIN = 60_000;
 const t0 = new Date("2026-12-01T15:00:00Z");
