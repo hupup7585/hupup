@@ -54,11 +54,11 @@ describe("ocean balls on the second day, 50% off", () => {
     expect(thuSunAdjustment(ls)).toBe(-8750); // on by default since decision 29
     expect(thuSunAdjustment(ls, false)).toBe(-8250);
   });
-  it("Thursday to Sunday and Friday with Mutze Shabbes count the ocean balls too; a two-day (Chanukah) booking stays as before", async () => {
+  it("Thursday to Sunday and Friday with Mutze Shabbes count the ocean balls too; a two-day (Chanukah) booking charges them two full days (decision 47)", async () => {
     const ls = [line(1, "Wheel Thrill", 16500, "Jumping Balloons"), line(2, "200 Ocean Balls", 1000, "Ocean Balls")];
     expect(thuSunAdjustment(ls, true)).toBe(-8750);
     const two = await bestOfferFor(db, { id: 0, customerId: null, eventDate: "2026-12-07", pickupDate: "2026-12-09", spanDays: 2 }, ls, {} as never, async () => null);
-    expect(two.discountCents).toBe(-16500); // a two-day closed day: the rentals only, as before (Open decisions)
+    expect(two.discountCents).toBe(-17500); // decision 47 (Abraham, Nov 29, 10:21 PM): every item a second full day, ocean balls too
   });
   it("odd cents: each line is halved on its own, so the lines add up to the charge exactly", () => {
     const ls = [line(1, "A", 16501, "Jumping Balloons"), line(2, "B", 999, "Ocean Balls", 3)];
