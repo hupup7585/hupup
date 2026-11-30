@@ -1018,7 +1018,29 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     ? (await db.select().from(orders).where(and(inArray(orders.id, ids), inArray(orders.status, ["HOLD", "PENDING_PAYMENT"])))).filter((o) => o.paidCents === 0 && (!o.holdExpiresAt || o.holdExpiresAt > now))
     : [];
   const withItems = held.length ? new Set((await db.selectDistinct({ id: orderItems.orderId }).from(orderItems).where(inArray(orderItems.orderId, held.map((o) => o.id)))).map((r) => r.id)) : new Set<number>();
-  const saved = held.filter((o) => withItems.has(o.id));
+  // Deep check Nov 30 11:58 B1: a day with a card try on this call that could not be confirmed (box 147, a failed check,
+  // or Sola silent) may already be charged. Saving it as a plain cart (HOLD) would let the tidy-up cancel it later
+  // without asking Sola (only Payment pending is checked there), so it goes to Needs attention instead, as the
+  // same-day cut-off does (V2), and the Owner is emailed. The other days are saved as before.
+  const unsure = held.length ? await unconfirmedTryOrders(held.map((o) => o.id)) : new Set<number>();
+  const unsureHeld = held.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && held.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  if (unsureHeld.length) {
+    const kept = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: now, notes: sql`COALESCE(${orders.notes}, '') || 'Shabbos / Yom Tov cut-off with a card payment by phone that could not be confirmed: kept for staff to check in Sola (not cancelled). '` })
+      .where(and(inArray(orders.id, unsureHeld.map((o) => o.id)), eq(orders.paidCents, 0)))
+      .returning({ id: orders.id });
+    if (kept.length) {
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const list = kept.map((o) => `#${orderNumber(o.id)}`).join(", ");
+      await alertOwner(
+        "Booking cut-off with an unconfirmed card payment",
+        `The caller reached the Shabbos / Yom Tov booking cut-off while a card payment by phone could not be confirmed. Booking ${list} was not saved as a cart or cancelled: it is in Needs attention. Please check Sola for the charge and either confirm the booking or void the charge and cancel it.`,
+        { type: "order", id: String(kept[0].id) },
+      ).catch(() => undefined);
+    }
+  }
+  const saved = held.filter((o) => withItems.has(o.id) && !unsureHeld.includes(o));
   if (saved.length) {
     // Abraham y, Nov 27, 2026, 10:33 AM ET: one hour after Shabbes = Rabbeinu Tam (72 minutes, Monroe NY) plus one hour
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are

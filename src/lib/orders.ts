@@ -676,7 +676,9 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
   // hold even if its time just passed (as long as it was not released yet); any other step renews only active holds
   await db
     .update(orders)
-    .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
+    // Deep check Nov 30 11:58 B2: never shortens a hold (a cart saved at the Shabbos / Yom Tov cut-off runs until after
+    // Yom Tov; the closed greeting's next step must not cut it back to 15 minutes)
+    .set({ holdExpiresAt: sql`GREATEST(${orders.holdExpiresAt}, ${minutesFromNow(PHONE_HOLD_MINUTES).toISOString()}::timestamptz)` })
     .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
   if (!opts.keyPressed) return;
   // Deep check Nov 29 U40: an ended hold stopped counting, so another customer may have booked its last unit meanwhile.
