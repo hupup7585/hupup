@@ -140,3 +140,6 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **V45 DONE by claude/ecstatic-bell-2wqvwk**: af3f1e4 (Charge card now on a multi-day booking: an ended link hold released while another day is paid) checked: sound (the release never cancels a day with money on it; its 5 multi-day tests cover the cases). No finding.
 
 - **V43 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 03e2145** (by the 14:58 session): stock counts Payment pending with money on it whatever its hold time (availability.ts is the only stock rule), and Charge card now sets no end time on a partly paid order; its test covers the probe scenario (unit still taken, never released); 5 files, 48 tests pass there. 8e50485 may go live with 03e2145. V44 (sweep list) still open on that branch.
+
+- **V44 VERIFIED FIXED** (optimistic-lovelace b2bd4fa).
+- **V46 DONE (finding, for the Admin session)**: tax-exempt orders (ba8abc5): ticking Tax exempt (and attaching the certificate) changes only the one day shown; on a booking for several days (payment group) the other days stay taxed in the group link, invoice and Total due, and stay blocked for delivery. Fix posted: apply to every day of the group. The rest of the tax-exempt pricing checked and sound.
