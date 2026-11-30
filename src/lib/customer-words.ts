@@ -42,6 +42,17 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.badgePaid", "Badge: paid", "PAID", "The green badge next to INVOICE when nothing is left to pay.", "PAID"),
   W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "UNPAID", "The red badge next to INVOICE when there is a balance due.", "UNPAID"),
   W("invoice", "invoice.rentalsSubtotal", "Rentals subtotal", "Rentals subtotal", "The first line of the totals: the item lines added up (before delivery and tax).", "Rentals subtotal $350.00"),
+  // The invoice email (Abraham's approved words, Nov 15, 2026), editable here (settings plan, step 2)
+  W("invoice", "invoice.emailSubject", "Invoice email: subject", "Hup Up Attractions Invoice #{number}", "The subject of the email that sends a customer their invoice. {number} is the invoice number.", "Hup Up Attractions Invoice #1004"),
+  W(
+    "invoice",
+    "invoice.emailBody",
+    "Invoice email: text",
+    "Thank you for choosing Hup Up Attractions! Here is your invoice, Invoice #{number}. You can view it and print it here:\n{link}\n\nIf you have any questions, please call us at (845) 777-7585.\n\nHup Up Attractions, We appreciate your business with us.",
+    "The email that sends a customer their invoice (Send invoice on the order, and Email on Bookkeeping). {number} is the invoice number, {link} the link to their invoice page.",
+    "Thank you for choosing Hup Up Attractions! Here is your invoice, Invoice #1004. You can view it and print it here: https://hupupattractions.com/invoice/...",
+    1500,
+  ),
   W("invoice", "invoice.titleInvoice", "Title of an invoice", "Invoice", "The big title at the top right of an invoice.", "Invoice"),
   W("invoice", "invoice.titleQuote", "Title of a quote", "Quote", "The big title at the top right of a quote.", "Quote"),
   W("invoice", "invoice.titleCredit", "Title of a credit note", "Credit note", "The big title at the top right of a credit note.", "Credit note"),
