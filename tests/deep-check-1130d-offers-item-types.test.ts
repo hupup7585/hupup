@@ -30,7 +30,7 @@ describe("Z18: offers and Catalog > Item types", () => {
     await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
     await refreshOrderTotals(o.id);
     const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
-    expect(after.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
+    expect(after.offerNote).toBe("Friday and Mutze Shabbos: one and a half days");
     expect(after.subtotalCents).toBe(30000);
   });
 });
