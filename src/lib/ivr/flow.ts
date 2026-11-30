@@ -1905,10 +1905,9 @@ async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
 }
 
 /**
- * A Saturday picked when Mutze Shabbes is offered for it (Hark for Abraham, Nov 30, 2026, 12:58 AM ET; pieces approved
- * 1:03 AM): instead of the closed message, saturday_closed_shabbes, mutze_delivery_lead with the delivery clock time
- * (Rabbeinu Tam + the Admin minutes, 150 to start, rounded to 5), then delivery_someone_home (phone bookings are always
- * delivered); no key. The booking goes on
+ * A Saturday picked when Mutze Shabbes is offered for it (Hark for Abraham, Nov 30, 2026, 12:58 AM ET; one recording,
+ * final 1:04 AM): instead of the closed message, saturday_mutze_notice with the delivery clock time (Rabbeinu Tam + the
+ * Admin minutes, 150 to start, rounded to 5), then delivery_someone_home (phone bookings are always delivered); no key. The booking goes on
  * with that Saturday night as the date (picked up Sunday; priced by the Mutze Shabbes price setting, offers.ts) and the
  * usual next step: the item's quantity, or the categories when no item is chosen yet. False = today's behavior.
  */
@@ -1918,8 +1917,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
   const at = mutzeDeliveryAt(date, cal as never);
   const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-  sp(vr, ctx, "saturday_closed_shabbes");
-  sp(vr, ctx, "mutze_delivery_lead", { time });
+  sp(vr, ctx, "saturday_mutze_notice", { time });
   if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
     spLine(vr, ctx, "delivery_someone_home");
     SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call

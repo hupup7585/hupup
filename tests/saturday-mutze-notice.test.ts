@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-/* Hark for Abraham, Nov 30, 2026, 12:58 AM ET (final flow; pieces approved 1:03 AM ET): a caller who picks a Saturday
+/* Hark for Abraham, Nov 30, 2026, 12:58 AM ET (final flow; one recording, words final 1:04 AM ET): a caller who picks a Saturday
  * when Mutze Shabbes is offered for it (Chanukah and Chol Hamoed weeks; regular weeks only with the Admin switch On)
- * hears saturday_closed_shabbes, mutze_delivery_lead with the delivery time (Rabbeinu Tam + 150 minutes, rounded to 5), then
+ * hears slot saturday_mutze_notice with the delivery time (Rabbeinu Tam + 150 minutes, rounded to 5), then
  * delivery_someone_home, no key, and the booking goes on with that Saturday night as the date, picked up Sunday.
  * Otherwise today's closed message. Whole simulated calls (key 1, item, date). */
 vi.mock("@/lib/db", async () => {
@@ -37,7 +37,7 @@ const heard = (r: CallResult) => r.steps.flatMap((s) => s.said);
 let n = 0;
 const sid = () => `CAsm${String(++n).padStart(4, "0")}`;
 const CLOSED = PROMPTS.date_closed.text.split("{")[0].trim();
-const NOTICE = PROMPTS.saturday_closed_shabbes.text;
+const NOTICE = PROMPTS.saturday_mutze_notice.text.split("{time}")[0].trim();
 /** Hebcal (independent of our own sun math): sunset in Monroe NY + 72 minutes (Rabbeinu Tam) + 150, rounded to 5. */
 function hebcalDelivery(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -59,15 +59,20 @@ async function heldOrders(callSid: string) {
 }
 
 describe("Saturday picked, Mutze Shabbes offered: the notice, then a Saturday-night booking picked up Sunday", () => {
+  it("the exact final words, one recording (Abraham, 1:04 AM ET)", () => {
+    expect(PROMPTS.saturday_mutze_notice.text).toBe("We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.");
+    expect("saturday_closed_shabbes" in PROMPTS).toBe(false);
+  });
+
   for (const [mmdd, iso] of [["1205", "2026-12-05"], ["1212", "2026-12-12"]] as const)
     it(`Chanukah Saturday ${iso}: notice with the Hebcal time, someone-home, no key; booked Saturday night, pickup Sunday`, async () => {
       const { c, r } = await callFor(mmdd);
       expect(r.problems, transcript(r)).toEqual([]);
       const lines = heard(r);
-      const i = lines.findIndex((l) => l === NOTICE);
+      const i = lines.findIndex((l) => l.startsWith(NOTICE));
       expect(i, transcript(r)).toBeGreaterThan(-1);
-      expect(lines[i + 1]).toBe(PROMPTS.mutze_delivery_lead.text.replace("{time}", hebcalDelivery(iso)));
-      expect(lines[i + 2]).toBe(DELIVERY_SOMEONE_HOME);
+      expect(lines[i]).toBe(PROMPTS.saturday_mutze_notice.text.replace("{time}", hebcalDelivery(iso)));
+      expect(lines[i + 1]).toBe(DELIVERY_SOMEONE_HOME);
       expect(lines.some((l) => l.startsWith(CLOSED)), transcript(r)).toBe(false); // not the plain closed message
       // the usual next step: the item is added for that Saturday night
       const orders = await heldOrders(c);
@@ -89,7 +94,7 @@ describe("Saturday picked, Mutze Shabbes offered: the notice, then a Saturday-ni
   it("a regular-week Saturday with the switch Off keeps the closed message", async () => {
     expect(phoneMutzeSaturday("2026-12-19", {}, () => false)).toBe(false);
     const { c, r } = await callFor("1219");
-    expect(heard(r).some((l) => l === NOTICE)).toBe(false);
+    expect(heard(r).some((l) => l.startsWith(NOTICE))).toBe(false);
     expect(heard(r).some((l) => l.startsWith(CLOSED) || l.startsWith(PROMPTS.closed_day_intro.text.split("{")[0].trim())), transcript(r)).toBe(true); // today's closed message (box 17 here)
     expect(await heldOrders(c)).toEqual([]);
   });
@@ -98,7 +103,7 @@ describe("Saturday picked, Mutze Shabbes offered: the notice, then a Saturday-ni
     expect(phoneMutzeSaturday("2026-12-19", { phoneMutzeRegularWeeks: true }, () => false)).toBe(true);
     await saveSetting("phoneMutzeRegularWeeks" as never, true as never);
     const { c, r } = await callFor("1219");
-    expect(heard(r).some((l) => l === NOTICE), transcript(r)).toBe(true);
+    expect(heard(r).some((l) => l.startsWith(NOTICE)), transcript(r)).toBe(true);
     expect((await heldOrders(c)).map((o) => [o.eventDate, o.pickupDate])).toEqual([["2026-12-19", "2026-12-20"]]);
     await saveSetting("phoneMutzeRegularWeeks" as never, false as never);
   });

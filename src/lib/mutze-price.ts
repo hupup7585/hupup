@@ -98,8 +98,8 @@ export function mutzeAdjustment(lines: { qty: number; unitPriceCents: number }[]
  * it on."). Off (the starting value, and it stays off): the phone keeps its own rule. It can be switched on only once
  * Abraham approves the spoken lines for regular weeks (PHONE_MUTZE_REGULAR_WORDING_APPROVED below).
  */
-// Hark for Abraham, Nov 30, 2026, 1:00-1:03 AM ET: the phone pieces are approved (saturday_closed_shabbes,
-// mutze_delivery_lead, delivery_someone_home); the switch stays Off on the Offers page so Abraham can change it himself
+// Hark for Abraham, Nov 30, 2026, 1:00-1:04 AM ET: the phone line is final (saturday_mutze_notice, then
+// delivery_someone_home); the switch stays Off on the Offers page so Abraham can change it himself
 export const PHONE_MUTZE_REGULAR_WORDING_APPROVED = true;
 export const phoneMutzeRegularOn = (s: { phoneMutzeRegularWeeks?: unknown }) => PHONE_MUTZE_REGULAR_WORDING_APPROVED && (s.phoneMutzeRegularWeeks === true || s.phoneMutzeRegularWeeks === "true");
 

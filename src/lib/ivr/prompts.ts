@@ -710,9 +710,10 @@ export const PROMPTS = {
   delivery_someone_home: { group: "Checkout", label: "Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only)", text: DELIVERY_SOMEONE_HOME },
   // Abraham, Nov 29, 2026, 10:45 PM (approved): the Mutze Shabbes delivery line; {time} = Rabbeinu Tam + the Admin
   // minutes (150 to start), rounded to 5 minutes (staff-mutze.ts mutzeDeliveryAt), then delivery_someone_home
-  // Hark for Abraham, Nov 30, 2026, 1:03 AM ET (approved pieces): a Saturday picked when Mutze Shabbes is offered for
-  // it: this line, then mutze_delivery_lead with the clock time, then delivery_someone_home; no key
-  saturday_closed_shabbes: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered (Chanukah and Chol Hamoed): closed on Shabbes (then the Mutze Shabbes delivery time and the someone-home line)", text: "We are closed on Shabbes." },
+  // Hark for Abraham, Nov 30, 2026, 1:04 AM ET (final, one recording): a Saturday picked when Mutze Shabbes is offered
+  // for it (Chanukah, Chol Hamoed; regular weeks only with the Offers switch On): this line with the delivery clock
+  // time, then delivery_someone_home; no key
+  saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Saturday night (one recording; the time is spoken after it; then the someone-home line)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
   mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "For Mutze Shabbes, we will deliver your rental on Saturday night, starting about two and a half hours after the zman, at {time}.", vars: ["time"] },
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },

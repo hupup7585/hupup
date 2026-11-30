@@ -804,9 +804,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
  ],
- "mutze_delivery_lead": [
-  "lib/ivr/flow.ts"
- ],
+ "mutze_delivery_lead": [],
  "nearest_date": [],
  "no_choice": [
   "lib/ivr/flow.ts"
@@ -1048,7 +1046,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts",
   "lib/same-day-notice.ts"
  ],
- "saturday_closed_shabbes": [
+ "saturday_mutze_notice": [
   "lib/ivr/flow.ts"
  ],
  "second_laser": [
