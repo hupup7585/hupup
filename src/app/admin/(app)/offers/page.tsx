@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
 import { saveHolidayRentalsAction, saveMutzePriceAction, saveOffersAction, saveOffersIntroAction } from "./actions";
+import Segmented from "@/components/Segmented";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string }> }) {
@@ -16,9 +17,9 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       {trustedMsg(sp.ok, sp.oks) && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{trustedMsg(sp.ok, sp.oks)}</p>}
       <section className="card mb-5 p-5" data-offers>
         <form action={saveOffersAction} className="grid gap-2">
-          <label className="flex items-start gap-2"><input type="checkbox" name="laserThirdSetHalfOn" defaultChecked={settings.laserThirdSetHalfOn !== false} className="mt-1" /> <span><b>Laser tag: every third set half price.</b> On: every 3rd full set (maze with guns) is half price, and every 3rd extra gun set is half price, counted apart. It adds together with the other offers (Abraham, Nov 26, 2026): the half price is in the set price, and an offer such as Thursday to Sunday is worked out on top. Off: no third-set discount, and the phone does not offer the third gun set at half price.</span></label>
-          <label className="flex items-start gap-2"><input type="checkbox" name="offerThuSunOn" defaultChecked={Boolean(settings.offerThuSunOn)} className="mt-1" /> <span><b>Thursday to Sunday: 1.5 times the rental.</b> One booking, delivered Thursday, picked up Monday (New booking shows the choice on a Thursday).</span></label>
-          <label className="flex items-start gap-2"><input type="checkbox" name="offerFourthSundayOn" defaultChecked={Boolean(settings.offerFourthSundayOn)} className="mt-1" /> <span><b>4th Sunday free.</b> After 3 Sundays in a row, the 4th Sunday&rsquo;s rental is free (the cheapest item). Delivery on the 4th Sunday is the same as any day (one charge per order, Delivery settings; Abraham, Nov 27, 2026: not doubled). Thursday to Sunday bookings don&rsquo;t count as Sundays.</span></label>
+          <div className="flex items-start gap-2"><Segmented name="laserThirdSetHalfOn" defaultOn={settings.laserThirdSetHalfOn !== false} ariaLabel="Laser tag: every third set half price" /> <span><b>Laser tag: every third set half price.</b> On: every 3rd full set (maze with guns) is half price, and every 3rd extra gun set is half price, counted apart. It adds together with the other offers (Abraham, Nov 26, 2026): the half price is in the set price, and an offer such as Thursday to Sunday is worked out on top. Off: no third-set discount, and the phone does not offer the third gun set at half price.</span></div>
+          <div className="flex items-start gap-2"><Segmented name="offerThuSunOn" defaultOn={Boolean(settings.offerThuSunOn)} ariaLabel="Thursday to Sunday: 1.5 times the rental" /> <span><b>Thursday to Sunday: 1.5 times the rental.</b> One booking, delivered Thursday, picked up Monday (New booking shows the choice on a Thursday).</span></div>
+          <div className="flex items-start gap-2"><Segmented name="offerFourthSundayOn" defaultOn={Boolean(settings.offerFourthSundayOn)} ariaLabel="4th Sunday free" /> <span><b>4th Sunday free.</b> After 3 Sundays in a row, the 4th Sunday&rsquo;s rental is free (the cheapest item). Delivery on the 4th Sunday is the same as any day (one charge per order, Delivery settings; Abraham, Nov 27, 2026: not doubled). Thursday to Sunday bookings don&rsquo;t count as Sundays.</span></div>
           <button className="btn-dark mt-1 w-fit">Save offers</button>
         </form>
       </section>
@@ -35,9 +36,9 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
         <h2 className="text-xl font-black">Chanukah and Chol Hamoed rentals</h2>
         <p className="mb-3 mt-1 text-sm text-muted">One price per booking day, picked up the next morning. A Friday rental is one full day, picked up after Shabbes. We are closed on Shabbes all year. Mutze Shabbes bookings start once their phone lines are approved.</p>
         <form action={saveHolidayRentalsAction} className="grid gap-3 sm:grid-cols-2">
-          <label className="flex items-start gap-2"><input type="checkbox" name="holidayPerDayChanukah" defaultChecked={settings.holidayPerDayChanukah !== false} className="mt-1" /> <span><b>Per-day pricing during Chanukah</b></span></label>
-          <label className="flex items-start gap-2"><input type="checkbox" name="holidayPerDayCholHamoed" defaultChecked={settings.holidayPerDayCholHamoed !== false} className="mt-1" /> <span><b>Per-day pricing during Chol Hamoed</b></span></label>
-          <label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" name="holidayNoPromos" defaultChecked={settings.holidayNoPromos !== false} className="mt-1" /> <span><b>No promos, discounts or offers</b> during Chanukah and Chol Hamoed</span></label>
+          <div className="flex items-start gap-2"><Segmented name="holidayPerDayChanukah" defaultOn={settings.holidayPerDayChanukah !== false} ariaLabel="Per-day pricing during Chanukah" /> <span><b>Per-day pricing during Chanukah</b></span></div>
+          <div className="flex items-start gap-2"><Segmented name="holidayPerDayCholHamoed" defaultOn={settings.holidayPerDayCholHamoed !== false} ariaLabel="Per-day pricing during Chol Hamoed" /> <span><b>Per-day pricing during Chol Hamoed</b></span></div>
+          <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="holidayNoPromos" defaultOn={settings.holidayNoPromos !== false} ariaLabel="No promos, discounts or offers during Chanukah and Chol Hamoed" /> <span><b>No promos, discounts or offers</b> during Chanukah and Chol Hamoed</span></div>
           <label className="block"><span className="label">Friday pickup: minutes after Shabbes ends</span><input name="holidayPickupAfterShabbesMin" type="number" min={0} max={300} defaultValue={String(settings.holidayPickupAfterShabbesMin)} className="input" /></label>
           <label className="block"><span className="label">Mutze Shabbes delivery: minutes after Shabbes ends</span><input name="holidayMutzeDeliveryAfterMin" type="number" min={0} max={360} defaultValue={String(settings.holidayMutzeDeliveryAfterMin)} className="input" /></label>
           <label className="block"><span className="label">Sunday pickup time (after Mutze Shabbes)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
@@ -68,10 +69,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               </fieldset>
             );
           })}
-          <label className="flex items-start gap-2" data-phone-mutze-regular>
-            <input type="checkbox" name="phoneMutzeRegularWeeks" defaultChecked={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} className="mt-1" />
+          <div className="flex items-start gap-2" data-phone-mutze-regular>
+            <Segmented name="phoneMutzeRegularWeeks" defaultOn={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} ariaLabel="Phone offers Mutze Shabbes on regular weeks" />
             <span><b>Phone offers Mutze Shabbes on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbes every Saturday night (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbes and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
-          </label>
+          </div>
           <button className="btn-dark w-fit">Save Mutze Shabbes price</button>
         </form>
       </section>

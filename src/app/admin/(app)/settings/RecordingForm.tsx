@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { saveRecordingAction } from "./recording-actions";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
+import Segmented from "@/components/Segmented";
 
 /** Owner: call recording switch (default OFF). */
 export default function RecordingForm({ on, notice, guard = false }: { on: boolean; notice: string; guard?: boolean }) {
@@ -20,9 +21,9 @@ export default function RecordingForm({ on, notice, guard = false }: { on: boole
         Card numbers and CVVs are never collected on calls: payment is on Sola&rsquo;s secure page from a texted link. Twilio charges per recorded minute
         while this is on.
       </p>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="callRecording" defaultChecked={on} /> Record calls
-      </label>
+      <div className="flex items-center gap-2 text-sm">
+        <Segmented name="callRecording" defaultOn={on} ariaLabel="Record calls" /> Record calls
+      </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="approveNotice" /> I approve the notice wording above
       </label>

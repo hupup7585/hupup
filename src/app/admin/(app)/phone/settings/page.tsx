@@ -13,6 +13,7 @@ import { RING_KEYS, afterHoursWindow, RING_KEY_LABELS, isLoopNumber, last4, ring
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
+import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
@@ -96,10 +97,10 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </p>
         {ap && <p className={`mb-3 rounded-xl p-3 text-sm font-semibold ${ap.startsWith("Saved") ? "bg-mint/15 text-[#13895C]" : "bg-[#FFE6E4] text-[#C83A2F]"}`} role="status">{ap}</p>}
         <form action={saveAfterPayAction} className="grid gap-3 text-sm">
-          <label className="flex items-start gap-2">
-            <input type="checkbox" name="paidPromoSkipOptedIn" defaultChecked={Boolean(settings.paidPromoSkipOptedIn)} />
+          <div className="flex items-start gap-2">
+            <Segmented name="paidPromoSkipOptedIn" defaultOn={Boolean(settings.paidPromoSkipOptedIn)} ariaLabel="Skip the offers question (Line 8) for callers who already get" />
             <span>Skip the offers question (Line 8) for callers who already get promotional texts. Now: {settings.paidPromoSkipOptedIn ? "on" : "off"}.</span>
-          </label>
+          </div>
           <label className="grid gap-1">
             <span className="font-semibold">Minutes of silence with items in the cart before the disconnect check (now {settings.disconnectSilenceMinutes})</span>
             <input name="disconnectSilenceMinutes" defaultValue={settings.disconnectSilenceMinutes} inputMode="numeric" className="input w-28" />

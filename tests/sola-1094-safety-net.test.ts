@@ -167,7 +167,7 @@ describe("order 1094: before any hold is released, Sola is checked", () => {
 describe("order 1094: covers Charge card now", () => {
   it("a partial card charge on a confirmed order: found in Sola's report, recorded once, the rest stays due", async () => {
     const id = await order("CONFIRMED");
-    const r = await chargeCardNowAction(id, "100.00");
+    const r = await chargeCardNowAction(id, "100.00", { choice: "delivery" });
     expect(r.ok).toBe(true);
     h.rows = [sale(id, "100.00", "11228112800")];
     expect((await confirmFromSola(id, { source: "test" })).result).toBe("recorded");
@@ -178,7 +178,7 @@ describe("order 1094: covers Charge card now", () => {
   });
   it("Charge card now on a waiting order whose hold then ends: recorded, not released", async () => {
     const id = await order("PENDING_PAYMENT");
-    expect((await chargeCardNowAction(id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
     await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
     h.rows = [sale(id, "232.47", "11228112900")];
     await releaseExpired();

@@ -76,7 +76,8 @@ describe("recordings whose words changed in the system itself", () => {
     expect(xml).not.toContain(promptRecordingLink(live.recordingId!));
     const html = renderToStaticMarkup((await RecordingFlagsBanner({ choices: true }))!);
     expect(html).toMatch(/We need to change the following recordings?:/);
-    expect(html).toContain("the words of this line changed in the system");
+    expect(html).toContain("Should say:");
+    expect(html).not.toContain("Why:");
     expect(html).toContain("Please pay within the hold time.");
     const opened = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "recording.alert"), eq(schema.auditLog.entityId, WHOLE)));
     expect(opened.length).toBeGreaterThanOrEqual(1);
@@ -133,5 +134,39 @@ describe("recordings whose words changed in the system itself", () => {
     await db.insert(schema.voicePrompts).values({ key, recordingId: rec.id, text: "Words nobody confirmed." } as never);
     await syncTextFlags();
     expect((await flags()).some((x) => x.slot === key)).toBe(false);
+  });
+});
+
+describe("Abraham, 8:10 PM: the alert in simple English", () => {
+  it("his example: second six-pack offer, a price line recorded in 2 pieces", async () => {
+    const { alertView, plainName } = await import("@/components/staff/RecordingFlagsBanner");
+    const f = {
+      slot: "lset_maze_second_6",
+      source: "text:changed",
+      label: "the words of this line changed",
+      from: "",
+      to: "",
+      at: new Date().toISOString(),
+      slotLabel: "Box 25 laser offer 4. With maze: second six-pack",
+      oldWords: "To add a second six-pack of laser guns for $75, press 9.",
+      newWords: "To add a second six-pack of laser guns for {price}, press 9.",
+      shouldSay: "To add a second six-pack of laser guns for {price}, press 9.",
+      pieces: ["lset_maze_second_6#1", "lset_maze_second_6#2"],
+      playable: false,
+    };
+    const texts = new Map([
+      ["lset_maze_second_6#1", "To add a second six-pack of laser guns for"],
+      ["lset_maze_second_6#2", "press 9."],
+    ]);
+    const v = alertView("lset_maze_second_6", [f as never], texts);
+    expect(v.name).toBe("With maze: second six-pack");
+    expect(v.nowSays).toBe("To add a second six-pack of laser guns for $75, press 9.");
+    expect(v.shouldSay).toBe("To add a second six-pack of laser guns for {price}, press 9.");
+    expect(v.pieces).toEqual(["To add a second six-pack of laser guns for", "press 9."]);
+    expect(v.valueBetween).toBe("the price");
+    expect(v.until).toBe("The computer voice says the parts that are not recorded yet.");
+    expect(v.codes).toEqual(["lset_maze_second_6", "lset_maze_second_6#1", "lset_maze_second_6#2"]); // in Details only
+    expect(plainName("Box 146: payment link sent", "x")).toBe("Payment link sent");
+    expect(plainName("Whole menu: Box 12a: the categories menu (plays instead of its separate lines once a recording is chosen)", "x")).toBe("The categories menu (whole menu)");
   });
 });

@@ -46,7 +46,7 @@ describe("order 1096: a payment while the hold is still on never takes the late 
     process.env.PUBLIC_BASE_URL = "https://hupupattractions.com";
     const { id, email } = await staffHoldOrder(new Date("2026-12-11T19:10:00Z"));
     const A = await import("@/app/admin/(app)/orders/actions");
-    expect((await A.chargeCardNowAction(id, "200.00")).ok).toBe(true);
+    expect((await A.chargeCardNowAction(id, "200.00", { choice: "delivery" })).ok).toBe(true);
     const mid = (await db.select().from(schema.orders).where(eq(schema.orders.id, id)))[0];
     expect([mid.status, mid.holdExpiresAt?.toISOString()]).toEqual(["PENDING_PAYMENT", "2026-12-11T19:10:00.000Z"]); // the hold is kept
     h.emails.length = 0;

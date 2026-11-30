@@ -195,3 +195,46 @@ describe("tax exempt: Send certificate form", () => {
     expect(checkWords("taxexempt.emailBody", WORD_DEFS.find((d) => d.id === "taxexempt.emailBody")!.text)).toBeNull();
   });
 });
+
+describe("tax exempt on a booking for several days (14:58 deep check V46)", () => {
+  it("ticked on day 1: every day of the booking is tax free; the certificate on one day counts for all; the form goes once", async () => {
+    const a = await order();
+    const b = await order({ eventDate: "2026-12-07" });
+    await db.update(schema.orders).set({ paymentGroupId: a }).where(eq(schema.orders.id, a));
+    await db.update(schema.orders).set({ paymentGroupId: a }).where(eq(schema.orders.id, b));
+    await ensurePriced(a);
+    await ensurePriced(b);
+    expect((await get(b)).taxCents).toBeGreaterThan(0);
+    await setTaxExempt(a, true, "333333", null);
+    for (const id of [a, b]) {
+      const o = await get(id);
+      expect([o.taxExempt, o.exemptNumber, o.taxCents], `day ${id}`).toEqual([true, "EX-333333", 0]);
+    }
+    expect(h.emails).toHaveLength(1); // one form for the booking, not one per day
+    // the certificate attached on day 2 counts for day 1 too
+    expect((await attachExemptFile(b, { name: "st-119.1.pdf", type: "application/pdf", bytes: Buffer.from("%PDF-1.4") }, null)).ok).toBe(true);
+    const { deliveryBlock } = await import("@/lib/tax-exempt");
+    expect(deliveryBlock(await get(a))).toBeNull();
+    expect(deliveryBlock(await get(b))).toBeNull();
+    // unticked: tax back on every day
+    await setTaxExempt(b, false, "", null);
+    for (const id of [a, b]) expect((await get(id)).taxCents, `day ${id}`).toBeGreaterThan(0);
+  });
+
+  it("ticked after the payment link was sent: the link now asks the tax-free amount; the old taxed amount paid gives a refund note", async () => {
+    const id = await order();
+    await ensurePriced(id);
+    const taxed = (await get(id)).totalCents!;
+    expect((await sendPayLinkAction(id)).ok).toBe(true);
+    await setTaxExempt(id, true, "", null);
+    expect((await sendPayLinkAction(id)).ok).toBe(true);
+    expect(h.links.at(-1)).toContain("$215.00 due");
+    const { markPaid } = await import("@/lib/orders");
+    await markPaid(id, taxed, "sola", "OLDPAGE1"); // the old Sola card page, still at the taxed amount
+    const o = await get(id);
+    expect(o.paidCents).toBe(taxed);
+    expect(o.status).toBe("CONFIRMED");
+    const extra = ((taxed - 21500) / 100).toFixed(2);
+    expect(o.notes ?? "").toContain(`Paid $${extra} more than the total (sales tax on a tax exempt order): refund the difference.`);
+  });
+});

@@ -121,6 +121,8 @@ export async function createBookingAction(input: {
   taxExempt?: boolean;
   exemptNumber?: string;
   exemptFile?: { name: string; type: string; base64: string } | null;
+  /** Card payment: the card's billing address (delivery, home or typed) (Abraham, Nov 29, 2026, 8:43 PM) */
+  billing?: import("@/lib/billing-address").BillingInput | null;
   /** Thursday to Sunday (Abraham, Nov 17, 2026): delivered Thursday, picked up Monday, 1.5 times the rental */
   thuSun?: boolean;
 }): Promise<PosResult> {
@@ -174,9 +176,17 @@ export async function createBookingAction(input: {
     }
   }
   // Credit card by staff (Nov 24, 2026): typed on Sola's secure page, never on ours; Sola's webhook marks it paid
+  let bill: { choice: string; fields: import("@/lib/billing-address").BillingFields } | null = null;
   if (input.payment === "card") {
     const { onlinePaymentReady, PAYMENT_UNAVAILABLE } = await import("@/lib/sola");
     if (!onlinePaymentReady()) return { ok: false, message: `${PAYMENT_UNAVAILABLE.replace("Please call us.", "")}Card payments need SOLA_PAYMENTSITE_NAME in Vercel.`.trim() };
+    // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM): the delivery address, the customer's saved home
+    // address, or typed; nothing is booked until one is chosen
+    const phoneNow = input.phone ? toE164(input.phone) : null;
+    const [saved] = phoneNow ? await db.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.phone, phoneNow)).limit(1) : [];
+    const r0 = (await import("@/lib/billing-address")).resolveBilling(input.billing, input.address || null, saved?.address ?? null);
+    if ("problem" in r0) return { ok: false, message: `Not booked. ${r0.problem}` };
+    bill = r0;
   }
   // Hark's Admin list 1-3 (Nov 26, 2026): cash or check taken now goes through the same payment step as every other
   // payment, so it is in Bookkeeping, and a booking paid less than its total is marked Needs attention (never confirmed)
@@ -286,9 +296,10 @@ export async function createBookingAction(input: {
       const { paymentLink } = await import("@/lib/sola");
       const full = await getOrderWithItems(r.orderId);
       const { prefillFor } = await import("@/lib/pay-prefill");
-      const link = paymentLink({ orderId: r.orderId, amountCents: full!.order.totalCents ?? full!.order.subtotalCents, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`) });
+      const link = paymentLink({ orderId: r.orderId, amountCents: full!.order.totalCents ?? full!.order.subtotalCents, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`), billing: bill?.fields ?? null });
       if (link) {
         cardUrl = link;
+        await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.card_billing", entityType: "order", entityId: String(r.orderId), after: { billingChoice: bill?.choice ?? null, billing: bill?.fields ?? null, at: "new booking" } });
         cardCents = full!.order.totalCents ?? full!.order.subtotalCents;
         message += ` Open the secure card page and enter the card. The order shows Paid as soon as Sola approves it (held for ${holdMin} minutes).`;
       } else message += " Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel.";
@@ -371,4 +382,13 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
       shared: (r.phone ? counts.get(r.phone) ?? 1 : 1) > 1,
     };
   });
+}
+
+/** The customer's saved home address for this phone number (the billing box "... the home address"). Owner and Secretary. */
+export async function savedAddressAction(phoneRaw: string): Promise<string | null> {
+  await requireAdmin();
+  const phone = phoneRaw ? toE164(phoneRaw) : null;
+  if (!phone) return null;
+  const [c] = await db.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  return c?.address?.trim() || null;
 }
