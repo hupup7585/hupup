@@ -98,6 +98,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
     if (await recheckUnconfirmedPhoneTries(before.orders.map((d) => d.order.id))) before = (await getPaymentGroup(id)) ?? before;
   }
+  // Deep check Nov 30 15:00 C1: a Sola sale on this order whose notice never arrived counts before anything is shown
+  if (before.due > 0 && !before.paid) {
+    const { recheckSolaBeforePay } = await import("@/lib/sola-confirm");
+    if (await recheckSolaBeforePay(before.orders, id)) before = (await getPaymentGroup(id)) ?? before;
+  }
   // The link rule (Abraham, Nov 13, 2026; preview until he approves the wording)
   const rules = linkRulesActive();
   if (rules && (await linkExpired(before.orders))) {

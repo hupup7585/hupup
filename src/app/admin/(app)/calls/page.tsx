@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import DualDate from "@/components/DualDate";
 import SectionNotActive from "@/components/SectionNotActive";
 import { safeSection } from "@/lib/safe-section";
+import { writtenShabbos } from "@/lib/written-shabbos"; // deep check Nov 30 15:00 C21
 import CallYiddishDay from "@/components/CallYiddishDay";
 import { callJourneys, type JourneyEvent } from "@/lib/call-journey";
 import { journeyLines, stepHelp } from "@/lib/journey-labels";
@@ -80,7 +81,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
-  const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, (v as { label: string }).label]));
+  const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, writtenShabbos((v as { label: string }).label)]));
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>

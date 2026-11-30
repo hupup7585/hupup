@@ -5,11 +5,13 @@ import { MENU_RECORDINGS, menuOrder, type MenuId } from "@/lib/ivr/menu-order";
 import { PROMPTS, type PromptKey } from "@/lib/ivr/prompts";
 import { moveMenuPartAction } from "./actions";
 import { trustedMsg } from "@/lib/url-message";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Menu order · Hup Up Attractions", robots: { index: false } };
 
-const partLabel = (k: string) => (k === "balloon_items" ? "The balloons, one by one (name, item number, key)" : PROMPTS[k as PromptKey]?.label ?? k);
+const partLabel = (k: string) => (k === "balloon_items" ? "The balloons, one by one (name, item number, key)" : writtenShabbos(PROMPTS[k as PromptKey]?.label ?? k));
 const partText = (k: string) => (k === "balloon_items" ? "For the Soft Hop, item seven two, zero one, press, 1. ..." : PROMPTS[k as PromptKey]?.text ?? "");
 
 /**

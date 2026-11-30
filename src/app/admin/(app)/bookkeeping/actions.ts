@@ -254,6 +254,10 @@ export async function voidInvoiceAction(f: FormData) {
   return run("invoices", async (userId) => {
     const id = Number(s(f, "id"));
     if (!s(f, "reason")) throw new BooksError("Say why the invoice is being voided.");
+    // Deep check Nov 30 15:00 C17: an invoice with an issued credit note is not voided on its own (the customer
+    // statement kept the credit and ended below zero): the credit notes are voided first
+    const credits = await db.select({ id: schema.bookInvoices.id, number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open")));
+    if (credits.length) throw new BooksError(`This invoice has ${credits.length === 1 ? "a credit note" : `${credits.length} credit notes`} (${credits.map((c) => c.number ?? `number ${c.id}`).join(", ")}). Void ${credits.length === 1 ? "it" : "them"} first, then the invoice.`);
     // Deep check Nov 29 U14: the earlier notes are kept under the VOID line (they were overwritten and lost)
     // Deep check Nov 29 08:58 D24: only an invoice that exists and is not void already (a second void added a second line)
     const done = await db.update(schema.bookInvoices).set({ status: "void", notes: voidNotes(schema.bookInvoices.notes, s(f, "reason")) }).where(and(eq(schema.bookInvoices.id, id), ne(schema.bookInvoices.status, "void"))).returning({ id: schema.bookInvoices.id });

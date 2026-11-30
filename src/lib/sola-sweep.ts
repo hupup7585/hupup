@@ -62,11 +62,15 @@ export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fe
     const txns = deps.txns ?? (await solaSalesSince(since, { fetcher: deps.fetcher, env: deps.env, now }));
     const list = await unrecordedSales(txns);
     const recorded: number[] = [];
+    const failed: number[] = [];
     for (const id of [...new Set(list.filter((u) => u.auto).map((u) => u.orderId))]) {
       const r = await confirmFromSola(id, { source, txns, env: deps.env, now });
       if (r.result === "recorded") recorded.push(id);
+      // Deep check Nov 30 15:00 C15: confirmFromSola never throws (a database error comes back "unavailable"); the run
+      // says so, so the 5-minute watch does not store these sales as known and tries them again in 5 minutes
+      else if (r.result === "unavailable") failed.push(id);
     }
-    return { recorded, listed: list.length };
+    return { recorded, listed: list.length, ...(failed.length ? { error: `could not record the Sola sale for order(s) ${failed.join(", ")}` } : {}) };
   } catch (e) {
     const error = ((e as Error)?.message ?? String(e)).slice(0, 200);
     console.error(`[sola sweep] ${source}:`, error);

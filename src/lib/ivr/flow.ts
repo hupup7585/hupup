@@ -1199,7 +1199,11 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
   if (ctx.session && gone.size) {
     const orderId = ctx.session.orderId && gone.has(ctx.session.orderId) ? (left[0] ?? null) : ctx.session.orderId;
-    await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)) } }, ctx.session);
+    // Deep check Nov 30 15:00 C11: today is no longer the chosen day, so the next item asks the date again (it skipped
+    // the date step and asked the quantity for today, then "too late for today" again, round and round)
+    await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)), ...(ctx.session.data.day === today ? { day: undefined } : {}) } }, ctx.session);
+  } else if (ctx.session && ctx.session.data.day === today) {
+    await updateSession(ctx.callSid, { data: { day: undefined } }, ctx.session);
   }
   await track(ctx.callSid, "date_closed", `Same-day cut-off at ${ctx.action}: ${gone.size} rental day(s) for today taken out of the cart`, { date: today, reason: "same-day cut-off" }).catch(() => undefined);
   sp(vr, ctx, "same_day_closed");
@@ -2196,9 +2200,14 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
     transcribe: box.transcribe,
     ...(box.transcribe ? { transcribeCallback: url("vm-transcription", { b: box.id }) } : {}),
   });
-  // Reached only if the caller stayed silent and nothing was recorded.
-  return vr;
+  // Reached only if the caller stayed silent and nothing was recorded (Twilio skips the action for an empty recording
+  // and runs the next verb): the approved "We did not receive a message" options, never a silent hang-up (deep check
+  // Nov 30 15:00 C3)
+  return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
+
+/** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
+const PAY_QUEUE_MAX_SECONDS = 300;
 
 /** Times a voicemail greeting starts over after a key that is not pound (then the tone). */
 const VM_GREETING_REPLAYS = 3;
@@ -2517,6 +2526,14 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
       if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+      // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
+      // callback was lost): they leave the queue, and its action (phonepay-done) checks Sola for a charge, as the staff
+      // hold queue has its own limit; never music forever
+      if (Number(ctx.body.QueueTime ?? 0) > PAY_QUEUE_MAX_SECONDS) {
+        await track(ctx.callSid, "step", `Card payment: still waiting for the Sola line after ${ctx.body.QueueTime} seconds, the wait ended`, { attempt: a }).catch(() => undefined);
+        vr.leave();
+        return vr;
+      }
     }
     const piece = await nextPiece(place);
     if (piece) vr.play(piece.url);
@@ -5729,6 +5746,21 @@ const handlers: Record<string, Handler> = {
       }
     };
     await track(attempt.callSid, "step", `Payment line call ended before joining the caller (${status || "no status"}${ctx.body.CallDuration ? `, ${ctx.body.CallDuration} seconds` : ""})${redialed ? " on the redial" : ""}`, { attempt: a });
+    // Deep check Nov 30 15:00 C14: the caller hung up in the queue (phonepay-done is still checking Sola): Sola is
+    // never called again for a caller who is gone (it would get the PIN, the amount and 1 with nobody there)
+    let callerGone = false;
+    try {
+      const { getTwilio } = await import("@/lib/twilio-client");
+      const c = getTwilio();
+      const caller = c ? await c.calls(attempt.callSid).fetch() : null;
+      callerGone = Boolean(caller && ["completed", "canceled", "failed", "busy", "no-answer"].includes(caller.status));
+    } catch {
+      /* not known: as before */
+    }
+    if (callerGone) {
+      await track(attempt.callSid, "step", "Payment line: the caller had already hung up, Sola not called again", { attempt: a }).catch(() => undefined);
+      return vr;
+    }
     if (!redialed) {
       const s = await getSettings();
       const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : 3000 });
@@ -6031,7 +6063,9 @@ const handlers: Record<string, Handler> = {
         return back(vr, "pay-unconfirmed", { o, a, n, c: 1 });
       }
       const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
-      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
+      // Deep check Nov 30 15:00 C13: the second look does not email the Owner the same "could not be confirmed / checked"
+      // news again (alertUnconfirmed below tells them once more, with the hold)
+      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, { recheck: true });
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}, second look in Sola: ${r.result}`, { attempt: a });
       if (r.result === "paid") return back(vr, "pay-approved", { o });
       if (r.result === "none" && attempt?.solaSeen !== "silence") return back(vr, "phonepay-retry", { o, n }); // declined: the usual path
@@ -6486,7 +6520,10 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits ?? "";
     const n = Number(ctx.query.get("n") || 0);
     if (d && n < VM_GREETING_REPLAYS) {
-      const again = await hotlineClosed(ctx, vr, n + 1);
+      // Deep check Nov 30 15:00 C12: in the 15 minutes before candle lighting the message was played by the cut-off (not
+      // yet the lock), so it plays again from the same cut-off, never straight to the tone
+      const { cut } = await phoneCutoff();
+      const again = await hotlineClosed(ctx, vr, n + 1, cut.cut ? { locked: true, reason: cut.reason, opensAt: cut.opensAt } : undefined);
       if (again) return again;
     }
     const live = await vmBoxLive("9");

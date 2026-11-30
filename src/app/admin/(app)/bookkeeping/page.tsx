@@ -727,7 +727,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
-  const ar = await receivablesAging(to);
+  // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
+  const ar = await receivablesAging(to, to < todayISO() ? to : undefined);
   const q = (r: string, f = "xlsx") => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&group=${group}&format=${f}`;
   return (
     <>
