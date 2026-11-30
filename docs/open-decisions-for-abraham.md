@@ -249,7 +249,7 @@ Nothing was changed until you decide.
     (Box 34) and the call later ends unanswered, no missed-call alert goes out, because the recording counts as a
     message. Should a recorded delivery note still count as a message (no alert), or should the missed-call alert go out
     as well?
-45. **The technical-error goodbye (V39-9).** The line played after a technical error ends without the shared "Bye for
+45. **ANSWERED (Abraham, Nov 29, 2026, 10:14 PM): YES, built by the main session (shared "Bye for now!" after "Thank you for calling Hup Up Attractions"; test decision-45-tech-error-bye).** ~~The technical-error goodbye (V39-9).~~ The line played after a technical error ends without the shared "Bye for
     now!" recording. Should it end with the shared "Bye for now!" like every other goodbye (new words for that line), or
     stay as it is?
 46. **Check by hand: Chanukah 2026 bookings already saved for Friday to Sunday (Dec 4 or Dec 11).** Bookings made before
