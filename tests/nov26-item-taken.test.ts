@@ -21,7 +21,7 @@ vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmai
 import { db, schema } from "@/lib/db";
 import { reserveItem } from "@/lib/orders";
 import { handleVoice } from "@/lib/ivr/flow";
-import { PROMPTS, promptWaiting } from "@/lib/ivr/prompts";
+import { PIECE_ALIAS, PROMPTS, promptWaiting } from "@/lib/ivr/prompts";
 
 const call = (action: string, body: Record<string, string> = {}, q: Record<string, string> = {}) =>
   handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: "CAtaken", ...body }, callSid: "CAtaken", from: "+18455550147" });
@@ -51,10 +51,8 @@ beforeAll(async () => {
 });
 
 describe("the held slots (waiting for Abraham, exact text)", () => {
-  it("seven slots with the exact texts; all waiting", () => {
+  it("five slots with the exact texts; all waiting (key 1's lines are approved since Nov 30, 2026, 1:19 PM: below)", () => {
     const want: Record<string, string> = {
-      taken_size_down: "For the next size down, the {item}, press 1.",
-      taken_size_up: "For the next size up, the {item}, press 2.",
       taken_day_before: "The {item} is available on {date}, the day before. To choose that day, press 1.",
       taken_day_after: "It is also available on {date}, the day after. To choose that day, press 2.",
       taken_day_after_only: "The {item} is available on {date}, the day after. To choose that day, press 2.",
@@ -68,25 +66,52 @@ describe("the held slots (waiting for Abraham, exact text)", () => {
   });
 });
 
-describe("key 1: the next size down and up, free that day", () => {
-  it("both sizes free: down on 1, up on 2, then the cart and star lines; 1 books the smaller one straight to quantity", async () => {
+describe("key 1 (Abraham, Nov 30, 2026, 1:19 PM ET, final): the smaller and larger option free that date", () => {
+  const CART = PROMPTS.cart_key.text;
+  const action = (xml: string) => Object.fromEntries(new URL(xml.match(/action="([^"]+taken-size-choice[^"]*)"/)![1].replace(/&amp;/g, "&")).searchParams);
+  it("the six approved slots with the exact words, approved (not waiting); the endings are shared", () => {
+    const want: Record<string, string> = {
+      taken_smaller: "The smaller option we have available for your date is the {item}. To choose it, press 1.",
+      taken_larger_after: "The larger option is the {item}. To choose it, press 2.",
+      taken_larger_only: "A smaller option is not available for your date. The larger option is the {item}. To choose it, press 1.",
+      taken_no_larger: "A larger option is not available for your date.",
+      taken_choose_press1: ". To choose it, press 1.",
+      taken_choose_press2: ". To choose it, press 2.",
+    };
+    for (const [k, t] of Object.entries(want)) {
+      expect(PROMPTS[k as keyof typeof PROMPTS].text, k).toBe(t);
+      expect(promptWaiting({}, k as keyof typeof PROMPTS), k).toBe(false);
+    }
+    expect(PIECE_ALIAS["taken_smaller#2"]).toBe("taken_choose_press1");
+    expect(PIECE_ALIAS["taken_larger_only#2"]).toBe("taken_choose_press1");
+    expect(PIECE_ALIAS["taken_larger_after#2"]).toBe("taken_choose_press2");
+  });
+  it("case 1, both free: smaller on 1, larger on 2, then the cart line and star once; 1 and 2 book them", async () => {
     const day = "2027-01-12"; // Tuesday
     await book(mid, day);
     expect(redirect(await call("taken-choice", { Digits: "1" }, { p: String(mid), d: day }))).toBe(`taken-size?p=${mid}&d=${day}`);
     const xml = await call("taken-size", {}, { p: String(mid), d: day });
-    const lines = said(xml);
-    expect(lines.slice(0, 2)).toEqual(["For the next size down, the Little Hop, press 1.", "For the next size up, the Mega Slide, press 2."]);
-    expect(lines.at(-1)).toBe(STAR);
-    expect(redirect(await call("taken-size-choice", { Digits: "1" }, Object.fromEntries(new URL(xml.match(/action="([^"]+taken-size-choice[^"]*)"/)![1].replace(/&amp;/g, "&")).searchParams)))).toBe(`qty?p=${small}&d=${day}`);
+    expect(said(xml)).toEqual(["The smaller option we have available for your date is the Little Hop. To choose it, press 1.", "The larger option is the Mega Slide. To choose it, press 2.", CART, STAR]);
+    expect(redirect(await call("taken-size-choice", { Digits: "1" }, action(xml)))).toBe(`qty?p=${small}&d=${day}`);
+    expect(redirect(await call("taken-size-choice", { Digits: "2" }, action(xml)))).toBe(`qty?p=${big}&d=${day}`);
     expect(redirect(await call("taken-size-choice", { Digits: "*" }, { p: String(mid), d: day }))).toBe(`booked?p=${mid}&d=${day}`);
   });
-  it("one side only: the bigger one is taken too, so only the size down is offered", async () => {
+  it("case 2, only the larger free: it is key 1 (Abraham's key change); 2 does nothing", async () => {
+    const day = "2027-01-15";
+    await book(mid, day);
+    await book(small, day);
+    const xml = await call("taken-size", {}, { p: String(mid), d: day });
+    expect(said(xml)).toEqual(["A smaller option is not available for your date. The larger option is the Mega Slide. To choose it, press 1.", CART, STAR]);
+    expect(redirect(await call("taken-size-choice", { Digits: "1" }, action(xml)))).toBe(`qty?p=${big}&d=${day}`);
+    expect(redirect(await call("taken-size-choice", { Digits: "2" }, action(xml)))).toBe(`taken-size?p=${mid}&d=${day}`); // not valid
+  });
+  it("case 3, only the smaller free: 1, then 'A larger option is not available for your date.'", async () => {
     const day = "2027-01-13";
     await book(mid, day);
     await book(big, day);
-    const lines = said(await call("taken-size", {}, { p: String(mid), d: day }));
-    expect(lines[0]).toBe("For the next size down, the Little Hop, press 1.");
-    expect(lines.join(" ")).not.toContain("next size up");
+    const xml = await call("taken-size", {}, { p: String(mid), d: day });
+    expect(said(xml)).toEqual(["The smaller option we have available for your date is the Little Hop. To choose it, press 1.", "A larger option is not available for your date.", CART, STAR]);
+    expect(redirect(await call("taken-size-choice", { Digits: "1" }, action(xml)))).toBe(`qty?p=${small}&d=${day}`);
   });
   it("none free: nothing extra, the category list for that day as before", async () => {
     const day = "2027-01-14";

@@ -1,0 +1,84 @@
+/*
+ * Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET (Hark): after a payment-link payment, the paid page, the confirmation
+ * text and the confirmation email show the key facts: order number, items, amount paid and balance, delivery date and
+ * time (Mutze Shabbos: the clock time), pickup date and time, delivery address, and "Please make sure someone is home
+ * to receive it." (delivery only). Only labels already approved for customers are used ("Order", "Item", "Delivery",
+ * "Pickup", "Paid", "Total due"); the address sits under the delivery row and the items need no heading, so no new
+ * customer words are added. Written text says Shabbos (writtenShabbos).
+ */
+import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
+import { messageDate } from "@/lib/dual-date";
+import { writtenShabbos } from "@/lib/written-shabbos";
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
+
+type Day = {
+  order: { id: number; eventDate: string; pickupDate: string; deliveryTime: string | null; deliveryAddress: string | null; paidCents: number; totalCents: number | null; subtotalCents: number; status: string };
+  items: { qty: number; name: string }[];
+  services?: { name: string }[];
+};
+
+export type PaidSummaryDay = { eventDate: string; pickupDate: string; deliveryTime: string; pickupTime: string; address: string | null; items: string[] };
+export type PaidSummary = { number: string; days: PaidSummaryDay[]; paidCents: number; balanceCents: number; delivered: boolean; someoneHome: string | null };
+
+const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+/** The key facts of a paid order (its live days only). */
+export function paidSummary(number: string, days: Day[]): PaidSummary {
+  const live = days.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0));
+  const out = live.map((d) => ({
+    eventDate: d.order.eventDate,
+    pickupDate: d.order.pickupDate,
+    // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
+    deliveryTime: d.order.deliveryTime?.trim() || DELIVERY_WINDOW,
+    pickupTime: PICKUP_BY,
+    address: d.order.deliveryAddress?.trim() || null,
+    items: [...d.items.map((i) => (i.qty > 1 ? `${i.qty} × ${writtenShabbos(i.name)}` : writtenShabbos(i.name))), ...(d.services ?? []).map((s) => writtenShabbos(s.name))],
+  }));
+  const delivered = out.some((d) => d.address);
+  return {
+    number,
+    days: out,
+    paidCents: live.reduce((n, d) => n + d.order.paidCents, 0),
+    balanceCents: live.reduce((n, d) => n + Math.max(0, (d.order.totalCents ?? d.order.subtotalCents) - d.order.paidCents), 0),
+    delivered,
+    someoneHome: delivered ? DELIVERY_SOMEONE_HOME : null,
+  };
+}
+
+/** Plain text, one key fact per line (the confirmation text and the email's text part). */
+export function paidSummaryText(s: PaidSummary): string {
+  const out: string[] = [`Order #${s.number}`];
+  for (const d of s.days) {
+    for (const i of d.items) out.push(`Item: ${i}`);
+    out.push(`Delivery: ${messageDate(d.eventDate)}, ${d.deliveryTime}`);
+    if (d.address) out.push(d.address);
+    out.push(`Pickup: ${messageDate(d.pickupDate)}, ${d.pickupTime}`);
+  }
+  out.push(`Paid: ${money(s.paidCents)}`);
+  if (s.balanceCents > 0) out.push(`Total due: ${money(s.balanceCents)}`);
+  if (s.someoneHome) out.push(s.someoneHome);
+  return out.join("\n");
+}
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The email's summary card: label and value rows, the values semibold, in the brand colors. */
+export function paidSummaryHtml(s: PaidSummary): string {
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:6px 12px 6px 0;color:#4A6A8F;vertical-align:top;white-space:nowrap">${esc(label)}</td><td style="padding:6px 0;color:#123D73;font-weight:600">${value}</td></tr>`;
+  const rows: string[] = [row("Order", `#${esc(s.number)}`)];
+  for (const d of s.days) {
+    for (const i of d.items) rows.push(row("Item", esc(i)));
+    rows.push(row("Delivery", `${esc(messageDate(d.eventDate))}, ${esc(d.deliveryTime)}${d.address ? `<br><span style="font-weight:400">${esc(d.address)}</span>` : ""}`));
+    rows.push(row("Pickup", `${esc(messageDate(d.pickupDate))}, ${esc(d.pickupTime)}`));
+  }
+  rows.push(row("Paid", esc(money(s.paidCents))));
+  if (s.balanceCents > 0) rows.push(row("Total due", esc(money(s.balanceCents))));
+  return [
+    `<div style="max-width:480px;border:1px solid #D6E8FA;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45">`,
+    `<div style="height:6px;background:#FFD84D"></div>`,
+    `<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 16px">${rows.join("")}</table>`,
+    s.someoneHome ? `<p style="margin:0;padding:12px 16px;background:#F2F8FF;color:#123D73;font-weight:600">${esc(s.someoneHome)}</p>` : "",
+    `</div>`,
+  ].join("");
+}

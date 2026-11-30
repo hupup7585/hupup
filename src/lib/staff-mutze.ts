@@ -54,7 +54,7 @@ export type StaffMutze = { ok: true; saturday: string; pickupDate: string; deliv
 /** Can staff book this Saturday as Mutze Shabbes? With the delivery and pickup times. */
 export function staffMutze(iso: string, s: StaffMutzeSettings): StaffMutze {
   if (!on(s.staffMutzeEveryWeek)) return { ok: false, reason: "Mutze Shabbos bookings by staff are turned off on All settings." };
-  if (new Date(`${iso}T12:00:00Z`).getUTCDay() !== 6 || !kinds(iso).kinds.has("shabbos")) return { ok: false, reason: "Mutze Shabbos is a Saturday night." };
+  if (new Date(`${iso}T12:00:00Z`).getUTCDay() !== 6 || !kinds(iso).kinds.has("shabbos")) return { ok: false, reason: "Mutze Shabbos can only be a Saturday that is Shabbos." };
   const sunday = addDays(iso, 1);
   if (dayInfo(sunday, s).closed) return { ok: false, reason: "Sunday is closed, so there is no pickup that day." };
   const deliveryAt = mutzeDeliveryAt(iso, s);

@@ -49,10 +49,12 @@ describe("/paid shows the order under the confirmed line (Abraham, Nov 30, 12:44
     const html = await page({ invoice: inv(paid), t: payToken(paid), xResult: "A", xRefNum: "SOLA-OK-1" });
     expect(html).toContain(`data-paid-confirmed="true">${LINE}</h1>`);
     expect(html).toContain(`Order ${orderNumber(paid)}`);
-    expect(html).toContain("Delivery:");
-    expect(html).toContain("Pickup:");
+    expect(html).toContain("Delivery</dt>"); // the summary card (Nov 30, 12:57 PM): label and value rows
+    expect(html).toContain("Pickup</dt>");
+    expect(html).toContain("9:00 AM – 12:00 PM"); // delivery time
+    expect(html).toMatch(/data-paid-pickup-time[^>]*>9:00 AM</);
     expect(html).toContain("1 × Castle");
-    expect(html).toMatch(/Total Paid<\/span><span[^>]*>\$216\.22/);
+    expect(html).toMatch(/Total Paid<\/dt><dd[^>]*>\$216\.22/);
     expect(html).not.toContain("data-paid-balance"); // nothing left to pay
     expect(html).not.toContain("is being confirmed");
     expect(html).not.toMatch(/<button|\/pay\//);
@@ -67,8 +69,8 @@ describe("/paid shows the order under the confirmed line (Abraham, Nov 30, 12:44
   it("a balance left: shown under the total paid", async () => {
     const html = await page({ invoice: inv(partly), t: payToken(partly) });
     expect(html).toContain(LINE);
-    expect(html).toMatch(/Total Paid<\/span><span[^>]*>\$100\.00/);
-    expect(html).toMatch(/Balance<\/span><span[^>]*>\$116\.22/);
+    expect(html).toMatch(/Total Paid<\/dt><dd[^>]*>\$100\.00/);
+    expect(html).toMatch(/Balance<\/dt><dd[^>]*>\$116\.22/);
   });
 
   it("tampered or unsigned return: no line and nothing about the order", async () => {
@@ -92,7 +94,7 @@ describe("/paid shows the order under the confirmed line (Abraham, Nov 30, 12:44
     expect(html).toContain("is being confirmed");
     expect(html).toContain("data-paid-lines");
     expect(html).toContain("1 × Castle");
-    expect(html).toMatch(/Total Paid<\/span><span[^>]*>\$0\.00/);
+    expect(html).toMatch(/Total Paid<\/dt><dd[^>]*>\$0\.00/);
     const src = readFileSync("src/app/paid/PaidRecheck.tsx", "utf8");
     expect(src).toContain("if (tries >= 12) return;"); // 12 checks
     expect(src).toContain("}, 5000);"); // every 5 seconds: 1 minute in all

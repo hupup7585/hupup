@@ -124,6 +124,8 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Admin column, later items
 
+- **B4 (2026-11-30-1158 deep check, medium, Bookkeeping; unclaimed) claimed and FIXED by claude/optimistic-lovelace-ss2ioj**: issuing a credit note checks again that all issued credits stay within the invoice total, under a lock on that invoice (two drafts issued at once: one goes through); refused with a plain reason, the draft stays a draft. Test b4-credit-notes-issue (2 of 3 fail before). Books only, no phone path.
+
 - **A34, compliance-doc part (2026-11-30-0600 deep check; unclaimed; the Admin session built U26) DONE by claude/optimistic-lovelace-ss2ioj**: docs/sms-compliance-policy.md now says START restores order texts right away and signs up for promotions (U26), not "START followed by YES"; the sms-reenroll.ts header says the same. Left for Abraham: CLAUDE.md's NEW_EMAIL_LIVE line (his file), the customer-facing SMS Terms (decision 59) and docs/drafts (kept as drafted). Test a34-compliance-doc-start; the START text path tests (sms-enforcement) pass.
 
 - **A11 (2026-11-30-0600 deep check; unclaimed, no column owns src/app/text-alerts) claimed and DONE by claude/optimistic-lovelace-ss2ioj**: the website "Order and Service Notifications" box no longer sends the order-texts confirmation to a number whose order texts are already on (its latest order-texts record is a sign-up), so the form cannot text anyone's number up to 6 times a day. A number that stopped and is let back in still gets it once. No words changed. Whether it is only ever the first time stays decision 68. Test a11-order-texts-signup-once (the real sign-up action 3 times: 1 text; fails before).
@@ -415,6 +417,10 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   {day}, for only {price} more" is offered only when that price is what is charged (not to a caller whose one day gets
   the free 4th Sunday or a customer discount; never past the last bookable date); whole calls. B38 / B39 = decisions 86 /
   87, B36 / B37 rule = decision 85. Deep-check column empty again.
+- **Deep-check column (claude/elegant-clarke-jyx34l), round 2 money paths, FIXED**: B41 / B42 (be93a7ac: Books parts
+  after a total change; tax refunded after Tax exempt), B43 (d420105a: a cancelled, refunded booking's invoice no longer
+  owed), B44 (8e2a6aa1: a payment after a full refund is not "refund it"). Decision 88 (does a refund reopen Admin's
+  balance due). Not phone files; posted for the record.
 - **B30 (2026-11-30-1158 deep check; phone, `parse.ts`; unclaimed) fixed by the main session (71b32f39, live) and by claude/bold-ride-b340xq; the main session's parse.ts kept (one version)**: the
   spoken date forms ("December thirtieth", "the 30th of December", "12/30") now follow the keypad's rule: a month and
   day closer behind than ahead "has already passed" (A17 after New Year; the Nov 20 rule earlier in the year), never

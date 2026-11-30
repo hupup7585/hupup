@@ -143,7 +143,10 @@ export async function handleCatalogEmail(senderRaw: string, subject: string | nu
       .select()
       .from(schema.catalogEmailRequests)
       .where(and(eq(schema.catalogEmailRequests.sender, sender), gte(schema.catalogEmailRequests.createdAt, new Date(now.getTime() - 36 * 3600_000))));
-    const today = earlier.some((r) => (r.replied || r.reason === "sending") && nyDay(r.createdAt) === nyDay(now));
+    // Abraham, Nov 30, 2026, 12:47 PM ("the automatic reply by email is not working"): a reply that was cut off midway
+    // (left as "sending") blocked that sender for the rest of the day; it now counts only for 10 minutes
+    const stillSending = (r: { reason: string | null; createdAt: Date }) => r.reason === "sending" && now.getTime() - r.createdAt.getTime() < 10 * 60_000;
+    const today = earlier.some((r) => (r.replied || stillSending(r)) && nyDay(r.createdAt) === nyDay(now));
     const reason = !infoCatalogAutoreplyOn() ? "autoreply_off" : today ? "already_today" : null;
     const [row] = await tx
       .insert(schema.catalogEmailRequests)
@@ -151,9 +154,16 @@ export async function handleCatalogEmail(senderRaw: string, subject: string | nu
       .returning({ id: schema.catalogEmailRequests.id });
     return { id: row.id, reason };
   });
-  if (claim.reason) return { replied: false, reason: claim.reason };
-  const replied = (await send(sender).catch(() => ({ sent: false }))).sent;
+  if (claim.reason) {
+    console.log(`[catalog email] request not answered: ${claim.reason}`); // no address in the logs
+    return { replied: false, reason: claim.reason };
+  }
+  const r = await send(sender).catch((e: Error) => ({ sent: false, error: e.message }));
+  const replied = r.sent;
   await db.update(schema.catalogEmailRequests).set({ replied, reason: replied ? null : "send_failed" }).where(eq(schema.catalogEmailRequests.id, claim.id));
+  console.log(`[catalog email] request ${replied ? "answered" : "NOT answered: the send failed"}`);
+  // Logged on the contact like the phone and text catalog requests; a failed send alerts the Owner by email and text
+  await recordCatalogRequest({ callerPhone: null, channel: "email", to: sender, sent: replied, source: "email", reason: replied ? undefined : (r as { error?: string }).error }).catch((e) => console.error("catalog request log failed", e));
   return { replied, reason: replied ? null : ("send_failed" as const) };
 }
 

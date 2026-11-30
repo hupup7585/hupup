@@ -97,8 +97,9 @@ describe("key 1: booking by item", () => {
     // Nov 25, 2026, 8:08 PM: key 1 offers the next size down and up first (tests/nov26-item-taken.test.ts)
     expect(redirect(await call("taken-choice", { Digits: "1" }, `p=${medium}&d=${TUE}`))).toBe(`taken-size?p=${medium}&d=${TUE}`);
     const sizes = await call("taken-size", {}, `p=${medium}&d=${TUE}`);
-    expect(said(sizes).slice(0, 2)).toEqual(["For the next size down, the Small Castle, press 1.", "For the next size up, the Large Castle, press 2."]);
-    expect(redirect(await call("taken-size-choice", { Digits: "2" }, `p=${medium}&d=${TUE}&dn=${small}&up=${large}`))).toBe(`qty?p=${large}&d=${TUE}`);
+    // Abraham, Nov 30, 2026, 1:19 PM: both free = the smaller option (key 1), then the larger option (key 2)
+    expect(said(sizes).slice(0, 2)).toEqual(["The smaller option we have available for your date is the Small Castle. To choose it, press 1.", "The larger option is the Large Castle. To choose it, press 2."]);
+    expect(redirect(await call("taken-size-choice", { Digits: "2" }, `p=${medium}&d=${TUE}&k1=${small}&k2=${large}`))).toBe(`qty?p=${large}&d=${TUE}`);
     expect(h.session.data.day).toBe(TUE);
     expect(redirect(await call("taken-choice", { Digits: "2" }, `p=${medium}&d=${TUE}`))).toBe(`nearest-date?p=${medium}&d=${TUE}`);
     expect(redirect(await call("taken-choice", { Digits: "0" }, `p=${medium}&d=${TUE}`))).toBe("cart");
