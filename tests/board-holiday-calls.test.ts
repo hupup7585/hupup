@@ -75,12 +75,14 @@ describe("holiday weeks: whole calls", () => {
     expect(ask.said.join(" ")).not.toMatch(/Mutze Shabbes/);
     expect(visited(r)).toContain("add");
   });
-  it("Shabbes in Chanukah (Dec 25, 2027): decision 38, no Friday to Sunday offer: closed for Shabbes, pick another date; the Friday books as a one-day Chanukah Friday", async () => {
+  it("Shabbes in Chanukah (Dec 25, 2027): decision 38, no Friday to Sunday offer; the Saturday is Mutze Shabbes (Abraham, Nov 30, 2026, 1:04 AM); the Friday books as a one-day Chanukah Friday", async () => {
     at("2027-12-20T15:00:00Z");
-    const r = await run("h-chan-sat", ["1", "1", "1", null, "1", "1225", "1224", "1", ...CHECK, "1", "1", null]);
+    const sat = await run("h-chan-sat", ["1", "1", "1", null, "1", "1225"]);
+    ok(sat);
+    expect(heard(sat)).toMatch(/We are closed on Shabbes\. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at \d{1,2}:\d{2} PM\./);
+    expect(heard(sat)).not.toMatch(/You can get it the day before|one and a half days|Let us pick another date/);
+    const r = await run("h-chan-fri", ["1", "1", "1", null, "1", "1224", "1", ...CHECK, "1", "1", null]);
     ok(r);
-    expect(heard(r)).toContain("Sorry, we are closed on Saturday, December twenty-fifth for Shabbes. Let us pick another date.");
-    expect(heard(r)).not.toMatch(/You can get it the day before|one and a half days|Mutze Shabbes/);
     expect(heard(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-12-24"));
     expect(o.pickupDate).toBe("2027-12-25"); // the Chanukah Friday rule: picked up Saturday night, one day
