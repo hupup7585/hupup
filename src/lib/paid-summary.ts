@@ -19,7 +19,7 @@ type Day = {
   services?: { name: string }[];
 };
 
-export type PaidSummaryDay = { eventDate: string; pickupDate: string; deliveryTime: string; pickupTime: string; address: string | null; items: string[] };
+export type PaidSummaryDay = { orderId: number; eventDate: string; pickupDate: string; deliveryTime: string; pickupTime: string; address: string | null; items: string[] };
 export type PaidSummary = { number: string; days: PaidSummaryDay[]; paidCents: number; balanceCents: number; delivered: boolean; someoneHome: string | null };
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -42,6 +42,7 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
   };
   const pickupAt = (iso: string) => (s && isSaturday(iso) ? mutzePickupTime(iso, s as never) : null) ?? PICKUP_BY;
   const out = live.map((d) => ({
+    orderId: d.order.id,
     eventDate: d.order.eventDate,
     pickupDate: d.order.pickupDate,
     // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
