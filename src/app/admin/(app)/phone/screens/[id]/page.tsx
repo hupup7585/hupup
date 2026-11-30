@@ -263,7 +263,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block md:col-span-2"><span className="label">Text to send</span><input name="text" className="input" /></label>
             <label className="block"><span className="label">Picture link for a picture text (optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to phone number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
-            <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="On" /> On</div>
+            <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
             <div className="flex items-end"><button className="btn-dark">Save key</button></div>
           </form>
           )}

@@ -93,7 +93,7 @@ export default function RoutingForm({
         <label className="flex items-center gap-2 font-semibold"><input type="radio" name="mode" value="simultaneous" defaultChecked={initial.mode === "simultaneous"} /> All at the same time (first to accept)</label>
       </fieldset>
       <div className="flex items-center gap-2 font-semibold">
-        <Segmented name="accept" defaultOn={initial.accept} ariaLabel="Person answering must press 1 to accept (so a personal voicemail" /> Person answering must press 1 to accept (so a personal voicemail never takes the call). If they press 2 or don&rsquo;t answer, the next number rings, then this extension&rsquo;s voicemail.
+        <Segmented name="accept" defaultOn={initial.accept} ariaLabel="Person answering must press 1 to accept" /> Person answering must press 1 to accept (so a personal voicemail never takes the call). If they press 2 or don&rsquo;t answer, the next number rings, then this extension&rsquo;s voicemail.
       </div>
       <div className="flex items-center gap-3">
         <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save"}</button>

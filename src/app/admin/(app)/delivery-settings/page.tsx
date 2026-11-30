@@ -52,7 +52,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
                 <label className="block"><span className="label">Each extra boat ($)</span><input name="deliveryExtraBoatCents" defaultValue={money("deliveryExtraBoatCents")} inputMode="decimal" className="input" /></label>
               </div>
               <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
-                <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraItemOn" defaultOn={Boolean(settings.deliveryExtraItemOn)} ariaLabel="Add $5 for each extra item: every item after the first adds this" /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</div>
+                <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraItemOn" defaultOn={Boolean(settings.deliveryExtraItemOn)} ariaLabel="Add $5 for each extra item" /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</div>
                 <label className="block"><span className="label">Each extra item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
               </div>
               <button className="btn-dark w-fit">Save delivery prices</button>
@@ -73,7 +73,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
             <label className="block"><span className="label">Anywhere else in Orange County ($)</span><input name="outside" defaultValue={(Number(settings.deliveryFeeOutsideCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
           </div>
           <h3 className="mt-2 font-bold">Free delivery promo</h3>
-          <div className="flex items-center gap-2 text-sm"><Segmented name="promoOn" defaultOn={Boolean(settings.deliveryPromoOn)} ariaLabel="On: Kiryas Joel delivery free, nearby towns . Anywhere else in Orange" /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</div>
+          <div className="flex items-center gap-2 text-sm"><Segmented name="promoOn" defaultOn={Boolean(settings.deliveryPromoOn)} ariaLabel="On: Kiryas Joel delivery free" /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="label">Starts (blank = right away)</span><input type="date" name="promoStart" defaultValue={settings.deliveryPromoStart} className="input" /></label>
             <label className="block"><span className="label">Ends (blank = until you turn it off)</span><input type="date" name="promoEnd" defaultValue={settings.deliveryPromoEnd} className="input" /></label>

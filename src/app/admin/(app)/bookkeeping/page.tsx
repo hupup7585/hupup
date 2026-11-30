@@ -802,7 +802,7 @@ async function RefundSwitches() {
     <Card title="Refunds and invoice emails (Owner)" note="These two used to be set in the code. Each starts exactly as it was.">
       <form action={A.saveRefundSwitchesAction} className="space-y-3" data-refund-switches>
         <div className="flex items-start gap-2 text-sm">
-          <Segmented name="liveRefundsOn" defaultOn={on(s.liveRefundsOn)} ariaLabel="Live refunds : the Refund button on an order sends real money back to" />
+          <Segmented name="liveRefundsOn" defaultOn={on(s.liveRefundsOn)} ariaLabel="Live refunds" />
           <span>
             <b>Live refunds</b>: the Refund button on an order sends real money back to the customer&rsquo;s card (Stripe phone payments and Sola
             website payments). Off: refunds work only with the test (sandbox) keys. Turn it on only after the providers are set up and a test
@@ -811,7 +811,7 @@ async function RefundSwitches() {
         </div>
         {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={SENSITIVE_SWITCHES.liveRefundsOn.phrase} />}
         <div className="flex items-start gap-2 text-sm">
-          <Segmented name="invoiceEmailOn" defaultOn={on(s.invoiceEmailOn)} ariaLabel="Email invoices to customers : the 'Email to customer' button on an" />
+          <Segmented name="invoiceEmailOn" defaultOn={on(s.invoiceEmailOn)} ariaLabel="Email invoices to customers" />
           <span>
             <b>Email invoices to customers</b>: the &ldquo;Email to customer&rdquo; button on an invoice sends the customer a link to view and print it, in
             the wording you approved on Nov 15, 2026. Off: the button says it is turned off; the customer link can still be copied.
@@ -855,7 +855,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <form action={A.toggleCategoryAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={c.id} />
               <input name="rename" placeholder="New name" aria-label="New name" className="input w-40 py-1 text-xs" />
-              <div className="text-xs"><Segmented name="active" defaultOn={c.active} ariaLabel="On" /> On</div>
+              <div className="text-xs"><Segmented name="active" defaultOn={c.active} ariaLabel="Active" /></div>
               <button className="text-xs font-bold text-navy">Save</button>
             </form>,
           ])}
