@@ -2706,10 +2706,12 @@ const handlers: Record<string, Handler> = {
     vr.play(`${config.baseUrl()}/audio/tone.wav`);
     if (sttActive()) {
       // Speech to text (preview only): record the spoken letters, Google types them up while the soft clip plays
-      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add }), method: "POST" });
+      // A21: the no-key count (nk) goes along, so silence again and again ends with the system-wide no-key rule
+      const nk = ctx.query.get("nk") ?? undefined;
+      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add, nk }), method: "POST" });
       // Extra check (phone pass 2, #1): nothing said after the tone: Twilio skips the action for an empty recording and
       // runs the next step, so it goes the same way as an empty recording (catalog-stt-recorded), never a hang-up
-      return back(vr, "catalog-said", { part, add, empty: 1 });
+      return back(vr, "catalog-said", { part, add, empty: 1, nk });
     }
     const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add }), method: "POST" });
     void s;
@@ -2758,7 +2760,7 @@ const handlers: Record<string, Handler> = {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
     const secs = Number(ctx.body.RecordingDuration || 0);
-    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1 });
+    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1, nk: ctx.query.get("nk") ?? undefined });
     const [row] = await db
       .insert(schema.spokenAnswers)
       .values({ callSid: ctx.callSid, field: `catalog_${part}`, recordingSid: ctx.body.RecordingSid || null, recordingUrl: ctx.body.RecordingUrl, durationSec: secs })
@@ -2786,6 +2788,10 @@ const handlers: Record<string, Handler> = {
     const keep = ctx.query.get("add") === "1" ? catPart(ctx, part) : "";
     const typedUp = await callSpokenAnswer(ctx, Number(ctx.query.get("a")));
     const said = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");
+    // Deep check Nov 30 06:00 A21 (speech to text, preview only): nothing said is a no-key (the system-wide rule: "We did
+    // not get your choice", and after a minute of silence the call ends); it went back to the question with no count,
+    // over and over
+    if (!said && !keep && ctx.query.get("empty")) return idleNoKey(vr, ctx, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
     if (!said && !keep) return back(vr, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
     await updateSession(ctx.callSid, { data: { [part === "domain" ? "catDomain" : "catLocal"]: keep + said, catStt: typedUp ? 1 : undefined } }, ctx.session);
     return back(vr, "catalog-got", { part });
