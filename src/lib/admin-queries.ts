@@ -9,10 +9,26 @@ const BOOKED = sql`o.status IN ('CONFIRMED','DELIVERED','PICKED_UP')`;
 type Row = Record<string, unknown>;
 const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
 
-export async function kpis(from: string, to: string) {
+/**
+ * The period a range is compared with. Deep check Nov 30 06:00 A23: a whole calendar month is compared with the month
+ * before and a whole year with the year before (December was compared with Oct 31 - Nov 30, March with Jan 29 - Feb 28);
+ * any other range (a week, custom dates) with the same number of days just before it, as before.
+ */
+export function previousPeriod(from: string, to: string): { prevFrom: string; prevTo: string } {
+  const lastOfMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // m 1-12
+  const [y, m] = [Number(from.slice(0, 4)), Number(from.slice(5, 7))];
+  if (from.endsWith("-01-01") && to === `${y}-12-31`) return { prevFrom: `${y - 1}-01-01`, prevTo: `${y - 1}-12-31` };
+  if (from.endsWith("-01") && to === lastOfMonth(y, m)) {
+    const [py, pm] = m === 1 ? [y - 1, 12] : [y, m - 1];
+    return { prevFrom: `${py}-${String(pm).padStart(2, "0")}-01`, prevTo: lastOfMonth(py, pm) };
+  }
   const len = daysBetween(from, to).length;
-  const prevFrom = addDays(from, -len);
-  const prevTo = addDays(from, -1);
+  return { prevFrom: addDays(from, -len), prevTo: addDays(from, -1) };
+}
+
+export async function kpis(from: string, to: string) {
+  const { prevFrom, prevTo } = previousPeriod(from, to);
+  const len = daysBetween(from, to).length;
   const [cur] = await rows<{ revenue: number; orders: number; paid: number }>(sql`
     SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders, COALESCE(SUM(o.paid_cents),0)::int AS paid
     FROM orders o WHERE ${BOOKED} AND o.event_date BETWEEN ${from}::date AND ${to}::date`);
