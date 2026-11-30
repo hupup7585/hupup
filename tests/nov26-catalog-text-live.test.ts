@@ -56,14 +56,14 @@ describe("key 8, text, on the live site", () => {
     expect(redirect(xml)).toBe("tx-which?p=cat");
     expect(xml).not.toContain(PROMPTS.catalog_text_not_yet.text);
   });
-  it("this number: the catalog goes out in its two messages (the words, then the picture), then catalog_texted and goodbye", async () => {
+  it("this number: the catalog goes out in its two messages (the words, then the picture), then catalog_texted, the star line and goodbye", async () => {
     const done = await call("tx-which-choice", { Digits: "1" }, "p=cat");
     const out = h.sent.filter((m) => m.to === FROM);
     expect(out).toHaveLength(2);
     expect(out[0].body).toMatch(/^Hup Up Attractions: Here is our catalog!/);
     expect(out[0].media ?? []).toEqual([]);
     expect(out[1].media).toEqual(["https://hupup.example/api/catalog-photo/catalog/page1.jpg"]);
-    expect(said(done)).toEqual([PROMPTS.catalog_texted.text]);
+    expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET
     expect(done).not.toContain("just yet");
     expect(done).toContain("<Hangup/>");
     const rows = await db.select().from(schema.messages);
