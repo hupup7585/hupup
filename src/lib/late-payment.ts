@@ -4,7 +4,7 @@ import { db, schema } from "@/lib/db";
 import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay } from "@/lib/availability";
 import { addDays, todayISO } from "@/lib/dates";
 import { nearbyDays, nearestSize } from "@/lib/alternatives";
-import { nextOpenDay, sameDayOpen } from "@/lib/jewish-calendar";
+import { dayInfo, nextOpenDay, sameDayOpen } from "@/lib/jewish-calendar";
 import { getSettings, linkHoldMinutes } from "@/lib/settings";
 import { ensurePriced } from "@/lib/order-pricing";
 import { config } from "@/lib/config";
@@ -252,9 +252,13 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
       // Hark's website list A3: a day that has passed, or a phone booking on a day we are closed, is never held again
       // Extra check HT2 (Nov 27, 2026): and a phone booking for today after the same-day cut-off (3:30 PM, chatzos on
       // Friday and Erev Yom Tov, both in Admin), like the phone itself and the options list
+      // Main session, Nov 30: a Mutze Shabbos Saturday the phone books (closed by day, booked at night, picked up
+      // Sunday) is a bookable day here too, like on the phone; its same-day cut-off still applies
+      const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+      const openDay = nextOpenDay(o.eventDate, cal) === o.eventDate || phoneMutzeSaturday(o.eventDate, cal as never, (iso) => dayInfo(iso, cal).closed);
       const badDay =
         o.eventDate < today ||
-        (linkHoldKindOf(o) === "phone" && (nextOpenDay(o.eventDate, cal) !== o.eventDate || !sameDayOpen(o.eventDate, now, cal as never)));
+        (linkHoldKindOf(o) === "phone" && (!openDay || !sameDayOpen(o.eventDate, now, cal as never)));
       const gone = badDay ? items.filter((x) => x.orderId === o.id) : await recheckOrderLines(tx, o);
       if (badDay) await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
       for (const i of gone) {

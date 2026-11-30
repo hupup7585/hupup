@@ -1,5 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
-import { blockedNumbers } from "@/lib/phonepay-watch";
+import { blockedNumbers, phonePayLimits } from "@/lib/phonepay-watch";
+import { getSettings } from "@/lib/settings";
+import Link from "next/link";
 import { formatPhone } from "@/lib/phone";
 import { dualDateTime } from "@/lib/dual-date";
 import { unlockCardBlockAction } from "./actions";
@@ -15,12 +17,18 @@ export const metadata = { title: "Card blocks · Hup Up Attractions", robots: { 
 export default async function CardBlocksPage() {
   await requireAdmin();
   const rows = await blockedNumbers();
+  const limits = phonePayLimits((await getSettings()) as Record<string, unknown>);
   return (
     <div className="w-full" data-card-blocks>
       <h1 className="text-2xl font-black sm:text-3xl">Card blocks</h1>
       <p className="mb-5 mt-1 text-muted">
         Phone numbers that can&rsquo;t pay by card on the phone after too many calls with card tries in 24 hours (several tries in the same call count as one call). These callers are offered the payment link instead. Unlock a number after
         you&rsquo;ve spoken with the customer.
+      </p>
+      {/* Settings plan step 6: the limit in force now, and where to change it */}
+      <p className="mb-5 text-sm" data-card-block-limit>
+        Today&rsquo;s limit: a number is blocked after <b>{limits.callsPerDay}</b> calls with card tries in 24 hours, with up to <b>{limits.triesPerCall}</b> card tries in each call. Change these on{" "}
+        <Link href="/admin/phone/phonepay" className="font-semibold text-navy underline">Sola PhonePay</Link>.
       </p>
       <div className="card p-5">
         {rows.length === 0 && <p className="text-sm text-muted">No blocked numbers.</p>}
