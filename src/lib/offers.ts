@@ -148,8 +148,11 @@ export async function bestOfferFor(
   // Decision 38 (Nov 29, 2026): a Chanukah Friday to Sunday is two full days, priced as the other Chanukah closed days
   const span = chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never) ? 2 : o.spanDays;
   if (span > 1) {
-    const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: span === 1.5 ? -halfOf(ls) : -Math.round(rentals * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
+    // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day
+    // prices)." On a booking priced as full days, every item and add-on (ocean balls and laser sets included) is
+    // charged each extra day at its full price, never the 50% second-day rate. One and a half days are unchanged.
+    const everything = ls.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
+    return { discountCents: span === 1.5 ? -halfOf(ls) : -Math.round(everything * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
   }
   if (noPromosOn(o.eventDate, s as never)) return { discountCents: 0, note: null };
   // Thursday to Sunday is its own price (1.5 times), never combined with the others (a customer discount included)
