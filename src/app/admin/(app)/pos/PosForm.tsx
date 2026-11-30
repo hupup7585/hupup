@@ -35,6 +35,8 @@ const phoneShown = (e164: string | null) => {
 export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 
 export default function PosForm(props: {
+  /** New booking's words in the Owner's words (Settings > Wording, New booking words), from the page. */
+  words?: Record<string, string>;
   /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
   payChoicesOff?: string[];
   /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
@@ -83,7 +85,8 @@ export default function PosForm(props: {
       window.clearTimeout(t);
     };
   }, [form.phone]);
-  const payChoices = POS_PAY_CHOICES.filter(([k]) => !(props.payChoicesOff ?? []).includes(k));
+  const w = (k: string, d: string) => props.words?.[k] ?? d;
+  const payChoices = POS_PAY_CHOICES.filter(([k]) => !(props.payChoicesOff ?? []).includes(k)).map(([k, l]) => [k, w(`pay_${k}`, l)] as const);
   const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">(payChoices.some(([k]) => k === "link") ? "link" : payChoices[0][0]);
   // Put on hold (Abraham, Nov 26, 2026, 11:19 PM): for how long, or until an exact date and time (Eastern)
   const [hold, setHold] = useState({ mode: "length" as "length" | "exact", amount: "", unit: "hours", date: "", time: "" });
@@ -219,7 +222,7 @@ export default function PosForm(props: {
   return (
     <div className="grid gap-5 2xl:grid-cols-[1.3fr_1fr]">
       <div className="card min-w-0 p-5">
-        <label className="label">Event (delivery) date — pickup is the next open day</label>
+        <label className="label">{w("dateLabel", "Event (delivery) date — pickup is the next open day")}</label>
         {/* Coming days with Hebrew dates; closed days (Shabbes, Yom Tov, other closed days) can't be chosen. */}
         {props.monthCalendar ? (
           <MonthCalendar today={props.today} value={date} onPick={setDate} />
@@ -360,26 +363,26 @@ export default function PosForm(props: {
       </div>
 
       <div className="card space-y-3 p-5">
-        <h2 className="font-bold">Customer</h2>
+        <h2 className="font-bold">{w("customerHeading", "Customer")}</h2>
         <div>
-          <input className="input" placeholder="Full name *" value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
+          <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
           {suggestions("name")}
         </div>
         <div>
-          <input className="input" placeholder="Mobile phone" inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
+          <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
           {suggestions("phone")}
         </div>
-        <input className="input" placeholder="Email (optional)" type="email" value={form.email} onChange={set("email")} />
+        <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} />
         <div>
-          <input className="input" placeholder="Delivery address (or type a name, phone or street to find it in the Directory)" value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
+          <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
           {suggestions("address")}
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
         <p data-rental-window className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} on the pickup day</p>
-        <textarea className="input" placeholder="Notes" rows={2} value={form.notes} onChange={set("notes")} />
+        <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
         {props.askTerms !== false && (
         <label className="block">
-          <span className="label">Customer accepted the Terms and Conditions by *</span>
+          <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>
           <select className="input" value={form.termsVia} onChange={set("termsVia")} required>
             <option value="">Choose how they accepted</option>
             <option value="phone">Phone</option>
@@ -435,7 +438,7 @@ export default function PosForm(props: {
           <TextConsentBoxes staff transactionalText={props.consent.transactionalText} marketingText={props.consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={props.consent.smsNumber} />
         )}
 
-        <h2 className="pt-2 font-bold">Payment</h2>
+        <h2 className="pt-2 font-bold">{w("paymentHeading", "Payment")}</h2>
         <div className="grid grid-cols-2 gap-2">
           {/* Abraham, Nov 24, 2026: Cash and Check, then card and Pay on delivery, then the payment link on one long line */}
           {payChoices.map(([v, l]) => (
@@ -445,7 +448,7 @@ export default function PosForm(props: {
           ))}
         </div>
         {(payment === "cash" || payment === "check") && (
-          <input className="input" placeholder="Amount received" inputMode="decimal" value={form.amountPaid} onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))} />
+          <input className="input" placeholder={w("amountReceived", "Amount received")} inputMode="decimal" value={form.amountPaid} onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))} />
         )}
         {payment === "hold" && (
           <div className="space-y-2 rounded-lg bg-bg p-3 text-sm" data-pos-hold>
@@ -494,7 +497,7 @@ export default function PosForm(props: {
           {payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
         <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (props.askTerms !== false && !form.termsVia)} onClick={submit}>
-          {pending ? "Booking…" : "Book it"}
+          {pending ? "Booking…" : w("bookButton", "Book it")}
         </button>
         {result && (
           <p className={`rounded-xl p-3 text-sm font-semibold ${result.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`}>

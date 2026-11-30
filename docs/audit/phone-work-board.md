@@ -383,7 +383,19 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   deep-check-1130e-chanukah-friday-cutoff-call (2/2).
 - **Main session, LIVE 16:06 UTC (Nov 30; 2e04974, dpl_8K5DqrjVbyeEZv5Bcrucr49CssVq, READY, no runtime errors; suite 4,705 passed / 0 failed, key 8 6/6, build OK)**: the 16:05 batch above plus **Check availability again keeps a Mutze Shabbos Saturday phone booking** (76405b0, found by the main session: the pay link's hold-again step removed the items of every phone booking on a closed day, Saturday night included; test main-1130-holdagain-mutze-saturday), deep-check A28 homepage + W19 /paid + whole-call tests, Admin 0d5312fc + 8b65d6a3 (A34). 200 random-key calls incl. Chanukah Thursday, Motzei Shabbos 8:30 PM and Sunday: no crash, dead end or loop.
 - **Main session, 18:05 UTC batch** (checked on 5a8ebce: suite 4,718 passed / 0 failed, key 8 6/6, build OK, typecheck OK): Admin 2fd9fe6f (delivery texts on Settings > Wording, Not Editable Yet list) + 3c42c1b3 (Calendar week lengths, directory-matches switch, driver button words); deep-check dd2dd78a (Dec 4 Chanukah Friday cut-off whole call). Main column: no open phone code item; the rest waits for Abraham.
-- **B30 (2026-11-30-1158 deep check; phone, `parse.ts`; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: the
+- **HIGH, order 1098 (Hark for Abraham, Nov 30, 11:3x AM ET) - LIVE 16:58 UTC as f4bba22 (dpl_BTF8vvMKRTiBRo3pCawXv4NThoNd, READY, no runtime errors; suite 4,727 passed / 0 failed, key 8 6/6, build OK)**: Sola approved HU-1098 (ref 11229320252, $145.97) at 11:23:43 AM, but the order stayed Not paid (recorded by hand by Hark at 11:27; not recorded again). Live at the time was 2e04974 (16:06 UTC), which has the order 1094 fixes. Logs 11:15-11:40 AM ET: no Sola webhook request (a refused one is always logged) and no /paid return, so no notice reached the site; the sweep reading Sola's report ran only every 3 hours or when the Orders list / Dashboard was opened (last 11:21:34, before the sale); the check when the order is opened failed silently (a timeout or an empty report is not logged). Fix: the Sola watch (src/lib/sola-watch.ts) on the scheduler's 5-minute call reads Sola's approved sales of the last 24 hours and records any missing one by its Sola reference (never twice, never more than Sola shows; the database wakes only for a new reference); a failed order-page check is now logged. Test order-1098-sola-watch (real-shaped signed postback for an in-person payment-link order; watch cases). **For Hark / Abraham**: please check in Sola (Settings, Webhooks) that the webhook URL is https://hupupattractions.com/api/sola/webhook and covers payment-link (PaymentSITE) sales, and look at Admin > System status for any Sola notice received today.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live f48fce6
+  (Saturday night after Shabbos, a caller asking for tonight gets same_day_closed, never a booking) and 76405b0 (Check
+  availability again keeps a phone Mutze Shabbos Saturday booking's items, its same-day cut-off still applies). The
+  remaining closed-day checks (openDayNear, itemFreeOn: the nearest-date suggestions) leave Saturday night out, which is
+  the safe choice (offering it there would need the Mutze notice). Their tests and the Mutze phone tests pass.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: time-bomb check of the whole suite before
+  tonight's Dec 1 (UTC 7 PM ET) and Sunday Dec 6 (the every-Sunday bomb A6 would have hit then): every test file run with
+  the real clock moved to Dec 1, 00:30 UTC and to Sun Dec 6, 16:00 UTC (the calendar pin of tests/setup.ts unchanged):
+  4,682 passed / 9 failed at each, and the same 9 fail with the faked clock set to now (fake-timer side effects in
+  custom-charge-order, jobs-backup, nov23-welcome-back, refunds, stripe-ops, units; all pass on the real clock). No test
+  will block a merge on those days. Temporary config removed; nothing committed.
+- **B30 (2026-11-30-1158 deep check; phone, `parse.ts`; unclaimed) fixed by the main session (71b32f39, live) and by claude/bold-ride-b340xq; the main session's parse.ts kept (one version)**: the
   spoken date forms ("December thirtieth", "the 30th of December", "12/30") now follow the keypad's rule: a month and
   day closer behind than ahead "has already passed" (A17 after New Year; the Nov 20 rule earlier in the year), never
   "too far ahead". One shared helper for keypad and speech. No live effect today (the phone takes dates by keypad).
@@ -393,5 +405,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   yearly promo count now ends where the next year starts, so a promotion written Dec 31 and held for the morning
   (Jan 1) counts only in the new year, not in both (on Dec 31 it used up one of that year's 5). Same limit (5), same
   words. Test deep-check-1158-b31-promo-year-end: 2 fail before, 2 pass after (the real send check on Dec 31: 4 sent
-  plus 1 held to Jan 1 still allows a 5th; a 6th is "yearly_limit"). **B30 note for the main session**: B30 is already
-  fixed on this branch (8f7205dd, test deep-check-1158-b30-spoken-date); take that copy rather than a second one.
+  plus 1 held to Jan 1 still allows a 5th; a 6th is "yearly_limit"). B30: bold-ride took the main session's parse.ts at its merge;
+  its extra test (deep-check-1158-b30-spoken-date, with the Jan 2 simulated call) passes on it.

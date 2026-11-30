@@ -60,13 +60,11 @@ function checkRange(iso: string, todayISO: string): DateParse {
 }
 
 /**
- * A month and day with no year (keypad MMDD, spoken "December thirtieth", "12/30"): the next time it comes, but a date
- * that is closer behind than ahead "has already passed" (not "too far"). Nov 20, 2026: earlier this year; deep check
- * Nov 30 06:00 A17: last year's date just after New Year (1230 on Jan 2 is last week); B30 (11:58): the spoken forms too.
+ * A month and day with no year: the next one on the calendar, except that a date closer behind than ahead "has already
+ * passed" (not "too far ahead"). Nov 20, 2026: earlier this year; deep check Nov 30 06:00 A17: last year's date just
+ * after New Year (12/30 on Jan 2 is last week). Deep check Nov 30 11:58 B30: the same for a spoken date.
  */
-function monthDay(m: number, day: number, todayISO: string): DateParse {
-  const iso = nextOccurrence(m, day, todayISO);
-  if (!iso) return { ok: false, reason: "invalid" };
+function pastOrAhead(m: number, day: number, iso: string, todayISO: string): DateParse {
   const r = checkRange(iso, todayISO);
   const y = Number(todayISO.slice(0, 4));
   for (const behind of [`${y}-${pad(m)}-${pad(day)}`, `${y - 1}-${pad(m)}-${pad(day)}`])
@@ -84,7 +82,9 @@ export function parseDigitsDate(digits: string, todayISO: string): DateParse {
     const m = Number(d.slice(0, 2));
     const day = Number(d.slice(2));
     if (m < 1 || m > 12 || day < 1 || day > 31) return { ok: false, reason: "invalid" };
-    return monthDay(m, day, todayISO);
+    const iso = nextOccurrence(m, day, todayISO);
+    if (!iso) return { ok: false, reason: "invalid" };
+    return pastOrAhead(m, day, iso, todayISO);
   }
   if (d.length === 8) {
     return checkRange(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`, todayISO);
@@ -132,8 +132,8 @@ export function parseSpokenDate(speech: string, todayISO: string): DateParse {
       const y = slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3]);
       return checkRange(`${y}-${pad(m)}-${pad(d)}`, todayISO);
     }
-    if (m < 1 || m > 12 || d < 1 || d > 31) return { ok: false, reason: "invalid" };
-    return monthDay(m, d, todayISO);
+    const iso = nextOccurrence(m, d, todayISO);
+    return iso ? pastOrAhead(m, d, iso, todayISO) : { ok: false, reason: "invalid" };
   }
 
   const words = text.split(" ");
@@ -147,7 +147,8 @@ export function parseSpokenDate(speech: string, todayISO: string): DateParse {
     if (!day || day > 31) return { ok: false, reason: "unparsed" };
     const yearMatch = /\b(20\d{2})\b/.exec(text);
     if (yearMatch) return checkRange(`${yearMatch[1]}-${pad(month)}-${pad(day)}`, todayISO);
-    return monthDay(month, day, todayISO);
+    const iso = nextOccurrence(month, day, todayISO);
+    return iso ? pastOrAhead(month, day, iso, todayISO) : { ok: false, reason: "invalid" };
   }
 
   // Weekday only: "sunday", "this sunday", "next sunday"
