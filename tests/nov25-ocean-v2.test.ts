@@ -18,6 +18,7 @@ vi.mock("@/lib/ivr/session", () => ({
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
 import { PROMPTS, RETIRED_PROMPTS } from "@/lib/ivr/prompts";
@@ -61,7 +62,8 @@ describe("after the first jumping balloon of the call", () => {
     expect(redirect(add)).toBe(`added-menu?o=${DAY}`);
     const box25 = said(await call("added-menu", {}, `o=${DAY}`));
     expect(box25[0]).toBe("Successfully added to your cart: 1 Soft Hop.");
-    expect(box25[1]).toBe(OFFER);
+    expect(box25[1]).toBe(DELIVERY_SOMEONE_HOME); // item 26
+    expect(box25[2]).toBe(OFFER);
     expect(box25.join(" ")).not.toMatch(/Would you like|To skip, press pound/);
     expect(redirect(await call("after-add", { Digits: "9" }, `o=${DAY}`))).toBe(`ocean?d=${DAY}`);
     const menu = said(await call("ocean", {}, `d=${DAY}`));

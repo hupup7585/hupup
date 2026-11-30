@@ -17,6 +17,7 @@ vi.mock("@/lib/ivr/session", () => ({
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { db, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { handleVoice } from "@/lib/ivr/flow";
@@ -78,7 +79,7 @@ describe("unfinished phone order", () => {
     expect((h.session.data.dayOrderIds as number[]).length).toBe(1);
     expect(redirect(added)).toBe("resume-added?d=2026-12-22");
     const menu = await call("resume-added", {}, "d=2026-12-22");
-    expect(said(menu).slice(1)).toEqual(["To keep shopping, for same day, press 1. For another day, press 2.", "To go to your shopping cart, press 0.", "To go back, press star."]); // box 25 (Nov 22, 2026)
+    expect(said(menu).slice(1)).toEqual([DELIVERY_SOMEONE_HOME /* item 26 */, "To keep shopping, for same day, press 1. For another day, press 2.", "To go to your shopping cart, press 0.", "To go back, press star."]); // box 25 (Nov 22, 2026)
     expect(said(menu)[0]).toMatch(/^Successfully added to your cart: 1 [^.]+\.$/);
     expect(redirect(menu)).toBe("resume-items"); // no key: the next old item
     expect(redirect(await call("resume-added-choice", { Digits: "0" }))).toBe("cart");
@@ -113,7 +114,7 @@ describe("unfinished phone order", () => {
     const r = await call("resume-items");
     // Ocean balls v2 (Nov 25, 2026, 14:08): the added line, then "To add ocean balls, press 9." in the same screen
     expect(redirect(r)).toBe("resume-added?d=2027-01-05&o=2027-01-05");
-    expect(said(await call("resume-added", {}, "d=2027-01-05&o=2027-01-05")).slice(0, 2)).toEqual(["Successfully added to your cart: 1 Castle.", "To add ocean balls, press 9."]);
+    expect(said(await call("resume-added", {}, "d=2027-01-05&o=2027-01-05")).slice(0, 3)).toEqual(["Successfully added to your cart: 1 Castle.", DELIVERY_SOMEONE_HOME /* item 26 */, "To add ocean balls, press 9."]);
     expect(redirect(await call("resume-added-choice", { Digits: "9" }, "d=2027-01-05&o=2027-01-05"))).toBe("ocean?d=2027-01-05&n=resume");
     expect(redirect(await call("ocean-choice", { Digits: "*" }, "d=2027-01-05&n=resume"))).toBe("resume-added?d=2027-01-05&o=2027-01-05");
   });
