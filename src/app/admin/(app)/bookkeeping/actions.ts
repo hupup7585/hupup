@@ -151,6 +151,27 @@ export async function addInvoiceAction(f: FormData) {
   });
 }
 
+/**
+ * Deep check Nov 30 06:00 A4: the same payment on the same invoice or bill within 15 seconds is a double press (the
+ * Bookkeeping Save buttons do not grey out). The same rule and words as Record payment on the order page (M54, Z2).
+ */
+async function claimOnce<T>(key: string, what: { cents: string; method: string }, userId: number | null, save: () => Promise<T>): Promise<T> {
+  const claimed = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.payment_claim' AND entity_id = ${key} AND after->>'cents' = ${what.cents} AND after->>'method' = ${what.method} AND created_at > now() - interval '15 seconds' LIMIT 1`);
+    if (recent.rows.length) return false;
+    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.payment_claim", entityType: "book", entityId: key, after: what }).returning({ id: schema.auditLog.id });
+    return row;
+  });
+  if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
+  try {
+    return await save();
+  } catch (e) {
+    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed.id)); // refused (e.g. a wrong tax amount): a corrected retry is not a double press
+    throw e;
+  }
+}
+
 export async function payInvoiceAction(f: FormData) {
   return run("invoices", async (userId) => {
     const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, Number(s(f, "invoiceId"))));
@@ -185,13 +206,24 @@ export async function payInvoiceAction(f: FormData) {
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
       }
     }
-    const row = await addEntry(
+    const paid = money(f, "amount");
+    // Deep check Nov 30 06:00 A3: the invoice form has no tax box, so the payment was booked with no sales tax and the
+    // sales tax report counted it as a tax-exempt sale. A taxable invoice's payment carries its share of the invoice's
+    // tax (never more than the tax still unpaid), unless a tax amount is given.
+    let taxCents = optMoney(f, "tax");
+    if (!s(f, "tax") && !inv.taxExempt && inv.taxCents > 0 && inv.amountCents > 0) {
+      const [t] = await db.select({ t: sql<number>`COALESCE(SUM(${schema.bookEntries.taxCents}), 0)::int` }).from(schema.bookEntries).where(and(eq(schema.bookEntries.invoiceId, inv.id), eq(schema.bookEntries.kind, "income")));
+      const left = Math.max(0, inv.taxCents - Number(t?.t ?? 0));
+      taxCents = Math.min(left, Math.round((inv.taxCents * Math.min(paid, inv.amountCents)) / inv.amountCents));
+    }
+    // Deep check Nov 30 06:00 A4: Save pressed twice recorded the payment twice (Z2 covered invoices from a booking only)
+    const row = await claimOnce(`invoice-pay:${inv.id}`, { cents: String(paid), method: s(f, "method") || "check" }, userId, () => addEntry(
       {
         entryDate: date(f, "date"),
         kind: "income",
         category: "Invoices",
-        amountCents: money(f, "amount"),
-        taxCents: optMoney(f, "tax"),
+        amountCents: paid,
+        taxCents,
         method: s(f, "method") || "check",
         checkNo: s(f, "checkNo") || null,
         party: inv.customerName,
@@ -201,7 +233,7 @@ export async function payInvoiceAction(f: FormData) {
         notes: s(f, "notes") || null,
       },
       userId,
-    );
+    ));
     return `Payment number ${row.id} recorded on invoice number ${inv.id}.`;
   });
 }
@@ -246,10 +278,11 @@ export async function payBillAction(f: FormData) {
     const [b] = await db.select().from(schema.bookBills).where(eq(schema.bookBills.id, Number(s(f, "billId"))));
     if (!b) throw new BooksError("Bill not found.");
     if (b.status === "void") throw new BooksError("This bill was voided. A payment can't be recorded on it."); // deep check A11
-    const row = await addEntry(
-      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: money(f, "amount"), method: s(f, "method") || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: s(f, "notes") || null },
+    const paid = money(f, "amount");
+    const row = await claimOnce(`bill-pay:${b.id}`, { cents: String(paid), method: s(f, "method") || "" }, userId, () => addEntry( // A4: pressed twice
+      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: s(f, "method") || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: s(f, "notes") || null },
       userId,
-    );
+    ));
     return `Payment number ${row.id} recorded on bill number ${b.id}.`;
   });
 }
@@ -353,14 +386,16 @@ export async function saveBookSettingsAction(f: FormData) {
     if (!/^\d{1,2}(\.\d{1,3})?$/.test(pct)) throw new BooksError("Enter the Sola rate as a percent, for example 2.9.");
     if (fixed === null || fixed < 0) throw new BooksError("Enter the per-payment fee, for example 0.30.");
     if (!(days >= 1 && days <= 60)) throw new BooksError("Reminder days must be 1 to 60.");
-    await saveSetting("solaFeePercent", pct, userId);
-    await saveSetting("solaFeeCents", String(fixed), userId);
-    await saveSetting("bookReminderDays", String(days), userId);
     // Hark's review L9: an overdrawn account starts below zero: -250.00 or (250.00)
     const typedOpening = s(f, "openingCash").trim().replace(/^\((.*)\)$/, "-$1");
     const opening = parseMoney(typedOpening || "0");
     if (opening === null) throw new BooksError("Enter the opening cash balance, for example 2500.00 (or -250.00 if the account was overdrawn).");
     const openingDate = isoDate(s(f, "openingDate")) ?? "";
+    // Deep check Nov 30 06:00 A32: everything is checked before anything is saved (a wrong opening balance said "Nothing
+    // was saved" after the Sola rate and reminder days had been saved)
+    await saveSetting("solaFeePercent", pct, userId);
+    await saveSetting("solaFeeCents", String(fixed), userId);
+    await saveSetting("bookReminderDays", String(days), userId);
     await saveSetting("bookOpeningCashCents", String(opening), userId);
     await saveSetting("bookOpeningDate", openingDate, userId);
     await bookAudit(userId, "settings_saved", "settings", null, { pct, fixed, days, openingCash: s(f, "openingCash"), openingDate: s(f, "openingDate") });
@@ -445,10 +480,14 @@ export async function matchLineAction(f: FormData) {
     const ids = s(f, "entryIds").split(/[\s,#]+/).filter(Boolean).map(Number).filter((x) => Number.isInteger(x) && x > 0);
     const ignore = s(f, "ignore") === "1";
     if (!ignore && !ids.length) throw new BooksError("Enter the entry number(s) this line matches.");
-    await db
+    // Deep check Nov 30 06:00 A32: only a line still waiting is matched or ignored (a line already matched, or added to
+    // the books as its own entry, lost its link to that entry)
+    const done = await db
       .update(schema.bookBankLines)
       .set(ignore ? { status: "ignored", matchNote: s(f, "note") || "Ignored (e.g. transfer between accounts)" } : { status: "matched", matchedEntryIds: ids, matchNote: `Matched by hand to number ${ids.join(", #")}` })
-      .where(eq(schema.bookBankLines.id, id));
+      .where(and(eq(schema.bookBankLines.id, id), eq(schema.bookBankLines.status, "unmatched")))
+      .returning({ id: schema.bookBankLines.id });
+    if (!done.length) throw new BooksError("That statement line was not found, or it is already matched or ignored.");
     await bookAudit(userId, ignore ? "line_ignored" : "line_matched", "book_bank_line", id, { ids });
     return ignore ? "Line marked as ignored." : "Line matched.";
   });

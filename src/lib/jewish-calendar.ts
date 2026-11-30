@@ -297,13 +297,16 @@ export function nextOpenDay(iso: string, s: CalendarSettings = calendarDefaults(
 export function openNow(at: Date = new Date(), s: CalendarSettings = calendarDefaults()): { open: boolean; reason: string | null; reopensAt: Date | null } {
   const iso = localISO(at);
   const info = dayInfo(iso, s);
+  // the same 2 extra minutes as every other reopen after Shabbes / Yom Tov (bookingLock)
+  const plus = (d: Date | null): Date | null => (d ? new Date(d.getTime() + SHABBES_EXTRA_MINUTES * 60_000) : d);
   if (info.closed) {
-    if (info.reopensAt && at >= info.reopensAt) return { open: true, reason: null, reopensAt: null };
-    return { open: false, reason: info.reason, reopensAt: info.reopensAt };
+    const reopens = plus(info.reopensAt);
+    if (reopens && at >= reopens) return { open: true, reason: null, reopensAt: null };
+    return { open: false, reason: info.reason, reopensAt: reopens };
   }
   if (info.closesAt && at >= info.closesAt) {
     const tomorrow = dayInfo(addDaysISO(iso, 1), s);
-    return { open: false, reason: tomorrow.reason ?? info.closesAtLabel, reopensAt: tomorrow.reopensAt };
+    return { open: false, reason: tomorrow.reason ?? info.closesAtLabel, reopensAt: plus(tomorrow.reopensAt) };
   }
   return { open: true, reason: null, reopensAt: null };
 }

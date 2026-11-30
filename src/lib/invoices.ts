@@ -261,8 +261,17 @@ export function displayStatus(doc: Invoice, paidCents: number, creditCents: numb
 }
 
 export async function listDocs(kind?: DocKind) {
-  const docs = await db.select().from(schema.bookInvoices).orderBy(desc(schema.bookInvoices.id)).limit(200);
-  const list = kind ? docs.filter((d) => d.kind === kind) : docs;
+  // Deep check Nov 30 06:00 A25: the latest 200 of this kind (the kind was filtered after the 200, so quotes could crowd
+  // out invoices), plus every draft and every issued invoice not paid in full, however old, so it can still be paid
+  const ofKind = kind ? eq(schema.bookInvoices.kind, kind) : undefined;
+  const latest = await db.select().from(schema.bookInvoices).where(ofKind).orderBy(desc(schema.bookInvoices.id)).limit(200);
+  const stillOpen = await db
+    .select()
+    .from(schema.bookInvoices)
+    .where(and(ofKind, or(eq(schema.bookInvoices.status, "draft"), and(eq(schema.bookInvoices.status, "open"), sql`${schema.bookInvoices.amountCents} > COALESCE((SELECT SUM(e.amount_cents) FROM book_entries e WHERE e.invoice_id = ${schema.bookInvoices.id}), 0)`))))
+    .orderBy(desc(schema.bookInvoices.id));
+  const seen = new Set(latest.map((d) => d.id));
+  const list = [...latest, ...stillOpen.filter((d) => !seen.has(d.id))].sort((a, b) => b.id - a.id);
   const ids = list.map((d) => d.id);
   const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
@@ -288,8 +297,35 @@ export async function setManualStatus(id: number, status: (typeof MANUAL_STATUSE
   await bookAudit(userId, "invoice_status_set", "book_invoice", id, { before: d.manualStatus, after: status, reason });
 }
 
+/**
+ * Deep check Nov 30 06:00 A24: a button pressed twice (Turn into an invoice, Invoice from a booking) made two documents.
+ * The first press claims `key` for `seconds`; a second press in that time is refused. `make` runs once; if it fails
+ * the claim is let go, so a retry works.
+ */
+export async function makeOnce<T>(key: string, seconds: number, userId: number | null, make: () => Promise<T>): Promise<T> {
+  const claim = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.make_claim' AND entity_id = ${key} AND created_at > now() - make_interval(secs => ${seconds}) LIMIT 1`);
+    if (recent.rows.length) return null;
+    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.make_claim", entityType: "book", entityId: key, after: {} }).returning({ id: schema.auditLog.id });
+    return row;
+  });
+  if (!claim) throw new BooksError("This was just done (the button was pressed twice). Refresh the page to see it.");
+  try {
+    return await make();
+  } catch (e) {
+    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id));
+    throw e;
+  }
+}
+
 /** Turn a sent quote into a draft invoice (same lines and amounts); the quote shows Accepted. */
 export async function quoteToInvoice(id: number, userId: number | null) {
+  const [done] = await db.select({ inv: schema.bookInvoices.relatedInvoiceId }).from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
+  if (done?.inv) throw new BooksError("This quote already became an invoice.");
+  return makeOnce(`quote-to-invoice:${id}`, 120, userId, () => quoteToInvoiceOnce(id, userId));
+}
+async function quoteToInvoiceOnce(id: number, userId: number | null) {
   const q = await docDetail(id);
   if (!q || q.doc.kind !== "quote" || q.doc.status !== "open") throw new BooksError("Only a sent quote can become an invoice.");
   if (q.doc.relatedInvoiceId) throw new BooksError("This quote already became an invoice.");

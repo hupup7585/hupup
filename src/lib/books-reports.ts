@@ -213,14 +213,22 @@ export async function salesTaxYear(year: number) {
 }
 
 /** Straight-line depreciation list for the accountant (the accountant chooses the real tax method, e.g. Section 179). */
-export async function depreciation(year: number) {
+export async function depreciation(year: number, throughMonth = 12) {
   const items = await db.select().from(schema.bookEquipment).orderBy(asc(schema.bookEquipment.purchaseDate));
+  // Deep check Nov 30 06:00 A9: the balance sheet "as of" a date counts that year only through its month (it took the
+  // whole year: equipment bought Jan 2025 over 5 years showed $7,200 on Jan 31, 2026 instead of $9,400)
+  const upTo = Math.min(12, Math.max(1, Math.floor(throughMonth)));
   return items.map((q) => {
     const cost = q.costCents * q.qty;
     const perYear = Math.round(cost / Math.max(1, q.lifeYears));
     const start = Number(q.purchaseDate.slice(0, 4));
-    const monthsFirst = 12 - Number(q.purchaseDate.slice(5, 7)) + 1;
-    const portion = (y: number) => (y < start ? 0 : y === start ? Math.round((perYear * monthsFirst) / 12) : perYear);
+    const firstMonth = Number(q.purchaseDate.slice(5, 7));
+    const months = (y: number) => {
+      const from = y === start ? firstMonth : 1;
+      const to = y === year ? upTo : 12;
+      return Math.max(0, to - from + 1);
+    };
+    const portion = (y: number) => (y < start ? 0 : months(y) === 12 ? perYear : Math.round((perYear * months(y)) / 12));
     const through = (last: number) => {
       let acc = 0;
       for (let y = start; y <= last; y++) acc = Math.min(cost, acc + portion(y));
@@ -281,7 +289,7 @@ export async function balanceSheet(asOf: string) {
   const entries = await entriesBetween(since, asOf);
   const cash = opening + entries.reduce((s, e) => s + (["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.amountCents : -e.amountCents), 0);
   const ar = (await receivablesAging(asOf, asOf)).reduce((s, i) => s + i.balanceCents, 0);
-  const equipment = (await depreciation(Number(asOf.slice(0, 4)))).filter((q) => q.purchaseDate <= asOf).reduce((s, q) => s + q.bookValueCents, 0);
+  const equipment = (await depreciation(Number(asOf.slice(0, 4)), Number(asOf.slice(5, 7)))).filter((q) => q.purchaseDate <= asOf).reduce((s, q) => s + q.bookValueCents, 0);
   const ap = (await payablesAging(asOf, asOf)).reduce((s, b) => s + b.balanceCents, 0);
   const all = await entriesBetween("2000-01-01", asOf);
   const taxCollected = all.reduce((s, e) => s + (e.kind === "refund" ? -e.taxCents : ["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.taxCents : 0), 0);

@@ -44,7 +44,15 @@ describe("Check availability again", () => {
     // this one runs on the real clock, 20 days ahead (a fixed Dec 1 hold had ended in the database's eyes)
     const { todayISO, addDays } = await import("@/lib/dates");
     const realNow = new Date();
-    const day = addDays(todayISO(), 20);
+    // Deep check Nov 30 06:00 A6 (time bomb every Sunday: +20 days is a Saturday, which holdAgain rightly refuses): an
+    // open Monday to Thursday about 20 days ahead whose next day is open too
+    const { checkEventDate } = await import("@/lib/jewish-calendar");
+    let day = addDays(todayISO(), 20);
+    for (;;) {
+      const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+      if (wd >= 1 && wd <= 4 && checkEventDate(day).ok && checkEventDate(addDays(day, 1)).ok) break;
+      day = addDays(day, 1);
+    }
     const id = await expiredOrder([a, b, x], day, "PENDING_PAYMENT", addDays(day, 1), new Date(realNow.getTime() - 3_600_000));
     const r = await holdAgain([id], id, realNow);
     expect(r.removed).toBe(1);

@@ -73,8 +73,10 @@ export function parseDigitsDate(digits: string, todayISO: string): DateParse {
     if (!iso) return { ok: false, reason: "invalid" };
     const r = checkRange(iso, todayISO);
     // Nov 20, 2026: a date earlier this year that is closer behind than ahead "has already passed" (not "too far")
-    const thisYear = `${todayISO.slice(0, 4)}-${pad(m)}-${pad(day)}`;
-    if (!r.ok && r.reason === "too_far" && isValidISO(thisYear) && thisYear < todayISO && daysBetween(thisYear, todayISO) < daysBetween(todayISO, iso)) return { ok: false, reason: "past" };
+    // Deep check Nov 30 06:00 A17: and last year's date just after New Year (1230 on Jan 2 is last week, not "too far")
+    const y = Number(todayISO.slice(0, 4));
+    for (const behind of [`${y}-${pad(m)}-${pad(day)}`, `${y - 1}-${pad(m)}-${pad(day)}`])
+      if (!r.ok && r.reason === "too_far" && isValidISO(behind) && behind < todayISO && daysBetween(behind, todayISO) < daysBetween(todayISO, iso)) return { ok: false, reason: "past" };
     return r;
   }
   if (d.length === 8) {

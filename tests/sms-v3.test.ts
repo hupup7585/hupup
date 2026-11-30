@@ -191,7 +191,10 @@ describe("the 5 limit (Abraham, Nov 26, 2026), January 1 reset, promo hours, seg
     await approveCampaign(b.id, 1);
     await Promise.all([sendCampaign(a.id, 1, NOON), sendCampaign(b.id, 1, NOON)]);
     expect(await promosThisYear(P, NOON)).toBe(5);
-    expect(await promosThisYear(P, new Date("2027-01-01T12:00:00Z"))).toBe(0); // January 1 reset (New York time)
+    // Deep check Nov 30 06:00 A8 (time bomb from Jan 1, 2027): the sent row is written at the database's real time (a
+    // compliance record, never changed), so the reset is checked on the next January 1 after the real day
+    const nextJan1 = new Date(`${new Date().getUTCFullYear() + 1}-01-01T17:00:00Z`);
+    expect(await promosThisYear(P, nextJan1)).toBe(0); // January 1 reset (New York time)
   });
   it("promos only 8 AM - 9 PM Eastern, for every customer (Abraham, Nov 16, 2026)", () => {
     const at = (iso: string) => new Date(iso);

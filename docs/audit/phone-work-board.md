@@ -317,3 +317,67 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
 - **Main session, LIVE 10:05 UTC (Nov 30; d8f922a, dpl_2KbDzBTV4J7tTmzxeQ8fT7En87ps READY)**: the 08:15 batch (blocked by the usage limit until 10:00): Saturday Mutze notice, item 34 phone side, Admin 29-34 + 31 + 7431656 + b01e47c, jolly-newton through d391f9b (W1-W25, X1, X3, X4, Y1-Y6). Checked on ed31f42: suite 4,483 / 0, build OK, key 8 6/6.
 - **Main session, ready for the 12:05 UTC window**: X6 (b082909: the first added line and the someone-home line play before the keys, so a key cannot cut them off); Z5 + Z6 claimed from the 03:00 list and FIXED (daf4fd7: the add-3 press and the declined-notice minutes are one statement each, so a staggered press or a second notice never adds again; Z5 test fails before). X2 = covered by the Saturday Mutze notice (Abraham 12:58 / 1:04 AM). X5 = words (Abraham). Order 1094's old Mutze time text = live data, left for Abraham / Hark.
+- **Deep-check column (06:00 session, claude/fervent-babbage-yrohl8), Nov 30 ~8:15 AM ET**: board checked: no open phone
+  code item in any column (A36 done by the Admin session a4254212, old "Shabbes" offer note still matched; A21 by the
+  main session 846a095). **In progress by claude/fervent-babbage-yrohl8**: random-key phone calls with new seeds at every
+  holiday moment on this branch (live 3e8334f2 + the 06:00 fixes A1-A32), then simulated calls for the phone fixes in it
+  (A2 Mutze time, A12 ocean keys, A17 New Year date, A18 address again, A20 cart filter, A22 star). Each bug found is
+  posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), ready to merge**: phone random-key check of this branch
+  (live 3e8334f2 + the 06:00 fixes): seeds 31415 and 27182, 60 calls at each of the 15 week and holiday moments
+  (1,800 calls): no crash, dead end or loop. Whole simulated calls for the phone fixes: A2 (Motzei Shabbos Dec 5 by phone
+  and by New booking save identical "Mutze Shabbos, delivery from ..." times), A12 (new: balloon, 9, 2 with the 200 set
+  off adds the 500 set and the menu never says 200; fails on the old key mapping), A17 / A18 / A20 / A22 (step tests).
+  No finding. No words changed.
+- **Main session, LIVE 12:06 UTC (Nov 30; 3e8334f)**: Z5/Z6, Z26-Z30, X6, item 34 phone side, 27.3 note transcript; checks green.
+- **Main session, 14:05 UTC batch** (checked on b9d489a: suite 4,687 passed / 0 failed, key 8 6/6, build OK, typecheck OK; 200 random-key calls on 15 week/holiday moments, no crash or dead end): A21 (main, 846a095: catalog-by-email silence takes the usual no-key path), A33 phone half (main, e699e8b: openNow reopens 2 minutes after Shabbos / Yom Tov like bookingLock; no caller on a call), Admin a4254212 (A36 + 6a5d170e batch), 5754575 (A31 docs), 389aa32 (A11 order-texts sign-up once), the 06:00 deep check 5749027d + 119136fd (A1-A10, A12, A14, A16-A18, A20, A22-A28 as listed there). A33 rest: `src/lib/offer-delivery.ts` is dead (old 4th-Sunday 2x rule, still tested) — left for Abraham to delete himself. Main column: no open phone code item; the rest waits for decisions 29, 33, 65-73, X5 words.
+- **Deep-check column (claude/fervent-babbage-yrohl8), Nov 30 ~8:30 AM ET**: no open phone item in any column (A11, A31,
+  A36, Z15 done by the Admin / website sessions; note for the main session: **A11 is fixed twice**, optimistic-lovelace
+  and bold-ride: keep one). **In progress by claude/fervent-babbage-yrohl8**: review of the phone code that went live at
+  11:37 UTC (3e8334f2) and no session has checked yet: Z27 f4859902, Z28 + Z29 cdc5ddf2, Z30 f7b1442d, X6 b082909f
+  (flow.ts, session.ts, call-journey.ts, prompts.ts). Each bug found is posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column): review of the 11:37 UTC live phone commits, no finding.**
+  Z28 + Z29 (cdc5ddf2): updateSession merges only the changed keys in the database (undefined removes a key, nested
+  objects replaced whole as before); background callbacks run only their own handler. Z27 (f4859902): the Twilio
+  recordings look-up also sees a delivery note's recording, but decision 13 (Nov 29, 10:44 PM) already counts a delivery
+  note as a message (finalizeCallRecordings), so the alerts are the same; the only other Record-verb recordings are
+  speech-to-text answers (preview only). Z30 (f7b1442d): picks the same newest Google recording per line and wording as
+  before. X6 (b082909f): the someone-home line plays before the keys the first time and is saved as said at the end of
+  the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
+  (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
+  **Deep-check column empty; no open phone code item in any column.**
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: A2 follow-up check: every Saturday the phone
+  offers as Mutze Shabbos (Sep 2026 - Dec 2031, regular-weeks switch off and on) gets the shared "Mutze Shabbos, delivery
+  from ..." label from staffMutze, so no phone Mutze booking is saved without its delivery time (phoneMutzeSaturday and
+  staffMutze both need a plain Shabbos and an open Sunday). Kept as test deep-check-1130e-phone-mutze-label-scan.
+  Deep-check column empty again; no open phone code item in any column.
+- **Main session, LIVE 14:08 UTC (Nov 30; 1e67738, dpl_GCbWnuzX1qkuiuwxPkLt5D59vkbk, READY, no runtime errors)**: the 14:05 batch above plus **welcome back keeps a Mutze Shabbos Saturday cart** (57fef9f, found by the main session: the resume list dropped every closed day, so a cart left for a Chanukah / Chol Hamoed Saturday night the phone booked was never offered again; test main-1130-welcome-back-mutze-saturday).
+- **Main session, 16:05 UTC batch** (checked on 563af81: suite 4,696 passed / 0 failed, key 8 6/6, build OK, typecheck OK): **Mutze Shabbos Saturday follows the same-day cut-off** (f48fce6, found by the main session: called on that Saturday night after Shabbos for "tonight", the Saturday notice ran before the cut-off check and booked tonight; now the approved same_day_closed line and the date step again; test main-1130-mutze-saturday-same-day, whole call Dec 12, 2026, 8:30 PM); Admin 6a1da59a (invoice word explanations) + 0d5312fc (Card blocks page shows the limit in force); deep-check 3925edb3 (label scan); decision 74 numbered (PAID / UNPAID badges).
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: item 28.1 (Abraham, 10:45 PM ET: "Please make
+  sure someone is home to receive it." at the end of every booking confirmation text and email of a delivered order)
+  checked on every path that sends one: all go through paymentReceivedNotices / confirmationText (payment-result.ts
+  withSomeoneHome): the pay link and website (sola-notice), pay by phone (Sola PhonePay, both confirm paths; Stripe
+  voice), the Owner's Confirm after the cut-off, and the "text me my confirmation" step (flow.ts confirmationText).
+  New whole simulated call: a card payment on the phone line for a delivered order sends the text and email ending
+  with the line; a pickup order does not (test deep-check-1130e-phonepay-someone-home; fails if the line is taken out).
+  Deep-check column empty again; no open phone code item in any column.
+- **In progress by claude/fervent-babbage-yrohl8 (deep-check column)**: review of the main session's live 57fef9fd (welcome
+  back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21), with simulated calls; no other open phone item.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live 57fef9fd
+  (welcome back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21). New two whole simulated calls: call 1 leaves a
+  Soft Hop for Motzei Shabbos Dec 5, 2026 (Chanukah) and hangs up; call 2 from the same number takes welcome back (1),
+  goes to the cart and checks out: the order is Saturday night, picked up Sunday, the same price, waiting for payment,
+  with the shared "Mutze Shabbos, delivery from ..." time (A2). Fails with the filter from before 57fef9fd (test
+  deep-check-1130e-welcome-back-mutze-calls). A21: the silence time (nk) rides through every speech step and nothing
+  heard takes the system-wide no-key path; its test passes. Deep-check column empty; no open phone item in any column.
+- **W19 (00:00 list; /paid, website column; unclaimed since) claimed and FIXED by claude/fervent-babbage-yrohl8**: paid
+  vs not paid shows only on a signed return; a typed /paid?invoice=HU-n&xResult=D tells nothing about someone else's
+  order. Real returns (Sola's return address carries the token) keep the board rule. Test board-paid-page.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: the real next cut-off, **Fri Dec 4, 2026,
+  Erev Shabbos Chanukah** (candle lighting 4:12 PM, cut-off 3:57 PM, Shabbos ends Sat 5:39 PM, phone reopens 5:41 PM,
+  Monroe). Whole simulated call 28 minutes before candle lighting: a balloon for Tue Dec 8 (Chanukah), payment link by
+  text; opened after the cut-off the link is closed with that week's times, "A Good Shabbos!", no pay button, items held
+  to the end of the hour after Shabbos; payable at Shabbos end and 59 minutes after; expired at 61 minutes. Test
+  deep-check-1130e-chanukah-friday-cutoff-call (2/2).
+- **Main session, LIVE 16:06 UTC (Nov 30; 2e04974, dpl_8K5DqrjVbyeEZv5Bcrucr49CssVq, READY, no runtime errors; suite 4,705 passed / 0 failed, key 8 6/6, build OK)**: the 16:05 batch above plus **Check availability again keeps a Mutze Shabbos Saturday phone booking** (76405b0, found by the main session: the pay link's hold-again step removed the items of every phone booking on a closed day, Saturday night included; test main-1130-holdagain-mutze-saturday), deep-check A28 homepage + W19 /paid + whole-call tests, Admin 0d5312fc + 8b65d6a3 (A34). 200 random-key calls incl. Chanukah Thursday, Motzei Shabbos 8:30 PM and Sunday: no crash, dead end or loop.
+- **Main session, 18:05 UTC batch** (checked on 5a8ebce: suite 4,718 passed / 0 failed, key 8 6/6, build OK, typecheck OK): Admin 2fd9fe6f (delivery texts on Settings > Wording, Not Editable Yet list) + 3c42c1b3 (Calendar week lengths, directory-matches switch, driver button words); deep-check dd2dd78a (Dec 4 Chanukah Friday cut-off whole call). Main column: no open phone code item; the rest waits for Abraham.

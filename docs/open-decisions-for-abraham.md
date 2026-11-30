@@ -53,8 +53,10 @@ card form, and the server rejects any payment attempt. Right after Shabbes / Yom
 
 ## Phone, payments, texts and delivery (phone/payments session, Nov 27, 2026)
 
-1. **4th Sunday + extra items.** Delivery on the 4th Sunday is 2x the zone price. Is the $5 for each additional item
-   doubled too? Today: not doubled.
+1. ~~**4th Sunday + extra items.** Delivery on the 4th Sunday is 2x the zone price. Is the $5 for each additional item
+   doubled too? Today: not doubled.~~ **ANSWERED (Abraham, Nov 27, 2026, 10:22 AM ET: "Should not be double")**: the 4th
+   Sunday delivery is the normal flat delivery price (`src/lib/order-pricing.ts`); nothing is doubled (deep check Nov 30
+   06:00 A34).
 2. **Pack counting and the delivery promo with the $5 extra item.** Does a laser pack count as one item for the $5, and
    does the free-delivery promo also waive the $5? Today: each line counts; the promo does not waive the $5.
 3. **Website catalog STOP message (preview only until approved):** "This number replied STOP to our texts, so we
@@ -348,7 +350,7 @@ you are now signed up." and "A confirmation text is on its way. You may reply ST
 
 ## From the Admin session, Nov 30 (capitals style guide, rule 7)
 
-- **Invoice badges "PAID" / "UNPAID" (number to be given by the main session).** Your invoice design (Nov 29, 12:23-12:56 AM)
+74. **Invoice badges "PAID" / "UNPAID".** Your invoice design (Nov 29, 12:23-12:56 AM)
   asked for a green PAID and a red UNPAID badge next to the title. The capitals style guide (Nov 30, 12:51 AM) says never
   ALL-CAPS on an invoice, and the title itself now shows "Invoice" (the uppercase styling was removed). Should the badges
   read "Paid" / "Unpaid" (only the capitals change), or stay "PAID" / "UNPAID"? Kept as they are until you say. You can

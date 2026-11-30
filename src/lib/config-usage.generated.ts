@@ -1131,6 +1131,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
+  "lib/ivr/flow.ts",
   "lib/staff-mutze.ts"
  ],
  "promosPerYear": [
