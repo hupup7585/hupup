@@ -9,4 +9,9 @@ describe("A28: the sign-up honeypot is display:none", () => {
     const line = src.split("\n").find((l) => l.includes('name="company"'))!;
     expect(line).toMatch(/className="hidden"/);
   });
+  it("homepage Stay Informed", () => {
+    const src = readFileSync("src/components/site/StayInformed.tsx", "utf8");
+    const line = src.split("\n").find((l) => l.includes('name="company"'))!;
+    expect(line).toMatch(/className="hidden"/);
+  });
 });
