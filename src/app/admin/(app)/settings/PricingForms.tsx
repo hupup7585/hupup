@@ -16,19 +16,19 @@ export function DeliveryPricingForm({ initial }: { initial: { deliveryFeeKjCents
     <form action={action} className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="label">Kiryas Joel zone fee ($)</span>
+          <span className="label">Kiryas Joel Zone Fee ($)</span>
           <input name="deliveryFeeKj" defaultValue={dollars(initial.deliveryFeeKjCents)} inputMode="decimal" className="input" />
         </label>
         <label className="block">
-          <span className="label">Surrounding towns fee ($)</span>
+          <span className="label">Surrounding Towns Fee ($)</span>
           <input name="deliveryFeeArea" defaultValue={dollars(initial.deliveryFeeAreaCents)} inputMode="decimal" className="input" />
         </label>
         <label className="block">
-          <span className="label">Kiryas Joel zone: places (one per line)</span>
+          <span className="label">Kiryas Joel Zone: Places (One per Line)</span>
           <textarea name="zoneKjPlaces" rows={5} defaultValue={initial.zoneKjPlaces} className="input" />
         </label>
         <label className="block">
-          <span className="label">Surrounding towns: places (one per line)</span>
+          <span className="label">Surrounding Towns: Places (One per Line)</span>
           <textarea name="zoneAreaPlaces" rows={5} defaultValue={initial.zoneAreaPlaces} className="input" />
         </label>
       </div>
@@ -46,7 +46,7 @@ export function SalesTaxForm({ initial }: { initial: string }) {
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <label className="block">
-        <span className="label">Sales tax (%)</span>
+        <span className="label">Sales Tax (%)</span>
         <input name="salesTaxPercent" defaultValue={initial} inputMode="decimal" className="input w-32" />
       </label>
       <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save rate"}</button>

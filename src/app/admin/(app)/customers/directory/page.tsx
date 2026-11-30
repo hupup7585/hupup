@@ -35,7 +35,7 @@ export default async function DirectoryPage() {
         <Link href="/admin/customers" className="text-sm font-bold text-navy">
           &larr; Customers
         </Link>
-        <h1 className="text-2xl font-black sm:text-3xl">Directory list</h1>
+        <h1 className="text-2xl font-black sm:text-3xl">Directory List</h1>
         <p className="mt-1 text-sm text-muted">The address lookup source for the phone line, kept apart from customer accounts. Owner only: never shown to Secretary or Delivery, never on the website.</p>
       </div>
 
@@ -75,7 +75,7 @@ export default async function DirectoryPage() {
       <LookupBox />
 
       <div className="space-y-2 pt-2">
-        <h2 className="text-lg font-black">Replace the whole list</h2>
+        <h2 className="text-lg font-black">Replace the Whole List</h2>
         <p className="text-sm text-muted">
           A CSV file with a header row, in one of two layouts. With Yiddish names: {DIRECTORY_COLUMNS_YIDDISH.join(", ")}. Or without them, starting with the last name, as before. A 7-digit phone number is saved as 845.
         </p>

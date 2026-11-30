@@ -82,7 +82,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     body = (
       <div className="space-y-5" data-mail-codes>
         <section className="card overflow-x-auto p-0" data-sign-ins>
-          <h2 className="px-4 pt-3 text-base font-bold">Sign-ins and sign-outs</h2>
+          <h2 className="px-4 pt-3 text-base font-bold">Sign-Ins and Sign-Outs</h2>
           <table className="w-full text-sm">
             <thead><tr><th className="th">Staff</th><th className="th">Signed in with</th><th className="th">Signed in</th><th className="th">Signed out</th><th className="th">Device</th></tr></thead>
             <tbody>
@@ -100,7 +100,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           </table>
         </section>
         <section className="card overflow-x-auto p-0" data-codes-sent>
-          <h2 className="px-4 pt-3 text-base font-bold">Codes sent</h2>
+          <h2 className="px-4 pt-3 text-base font-bold">Codes Sent</h2>
           <table className="w-full text-sm">
             <thead><tr><th className="th">Requested by</th><th className="th">Sent by</th><th className="th">Time</th><th className="th">What happened</th></tr></thead>
             <tbody>

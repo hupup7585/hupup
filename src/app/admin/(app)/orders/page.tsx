@@ -38,7 +38,7 @@ export default async function OrdersPage({
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black sm:text-3xl">All orders</h1>
+        <h1 className="text-2xl font-black sm:text-3xl">All Orders</h1>
         <div className="flex flex-wrap gap-2">
           <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}`}><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
           <Link className="btn" href="/admin/pos">+ New booking</Link>

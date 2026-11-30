@@ -76,7 +76,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
   const link = (a?: string) => `/admin/phone/prompts${a || term ? `?${new URLSearchParams({ ...(a ? { area: a } : {}), ...(term ? { q: term } : {}) })}` : ""}`;
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-black sm:text-3xl">Hotline prompts</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Hotline Prompts</h1>
       <p className="mb-3 mt-1 text-muted">
         Every line the phone system says, and every text and email it sends. Voice: <b className="text-navy">{config.voice().replace(/^Google\./, "")}</b>. Edit saves a
         draft waiting for your approval; the live line keeps playing until you approve it. Every version is kept.
@@ -105,7 +105,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
       {/* Board item 34 Admin side (Nov 30, 2026): every line waiting for the Owner's OK, with its words, at the top */}
       {waiting > 0 && !term && (
         <section className="card mb-5 border-l-4 border-coral p-4" data-waiting-approval>
-          <h2 className="font-bold">Waiting for your approval</h2>
+          <h2 className="font-bold">Waiting for Your Approval</h2>
           <p className="mb-2 text-sm text-muted">These lines never play on the phone until you approve them. Words in {"{braces}"} are filled in on each call.</p>
           <ul className="grid gap-2 text-sm">
             {lines
@@ -167,7 +167,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         ))}
       {lines.length === 0 && <p className="card p-6 text-center text-muted">No lines match.</p>}
       <section className="card mb-5 p-5 text-sm" data-prompt-elsewhere>
-        <h2 className="mb-2 text-lg font-bold">Spoken from other pages</h2>
+        <h2 className="mb-2 text-lg font-bold">Spoken From Other Pages</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Rental names, categories and what the phone says for &ldquo;hear description&rdquo;: <Link className="underline" href="/admin/catalog">Catalog</Link>.

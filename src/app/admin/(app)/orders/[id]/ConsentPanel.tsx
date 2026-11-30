@@ -33,7 +33,7 @@ export default function ConsentPanel({
 
   return (
     <div className="card p-5">
-      <h2 className="mb-1 font-bold">Text message consent</h2>
+      <h2 className="mb-1 font-bold">Text Message Consent</h2>
       {stopped && (
         <p data-stopped className="mb-3 rounded-lg bg-coral/10 p-2 text-sm font-semibold text-coral">
           This customer replied STOP. Staff can&rsquo;t turn texts back on: the customer must text START and reply YES (order texts only). Promotions need a new sign-up after that.

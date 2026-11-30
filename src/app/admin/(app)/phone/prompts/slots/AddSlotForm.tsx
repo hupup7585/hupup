@@ -103,7 +103,7 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="label">Slot name</span>
+              <span className="label">Slot Name</span>
               <input name="name" className="input" maxLength={120} placeholder="For example: Street - D A Weider Boulevard" required />
             </label>
             <label className="block">
@@ -116,11 +116,11 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
               </datalist>
             </label>
             <label className="block">
-              <span className="label">Lookup key</span>
+              <span className="label">Lookup Key</span>
               <input name="lookup" className="input" maxLength={120} placeholder="Street spoken name, zip 10930, unit 301, number 25" required />
             </label>
             <label className="block">
-              <span className="label">Where it plays</span>
+              <span className="label">Where It Plays</span>
               <input name="plays" className="input" maxLength={200} placeholder="For example: address read-back" />
             </label>
           </div>

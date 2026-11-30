@@ -18,7 +18,7 @@ export default function TextingForm({ everyone, testNumbers = "", forwardOn = fa
         <Segmented name="customerTexts" on={on} onChange={setOn} ariaLabel="Customer texts on for everyone" /> Customer texts on for everyone
       </div>
       <label className="block text-sm" data-texting-test-numbers>
-        <span className="label">Test numbers</span>
+        <span className="label">Test Numbers</span>
         <textarea name="testNumbers" rows={3} defaultValue={testNumbers} className="input font-mono" />
         <span className="mt-1 block text-xs text-muted">One phone number per line. While customer texts are off, only these numbers get customer texts. Suggested: your own cell and the office phone.</span>
       </label>
@@ -26,7 +26,7 @@ export default function TextingForm({ everyone, testNumbers = "", forwardOn = fa
         <Segmented name="forwardOn" defaultOn={forwardOn} ariaLabel="Send me a copy of every text a customer sends us" /> Send me a copy of every text a customer sends us
       </div>
       <label className="block text-sm">
-        <span className="label">Number for those copies</span>
+        <span className="label">Number for Those Copies</span>
         <input name="forwardPhone" type="tel" inputMode="tel" defaultValue={forwardPhone} className="input" placeholder="(845) 415-7585" />
         <span className="mt-1 block text-xs text-muted">The copies go to this phone by text. Leave empty when the box above is off.</span>
       </label>

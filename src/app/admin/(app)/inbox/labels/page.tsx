@@ -17,7 +17,7 @@ export default async function LabelsPage() {
   return (
     <MailShell>
       <div className="card p-5" data-manage-labels-page>
-        <h1 className="text-xl font-black">Manage labels</h1>
+        <h1 className="text-xl font-black">Manage Labels</h1>
         <p className="mb-4 text-sm text-muted">Renaming a label keeps it on every email. Removing a label takes it off the emails; the emails stay.</p>
         <div className="divide-y divide-line">
           {labels.map((l) => (

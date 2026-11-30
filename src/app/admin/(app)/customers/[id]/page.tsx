@@ -171,7 +171,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       })()}
 
       <div className="card mt-4 p-5" data-text-consent>
-        <h2 className="mb-3 text-lg font-black">Text messages</h2>
+        <h2 className="mb-3 text-lg font-black">Text Messages</h2>
         {!textingActive() && <p className="mb-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm text-[#5C4600]"><b>Not active yet: waiting for Twilio A2P approval</b><span className="block">No texts go out until then; consent is still recorded.</span></p>}
         {consent.blocked && <p className="mb-3 rounded-lg bg-[#FFE6E4] px-3 py-2 text-sm font-semibold text-[#C83A2F]">Blocked: this number replied STOP, so no texts of any kind go to it.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -186,7 +186,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </div>
         {consent.requests.length > 0 && (
           <div className="mt-3" data-confirmation-requests>
-            <h3 className="text-sm font-bold">Confirmation texts</h3>
+            <h3 className="text-sm font-bold">Confirmation Texts</h3>
             <ul className="mt-1 divide-y divide-line text-sm">
               {consent.requests.map((r) => (
                 <li key={r.id} className="py-2">

@@ -20,7 +20,7 @@ export default async function CardBlocksPage() {
   const limits = phonePayLimits((await getSettings()) as Record<string, unknown>);
   return (
     <div className="w-full" data-card-blocks>
-      <h1 className="text-2xl font-black sm:text-3xl">Card blocks</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Card Blocks</h1>
       <p className="mb-5 mt-1 text-muted">
         Phone numbers that can&rsquo;t pay by card on the phone after too many calls with card tries in 24 hours (several tries in the same call count as one call). These callers are offered the payment link instead. Unlock a number after
         you&rsquo;ve spoken with the customer.

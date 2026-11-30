@@ -95,8 +95,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     <form action={addLineAction} className="grid gap-2 rounded-xl bg-bg p-3 md:grid-cols-2">
       <input type="hidden" name="screen" value={id} />
       <input type="hidden" name="layout" value={layout ?? ""} />
-      <label className="block md:col-span-2"><span className="label">Add a recording from the list</span>{pickList("ref")}</label>
-      <label className="block"><span className="label">Or a new line: its name</span><input name="name" className="input" placeholder="e.g. Holiday note" /></label>
+      <label className="block md:col-span-2"><span className="label">Add a Recording From the List</span>{pickList("ref")}</label>
+      <label className="block"><span className="label">Or a New Line: Its Name</span><input name="name" className="input" placeholder="e.g. Holiday note" /></label>
       <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /></label>
       <label className="block"><span className="label">Where</span>
         <select name="at" className="input" defaultValue="">
@@ -142,13 +142,13 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             {preview.draft && diff ? (
               <div className="mt-2 grid gap-3 md:grid-cols-2" data-screen-test-compare>
                 <div>
-                  <h3 className="text-sm font-bold">Live (what callers hear now)</h3>
+                  <h3 className="text-sm font-bold">Live (What Callers Hear Now)</h3>
                   <ol className="mt-1 grid gap-1 text-sm" data-screen-test-steps>
                     {preview.steps.map((x, i) => <li key={i} className={`whitespace-pre-wrap ${diff.onlyA.has(i) ? "rounded bg-[#FFE6E4] line-through" : ""}`}>{x.text}</li>)}
                   </ol>
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold">Draft (after you publish)</h3>
+                  <h3 className="text-sm font-bold">Draft (After You Publish)</h3>
                   <ol className="mt-1 grid gap-1 text-sm" data-screen-test-draft>
                     {preview.draft.steps.map((x, i) => <li key={i} className={`whitespace-pre-wrap ${diff.onlyB.has(i) ? "rounded bg-[#E3F6EC] font-semibold" : ""}`}>{x.text}</li>)}
                   </ol>
@@ -177,7 +177,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
 
       {layouts.length === 0 && (
         <section className="card my-5 p-5">
-          <h2 className="mb-2 text-lg font-black">What this screen plays now (as built)</h2>
+          <h2 className="mb-2 text-lg font-black">What This Screen Plays Now (As Built)</h2>
           <p className="mb-2 text-sm text-muted">These lines are built into this step (some only in certain calls, with the changing parts filled in). Change their recordings on Phone recordings; add lines at the end below.</p>
           <ol className="grid gap-1 text-sm">{s.lines.map((r, i) => <li key={r}>{i + 1}. <b>{info(r).name}</b>: &ldquo;{info(r).text}&rdquo;</li>)}</ol>
         </section>
@@ -188,7 +188,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
         const combos = s.combos.filter((c) => layoutIdFor(c) === l);
         return (
           <section key={l} className="card my-5 p-5" data-screen-layout={l}>
-            <h2 className="mb-1 text-lg font-black">Lines in play order</h2>
+            <h2 className="mb-1 text-lg font-black">Lines in Play Order</h2>
             <p className="mb-3 text-sm text-muted">Turn lines on or off, move them, or add a line anywhere. Changing parts (dates, prices, names, totals) still come from the system. A key press is not added by a line; set keys below.</p>
             <LineList lines={lines} layout={l} />
             <AddForm layout={l} count={lines.length} />
@@ -213,7 +213,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
 
       {s.choice && (
         <section className="card my-5 p-5" data-screen-extra>
-          <h2 className="mb-1 text-lg font-black">Lines at the end of this screen</h2>
+          <h2 className="mb-1 text-lg font-black">Lines at the End of This Screen</h2>
           <p className="mb-3 text-sm text-muted">Played after this screen&rsquo;s own lines, while it waits for a key. Use these for a new key&rsquo;s line.</p>
           <LineList lines={extra} />
           <AddForm count={extra.length} />
@@ -253,16 +253,16 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <form action={setKeyAction} className="grid gap-3 rounded-xl bg-bg p-3 md:grid-cols-3">
             <input type="hidden" name="screen" value={id} />
             <label className="block"><span className="label">Key</span><select name="key" className="input">{"1234567890".split("").filter((d) => !protectedKeys(id).includes(d)).map((d) => <option key={d} value={d}>{d}{s.keys.includes(d) ? " (used now: this changes it)" : ""}</option>)}</select></label>
-            <label className="block"><span className="label">What it does</span><select name="type" className="input">{Object.entries(KEY_ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label className="block"><span className="label">Its line (for a new key)</span><select name="line" className="input" defaultValue=""><option value="">None</option>{addedHere.map((r) => <option key={r} value={r}>{info(r).name}</option>)}</select></label>
-            <label className="block"><span className="label">Go to (menu or step)</span><select name="target" className="input">{GO_TO_SCREENS.map((x) => <option key={x} value={x}>{x in SCREENS ? screenLabel(x) : x === "menu" ? "Main menu" : x}</option>)}</select></label>
-            <label className="block"><span className="label">Ring (extension)</span><select name="ext" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}</select></label>
-            <label className="block"><span className="label">Voicemail box</span><select name="box" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}<option value="9">General Voicemail (key 9)</option></select></label>
-            <label className="block md:col-span-2"><span className="label">Play these recordings (hold Ctrl to pick several)</span>{pickList("lines", true)}</label>
-            <label className="block"><span className="label">Add this item</span><select name="productId" className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <label className="block md:col-span-2"><span className="label">Text to send</span><input name="text" className="input" /></label>
-            <label className="block"><span className="label">Picture link for a picture text (optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
-            <label className="block"><span className="label">Forward to phone number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
+            <label className="block"><span className="label">What It Does</span><select name="type" className="input">{Object.entries(KEY_ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="block"><span className="label">Its Line (For a New Key)</span><select name="line" className="input" defaultValue=""><option value="">None</option>{addedHere.map((r) => <option key={r} value={r}>{info(r).name}</option>)}</select></label>
+            <label className="block"><span className="label">Go to (Menu or Step)</span><select name="target" className="input">{GO_TO_SCREENS.map((x) => <option key={x} value={x}>{x in SCREENS ? screenLabel(x) : x === "menu" ? "Main menu" : x}</option>)}</select></label>
+            <label className="block"><span className="label">Ring (Extension)</span><select name="ext" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}</select></label>
+            <label className="block"><span className="label">Voicemail Box</span><select name="box" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}<option value="9">General Voicemail (key 9)</option></select></label>
+            <label className="block md:col-span-2"><span className="label">Play These Recordings (Hold Ctrl to Pick Several)</span>{pickList("lines", true)}</label>
+            <label className="block"><span className="label">Add This Item</span><select name="productId" className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label className="block md:col-span-2"><span className="label">Text to Send</span><input name="text" className="input" /></label>
+            <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
+            <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
             <div className="flex items-end"><button className="btn-dark">Save key</button></div>
           </form>

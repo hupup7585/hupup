@@ -1,0 +1,89 @@
+import { eq, sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { isCatalogSubject } from "@/lib/catalog-send";
+import { activeNow, isLive, keywordsOf, listAutoReplies, normWord, repeatWindowMs, windowWords, type AutoReply } from "@/lib/sms-auto-replies";
+
+/*
+ * Email automatic replies to info@ (Abraham, Nov 30, 2026, 12:47 PM ET: "make sure we can every time add any automatic
+ * reply for the email and sms messages"). The Owner's own replies from Admin > Automatic Replies (channel "email"):
+ *  - trigger: the subject contains one of the words (any capitals; extra equal words separated by commas), or any email;
+ *  - only while On with the Owner-approved words, and only in its active time (always, while closed, or Shabbos);
+ *  - once per sender in its "do not send again" time; never to an automatic sender or our own address (no reply loops);
+ *  - the built-in "Catalog" reply (subject Catalog, with the PDF) keeps answering first; a custom reply never doubles it.
+ */
+const NO_REPLY = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?|notifications?)(\+|@|\.|-)/i;
+
+export function automaticSender(from: string, headers: Record<string, string | undefined> = {}): boolean {
+  const auto = (headers["auto-submitted"] ?? "").toLowerCase();
+  if (auto && auto !== "no") return true; // RFC 3834: never answer an automatic message
+  if ((headers["precedence"] ?? "").match(/bulk|list|junk/i)) return true;
+  if (headers["list-id"] || headers["list-unsubscribe"]) return true;
+  if (NO_REPLY.test(from)) return true;
+  return from.toLowerCase().endsWith("@hupupattractions.com");
+}
+
+/** The words of a subject, as keywords ("Price list?" -> PRICE, LIST, and PRICELIST for the whole). */
+const subjectHas = (subject: string, kw: string) => {
+  const words = subject.split(/[^A-Za-z0-9]+/).map(normWord).filter(Boolean);
+  return words.includes(kw) || normWord(subject).includes(kw);
+};
+
+/** The reply for this email: a live subject reply whose word is in the subject, else a live "any email" reply. */
+export async function emailReplyFor(subject: string | null): Promise<AutoReply | null> {
+  const live = (await listAutoReplies("email")).filter(isLive);
+  const s = subject ?? "";
+  return live.find((r) => r.emailMatch !== "any" && keywordsOf(r).some((k) => subjectHas(s, k))) ?? live.find((r) => r.emailMatch === "any") ?? null;
+}
+
+export async function handleEmailAutoReply(input: { from: string; subject: string | null; headers?: Record<string, string | undefined>; now?: Date }): Promise<{ replied: boolean; reason: string; replyId?: number }> {
+  const now = input.now ?? new Date();
+  const sender = input.from.trim().toLowerCase();
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(sender)) return { replied: false, reason: "bad_sender" };
+  if (automaticSender(sender, input.headers)) return { replied: false, reason: "automatic_sender" };
+  if (isCatalogSubject(input.subject)) return { replied: false, reason: "catalog_builtin" };
+  const r = await emailReplyFor(input.subject);
+  if (!r) return { replied: false, reason: "no_reply" };
+  if (!(await activeNow(r, now))) return { replied: false, reason: "not_active_now", replyId: r.id };
+  const win = await repeatWindowMs(r);
+  const key = `${r.id}:${sender}`;
+  // one claim per sender and reply, under a lock (two emails at once send one reply)
+  const claim = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email-auto-reply:${key}`}))`);
+    if (win > 0) {
+      const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'email_auto_reply.sent' AND entity_id = ${key} AND created_at > ${new Date(now.getTime() - win)} LIMIT 1`);
+      if (recent.rows.length) return null;
+    }
+    const [row] = await tx.insert(schema.auditLog).values({ action: "email_auto_reply.sent", entityType: "email_auto_reply", entityId: key, after: { subject: (input.subject ?? "").slice(0, 200) }, createdAt: now }).returning({ id: schema.auditLog.id });
+    return row;
+  });
+  if (!claim) {
+    console.log(`[email auto-reply] ${r.id}: not sent, repeat within ${windowWords(win)}`);
+    return { replied: false, reason: "repeat", replyId: r.id };
+  }
+  const { sendEmail } = await import("@/lib/notify");
+  const attachments: { filename: string; content: string }[] = [];
+  if (r.isCatalog) {
+    const { catalogPdfAttachment } = await import("@/lib/catalog-pdf");
+    const pdf = await catalogPdfAttachment().catch(() => null);
+    if (pdf) attachments.push(pdf);
+  }
+  if (r.fileId) {
+    const [f] = await db.select().from(schema.messageFiles).where(eq(schema.messageFiles.id, r.fileId)).limit(1);
+    if (f) {
+      const { r2Get } = await import("@/lib/r2");
+      const res = await r2Get(f.storageKey).catch(() => null);
+      if (res?.ok) attachments.push({ filename: f.fileName ?? "attachment", content: Buffer.from(await res.arrayBuffer()).toString("base64") });
+    }
+  }
+  const subject = r.emailSubject.trim() || `Re: ${(input.subject ?? "").trim() || "your email"}`;
+  const res = await sendEmail(sender, subject, r.reply, attachments, { kind: "auto", headers: { "Auto-Submitted": "auto-replied" } });
+  if (!res.sent) {
+    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id)); // a failed send does not count as sent
+    console.error(`[email auto-reply] ${r.id}: the send failed`);
+    const owner = process.env.ADMIN_EMAIL;
+    if (owner) await sendEmail(owner, "Automatic email reply failed to send", `The automatic reply "${keywordsOf(r)[0] ?? "Any email"}" could not be sent to ${sender}.${res.error ? ` ${res.error}` : ""}`).catch(() => null);
+    return { replied: false, reason: "send_failed", replyId: r.id };
+  }
+  console.log(`[email auto-reply] ${r.id}: answered`);
+  return { replied: true, reason: "sent", replyId: r.id };
+}

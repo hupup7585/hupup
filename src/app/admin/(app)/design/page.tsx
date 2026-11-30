@@ -33,7 +33,7 @@ export default async function DesignPreview() {
   return (
     <div className="w-full space-y-8">
       <PageHeader
-        title="Staff screens (preview)"
+        title="Staff Screens (Preview)"
         subtitle="Design preview with sample data only. Nothing on this page reads or changes real bookings."
         actions={<PrintButton label="Print this page" />}
       />
@@ -48,7 +48,7 @@ export default async function DesignPreview() {
       </div>
 
       {/* 1. Admin entry form / portal screen */}
-      <Section title="1 · Entry form">
+      <Section title="1 · Entry Form">
         <form className="grid gap-4 sm:grid-cols-2" aria-label="Sample entry form">
           <Field label="Customer name"><input className="input" placeholder="First and last name" disabled /></Field>
           <Field label="Phone"><input className="input" placeholder="845-415-7585" disabled /></Field>
@@ -68,7 +68,7 @@ export default async function DesignPreview() {
 
       {/* 2. Secretary worksheet + entry log with a quick log entry row */}
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Section title="2 · Worksheet · Sunday (sample)" aside={<span className="text-xs text-sky">3 bookings</span>}>
+        <Section title="2 · Worksheet · Sunday (Sample)" aside={<span className="text-xs text-sky">3 bookings</span>}>
           <div className="hidden sm:block">
             <table className="print-tight w-full text-sm">
               <thead><tr><th className="th">Time</th><th className="th">Customer</th><th className="th">Rental</th><th className="th">Town</th><th className="th">Status</th></tr></thead>
@@ -93,7 +93,7 @@ export default async function DesignPreview() {
           </ul>
         </Section>
 
-        <Section title="Entry log">
+        <Section title="Entry Log">
           <form className="no-print mb-3 flex gap-2" aria-label="Quick log entry">
             <input className="input" placeholder="Quick note: who, what, when" disabled />
             <button type="button" className="btn shrink-0" disabled aria-label="Add log entry"><Plus className="h-4 w-4" /> Add</button>
@@ -110,7 +110,7 @@ export default async function DesignPreview() {
       </div>
 
       {/* 3. Delivery day timeline */}
-      <Section title="3 · Delivery schedule · Sunday (sample)" aside={<span className="text-xs text-sky">Driver: Sample Driver</span>}>
+      <Section title="3 · Delivery Schedule · Sunday (Sample)" aside={<span className="text-xs text-sky">Driver: Sample Driver</span>}>
         <ol className="relative space-y-4 border-l-2 border-sky/60 pl-5">
           {SAMPLE_STOPS.map((s) => (
             <li key={s.time} className="relative">

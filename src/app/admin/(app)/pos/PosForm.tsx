@@ -404,11 +404,11 @@ export default function PosForm(props: {
           {exempt.on && (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="block">
-                <span className="label">Exempt organization number (6 digits)</span>
+                <span className="label">Exempt Organization Number (6 Digits)</span>
                 <input className="input" value={exempt.number} onChange={(e) => setExempt({ ...exempt, number: e.target.value })} placeholder="EX-123456" />
               </label>
               <label className="block">
-                <span className="label">Certificate (PDF or photo)</span>
+                <span className="label">Certificate (PDF or Photo)</span>
                 <input
                   className="input"
                   type="file"

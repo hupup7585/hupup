@@ -48,7 +48,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   const groups = [...new Set(defs.map((d) => d.group))].sort();
   return (
     <div className="w-full" data-config-page>
-      <h1 className="text-2xl font-black sm:text-3xl">All settings</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">All Settings</h1>
       <p className="mb-4 mt-1 text-muted">Every setting in one place. A change is saved as a draft first; customers see nothing until you publish it. Every change is kept, with who changed it and when, and can be undone.</p>
       {sp.ok && sp.ok in OK_MESSAGES && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{OK_MESSAGES[sp.ok as keyof typeof OK_MESSAGES]}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
@@ -186,7 +186,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
         </section>
       ))}
       <section className="card mb-5 p-5" data-feature-switches>
-        <h2 className="mb-1 text-xl font-black">Feature switches</h2>
+        <h2 className="mb-1 text-xl font-black">Feature Switches</h2>
         <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those set in code show &ldquo;Needs Claude to connect&rdquo; until they can be switched here.</p>
         <table className="w-full text-sm">
           <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch here</th><th className="th">Waits for</th></tr></thead>

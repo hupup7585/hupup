@@ -65,7 +65,7 @@ export default async function WebsitePreviewPage() {
   const p: WebsitePreview = await websitePreview();
   return (
     <div className="w-full" data-website-preview>
-      <h1 className="text-2xl font-black sm:text-3xl">Website preview</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Website Preview</h1>
       <p className="mb-4 mt-1 text-muted">
         The website as it is now, beside how it will be once the drafts you saved in All settings are published. This page only shows: nothing here is saved,
         published or seen by visitors. To change words, choose Change; publishing customer words needs your &ldquo;I approve these exact words&rdquo;.
@@ -74,7 +74,7 @@ export default async function WebsitePreviewPage() {
         {p.draftCount === 0 ? "No website drafts are waiting: both sides are the same." : `${p.draftCount} website ${p.draftCount === 1 ? "draft is" : "drafts are"} waiting to be published.`}
       </p>
 
-      <h2 className="mb-2 text-xl font-bold">Home page words</h2>
+      <h2 className="mb-2 text-xl font-bold">Home Page Words</h2>
       <div className="grid gap-4">
         {parts(p.words.live, p.words.draft).map((s) => (
           <section key={s.section} className="card p-4" data-preview-section>
@@ -91,7 +91,7 @@ export default async function WebsitePreviewPage() {
         ))}
       </div>
 
-      <h2 className="mb-2 mt-8 text-xl font-bold">How each page shows in Google</h2>
+      <h2 className="mb-2 mt-8 text-xl font-bold">How Each Page Shows in Google</h2>
       <div className="grid gap-4">
         {p.seo.map((s) => (
           <section key={s.page} className="card p-4" data-preview-seo={s.page}>
@@ -113,7 +113,7 @@ export default async function WebsitePreviewPage() {
         ))}
       </div>
 
-      <h2 className="mb-2 mt-8 text-xl font-bold">Website switches</h2>
+      <h2 className="mb-2 mt-8 text-xl font-bold">Website Switches</h2>
       <section className="card p-4" data-preview-switches>
         <div className="mb-1 text-sm font-semibold">Home page catalog card (Email me / Text me the catalog)</div>
         <Side live={p.switches.live.cardOn ? "On" : "Off"} draft={p.switches.draft.cardOn ? "On" : "Off"} />
@@ -121,7 +121,7 @@ export default async function WebsitePreviewPage() {
         <Side live={p.switches.live.perDay} draft={p.switches.draft.perDay} />
       </section>
 
-      <h2 className="mb-2 mt-8 text-xl font-bold">Every website setting</h2>
+      <h2 className="mb-2 mt-8 text-xl font-bold">Every Website Setting</h2>
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead>

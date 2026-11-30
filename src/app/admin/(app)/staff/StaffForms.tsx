@@ -21,7 +21,7 @@ export function AddStaffForm() {
       }}
     >
       <label className="block"><span className="label">Name</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className="block"><span className="label">Mobile number</span><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+      <label className="block"><span className="label">Mobile Number</span><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
       <label className="block">
         <span className="label">Role</span>
         <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role, password: e.target.value === "delivery" ? "" : f.password })}>
@@ -30,15 +30,15 @@ export function AddStaffForm() {
           <option value="owner">Owner</option>
         </select>
       </label>
-      <label className="block"><span className="label">Email (optional)</span><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+      <label className="block"><span className="label">Email (Optional)</span><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
       <label className="block">
-        <span className="label">Username (optional)</span>
+        <span className="label">Username (Optional)</span>
         <input className="input" autoCapitalize="none" spellCheck={false} value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} placeholder="sara" />
         <span className="mt-1 block text-xs text-muted">They can sign in with this username, their mobile number or their email. Example: sara or moshe.k</span>
       </label>
       {f.role !== "delivery" && (
         <label className="block sm:col-span-2">
-          <span className="label">Password (optional, 10+ characters)</span>
+          <span className="label">Password (Optional, 10+ Characters)</span>
           <input className="input" type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
           <span className="mt-1 block text-xs text-muted">They can always sign in with a texted code instead.</span>
         </label>

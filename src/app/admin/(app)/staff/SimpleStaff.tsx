@@ -48,7 +48,7 @@ function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly, roleNames: n
             <Help>The person&rsquo;s name, as staff will see it in Admin.</Help>
           </label>
           <label className="block">
-            <span className="label">Mobile number</span>
+            <span className="label">Mobile Number</span>
             <input className="input text-base" name="staff-phone" inputMode="tel" autoComplete="off" value={v.phone} onChange={set("phone")} placeholder="845-415-7585" />
             <Help>Their own cell phone. Sign-in codes are texted to this number.</Help>
           </label>
@@ -70,14 +70,14 @@ function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly, roleNames: n
       </label>
       {!ownerOnly && v.role !== "delivery" && (
         <label className="block">
-          <span className="label">New password</span>
+          <span className="label">New Password</span>
           <input className="input text-base" name="staff-new-password" type="password" autoComplete="new-password" value={v.password} onChange={set("password")} />
           <Help>Optional, at least 10 characters. Leave it empty to keep the current one. They can always sign in with a texted code instead.</Help>
         </label>
       )}
       {!ownerOnly && (
         <label className="block">
-          <span className="label">Google email</span>
+          <span className="label">Google Email</span>
           <input className="input text-base" name="staff-google" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={v.googleEmail} onChange={set("googleEmail")} placeholder="name@gmail.com" />
           <Help>Optional. The Google account that may sign in as this person with the &ldquo;Sign in with Google&rdquo; button. Leave it empty for none.</Help>
         </label>

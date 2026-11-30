@@ -10,7 +10,6 @@ import { saveSetting } from "@/lib/settings";
 import { getSettings } from "@/lib/settings";
 import {
   BooksError,
-  METHODS,
   addEntry,
   assertNoCardNumber,
   autoMatch,
@@ -460,11 +459,25 @@ export async function importStatementAction(f: FormData) {
     const lines = parseStatementCsv(await file.text());
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
-    // Skip lines already imported (same date, description and amount)
+    // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
+    // identical real lines (two $5.00 charges at the same shop that day) are both kept, and importing the same file
+    // again still adds nothing
     const existing = await db.select().from(schema.bookBankLines);
     const key = (l: { lineDate: string; description: string; amountCents: number }) => `${account}|${l.lineDate}|${l.description}|${l.amountCents}`;
-    const seen = new Set(existing.map((l) => `${l.account}|${l.lineDate}|${l.description}|${l.amountCents}`));
-    const fresh = lines.filter((l) => !seen.has(key(l)));
+    const have = new Map<string, number>();
+    for (const l of existing) {
+      const k = `${l.account}|${l.lineDate}|${l.description}|${l.amountCents}`;
+      have.set(k, (have.get(k) ?? 0) + 1);
+    }
+    const fresh = lines.filter((l) => {
+      const k = key(l);
+      const left = have.get(k) ?? 0;
+      if (left > 0) {
+        have.set(k, left - 1); // this one is already in the books
+        return false;
+      }
+      return true;
+    });
     if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
@@ -552,10 +565,6 @@ export async function reverseMileageAction(f: FormData) {
     await bookAudit(userId, "mileage_corrected", "book_mileage", c.id, { corrects: c.corrects, reason: s(f, "reason") });
     return "Correction added.";
   });
-}
-
-export async function methodsList() {
-  return METHODS;
 }
 
 /** Abraham EE: categorize a real statement line straight into the books (expense or income), then mark it matched. */

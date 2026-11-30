@@ -1,0 +1,70 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireOwner } from "@/lib/auth";
+import { msgQuery } from "@/lib/url-message";
+
+const BACK = "/admin/owner-settings/auto-replies";
+const unit = (v: FormDataEntryValue | null) => (["minutes", "hours", "days"].includes(String(v)) ? (String(v) as "minutes" | "hours" | "days") : "days");
+const int = (v: FormDataEntryValue | null) => (String(v ?? "").trim() === "" ? null : Math.floor(Number(v)));
+const who = (o: unknown) => (o as { name?: string | null }).name ?? null;
+
+/** Add or save one automatic reply, text or email (Owner only; logged who and when). New or changed words are saved Off. */
+export async function saveAutoReplyAction(fd: FormData) {
+  const owner = await requireOwner();
+  const id = Number(fd.get("id")) || null;
+  const channel = fd.get("channel") === "email" ? "email" : "sms";
+  const { saveAutoReply } = await import("@/lib/sms-auto-replies");
+  let fileId: number | null | undefined;
+  const file = fd.get("file");
+  if (fd.get("removeFile") === "on") fileId = null;
+  if (file instanceof File && file.size) {
+    if (file.size > 15 * 1024 * 1024) redirect(`${BACK}?${msgQuery("That file is too big (15 MB at most).", "err")}`);
+    const { saveMessageFile } = await import("@/lib/message-files");
+    const f = await saveMessageFile({ data: new Uint8Array(await file.arrayBuffer()), contentType: file.type || "application/octet-stream", fileName: file.name, direction: "out", contactPhone: "auto-reply", userId: owner.userId ?? null }).catch((e: Error) => redirect(`${BACK}?${msgQuery(e.message, "err")}`));
+    fileId = f.id;
+  }
+  const active = String(fd.get("activeHours") ?? "always");
+  const r = await saveAutoReply(
+    id,
+    {
+      channel,
+      keywords: String(fd.get("keywords") ?? ""),
+      reply: String(fd.get("reply") ?? ""),
+      enabled: fd.get("enabled") === "on",
+      isCatalog: fd.get("isCatalog") === "on",
+      repeatAmount: fd.get("repeatDefault") === "on" ? null : int(fd.get("repeatAmount")),
+      repeatUnit: unit(fd.get("repeatUnit")),
+      afterReplyId: channel === "sms" ? Number(fd.get("afterReplyId")) || null : null,
+      afterAmount: int(fd.get("afterAmount")) ?? 1,
+      afterUnit: unit(fd.get("afterUnit")),
+      emailMatch: fd.get("emailMatch") === "any" ? "any" : "subject",
+      emailSubject: String(fd.get("emailSubject") ?? ""),
+      activeHours: (["always", "closed", "shabbos"].includes(active) ? active : "always") as "always" | "closed" | "shabbos",
+      ...(fileId !== undefined ? { fileId } : {}),
+    },
+    owner.userId ?? null,
+    who(owner),
+  );
+  revalidatePath(BACK);
+  redirect(`${BACK}?${msgQuery(r.message, r.ok ? "ok" : "err")}` + (channel === "email" ? "#email" : "#sms")); // back to its own list
+}
+
+/** The Owner's On | Off. On approves the reply's exact words (it is the Owner's own approval, logged). */
+export async function setAutoReplyOnAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { setAutoReplyOn } = await import("@/lib/sms-auto-replies");
+  const r = await setAutoReplyOn(Number(fd.get("id")), fd.get("enabled") === "on", owner.userId ?? null, who(owner));
+  revalidatePath(BACK);
+  redirect(`${BACK}?${msgQuery(r.message, r.ok ? "ok" : "err")}`);
+}
+
+/** Delete one automatic reply: only by the Owner's own click (an "Are you sure?" first). */
+export async function deleteAutoReplyAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { deleteAutoReply } = await import("@/lib/sms-auto-replies");
+  await deleteAutoReply(Number(fd.get("id")), owner.userId ?? null, who(owner));
+  revalidatePath(BACK);
+  redirect(`${BACK}?${msgQuery("Deleted.", "ok")}`);
+}

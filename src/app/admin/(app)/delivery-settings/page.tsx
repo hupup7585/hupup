@@ -23,7 +23,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
   const areas = savedAreas(settings.deliveryAreas);
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Delivery settings</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Delivery Settings</h1>
       <p className="mb-5 text-muted">Delivery area and fees, where the day&rsquo;s run starts, and the texts drivers can send.</p>
       {m && <p className="mb-4 rounded-lg bg-[#E7F1FB] p-3 text-sm font-semibold text-navy" data-areas-message>{m}</p>}
       {(() => {
@@ -38,7 +38,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         );
         return (
           <section className="card mb-6 p-5" id="flat" data-flat-delivery>
-            <h2 className="mb-1 text-lg font-extrabold">Delivery prices (one charge per order)</h2>
+            <h2 className="mb-1 text-lg font-extrabold">Delivery Prices (One Charge per Order)</h2>
             <p className="mb-3 text-sm text-muted">
               Each order pays ONE delivery charge, however many days and items it has, and the same price every day of the week (the 4th Sunday is not doubled).
               Inside the Kiryas Joel line on the map is &ldquo;in Kiryas Joel&rdquo;; every other colored area is &ldquo;outside&rdquo;. An order with laser tag pays the laser tag price;
@@ -52,11 +52,11 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
               {row("Paddle boats (first boat)", "deliveryPaddleKjCents", "deliveryPaddleOutCents")}
               <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
                 <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraBoatOn" defaultOn={p.extraBoat > 0 || settings.deliveryExtraBoatOn !== false} ariaLabel="Add an amount for each extra paddle boat (on by default)" /> Add an amount for each extra paddle boat (on by default)</div>
-                <label className="block"><span className="label">Each extra boat ($)</span><input name="deliveryExtraBoatCents" defaultValue={money("deliveryExtraBoatCents")} inputMode="decimal" className="input" /></label>
+                <label className="block"><span className="label">Each Extra Boat ($)</span><input name="deliveryExtraBoatCents" defaultValue={money("deliveryExtraBoatCents")} inputMode="decimal" className="input" /></label>
               </div>
               <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
                 <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraItemOn" defaultOn={Boolean(settings.deliveryExtraItemOn)} ariaLabel="Add $5 for each extra item" /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</div>
-                <label className="block"><span className="label">Each extra item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
+                <label className="block"><span className="label">Each Extra Item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
               </div>
               <button className="btn-dark w-fit">Save delivery prices</button>
             </form>
@@ -64,22 +64,22 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         );
       })()}
       <section className="card mb-6 p-5" id="areas" data-delivery-areas>
-        <h2 className="mb-1 text-lg font-extrabold">Delivery prices by map area</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Delivery Prices by Map Area</h2>
         <p className="mb-3 text-sm text-muted">
           The house decides, not the street: the zone on your Google map (&ldquo;Price list&rdquo;) that the house sits in. Inside the KJ line is &ldquo;in Kiryas Joel&rdquo;; any other colored area is &ldquo;outside Kiryas Joel&rdquo; for the delivery prices above; outside every colored area there is no delivery. Since Nov 27, 2026 the zone prices below are no longer the order&rsquo;s delivery charge (they stay for the free delivery promo and the town lists). Nobody can change the price on an order by hand. To change a shape, edit it on the Google map, then press Reload the map; your names and prices here are kept.
         </p>
         <form action={saveZonePricesAction} className="mb-4 grid gap-3 rounded-xl border border-line p-4" data-zone-prices>
-          <h3 className="font-bold">Zone prices</h3>
+          <h3 className="font-bold">Zone Prices</h3>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block"><span className="label">Kiryas Joel ($)</span><input name="kj" defaultValue={(Number(settings.deliveryFeeKjCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
-            <label className="block"><span className="label">Nearby towns ($)</span><input name="area" defaultValue={(Number(settings.deliveryFeeAreaCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
-            <label className="block"><span className="label">Anywhere else in Orange County ($)</span><input name="outside" defaultValue={(Number(settings.deliveryFeeOutsideCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
+            <label className="block"><span className="label">Nearby Towns ($)</span><input name="area" defaultValue={(Number(settings.deliveryFeeAreaCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
+            <label className="block"><span className="label">Anywhere Else in Orange County ($)</span><input name="outside" defaultValue={(Number(settings.deliveryFeeOutsideCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
           </div>
-          <h3 className="mt-2 font-bold">Free delivery promo</h3>
+          <h3 className="mt-2 font-bold">Free Delivery Promo</h3>
           <div className="flex items-center gap-2 text-sm"><Segmented name="promoOn" defaultOn={Boolean(settings.deliveryPromoOn)} ariaLabel="On: Kiryas Joel delivery free" /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className="label">Starts (blank = right away)</span><input type="date" name="promoStart" defaultValue={settings.deliveryPromoStart} className="input" /></label>
-            <label className="block"><span className="label">Ends (blank = until you turn it off)</span><input type="date" name="promoEnd" defaultValue={settings.deliveryPromoEnd} className="input" /></label>
+            <label className="block"><span className="label">Starts (Blank = Right Away)</span><input type="date" name="promoStart" defaultValue={settings.deliveryPromoStart} className="input" /></label>
+            <label className="block"><span className="label">Ends (Blank = Until You Turn It Off)</span><input type="date" name="promoEnd" defaultValue={settings.deliveryPromoEnd} className="input" /></label>
           </div>
           <p className="text-sm font-semibold" data-promo-status>{deliveryPromoActive(settings) ? "The promo is on today." : settings.deliveryPromoOn ? "The promo is switched on, but today is outside its dates." : "The promo is off: regular prices."}</p>
           <button className="btn-dark w-fit">Save prices</button>
@@ -102,14 +102,14 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
           <form action={reloadMapAction}><button className="btn-ghost">Reload the map</button></form>
           <form action={checkAddressAction} className="flex flex-1 flex-wrap items-end gap-2">
-            <label className="block min-w-48 flex-1"><span className="label">Check an address</span><input name="address" className="input" placeholder="12 Forest Road, Monroe, NY 10950" /></label>
+            <label className="block min-w-48 flex-1"><span className="label">Check an Address</span><input name="address" className="input" placeholder="12 Forest Road, Monroe, NY 10950" /></label>
             <button className="btn-ghost">Check</button>
           </form>
         </div>
         {settings.deliveryAreasLoadedAt && <p className="mt-2 text-xs text-muted">Map last loaded {new Date(settings.deliveryAreasLoadedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}.</p>}
       </section>
       <section className="card mb-6 p-5" id="streets" data-local-streets>
-        <h2 className="mb-1 text-lg font-extrabold">Kiryas Joel street list</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Kiryas Joel Street List</h2>
         <p className="mb-3 text-sm text-muted">One street per line. When a caller or staff member types a street that is close to one of these, the order page suggests the right spelling. It does not change any price.</p>
         <form action={saveLocalStreetsAction} className="grid gap-2">
           <textarea name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
@@ -117,33 +117,33 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         </form>
       </section>
       <section className="card mb-6 p-5" id="fees">
-        <h2 className="mb-1 text-lg font-extrabold">Town lists</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Town Lists</h2>
         <p className="mb-3 text-sm text-muted">Used before the map is loaded, and when no map service can place a house (see Address check below): then the price comes from the town the customer gave.</p>
         <DeliveryPricingForm initial={{ deliveryFeeKjCents: settings.deliveryFeeKjCents, deliveryFeeAreaCents: settings.deliveryFeeAreaCents, zoneKjPlaces: settings.zoneKjPlaces, zoneAreaPlaces: settings.zoneAreaPlaces }} />
       </section>
       {/* Address check with two backups (Abraham, Nov 27, 2026, 2:02 AM) */}
       <section className="card mb-6 p-5" id="address-check" data-address-check>
-        <h2 className="mb-1 text-lg font-extrabold">Address check (two free backups)</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Address Check (Two Free Backups)</h2>
         <p className="mb-3 text-sm text-muted">
           Every delivery address is placed on the map to find its zone. {process.env.GOOGLE_MAPS_API_KEY ? "Google Maps is tried first." : "Google Maps is not set up (no key), so backup 1 is tried first."} If a service fails, takes too long (about 4 to 5 seconds) or finds nothing, the next one is asked. Both backups are free and need no card. If all of them fail, the customer is not stopped: the price comes from the town they gave (the town lists below), the order is marked red &ldquo;Address not confirmed yet&rdquo;, and the address is checked again automatically. You get one text per order per problem (still not confirmed after the first hour, the address does not exist, or the house is in a different zone than the customer paid for). Nothing is charged, refunded or cancelled by itself.
         </p>
         <form action={saveAddressCheckAction} className="grid gap-3 sm:grid-cols-2">
           <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="geoBackupCensusOn" defaultOn={settings.geoBackupCensusOn !== false} ariaLabel="Backup 1: US Census Bureau" /> <span><b>Backup 1: US Census Bureau.</b> The government&rsquo;s free address service. Gives the spot on the map and the county.</span></div>
           <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="geoBackupOsmOn" defaultOn={settings.geoBackupOsmOn !== false} ariaLabel="Backup 2: OpenStreetMap" /> <span><b>Backup 2: OpenStreetMap.</b> Free world map. At most one lookup a second, so it is only asked when the others fail.</span></div>
-          <label className="block"><span className="label">Re-check every (minutes) at first</span><input name="addressRecheckEarlyMinutes" type="number" min={5} max={120} defaultValue={String(settings.addressRecheckEarlyMinutes)} className="input" /></label>
-          <label className="block"><span className="label">For the first (minutes)</span><input name="addressRecheckEarlyForMinutes" type="number" min={0} max={1440} defaultValue={String(settings.addressRecheckEarlyForMinutes)} className="input" /></label>
-          <label className="block"><span className="label">Then re-check every (minutes)</span><input name="addressRecheckLaterMinutes" type="number" min={15} max={1440} defaultValue={String(settings.addressRecheckLaterMinutes)} className="input" /></label>
-          <label className="block sm:col-span-2"><span className="label">Rest of Orange County, town names (one per line)</span><textarea name="zoneCountyPlaces" rows={6} defaultValue={String(settings.zoneCountyPlaces ?? "")} className="input font-mono text-sm" /></label>
+          <label className="block"><span className="label">Re-Check Every (Minutes) at First</span><input name="addressRecheckEarlyMinutes" type="number" min={5} max={120} defaultValue={String(settings.addressRecheckEarlyMinutes)} className="input" /></label>
+          <label className="block"><span className="label">For the First (Minutes)</span><input name="addressRecheckEarlyForMinutes" type="number" min={0} max={1440} defaultValue={String(settings.addressRecheckEarlyForMinutes)} className="input" /></label>
+          <label className="block"><span className="label">Then Re-Check Every (Minutes)</span><input name="addressRecheckLaterMinutes" type="number" min={15} max={1440} defaultValue={String(settings.addressRecheckLaterMinutes)} className="input" /></label>
+          <label className="block sm:col-span-2"><span className="label">Rest of Orange County, Town Names (One per Line)</span><textarea name="zoneCountyPlaces" rows={6} defaultValue={String(settings.zoneCountyPlaces ?? "")} className="input font-mono text-sm" /></label>
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save address check</button></div>
         </form>
       </section>
       <section className="card mb-6 p-5" id="stock">
-        <h2 className="mb-3 text-lg font-extrabold">Delivery routes: stock address</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Delivery Routes: Stock Address</h2>
         <StockAddressForm initial={settings.stockAddress} />
       </section>
 
       <section className="card mb-6 p-5" id="templates">
-        <h2 className="mb-1 text-lg font-extrabold">Delivery texts (templates)</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Delivery Texts (Templates)</h2>
         <p className="mb-3 text-sm text-muted">Your approved wording. Drivers pick one of these; they can&rsquo;t type their own. Change the words on <a href="/admin/owner-settings/words?section=deliverytexts" className="font-semibold text-navy underline">Settings &gt; Wording, Delivery texts to customers</a>.</p>
         <ul className="grid gap-3">
           {Object.entries(DELIVERY_TEMPLATES).map(([k, t]) => (

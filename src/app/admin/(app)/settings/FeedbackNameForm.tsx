@@ -11,7 +11,7 @@ export default function FeedbackNameForm({ initial }: { initial: string }) {
   return (
     <form action={action} className="grid gap-3" data-ring-key="9">
       <label className="block">
-        <span className="label">Extension name (shown in voicemail alerts)</span>
+        <span className="label">Extension Name (Shown in Voicemail Alerts)</span>
         <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="input" placeholder={FEEDBACK_KEY_DEFAULT_NAME} />
         <span className="mt-1 block text-sm">Alerts say: &ldquo;Extension 9, {name.trim() || FEEDBACK_KEY_DEFAULT_NAME}&rdquo;</span>
       </label>
