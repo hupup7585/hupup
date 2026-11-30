@@ -16,7 +16,19 @@ import { handleCallStatus, handleVoice } from "@/lib/ivr/flow";
 
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1].replace(/&apos;/g, "'"));
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
-const DAY = "2026-12-29";
+import { addDays, todayISO } from "@/lib/dates";
+import { checkEventDate } from "@/lib/jewish-calendar";
+import { holidayWeek } from "@/lib/holiday-rentals";
+// Deep check Nov 30 W (time bomb, failed from Dec 30): a plain open Monday to Thursday about a month ahead of the real
+// day (the calls check the date against the real clock; a fixed Dec 29, 2026 became a past day)
+const DAY = (() => {
+  let d = addDays(todayISO(), 30);
+  for (;;) {
+    const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (wd >= 1 && wd <= 4 && checkEventDate(d).ok && !holidayWeek(d) && checkEventDate(addDays(d, 1)).ok) return d;
+    d = addDays(d, 1);
+  }
+})();
 let p = 0;
 let n = 0;
 

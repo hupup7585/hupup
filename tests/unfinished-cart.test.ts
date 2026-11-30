@@ -21,6 +21,14 @@ import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { db, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { handleVoice } from "@/lib/ivr/flow";
+import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
+// Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
+// them past days, or their holds and staff holds ended, from early to late December)
+pinBeforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+});
+pinAfterAll(() => vi.useRealTimers());
 const call = (action: string, body: Record<string, string> = {}, query = "") =>
   handleVoice({ action, query: new URLSearchParams(query), body: { CallSid: "CAnew", ...body }, callSid: "CAnew", from: "+18455550277" });
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace("https://hupup.example/api/voice/", "").replace(/&amp;/g, "&");

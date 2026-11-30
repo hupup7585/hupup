@@ -30,6 +30,9 @@ const phoneShown = (e164: string | null) => {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164 ?? "";
 };
 
+/** The biggest certificate file sent inside the New booking request (base64 adds a third; the limit is 4.5 MB). */
+export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
+
 export default function PosForm(props: {
   today: string;
   initialDate: string;
@@ -57,6 +60,9 @@ export default function PosForm(props: {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
   const [exempt, setExempt] = useState({ on: false, number: "" });
   const [exemptFile, setExemptFile] = useState<{ name: string; type: string; base64: string } | null>(null);
+  // Deep check Nov 30 W: a file sent with the booking goes inside the request as text (a third bigger), so over 3 MB the
+  // whole booking would fail; such a file is attached on the order page instead (staff note, no customer words)
+  const [exemptFileNote, setExemptFileNote] = useState<string | null>(null);
   // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM) and the customer's saved home address
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [homeAddress, setHomeAddress] = useState<string | null>(null);
@@ -243,8 +249,10 @@ export default function PosForm(props: {
                 Mutze Shabbes (after Shabbes): {check.mutze.deliveryLabel.replace("Mutze Shabbes, d", "D")}. Pickup {check.mutze.pickupLabel}. One day&apos;s price.
               </div>
             )}
-            {check.ok && !(thuSun && isThursday) && <div className="mt-1">Pickup: <DualDate yi iso={check.pickup} /></div>}
-            {check.ok && props.offerThuSun && isThursday && (
+            {/* Deep check Nov 30 W: no Thursday to Sunday in Chanukah and Chol Hamoed weeks (no offers those weeks; the tick
+                was ignored by the booking anyway) */}
+            {check.ok && !(thuSun && isThursday && !check.day.holidayWeek) && <div className="mt-1">Pickup: <DualDate yi iso={check.pickup} /></div>}
+            {check.ok && props.offerThuSun && isThursday && !check.day.holidayWeek && (
               <label className="mt-2 flex items-center gap-2 font-semibold" data-thu-sun>
                 <input type="checkbox" checked={thuSun} onChange={(e) => setThuSun(e.target.checked)} /> Thursday to Sunday offer: pickup Monday, 1.5 times the rental
               </label>
@@ -398,13 +406,20 @@ export default function PosForm(props: {
                   accept="application/pdf,image/*"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
+                    setExemptFileNote(null);
                     if (!f) return setExemptFile(null);
+                    if (f.size > POS_EXEMPT_FILE_MAX) {
+                      setExemptFile(null);
+                      e.target.value = "";
+                      return setExemptFileNote("This file is too big to send with the booking. Book it first, then attach the certificate on the order page (under 4 MB).");
+                    }
                     const reader = new FileReader();
                     reader.onload = () => setExemptFile({ name: f.name, type: f.type, base64: String(reader.result).split(",")[1] ?? "" });
                     reader.readAsDataURL(f);
                   }}
                 />
               </label>
+              {exemptFileNote && <p className="text-xs font-semibold text-red-700 sm:col-span-2" data-exempt-file-note>{exemptFileNote}</p>}
               <p className="text-xs text-muted sm:col-span-2">{TAX_EXEMPT_DETAILS}</p>
             </div>
           )}

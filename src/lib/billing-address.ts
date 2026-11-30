@@ -41,6 +41,9 @@ export function cleanBilling(f: BillingFields): BillingFields {
  */
 export function resolveBilling(billing: BillingInput | null | undefined, deliveryAddress: string | null, homeAddress: string | null): { choice: BillingChoice; fields: BillingFields } | { problem: string } {
   if (!billing?.choice) return { problem: "Choose the card's billing address first: check a box, or type the billing address." };
+  // Deep check Nov 30 W: the fields come from the browser; anything not text counts as empty (a number or object threw)
+  const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  billing = { choice: billing.choice, street: str(billing.street), city: str(billing.city), state: str(billing.state), zip: str(billing.zip) };
   if (billing.choice === "delivery") {
     if (!deliveryAddress?.trim()) return { problem: "This order has no delivery address. Type the card's billing address instead." };
     return { choice: "delivery", fields: cleanBilling(splitBillingAddress(deliveryAddress)) };

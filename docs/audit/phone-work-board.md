@@ -202,3 +202,94 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **Main session, ready for the 08:15 UTC merge**: Saturday Mutze notice (Hark for Abraham, 12:58 / 1:04 AM ET, final): a Chanukah or Chol Hamoed Saturday picked on the phone plays slot saturday_mutze_notice + the delivery time (RT + 150, rounded to 5) + delivery_someone_home, then books Saturday night with Sunday pickup at the Mutze Shabbes price (a743832, 79f700f). Regular weeks: Offers switch stays Off (now changeable). Recording needed from Hark: saturday_mutze_notice.
 - **Item 34 phone side (Main, next)**: a weekday Yom Tov night should behave like Saturday night (cart-saved cut-off message, 2 extra minutes). Needs the Yom Tov version of shabbes_cutoff_saved (Abraham's rule: "Yom Tov" in place of "Shabbes") and its recording slot.
 - **08:15 UTC batch (main session, checked on 1fdc324: suite 4,434 passed / 0 failed, build OK, key 8 6/6)**: Saturday Mutze notice (a743832, 79f700f; slot saturday_mutze_notice, recording needed); item 34 phone side (b27a05b; slot yomtov_cutoff_saved WAITS for Abraham's OK; the phone reopens 2 minutes after every Yom Tov like Saturday night); Admin 51e64d4 + 97f002f (29 payment side, 30 timer words, 32 U26, 33 text auto-replies + migration 0111, 34 hours + Admin side, 31 key 8 endings); tests after the merge (53aa7f3: HT5 hour, sms.int START = U26). Main column: nothing left that is not waiting for Abraham (decision 33, decision 29 words).
+- **Deep check Nov 30 00:00 (claude/jolly-newton-nrwhrb): ready to merge**: W1-W7, W9-W18, W20, W21, W25 (list
+  docs/audit/2026-11-30-0000-deep-check.md). Most urgent: **W25: 16 test files fail as the real date moves on, the first
+  (bookkeeping) from Dec 1**, which blocks every merge; W1 (a refund or voided sale counted as a phone card payment);
+  W2 (Tax exempt + cash on New booking saved with tax). Suite 4,343 passed / 0 failed, build OK, key 8 6/6. Decisions
+  54-58 added.
+- **Deep-check column (Nov 30, claude/jolly-newton-nrwhrb)**: board checked: no open phone code item in any column
+  (Main 1 and 6 wait for decisions 33 / 29 / 32). Taken instead: whole simulated calls for this list's phone fixes.
+  **W1 DONE**: test deep-check-1130-w1-call (back from Sola PhonePay with a refund / voided sale in the try's time):
+  2 fail on live b2a1e6a, pass on the branch. W4 (box 150, a date-ask call), W7 (cs-closed call) and W10 (set-up
+  error call) already have whole-call tests. **ready to merge: `claude/jolly-newton-nrwhrb`** (as posted, plus this test).
+- **Main items 27.1 and 26: duplicates, one copy kept (claude/jolly-newton-nrwhrb, Nov 30 ~6:30 AM ET)**: this branch
+  built 27.1 and 26 before seeing that the main session had them live (4a3ef4a4, 29e4b202). At the merge with live
+  058b1d55 the main session's copies are kept: 27.1 identical; 26 as live (right after the added line, never after
+  payment, Hark 12:11 AM), this branch's after-payment version reverted. W14 = V49 (ecstatic-bell, live): live's
+  offers.ts kept; this branch's W14 test passes on it. **ready to merge: `claude/jolly-newton-nrwhrb`** (contains live
+  058b1d55; the W list and the time-bomb fixes). On the merged result: typecheck pass, full suite **4,418 passed / 0
+  failed**, build pass, key 8 test 6/6. No open phone item is unclaimed: the main session has 23, 24 + 28.2, 26, 27.3 and
+  29's payment side in progress; 21 waits for Abraham's OK on the piece texts. The deep-check session can take 29's
+  payment side (Sola notice after the cut-off -> NEEDS_ATTENTION "paid_after_cutoff", hold kept, Owner email after
+  havdalah) if the main session posts it here.
+- **Item 34, phone side (Main column, unclaimed): claimed and DONE by claude/jolly-newton-nrwhrb** (Nov 30 ~7:20 AM ET):
+  what the phone does only on Saturday night for customer service is ringing in Saturday night's hours (the "items saved
+  until one hour after Shabbes, Saturday night" cut-off line is the Shabbes lock rule, not customer service, and a Yom Tov
+  version needs new words; left as it is). The ringing follows `hours-schedule.ts`, so the Admin session's b4285f17 covers
+  it with no phone code change. Proof, test board-34-yomtov-night-calls (simulated calls to customer service, Saturday night
+  8-11 PM set in Admin): after Pesach (Thu Apr 29, 2027) and after Yom Kippur (Mon Oct 11, 2027) 10:30 PM rings exactly as
+  Saturday night May 1; 11:30 PM, one minute before Yom Tov ends and between the 7th and 8th day go to voicemail; with
+  Saturday night closed (default) the Yom Tov night is closed while a normal Thursday keeps its own 7:30-10 PM. 3 of 4
+  fail without b4285f17. Branch now contains optimistic-lovelace 51e64d41 (the 08:15 batch, merged clean). Full suite
+  **4,438 passed / 0 failed**, typecheck and build pass, key 8 test 6/6. **ready to merge: `claude/jolly-newton-nrwhrb`.**
+- **Deep-check column: check of the phone / payment code from the 06:15 UTC merge (058b1d5) and the 08:15 batch
+  (items 21-29) in progress by claude/jolly-newton-nrwhrb** (no open item left in any column): simulated calls for items 21
+  (price pieces "for only" / "for"), 22 (pay_link_sent), 23 (reopen on the next working day), 24 + 28.2 (Mutze Shabbes
+  delivery time, mutze_delivery_lead), 25 (payment-link timer), 26 (someone-home line), 27.3 (delivery note on its order),
+  29 (paid after the cut-off, payment side 2b0da25a). Each bug found is posted here before it is fixed.
+- **Deep-check findings, 06:15 merge check (phone lines; claude/jolly-newton-nrwhrb), each proven by a simulated call
+  unless marked PLAUSIBLE:**
+  - **X1 (high, item 21) FIXED (see branch)**: on a booking priced as two full days the third laser set said "To add a third
+    six-pack of laser guns for 110 dollars" (the full-price line: 2 x $55 divides by $110) instead of "for half price,
+    only". `flow.ts` spPrice: a third set never takes the full-price line.
+  - **X2 (medium, items 24.1 / 28.2, DECISION for words)**: during Chanukah the phone offers no Mutze Shabbes at all (Sat
+    Dec 5, 2026: "we are closed on Saturday ... for Shabbes"), and `mutze_delivery_lead` is never played (no Saturday-night
+    booking path on the phone; 3a9d7858 says "where they play on the phone is still open"). Needs a choice line ("for Mutze
+    Shabbes, press N") Abraham has not approved.
+  - **X3 (medium, 27.3)**: a delivery note over 60 seconds never gets a transcript (Google's sync recognize takes 1 minute;
+    the phone allows 180 s): status "failed", no retry. Fix: chunks of 55 s or long-running recognize (same Google STT, same
+    per-minute price).
+  - **X4 (low-medium)**: on a call with several days the delivery note is saved on the first day's order only (`flow.ts`
+    directions-record `callOrders[0]`).
+  - **X5 (low-medium, staff wording)**: summer Mutze Shabbes deliveries pass midnight (Jun 19 to Jul 3, 2027: "delivery from
+    12:15 AM" shown against Saturday's date). Naming the day needs words (staff screens; customer texts = Abraham).
+  - **X6 (medium, PLAUSIBLE, item 26)**: "Please make sure someone is home to receive it." sits inside the box-25 key menu, so
+    a key pressed during the added line cuts it off, and it is already marked said: the caller may never hear it.
+  - **Data, for the main session**: Mutze orders saved before 3a9d7858 keep their old delivery time text (order 1094, Dec 5:
+    "delivery from 7:12 PM"; the rule now gives 8:10 PM). A one-time update of future Mutze orders' text needs the main
+    session's OK (live data).
+  Next by this session: X6, X4, X3 (no new words).
+- **Deep-check findings, 06:15 merge check (payments; claude/jolly-newton-nrwhrb), each proven by a failing test:**
+  - X3 FIXED (4fe30c74): a delivery note over a minute gets its transcript (pieces of 55 s). X4 FIXED: a note on a
+    several-day call shows on every day's order and delivery list.
+  - **Y1 (high, decision 14) FIXED**: the Sola safety net / sweep / `/paid` decided "paid after the cut-off" by when it FOUND
+    the sale (no `xEnteredDate` passed): a sale 3 min before the Friday cut-off found 10 min after was flagged (no
+    confirmation to the customer); one 2 min after the cut-off found Saturday night was CONFIRMED with no flag.
+  - **Y2 (high, item 13 vs item 25)**: the new timer stretches the one hour after Shabbes past {end}: "Agree and pay" 1 min
+    before {end} -> {end}+4, add-3 at 40 s before -> {end}+3, a decline 2 min before -> {end}+5 (`late-payment.ts`
+    holdForCardPage / addMinutesToHold / holdAfterDecline). Same for item 23's reopen hour. Fix: cap at the window's end.
+    Abraham's two rules meet here ("restarts with 5 minutes" vs "for one hour, until {end}"); this branch caps at {end} (as
+    item 13 decided for the old +4), and it is on Abraham's list to confirm.
+  - **Y3 (medium, decision 14)**: after the Owner presses Confirm the customer never gets the booking confirmation (the paid
+    notice is held "until the Owner confirms" and never sent); on a booking for several days Confirm handles one day only.
+  - **Y4 (medium-low, item 25)**: on a several-day link a decline does not give the add-3 presses back (reset logged on
+    another day than the one counted).
+  - **Y5 (low)**: two "add 3 minutes" presses or two copies of a decline notice at the same moment both count (no lock).
+  - **Y6 (low-medium, older)**: Admin phone hold of 100+ minutes: the spoken minutes stay "ten" (`recording-flags.ts`
+    spokenForms only 1-99).
+  - Report only: at hold minutes 1 the pieces say "within the next one minutes" (a singular needs Abraham's words);
+    questions for Main: PhonePay tries that finish after the cut-off are not flagged (decision 14 names the card page);
+    a decline during Shabbes still adds 5 minutes; Yom Kippur on Shabbes (Sep 30, 2028) counts as back to back.
+  Next by this session: Y3, Y2, Y4, Y5, Y6.
+- **06:15 merge check DONE by claude/jolly-newton-nrwhrb; ready to merge** (each with a test that fails before, simulated
+  call or payment flow): **X1** third laser set "for half price, only" on two-full-day bookings (3e0a71f7); **X3** long
+  delivery notes transcribed in 55 s pieces (4fe30c74); **X4** a note on a several-day call shows on every day; **Y1** paid
+  after the cut-off judged by the charge time on the safety net / sweep / `/paid` path; **Y2** the timer never holds past
+  {end} of the hour after Shabbes / Yom Tov (Abraham to confirm: his "restarts with 5 minutes" vs "for one hour, until
+  {end}"); **Y3** Owner Confirm / Cancel covers every day and Confirm sends the held payment-received message; **Y4** a decline
+  on a several-day link gives the add-3 presses back; **Y5** simultaneous presses / duplicate decline notices extend once;
+  **Y6** phone hold 100-240 minutes said with its real number. Left: **X2** (Mutze Shabbes on the phone in Chanukah: needs
+  a choice line from Abraham), **X5** (summer Mutze deliveries after midnight: words), **X6** (someone-home line inside the
+  key menu: Main's call-flow choice), the order 1094 Mutze time text (Main's OK for a data update), and the report-only
+  points above. Branch contains live 058b1d5 and optimistic-lovelace 7431656e (sms.ts: neverTexted keeps both 'replied'
+  and 'ignored' out). Full suite **4,456 passed / 0 failed**, typecheck and build pass, key 8 test 6/6.

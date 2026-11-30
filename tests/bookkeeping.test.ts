@@ -15,6 +15,10 @@ import { markPaid } from "@/lib/orders";
 import * as B from "@/lib/books";
 import * as R from "@/lib/books-reports";
 import { buildXlsx } from "@/lib/xlsx";
+import { todayISO } from "@/lib/dates";
+
+// Deep check Nov 30 W (time bomb): the reports that must hold today's paid bookings run to the end of this year
+const END = `${Math.max(2026, Number(todayISO().slice(0, 4)))}-12-31`;
 
 let productId = 0;
 async function order(over: Partial<typeof schema.orders.$inferInsert> = {}) {
@@ -131,8 +135,13 @@ describe("8. sales tax", () => {
     const s = await R.salesTaxSummary("2026-06-01", "2026-08-31");
     expect(s.rows.find((r) => r.county === "Rockland")).toMatchObject({ taxableCents: 10000, taxCents: 813 });
     const fall = await R.salesTaxSummary("2026-09-01", "2026-11-30");
-    expect(fall.rows.find((r) => r.county === "Orange")?.taxCents).toBeGreaterThan(0); // today's paid bookings (Monroe)
-    expect(fall.exemptCents).toBe(20000); // the school's check
+    expect(fall.exemptCents).toBe(20000); // the school's check (Sep 15)
+    // Deep check Nov 30 W (time bomb): today's paid bookings (Monroe) are in the quarter that holds today, not a fixed one
+    const today = todayISO();
+    const y = Number(today.slice(0, 4));
+    const q = [...B.salesTaxPeriods(y), ...B.salesTaxPeriods(y + 1)].find((p) => p.from <= today && today <= p.to)!;
+    const now = await R.salesTaxSummary(q.from, q.to);
+    expect(now.rows.find((r) => r.county === "Orange")?.taxCents).toBeGreaterThan(0);
   });
 });
 
@@ -165,7 +174,7 @@ describe("9-12. equipment, 1099, mileage, reports", () => {
   it("profit per item, depreciation, 1099 totals and mileage", async () => {
     await db.insert(schema.bookEquipment).values({ productId, name: "Castle Bouncer", purchaseDate: "2026-07-01", costCents: 120000, qty: 1, lifeYears: 5 });
     await B.addEntry({ entryDate: "2026-07-10", kind: "expense", category: "Repairs", amountCents: 2500, productId, method: "cash" }, 1);
-    const items = await R.incomeByItem(await R.entriesBetween("2026-01-01", "2026-12-31"));
+    const items = await R.incomeByItem(await R.entriesBetween("2026-01-01", END));
     const castle = items.find((i) => i.productId === productId)!;
     expect(castle.costCents).toBe(120000);
     expect(castle.repairsCents).toBe(2500);
@@ -180,14 +189,14 @@ describe("9-12. equipment, 1099, mileage, reports", () => {
     expect((await R.mileageSummary("2026-08-01", "2026-08-31")).totalTenths).toBe(123);
   });
   it("P&L, cash flow, by channel; every report exports to Excel/CSV; QuickBooks CSV and IIF", async () => {
-    const entries = await R.entriesBetween("2026-01-01", "2026-12-31");
+    const entries = await R.entriesBetween("2026-01-01", END);
     const year = R.pnl(entries, "year")[0];
     expect(year.net).toBe(year.totalIncome - year.totalExpenses);
     expect(R.pnl(entries, "quarter").map((r) => r.period)).toContain("2026 Q3");
     expect(R.cashFlow(entries).at(-1)!.running).toBe(entries.reduce((s, e) => s + B.signed(e.kind, e.amountCents), 0));
     expect((await R.incomeByChannel(entries)).map((r) => r.channel)).toEqual(expect.arrayContaining(["Phone line", "Manual entries (cash, check, Zelle, other)"]));
     for (const r of R.BOOK_REPORTS) {
-      const sheets = await R.buildBookReport(r, "2026-01-01", "2026-12-31", "quarter");
+      const sheets = await R.buildBookReport(r, "2026-01-01", END, "quarter");
       expect(sheets.length).toBeGreaterThan(0);
       expect(buildXlsx(sheets).length).toBeGreaterThan(100);
     }

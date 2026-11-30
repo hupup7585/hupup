@@ -23,6 +23,14 @@ import { db, schema } from "@/lib/db";
 import { BILLING_SAME_AS_DELIVERY, BILLING_SAME_AS_HOME, resolveBilling } from "@/lib/billing-address";
 import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
 import { chargeCardNowAction } from "@/app/admin/(app)/orders/actions";
+import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
+// Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
+// them past days, or their holds and staff holds ended, from early to late December)
+pinBeforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T17:00:00Z"));
+});
+pinAfterAll(() => vi.useRealTimers());
 
 const DELIVERY = "12 Forest Road, Monroe, NY 10950";
 const HOME = "5 Satmar Drive, Kiryas Joel, NY 10950";

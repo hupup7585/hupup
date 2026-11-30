@@ -31,8 +31,8 @@ async function products() {
     .returning();
   return { a: a.id, b: b.id, x: x.id };
 }
-async function expiredOrder(pids: number[], eventDate = "2026-12-20", status: "PENDING_PAYMENT" | "CANCELLED" = "PENDING_PAYMENT") {
-  const [o] = await db.insert(schema.orders).values({ status, channel: "PHONE", eventDate, pickupDate: "2026-12-21", holdExpiresAt: ended }).returning();
+async function expiredOrder(pids: number[], eventDate = "2026-12-20", status: "PENDING_PAYMENT" | "CANCELLED" = "PENDING_PAYMENT", pickupDate = "2026-12-21", holdEnded = ended) {
+  const [o] = await db.insert(schema.orders).values({ status, channel: "PHONE", eventDate, pickupDate, holdExpiresAt: holdEnded }).returning();
   await db.insert(schema.orderItems).values(pids.map((p) => ({ orderId: o.id, productId: p, qty: 1, unitPriceCents: 1000 })));
   return o.id;
 }
@@ -40,8 +40,13 @@ async function expiredOrder(pids: number[], eventDate = "2026-12-20", status: "P
 describe("Check availability again", () => {
   it("A1: two items sharing one maze: only one is held again, the other gets its options", async () => {
     const { a, b, x } = await products();
-    const id = await expiredOrder([a, b, x]);
-    const r = await holdAgain([id], id, now);
+    // Deep check Nov 30 W (time bomb, failed from Dec 2): the stock check reads the database's own clock for holds, so
+    // this one runs on the real clock, 20 days ahead (a fixed Dec 1 hold had ended in the database's eyes)
+    const { todayISO, addDays } = await import("@/lib/dates");
+    const realNow = new Date();
+    const day = addDays(todayISO(), 20);
+    const id = await expiredOrder([a, b, x], day, "PENDING_PAYMENT", addDays(day, 1), new Date(realNow.getTime() - 3_600_000));
+    const r = await holdAgain([id], id, realNow);
     expect(r.removed).toBe(1);
     const left = await items(id);
     expect(left).toHaveLength(2);

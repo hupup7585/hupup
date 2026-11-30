@@ -221,13 +221,17 @@ async function firstTextEnding(): Promise<string> {
     return FIRST_TEXT_STOP_HELP;
   }
 }
-/** True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count, nor the
- *  "ignored" lines a text auto-reply leaves in the customer's texts when it does not answer: never sent). */
+/**
+ * True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). Deep check
+ * Nov 30 W-F2: a STOP / NOPROMO confirmation saved as "replied" (sent by Twilio as the webhook reply, f538e11) does not
+ * count either, nor the "ignored" lines a text auto-reply leaves in the customer's texts when it does not answer (never
+ * sent), so the number's first real text still ends with the STOP / HELP line (Abraham's Nov 27 rule).
+ */
 export async function neverTexted(phone: string): Promise<boolean> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.messages)
-    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'ignored')`));
+    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'replied', 'ignored')`));
   return (r?.n ?? 0) === 0;
 }
 
@@ -474,7 +478,12 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
           return { sent: false, messageId, error: "Picture text result unknown" };
         }
         if (found) {
-          if (messageId) await db.update(schema.messages).set({ twilioSid: found.sid, status: found.status || "sent" }).where(eq(schema.messages.id, messageId));
+          // Deep check Nov 30 W: the N1 rule here too: a status Twilio's notice already wrote (delivered...) is kept
+          if (messageId)
+            await db
+              .update(schema.messages)
+              .set({ twilioSid: found.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${found.status || "sent"} ELSE ${schema.messages.status} END` })
+              .where(eq(schema.messages.id, messageId));
           return { sent: true, sid: found.sid, messageId };
         }
       }

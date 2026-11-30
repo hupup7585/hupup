@@ -22,6 +22,14 @@ vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmai
 
 import { handleVoice } from "@/lib/ivr/flow";
 import { db, schema } from "@/lib/db";
+import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
+// Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
+// them past days, or their holds and staff holds ended, from early to late December)
+pinBeforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+});
+pinAfterAll(() => vi.useRealTimers());
 
 const call = (action: string, body: Record<string, string> = {}, query = "") =>
   handleVoice({ action, query: new URLSearchParams(query), body: { CallSid: h.session.callSid, ...body }, callSid: h.session.callSid, from: "+18455550122" });

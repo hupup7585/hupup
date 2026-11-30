@@ -208,7 +208,10 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
  * `unitCents` null: always a discount (the maze price).
  */
 function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, cents: number, unitCents: number | null) {
-  const full = unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
+  // Deep check Nov 30 (06:15 merge check): a third set is always at half price ("...for half price, only"); on a booking
+  // priced as two full days its price (2 x half) is a whole number of the one-day price, which picked the full-price line
+  const halfPrice = /_third_/.test(key);
+  const full = !halfPrice && unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
   const line = (full && `${key}_full` in PROMPTS ? `${key}_full` : key) as PromptKey;
   const whole = wholeAtPrice(ctx.prompts, key, cents);
   if (whole) {
@@ -3219,7 +3222,7 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
     if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true, ringLine: "4" /* deep check Nov 30 W (V6 rest): the missed-call alert names customer service */ } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
 
@@ -3581,7 +3584,9 @@ const handlers: Record<string, Handler> = {
     // No date (an old or broken link, Hark's review M9): ask for the date again instead of "something went wrong"
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return back(vr, "date", { p });
     // Box 150 (Abraham, Nov 18, 2026): a Friday in Chanukah or Chol Hamoed can be kept for Mutze Shabbes
-    if (friMutzeOffered(date, (await getSettings()) as never)) {
+    // Deep check Nov 30 W: never offered with its Sunday pickup on a day the Owner closed (Business hours & holidays)
+    const fmSettings = (await getSettings()) as never;
+    if (friMutzeOffered(date, fmSettings) && !dayInfo(friMutzePickup(date), fmSettings).closed) {
       const g = keypad(vr, url("date-confirm", { p, d: date, f: 1, a: ctx.query.get("a") ?? undefined }));
       sp(g, ctx, "fri_mutze_check", { date: spokenDate(date) });
       backLine(g, ctx);
@@ -6776,6 +6781,8 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     case "ring":
       return back(vr, "ring", { k: (RING_KEYS as readonly string[]).includes(a.ext) ? a.ext : "0" });
     case "voicemail":
+      // Deep check Nov 30 W (V6 rest): a missed-call alert from this box names its line, as a ringing key does
+      if ((RING_KEYS as readonly string[]).includes(a.box)) await updateSession(ctx.callSid, { data: { ringLine: a.box } }, ctx.session);
       return back(vr, "voicemail", { x: a.box });
     case "play":
       for (const ref of a.lines) playRef(vr, ctx, ref);
@@ -6835,9 +6842,12 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
     const err = new twilio.twiml.VoiceResponse();
-    sp(err, { prompts: {} }, "tech_error");
-    sp(err, { prompts: {} }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
-    sp(err, { prompts: {} }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
+    // Deep check Nov 30 W (decision 45 rest): the recordings are used when they can still be read (they played in the
+    // computer voice, the shared "Bye for now!" too); nothing read = the computer voice, as before
+    const prompts = await loadPromptOverrides().catch(() => ({}) as PromptOverrides);
+    sp(err, { prompts }, "tech_error");
+    sp(err, { prompts }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, { prompts }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
     err.hangup();
     return err.toString();
   }

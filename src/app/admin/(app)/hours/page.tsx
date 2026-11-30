@@ -99,7 +99,7 @@ function ScheduleForm({ schedule, on, line, group, seasonAllowed = true }: { sch
       {group && <input type="hidden" name="group" value={group} />}
       {line !== "office" && (
         <div className="flex items-center gap-2 font-semibold">
-          <Segmented name="on" defaultOn={on} ariaLabel="On: rings during these hours (off: never rings, callers go to the" /> On: rings during these hours (off: never rings, callers go to the after-hours message and voicemail)
+          <Segmented name="on" defaultOn={on} ariaLabel="On: rings during these hours" /> On: rings during these hours (off: never rings, callers go to the after-hours message and voicemail)
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -112,7 +112,7 @@ function ScheduleForm({ schedule, on, line, group, seasonAllowed = true }: { sch
       </div>
       {seasonAllowed && <FridaySeasonFields schedule={schedule} />}
       <div className="flex items-center gap-2 text-sm font-semibold" data-shushan-purim>
-        <Segmented name="closedShushanPurim" defaultOn={Boolean(schedule.closedShushanPurim)} ariaLabel="Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar" /> Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar II)
+        <Segmented name="closedShushanPurim" defaultOn={Boolean(schedule.closedShushanPurim)} ariaLabel="Closed on Shushan Purim" /> Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar II)
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {(["chanukah", "cholHamoed"] as const).map((k) => (

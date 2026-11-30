@@ -376,6 +376,7 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
  */
 export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: boolean; paidCents: number; dueCents: number; status: string }> {
   await requireAdmin();
+  if (!isDbId(orderId)) return { paid: false, paidCents: 0, dueCents: 0, status: "" }; // deep check Nov 30 W: a crafted id
   const read = async () => (await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1))[0];
   let o = await read();
   if (!o) return { paid: false, paidCents: 0, dueCents: 0, status: "" };
@@ -390,6 +391,7 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
 /* Tax exempt on a saved order (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 and 5:37 PM). Owner and Secretary. */
 export async function setTaxExemptAction(orderId: number, on: boolean, exemptNumber: string): Promise<ActionResult> {
   const staff = await requireAdmin();
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 W: a crafted id
   const { setTaxExempt } = await import("@/lib/tax-exempt");
   const r = await setTaxExempt(orderId, Boolean(on), exemptNumber, staff.userId ?? null);
   revalidatePath("/admin", "layout");
@@ -400,7 +402,8 @@ export async function uploadExemptFileAction(form: FormData): Promise<ActionResu
   const staff = await requireAdmin();
   const orderId = Number(form.get("orderId"));
   const file = form.get("file");
-  if (!orderId || !(file instanceof File) || !file.size) return { ok: false, message: "Choose the certificate file first (PDF or photo)." };
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 W: 1e11 was a database error
+  if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose the certificate file first (PDF or photo)." };
   const { attachExemptFile } = await import("@/lib/tax-exempt");
   const r = await attachExemptFile(orderId, { name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, staff.userId ?? null);
   revalidatePath("/admin", "layout");
