@@ -1748,7 +1748,7 @@ export const addressChecks = pgTable("address_checks", {
   firstAt: timestamp("first_at", { withTimezone: true }).notNull().defaultNow(),
   lastAt: timestamp("last_at", { withTimezone: true }),
   nextAt: timestamp("next_at", { withTimezone: true }).notNull().defaultNow(),
-  alerts: jsonb("alerts").$type<{ key: string; text: string; sentAt: string | null }[]>().notNull().default([]),
+  alerts: jsonb("alerts").$type<{ key: string; text: string; sentAt: string | null; claimAt?: string }[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
