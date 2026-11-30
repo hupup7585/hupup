@@ -200,9 +200,19 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteCatalogBadEmail: "Catalog card: message for an email address that is not valid",
   siteCatalogBadPhone: "Catalog card: message for a phone number that is not valid",
   siteCatalogFailed: "Catalog card: message when it could not be sent",
+  siteCallCardLabel: "Hero card: small label above the phone number",
+  siteCustomerServiceLabel: "Our Hours: label above customer service's hours",
+  siteContactBusinessLabel: "Contact Us: label above the business name",
+  siteContactPhoneLabel: "Contact Us: label above the phone number",
+  siteContactEmailLabel: "Contact Us: label above the email address",
+  siteContactAreaLabel: "Contact Us: label above the service area",
+  siteContactHoursLabel: "Contact Us: label above the hours",
+  siteFooterExplore: "Footer: first column heading",
+  siteFooterRentals: "Footer: second column heading",
+  siteFooterContact: "Footer: third column heading",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };

@@ -283,7 +283,7 @@ describe("contact list Business icon (Abram 10:43 PM)", () => {
   it("uses the Lucide Store icon in the same sky tile", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     const contact = page.slice(page.indexOf('id="contact"'));
-    expect(contact).toMatch(/<IconTile icon=\{Store\} tone="sky" \/>\s*<div>\s*<p[^>]*>Business<\/p>/);
+    expect(contact).toMatch(/<IconTile icon=\{Store\} tone="sky" \/>\s*<div>\s*<p[^>]*>\{titleCase\(w\.labels\.business\)\}<\/p>/); // website W9: label from Admin, starting "Business"
     expect(contact).not.toContain("icon={PartyPopper}");
   });
 });
@@ -401,7 +401,7 @@ describe("Middletown: served, but not shown on the public website (Abraham)", ()
 describe("footer contact block (Abraham)", () => {
   it("holds contact info only: no service area or hours lines", () => {
     const footer = readFileSync("src/components/site/SiteFooterView.tsx", "utf8");
-    const contact = footer.slice(footer.indexOf(">Contact</h3>"), footer.indexOf("border-t border-white/15"));
+    const contact = footer.slice(footer.indexOf(">{titleCase(headings.contact)}</h3>"), footer.indexOf("border-t border-white/15")) // website W9: heading from Admin;
     expect(contact).toContain("tel:");
     expect(contact).toContain("mailto:");
     expect(contact).not.toMatch(/Main area|nearby|officeHours|See all hours|automated phone/);

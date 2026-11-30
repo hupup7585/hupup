@@ -140,7 +140,7 @@ describe("item 10 and 4:50 PM: the website's customer service line", () => {
     expect(officeOpenNow(at("2026-12-08T03:15:00Z"), S)).toBe(true);
     const { readFileSync } = await import("node:fs");
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain("Customer Service</span>"); // capitals guide (Nov 30, 2026)
+    expect(page).toContain("{titleCase(w.labels.customerService)}</span>"); // website W9: from Admin, starting "Customer Service"
     expect(page).toContain("customerServiceHours(settings)");
   });
   it("the Admin Hours page: Owner only, Saved, live now., every line listed, groups", async () => {

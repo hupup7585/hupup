@@ -1028,6 +1028,56 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, in the catalog card in Our Rentals on the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteCallCardLabel: {
+    what: "The small label above the big phone number in the card at the top of the home page (now \"Call to Book\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteCustomerServiceLabel: {
+    what: "The label above customer service's own hours in Our Hours (now \"Customer Service\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteContactBusinessLabel: {
+    what: "The small label above the business name in Contact Us (now \"Business\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteContactPhoneLabel: {
+    what: "The small label above the phone number in Contact Us (now \"Phone\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteContactEmailLabel: {
+    what: "The small label above the email address in Contact Us (now \"Email\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteContactAreaLabel: {
+    what: "The small label above the service area in Contact Us (now \"Service Area\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteContactHoursLabel: {
+    what: "The small label above the hours in Contact Us (now \"Hours\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteFooterExplore: {
+    what: "The heading of the footer's first column, the page links (now \"Explore\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteFooterRentals: {
+    what: "The heading of the footer's second column, the rental categories (now \"Rentals\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteFooterContact: {
+    what: "The heading of the footer's third column, the phone and email (now \"Contact\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",

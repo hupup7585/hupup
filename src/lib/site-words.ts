@@ -60,6 +60,17 @@ export const SITE_WORD_DEFAULTS = {
   siteCatalogBadEmail: CATALOG_FORM_DRAFT.bad,
   siteCatalogBadPhone: CATALOG_FORM_DRAFT.badPhone,
   siteCatalogFailed: CATALOG_FORM_DRAFT.failed,
+  // Website Phase W9 (Nov 30, 2026): the small labels in the hero card, Our Hours and Contact Us, and the footer headings
+  siteCallCardLabel: "Call to Book",
+  siteCustomerServiceLabel: "Customer Service",
+  siteContactBusinessLabel: "Business",
+  siteContactPhoneLabel: "Phone",
+  siteContactEmailLabel: "Email",
+  siteContactAreaLabel: "Service Area",
+  siteContactHoursLabel: "Hours",
+  siteFooterExplore: "Explore",
+  siteFooterRentals: "Rentals",
+  siteFooterContact: "Contact",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -111,6 +122,16 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteCatalogBadEmail: 200,
   siteCatalogBadPhone: 200,
   siteCatalogFailed: 200,
+  siteCallCardLabel: 40,
+  siteCustomerServiceLabel: 40,
+  siteContactBusinessLabel: 40,
+  siteContactPhoneLabel: 40,
+  siteContactEmailLabel: 40,
+  siteContactAreaLabel: 40,
+  siteContactHoursLabel: 40,
+  siteFooterExplore: 40,
+  siteFooterRentals: 40,
+  siteFooterContact: 40,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -152,6 +173,8 @@ export type SiteWords = {
   /** Website Phase W7: the home page section titles, the small labels above them and the hero sticker. */
   sections: { heroSticker: string; rentalsKicker: string; rentalsTitle: string; whyTitle: string; howKicker: string; howTitle: string; areaKicker: string; areaTitle: string; hoursKicker: string; hoursTitle: string; contactKicker: string; contactTitle: string };
   /** Website Phase W8: the catalog card's buttons, box hints and messages. */
+  /** Website Phase W9: small labels and the footer headings. */
+  labels: { callCard: string; customerService: string; business: string; phone: string; email: string; area: string; hours: string; footerExplore: string; footerRentals: string; footerContact: string };
   catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
 };
 
@@ -196,6 +219,18 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
       hoursTitle: get("siteHoursTitle"),
       contactKicker: get("siteContactKicker"),
       contactTitle: get("siteContactTitle"),
+    },
+    labels: {
+      callCard: get("siteCallCardLabel"),
+      customerService: get("siteCustomerServiceLabel"),
+      business: get("siteContactBusinessLabel"),
+      phone: get("siteContactPhoneLabel"),
+      email: get("siteContactEmailLabel"),
+      area: get("siteContactAreaLabel"),
+      hours: get("siteContactHoursLabel"),
+      footerExplore: get("siteFooterExplore"),
+      footerRentals: get("siteFooterRentals"),
+      footerContact: get("siteFooterContact"),
     },
     catalog: {
       email: get("siteCatalogEmailButton"),
