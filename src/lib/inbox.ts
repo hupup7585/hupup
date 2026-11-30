@@ -181,8 +181,20 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
 /** The Catalog auto-reply goes to the From line only when it is the real sender (or the worker did not say). */
 export function catalogReplyAllowed(fromAddress: string, envelopeFrom: string | null | undefined): boolean {
   const env = (envelopeFrom ?? "").trim().toLowerCase();
+  const from = fromAddress.trim().toLowerCase();
   if (!env) return true; // an older worker that does not pass the real sender: as before
-  return env === fromAddress.trim().toLowerCase();
+  if (env === from) return true;
+  // Abraham, Nov 30, 2026, 12:47 PM: real senders were skipped when their mail server sends with its own return address.
+  // Still the same sender: the same domain (bounces+x@example.com for sara@example.com), or a forwarder's SRS address that
+  // carries the original sender (SRS0=hash=tt=example.com=sara@forwarder.net). A different person's address stays refused.
+  const fromDomain = from.split("@")[1] ?? "";
+  const envDomain = env.split("@")[1] ?? "";
+  // (never on a shared mail service: there another address on the same domain is another person)
+  const SHARED = ["gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "zoho.com", "verizon.net", "optonline.net", "att.net", "comcast.net"];
+  if (fromDomain && envDomain && !SHARED.includes(fromDomain) && (envDomain === fromDomain || envDomain.endsWith(`.${fromDomain}`))) return true;
+  const srs = env.match(/^srs[01][=+-][^=]*=[^=]*=([^=]+)=([^@]+)@/);
+  if (srs && `${srs[2]}@${srs[1]}` === from) return true;
+  return false;
 }
 
 export async function inboxUnreadCount(): Promise<number> {
