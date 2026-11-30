@@ -47,7 +47,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
       <div data-signin-logo-panel className="bg-sky px-8 pb-6 pt-8 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/hupup-logo-h128@1x.png" srcSet="/brand/hupup-logo-h128@1x.png 1x, /brand/hupup-logo-h128@2x.png 2x, /brand/hupup-logo-h128@3x.png 3x" width={122} height={128} alt="Hup Up Attractions" className="mx-auto h-32 w-auto" />
-        <div className="mt-4 text-sm font-extrabold uppercase tracking-[0.2em] text-navy">Staff sign-in</div>
+        <div className="mt-4 text-sm font-extrabold tracking-[0.2em] text-navy">Staff Sign-in</div>
       </div>
       <div data-signin-accent className="h-1.5 bg-sun" aria-hidden />
       <div className="space-y-5 px-8 py-8">
@@ -147,7 +147,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
 
         {!sent && (
           <div className="space-y-2" data-google-signin>
-            <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted" aria-hidden>
+            <div className="flex items-center gap-3 text-xs font-bold tracking-wider text-muted" aria-hidden>
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
             </div>
             {googleActive ? (

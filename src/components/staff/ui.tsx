@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { titleCase } from "@/lib/title-case";
 
 /** Shared staff-tool pieces so every screen looks like one system. */
 
@@ -24,7 +25,7 @@ export function Section({ title, children, aside }: { title: string; children: R
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between gap-3 bg-navy px-4 py-2.5 text-white">
-        <h2 className="text-sm font-bold uppercase tracking-wide">{title}</h2>
+        <h2 className="text-sm font-bold tracking-wide">{titleCase(title)}</h2>
         {aside}
       </div>
       <div className="p-4">{children}</div>

@@ -3,32 +3,36 @@
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { useActionState } from "react";
 import { Check } from "lucide-react";
-import { PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
+import { ALREADY_PROMO_LINE, PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { signUpForTexts, type SignUpState } from "./actions";
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+
+const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
  * and promotional consent is never tied to a purchase.
  */
-export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null }: { transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
+export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT }: { done?: { title: string; line: string }; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
 
-  if (state.ok && v3) {
+  // Decision D18 (Abraham, Nov 29, 2026): already on the promotions list, only the promotions box checked: his line only
+  if (state.ok && state.alreadyPromo && !state.orders) {
     return (
-      <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold">{state.promo ? "Almost done!" : "Thank you, you\u2019re signed up."}</p>
-        {state.promo && <p className="mt-2">Check your phone and reply YES to our text to confirm.</p>}
-        {state.orders && <p className="mt-2">We just texted you a confirmation for order and service texts.</p>}
-        <p className="mt-2">Reply STOP to {smsNumber} at any time to stop all texts, or HELP for help.</p>
+      <div data-signup-done data-already-promo className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
+        <p className="text-xl font-bold">{ALREADY_PROMO_LINE}</p>
       </div>
     );
   }
+  // Decision 17 (Nov 29, 2026): both boxes sign up right away (no YES reply). The two lines are Abraham's approved words
+  // (Nov 30, 2026, 12:29 AM ET), editable in Admin (All settings, group "Website: text updates page")
   if (state.ok) {
     return (
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold">Thank you, you&rsquo;re signed up.</p>
-        <p className="mt-2">We just texted you a confirmation{state.orders && state.promo ? " for each program you chose" : ""}. Reply STOP to {smsNumber} at any time to opt out, or HELP for help.</p>
+        <p className="text-xl font-bold" data-signup-done-title>{done.title}</p>
+        {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
+        <p className="mt-2" data-signup-done-line>{done.line}</p>
       </div>
     );
   }
@@ -47,22 +51,22 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         </p>
       )}
       <label className="block">
-        <span className="font-bold">Mobile phone number</span>
+        <span className="font-bold">Mobile Phone Number</span>
         <input name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
       </label>
       <label className="block">
-        <span className="font-bold">First name</span> <span className="opacity-70">(optional)</span>
+        <span className="font-bold">First Name</span> <span className="opacity-70">(Optional)</span>
         <input name="firstName" type="text" autoComplete="given-name" className="mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none" />
       </label>
       {/* Honeypot: hidden from people, bots fill it in */}
       <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 font-bold">Choose the texts you want (check one or both)</legend>
+        <legend className="mb-2 font-bold">Choose the Texts You Want (Check One or Both)</legend>
         {/* Promotional list: the larger, highlighted choice (Abraham). Still unchecked; consent wording unchanged. */}
         <div data-consent="marketing" className="rounded-3xl border-[3px] border-hu-deep bg-hu-yellow/30 p-5 shadow-[6px_6px_0_#123D73] sm:p-7">
           <h2 data-promo-title className="text-2xl font-extrabold leading-tight sm:text-3xl">{PROMO_TITLE}</h2>
-          <p data-promo-heading className="mt-1 text-lg font-extrabold uppercase tracking-[0.14em] sm:text-xl">{PROMO_HEADING}</p>
+          <p data-promo-heading className="mt-1 text-lg font-extrabold tracking-[0.14em] sm:text-xl">{PROMO_HEADING}</p>
           <p className="mt-3 text-lg font-semibold">Members get:</p>
           <ul data-promo-benefits className="mt-2 grid gap-x-6 gap-y-1.5 text-lg sm:grid-cols-2">
             {PROMO_BENEFITS.map((b) => (
@@ -76,7 +80,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4">
             <input type="checkbox" name="marketing" className="mt-1 h-6 w-6 shrink-0 accent-hu-deep" />
             <span>
-              <span className="block text-lg font-bold">Promotional text messages</span>
+              <span className="block text-lg font-bold">Promotional Text Messages</span>
               <span className="mt-1 block text-base leading-relaxed">
                 <ConsentText text={marketingText} />
               </span>
@@ -86,7 +90,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         <label data-consent="transactional" className="flex items-start gap-3 rounded-2xl border-2 border-hu-deep/15 p-4">
           <input type="checkbox" name="transactional" className="mt-1 h-5 w-5 shrink-0 accent-hu-deep" />
           <span>
-            <span className="block font-bold">Order and service notifications</span>
+            <span className="block font-bold">Order and Service Notifications</span>
             <span className="mt-1 block text-base leading-relaxed">{transactionalText}</span>
           </span>
         </label>
@@ -120,7 +124,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         </p>
       ) : (
         <button type="submit" disabled={pending || Boolean(disabledReason)} className="hu-btn disabled:opacity-60">
-          {pending ? "Signing up..." : "SIGN UP"}
+          {pending ? "Signing up..." : "Sign Up"}
         </button>
       )}
     </form>

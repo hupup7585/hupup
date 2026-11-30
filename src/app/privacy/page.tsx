@@ -17,13 +17,13 @@ export default function Privacy() {
   return (
     <LegalPage title="Privacy Policy" updated="November 2026">
       <p>{BUSINESS_NAME_NB} respects your privacy. This policy explains what information we collect when you call, text, or book with us, and how we use it.</p>
-      <h2>Information we collect</h2>
+      <h2>Information We Collect</h2>
       <ul>
         <li>Your name, phone number, email address, and delivery address when you make a reservation.</li>
         <li>Details of your booking, such as rental items, dates, and payment status.</li>
         <li>Calls and text messages you exchange with our hotline, including voicemail recordings.</li>
       </ul>
-      <h2>How we use it</h2>
+      <h2>How We Use It</h2>
       <ul>
         <li>To take and manage your reservation, arrange delivery and pickup, and contact you about your booking.</li>
         <li>To send booking confirmations, payment links, and delivery updates by text message.</li>
@@ -31,7 +31,7 @@ export default function Privacy() {
       </ul>
       <h2>Payments</h2>
       <p>Payments are processed securely by our payment provider. We do not store your full card number.</p>
-      <h2>Text messages</h2>
+      <h2>Text Messages</h2>
       <p>
         Message and data rates may apply. Reply STOP to stop receiving texts, or HELP for help. {PROVIDER_DISCLOSURE} Text messaging originator opt-in data and consent will not be shared with any third
         parties, except service providers as described here. We keep records of text consent, opt-outs, and the texts we send for at least {RECORD_RETENTION_MONTHS} months. See our{" "}

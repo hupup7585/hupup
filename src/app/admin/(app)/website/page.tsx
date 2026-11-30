@@ -44,11 +44,11 @@ function Side({ live, draft }: { live: string; draft: string }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <div className="rounded-lg border border-line bg-white p-3" data-live>
-        <div className="text-xs font-bold uppercase text-muted">Live now</div>
+        <div className="text-xs font-bold text-muted">Live Now</div>
         <div className="mt-1 whitespace-pre-line">{live}</div>
       </div>
       <div className={`rounded-lg border p-3 ${changed ? "border-[#E0B100] bg-[#FFFBEA]" : "border-line bg-white"}`} data-draft>
-        <div className="text-xs font-bold uppercase text-muted">After the drafts are published{changed && <Changed />}</div>
+        <div className="text-xs font-bold text-muted">After the Drafts Are Published{changed && <Changed />}</div>
         <div className="mt-1 whitespace-pre-line">{draft}</div>
       </div>
     </div>
@@ -102,7 +102,7 @@ export default async function WebsitePreviewPage() {
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {(["live", "draft"] as const).map((side) => (
                 <div key={side} className="rounded-lg border border-line bg-white p-3">
-                  <div className="text-xs font-bold uppercase text-muted">{side === "live" ? "Live now" : "After the drafts are published"}</div>
+                  <div className="text-xs font-bold text-muted">{side === "live" ? "Live Now" : "After the Drafts Are Published"}</div>
                   <div className="mt-1 text-xs text-[#202124]">hupupattractions.com{s.path === "/" ? "" : s.path}</div>
                   <div className="text-lg text-[#1a0dab]">{s[side].title}</div>
                   <div className="text-sm text-[#4d5156]">{s[side].description}</div>

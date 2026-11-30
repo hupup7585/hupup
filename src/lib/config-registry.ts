@@ -69,6 +69,7 @@ const EXACT: Record<string, Spec> = {
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code
   // One line of plain words, up to 200 characters (blank = the placeholder); never a link or a page tag
+  paidConfirmedLine: { mode: "edit", label: "After paying: the confirmed line over the order", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? "The page needs words here; it cannot be empty." : v.trim().length > 200 ? "Keep the line to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
   payClosedReopenNotice: { mode: "edit", label: "Payment link: notice when Shabbes and Yom Tov are back to back", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 300 ? "Keep the notice to 300 characters or fewer." : null) },
   payClosedNotice: { mode: "edit", label: "Payment link: notice on Shabbes and Yom Tov", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 200 ? "Keep the notice to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
   payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbes", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
@@ -169,9 +170,11 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteFinalCtaTitle: "Home page: yellow call band heading",
   siteFinalCtaText: "Home page: yellow call band sentence",
   siteHoursNote: "Our Hours: the box beside the hours",
+  siteSignupDoneTitle: "Text updates page: first line after signing up",
+  siteSignupDoneLine: "Text updates page: second line after signing up",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") ? "Website: text updates page" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };

@@ -506,7 +506,7 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
             </div>
             {showFilters && (
               <div className="flex border-b border-[#D9E3F0] bg-[#F2F6FB]" style={{ height: ROW_H }}>
-                <div className="sticky left-0 z-10 flex shrink-0 items-center justify-center bg-[#F2F6FB] text-[10px] font-bold uppercase text-[#6B7C93]" style={{ width: NUM_W }}>
+                <div className="sticky left-0 z-10 flex shrink-0 items-center justify-center bg-[#F2F6FB] text-[10px] font-bold text-[#6B7C93]" style={{ width: NUM_W }}>
                   Filter
                 </div>
                 {COLS.map((c) => (

@@ -23,9 +23,16 @@ const MOMENTS: [string, string][] = [
   ["Shabbes noon", "2027-01-16T17:00:00Z"],
   ["Motzei Shabbes 7:30 PM", "2027-01-17T00:30:00Z"],
   ["Sunday 10 AM", "2027-01-17T15:00:00Z"],
+  // holiday weeks (Pesach 2027, Chanukah 2026; added Nov 29, 2026)
+  ["Erev Pesach noon (Wednesday)", "2027-04-21T16:00:00Z"],
+  ["Erev Pesach 7:30 PM (Yom Tov)", "2027-04-21T23:30:00Z"],
+  ["Pesach day 1 noon (Thursday)", "2027-04-22T16:00:00Z"],
+  ["Chol Hamoed noon (Monday)", "2027-04-26T16:00:00Z"],
+  ["Night after the last day of Pesach 9:30 PM (Thursday)", "2027-04-30T01:30:00Z"],
+  ["Chanukah Friday 11 AM", "2026-12-11T16:00:00Z"],
 ];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#", null, null, "1", "1", "0119", "0125", "12", "say:Yossi Friedman", "say:Forest Road"];
-let seed = 12345;
+let seed = Number(process.env.FUZZ_SEED ?? 12345); // FUZZ_SEED: another set of random calls
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 

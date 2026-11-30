@@ -101,7 +101,7 @@ export default async function DesignPreview() {
           <ol className="space-y-3 text-sm">
             {SAMPLE_LOG.map((l) => (
               <li key={l.at} className="border-l-2 border-sky pl-3">
-                <div className="text-xs font-bold uppercase tracking-wide text-muted">{l.at} · {l.who}</div>
+                <div className="text-xs font-bold tracking-wide text-muted">{l.at} · {l.who}</div>
                 <div>{l.note}</div>
               </li>
             ))}

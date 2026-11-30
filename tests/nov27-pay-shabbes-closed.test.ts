@@ -35,7 +35,7 @@ const S = calendarDefaults();
 const candles = erevCandleLighting("2026-11-20", S)!; // Friday, Parshas Vayeitzei
 const tenBefore = new Date(candles.getTime() - 10 * 60_000);
 const shabbesEnds = new Date(bookingLock(new Date("2026-11-21T17:00:00Z"), S).opensAt!.getTime() - 2 * 60_000); // Rabbeinu Tam (Abraham, Nov 29, 2026: the link opens at Shabbes end)
-const SHABBES_TEXT = "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at 5:44 PM, and stay open for one hour, until 6:44 PM. Please make sure to finish your payment then, and your order will be all set. A good Shabbes!";
+const SHABBES_TEXT = "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at 5:44 PM, and stay open for one hour, until 6:44 PM. Please make sure to finish your payment then, and your order will be all set. A good Shabbos!";
 
 beforeEach(() => {
   h.redirected = "";
@@ -61,8 +61,8 @@ describe("payment links on Shabbes and Yom Tov", () => {
     setNow(tenBefore);
     const html = await page();
     expect(html).toContain("data-payments-closed");
-    expect(html).toContain("Thank you for booking with Hup Up Attractions!");
-    expect(html).toContain("A good Shabbes!");
+    expect(html).toContain("Thank You for Booking with Hup Up Attractions!"); // capitals guide: "with" is a short word
+    expect(html).toContain("A Good Shabbos!"); // the blessing heading (Abraham, Nov 30, 12:39 and 12:42 AM)
     expect(html).not.toContain("data-rental-window");
     expect(html).not.toMatch(/PayForm|xAmount/);
     const r = await agreeAndPayAction(7, payToken(7), true);
@@ -111,7 +111,7 @@ describe("Admin plan (Nov 28, 2026): the closed notice is editable by the Owner"
     const sat = new Date("2027-04-22T16:00:00Z"); // Yom Tov (Pesach): the notice is for Yom Tov now; Shabbes has Abraham's words
     try {
       await saveSetting("payClosedNotice", "Payments open after Shabbes.", null);
-      expect(await paymentsClosedLine(sat)).toBe("Payments open after Shabbes.");
+      expect(await paymentsClosedLine(sat)).toBe("Payments open after Shabbos."); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
       // a weekday stays open whatever the words
       expect(await paymentsClosedLine(new Date("2026-11-17T17:00:00Z"))).toBeNull();
       await saveSetting("payClosedNotice", "   ", null);

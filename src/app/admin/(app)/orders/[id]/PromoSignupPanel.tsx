@@ -17,7 +17,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
   const otherOk = other.replace(/\D/g, "").length === 10;
   const canSend = answer === "yes" && (useCustomer ? Boolean(phoneDisplay) : otherOk) && !pending && !result?.sent;
 
-  const step = "mb-1 text-xs font-bold uppercase tracking-wider text-muted";
+  const step = "mb-1 text-xs font-bold tracking-wider text-muted";
   const quote = "mb-3 rounded-xl border-l-4 border-sky bg-bg p-3 text-sm leading-relaxed";
 
   return (
@@ -26,7 +26,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
       {preview && <p data-promo-preview className="mb-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]">Preview: the Owner and the Secretary see this until it&rsquo;s approved.</p>}
       {stopped && <p className="mb-3 rounded-lg bg-coral/10 p-2 text-sm font-semibold text-coral">This customer replied STOP. No texts can go to this number.</p>}
 
-      <div className={step}>Step 1: read to the customer</div>
+      <div className={step}>Step 1: Read to the Customer</div>
       <blockquote data-step="1" className={quote}>&ldquo;{STAFF_PROMO_STEP1}&rdquo;</blockquote>
       <div className="mb-4 flex gap-2">
         {(["yes", "no"] as const).map((v) => (
@@ -50,7 +50,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
 
       {answer === "yes" && (
         <>
-          <div className={step}>Step 2: ask</div>
+          <div className={step}>Step 2: Ask</div>
           <blockquote data-step="2" className={quote}>&ldquo;{step2}&rdquo;</blockquote>
           <fieldset className="mb-3 space-y-2 text-sm" disabled={Boolean(result?.sent)}>
             <label className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
       {result && <p className={`mt-3 text-sm font-semibold ${result.ok ? "text-[#13895C]" : "text-coral"}`}>{result.message}</p>}
       {result?.sent && (
         <>
-          <div className={`${step} mt-3`}>Step 3: read to the customer</div>
+          <div className={`${step} mt-3`}>Step 3: Read to the Customer</div>
           <blockquote data-step="3" className={quote}>&ldquo;{STAFF_PROMO_STEP3}&rdquo;</blockquote>
         </>
       )}

@@ -2,6 +2,7 @@ import { publicEmail } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { type DocKind, type docDetail } from "@/lib/invoices";
+import { titleCase } from "@/lib/title-case";
 import { word } from "@/lib/customer-words";
 
 /** The title by kind, in the Owner's words (Settings > Wording, Nov 28, 2026). */
@@ -35,7 +36,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
           </div>
         </div>
         <div className="text-right text-sm leading-6">
-          {h1 ? <h1 className="text-2xl font-black uppercase tracking-wide">{title}</h1> : <div className="text-2xl font-black uppercase tracking-wide">{title}</div>}
+          {h1 ? <h1 className="text-2xl font-black tracking-wide">{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide">{titleCase(title)}</div>}
           <div className="font-bold">{doc.number ?? `#${doc.id}`}</div>
           <div>{word("invoice.date", { date: doc.issueDate })}</div>
           {doc.kind === "invoice" && <div>{word("invoice.due", { date: doc.dueDate })}</div>}
@@ -44,7 +45,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         </div>
       </header>
       <section className="mb-6 text-sm leading-6">
-        <div className="text-xs font-bold uppercase tracking-wider text-muted">{word("invoice.billTo")}</div>
+        <div className="text-xs font-bold tracking-wider text-muted">{titleCase(word("invoice.billTo"))}</div>
         <div className="font-bold">{doc.customerName}</div>
         {doc.billingAddress && <div>{doc.billingAddress}</div>}
         {doc.customerEmail && <div>{doc.customerEmail}</div>}

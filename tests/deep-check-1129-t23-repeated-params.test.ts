@@ -28,7 +28,7 @@ describe("T23: a value given twice", () => {
   it("/paid?invoice=a&invoice=b&xRefNum=x&xRefNum=y renders (no 500)", async () => {
     const inv = `HU-${orderNumber(id)}`;
     const html = renderToStaticMarkup(await Paid({ searchParams: Promise.resolve({ invoice: [inv, "HU-9"], xResult: ["D", "A"], xRefNum: ["x", "y"] }) as never }));
-    expect(html).toContain("Payment did not go through");
+    expect(html).toContain("Payment Did Not Go Through");
   });
   it("/unsubscribe?e=a&e=b renders (no 500)", async () => {
     const html = renderToStaticMarkup(await UnsubscribePage({ searchParams: Promise.resolve({ e: ["a@example.com", "b@example.com"], s: ["x", "y"] }) as never }));

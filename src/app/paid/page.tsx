@@ -1,7 +1,10 @@
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { firstParams } from "@/lib/filter-params";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { HEADER_LOGO } from "@/components/site/parts";
 import DualDate from "@/components/DualDate";
+import PaidRecheck from "./PaidRecheck";
+import { orderNumber } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Thank You | Hup Up Attractions", description: "Your Hup Up Attractions payment is being confirmed.", robots: { index: false, follow: false } };
@@ -39,14 +42,29 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   const group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
   const paidNow = Boolean(group?.paid && group.orders.some((d) => d.order.paidCents > 0));
   const ref = (sp.xRefNum ?? "").trim();
-  const showLines = paidNow && ref !== "" && group!.orders.some((d) => d.order.solaRefNum === ref);
+  // Abraham, Nov 30, 2026, 12:44 AM ET: the order shows only on a signed return (the token on the return address, made
+  // with this order's number) or when Sola's reference matches a payment on it; a typed or changed address shows nothing
+  const { verifyPayToken } = await import("@/lib/rental-terms");
+  const signed = Boolean(orderId && group && (verifyPayToken(orderId, sp.t) || (ref !== "" && group.orders.some((d) => d.order.solaRefNum === ref))));
+  // "Confirmed" only when the Sola approval is recorded on the order (Sola's notice or Sola's own report): paid, with
+  // Sola's reference saved; never for an unrecorded payment
+  const live = group ? group.orders.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0)) : [];
+  // (a balance can remain, e.g. a deposit: the order is confirmed and the line shows, with the balance under the order)
+  const waitingStatus = (s: string) => s === "PENDING_PAYMENT" || s === "HOLD" || s === "NEEDS_ATTENTION";
+  const recorded = Boolean(signed && live.length && live.some((d) => d.order.paidCents > 0 && d.order.solaRefNum) && !live.some((d) => waitingStatus(d.order.status)));
+  const totalPaidCents = live.reduce((n, d) => n + d.order.paidCents, 0);
+  const balanceCents = live.reduce((n, d) => n + Math.max(0, (d.order.totalCents ?? d.order.subtotalCents) - d.order.paidCents), 0);
+  const tries = Math.max(0, Math.min(12, Math.round(Number(sp.w ?? 0)) || 0));
   let lines: { days: { orderId: number; eventDate: string; pickupDate: string; lines: { label: string; cents: number; note?: string }[] }[]; discounts: { label: string; cents: number }[] } | null = null;
-  if (showLines) {
+  if (signed) {
     await (await import("@/lib/customer-words")).loadWords();
     const { payBreakdown } = await import("@/lib/pay-breakdown");
-    const b = payBreakdown(group!.orders as never, { paidNowCents: 0 });
+    const b = payBreakdown(live as never, { paidNowCents: 0 });
     lines = { days: b.days, discounts: b.discounts };
   }
+  const { getSettings } = await import("@/lib/settings");
+  const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
     <main className="grid min-h-screen place-items-center bg-[#8CCBFF] px-4 py-10" data-paid-page>
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center shadow-2xl ring-1 ring-black/5">
@@ -63,26 +81,34 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
             </>
           ) : declined && !paidNow ? (
             <>
-              <h1 className="text-2xl font-black">Payment did not go through</h1>
+              <h1 className="text-2xl font-black">Payment Did Not Go Through</h1>
               <p className="mt-2">Please try the link again, or call us at {config.hotlineDisplay}.</p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-black">Thank you!</h1>
-              <p className="mt-2">
-                {orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order"} is being confirmed. You will receive a
-                text as soon as it&apos;s done.
-              </p>
+              {recorded ? (
+                <h1 className="text-2xl font-black" data-paid-confirmed>{confirmedLine}</h1>
+              ) : (
+                <>
+                  <h1 className="text-2xl font-black">Thank You!</h1>
+                  <p className="mt-2">
+                    {orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order"} is being confirmed. You will receive a
+                    text as soon as it&apos;s done.
+                  </p>
+                  {signed && <PaidRecheck tries={tries} />}
+                </>
+              )}
               {lines && (
                 <div className="mt-5 text-left text-sm" data-paid-lines>
+                  <p className="font-bold" data-paid-order>Order {orderNumber(orderId!)}</p>
                   {lines.days.map((day) => (
-                    <section key={day.orderId} className="mt-3 border-t border-[#123D73]/15 pt-3 first:mt-0 first:border-t-0 first:pt-0" data-paid-day>
+                    <section key={day.orderId} className="mt-3 border-t border-[#123D73]/15 pt-3" data-paid-day>
                       <span className="block"><b>Delivery:</b> <DualDate iso={day.eventDate} stack /></span>
                       <span className="mt-1 block"><b>Pickup:</b> <DualDate iso={day.pickupDate} stack /></span>
                       <ul className="mt-2 space-y-1">
                         {day.lines.map((l, n) => (
                           <li key={n} className="flex justify-between gap-3" data-paid-line>
-                            <span>{l.label}{l.note ? <span className="block text-xs opacity-70">{l.note}</span> : null}</span>
+                            <span>{writtenShabbos(l.label)}{l.note ? <span className="block text-xs opacity-70">{writtenShabbos(l.note)}</span> : null}</span>
                             <span className="shrink-0">${(l.cents / 100).toFixed(2)}</span>
                           </li>
                         ))}
@@ -90,8 +116,10 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                     </section>
                   ))}
                   {lines.discounts.map((l, n) => (
-                    <p key={n} className="mt-2 flex justify-between gap-3 font-semibold" data-paid-discount><span>{l.label}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
+                    <p key={n} className="mt-2 flex justify-between gap-3 font-semibold" data-paid-discount><span>{writtenShabbos(l.label)}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
                   ))}
+                  <p className="mt-3 flex justify-between gap-3 border-t border-[#123D73]/15 pt-3 font-bold" data-paid-total><span>Total Paid</span><span className="shrink-0">{money(totalPaidCents)}</span></p>
+                  {balanceCents > 0 && <p className="mt-1 flex justify-between gap-3 font-bold" data-paid-balance><span>Balance</span><span className="shrink-0">{money(balanceCents)}</span></p>}
                 </div>
               )}
             </>

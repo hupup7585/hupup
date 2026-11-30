@@ -1,7 +1,7 @@
 /* Website catalog request wording (Abraham, Nov 18, 2026). No server code here: the page form imports it. */
-export const CATALOG_EMAIL_BUTTON = "Email me the catalog";
+export const CATALOG_EMAIL_BUTTON = "Email Me the Catalog";
 /** Draft (Abraham, Nov 18, 2026: "an option to receive it by text from our website"), waiting for his OK. */
-export const CATALOG_TEXT_BUTTON = "Text me the catalog";
+export const CATALOG_TEXT_BUTTON = "Text Me the Catalog";
 /** Draft lines, waiting for Abraham's OK (preview only). */
 export const CATALOG_FORM_DRAFT = {
   placeholder: "Your email address",

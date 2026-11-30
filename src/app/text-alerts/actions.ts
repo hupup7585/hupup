@@ -6,11 +6,11 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendMessage } from "@/lib/sms";
-import { ConsentBlockedError, MARKETING_CONFIRMATION_SMS, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
-import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
-import { requestPromoByCustomer } from "@/lib/sms-reenroll";
+import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
+import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
+import { smsSignupNotActive, webConsentCopy } from "@/lib/sms-terms-v2";
 
-export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean };
+export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean; alreadyPromo?: boolean };
 
 const MAX_PER_PHONE_PER_DAY = 6; // 3 sign-ups x 2 boxes
 const MAX_PER_IP_PER_DAY = 20;
@@ -109,6 +109,11 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   const { phone, ip, userAgent, pageUrl, orders, promo } = x;
   const [customer] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
   if (customer?.smsOptOut) return { stopped: true };
+  // Decision D18: a number already signed up for promotional texts is told so (Abraham's words) and gets no text for the
+  // promotions box: no YES request, no second confirmation. The order texts box, if also checked, goes on as usual.
+  const alreadyPromo = promo && Boolean(customer?.marketingOptIn);
+  if (alreadyPromo && !orders) return { ok: true, alreadyPromo: true };
+  const promoNew = promo && !alreadyPromo;
 
   const copy = webConsentCopy();
   const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked", ip, userAgent, pageUrl };
@@ -123,9 +128,16 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
       throw e;
     }
   }
-  // SMS v3: the promo box only requests the confirmation text; YES within 24 hours signs up.
-  const v3 = smsTermsV2Active();
-  if (promo && !v3) customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
+  // Decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): a WEBSITE promotions sign-up is enrolled right away, with no YES
+  // reply, and gets one confirmation text in his exact words. The phone key, staff sign-ups and START keep the YES step.
+  if (promoNew) {
+    try {
+      customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
+    } catch (e) {
+      if (e instanceof ConsentBlockedError) return { stopped: true };
+      throw e;
+    }
+  }
 
 
   const firstName = String(form.get("firstName") || "").trim().slice(0, 60);
@@ -133,8 +145,6 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
 
   // One confirmation text per program joined (non-promotional).
   if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promo && !v3) await sendMessage({ to: phone, body: MARKETING_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promo && v3) await db.insert(schema.auditLog).values({ action: WEB_PROMO_REQUEST, entityType: "phone", entityId: phone, ip, userAgent });
-  if (promo && v3) await requestPromoByCustomer(phone, `website /text-alerts box (wording ${copy.version}: "${copy.marketing}"), IP ${ip ?? "unknown"}`);
-  return { ok: true, orders, promo };
+  if (promoNew) await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
+  return { ok: true, orders, promo: promoNew, alreadyPromo };
 }

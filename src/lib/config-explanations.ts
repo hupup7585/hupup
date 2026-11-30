@@ -355,6 +355,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
+  paidConfirmedLine: {
+    what: "The line a customer sees after paying by payment link, right above their order (order number, dates, items, total paid and any balance). It shows only once the card payment is really recorded on the order (Sola's notice or Sola's own report), never before; until then the page shows the order and keeps checking for up to one minute. Now \"Thank you, your payment was received and your order is confirmed.\"",
+    where: "Customers coming back from the secure card page to the thank-you page (/paid).",
+    ifChanged: "Customers see the new line on their next payment. Customer words: publishing needs the Owner's \"I approve these exact words\"; Undo puts back the version before.",
+  },
   payClosedReopenNotice: {
     what: "The notice a customer sees on a payment link when Shabbes and Yom Tov are back to back. The link then opens again on the next working day (or the first day of Chol Hamoed) when customer service opens. {day} becomes that day (\"Tuesday, April 13th\") and {time} the time (\"9:00 AM\"). Empty until Abraham approves the words; until then the Shabbes and Yom Tov notice above shows.",
     where: "The payment link page, from the cut-off until the link opens again.",
@@ -871,6 +876,16 @@ const OTHER: Record<string, Explanation> = {
   siteHoursNote: {
     what: "The words in the box beside the hours, which also dials the hotline when tapped (now \"Book by phone 24 hours.\").",
     where: "Website visitors, in Our Hours.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteSignupDoneTitle: {
+    what: "The first line a visitor sees right after signing up for texts on the website (now \"Thank you, you are now signed up.\").",
+    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteSignupDoneLine: {
+    what: "The line under it, about the confirmation text and how to stop (now \"A confirmation text is on its way. You may reply STOP at any time to unsubscribe.\").",
+    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
   seoHomeTitle: {
