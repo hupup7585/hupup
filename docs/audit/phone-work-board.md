@@ -344,3 +344,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
   (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
   **Deep-check column empty; no open phone code item in any column.**
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: A2 follow-up check: every Saturday the phone
+  offers as Mutze Shabbos (Sep 2026 - Dec 2031, regular-weeks switch off and on) gets the shared "Mutze Shabbos, delivery
+  from ..." label from staffMutze, so no phone Mutze booking is saved without its delivery time (phoneMutzeSaturday and
+  staffMutze both need a plain Shabbos and an open Sunday). Kept as test deep-check-1130e-phone-mutze-label-scan.
+  Deep-check column empty again; no open phone code item in any column.
