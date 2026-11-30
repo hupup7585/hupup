@@ -348,7 +348,7 @@ you are now signed up." and "A confirmation text is on its way. You may reply ST
 
 ## From the Admin session, Nov 30 (capitals style guide, rule 7)
 
-- **Invoice badges "PAID" / "UNPAID" (number to be given by the main session).** Your invoice design (Nov 29, 12:23-12:56 AM)
+74. **Invoice badges "PAID" / "UNPAID".** Your invoice design (Nov 29, 12:23-12:56 AM)
   asked for a green PAID and a red UNPAID badge next to the title. The capitals style guide (Nov 30, 12:51 AM) says never
   ALL-CAPS on an invoice, and the title itself now shows "Invoice" (the uppercase styling was removed). Should the badges
   read "Paid" / "Unpaid" (only the capitals change), or stay "PAID" / "UNPAID"? Kept as they are until you say. You can
