@@ -159,9 +159,8 @@ describe("the invoice design", () => {
   });
 
   it("g) hupupattractions@gmail.com is in no invoice template", () => {
-    const files = ["src/components/InvoiceDocument.tsx", "src/lib/invoices.ts", "src/lib/invoice-send.ts", "src/lib/invoice-share.ts", "src/app/invoice"].flatMap(function walk(p: string): string[] {
-      return statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p];
-    });
+    const walk = (p: string): string[] => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p]);
+    const files = ["src/components/InvoiceDocument.tsx", "src/lib/invoices.ts", "src/lib/invoice-send.ts", "src/lib/invoice-share.ts", "src/app/invoice"].flatMap((p) => walk(p));
     for (const f of files) expect(readFileSync(f, "utf8"), f).not.toContain("hupupattractions@gmail.com");
   });
 
