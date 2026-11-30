@@ -34,24 +34,24 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       {/* Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved) */}
       <section className="card mb-5 p-5" data-holiday-rentals>
         <h2 className="text-xl font-black">Chanukah and Chol Hamoed rentals</h2>
-        <p className="mb-3 mt-1 text-sm text-muted">One price per booking day, picked up the next morning. A Friday rental is one full day, picked up after Shabbes. We are closed on Shabbes all year. Mutze Shabbes bookings start once their phone lines are approved.</p>
+        <p className="mb-3 mt-1 text-sm text-muted">One price per booking day, picked up the next morning. A Friday rental is one full day, picked up after Shabbos. We are closed on Shabbos all year. Mutze Shabbos bookings start once their phone lines are approved.</p>
         <form action={saveHolidayRentalsAction} className="grid gap-3 sm:grid-cols-2">
           <div className="flex items-start gap-2"><Segmented name="holidayPerDayChanukah" defaultOn={settings.holidayPerDayChanukah !== false} ariaLabel="Per-day pricing during Chanukah" /> <span><b>Per-day pricing during Chanukah</b></span></div>
           <div className="flex items-start gap-2"><Segmented name="holidayPerDayCholHamoed" defaultOn={settings.holidayPerDayCholHamoed !== false} ariaLabel="Per-day pricing during Chol Hamoed" /> <span><b>Per-day pricing during Chol Hamoed</b></span></div>
           <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="holidayNoPromos" defaultOn={settings.holidayNoPromos !== false} ariaLabel="No promos, discounts or offers during Chanukah and Chol Hamoed" /> <span><b>No promos, discounts or offers</b> during Chanukah and Chol Hamoed</span></div>
-          <label className="block"><span className="label">Friday pickup: minutes after Shabbes ends</span><input name="holidayPickupAfterShabbesMin" type="number" min={0} max={300} defaultValue={String(settings.holidayPickupAfterShabbesMin)} className="input" /></label>
-          <label className="block"><span className="label">Mutze Shabbes delivery: minutes after zman Rabbeinu Tam (the same time on the phone, the order page, the delivery list and texts)</span><input name="staffMutzeDeliveryAfterMin" type="number" min={0} max={360} defaultValue={String(settings.staffMutzeDeliveryAfterMin ?? 150)} className="input" /></label>
-          <label className="block"><span className="label">Sunday pickup time (after Mutze Shabbes)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
-          <label className="block"><span className="label">Friday plus Mutze Shabbes, days charged</span><input name="holidayFridayMutzeDays" type="number" step="0.5" min={1} max={3} defaultValue={String(settings.holidayFridayMutzeDays)} className="input" /></label>
-          <label className="block"><span className="label">Mutze Shabbes alone, days charged</span><input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" /></label>
+          <label className="block"><span className="label">Friday pickup: minutes after Shabbos ends</span><input name="holidayPickupAfterShabbesMin" type="number" min={0} max={300} defaultValue={String(settings.holidayPickupAfterShabbesMin)} className="input" /></label>
+          <label className="block"><span className="label">Mutze Shabbos delivery: minutes after zman Rabbeinu Tam (the same time on the phone, the order page, the delivery list and texts)</span><input name="staffMutzeDeliveryAfterMin" type="number" min={0} max={360} defaultValue={String(settings.staffMutzeDeliveryAfterMin ?? 150)} className="input" /></label>
+          <label className="block"><span className="label">Sunday pickup time (after Mutze Shabbos)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
+          <label className="block"><span className="label">Friday plus Mutze Shabbos, days charged</span><input name="holidayFridayMutzeDays" type="number" step="0.5" min={1} max={3} defaultValue={String(settings.holidayFridayMutzeDays)} className="input" /></label>
+          <label className="block"><span className="label">Mutze Shabbos alone, days charged</span><input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" /></label>
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save</button></div>
         </form>
       </section>
       {/* Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): mutzePriceChanukah, mutzePriceCholHamoed, mutzePriceRegular; and the phone's regular-weeks switch (10:40 PM) */}
       <section className="card mb-5 p-5" data-mutze-price>
-        <h2 className="text-xl font-black">Mutze Shabbes price</h2>
+        <h2 className="text-xl font-black">Mutze Shabbos price</h2>
         <p className="mb-3 mt-1 text-sm text-muted">
-          A Mutze Shabbes booking is delivered Saturday night after Shabbes and picked up Sunday morning. Its price is worked out from each item&rsquo;s one-day price, with its own choice for Chanukah, Chol Hamoed and regular weeks. <b>Percent</b>: a whole percent from 1 to 200 of the one-day price (100 = the full one-day price, 75 = 25 percent off). <b>Minus</b>: the one-day price minus a dollar amount (minus $20.00 on a $100.00 item = $80.00), never below $0.00. The same price is used on New booking, the cart, payment links, invoices, receipts and Bookkeeping, and the receipt and invoice show a line naming it, for example &ldquo;Mutze Shabbes price (75% of one-day price)&rdquo;. Not changed here: Friday plus Mutze Shabbes (its days setting above) and a booking kept past Sunday morning. Changes apply to new bookings; orders already made keep their price.
+          A Mutze Shabbos booking is delivered Saturday night after Shabbos and picked up Sunday morning. Its price is worked out from each item&rsquo;s one-day price, with its own choice for Chanukah, Chol Hamoed and regular weeks. <b>Percent</b>: a whole percent from 1 to 200 of the one-day price (100 = the full one-day price, 75 = 25 percent off). <b>Minus</b>: the one-day price minus a dollar amount (minus $20.00 on a $100.00 item = $80.00), never below $0.00. The same price is used on New booking, the cart, payment links, invoices, receipts and Bookkeeping, and the receipt and invoice show a line naming it, for example &ldquo;Mutze Shabbos price (75% of one-day price)&rdquo;. Not changed here: Friday plus Mutze Shabbos (its days setting above) and a booking kept past Sunday morning. Changes apply to new bookings; orders already made keep their price.
         </p>
         <form action={saveMutzePriceAction} className="grid gap-4">
           {MUTZE_PERIODS.map((p) => {
@@ -65,15 +65,15 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                 <label className="block"><span className="label">Percent (1 to 200) or dollars to take off</span>
                   <input name={`${p}Value`} inputMode="decimal" defaultValue={r.mode === "percent" ? String(r.percent) : (r.cents / 100).toFixed(2)} className="input" required />
                 </label>
-                <p className="text-sm text-muted sm:pb-2">Now: {r.mode === "percent" && r.percent === 100 ? "the full one-day price" : mutzeLabel(r).replace("Mutze Shabbes price (", "").replace(/\)$/, "")}; {mutzeExample(r)}.</p>
+                <p className="text-sm text-muted sm:pb-2">Now: {r.mode === "percent" && r.percent === 100 ? "the full one-day price" : mutzeLabel(r).replace(/^Mutze Shabb[eo]s price \(/, "").replace(/\)$/, "")}; {mutzeExample(r)}.</p>
               </fieldset>
             );
           })}
           <div className="flex items-start gap-2" data-phone-mutze-regular>
-            <Segmented name="phoneMutzeRegularWeeks" defaultOn={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} ariaLabel="Phone offers Mutze Shabbes on regular weeks" />
-            <span><b>Phone offers Mutze Shabbes on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbes every Saturday night (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbes and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
+            <Segmented name="phoneMutzeRegularWeeks" defaultOn={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} ariaLabel="Phone offers Mutze Shabbos on regular weeks" />
+            <span><b>Phone offers Mutze Shabbos on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbos every Saturday night (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
           </div>
-          <button className="btn-dark w-fit">Save Mutze Shabbes price</button>
+          <button className="btn-dark w-fit">Save Mutze Shabbos price</button>
         </form>
       </section>
     </div>

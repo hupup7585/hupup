@@ -16,7 +16,7 @@ export default async function OwnerSettingsPage() {
       <h1 className="text-2xl font-black sm:text-3xl">Settings</h1>
       <p className="mb-4 mt-1 text-muted">Every setting of the Admin website in one place. Open a section to change it. Each setting shows what it does, its history, Undo last change and Reset to original; nothing changes for customers until you save or publish it.</p>
       <form action="/admin/config" className="mb-5 flex w-full gap-2" role="search" data-settings-search>
-        <input name="q" className="input" placeholder="Find a setting by name (for example: delivery, Shabbes, refund)" aria-label="Find a setting" />
+        <input name="q" className="input" placeholder="Find a setting by name (for example: delivery, Shabbos, refund)" aria-label="Find a setting" />
         <button className="btn-ghost">Find</button>
       </form>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-settings-tiles>

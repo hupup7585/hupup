@@ -1200,7 +1200,7 @@ async function setRole(productId: number) {
 const ROLE_SIZE = { maze_six: 6, maze_four: 4, six_guns: 6, four_guns: 4, maze: null, none: null } as const;
 
 /** Items in a hidden add-on group (ocean balls, laser tag extra packs), in size order. */
-async function addOnProducts(categoryName: string) {
+async function addOnProducts(categoryName: string, withInactive = false) {
   // Phase 4: a category the Owner set as this kind of add-on is that group; one set as another kind is not, even with
   // the name. Nothing set: the category with exactly this name, as before.
   const kind = categoryName === OCEAN_BALLS_CATEGORY ? "ocean_balls" : categoryName === LASER_ADDONS_CATEGORY ? "laser_addons" : null;
@@ -1210,14 +1210,25 @@ async function addOnProducts(categoryName: string) {
   const others = typed.filter(([, k]) => k !== kind).map(([id]) => Number(id));
   const which = ids.length ? or(inArray(categories.id, ids), and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined)) : and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined);
   return db
-    .select({ id: products.id, name: products.name })
+    .select({ id: products.id, name: products.name, active: products.active })
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
-    .where(and(which, eq(products.active, true)))
+    .where(and(which, withInactive ? undefined : eq(products.active, true)))
     .orderBy(asc(products.sizeOrder), asc(products.id));
 }
-/** The three ocean ball sets (a hidden category "Ocean balls", sizes 1 to 3: 200, 500 and 700 balls). */
-const oceanBallProducts = () => addOnProducts(OCEAN_BALLS_CATEGORY);
+/**
+ * Deep check Nov 30 06:00 A12: key 1, 2, 3 are always the 200, 500 and 700 sets (the set whose name has that number of
+ * balls, else its place in size order counting the sets turned off too). With one set turned off its line is left out
+ * and its key does nothing; before, the keys followed the list, so with 200 off "200 balls for 15 dollars, press 1"
+ * added the 500 set. Null = that set is off or missing.
+ */
+async function oceanBallSlots(): Promise<({ id: number; name: string } | null)[]> {
+  const all = await addOnProducts(OCEAN_BALLS_CATEGORY, true);
+  return ([200, 500, 700] as const).map((balls, i) => {
+    const set = all.find((p) => new RegExp(`\\b${balls}\\b`).test(p.name)) ?? (all.some((p) => /\b(200|500|700)\b/.test(p.name)) ? undefined : all[i]);
+    return set && set.active ? { id: set.id, name: set.name } : null;
+  });
+}
 export const OCEAN_BALLS_CATEGORY = "Ocean balls";
 export const LASER_ADDONS_CATEGORY = "Laser tag add-ons";
 
@@ -1350,8 +1361,12 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // Deep check Nov 27 (item 8): a day that can no longer be booked (closed, or today after the same-day cut-off) is
   // left out, like a day that has passed
   const cal = await getSettings();
+  // Main session, Nov 30: a Mutze Shabbos Saturday the phone books (saturday_mutze_notice) is closed by day but bookable
+  // at night, so its cart comes back like any open day (it was always left out)
+  const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+  const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
   return rows
-    .filter((r) => !r.paid && r.date >= today && checkEventDate(r.date, cal).ok && sameDayOpen(r.date, calendarNow(), cal as never))
+    .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
     .map(({ paid: _p, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -1945,7 +1960,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   }
   await clearSpan(ctx, date);
   await chooseDay(ctx, date);
-  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbos, delivery at ${time}, pickup Sunday` /* written in Admin's call journey: "Shabbos" (A36) */, { date, deliveryAt: at.toISOString() });
   back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
   return true;
 }
@@ -2689,18 +2704,21 @@ const handlers: Record<string, Handler> = {
   "catalog-part"(ctx, vr) {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
+    // Deep check Nov 30 06:00 A21: nk (when the caller first went silent here) rides along, so silence ends the call
+    // after the Admin no-key time like every other screen, instead of asking again without end
+    const nk = ctx.query.get("nk") ?? undefined;
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerCatalogKey"), finishOnKey: "", action: url("catalog-key", { part, add }), method: "POST" });
     sp(g, ctx, part === "domain" ? "catalog_domain" : "catalog_email_local");
     sp(g, ctx, "type_hint"); // Abraham, Nov 24, 2026: every typing step: "To type it with your keypad, press 9."
     vr.play(`${config.baseUrl()}/audio/tone.wav`);
     if (sttActive()) {
       // Speech to text (preview only): record the spoken letters, Google types them up while the soft clip plays
-      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add }), method: "POST" });
+      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add, nk }), method: "POST" });
       // Extra check (phone pass 2, #1): nothing said after the tone: Twilio skips the action for an empty recording and
       // runs the next step, so it goes the same way as an empty recording (catalog-stt-recorded), never a hang-up
-      return back(vr, "catalog-said", { part, add, empty: 1 });
+      return back(vr, "catalog-said", { part, add, empty: 1, nk });
     }
-    const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add }), method: "POST" });
+    const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add, nk }), method: "POST" });
     void s;
     return repeatMenu(vr, ctx, "catalog-part", { part, add });
   },
@@ -2747,14 +2765,15 @@ const handlers: Record<string, Handler> = {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
     const secs = Number(ctx.body.RecordingDuration || 0);
-    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1 });
+    const nk = ctx.query.get("nk") ?? undefined;
+    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1, nk });
     const [row] = await db
       .insert(schema.spokenAnswers)
       .values({ callSid: ctx.callSid, field: `catalog_${part}`, recordingSid: ctx.body.RecordingSid || null, recordingUrl: ctx.body.RecordingUrl, durationSec: secs })
       .returning({ id: schema.spokenAnswers.id });
     runLater(() => transcribeAnswer(row.id, CATALOG_LETTER_HINTS));
     vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
-    return back(vr, "catalog-stt-check", { part, add, a: row.id, w: 1 });
+    return back(vr, "catalog-stt-check", { part, add, a: row.id, w: 1, nk });
   },
 
   async "catalog-stt-check"(ctx, vr) {
@@ -2762,12 +2781,13 @@ const handlers: Record<string, Handler> = {
     const add = ctx.query.get("add") ?? undefined;
     const a = Number(ctx.query.get("a"));
     const w = Number(ctx.query.get("w") || 1);
+    const nk = ctx.query.get("nk") ?? undefined;
     const row = await callSpokenAnswer(ctx, a);
     if (row && row.status === "pending" && w < STT_MAX_WAITS) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
-      return back(vr, "catalog-stt-check", { part, add, a, w: w + 1 });
+      return back(vr, "catalog-stt-check", { part, add, a, w: w + 1, nk });
     }
-    return back(vr, "catalog-said", { part, add, a: row?.id });
+    return back(vr, "catalog-said", { part, add, a: row?.id, nk });
   },
 
   async "catalog-said"(ctx, vr) {
@@ -2775,7 +2795,8 @@ const handlers: Record<string, Handler> = {
     const keep = ctx.query.get("add") === "1" ? catPart(ctx, part) : "";
     const typedUp = await callSpokenAnswer(ctx, Number(ctx.query.get("a")));
     const said = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");
-    if (!said && !keep) return back(vr, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
+    // A21: nothing heard: the usual no-key path (its line, then the same question; ends after the Admin no-key time)
+    if (!said && !keep) return idleNoKey(vr, ctx, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
     await updateSession(ctx.callSid, { data: { [part === "domain" ? "catDomain" : "catLocal"]: keep + said, catStt: typedUp ? 1 : undefined } }, ctx.session);
     return back(vr, "catalog-got", { part });
   },
@@ -4049,7 +4070,7 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("ocean-choice", { d, n }));
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
-    const sets = await oceanBallProducts();
+    const sets = await oceanBallSlots();
     const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
     const { addOnChargeCents } = await import("@/lib/orders");
     const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
@@ -4074,8 +4095,8 @@ const handlers: Record<string, Handler> = {
     if (k === "*") return n === "cart" ? back(vr, "cart") : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
     if (k === "0") return back(vr, "cart");
     if (!k) return noInput(vr, ctx, "ocean", { d: date, n });
-    const sets = await oceanBallProducts();
-    const pick = /^[1-3]$/.test(k) ? sets[Number(k) - 1] : undefined;
+    const sets = await oceanBallSlots();
+    const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {
       sp(vr, ctx, "not_valid"); // pound too: there is no skip line any more
       return back(vr, "ocean", { d: date, n });
@@ -4146,7 +4167,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d) {
       sp(vr, ctx, "not_valid"); // # or any other key
-      return back(vr, "cart", { c });
+      return back(vr, "cart", { c, f }); // A20: the "free that date" filter is kept (P21)
     }
     return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
   },
@@ -4921,7 +4942,8 @@ const handlers: Record<string, Handler> = {
     if (d === "1") return back(vr, "addr-price");
     if (d === "*") return back(vr, "addr-street"); // star: one step back
     if (d === "2") {
-      await updateSession(ctx.callSid, { data: { address: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, unitUnverified: undefined } }, ctx.session);
+      // A18: the directory pick's area and address go too (the new address was read back with the old pick's area)
+      await updateSession(ctx.callSid, { data: { address: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, unitUnverified: undefined, dirArea: undefined, dirPick: undefined } }, ctx.session);
       return back(vr, "addr-house"); // the address again, from the house number
     }
     sp(vr, ctx, "not_valid");
@@ -5088,6 +5110,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async "phone-heard"(ctx, vr) {
+    if (String(ctx.body.Digits ?? "").includes("*")) return back(vr, "phone"); // A22: star is one step back (the shared rule)
     const e164 = toE164(ctx.body.Digits);
     if (!e164) {
       sp(vr, ctx, "phone_bad");
@@ -5237,11 +5260,25 @@ const handlers: Record<string, Handler> = {
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
+    // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery
+    // time "every place"): a Saturday-night day booked on the phone keeps the delivery time the caller heard. The label
+    // comes from the one place New booking takes it (staffMutze's deliveryLabel, written "Shabbos", Abraham Nov 30,
+    // 12:42 AM), so the order page and delivery list show the same words for both; the phone already offered this
+    // Saturday (phoneMutzeSaturday), so the staff switch for regular weeks does not apply here
+    const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+    const { staffMutze } = await import("@/lib/staff-mutze");
+    const mutzeTime = (date: string) => {
+      if (!phoneMutzeSaturday(date, settings as never, (iso) => dayInfo(iso, settings).closed)) return null;
+      const m = staffMutze(date, { ...(settings as object), staffMutzeEveryWeek: true } as never);
+      return m.ok ? m.deliveryLabel : null;
+    };
     for (const { o, t } of perDay) {
+      const mt = mutzeTime(o.order.eventDate);
       await db
         .update(orders)
         .set({
           customerId,
+          ...(mt ? { deliveryTime: mt } : {}),
           deliveryAddress: data.address,
           unitNotVerified: Boolean(data.unitUnverified), // Nov 25, 2026: staff confirm the unit before delivery
           ...(data.directions ? { notes: sql`COALESCE(${orders.notes}, '') || ${`Delivery directions (from the caller): ${data.directions}. `}` } : {}),

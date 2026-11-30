@@ -2,7 +2,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import DualDate from "@/components/DualDate";
 import NotActive from "@/components/NotActive";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
@@ -54,6 +54,7 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 /** Bookkeeping (Abraham T): Owner only. */
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requireBooks();
+  await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   const today = todayISO();
@@ -68,7 +69,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
 
   return (
     <div className="w-full" data-bookkeeping>
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{bookTabLabel(tab)}</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{(await import("@/lib/bookkeeping-tab-names")).bookTabNames()[tab] ?? bookTabLabel(tab)}</h1>
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
       <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
@@ -398,7 +399,11 @@ async function Expenses({ cats }: { cats: string[] }) {
 }
 
 async function Bills({ cats, today }: { cats: string[]; today: string }) {
-  const bills = await db.select().from(schema.bookBills).orderBy(desc(schema.bookBills.id)).limit(100);
+  // Deep check Nov 30 06:00 A25: the latest 100, plus every bill not paid in full however old (it could no longer be paid)
+  const latestBills = await db.select().from(schema.bookBills).orderBy(desc(schema.bookBills.id)).limit(100);
+  const seenBills = new Set(latestBills.map((b) => b.id));
+  const unpaidBills = (await db.select().from(schema.bookBills).where(and(ne(schema.bookBills.status, "void"), sql`${schema.bookBills.amountCents} > COALESCE((SELECT SUM(e.amount_cents) FROM book_entries e WHERE e.bill_id = ${schema.bookBills.id}), 0)`)).orderBy(desc(schema.bookBills.id))).filter((b) => !seenBills.has(b.id));
+  const bills = [...latestBills, ...unpaidBills].sort((a, b) => b.id - a.id);
   const open = new Map((await openBills()).map((b) => [b.id, b]));
   const aging = await payablesAging(today);
   const buckets = ["current", "1-30", "31-60", "61-90", "90+"] as const;
@@ -525,7 +530,11 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
 }
 
 async function Bank({ cats }: { cats: string[] }) {
-  const lines = await db.select().from(schema.bookBankLines).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id)).limit(300);
+  // A25: the latest 300, plus every line still waiting to be matched, however old
+  const latestLines = await db.select().from(schema.bookBankLines).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id)).limit(300);
+  const seenLines = new Set(latestLines.map((l) => l.id));
+  const waitingLines = (await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched")).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id))).filter((l) => !seenLines.has(l.id));
+  const lines = [...latestLines, ...waitingLines].sort((a, b) => (a.lineDate === b.lineDate ? b.id - a.id : a.lineDate < b.lineDate ? 1 : -1));
   const unmatched = lines.filter((l) => l.status === "unmatched");
   return (
     <>

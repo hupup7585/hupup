@@ -492,8 +492,29 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
       }
       // MMS failed: keep the record of the failure, then send the same text without media.
       await markFailed(messageId, err.code, `MMS failed: ${err.message}`);
+      // Deep check Nov 30 06:00 A26: a picture-only text (catalog pictures have no words) has nothing to resend as plain
+      // words; Twilio refuses an empty text (21602) and the daily report showed a second, false failure
+      if (!String(m.body ?? "").trim()) return { sent: false, messageId, error: `MMS failed: ${err.message}` };
       const retry = await m.retry();
       return { ...retry, mmsFallback: true };
+    }
+    // Deep check Nov 30 06:00 A10: no answer from Twilio (a timeout, a dropped connection: no Twilio error number) can
+    // still mean the text was taken. Twilio is asked, as for a picture text (V32); taken = its id and status are kept.
+    // Otherwise the failure is written as a guess, so Twilio's own later status (sent, delivered) replaces it (N2): it
+    // was "failed" for good, so the catalog could be texted twice a day and a 6th promotion could go out.
+    const noAnswer = !(typeof (err as { status?: unknown }).status === "number" || /^\d+$/.test(String(err.code ?? "")));
+    if (noAnswer) {
+      const found = await sentByTwilio(to, m.body, startedAt);
+      if (found && found !== "unknown") {
+        if (messageId)
+          await db
+            .update(schema.messages)
+            .set({ twilioSid: found.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${found.status || "sent"} ELSE ${schema.messages.status} END` })
+            .where(eq(schema.messages.id, messageId));
+        return { sent: true, sid: found.sid, messageId };
+      }
+      await markFailed(messageId, undefined, `${CUT_OFF_GUESS}: no answer from Twilio (${err.message ?? "no reply"}); if Twilio took it, its status replaces this.`);
+      return { sent: false, messageId, error: err.message || "SMS failed" };
     }
     await markFailed(messageId, err.code, err.message);
     if (String(err.code) === "21610" && m.customer) {

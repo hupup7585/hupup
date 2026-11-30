@@ -139,7 +139,8 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 };
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
-export default function Sidebar({ logout, role = "owner", name, taskBadge, inboxUnread = 0 }: { logout: () => Promise<void>; role?: Role; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number }) {
+/** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
+export default function Sidebar({ logout, role = "owner", name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
@@ -168,8 +169,10 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
       localStorage.setItem("hupup-nav-groups", JSON.stringify(next));
     } catch {}
   };
-  const link = ([href, Icon, label]: Item) => {
+  const link = ([href, Icon, defaultLabel]: Item) => {
     const on = active(href);
+    const tab = href.startsWith("/admin/bookkeeping?tab=") ? href.slice("/admin/bookkeeping?tab=".length) : null;
+    const label = (tab && bookNames?.[tab]) || defaultLabel;
     return (
       <Link
         key={href}

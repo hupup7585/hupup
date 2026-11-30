@@ -16,7 +16,8 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Could not read that photo."))), "image/jpeg", 0.82));
 }
 
-export default function StopActions({ orderId, phone, stop, done, stage }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string }) {
+/** `labels`: the stage names in the Owner's words (Settings > Wording, Delivery stage names), from the server page. */
+export default function StopActions({ orderId, phone, stop, done, stage, labels }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string> }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [tpl, setTpl] = useState<TemplateKey>(stop === "delivery" ? "on_the_way" : "pickup_reminder");
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
@@ -71,11 +72,11 @@ export default function StopActions({ orderId, phone, stop, done, stage }: { ord
       </div>
       {!done && stage !== "out_for_delivery" && stage !== "out_for_pickup" && (
         <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup")))}>
-          <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? "Out for delivery" : "Out for pickup"}
+          <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? (labels?.out_for_delivery ?? "Out for delivery") : (labels?.out_for_pickup ?? "Out for pickup")}
         </button>
       )}
       <button type="button" className="btn-dark w-full" disabled={pending || done} onClick={() => start(async () => setMsg(await markDoneAction(orderId, stop)))}>
-        <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? "Delivered" : "Picked up") : stop === "delivery" ? "Mark delivered" : "Mark picked up"}
+        <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? (labels?.delivered ?? "Delivered") : (labels?.picked_up ?? "Picked up")) : stop === "delivery" ? "Mark delivered" : "Mark picked up"}
       </button>
       {problem === null ? (
         <button type="button" className="btn-ghost w-full text-[#b3261e]" data-stage-problem disabled={pending} onClick={() => setProblem("")}>

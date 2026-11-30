@@ -58,6 +58,14 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
     const block = (await import("@/lib/tax-exempt")).deliveryBlock(full.order);
     if (block) return { ok: false, message: block };
   }
+  // Settings plan step 5: when the Owner's switch "photo required" is on, a stop needs its photo before Delivered / Picked up
+  const { getSettings } = await import("@/lib/settings");
+  const need = (await getSettings()).deliveryPhotoRequired;
+  if (need === true || String(need) === "true") {
+    const { and: andP, eq: eqP } = await import("drizzle-orm");
+    const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop))).limit(1);
+    if (!photo) return { ok: false, message: `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
+  }
   const from = full.order.status;
   const ok = stop === "delivery" ? from === "CONFIRMED" : from === "DELIVERED";
   if (!ok) return { ok: false, message: stop === "delivery" ? "Only confirmed (paid) orders can be marked delivered." : "Mark it delivered first." };

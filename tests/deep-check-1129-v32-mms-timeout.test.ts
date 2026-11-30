@@ -112,7 +112,9 @@ describe("V32: a picture text with no answer from Twilio is never sent twice", (
     h.mode = "timeout-lost";
     const done = await catalogByText();
     expect(pictureCopies()).toHaveLength(0);
-    expect(toCaller()).toHaveLength(2); // the words, then the plain copy of the picture message
+    // Deep check Nov 30 06:00 A26: this catalog picture has no words, so there is no plain copy to send (an empty text,
+    // which Twilio refuses with 21602); only the words message reaches the caller
+    expect(toCaller()).toHaveLength(1);
     expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET: the 4 pieces
   });
 
@@ -130,7 +132,7 @@ describe("V32: a picture text with no answer from Twilio is never sent twice", (
     h.mode = "refused";
     const done = await catalogByText();
     expect(pictureCopies()).toHaveLength(0);
-    expect(toCaller()).toHaveLength(2);
+    expect(toCaller()).toHaveLength(1); // A26: no empty plain copy of a picture with no words
     const rows = await pictureRowsWords();
     expect(rows.some((r) => r.status === "failed" && r.errorCode === "11200")).toBe(true);
     expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET: the 4 pieces

@@ -12,6 +12,12 @@ import { runWhileAwake } from "@/lib/cron-schedule";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Hup Up Attractions", robots: { index: false } };
 
+/** The Bookkeeping tab names in the Owner's words for the side menu (Settings > Wording). */
+async function sidebarBookNames() {
+  await (await import("@/lib/customer-words")).loadWords();
+  return (await import("@/lib/bookkeeping-tab-names")).bookTabNames();
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireAdmin();
   // Staff are using Admin, so the database is awake anyway: the time-sensitive jobs get a chance to run, after the page
@@ -19,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-bg lg:flex">
       <Suspense fallback={null}>
-        <Sidebar logout={logoutAction} role={staff.role} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
+        <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
       </Suspense>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
         {/* Abraham, Nov 29, 2026, 3:40 PM: recordings whose words a saved setting made wrong, on every Admin page for the

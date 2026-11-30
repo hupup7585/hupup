@@ -21,8 +21,12 @@ const ROLE_TABLE: [string, string, string, string][] = [
   ["Settings, phone system, bookkeeping", "Full access", "No access", "No access"],
 ];
 
+import { loadWords, word } from "@/lib/customer-words";
+
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const me = await requireOwner();
+  await loadWords(); // the role names in the Owner's words (Settings > Wording, Staff role names)
+  const n = { owner: word("roles.owner"), secretary: word("roles.secretary"), delivery: word("roles.delivery") };
   const [users, settings] = await Promise.all([db.select().from(schema.adminUsers).orderBy(asc(schema.adminUsers.name)), getSettings()]);
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
   if ((await searchParams).new === "1") {
@@ -30,12 +34,12 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     return (
       <div className="w-full space-y-6">
         <PageHeader title="Staff" subtitle="Who can sign in to Admin, and what they can do." />
-        <SimpleStaff rows={rows} ownerUsername={settings.ownerUsername} ownerHasRow={rows.some((r) => r.isSelf)} />
+        <SimpleStaff rows={rows} ownerUsername={settings.ownerUsername} ownerHasRow={rows.some((r) => r.isSelf)} roleNames={n} />
         <details className="rounded-2xl border border-line bg-white p-4">
           <summary className="cursor-pointer text-base font-bold">What each role can do</summary>
           <ul className="mt-3 space-y-2 text-base">
             {ROLE_TABLE.map(([area, o, se, d]) => (
-              <li key={area}><b>{area}:</b> Owner: {o}. Secretary: {se}. Delivery: {d}.</li>
+              <li key={area}><b>{area}:</b> {n.owner}: {o}. {n.secretary}: {se}. {n.delivery}: {d}.</li>
             ))}
           </ul>
         </details>
@@ -61,7 +65,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                 <div className="font-bold">{u.name}</div>
                 <div className="text-sm text-muted">{u.username ? `Username ${u.username} · ` : ""}{formatPhone(u.phone)}{u.email ? ` · ${u.email}` : ""}</div>
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  <Badge tone={u.role === "owner" ? "done" : u.role === "secretary" ? "scheduled" : "pending"}>{u.role}</Badge>
+                  <Badge tone={u.role === "owner" ? "done" : u.role === "secretary" ? "scheduled" : "pending"}>{n[u.role as keyof typeof n] ?? u.role}</Badge>
                   {!u.active && <Badge tone="muted">Deactivated</Badge>}
                   {u.passwordHash && <Badge tone="muted">Password set</Badge>}
                   {u.googleEmail && <Badge tone="muted">Google sign-in</Badge>}
@@ -78,7 +82,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <Section title="What each role can do">
         <table className="w-full text-sm" data-staff-permissions>
           <thead>
-            <tr><th className="th">Area</th><th className="th">Owner</th><th className="th">Secretary</th><th className="th">Delivery</th></tr>
+            <tr><th className="th">Area</th><th className="th">{n.owner}</th><th className="th">{n.secretary}</th><th className="th">{n.delivery}</th></tr>
           </thead>
           <tbody>
             {ROLE_TABLE.map(([area, o, se, d]) => (

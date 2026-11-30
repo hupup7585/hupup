@@ -17,8 +17,16 @@ import { db, schema } from "@/lib/db";
 export const STAFF_HOLD_EXPLAIN =
   "Put on hold keeps this order's items and days reserved for the time you choose. While it is on hold nobody can book them (website, phone or staff), it is not on the delivery list or the driver screen, and it does not go out. It ends when you book it (Confirmed or paid), or when the time is up: then it shows Hold expired and the items are free again. Nothing is deleted. You can extend it, shorten it or release it early.";
 
-/** Longest hold staff can set (a safety limit, so a typo can't hold items for years). */
+/** Longest hold staff can set (a safety limit, so a typo can't hold items for years): the default of the Owner's setting
+ * staffHoldMaxDays (All settings, settings plan step 4). */
 export const MAX_HOLD_DAYS = 90;
+
+/** The Owner's longest hold in days (1 to 365; the default 90 when the setting is empty or odd). */
+export async function maxHoldDays(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const n = Number((await getSettings()).staffHoldMaxDays);
+  return Number.isInteger(n) && n >= 1 && n <= 365 ? n : MAX_HOLD_DAYS;
+}
 
 export class HoldError extends Error {}
 
@@ -33,7 +41,7 @@ export function holdUntilLabel(end: Date): string {
 
 /**
  * The hold's end from the form: a length (amount and minutes, hours or days) or an exact date and time in Eastern
- * time. Must be in the future and at most MAX_HOLD_DAYS away.
+ * time. Must be in the future and at most the Owner's longest hold (staffHoldMaxDays, 90 days at first) away.
  */
 export async function holdEndFrom(input: { amount?: string | null; unit?: string | null; date?: string | null; time?: string | null }, now = new Date()): Promise<Date> {
   let end: Date;
@@ -50,7 +58,8 @@ export async function holdEndFrom(input: { amount?: string | null; unit?: string
     end = new Date(now.getTime() + n * per);
   }
   if (end.getTime() <= now.getTime()) throw new HoldError("The end of the hold must be later than now.");
-  if (end.getTime() > now.getTime() + MAX_HOLD_DAYS * 86_400_000) throw new HoldError(`A hold can be at most ${MAX_HOLD_DAYS} days.`);
+  const max = await maxHoldDays();
+  if (end.getTime() > now.getTime() + max * 86_400_000) throw new HoldError(`A hold can be at most ${max} days.`);
   return end;
 }
 

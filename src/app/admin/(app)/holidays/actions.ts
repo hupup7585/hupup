@@ -24,7 +24,7 @@ export async function saveHolidayRowsAction(rows: RowInput[]): Promise<{ ok: boo
       continue;
     }
     // Extra check N1: Shabbes and Yom Tov always stay closed (Hark C1); an Open entry there would not take effect
-    if (r.choice === "open" && isShabbosOrYomTov(r.date)) return { ok: false, message: `${r.date} is Shabbes or Yom Tov: it always stays closed. Choose Default or Closed.` };
+    if (r.choice === "open" && isShabbosOrYomTov(r.date)) return { ok: false, message: `${r.date} is Shabbos or Yom Tov: it always stays closed. Choose Default or Closed.` };
     let hours: string | null = null;
     if (r.choice === "open" && r.hours.trim()) {
       hours = normalizeHours(r.hours);

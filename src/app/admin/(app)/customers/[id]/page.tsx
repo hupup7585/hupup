@@ -29,6 +29,8 @@ const when = (d: Date | string) => dualDateTime(d);
 type Event = { at: Date; kind: string; text: string; href?: string };
 
 /** One customer: details (editable), bookings, and a timeline of texts, calls and voicemails. */
+import { callOutcomeName } from "@/lib/call-outcomes";
+
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
@@ -64,7 +66,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       kind: m.direction === "in" ? "Text from customer" : m.kind === "marketing" ? "Promo text sent" : "Text sent",
       text: m.body + (m.direction === "out" ? ` (${m.status}; sent by ${m.userId ? senders.get(m.userId) ?? "staff" : "System"})` : ""),
     })),
-    ...calls.map((k) => ({ at: new Date(k.started_at), kind: "Call", text: k.outcome.replace(/_/g, " ") })),
+    ...calls.map((k) => ({ at: new Date(k.started_at), kind: "Call", text: callOutcomeName(k.outcome) })),
     ...vms.map((v) => ({ at: v.at, kind: "Voicemail", text: v.transcription || `${v.durationSec}s message`, href: "/admin/voicemail" })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   const showMoney = staff.role === "owner";

@@ -59,7 +59,8 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         <input name="firstName" type="text" autoComplete="given-name" className="mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none" />
       </label>
       {/* Honeypot: hidden from people, bots fill it in */}
-      <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />
+      {/* A28: display none (as the catalog form), so browser address autofill never fills it and drops a real sign-up */}
+      <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 
       <fieldset className="space-y-4">
         <legend className="mb-2 font-bold">Choose the Texts You Want (Check One or Both)</legend>

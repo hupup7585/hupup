@@ -75,7 +75,7 @@ describe("box 150 and box 149 (approved Nov 18, 2026)", () => {
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, h.session.orderId!));
     expect(o.pickupDate).toBe("2028-04-16");
     expect(o.subtotalCents).toBe(30000);
-    expect(o.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
+    expect(o.offerNote).toBe("Friday and Mutze Shabbos: one and a half days");
   });
   it("extra check HT1: box 150 'Friday only' after an earlier Friday + Mutze Shabbes span (box 17) sets the span aside (one day's price, not 1.5)", async () => {
     h.session.orderId = null;

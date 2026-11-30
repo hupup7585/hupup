@@ -124,6 +124,14 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Admin column, later items
 
+- **A11 (2026-11-30-0600 deep check; unclaimed, no column owns src/app/text-alerts) claimed and DONE by claude/optimistic-lovelace-ss2ioj**: the website "Order and Service Notifications" box no longer sends the order-texts confirmation to a number whose order texts are already on (its latest order-texts record is a sign-up), so the form cannot text anyone's number up to 6 times a day. A number that stopped and is let back in still gets it once. No words changed. Whether it is only ever the first time stays decision 68. Test a11-order-texts-signup-once (the real sign-up action 3 times: 1 text; fails before).
+
+- **A31, docs half (2026-11-30-0600 deep check; unclaimed, config-explanations.ts is the Admin file) DONE by claude/optimistic-lovelace-ss2ioj**: the All settings explanation of "Offer: Thursday to Sunday" now says New booking only; the phone does not offer it (a Thursday phone booking is picked up Friday at one day's price) and the website does not either. Staff words only. Whether the phone SHOULD offer it stays Abraham's decision. Tests: a31-thu-sun-explanation (simulated call with the switch on: Friday pickup, $200, no Thursday to Sunday note).
+
+- **A36 (2026-11-30-0600 deep check; Admin column) DONE by claude/optimistic-lovelace-ss2ioj**: the two written places left after Z15 now say "Shabbos": the call-journey step "Saturday ...: Mutze Shabbos, delivery at ..., pickup Sunday" (`flow.ts`, Admin's call journey only) and the offer note "Friday and Mutze Shabbos: one and a half days" (`offers.ts`, saved on the order). Orders saved before keep "Friday and Mutze Shabbes: ..." and still count everywhere (`isFriMutzeNote`, `second-day.ts` HALF_DAY_NOTES). The spoken box 149 keeps "Shabbes". Tests: a36-written-shabbos; simulated call nov18-booking (box 150 -> 149 -> order note); 52 tests. Key 8 not touched.
+
+- **Z15 Admin labels (2026-11-30-0300 deep check; Admin column) DONE by claude/optimistic-lovelace-ss2ioj**: every word written on an Admin screen says "Shabbos" (Abraham, Nov 30, 12:42 AM: "Shabbes is only for recordings"): the paid-after-cut-off tag "Paid after Shabbos cut-off - Owner review", Offers and the Mutze Shabbos price, Hours, Calendar settings, New booking, holidays, All settings labels and explanations, the Settings tiles, the week headings and the staff Mutze delivery label (129 places). Comments, code names and the phone's spoken lines (src/lib/ivr) are unchanged. All settings finds a setting with either spelling. Test z15-admin-written-shabbos. No phone call path changed (staff screens only), so no simulated call applies.
+
 - **Board item 15 (Abraham's 8:41 PM check 1): "Still the computer voice on a booking call" DONE on claude/optimistic-lovelace-ss2ioj**: Admin > Hotline prompts > Recording text list shows at the top every piece the booking path needs with no recording on the line (box 154 pieces, the balloon list clips, every active item's name clip, the number, price and date clips, the box 18 pieces, "Successfully added to your cart", the laser and paddle lines), with the count and a link to each slot; "on the line" uses the phone's own rule (a finished upload for that slot, put on the line; PIECE_ALIAS followed). Test board-15-computer-voice-list: every slot recorded except three: the list shows exactly those three, and whole balloon, laser and paddle booking calls say exactly those in the computer voice and nothing else.
 - **U18 DONE on claude/optimistic-lovelace-ss2ioj (aee9f69e)**: each staff member's remembered device is kept on a shared browser (one cookie, a mark per staff member; old marks still count; a removed one comes back as new, never deleted). Test board-u18-device-per-user (4 fail before, pass after).
 - **Order 1094 (Hark 2:30 and 3:08 PM, HIGH, payments) DONE on claude/optimistic-lovelace-ss2ioj** (94674943, b560f100, a5f89622): a refused Sola notice is logged and emailed; every notice is written down and listed in Admin > System status; JSON bodies and as-sent signatures read; before any hold is released (and on /paid and when a waiting order is opened) Sola's own report is checked and an approved sale recorded, never on an order already paid in full. Tests sola-1094-safety-net, sola-webhook-log. Plus Charge card now (d33d3ed3, charge-card-now).
@@ -309,3 +317,32 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
 - **Main session, LIVE 10:05 UTC (Nov 30; d8f922a, dpl_2KbDzBTV4J7tTmzxeQ8fT7En87ps READY)**: the 08:15 batch (blocked by the usage limit until 10:00): Saturday Mutze notice, item 34 phone side, Admin 29-34 + 31 + 7431656 + b01e47c, jolly-newton through d391f9b (W1-W25, X1, X3, X4, Y1-Y6). Checked on ed31f42: suite 4,483 / 0, build OK, key 8 6/6.
 - **Main session, ready for the 12:05 UTC window**: X6 (b082909: the first added line and the someone-home line play before the keys, so a key cannot cut them off); Z5 + Z6 claimed from the 03:00 list and FIXED (daf4fd7: the add-3 press and the declined-notice minutes are one statement each, so a staggered press or a second notice never adds again; Z5 test fails before). X2 = covered by the Saturday Mutze notice (Abraham 12:58 / 1:04 AM). X5 = words (Abraham). Order 1094's old Mutze time text = live data, left for Abraham / Hark.
+- **Deep-check column (06:00 session, claude/fervent-babbage-yrohl8), Nov 30 ~8:15 AM ET**: board checked: no open phone
+  code item in any column (A36 done by the Admin session a4254212, old "Shabbes" offer note still matched; A21 by the
+  main session 846a095). **In progress by claude/fervent-babbage-yrohl8**: random-key phone calls with new seeds at every
+  holiday moment on this branch (live 3e8334f2 + the 06:00 fixes A1-A32), then simulated calls for the phone fixes in it
+  (A2 Mutze time, A12 ocean keys, A17 New Year date, A18 address again, A20 cart filter, A22 star). Each bug found is
+  posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), ready to merge**: phone random-key check of this branch
+  (live 3e8334f2 + the 06:00 fixes): seeds 31415 and 27182, 60 calls at each of the 15 week and holiday moments
+  (1,800 calls): no crash, dead end or loop. Whole simulated calls for the phone fixes: A2 (Motzei Shabbos Dec 5 by phone
+  and by New booking save identical "Mutze Shabbos, delivery from ..." times), A12 (new: balloon, 9, 2 with the 200 set
+  off adds the 500 set and the menu never says 200; fails on the old key mapping), A17 / A18 / A20 / A22 (step tests).
+  No finding. No words changed.
+- **Main session, LIVE 12:06 UTC (Nov 30; 3e8334f)**: Z5/Z6, Z26-Z30, X6, item 34 phone side, 27.3 note transcript; checks green.
+- **Main session, 14:05 UTC batch** (checked on b9d489a: suite 4,687 passed / 0 failed, key 8 6/6, build OK, typecheck OK; 200 random-key calls on 15 week/holiday moments, no crash or dead end): A21 (main, 846a095: catalog-by-email silence takes the usual no-key path), A33 phone half (main, e699e8b: openNow reopens 2 minutes after Shabbos / Yom Tov like bookingLock; no caller on a call), Admin a4254212 (A36 + 6a5d170e batch), 5754575 (A31 docs), 389aa32 (A11 order-texts sign-up once), the 06:00 deep check 5749027d + 119136fd (A1-A10, A12, A14, A16-A18, A20, A22-A28 as listed there). A33 rest: `src/lib/offer-delivery.ts` is dead (old 4th-Sunday 2x rule, still tested) — left for Abraham to delete himself. Main column: no open phone code item; the rest waits for decisions 29, 33, 65-73, X5 words.
+- **Deep-check column (claude/fervent-babbage-yrohl8), Nov 30 ~8:30 AM ET**: no open phone item in any column (A11, A31,
+  A36, Z15 done by the Admin / website sessions; note for the main session: **A11 is fixed twice**, optimistic-lovelace
+  and bold-ride: keep one). **In progress by claude/fervent-babbage-yrohl8**: review of the phone code that went live at
+  11:37 UTC (3e8334f2) and no session has checked yet: Z27 f4859902, Z28 + Z29 cdc5ddf2, Z30 f7b1442d, X6 b082909f
+  (flow.ts, session.ts, call-journey.ts, prompts.ts). Each bug found is posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column): review of the 11:37 UTC live phone commits, no finding.**
+  Z28 + Z29 (cdc5ddf2): updateSession merges only the changed keys in the database (undefined removes a key, nested
+  objects replaced whole as before); background callbacks run only their own handler. Z27 (f4859902): the Twilio
+  recordings look-up also sees a delivery note's recording, but decision 13 (Nov 29, 10:44 PM) already counts a delivery
+  note as a message (finalizeCallRecordings), so the alerts are the same; the only other Record-verb recordings are
+  speech-to-text answers (preview only). Z30 (f7b1442d): picks the same newest Google recording per line and wording as
+  before. X6 (b082909f): the someone-home line plays before the keys the first time and is saved as said at the end of
+  the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
+  (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
+  **Deep-check column empty; no open phone code item in any column.**
