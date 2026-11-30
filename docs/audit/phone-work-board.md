@@ -154,3 +154,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 
 - **V47 DONE by claude/ecstatic-bell-2wqvwk** (check of the live V32 text fixes): d983d88 looked in Twilio's log with a date-sent filter, so a picture text still queued after a timeout was sent twice; fixed (newest texts, matched by created time), whole-call test fails before. f538e11 / 5124194 (STOP replies) checked: sound.
+
+- **V48 DONE (finding, for the Admin session)**: billing address boxes (556ef5a): Charge card now changes the order (staff hold to Payment pending, an ended hold re-claimed) before it checks the billing address, so a refusal for a missing billing address leaves the order changed with no card page; fix posted (check the billing address first). The rest checked and sound.
