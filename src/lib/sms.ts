@@ -671,6 +671,21 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     const opensAt = bookingLock(now, (await getSettings()) as never).opensAt ?? null;
     if (opensAt && (!next || opensAt.getTime() < next.getTime())) next = opensAt;
   }
+  // Deep check Nov 30 11:58 B7: emails held over Shabbos / Yom Tov (an invoice sent then, V28; the "paid after the
+  // cut-off" email) wait in inbox_drafts.send_at on the same timer; a run with no held text deleted it and they went out
+  // up to 3 hours late. The earliest one counts too (one already due while Shabbos lasts: the reopen time).
+  const d = schema.inboxDrafts;
+  const draftAt = (await db.select({ at: d.sendAt }).from(d).where(and(isNull(d.discardedAt), isNull(d.sentReplyId), sql`${d.sendAt} IS NOT NULL`)).orderBy(asc(d.sendAt)).limit(1))[0]?.at ?? null;
+  if (draftAt) {
+    let at: Date | null = draftAt;
+    if (draftAt.getTime() <= now.getTime()) {
+      const { bookingLock } = await import("@/lib/jewish-calendar");
+      const { getSettings } = await import("@/lib/settings");
+      const lock = bookingLock(now, (await getSettings()) as never);
+      at = lock.locked ? (lock.opensAt ?? null) : null; // not locked: the inbox job in this same run sends it
+    }
+    if (at && (!next || at.getTime() < next.getTime())) next = at;
+  }
   await wake.armWake("held-texts", next);
   // Extra check G10 (Nov 27, 2026): a text held while this run was finishing could be overwritten by a later time;
   // read again after writing and move the timer earlier if needed (never later)
