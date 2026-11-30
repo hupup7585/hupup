@@ -5508,6 +5508,8 @@ const handlers: Record<string, Handler> = {
       const { payingDays } = await import("@/lib/orders");
       const days = payingDays(group.orders, group.primary).map((x) => x.order); // sorted by date: the first delivery and the last pickup
       sp(g, ctx, "pay_approved_dates", { date: spokenDate(days[0].eventDate), pickup: spokenDate(days.map((x) => x.pickupDate).sort().at(-1)!) });
+      // Board item 26 (Abraham, Nov 30, 2026, 10:38 PM ET): right after the delivery date, on a delivery booking only
+      if (days.some((x) => (x.deliveryAddress ?? "").trim())) sp(g, ctx, "delivery_someone_home");
     }
     sp(g, ctx, "phonepay_approved_star");
     return back(vr, "pay-approved-text", { o }); // no key: on to line 4
