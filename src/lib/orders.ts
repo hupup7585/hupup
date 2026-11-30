@@ -622,7 +622,13 @@ export async function markPaid(orderId: number, cents: number, method: string, r
     // the booking is confirmed and the Owner is emailed to refund the sales tax
     const extra = paid - owed;
     await db.update(orders).set({ notes: sql`COALESCE(${orders.notes}, '') || ${`Paid $${(extra / 100).toFixed(2)} more than the total (sales tax on a tax exempt order): refund the difference. `}` }).where(eq(orders.id, orderId));
-    await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[tax exempt overpaid alert]", e));
+    await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null, "tax").catch((e) => console.error("[tax exempt overpaid alert]", e));
+  } else if (waiting && status === "CONFIRMED" && paid > owed) {
+    // Deep check Nov 30 15:00 C4: any other payment above the total (an old card page opened before the order got
+    // cheaper: an item taken off, a discount or a new price) is noted and the Owner is emailed, never confirmed silently
+    const extra = paid - owed;
+    await db.update(orders).set({ notes: sql`COALESCE(${orders.notes}, '') || ${`Paid $${(extra / 100).toFixed(2)} more than the total: check it and refund the difference if it was not meant as a tip. `}` }).where(eq(orders.id, orderId));
+    await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null, "other").catch((e) => console.error("[overpaid alert]", e));
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
@@ -749,7 +755,7 @@ async function linkShrunk(o: { id: number; paymentGroupId: number | null; eventD
   return (p?.removed ?? []).some((r) => r.eventDate === o.eventDate);
 }
 
-async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: number, method: string, ref: string | null) {
+async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: number, method: string, ref: string | null, why: "shrunk" | "tax" | "other" = "shrunk") {
   const { config, BUSINESS_NAME } = await import("@/lib/config");
   const to = config.adminEmail();
   if (!to) return;
@@ -759,6 +765,9 @@ async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: nu
   await sendEmail(
     to,
     `${BUSINESS_NAME}: order #${n} was paid $${(extra / 100).toFixed(2)} too much`,
+    (why === "other"
+      ? [`Order #${n} was paid $${(paidCents / 100).toFixed(2)}, but its total is now $${(owedCents / 100).toFixed(2)}: the order probably got cheaper (an item taken off, a discount or a new price) after the customer opened the card page.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", `The booking is confirmed. Please check it and refund the difference of $${(extra / 100).toFixed(2)} if it was not meant as a tip (Bookkeeping counts it as a tip until then).`, `${config.baseUrl()}${orderPath(orderId)}`].join("\n")
+      : null) ??
     [`Order #${n} was paid $${(paidCents / 100).toFixed(2)}, but its total is now $${(owedCents / 100).toFixed(2)}: some items were taken off its payment link ("Check availability again") before the customer paid the old amount.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", `The booking is confirmed for the items left. Please refund the difference of $${(extra / 100).toFixed(2)}.`, `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
   );
 }
