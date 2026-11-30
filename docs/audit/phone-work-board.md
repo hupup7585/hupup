@@ -438,3 +438,14 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   quiet hours / Shabbos); otherwise only "Thank you, you are now signed up." Combined at the merge with the deep-check
   B24 claim (447f9e63). Test deep-check-1158-b8-on-its-way: 2 fail before, 3 pass after. Decision 75 stays open if
   Abraham wants another line.
+- **C2 (2026-11-30-1500 deep check; /paid summary, confirmation text and email; unclaimed) claimed and FIXED by
+  claude/bold-ride-b340xq**: a Friday rental on Chanukah or Chol Hamoed picked up Saturday night showed "Pickup:
+  Saturday, December 12, 9:00 AM" (on Shabbos). The summary now takes the Mutze Shabbos pickup time (the same
+  mutzePickupTime every other path uses, from the Admin calendar), and a Saturday delivery with no saved time takes the
+  Mutze Shabbos delivery time (mutzeDeliveryAt), not the morning window. Weekdays and a saved clock time unchanged. Same
+  labels, no new words. Test deep-check-1500-c2-paid-summary-mutze: 3 fail before, 4 pass after (incl. the real
+  confirmation text and email after a payment for Fri Dec 11, 2026).
+- **C19 (2026-11-30-1500 deep check; /paid day cards; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: each
+  day card now takes its own day's delivery time and address (by order, not by position: a cancelled day with money on
+  it is in the summary but not in the price lines, so the next day showed its address), and the card is valid HTML (each
+  label and value its own <dl>). No words changed. Test deep-check-1500-c19-paid-day-cards: 2 fail before, 2 pass after.
