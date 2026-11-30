@@ -18,7 +18,7 @@ import { titleCase } from "@/lib/title-case"; // 5 a year everywhere (Abraham, N
 export default function StayInformed({ marketingText, smsNumber, notActive, disabledReason, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro } }: { words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   return (
-    <section id="stay-informed" data-stay-informed className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
+    <section id="stay-informed" data-stay-informed aria-label={titleCase(words.title)} className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
       {/* Abraham: same page width, small line and title size as the other homepage sections; the form stays narrower inside */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div data-stay-informed-body className="max-w-3xl">
@@ -62,7 +62,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               </span>
             </label>
             {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
-            <p className="text-sm text-hu-deep/60" data-sms-grey-line>
+            <p className="text-sm text-hu-deep/75" data-sms-grey-line>
               {SMS_GREY_LINE}
             </p>
             {notActive ? (

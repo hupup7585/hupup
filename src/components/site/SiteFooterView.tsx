@@ -27,7 +27,7 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
           </p>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">{titleCase(headings.explore)}</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.explore)}</h2>
           <ul className="space-y-2 text-white/85">
             {NAV.map(([label, href]) => (
               <li key={href}>
@@ -39,7 +39,7 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
           </ul>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">{titleCase(headings.rentals)}</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.rentals)}</h2>
           <ul className="space-y-2 text-white/85">
             {c.categories.map((cat) => (
               <li key={cat.id}>
@@ -51,7 +51,7 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
           </ul>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">{titleCase(headings.contact)}</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.contact)}</h2>
           <a href={`tel:${c.phoneE164}`} className="flex items-center gap-2 text-xl font-bold text-hu-yellow">
             <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> {c.phoneDisplay}
           </a>
