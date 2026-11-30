@@ -115,7 +115,9 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
   async function startRecording(vr: VR, ctx: Ctx, prompt: PromptKey, done: string, params: Params, maxLength = h.timer(vr, "timerVmGreetingMax")) {
     h.sp(vr, ctx, prompt);
     vr.record({ action: h.url(done, params), method: "POST", maxLength, playBeep: true, finishOnKey: "#", trim: "trim-silence" });
-    return vr;
+    // Deep check Nov 30 15:00 C3: silence after the beep (Twilio skips the action for an empty recording) goes to the same
+    // step with no recording, which already says what to do next, never a silent hang-up
+    return h.back(vr, done, params);
   }
 
   /*

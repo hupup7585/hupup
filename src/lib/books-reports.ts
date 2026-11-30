@@ -401,8 +401,10 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     case "expenses":
       return [{ name: "Expenses", header: ["Category", "Amount"], rows: expensesByCategory(entries).map((r) => [r.category, $(r.cents)]) }];
     case "aging": {
-      const ar = await receivablesAging(to);
-      const ap = await payablesAging(to);
+      // Deep check Nov 30 15:00 C16: as of the period's last day (a past period never lists later invoices or payments)
+      const asOf = to < todayISO() ? to : undefined;
+      const ar = await receivablesAging(to, asOf);
+      const ap = await payablesAging(to, asOf);
       return [
         { name: "Receivables", header: ["Invoice", "Customer", "Issued", "Due", "Amount", "Paid", "Balance", "Aging"], rows: ar.map((i) => [i.id, i.customerName, i.issueDate, i.dueDate, $(i.amountCents), $(i.paidCents), $(i.balanceCents), i.bucket]) },
         { name: "Payables", header: ["Bill", "Vendor", "Bill date", "Due", "Amount", "Paid", "Balance", "Aging"], rows: ap.map((b) => [b.id, b.vendor, b.billDate, b.dueDate, $(b.amountCents), $(b.paidCents), $(b.balanceCents), b.bucket]) },
@@ -458,7 +460,12 @@ export function quickbooksIif(entries: Entry[]) {
     const acct = e.kind === "income" ? "Rental Income" : e.kind === "expense" ? clean(e.category) || "Uncategorized Expense" : KIND_LABEL[e.kind as EntryKind] ?? e.kind;
     const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
     lines.push(`TRNS\tGENERAL JOURNAL\t${d}\tChecking\t${clean(e.party || e.personName)}\t${amt.toFixed(2)}\t${memo}`);
-    lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${acct}\t${clean(e.party || e.personName)}\t${(-amt).toFixed(2)}\t${memo}`);
+    // Deep check Nov 30 15:00 C18: the sales tax in a payment or a refund goes to Sales Tax Payable, never to income
+    // (the app's own P&L leaves it out of income); the rest goes to the entry's account
+    const tax = (e.kind === "income" || e.kind === "refund") && (e.taxCents ?? 0) > 0 && (e.taxCents ?? 0) <= e.amountCents ? e.taxCents! : 0;
+    const taxAmt = ((inflow ? 1 : -1) * tax) / 100;
+    lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${acct}\t${clean(e.party || e.personName)}\t${(-(amt - taxAmt)).toFixed(2)}\t${memo}`);
+    if (tax) lines.push(`SPL\tGENERAL JOURNAL\t${d}\tSales Tax Payable\t${clean(e.party || e.personName)}\t${(-taxAmt).toFixed(2)}\t${memo}`);
     lines.push("ENDTRNS");
   }
   return lines.join("\r\n") + "\r\n";

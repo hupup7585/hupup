@@ -67,8 +67,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   }
   // Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET: the key facts in a calm summary card (label and value rows, values
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
-  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never) : null;
   const { getSettings } = await import("@/lib/settings");
+  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
   const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
@@ -107,12 +107,15 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
               {lines && summary && (
                 <div className="mt-5 overflow-hidden rounded-2xl border border-[#8CCBFF]/60 text-left text-sm" data-paid-lines>
                   <div className="h-1 bg-[#FFD84D]" aria-hidden />
-                  <dl className="divide-y divide-[#123D73]/10 px-4">
+                  <div className="divide-y divide-[#123D73]/10 px-4">
                     <p className="py-2.5 font-semibold" data-paid-order>{`Order ${summary.number}`}</p>
-                    {lines.days.map((day, n) => {
-                      const f = summary.days[n];
+                    {lines.days.map((day) => {
+                      // Deep check Nov 30 15:00 C19: each day's delivery details by its own order, never by position (a
+                      // cancelled day with money on it is in the summary but not in the lines)
+                      const f = summary.days.find((x) => x.orderId === day.orderId);
                       return (
                         <section key={day.orderId} className="py-1" data-paid-day>
+                          <dl>
                           <div className="flex justify-between gap-3 py-1.5" data-paid-delivery>
                             <dt className="text-[#4A6A8F]">Delivery</dt>
                             <dd className="text-right font-semibold">
@@ -128,6 +131,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                               {f && <span className="block" data-paid-pickup-time>{f.pickupTime}</span>}
                             </dd>
                           </div>
+                          </dl>
                           <ul className="space-y-1 py-1.5">
                             {day.lines.map((l, k) => (
                               <li key={k} className="flex justify-between gap-3" data-paid-line>
@@ -142,9 +146,9 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                     {lines.discounts.map((l, n) => (
                       <p key={n} className="flex justify-between gap-3 py-2 font-semibold" data-paid-discount><span>{writtenShabbos(l.label)}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
                     ))}
-                    <div className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-total><dt>Total Paid</dt><dd className="shrink-0">{money(totalPaidCents)}</dd></div>
-                    {balanceCents > 0 && <div className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></div>}
-                  </dl>
+                    <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-total><dt>Total Paid</dt><dd className="shrink-0">{money(totalPaidCents)}</dd></dl>
+                    {balanceCents > 0 && <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></dl>}
+                  </div>
                   {summary.someoneHome && <p className="bg-[#F2F8FF] px-4 py-3 font-semibold" data-paid-someone-home>{summary.someoneHome}</p>}
                 </div>
               )}

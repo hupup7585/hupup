@@ -135,6 +135,9 @@ describe("card payment not confirmed: every path is a simulated call", () => {
     expect(t.result).toBe("check_failed");
     expect(t.note).toMatch(/Card payment not confirmed/);
     expect(h.sms).toHaveLength(1);
+    // Deep check Nov 30 15:00 C13: the second look does not send the same "could not be checked" email again
+    const subjects = h.emails.map((e) => e.subject);
+    expect(new Set(subjects).size).toBe(subjects.length);
   });
 
   it("the silence check (no Sola voice, no record): Sola looked at again, nothing: the line, never the declined line", async () => {

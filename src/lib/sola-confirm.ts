@@ -220,6 +220,19 @@ async function alertSolaUnreadable(error: string, now: Date) {
 }
 
 /** Opening an order in Admin: check Sola when money is due and a card page may be out (a link, or Charge card now). */
+/**
+ * Deep check Nov 30 15:00 C1: before the pay link shows an amount or sends the customer to Sola's card page, an approved
+ * Sola sale on this order whose notice never arrived (orders 1094-1098) is looked up and recorded, so nobody is sent to
+ * pay the whole amount a second time. Only for an order still waiting for its money (worthSolaCheck). True when a sale
+ * was recorded.
+ */
+export async function recheckSolaBeforePay(orders: { order: Parameters<typeof worthSolaCheck>[0] }[], orderId: number): Promise<boolean> {
+  const worth = (await Promise.all(orders.map((d) => worthSolaCheck(d.order).catch(() => false)))).some(Boolean);
+  if (!worth) return false;
+  const r = await confirmFromSolaQuick(orderId, "pay link opened").catch(() => null);
+  return r?.result === "recorded";
+}
+
 export async function worthSolaCheck(o: { id: number; status: string; totalCents: number | null; subtotalCents: number; paidCents: number }): Promise<boolean> {
   if (!solaCheckReady()) return false;
   if ((o.totalCents ?? o.subtotalCents) - o.paidCents <= 0 || o.status === "CANCELLED" || o.status === "HOLD") return false;
