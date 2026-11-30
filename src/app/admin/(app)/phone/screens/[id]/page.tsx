@@ -17,6 +17,8 @@ import { editingEditor } from "@/lib/screen-drafts";
 import DraftBanner from "../DraftBanner";
 import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
 import Segmented from "@/components/Segmented";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     if (ref === "star") return { name: "Shared: go back", text: PROMPTS.book_back.text };
     if (ref === "hours_lines") return { name: "The hours, read from the Hours page", text: "Built from Settings > Hours each call." };
     const p = (PROMPTS as Record<string, { label: string; text: string }>)[ref];
-    if (p) return { name: p.label, text: p.text };
+    if (p) return { name: writtenShabbos(p.label), text: p.text };
     const c = slots.find((x) => x.key === ref);
     return c ? { name: c.label, text: c.text } : { name: ref, text: "" };
   };
@@ -63,7 +65,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       {[...byArea.entries()].map(([a, list]) => (
         <optgroup key={a} label={a}>
           {list.map((x) => (
-            <option key={x.key} value={x.key}>{`${x.label}: "${x.text.slice(0, 70)}${x.text.length > 70 ? "..." : ""}"${recorded.has(x.key) ? " (recorded)" : ""}`}</option>
+            <option key={x.key} value={x.key}>{`${writtenShabbos(x.label)}: "${x.text.slice(0, 70)}${x.text.length > 70 ? "..." : ""}"${recorded.has(x.key) ? " (recorded)" : ""}`}</option>
           ))}
         </optgroup>
       ))}

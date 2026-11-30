@@ -7,6 +7,8 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { PROMPTS, promptArea } from "@/lib/ivr/prompts";
 import { promptRecordingLink } from "@/lib/signed-link";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const metadata = { title: "Every recording | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -41,7 +43,7 @@ export default async function RecordingsListPage() {
                 const s = slots.get(r.promptKey);
                 return (
                   <tr key={r.id}>
-                    <td className="td font-semibold">{s?.label ?? r.promptKey}</td>
+                    <td className="td font-semibold">{s?.label ? writtenShabbos(s.label) : r.promptKey}</td>
                     <td className="td">&ldquo;{r.wording ?? s?.text ?? ""}&rdquo;</td>
                     <td className="td text-xs text-muted">{r.source === "google" ? "Google voice" : r.fileName}</td>
                     <td className="td">{inUse.get(r.promptKey) === r.id ? <b className="text-[#13895C]">Playing</b> : <span className="text-muted">Saved</span>}</td>
