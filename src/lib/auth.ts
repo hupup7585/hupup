@@ -150,6 +150,10 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
     return { ok: true, message: GENERIC_EMAIL };
   }
   const channel = deviceChannel(`email:${staff.phone}`, await ownerDevice(staff));
+  if (await tooManyTriesToday(channel)) {
+    await audit("login.code_day_limit", staff.userId, { role: staff.role, by: "email" });
+    return { ok: false, message: DAY_LIMIT_MESSAGE };
+  }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
   if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "email" });
@@ -163,6 +167,39 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
   return { ok: true, message: GENERIC_EMAIL, devCode: res.dev ? code : undefined };
 }
 
+/**
+ * Deep check Nov 29 08:58 D9: code tries are also capped per day (20 in 24 hours per channel), so codes can't be guessed
+ * all day long (5 sends per 10 minutes x 5 tries was about 7,200 guesses a day). The Owner's remembered device has its
+ * own channel, so guesses from elsewhere never lock it out (Abraham, Nov 29, 12:14 AM).
+ */
+const MAX_CODE_TRIES_PER_DAY = 20;
+// Abraham's words (Nov 29, 2026, 3:16 PM correction of decision D9), exactly
+const DAY_LIMIT_MESSAGE = "Too many tries. Please try again in 24 hours.";
+const DAY_LOCKOUT = "login.code_day_lockout";
+/** The last lockout of this channel (D9: 24 hours from the lockout moment; only the code way is blocked). */
+async function lastLockout(channel: string): Promise<Date | null> {
+  const [l] = await db
+    .select({ at: schema.auditLog.createdAt })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, DAY_LOCKOUT), eq(schema.auditLog.entityId, channel)))
+    .orderBy(desc(schema.auditLog.createdAt))
+    .limit(1);
+  return l?.at ?? null;
+}
+async function tooManyTriesToday(channel: string) {
+  const at = await lastLockout(channel);
+  return Boolean(at && Date.now() - at.getTime() < 24 * 3_600_000);
+}
+/** After a wrong code: the 20th wrong try in 24 hours (counted from the end of any earlier lockout) starts the lockout. */
+async function lockIfTooManyTries(channel: string, userId: number | null) {
+  const prev = await lastLockout(channel);
+  const since = new Date(Math.max(Date.now() - 24 * 3_600_000, prev ? prev.getTime() : 0));
+  const r = await db.execute(sql`SELECT coalesce(sum(attempts), 0)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > ${since}`);
+  if (Number((r.rows[0] as { n: number }).n) < MAX_CODE_TRIES_PER_DAY) return false;
+  await db.insert(schema.auditLog).values({ userId, action: DAY_LOCKOUT, entityType: "login_channel", entityId: channel, after: { tries: MAX_CODE_TRIES_PER_DAY, hours: 24 }, createdAt: new Date() });
+  return true;
+}
+
 /** Text a sign-in code. The reply never reveals whether the number has an account. */
 export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; message: string; devCode?: string }> {
   if (!smsLoginActive()) return { ok: false, message: SMS_LOGIN_NOT_ACTIVE };
@@ -174,6 +211,10 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
   // Rate limit per staff phone (not business-wide, so one person can't block everyone else's codes); the Owner's
   // remembered device has its own (Nov 29, 2026)
   const channel = deviceChannel(`sms:${staff.phone}`, await ownerDevice(staff));
+  if (await tooManyTriesToday(channel)) {
+    await audit("login.code_day_limit", staff.userId, { role: staff.role, by: "text" });
+    return { ok: false, message: DAY_LIMIT_MESSAGE };
+  }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
   if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "text" });
@@ -258,6 +299,8 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
     .orderBy(desc(loginCodes.createdAt))
     .limit(1);
   if (!latest) return { ok: false, error: "That code expired. Request a new one." };
+  // D9: during the 24-hour lockout no code is checked (only the code way; password and Google sign-in stay open)
+  if (await tooManyTriesToday(latest.channel)) return { ok: false, error: DAY_LIMIT_MESSAGE };
   // Code audit L7 (Nov 24, 2026): the try is counted in one step that also checks the limit, so guesses sent at the
   // same moment can never get past 5 tries
   const counted = await db
@@ -271,6 +314,7 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
   }
   if (!safeEqual(hmac(clean), latest.codeHash)) {
     await audit("login.code_failed", staff.userId, { role: staff.role });
+    if (await lockIfTooManyTries(latest.channel, staff.userId)) return { ok: false, error: DAY_LIMIT_MESSAGE };
     return { ok: false, error: "Incorrect code. Try again." };
   }
   // The code works once, even if two correct tries arrive together

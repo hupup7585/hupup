@@ -56,7 +56,8 @@ export function officeOpenNow(at: Date = new Date(), s: HoursSettings = hoursDef
   const iso = localISO(at);
   const own = overrideFor(iso, s);
   // Deep check Nov 29 03:00 T11: an Owner day with its own hours never opens the office during Shabbes or Yom Tov
-  if (own?.open && own.hours && dayInfo(iso, s).closed && bookingLock(at, s).locked) return false;
+  // Deep check Nov 29 08:58 D12 (T11 completed): nor on the Friday / Erev Yom Tov evening once Shabbes or Yom Tov is in
+  if (own?.open && own.hours && bookingLock(at, s).locked) return false;
   if (own?.open && own.hours) {
     const w = range(own.hours);
     if (w) {

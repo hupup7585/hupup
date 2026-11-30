@@ -36,7 +36,7 @@ export const SITE_KEYS = {
 } as const;
 
 export { slugify } from "@/lib/site-defaults";
-import { DEFAULT_CATEGORIES, slugify } from "@/lib/site-defaults";
+import { DEFAULT_CATEGORIES, categorySlugs } from "@/lib/site-defaults";
 
 function str(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
@@ -44,7 +44,7 @@ function str(v: unknown): string | null {
 
 export async function getSiteContent(): Promise<SiteContent> {
   let settings = new Map<string, unknown>();
-  let cats: SiteContent["categories"] = DEFAULT_CATEGORIES.map((c) => ({ ...c, slug: slugify(c.name) }));
+  let cats: SiteContent["categories"] = categorySlugs(DEFAULT_CATEGORIES.map((c) => ({ ...c })));
   try {
     const rows = await db.select().from(schema.appSettings);
     settings = new Map(rows.map((r) => [r.key, r.value]));
@@ -54,7 +54,7 @@ export async function getSiteContent(): Promise<SiteContent> {
       .where(and(eq(schema.categories.active, true)))
       .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id));
     if (dbCats.length) {
-      cats = dbCats.map((c) => ({ id: c.id, name: c.name, description: c.description, slug: slugify(c.name) }));
+      cats = categorySlugs(dbCats.map((c) => ({ id: c.id, name: c.name, description: c.description }))); // D26
     }
   } catch (e) {
     console.error("site content: using defaults", e);

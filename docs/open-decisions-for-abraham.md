@@ -245,3 +245,46 @@ Nothing was changed until you decide.
 43. **Staff Mutze Shabbes delivery time (U23).** The staff screen's Motzei Shabbes delivery time counts from nightfall
     (tzeis, e.g. 7:42 PM on Dec 5, 2026), but the phone, the payment link and Motzei Shabbes pickups use Rabbeinu Tam
     (8:09 PM that night). Should the staff delivery time also use Rabbeinu Tam?
+44. **A delivery-instructions recording counts as a kept message (V23).** When a caller records delivery directions
+    (Box 34) and the call later ends unanswered, no missed-call alert goes out, because the recording counts as a
+    message. Should a recorded delivery note still count as a message (no alert), or should the missed-call alert go out
+    as well?
+45. **ANSWERED (Abraham, Nov 29, 2026, 10:14 PM): YES, built by the main session (shared "Bye for now!" after "Thank you for calling Hup Up Attractions"; test decision-45-tech-error-bye).** ~~The technical-error goodbye (V39-9).~~ The line played after a technical error ends without the shared "Bye for
+    now!" recording. Should it end with the shared "Bye for now!" like every other goodbye (new words for that line), or
+    stay as it is?
+46. **Check by hand: Chanukah 2026 bookings already saved for Friday to Sunday (Dec 4 or Dec 11).** Bookings made before
+    decision 38 keep their one-and-a-half-day price (V39-5). Please look in Admin for any such booking and confirm its
+    price is what you want.
+47. **ANSWERED (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day prices)." Built by the main session (offers.ts; test decision-47-two-full-days).** ~~Ocean balls on a two-full-day closed-day booking (V40-1).~~ On a Chanukah or Chol Hamoed closed-day booking priced
+    as two full days, the second day counts the rentals only, so ocean balls are charged for one day. On a one-and-a-half
+    day booking (for example Friday plus Mutze Shabbes) the ocean balls now charge their second day too. The price the
+    phone says always matches the cart. Should ocean balls also be charged a second day on two-full-day bookings?
+48. **The safety check for sensitive switches can itself be switched off (V35).** The check that stops a device left
+    signed in from changing sensitive settings can be turned off from All settings, with no code change. Keep it
+    switchable, or lock it so only a code change can turn it off?
+49. **More dates for decision 41 (V36).** A payment link follows the rule of the day it is opened. When Yom Tov's last
+    day is Shabbes, or Yom Kippur falls on Shabbes, the link shows the Yom Tov notice and gives no hour after Shabbes.
+    Next cases: Shavuos June 11-12, 2027 and Yom Kippur September 30, 2028. The times are right in every case; this
+    only asks whether those dates should also get the one hour after Shabbes.
+50. **A Sola card page opened before Shabbes can still be paid after the cut-off (V37, same as U31).** Sola's own card
+    page has no expiry time, and Sola's payment notice carries no Shabbes check, so a customer who opened it before
+    candle lighting can still pay during Shabbes. Accept this, or should such a payment be recorded but flagged for
+    the Owner?
+51. **JOIN after STOP, and the text policy (V3, V38).** After a customer replies STOP, Twilio blocks every text to that
+    number until they reply START. So a later JOIN can't get its confirmation text, and the system then turns the JOIN
+    sign-up back off. Also, the text policy page never describes JOIN, and the sign-up confirmation goes out at most once
+    per number (a rejoin after STOP gets none). How should JOIN after STOP work (the Twilio Console JOIN keyword choice
+    is still open), and should the policy page describe JOIN?
+
+52. **Words for the billing address on the payment page (/pay).** You approved one box: "Billing address is the same
+    as the delivery address". When it is unchecked, the customer types the billing address, but there are no approved
+    words yet for those fields or for the line shown when the address is incomplete. Please give the words, or choose
+    option b: (a) our page asks, with your words for the labels (for example "Billing street", "City", "State", "ZIP")
+    and for the error line; (b) when the box is unchecked, nothing is sent and Sola's own card page asks for the billing
+    address, so no new words are needed on our page.
+53. **The billing box on the live payment link (05:58 check of the /pay box).** The box "Billing address is the same as
+    the delivery address" is on the review-and-pay page, but that page shows only once the Terms and Conditions are
+    live (they are still marked draft). Until then a customer's link goes straight to Sola's card page, with the
+    delivery address already filled in as the billing address (they can change it there). Choose: (a) leave it like that
+    until the Terms go live; (b) show your box before Sola's page now (your words only, no new text); or (c) send no
+    billing address on that straight path, so Sola's page asks for it.

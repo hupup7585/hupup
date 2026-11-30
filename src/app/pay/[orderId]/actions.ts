@@ -7,6 +7,7 @@ import { config } from "@/lib/config";
 import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
+import { splitBillingAddress } from "@/lib/billing-address";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, verifyPayToken } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { PAY_AGREE_LABEL } from "./label";
@@ -15,7 +16,7 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 
 
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
-export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }): Promise<{ error: string } | void> {
+export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean): Promise<{ error: string } | void> {
   {
     const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
     const closed = await paymentsClosed();
@@ -35,6 +36,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   // One charge for every rental day booked together (payment group)
   let pre = await getPaymentGroup(orderId);
   if (!pre) return { error: "Order not found." };
+  // Decision D16: the hour after Shabbes for a link refused for Shabbes (a Friday booking whose hold had ended), while free
+  {
+    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    if ((await reopenRefusedShabbesLink(pre.orders.map((d) => d.order.id))).length) pre = (await getPaymentGroup(orderId)) ?? pre;
+  }
   // Card payment not confirmed (Abraham y, Nov 29, 2026): a phone card try of this order that could not be confirmed is
   // looked up in Sola again first; a charge found counts, so the link takes nothing more (nobody pays twice)
   {
@@ -82,7 +88,13 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   });
   // 10 minutes to finish on the secure card page (Sola can't tell us about typing there)
   if (linkRulesActive()) await holdForCardPage(group.orders.map((d) => d.order.id));
-  const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, payingDays(group.orders, full), `#${orderNumber(full.order.id)}`) });
+  // Abraham, Nov 29, 2026, 8:44 PM: one box, "Billing address is the same as the delivery address". Checked: the
+  // delivery address goes to Sola as the billing street, city, state and ZIP. Unchecked: no billing address is sent,
+  // so Sola's own card page asks for it (decision 52, option b, until Abraham gives words for typed fields here).
+  const days = payingDays(group.orders, full);
+  const deliveryAddress = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
+  const billing = billingSame === undefined ? undefined : billingSame && deliveryAddress ? splitBillingAddress(deliveryAddress) : {};
+  const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), ...(billing ? { billing } : {}) });
   if (!link) return { error: PAYMENT_UNAVAILABLE };
   redirect(link);
 }

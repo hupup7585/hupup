@@ -95,7 +95,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
 
   // Duplicate webhook delivery: return the existing row. Extra check J2: an opt-out (STOP or NOPROMO) whose first
   // handling failed after the text was saved (no opt-out recorded since) is finished now, so Twilio's retry never loses it.
-  let resume: { id: number } | null = null;
+  let resume: { id: number; at: Date } | null = null;
   if (body.MessageSid) {
     const [dupe] = await db.select().from(schema.messages).where(eq(schema.messages.twilioSid, body.MessageSid));
     if (dupe) {
@@ -116,7 +116,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
             ]
           : [{ id: 0 }];
       if (done) return { messageId: dupe.id, keyword: null, reply: null, forwarded: false };
-      resume = { id: dupe.id };
+      resume = { id: dupe.id, at: dupe.createdAt };
     }
   }
 
@@ -182,13 +182,16 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         await cancelPendingReenroll(tx, from); // a pending START confirmation dies; a late YES does nothing
         effects.cancelPromos = true;
         effects.cancelAll = smsTermsV2Active(); // SMS v3: STOP cancels every queued and scheduled message
-        if (!exact) reply = OPT_OUT_CONFIRMATION;
+        // Deep check 14:58 V32: a STOP phrase from a number already under STOP gets no second confirmation
+        if (!exact && !c.smsOptOut) reply = OPT_OUT_CONFIRMATION;
       } else if (keyword === "start") {
         // START alone enrolls no one: it asks the customer to confirm with YES (order/service texts only).
-        effects.sendStartConfirmation = (await handleStart(tx, c, from, text)).sendConfirmation;
+        const started = await handleStart(tx, c, from, text);
+        effects.sendStartConfirmation = started.sendConfirmation;
         // Abraham, Nov 29, 2026, 12:13 AM: after START, ask YES to join promotions (the approved promotional YES
         // request). A number under STOP gets it after its YES restores order texts (below), one question at a time.
-        if (!c.smsOptOut && !c.marketingOptIn) effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim()}"`)).sendConfirmation;
+        // Deep check D6: not while the order-texts YES question is waiting (STOP, JOIN, NOPROMO, START)
+        if (!c.smsOptOut && !c.marketingOptIn && started.reason === "not_opted_out") effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim()}"`)).sendConfirmation;
       } else if (keyword === "yes") {
         // YES restores order/service consent only as a reply to an active START confirmation; otherwise nothing.
         // SMS Terms v2: YES also confirms a pending promotional confirmation text (written promotional consent).
@@ -216,6 +219,15 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
       }
     });
   }
+  // Deep check 14:58 V32: the confirmation we send as the reply is kept with the customer's texts like every other text
+  if (reply)
+    try {
+      await db
+        .insert(schema.messages)
+        .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null });
+    } catch (e) {
+      console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
+    }
   // Immediately after the opt-out is saved: no promotion that was queued, held or scheduled may still go out.
   if (effects.cancelAll) await cancelQueuedMessages(from);
   else if (effects.cancelPromos) await cancelQueuedPromotions(from);
@@ -237,11 +249,17 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   // Forward a copy to the owner (not for STOP/START, which Twilio handles, and not the owner's own texts).
   let forwarded = false;
   const fwd = toE164(settings.smsForwardPhone);
-  if (settings.smsForwardEnabled && fwd && fwd !== from && keyword !== "stop" && keyword !== "start" && !((keyword === "yes" || keyword === "join") && (effects.sendReenrolled || effects.sendPromoEnrolled || effects.sendPromoConfirm))) {
-    const who = customer?.name ? `${customer.name} ${formatPhone(from)}` : formatPhone(from);
+  // Deep check Nov 29 08:58 D22: Twilio's retry of a text already forwarded (a YES with nothing waiting, a JOIN when
+  // already signed up: they leave no record, so they are "resumed") is not forwarded a second time
+  const fwdBody = `Text to Hup Up Attractions from ${customer?.name ? `${customer.name} ${formatPhone(from)}` : formatPhone(from)}: ${text || "(no text)"}${mediaUrls.length ? ` [${mediaUrls.length} photo${mediaUrls.length > 1 ? "s" : ""}, see admin]` : ""}`;
+  const forwardedBefore =
+    resume && fwd
+      ? (await db.select({ id: schema.messages.id }).from(schema.messages).where(and(eq(schema.messages.toNumber, fwd), eq(schema.messages.event, "owner_forward"), eq(schema.messages.body, fwdBody), gte(schema.messages.createdAt, resume.at))).limit(1)).length > 0
+      : false;
+  if (!forwardedBefore && settings.smsForwardEnabled && fwd && fwd !== from && keyword !== "stop" && keyword !== "start" && !((keyword === "yes" || keyword === "join") && (effects.sendReenrolled || effects.sendPromoEnrolled || effects.sendPromoConfirm))) {
     const r = await sendMessage({
       to: fwd,
-      body: `Text to Hup Up Attractions from ${who}: ${text || "(no text)"}${mediaUrls.length ? ` [${mediaUrls.length} photo${mediaUrls.length > 1 ? "s" : ""}, see admin]` : ""}`,
+      body: fwdBody,
       kind: "system",
       event: "owner_forward",
     });

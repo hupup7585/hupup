@@ -51,9 +51,9 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.salesTax", "Sales tax", "Sales tax", "The sales tax charged.", "Sales tax $24.38"),
   W("invoice", "invoice.total", "Total", "Total", "What the whole invoice costs.", "Total $299.38"),
   W("invoice", "invoice.deposit", "Deposit required", "Deposit required", "Shown when a deposit is asked for.", "Deposit required $50.00"),
-  W("invoice", "invoice.paid", "Paid", "Paid", "What the customer paid so far.", "Paid $100.00"),
+  W("invoice", "invoice.paid", "Paid", "Paid", "One line for each payment the customer made (Abraham, Nov 29, 2026).", "Paid: $232.47"),
   W("invoice", "invoice.credits", "Credits", "Credits", "Credit notes taken off.", "Credits -$20.00"),
-  W("invoice", "invoice.balanceDue", "Balance due", "Balance due", "What is still left to pay.", "Balance due $179.38"),
+  W("invoice", "invoice.balanceDue", "Total due", "Total due", "What is still left to pay, after the payments (Abraham, Nov 29, 2026: \"Total due\").", "Total due: $67.53"),
   // Receipt and payment lines (src/lib/pay-breakdown.ts, src/lib/second-day.ts)
   W("receipt", "receipt.secondDay", "One and a half days: the half day", "Second day (50% off)", "The extra half day of a one-and-a-half-day booking (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes), on its own line with its amount.", "Second day (50% off) $100.00"),
   W("receipt", "receipt.delivery", "Delivery", "Delivery", "The delivery charge line.", "Delivery $20.00"),

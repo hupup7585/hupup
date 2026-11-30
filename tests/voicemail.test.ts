@@ -176,6 +176,7 @@ describe("hotline voicemail", () => {
     const vm = await call("voicemail", {}, "x=0");
     expect(vm).toContain("We apologize that we are unable to answer your call.");
     expect(vm).toMatch(/<Record [^>]*playBeep="true"/);
+    await call("whisper-accept", { Digits: "1", ParentCallSid: "CA1" }); // staff pressed 1 (deep check D2: needed for "taken")
     expect(await call("operator-done", { DialCallStatus: "completed" })).toContain("<Hangup/>");
     delete process.env.FORWARD_PHONE;
   });
