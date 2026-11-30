@@ -165,7 +165,9 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
     // Deep check A4 (Nov 27, 2026): the refund gives back its share of the sales tax, so tax collected goes down.
     // Deep check 0600 M34: the part that gives back an overpayment (money paid above the total) is its own entry,
     // "Overpayment (refund due)", which is not a sale: taxable sales are never lowered by it.
-    const over = Math.min(input.amountCents, await overpaidNow(o.id));
+    // Deep check Nov 30 11:58 B42: tax booked above the order's tax as it is now (Tax exempt ticked after payment) is
+    // given back as tax (a "Refunds" entry with its tax), never as an overpayment that leaves the tax "collected"
+    const over = Math.min(input.amountCents, Math.max(0, (await overpaidNow(o.id)) - (await taxBookedAbove(o.id))));
     const sale = input.amountCents - over;
     const who = `${input.provider === "stripe" ? "Stripe" : "Sola"} refund, order #${orderNumber(o.id)}`;
     if (over > 0) await recordAutoMoneyOut({ kind: "refund", amountCents: over, category: "Overpayment (refund due)", method: input.provider, orderId: o.id, ref: `${input.refundId}:overpayment`, notes: `${who} (overpayment given back)` });
@@ -173,6 +175,14 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
   }
   await db.insert(schema.auditLog).values({ userId: input.userId, action: "payment.refunded", entityType: "order", entityId: String(o.id), after: { amountCents: input.amountCents, refundId: input.refundId, provider: input.provider, source: input.source, status } });
   return row;
+}
+
+/** Deep check Nov 30 11:58 B42: sales tax booked on the order (net of refunds) above the order's tax as it is now. */
+async function taxBookedAbove(orderId: number): Promise<number> {
+  const [o] = await db.select({ tax: schema.orders.taxCents }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return 0;
+  const r = (await db.execute(sql`SELECT COALESCE(SUM(CASE WHEN kind = 'refund' THEN -tax_cents ELSE tax_cents END), 0)::int AS t FROM book_entries WHERE order_id = ${orderId} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund')`)).rows[0] as { t: number };
+  return Math.max(0, Number(r?.t ?? 0) - (o.tax ?? 0));
 }
 
 /** Money received on the order above its total and not yet given back (from Bookkeeping). */
@@ -195,6 +205,9 @@ export async function refundTaxShare(orderId: number, amountCents: number): Prom
   // services added), so adding it again gave back too much tax on orders with services
   const tax = o.taxCents ?? 0;
   const total = o.totalCents ?? o.subtotalCents;
+  // Deep check Nov 30 11:58 B42: tax booked above the order's tax as it is now goes back first, in full
+  const above = await taxBookedAbove(orderId);
+  if (above > 0) return Math.min(amountCents, above + (tax > 0 && total > 0 ? Math.round((Math.max(0, amountCents - above) * tax) / total) : 0));
   if (tax <= 0 || total <= 0) return 0;
   const r = (await db.execute(sql`SELECT COALESCE(SUM(tax_cents) FILTER (WHERE kind = 'refund'), 0)::int AS t, COALESCE(SUM(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::int AS net FROM book_entries WHERE order_id = ${orderId} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund')`)).rows[0] as { t: number; net: number };
   // Money paid above the total (an overpayment) is given back first, with no tax in it

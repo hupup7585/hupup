@@ -548,7 +548,10 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Hark's backend list 2: money on an order that was already paid in full (a second charge). It is recorded, the
   // booking stays as it is, the Owner is emailed to refund it, and the customer gets no new "paid" notice.
   const owedBefore = o.totalCents ?? o.subtotalCents;
-  if (owedBefore > 0 && o.paidCents >= owedBefore && o.status !== "CANCELLED") {
+  // Deep check Nov 30 11:58 B44: money already given back is no longer received (as Books counts it, deep check A13), so
+  // a payment after a full refund is not "a second payment on an order already paid in full: refund it" (the Owner was
+  // told to refund it while Books booked a real sale; refunding would have made the rental free)
+  if (owedBefore > 0 && o.paidCents - (o.refundedCents ?? 0) >= owedBefore && o.status !== "CANCELLED") {
     const [same] = await db
       .update(orders)
       .set({ paymentMethod: method, updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || ${`Second payment of $${(cents / 100).toFixed(2)} (${method}${ref ? `, ${ref}` : ""}) on an order already paid in full: refund it. `}` })
