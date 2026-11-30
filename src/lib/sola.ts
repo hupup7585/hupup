@@ -54,6 +54,8 @@ export function paymentLink(o: {
   phone?: string | null;
   /** Payment link prefill (Abraham, Nov 26, 2026, 13:25 ET): everything the order already has (src/lib/pay-prefill.ts). */
   prefill?: Prefill;
+  /** The card's billing address chosen or typed (Abraham, Nov 29, 2026, 8:43 PM): Sola's billing fields come from it */
+  billing?: { street?: string; city?: string; state?: string; zip?: string } | null;
 }): string | null {
   const site = process.env.SOLA_PAYMENTSITE_NAME;
   const params = new URLSearchParams({
@@ -72,6 +74,13 @@ export function paymentLink(o: {
   for (const [k, v] of both) if (v) {
     params.set(`xBill${k}`, v);
     params.set(`xShip${k}`, v);
+  }
+  if (o.billing) {
+    // the billing address staff chose (delivery or home) or typed; nothing guessed for a field left out
+    for (const [k, v] of [["Street", o.billing.street], ["City", o.billing.city], ["State", o.billing.state], ["Zip", o.billing.zip]] as const) {
+      if (v) params.set(`xBill${k}`, v);
+      else params.delete(`xBill${k}`);
+    }
   }
   if (phone) params.set("xShipPhone", phone);
   if (f.description) params.set("xDescription", f.description);
