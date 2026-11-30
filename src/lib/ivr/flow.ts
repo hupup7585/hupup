@@ -1493,7 +1493,8 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
 async function cartSession(ctx: Ctx, from: string) {
   const others = and(eq(schema.callSessions.fromNumber, from), sql`${schema.callSessions.callSid} <> ${ctx.callSid}`);
   const [last] = await db.select({ callSid: schema.callSessions.callSid, data: schema.callSessions.data }).from(schema.callSessions).where(others).orderBy(desc(schema.callSessions.startedAt)).limit(1);
-  if (!last || (last.data?.cartLeft ?? []).length || last.data?.shabbesSaved) return last;
+  if (!last || last.data?.shabbesSaved) return last;
+  const lastLeft = (last.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
   const [saved] = await db
     .select({ callSid: schema.callSessions.callSid, data: schema.callSessions.data })
     .from(schema.callSessions)
@@ -1503,7 +1504,12 @@ async function cartSession(ctx: Ctx, from: string) {
   const ids = (saved?.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
   if (!saved || !ids.length) return last;
   const [held] = await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`)).limit(1);
-  return held ? saved : last;
+  if (!held) return last;
+  if (!lastLeft.length) return saved;
+  // Deep check Nov 30 5:58 PM D16: a later call from this number left its own cart. The saved cart was skipped, so its
+  // items stayed held until their saved time and were never offered. Now both carts are offered together (and given
+  // back to stock together if the caller does not take them), as the cut-off line promised ("we will save your items")
+  return { callSid: last.callSid, data: { ...last.data, cartLeft: [...new Set([...lastLeft, ...ids])], shabbesSaved: saved.data?.shabbesSaved } };
 }
 
 
