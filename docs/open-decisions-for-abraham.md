@@ -259,3 +259,20 @@ Nothing was changed until you decide.
     as two full days, the second day counts the rentals only, so ocean balls are charged for one day. On a one-and-a-half
     day booking (for example Friday plus Mutze Shabbes) the ocean balls now charge their second day too. The price the
     phone says always matches the cart. Should ocean balls also be charged a second day on two-full-day bookings?
+48. **The safety check for sensitive switches can itself be switched off (V35).** The check that stops a device left
+    signed in from changing sensitive settings can be turned off from All settings, with no code change. Keep it
+    switchable, or lock it so only a code change can turn it off?
+49. **More dates for decision 41 (V36).** A payment link follows the rule of the day it is opened. When Yom Tov's last
+    day is Shabbes, or Yom Kippur falls on Shabbes, the link shows the Yom Tov notice and gives no hour after Shabbes.
+    Next cases: Shavuos June 11-12, 2027 and Yom Kippur September 30, 2028. The times are right in every case; this
+    only asks whether those dates should also get the one hour after Shabbes.
+50. **A Sola card page opened before Shabbes can still be paid after the cut-off (V37, same as U31).** Sola's own card
+    page has no expiry time, and Sola's payment notice carries no Shabbes check, so a customer who opened it before
+    candle lighting can still pay during Shabbes. Accept this, or should such a payment be recorded but flagged for
+    the Owner?
+51. **JOIN after STOP, and the text policy (V3, V38).** After a customer replies STOP, Twilio blocks every text to that
+    number until they reply START. So a later JOIN can't get its confirmation text, and the system then turns the JOIN
+    sign-up back off. Also, the text policy page never describes JOIN, and the sign-up confirmation goes out at most once
+    per number (a rejoin after STOP gets none). How should JOIN after STOP work (the Twilio Console JOIN keyword choice
+    is still open), and should the policy page describe JOIN?
+
