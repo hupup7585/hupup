@@ -59,6 +59,21 @@ function checkRange(iso: string, todayISO: string): DateParse {
   return { ok: true, date: iso };
 }
 
+/**
+ * A month and day with no year (keypad MMDD, spoken "December thirtieth", "12/30"): the next time it comes, but a date
+ * that is closer behind than ahead "has already passed" (not "too far"). Nov 20, 2026: earlier this year; deep check
+ * Nov 30 06:00 A17: last year's date just after New Year (1230 on Jan 2 is last week); B30 (11:58): the spoken forms too.
+ */
+function monthDay(m: number, day: number, todayISO: string): DateParse {
+  const iso = nextOccurrence(m, day, todayISO);
+  if (!iso) return { ok: false, reason: "invalid" };
+  const r = checkRange(iso, todayISO);
+  const y = Number(todayISO.slice(0, 4));
+  for (const behind of [`${y}-${pad(m)}-${pad(day)}`, `${y - 1}-${pad(m)}-${pad(day)}`])
+    if (!r.ok && r.reason === "too_far" && isValidISO(behind) && behind < todayISO && daysBetween(behind, todayISO) < daysBetween(todayISO, iso)) return { ok: false, reason: "past" };
+  return r;
+}
+
 /** Keypad: MMDD (e.g. 1108) or MMDDYYYY. */
 export function parseDigitsDate(digits: string, todayISO: string): DateParse {
   const raw = digits.replace(/\D/g, "");
@@ -69,15 +84,7 @@ export function parseDigitsDate(digits: string, todayISO: string): DateParse {
     const m = Number(d.slice(0, 2));
     const day = Number(d.slice(2));
     if (m < 1 || m > 12 || day < 1 || day > 31) return { ok: false, reason: "invalid" };
-    const iso = nextOccurrence(m, day, todayISO);
-    if (!iso) return { ok: false, reason: "invalid" };
-    const r = checkRange(iso, todayISO);
-    // Nov 20, 2026: a date earlier this year that is closer behind than ahead "has already passed" (not "too far")
-    // Deep check Nov 30 06:00 A17: and last year's date just after New Year (1230 on Jan 2 is last week, not "too far")
-    const y = Number(todayISO.slice(0, 4));
-    for (const behind of [`${y}-${pad(m)}-${pad(day)}`, `${y - 1}-${pad(m)}-${pad(day)}`])
-      if (!r.ok && r.reason === "too_far" && isValidISO(behind) && behind < todayISO && daysBetween(behind, todayISO) < daysBetween(todayISO, iso)) return { ok: false, reason: "past" };
-    return r;
+    return monthDay(m, day, todayISO);
   }
   if (d.length === 8) {
     return checkRange(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`, todayISO);
@@ -125,8 +132,8 @@ export function parseSpokenDate(speech: string, todayISO: string): DateParse {
       const y = slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3]);
       return checkRange(`${y}-${pad(m)}-${pad(d)}`, todayISO);
     }
-    const iso = nextOccurrence(m, d, todayISO);
-    return iso ? checkRange(iso, todayISO) : { ok: false, reason: "invalid" };
+    if (m < 1 || m > 12 || d < 1 || d > 31) return { ok: false, reason: "invalid" };
+    return monthDay(m, d, todayISO);
   }
 
   const words = text.split(" ");
@@ -140,8 +147,7 @@ export function parseSpokenDate(speech: string, todayISO: string): DateParse {
     if (!day || day > 31) return { ok: false, reason: "unparsed" };
     const yearMatch = /\b(20\d{2})\b/.exec(text);
     if (yearMatch) return checkRange(`${yearMatch[1]}-${pad(month)}-${pad(day)}`, todayISO);
-    const iso = nextOccurrence(month, day, todayISO);
-    return iso ? checkRange(iso, todayISO) : { ok: false, reason: "invalid" };
+    return monthDay(month, day, todayISO);
   }
 
   // Weekday only: "sunday", "this sunday", "next sunday"

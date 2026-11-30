@@ -346,3 +346,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
   (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
   **Deep-check column empty; no open phone code item in any column.**
+- **B30 (2026-11-30-1158 deep check; phone, `parse.ts`; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: the
+  spoken date forms ("December thirtieth", "the 30th of December", "12/30") now follow the keypad's rule: a month and
+  day closer behind than ahead "has already passed" (A17 after New Year; the Nov 20 rule earlier in the year), never
+  "too far ahead". One shared helper for keypad and speech. No live effect today (the phone takes dates by keypad).
+  Test deep-check-1158-b30-spoken-date: 2 fail before, 3 pass after, with a simulated call on Jan 2, 2027 at the date
+  step (1230 and 1230#: "already passed", back to the date step; star goes back). No words changed.
