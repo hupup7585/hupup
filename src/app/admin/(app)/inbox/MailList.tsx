@@ -39,7 +39,8 @@ function Hl({ text, words }: { text: string; words: string[] }) {
 const fileIcon = (name: string) => (/\.(png|jpe?g|gif|webp|heic)$/i.test(name) ? ImageIcon : FileText);
 
 /** The email list, like Gmail: select menu, toolbar icons, star, Important, labels, attachments under the row. */
-export default function MailList({ rows, folder, label, back, labels, highlight = [] }: { rows: MailRow[]; folder: string; label?: string; back: string; labels: { name: string; color: string }[]; highlight?: string[] }) {
+/** `snooze`: the snooze menu heading and choices in the Owner's words (Settings > Wording, Inbox words), from the server page. */
+export default function MailList({ rows, folder, label, back, labels, highlight = [], snooze }: { rows: MailRow[]; folder: string; label?: string; back: string; labels: { name: string; color: string }[]; highlight?: string[]; snooze: { title: string; choices: [string, string][] } }) {
   const [picked, setPicked] = useState<number[]>([]);
   const [stars, setStars] = useState<Record<number, boolean>>({});
   const [, start] = useTransition();
@@ -98,8 +99,8 @@ export default function MailList({ rows, folder, label, back, labels, highlight 
             <details className="relative" data-snooze-menu>
               <summary className={`${tool} cursor-pointer list-none`} title="Snooze"><AlarmClock className="h-4 w-4" /><span className="sr-only">Snooze</span></summary>
               <div className="absolute left-0 z-30 mt-1 w-60 rounded-xl border border-line bg-white p-2 text-sm shadow-lg">
-                <div className="px-2 pb-1 text-xs font-bold text-muted">Snooze until...</div>
-                {[["later", "Later today"], ["tomorrow", "Tomorrow"], ["weekend", "This weekend (Sunday)"], ["nextweek", "Next week"]].map(([k, t]) => (
+                <div className="px-2 pb-1 text-xs font-bold text-muted">{snooze.title}</div>
+                {snooze.choices.map(([k, t]) => (
                   <button key={k} name="action" value="snooze" onClick={(e) => { const f = e.currentTarget.form!; (f.elements.namedItem("snooze") as HTMLInputElement).value = k; }} className="block w-full rounded px-2 py-1.5 text-left hover:bg-bg">{t}</button>
                 ))}
                 <input type="hidden" name="snooze" defaultValue="" />

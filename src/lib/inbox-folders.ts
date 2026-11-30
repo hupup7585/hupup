@@ -1,5 +1,6 @@
 import { and, arrayContains, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, not, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { word } from "@/lib/customer-words";
 
 /**
  * Gmail-style Inbox (Abraham, Nov 15, 2026), in our own colors. Folders like Gmail; Trash only hides an email (nothing
@@ -236,10 +237,11 @@ export function snoozeOptions(now = new Date()): { key: string; label: string; a
   const sunday = addDays(today, dow === 0 ? 7 : 7 - dow);
   const monday = addDays(today, ((8 - dow) % 7) || 7);
   return [
-    { key: "later", label: "Later today", at: later },
-    { key: "tomorrow", label: "Tomorrow", at: at(addDays(today, 1), 8) },
-    { key: "weekend", label: "This weekend (Sunday)", at: at(sunday, 8) },
-    { key: "nextweek", label: "Next week", at: at(monday, 8) },
+    // the names in the Owner's words (Settings > Wording, Inbox words)
+    { key: "later", label: word("inbox.snoozeLater"), at: later },
+    { key: "tomorrow", label: word("inbox.snoozeTomorrow"), at: at(addDays(today, 1), 8) },
+    { key: "weekend", label: word("inbox.snoozeWeekend"), at: at(sunday, 8) },
+    { key: "nextweek", label: word("inbox.snoozeNextweek"), at: at(monday, 8) },
   ];
 }
 

@@ -126,3 +126,20 @@ describe("Dashboard words on Settings > Wording", () => {
     expect(page).not.toContain(">Booked revenue<");
   });
 });
+
+describe("Inbox words on Settings > Wording", () => {
+  it("the snooze menu starts as before; a changed name shows; the client list gets them from the server page", async () => {
+    const { snoozeMenu } = await import("@/lib/inbox-snooze-menu");
+    expect(WORD_SECTIONS.inbox.staff).toBe(true);
+    expect(snoozeMenu()).toEqual({ title: "Snooze until...", choices: [["later", "Later today"], ["tomorrow", "Tomorrow"], ["weekend", "This weekend (Sunday)"], ["nextweek", "Next week"]] });
+    await saveSetting(WORD_KEY("inbox.snoozeWeekend") as never, "Sunday morning" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(snoozeMenu().choices[2]).toEqual(["weekend", "Sunday morning"]);
+    const list = readFileSync("src/app/admin/(app)/inbox/MailList.tsx", "utf8");
+    expect(list).not.toContain("customer-words");
+    expect(list).toContain("snooze.choices.map");
+    expect(readFileSync("src/app/admin/(app)/inbox/page.tsx", "utf8")).toContain("snooze={snoozeMenu()}");
+    expect(readFileSync("src/app/admin/(app)/inbox/[id]/page.tsx", "utf8")).toContain("snooze.choices.map");
+  });
+});
