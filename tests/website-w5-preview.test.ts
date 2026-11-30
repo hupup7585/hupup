@@ -25,7 +25,7 @@ describe("website preview (W5)", () => {
     expect(p.words.draft).toEqual(p.words.live);
     expect(p.words.live.slogan).toBe(SLOGAN);
     expect(p.rows.map((r) => r.key)).toEqual(expect.arrayContaining(["siteSlogan", "seoHomeTitle", "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay"]));
-    expect(p.rows).toHaveLength(15 + 2 + 5 + 12 + 10 + 2); // + website Phase W7 (12 section words) // + the two lines after a website text sign-up (Nov 30, 2026) + website Phase W6 (5 words)
+    expect(p.rows).toHaveLength(15 + 2 + 5 + 12 + 11 + 10 + 2); // + website Phase W8 (11 catalog card words) // + website Phase W7 (12 section words) // + the two lines after a website text sign-up (Nov 30, 2026) + website Phase W6 (5 words)
   });
   it("drafts show on the draft side only; nothing is published and the public site keeps its words", async () => {
     await saveDraft("siteHoursNote", "Book by phone any time.", null, "preview test");

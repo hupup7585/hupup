@@ -1,3 +1,4 @@
+import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON } from "@/lib/catalog-request-copy";
 import { FINAL_CTA_TEXT, FINAL_CTA_TITLE, HOW_IT_WORKS_DELIVERY, INTRO, SERVICE_AREA_DELIVERY_NOTE, SLOGAN, STEPS, WEBSITE_HOURS_NOTE, WHY } from "@/lib/site-copy";
 
 /**
@@ -46,6 +47,19 @@ export const SITE_WORD_DEFAULTS = {
   siteHoursTitle: "Our Hours",
   siteContactKicker: "Get in touch",
   siteContactTitle: "Contact Us",
+  // Website Phase W8 (Nov 30, 2026): the catalog card's buttons, box hints and messages (the consent line and the fine
+  // print stay in code: they are the opt-in record)
+  siteCatalogEmailButton: CATALOG_EMAIL_BUTTON,
+  siteCatalogTextButton: CATALOG_TEXT_BUTTON,
+  siteCatalogEmailHint: CATALOG_FORM_DRAFT.placeholder,
+  siteCatalogPhoneHint: CATALOG_FORM_DRAFT.phonePlaceholder,
+  siteCatalogSent: CATALOG_FORM_DRAFT.sent,
+  siteCatalogTextSent: CATALOG_FORM_DRAFT.textSent,
+  siteCatalogAgain: CATALOG_FORM_DRAFT.again,
+  siteCatalogTextAgain: CATALOG_FORM_DRAFT.textAgain,
+  siteCatalogBadEmail: CATALOG_FORM_DRAFT.bad,
+  siteCatalogBadPhone: CATALOG_FORM_DRAFT.badPhone,
+  siteCatalogFailed: CATALOG_FORM_DRAFT.failed,
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -86,6 +100,17 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteHoursTitle: 60,
   siteContactKicker: 40,
   siteContactTitle: 60,
+  siteCatalogEmailButton: 40,
+  siteCatalogTextButton: 40,
+  siteCatalogEmailHint: 60,
+  siteCatalogPhoneHint: 60,
+  siteCatalogSent: 200,
+  siteCatalogTextSent: 200,
+  siteCatalogAgain: 200,
+  siteCatalogTextAgain: 200,
+  siteCatalogBadEmail: 200,
+  siteCatalogBadPhone: 200,
+  siteCatalogFailed: 200,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -126,6 +151,8 @@ export type SiteWords = {
   stayIntro: string;
   /** Website Phase W7: the home page section titles, the small labels above them and the hero sticker. */
   sections: { heroSticker: string; rentalsKicker: string; rentalsTitle: string; whyTitle: string; howKicker: string; howTitle: string; areaKicker: string; areaTitle: string; hoursKicker: string; hoursTitle: string; contactKicker: string; contactTitle: string };
+  /** Website Phase W8: the catalog card's buttons, box hints and messages. */
+  catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
 };
 
 /** The words the website shows now: each published value, or its starting value when none is set or it is not valid. */
@@ -169,6 +196,19 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
       hoursTitle: get("siteHoursTitle"),
       contactKicker: get("siteContactKicker"),
       contactTitle: get("siteContactTitle"),
+    },
+    catalog: {
+      email: get("siteCatalogEmailButton"),
+      text: get("siteCatalogTextButton"),
+      emailHint: get("siteCatalogEmailHint"),
+      phoneHint: get("siteCatalogPhoneHint"),
+      sent: get("siteCatalogSent"),
+      textSent: get("siteCatalogTextSent"),
+      again: get("siteCatalogAgain"),
+      textAgain: get("siteCatalogTextAgain"),
+      badEmail: get("siteCatalogBadEmail"),
+      badPhone: get("siteCatalogBadPhone"),
+      failed: get("siteCatalogFailed"),
     },
   };
 }

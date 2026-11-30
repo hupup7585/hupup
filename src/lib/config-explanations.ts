@@ -983,6 +983,61 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, on the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteCatalogEmailButton: {
+    what: "The button that emails the catalog (now \"Email Me the Catalog\"). Shown in Title Case.",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogTextButton: {
+    what: "The button that texts the catalog (now \"Text Me the Catalog\"). Shown in Title Case.",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogEmailHint: {
+    what: "The light grey hint inside the empty email box (now \"Your email address\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogPhoneHint: {
+    what: "The light grey hint inside the empty phone box (now \"Your cell phone number\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogSent: {
+    what: "The message after the catalog is emailed (now \"Sent! Please check your email.\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogTextSent: {
+    what: "The message after the catalog is texted (now \"Sent! Please check your texts.\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogAgain: {
+    what: "The message when the same email address already got the catalog today (now \"We already sent the catalog to this email today. Please check your inbox.\"). Nothing is sent again.",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogTextAgain: {
+    what: "The message when the same phone number already got the catalog today (now \"We already texted the catalog to this number today.\"). Nothing is sent again.",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogBadEmail: {
+    what: "The message when the email address typed is not valid (now \"Please enter a valid email address.\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogBadPhone: {
+    what: "The message when the phone number typed is not 10 digits (now \"Please enter a 10-digit phone number.\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteCatalogFailed: {
+    what: "The message when the catalog could not be sent, or the card's limits were reached (now \"Sorry, we could not send it right now. Please call us at (845) 777-7585.\").",
+    where: "Website visitors, in the catalog card in Our Rentals on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
