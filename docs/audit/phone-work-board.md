@@ -157,3 +157,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 
 - **V47 DONE by claude/ecstatic-bell-2wqvwk** (check of the live V32 text fixes): d983d88 looked in Twilio's log with a date-sent filter, so a picture text still queued after a timeout was sent twice; fixed (newest texts, matched by created time), whole-call test fails before. f538e11 / 5124194 (STOP replies) checked: sound.
+- **/pay billing box (Abraham, Nov 29, 8:43 / 8:44 PM), DONE by the main session** (Nov 29, ~9:45 PM ET): the review-and-pay page shows only the box "Billing address is the same as the delivery address" (his exact words, unchecked, shown when the order has a delivery address, the address in small text under it). Checked: the delivery address goes to Sola as xBillStreet / xBillCity / xBillState / xBillZip. Unchecked: no billing address is sent and Sola's own card page asks for it (decision 52 option b, until Abraham gives words for typed fields). Uses the Admin session's billing-address.ts and paymentLink({ billing }). Test pay-billing-same-box (whole review-and-pay step): 2 fail before, 4 pass after.
+
