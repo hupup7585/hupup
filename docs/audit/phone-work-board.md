@@ -166,3 +166,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   (bookkeeping) from Dec 1**, which blocks every merge; W1 (a refund or voided sale counted as a phone card payment);
   W2 (Tax exempt + cash on New booking saved with tax). Suite 4,343 passed / 0 failed, build OK, key 8 6/6. Decisions
   54-58 added.
+- **Deep-check column (Nov 30, claude/jolly-newton-nrwhrb)**: board checked: no open phone code item in any column
+  (Main 1 and 6 wait for decisions 33 / 29 / 32). Taken instead: whole simulated calls for this list's phone fixes.
+  **W1 DONE**: test deep-check-1130-w1-call (back from Sola PhonePay with a refund / voided sale in the try's time):
+  2 fail on live b2a1e6a, pass on the branch. W4 (box 150, a date-ask call), W7 (cs-closed call) and W10 (set-up
+  error call) already have whole-call tests. **ready to merge: `claude/jolly-newton-nrwhrb`** (as posted, plus this test).
