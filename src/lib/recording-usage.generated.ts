@@ -859,62 +859,81 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "pay_approved_dates": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
- "pay_approved_optin": [],
+ "pay_approved_optin": [
+  "app/admin/(app)/pos/PosForm.tsx"
+ ],
  "pay_approved_pickup_note": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_card_line": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_card_number": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_confirm_how": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_confirm_offer": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_declined": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_expiration": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_hold_secure": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_link_how": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_link_sent": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_postal_code": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_processing": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_security_code": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_start": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "pay_success": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "pay_texted_receipt": [
+  "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
  "phone_bad": [
