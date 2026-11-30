@@ -923,6 +923,66 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at the bottom of the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteHeroSticker: {
+    what: "The yellow sticker above the big slogan at the top of the home page (now \"Reservations by Phone\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteRentalsKicker: {
+    what: "The small label above the Our Rentals title (now \"What we rent\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteRentalsTitle: {
+    what: "The title of the rentals section (now \"Our Rentals\"). The menu at the top keeps its own words.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteWhyTitle: {
+    what: "The title of the Why Choose section (now \"Why Choose Hup Up Attractions\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteHowKicker: {
+    what: "The small label above the How It Works title (now \"Booking is easy\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteHowTitle: {
+    what: "The title of the How It Works section (now \"How It Works\"). The menu at the top keeps its own words.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaKicker: {
+    what: "The small label above the Service Area title (now \"Right to your door\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaTitle: {
+    what: "The title of the Service Area section (now \"Service Area\"). The menu at the top keeps its own words.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteHoursKicker: {
+    what: "The small label above the Our Hours title (now \"When to reach us\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteHoursTitle: {
+    what: "The title of the hours section (now \"Our Hours\").",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteContactKicker: {
+    what: "The small label above the Contact Us title (now \"Get in touch\"). Shown in Title Case.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteContactTitle: {
+    what: "The title of the contact section (now \"Contact Us\"). The menu at the top keeps its own words.",
+    where: "Website visitors, on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
