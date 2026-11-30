@@ -6887,6 +6887,19 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     await handler({ ...ctx, session: null }, vr);
     return vr.toString();
   }
+  // Deep check Nov 30 03:00 Z29: Twilio's background callbacks (a recording file ready, live speech words, a
+  // transcription) only do their own work: never a caller step in the journey, the Shabbes cut-off, or a hold renewal
+  {
+    const { BACKGROUND_CALLBACKS } = await import("@/lib/call-journey");
+    if (BACKGROUND_CALLBACKS.has(ctx.action)) {
+      try {
+        await handler({ ...ctx, session: await getSession(ctx.callSid) }, vr);
+      } catch (e) {
+        console.error("IVR callback error", ctx.action, e);
+      }
+      return vr.toString();
+    }
+  }
   const session = ctx.action === "incoming" ? null : await getSession(ctx.callSid);
   if (!session && ctx.action !== "incoming") await ensureSession(ctx.callSid, ctx.from);
   // Caller journey (Abraham S): this menu or question, with the key pressed or the words said
