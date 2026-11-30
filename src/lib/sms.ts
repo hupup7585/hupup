@@ -492,6 +492,9 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
       }
       // MMS failed: keep the record of the failure, then send the same text without media.
       await markFailed(messageId, err.code, `MMS failed: ${err.message}`);
+      // Deep check Nov 30 06:00 A26: a picture-only text (catalog pictures have no words) has nothing to resend as plain
+      // words; Twilio refuses an empty text (21602) and the daily report showed a second, false failure
+      if (!String(m.body ?? "").trim()) return { sent: false, messageId, error: `MMS failed: ${err.message}` };
       const retry = await m.retry();
       return { ...retry, mmsFallback: true };
     }
