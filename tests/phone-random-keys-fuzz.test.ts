@@ -32,7 +32,7 @@ const MOMENTS: [string, string][] = [
   ["Chanukah Friday 11 AM", "2026-12-11T16:00:00Z"],
 ];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#", null, null, "1", "1", "0119", "0125", "12", "say:Yossi Friedman", "say:Forest Road"];
-let seed = 12345;
+let seed = Number(process.env.FUZZ_SEED ?? 12345); // FUZZ_SEED: another set of random calls
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 
