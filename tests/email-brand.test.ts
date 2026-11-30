@@ -6,7 +6,7 @@ import { EMAIL_SIGNATURE_DEFAULT, brandedEmail } from "@/lib/email-brand";
 describe("branded email", () => {
   it("the signature, word for word", () => {
     // Abraham, Nov 18, 2026: no "Thanks!", the tagline under the name
-    expect(EMAIL_SIGNATURE_DEFAULT).toBe("Hup Up Attractions\nBringing Something Special To Every Occasion\nJumping Balloons | Laser Tag | Inflatable Mazes | Paddle Boats\n(845) 777-7585 | info@hupupattractions.com | hupupattractions.com\nKiryas Joel and Orange County, NY.");
+    expect(EMAIL_SIGNATURE_DEFAULT).toBe("Hup Up Attractions\nBringing Something Special to Every Occasion\nJumping Balloons | Laser Tag | Inflatable Mazes | Paddle Boats\n(845) 777-7585 | info@hupupattractions.com | hupupattractions.com\nKiryas Joel and Orange County, NY.");
   });
   it("HTML: hosted logo (no attachment) with Hup Up Attractions Inc., the message, then the signature with links; plain text too", () => {
     const e = brandedEmail("Hi Sara,\n\nThank you for your booking! <b>no tags</b>", { baseUrl: "https://hupupattractions.com" });
@@ -16,8 +16,8 @@ describe("branded email", () => {
     expect(e.html).toContain('href="tel:+18457777585"');
     expect(e.html).toContain('href="mailto:info@hupupattractions.com"');
     expect(e.html).toContain('href="https://hupupattractions.com"');
-    expect(e.html.indexOf("Thank you for your booking")).toBeLessThan(e.html.indexOf("Bringing Something Special To Every Occasion"));
-    expect(e.html).toContain('font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">Bringing Something Special To Every Occasion</div>');
+    expect(e.html.indexOf("Thank you for your booking")).toBeLessThan(e.html.indexOf("Bringing Something Special to Every Occasion"));
+    expect(e.html).toContain('font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">Bringing Something Special to Every Occasion</div>');
     expect(e.html).not.toContain("Thanks!");
     expect(e.text).toBe(`Hi Sara,\n\nThank you for your booking! <b>no tags</b>\n\n--\n${EMAIL_SIGNATURE_DEFAULT}\n`);
   });

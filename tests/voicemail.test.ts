@@ -250,10 +250,10 @@ describe("hotline voicemail", () => {
     expect(await notifyStragglers()).toBe(0);
   });
 
-  it("urgent alerts start with URGENT; the audio route only ever fetches from Twilio", async () => {
+  it("urgent alerts start with Urgent: (B18, never ALL-CAPS); the audio route only ever fetches from Twilio", async () => {
     const a = voicemailAlert({ fromNumber: null, durationSec: 65, transcription: null, urgent: true, createdAt: new Date("2026-11-09T20:15:00Z") }, { callerName: null, box: "Extension 9, Feedback and Comments", playLink: "L", attached: true });
-    expect(a.text).toBe("URGENT: Hup Up Attractions: New voicemail on Extension 9, Feedback and Comments, from a withheld number, Nov 9, 2026 at 3:15 PM, 1:05 long. Play: L");
-    expect(a.subject).toBe("URGENT: New voicemail - Extension 9, Feedback and Comments - a withheld number");
+    expect(a.text).toBe("Urgent: Hup Up Attractions: New voicemail on Extension 9, Feedback and Comments, from a withheld number, Nov 9, 2026 at 3:15 PM, 1:05 long. Play: L");
+    expect(a.subject).toBe("Urgent: New voicemail - Extension 9, Feedback and Comments - a withheld number");
     // Abraham's examples, exactly
     const ex = voicemailAlert({ fromNumber: "+18455550123", durationSec: 42, transcription: null, urgent: false, createdAt: new Date("2026-11-10T20:15:00Z") }, { callerName: null, box: "Extension 4, Customer Service", playLink: "L", attached: true });
     expect(ex.subject).toBe("New voicemail - Extension 4, Customer Service - (845) 555-0123");

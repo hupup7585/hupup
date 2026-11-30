@@ -5,7 +5,8 @@
  * Admin › Settings.
  */
 // Abraham, Nov 18, 2026: on every email, "Thanks!" removed everywhere; the tagline under the name (small gray italics)
-export const EMAIL_TAGLINE = "Bringing Something Special To Every Occasion";
+// Deep check Nov 30 11:58 B19: the approved slogan's capitals ("to" lowercase, capitals guide rule 1; site-copy.ts)
+export const EMAIL_TAGLINE = "Bringing Something Special to Every Occasion";
 export const EMAIL_SIGNATURE_DEFAULT = [
   "Hup Up Attractions",
   EMAIL_TAGLINE,
@@ -50,7 +51,7 @@ function signatureHtml(signature: string): string {
       const line = raw.trim();
       if (!line) return `<div style="height:12px;line-height:12px;font-size:12px">&nbsp;</div>`;
       if (/^hup up attractions( inc\.?)?$/i.test(line)) return `<div style="font-size:16px;font-weight:700;color:${NAVY};line-height:1.6">${esc(line)}</div>`;
-      if (line === EMAIL_TAGLINE) return `<div style="font-size:13px;font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">${esc(line)}</div>`;
+      if (line.toLowerCase() === EMAIL_TAGLINE.toLowerCase()) return `<div style="font-size:13px;font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">${esc(line)}</div>`;
       const linked = linkify(line);
       // Contact line: a little room around each "|" (Abraham's mock-up)
       if (linked !== esc(line)) return `<div style="font-size:14px;line-height:1.7;color:${NAVY}">${linked.replace(/ \| /g, " &nbsp;|&nbsp; ")}</div>`;
