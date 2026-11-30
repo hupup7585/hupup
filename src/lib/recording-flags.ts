@@ -102,7 +102,8 @@ function spokenForms(source: string, v: string): string[] {
     return Number.isFinite(cents) ? [`$${Number.isInteger(d) ? d : d.toFixed(2)}`] : [];
   }
   const n = Number(v);
-  if (Number.isInteger(n) && n > 0 && n < 100) return [numberWords(n).join(" "), String(n)];
+  // Deep check Nov 30 (06:15 merge): Admin allows a phone hold up to 240 minutes; 100 and up were never said
+  if (Number.isInteger(n) && n > 0 && n < 1000) return [numberWords(n).join(" "), String(n)];
   return [];
 }
 
