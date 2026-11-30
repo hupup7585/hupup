@@ -69,4 +69,11 @@ describe("paid summary (Nov 30, 12:56 PM)", () => {
     expect(t.match(/^Pickup: /gm)?.length).toBe(2);
     expect(t.split(DELIVERY_SOMEONE_HOME).length - 1).toBe(1);
   });
+  it("D17 (5:58 PM deep check): after a partial refund, Paid is what was paid less the refund", () => {
+    const d = day({ paidCents: 14597 });
+    (d.order as Record<string, unknown>).refundedCents = 2000;
+    const t = paidSummaryText(paidSummary("1098", [d]));
+    expect(t).toContain("Paid: $125.97");
+    expect(t).not.toContain("Paid: $145.97");
+  });
 });

@@ -55,7 +55,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // (a balance can remain, e.g. a deposit: the order is confirmed and the line shows, with the balance under the order)
   const waitingStatus = (s: string) => s === "PENDING_PAYMENT" || s === "HOLD" || s === "NEEDS_ATTENTION";
   const recorded = Boolean(signed && live.length && live.some((d) => d.order.paidCents > 0 && d.order.solaRefNum) && !live.some((d) => waitingStatus(d.order.status)));
-  const totalPaidCents = live.reduce((n, d) => n + d.order.paidCents, 0);
+  const totalPaidCents = live.reduce((n, d) => n + Math.max(0, d.order.paidCents - (d.order.refundedCents ?? 0)), 0); // D17: less refunds
   const balanceCents = live.reduce((n, d) => n + Math.max(0, (d.order.totalCents ?? d.order.subtotalCents) - d.order.paidCents), 0);
   const tries = Math.max(0, Math.min(12, Math.round(Number(sp.w ?? 0)) || 0));
   let lines: { days: { orderId: number; eventDate: string; pickupDate: string; lines: { label: string; cents: number; note?: string }[] }[]; discounts: { label: string; cents: number }[] } | null = null;

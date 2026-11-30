@@ -14,7 +14,7 @@ import { mutzePickupTime } from "@/lib/pay-breakdown";
 import { staffMutze } from "@/lib/staff-mutze";
 
 type Day = {
-  order: { id: number; eventDate: string; pickupDate: string; deliveryTime: string | null; deliveryAddress: string | null; paidCents: number; totalCents: number | null; subtotalCents: number; status: string };
+  order: { id: number; eventDate: string; pickupDate: string; deliveryTime: string | null; deliveryAddress: string | null; paidCents: number; refundedCents?: number | null; totalCents: number | null; subtotalCents: number; status: string };
   items: { qty: number; name: string }[];
   services?: { name: string }[];
 };
@@ -55,7 +55,8 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
   return {
     number,
     days: out,
-    paidCents: live.reduce((n, d) => n + d.order.paidCents, 0),
+    // Deep check Nov 30 5:58 PM D17: what was paid less what was refunded (refunds.ts netPaid), never the gross after a refund
+    paidCents: live.reduce((n, d) => n + Math.max(0, d.order.paidCents - (d.order.refundedCents ?? 0)), 0),
     balanceCents: live.reduce((n, d) => n + Math.max(0, (d.order.totalCents ?? d.order.subtotalCents) - d.order.paidCents), 0),
     delivered,
     someoneHome: delivered ? DELIVERY_SOMEONE_HOME : null,
