@@ -173,10 +173,10 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
   // The info@ "Catalog" auto-reply (off until Abraham approves its wording)
   // Extra check E5 (Nov 27, 2026): the From line can be written by anyone. When the email worker tells us the real
   // (envelope) sender and it is a different address, no catalog is sent to the From line (the email is still kept).
-  if (catalogReplyAllowed(email.fromAddress, envelopeFrom)) await handleCatalogEmail(email.fromAddress, email.subject).catch((e) => console.error("catalog check failed", e));
+  if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) await handleCatalogEmail(email.fromAddress, email.subject).catch((e) => console.error("catalog check failed", e));
   else console.warn("[inbound email] catalog auto-reply skipped: the From line does not match the real sender");
   // The Owner's own email automatic replies (Admin > Automatic Replies, Nov 30, 2026); the same real-sender rule
-  if (catalogReplyAllowed(email.fromAddress, envelopeFrom)) {
+  if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) {
     const headers = Object.fromEntries((mail.headers ?? []).map((h: { key: string; value: string }) => [h.key.toLowerCase(), h.value]));
     const { handleEmailAutoReply } = await import("@/lib/email-auto-replies");
     await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now }).catch((e) => console.error("email auto-reply failed", e));
@@ -185,22 +185,28 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
 }
 
 /** The Catalog auto-reply goes to the From line only when it is the real sender (or the worker did not say). */
-export function catalogReplyAllowed(fromAddress: string, envelopeFrom: string | null | undefined): boolean {
+export function catalogReplyAllowed(fromAddress: string, envelopeFrom: string | null | undefined, headers: { key: string; value: string }[] = []): boolean {
   const env = (envelopeFrom ?? "").trim().toLowerCase();
   const from = fromAddress.trim().toLowerCase();
   if (!env) return true; // an older worker that does not pass the real sender: as before
   if (env === from) return true;
-  // Abraham, Nov 30, 2026, 12:47 PM: real senders were skipped when their mail server sends with its own return address.
-  // Still the same sender: the same domain (bounces+x@example.com for sara@example.com), or a forwarder's SRS address that
-  // carries the original sender (SRS0=hash=tt=example.com=sara@forwarder.net). A different person's address stays refused.
-  const fromDomain = from.split("@")[1] ?? "";
-  const envDomain = env.split("@")[1] ?? "";
-  // (never on a shared mail service: there another address on the same domain is another person)
-  const SHARED = ["gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "zoho.com", "verizon.net", "optonline.net", "att.net", "comcast.net"];
-  if (fromDomain && envDomain && !SHARED.includes(fromDomain) && (envDomain === fromDomain || envDomain.endsWith(`.${fromDomain}`))) return true;
-  const srs = env.match(/^srs[01][=+-][^=]*=[^=]*=([^=]+)=([^@]+)@/);
-  if (srs && `${srs[2]}@${srs[1]}` === from) return true;
-  return false;
+  // Deep check Nov 30 15:00 C8: a return address on the sender's domain, or a forwarder's SRS address, can be made up by
+  // anyone, so neither proves who sent it. A different return address is trusted only when the receiving server
+  // (Cloudflare, the topmost authentication stamp) says the From line's own domain passed DKIM or DMARC.
+  return fromDomainAuthenticated(from, headers);
+}
+
+/** The topmost authentication stamp (added by Cloudflare when it received the email) says the From domain is genuine. */
+export function fromDomainAuthenticated(from: string, headers: { key: string; value: string }[]): boolean {
+  const domain = from.split("@")[1] ?? "";
+  if (!domain) return false;
+  // only the FIRST stamp counts: one written by the sender further down the email is never trusted
+  const stamp = headers.find((h) => /^(arc-)?authentication-results$/i.test(h.key));
+  if (!stamp || !/cloudflare/i.test(stamp.value)) return false;
+  const v = stamp.value.toLowerCase();
+  const d = domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const end = "(?=[\\s;)]|$)"; // the domain ends here: example.org never matches example.org.evil.com
+  return new RegExp(`dmarc=pass[^;]*header\\.from=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.d=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.i=@${d}${end}`).test(v);
 }
 
 export async function inboxUnreadCount(): Promise<number> {

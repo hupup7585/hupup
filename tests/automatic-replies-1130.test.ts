@@ -92,6 +92,16 @@ describe("Automatic Replies", () => {
     expect((await handleEmailAutoReply({ from: "dov@example.org", subject: "Catalog", now: SHABBOS })).reason).toBe("catalog_builtin");
   });
 
+  it("C7 (15:00 deep check): a word counts only as a whole word in the subject", async () => {
+    const { subjectHas } = await import("@/lib/email-auto-replies");
+    expect(subjectHas("My current invoice", "RENT")).toBe(false);
+    expect(subjectHas("Attention please", "TENT")).toBe(false);
+    expect(subjectHas("Found you on Facebook", "BOOK")).toBe(false);
+    expect(subjectHas("Can I book Sunday?", "BOOK")).toBe(true);
+    expect(subjectHas("Price list please", "PRICELIST")).toBe(true);
+    expect(subjectHas("RE: Tent rental", "TENT")).toBe(true);
+  });
+
   it("only one 'any email' reply at a time", async () => {
     expect(await checkAutoReply({ ...base, channel: "email", emailMatch: "any", keywords: "", reply: "Second" }, null)).toMatch(/already answers any email/);
   });
