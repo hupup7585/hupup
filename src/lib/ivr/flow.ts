@@ -2108,8 +2108,10 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
     transcribe: box.transcribe,
     ...(box.transcribe ? { transcribeCallback: url("vm-transcription", { b: box.id }) } : {}),
   });
-  // Reached only if the caller stayed silent and nothing was recorded.
-  return vr;
+  // Reached only if the caller stayed silent and nothing was recorded (Twilio skips the action for an empty recording
+  // and runs the next verb): the approved "We did not receive a message" options, never a silent hang-up (deep check
+  // Nov 30 15:00 C3)
+  return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
 
 /** Times a voicemail greeting starts over after a key that is not pound (then the tone). */
