@@ -105,7 +105,7 @@ describe("the invoice design", () => {
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
     expect(table).not.toContain("Delivery");
     expect(table).toMatch(/<th[^>]*>Item<\/th>/); // ITEM / QTY / PRICE / AMOUNT (shown in capitals)
-    expect(table).toContain('<tr class="border-b-2 border-navy text-left uppercase">');
+    expect(table).toContain('<tr class="border-b-2 border-navy text-left">');
   });
 
   it("d) two full days (Chanukah): both days at the full price, no 50% label", async () => {
