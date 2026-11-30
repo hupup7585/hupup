@@ -177,9 +177,11 @@ const SHABBES_REFUSED = "pay.link_refused_shabbes";
  * reopening, that hour's end ({end} in Abraham's words "for one hour, until {end}"). The payment-link timer (start paying,
  * add minutes, a decline) never holds past it. Null when no such hour covers now.
  */
-export async function refusedWindowEnd(orderIds: number[], now = new Date()): Promise<Date | null> {
+export async function refusedWindowEnd(orderIds: number[], now = new Date(), exec?: typeof import("@/lib/db").db): Promise<Date | null> {
   if (!orderIds.length) return null;
-  const { db, schema } = await import("@/lib/db");
+  const mod = await import("@/lib/db");
+  const schema = mod.schema;
+  const db = exec ?? mod.db; // the caller's own database handle when it has one (Z26)
   const { and, eq, inArray } = await import("drizzle-orm");
   const rows = await db
     .select({ after: schema.auditLog.after })

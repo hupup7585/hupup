@@ -233,7 +233,7 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   const staffCancelled = new Set<number>();
   for (const id of orderIds) if (await cancelledByStaff(id)) staffCancelled.add(id);
   // Deep check Nov 30 03:00 Z26: never past the hour after Shabbes / Yom Tov ({end}), as the other timers (Y2)
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now, db);
   const capped = (d: Date) => (cap && cap < d ? cap : d);
   return db.transaction(async (tx) => {
     const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds));
@@ -371,7 +371,7 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   // Hark's website list A3: never a day that has passed
   if (date < todayISO(now)) return false;
   // Deep check Nov 30 03:00 Z26: never past the hour after Shabbes / Yom Tov ({end}), as the other timers (Y2)
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now, db);
   const capped = (d: Date) => (cap && cap < d ? cap : d);
   const ok = await db.transaction(async (tx) => {
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
