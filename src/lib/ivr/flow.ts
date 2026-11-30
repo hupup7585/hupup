@@ -5223,11 +5223,22 @@ const handlers: Record<string, Handler> = {
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
+    // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbes delivery
+    // time "every place"): a Saturday-night day booked on the phone keeps the delivery time the caller heard (Rabbeinu
+    // Tam + the Admin minutes), in the same words New booking saves, so the order page and delivery list show it
+    const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+    const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
+    const mutzeTime = (date: string) =>
+      phoneMutzeSaturday(date, settings as never, (iso) => dayInfo(iso, settings).closed)
+        ? `Mutze Shabbes, delivery from ${mutzeDeliveryAt(date, settings as never).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}`
+        : null;
     for (const { o, t } of perDay) {
+      const mt = mutzeTime(o.order.eventDate);
       await db
         .update(orders)
         .set({
           customerId,
+          ...(mt ? { deliveryTime: mt } : {}),
           deliveryAddress: data.address,
           unitNotVerified: Boolean(data.unitUnverified), // Nov 25, 2026: staff confirm the unit before delivery
           ...(data.directions ? { notes: sql`COALESCE(${orders.notes}, '') || ${`Delivery directions (from the caller): ${data.directions}. `}` } : {}),
