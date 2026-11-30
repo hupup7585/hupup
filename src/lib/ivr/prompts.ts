@@ -733,7 +733,7 @@ export const PROMPTS = {
   // for it (Chanukah, Chol Hamoed; regular weeks only with the Offers switch On): this line with the delivery clock
   // time, then delivery_someone_home; no key
   saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Mutze Shabbos (one recording; the time is spoken after it; then the someone-home line)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
-  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "For Mutze Shabbes, we will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] },
+  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] }, // Abraham, Nov 30, 2026, 3:01 PM ET (approved, exact): Mutze said once; {time} spoken live, then a period
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
   promo_ask: { group: "Promo texts by phone (keys only)", label: "Step 1: after the order", text: "To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1." },
@@ -1078,7 +1078,7 @@ export type PromptKey = keyof typeof PROMPTS;
  * says the new words until a new recording is uploaded.
  */
 export const RERECORD_FROM: Record<string, Date> = {
-  mutze_delivery_lead: new Date("2026-11-30T18:00:00Z"),
+  mutze_delivery_lead: new Date("2026-11-30T20:01:00Z"), // new words again, Abraham, Nov 30, 2026, 3:01 PM ET
   shabbes_cutoff_saved: new Date("2026-11-30T18:00:00Z"),
   shabbes_cutoff_part1: new Date("2026-11-30T18:00:00Z"),
 };
@@ -1129,8 +1129,11 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       // Abraham, Nov 30, 2026, 1:00 PM ET: a line whose words changed must be recorded again; an older upload is not
       // played (it says the old words), the live voice says the new words until Hark uploads the new recording
       const changedAt = RERECORD_FROM[r.key];
-      if (good && rec && changedAt && rec.at.getTime() < changedAt.getTime()) return { ...r, recordingId: null, audioUrl: null };
-      return good ? r : { ...r, recordingId: null };
+      // and wording saved in Admin before the change is the old wording too: the new default is spoken
+      const oldText = Boolean(changedAt && r.text && r.updatedAt && new Date(r.updatedAt).getTime() < changedAt.getTime());
+      const r1 = oldText ? { ...r, text: null } : r;
+      if (good && rec && changedAt && rec.at.getTime() < changedAt.getTime()) return { ...r1, recordingId: null, audioUrl: null };
+      return good ? r1 : { ...r1, recordingId: null };
     });
     const out: PromptOverrides = {};
     // Abraham, Nov 30, 2026, 10:17 PM ET: the words a price line's whole recording says (saved with the upload; for an

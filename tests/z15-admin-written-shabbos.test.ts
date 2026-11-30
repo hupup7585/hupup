@@ -28,7 +28,7 @@ describe("Z15, Admin: written words say Shabbos", () => {
     expect(PAID_AFTER_CUTOFF_TAG).toBe("Paid after Shabbos cut-off - Owner review");
     expect(readFileSync("src/lib/staff-mutze.ts", "utf8")).toContain("deliveryLabel: `Mutze Shabbos, delivery from");
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain('deliveryLabel.replace("Mutze Shabbos, d", "D")');
-    expect(readFileSync("src/lib/ivr/prompts.ts", "utf8")).toContain("For Mutze Shabbes, we will deliver");
+    expect(readFileSync("src/lib/ivr/prompts.ts", "utf8")).toContain("We will deliver your rental on Mutze Shabbes");
   });
 
   it("All settings finds the same settings with either spelling", () => {

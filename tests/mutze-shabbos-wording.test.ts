@@ -12,8 +12,9 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { PROMPTS, RERECORD_FROM, loadPromptOverrides } from "@/lib/ivr/prompts";
+import { PROMPTS, RERECORD_FROM, fill, loadPromptOverrides } from "@/lib/ivr/prompts";
 
 const BAD = /saturday night|\bmotzei\b|\bmotzaei\b/i;
 /* Hark deep check, Nov 30, 1:55 PM ET: the scan only saw words after a quote or ">", so JSX text on its own line
@@ -58,7 +59,7 @@ describe("Mutze Shabbos everywhere (Abraham, Nov 30, 2026, 1:00 PM)", () => {
       expect(p.text, k).not.toMatch(BAD);
       expect((p as { label?: string }).label ?? "", k).not.toMatch(BAD);
     }
-    expect(PROMPTS.mutze_delivery_lead.text).toBe("For Mutze Shabbes, we will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.");
+    expect(PROMPTS.mutze_delivery_lead.text).toBe("We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.");
     expect(PROMPTS.shabbes_cutoff_part1.text).toContain("one hour after Shabbes, Mutze Shabbes, at");
   });
   it("a changed line's old recording is not played (the live voice says the new words); a new upload is", async () => {
@@ -71,5 +72,24 @@ describe("Mutze Shabbos everywhere (Abraham, Nov 30, 2026, 1:00 PM)", () => {
     expect(o.mutze_delivery_lead?.recordingId ?? null).toBeNull();
     expect(o.mutze_delivery_lead?.audioUrl ?? null).toBeNull();
     expect(o.shabbes_cutoff_part1?.recordingId).toBe(b.id);
+  });
+  it("mutze_delivery_lead, Abraham's 3:01 PM words: Mutze once, the recorded part ends at 'at', {time} live then a period", async () => {
+    const t = PROMPTS.mutze_delivery_lead.text;
+    expect(t).toBe("We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.");
+    expect(t.split("{time}")[0].trim()).toBe("We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at");
+    expect(t.split("{time}")[1]).toBe(".");
+    expect(fill(t, { time: "7:05 PM" })).toBe("We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at 7:05 PM.");
+    expect(t.match(/Mutze/g)).toHaveLength(1);
+    expect(RERECORD_FROM.mutze_delivery_lead.toISOString()).toBe("2026-11-30T20:01:00.000Z");
+    // a recording made between the 1:00 PM change and 3:01 PM says "For Mutze Shabbes, ..." and is not played either,
+    // and wording saved in Admin before 3:01 PM is not spoken: the new default is
+    const between = new Date("2026-11-30T19:00:00Z");
+    const [r] = await db.insert(schema.promptRecordings).values({ promptKey: "mutze_delivery_lead", source: "upload", fileName: "one.mp3", contentType: "audio/mpeg", sizeBytes: 10, complete: true, createdAt: between } as never).returning();
+    await db.delete(schema.voicePrompts).where(eq(schema.voicePrompts.key, "mutze_delivery_lead"));
+    await db.insert(schema.voicePrompts).values({ key: "mutze_delivery_lead", recordingId: r.id, audioUrl: "https://x/one.mp3", text: "For Mutze Shabbes, we will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", updatedAt: between } as never);
+    const o = await loadPromptOverrides();
+    expect(o.mutze_delivery_lead?.recordingId ?? null).toBeNull();
+    expect(o.mutze_delivery_lead?.audioUrl ?? null).toBeNull();
+    expect(o.mutze_delivery_lead?.text ?? null).toBeNull();
   });
 });
