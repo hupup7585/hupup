@@ -72,7 +72,7 @@ async function fridayCallWithLink(sid: string, from: string) {
   at(min(candles, -28)); // the call takes about 5 minutes (8 seconds a step); the link holds about 10
   const r = await simulateCall({ sid, from, keys: [...SOFT_HOP, ...CHECKOUT, "1", "1"], before: () => at(new Date(Date.now() + 8000)) });
   expect(r.problems, transcript(r)).toEqual([]);
-  expect(r.steps.flatMap((s) => s.said).join(" "), transcript(r)).toContain("We just sent you the payment link");
+  expect(r.steps.flatMap((s) => s.said).join(" "), transcript(r)).toContain("We just sent you your payment link");
   const [o] = await db.select().from(schema.orders).orderBy(desc(schema.orders.id)).limit(1);
   expect(o.status).toBe("PENDING_PAYMENT");
   const end = min(bookingLock(min(candles, 1)).opensAt!, -SHABBES_EXTRA_MINUTES); // Shabbes end (Rabbeinu Tam)

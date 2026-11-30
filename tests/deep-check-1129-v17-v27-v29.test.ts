@@ -39,7 +39,7 @@ describe("V27 call analytics days around the spring clock change", () => {
   });
 });
 
-describe("V29 cart_cleared keeps Abraham's 'Let's'", () => {
+describe("V29 cart_cleared saves (spelled out since Nov 30, 2026, 10:19 PM ET: 'Let us')", () => {
   it("his exact words save", () => {
     expect(() => validateWording("cart_cleared", PROMPTS.cart_cleared.text)).not.toThrow();
   });

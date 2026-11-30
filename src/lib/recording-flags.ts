@@ -75,6 +75,20 @@ export function recordingFlags(s: { recordingFlags?: string | null }): Recording
   }
 }
 
+/** The value each slot's whole recording was made with ("<slot>|<source>" -> raw value; Abraham, Nov 30, 10:17 PM ET). */
+export function recordingValues(s: { recordingValues?: unknown }): Record<string, string> {
+  try {
+    const raw = s.recordingValues ?? "{}";
+    const v = (typeof raw === "string" ? JSON.parse(raw) : raw) as Record<string, string>;
+    return v && typeof v === "object" && !Array.isArray(v) ? { ...MADE_WITH_DEFAULTS, ...v } : { ...MADE_WITH_DEFAULTS };
+  } catch {
+    return { ...MADE_WITH_DEFAULTS };
+  }
+}
+/** Values Abraham named for a whole recording (Nov 30, 2026, 10:25 PM ET: pay_link_sent is the whole recording at 10). */
+export const MADE_WITH_DEFAULTS: Record<string, string> = { "pay_link_sent|setting:phoneLinkHoldMinutes": "10" };
+export const valueKey = (slot: string, source: string) => `${slot}|${source}`;
+
 /** The plain-English flag line for a slot. */
 export function flagLine(f: RecordingFlag) {
   return `Needs a new recording: the setting ${f.label} changed from ${f.from} to ${f.to}`;
@@ -166,33 +180,43 @@ export async function linkedValueChanged(source: string, before: unknown, after:
     const links = recordingLinks(s as never).filter((l) => l.source === source);
     if (!links.length) return;
     let flags = recordingFlags(s as never);
+    const made = recordingValues(s as never);
+    const madeBefore = JSON.stringify(made);
     const now = new Date().toISOString();
     const touched: RecordingFlag[] = [];
     for (const link of links) {
       for (const slot of link.slots) {
         const old = flags.find((f) => f.slot === slot && f.source === source);
-        if (old) {
-          // Changed back to the value the recording says (raw values: two different hours lists both read "new hours")
-          if (old.fromRaw !== undefined ? old.fromRaw === to : old.from === shown(source, to)) {
-            flags = flags.filter((f) => f !== old); // changed back: the recording is right again
-            await draftWithNewValue(slot, source, from, to, userId); // and its automatic draft is set aside
+        // Abraham, Nov 30, 2026, 10:17 PM ET: the value the whole recording was made with (stored per slot; the first
+        // time, the value before this change, which is the one the recording says)
+        const k = valueKey(slot, source);
+        const baseline = made[k] ?? old?.fromRaw ?? from;
+        made[k] = baseline;
+        if (to === baseline || (!old?.fromRaw && old && old.from === shown(source, to))) {
+          // the setting equals the value the recording says: the whole recording plays, no alert
+          if (old) {
+            flags = flags.filter((f) => f !== old);
             await auditFlag("recording.alert_cleared", slot, { why: "The setting was changed back: the recording says the right words again", source, label: link.label }, userId);
-            continue;
           }
+          await draftWithNewValue(slot, source, from, to, userId); // its automatic draft is set aside
+          continue;
+        }
+        if (old) {
           old.to = shown(source, to);
           old.toRaw = to;
           old.at = now;
-          old.newWords = wordsWithValue(old.oldWords, source, old.fromRaw ?? from, to);
+          old.newWords = wordsWithValue(old.oldWords, source, old.fromRaw ?? baseline, to);
           touched.push(old);
         } else {
           const here = await slotNow(slot);
-          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, from), to: shown(source, to), at: now, fromRaw: from, toRaw: to, slotLabel: here.label, oldWords: here.words, newWords: wordsWithValue(here.words, source, from, to), choice: "A", clipId: null };
+          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, baseline), to: shown(source, to), at: now, fromRaw: baseline, toRaw: to, slotLabel: here.label, oldWords: here.words, newWords: wordsWithValue(here.words, source, baseline, to), choice: "A", clipId: null };
           flags.push(f);
           touched.push(f);
         }
         await draftWithNewValue(slot, source, from, to, userId);
       }
     }
+    if (JSON.stringify(made) !== madeBefore) await saveSetting("recordingValues" as never, JSON.stringify(made) as never, userId, "The value each recording was made with (automatic)");
     // Option A (the default): the new words' computer voice clip, made now so the next call plays it
     for (const f of touched) {
       f.clipId = (f.choice ?? "A") === "A" && f.newWords ? await clipFor(f.slot, f.newWords, userId) : (f.clipId ?? null);
@@ -246,6 +270,11 @@ export async function clearRecordingFlag(slot: string, userId: number | null = n
   for (const f of flags) if (f.source === TEXT_CHANGED && f.slot !== slot && f.pieces?.includes(slot) && (recordedAt === null || Date.parse(f.at) <= recordedAt.getTime())) f.pieces = f.pieces.filter((p) => p !== slot);
   const left = flags.filter((f) => !(f.source === TEXT_CHANGED && f.pieces && f.pieces.length === 0) && (f.slot !== slot || (recordedAt !== null && Date.parse(f.at) > recordedAt.getTime())));
   if (JSON.stringify(left) !== JSON.stringify(recordingFlags(s as never))) {
+    // the new recording says the value set now: that is the value it was made with from now on
+    const made = recordingValues(s as never);
+    let madeChanged = false;
+    for (const f of flags) if (!left.includes(f) && f.source !== TEXT_CHANGED && f.toRaw !== undefined) { made[valueKey(f.slot, f.source)] = f.toRaw; madeChanged = true; }
+    if (madeChanged) await saveSetting("recordingValues" as never, JSON.stringify(made) as never, userId, "New recording put on the line: the value it was made with");
     await saveSetting("recordingFlags" as never, JSON.stringify(left) as never, userId, "New recording put on the line");
     const gone = new Set(flags.filter((f) => !left.includes(f)).map((f) => f.slot));
     for (const g of gone.size ? gone : new Set([slot])) await auditFlag("recording.alert_cleared", g, { why: g === slot ? "A new recording was put on the line" : `Its last new piece (${slot}) was put on the line` }, userId);
@@ -295,6 +324,9 @@ export async function syncTextFlags(userId: number | null = null): Promise<numbe
     const c = confirmed.get(r.key);
     const said = rec.wording ?? (c?.confirmedText && c.confirmedAt && c.confirmedAt.getTime() <= rec.at.getTime() ? c.confirmedText : null);
     if (!said) continue; // the words it says are not known: not guessed
+    // a price line's whole recording plays while the price is the one it says (Abraham, Nov 30, 2026, 10:17 PM ET): no
+    // alert for its new words; a different price is listed by the price link (linkedValueChanged)
+    if ((PROMPTS as Record<string, { vars?: string[] }>)[r.key]?.vars?.includes("price") && /\$\d/.test(said)) continue;
     const here = byKey.get(r.key);
     // a line ending with "Bye for now!" plays its own words from "<line>#lead" and then the shared "Bye for now!"
     // (main phone session, Nov 29, 2026): its whole-line recording no longer plays, so its lead is to record

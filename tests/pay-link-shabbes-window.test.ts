@@ -81,25 +81,28 @@ describe("the payment link over Shabbes", () => {
     expect((await order(paid.id)).holdExpiresAt!.getTime()).toBe(min(at, 8).getTime());
     expect((await order(longer.id)).holdExpiresAt!.getTime()).toBe(min(c.until!, 120).getTime());
   });
-  it("Yom Tov keeps today's rule (its own notice, no reopen hour)", async () => {
+  it("Yom Tov into Shabbes (Pesach 2027, Thu-Fri Apr 22-23 + Shabbes Apr 24): its own notice; Q41 (Nov 30, 2026): opens Sunday, the first day of Chol Hamoed, at business hours", async () => {
     // Pesach 2027 starts Wednesday Apr 21 at night (Erev Yom Tov, not a Friday)
     const candles = erevCandleLighting("2027-04-21");
     expect(candles).toBeTruthy();
     const c = await paymentsClosed(min(candles!, 30));
     expect(c?.reason).toBe("Yom Tov");
-    expect(c?.until).toBeNull();
     expect(c?.lines).toEqual(["Payments are closed at this time."]);
+    expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) >= "2027-04-25").toBe(true);
+    expect(c!.until!.getTime() - c!.reopens!.getTime()).toBe(60 * 60_000);
   });
   it("Shabbes straight into Yom Tov (Shavuos on Sunday, Sat May 19, 2029): the Yom Tov rule, never 'Saturday night', no hour, nothing taken off the end", async () => {
     const candles = erevCandleLighting("2029-05-18")!; // Friday
     const c = await paymentsClosed(min(candles, -10));
-    expect(c?.until).toBeNull();
     expect(c?.lines).toEqual(["Payments are closed at this time."]);
     expect(c!.lines.join(" ")).not.toMatch(/Saturday night/);
     const lockEnd = bookingLock(min(candles, 1)).opensAt!; // Monday night, after Shavuos
     expect(new Date(lockEnd.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay()).toBe(1);
     expect(await paymentsClosed(min(lockEnd, -1))).not.toBeNull(); // still closed a minute before Yom Tov ends
-    expect(await paymentsClosed(lockEnd)).toBeNull();
+    // Q41 (Abraham, Nov 30, 2026, 10:26 PM ET): back to back, so not Monday night: Tuesday at business hours
+    expect(await paymentsClosed(lockEnd)).not.toBeNull();
+    expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2029-05-22");
+    expect(await paymentsClosed(c!.reopens!)).toBeNull();
     // Saturday night itself is still Yom Tov: closed
     expect(await paymentsClosed(new Date("2029-05-20T02:00:00Z"))).not.toBeNull();
   });

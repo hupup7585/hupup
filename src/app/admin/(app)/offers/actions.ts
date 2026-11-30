@@ -49,7 +49,9 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     holidayPerDayCholHamoed: fd.get("holidayPerDayCholHamoed") === "on",
     holidayNoPromos: fd.get("holidayNoPromos") === "on",
     holidayPickupAfterShabbesMin: num("holidayPickupAfterShabbesMin", 0, 300, "60"),
-    holidayMutzeDeliveryAfterMin: num("holidayMutzeDeliveryAfterMin", 0, 360, "150"),
+    // Abraham, Nov 30, 2026, 10:29 PM ET: one Mutze Shabbes delivery time everywhere (Rabbeinu Tam + these minutes); the
+    // box on this page edits that one setting (the older holidayMutzeDeliveryAfterMin is no longer used)
+    staffMutzeDeliveryAfterMin: num("staffMutzeDeliveryAfterMin", 0, 360, "150"),
     holidaySundayPickup: realTime(time) ? time : "09:00",
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),

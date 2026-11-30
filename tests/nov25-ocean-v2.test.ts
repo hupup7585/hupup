@@ -18,6 +18,7 @@ vi.mock("@/lib/ivr/session", () => ({
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
 import { PROMPTS, RETIRED_PROMPTS } from "@/lib/ivr/prompts";
@@ -49,7 +50,7 @@ describe("the approved lines, word for word, each its own slot; the old ones ret
   it("texts", () => {
     expect(PROMPTS.ocean_offer.text).toBe(OFFER);
     expect(PROMPTS.cart_ocean.text).toBe(OFFER);
-    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(["To add 200 balls for {price}, press 1.", "To add 500 balls for {price}, press 2.", "To add 700 balls for {price}, press 3."]); // decision 29 (Nov 29, 2026): the real price, from Admin
+    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(["To add 200 balls for only {price}, press 1.", "To add 500 balls for only {price}, press 2.", "To add 700 balls for only {price}, press 3."]); // decision 29 (Nov 29, 2026): the real price, from Admin
     expect(RETIRED_PROMPTS.has("ocean_balls")).toBe(true);
     expect(RETIRED_PROMPTS.has("cart_add_balls")).toBe(true);
   });
@@ -61,7 +62,8 @@ describe("after the first jumping balloon of the call", () => {
     expect(redirect(add)).toBe(`added-menu?o=${DAY}`);
     const box25 = said(await call("added-menu", {}, `o=${DAY}`));
     expect(box25[0]).toBe("Successfully added to your cart: 1 Soft Hop.");
-    expect(box25[1]).toBe(OFFER);
+    expect(box25[1]).toBe(DELIVERY_SOMEONE_HOME); // item 26
+    expect(box25[2]).toBe(OFFER);
     expect(box25.join(" ")).not.toMatch(/Would you like|To skip, press pound/);
     expect(redirect(await call("after-add", { Digits: "9" }, `o=${DAY}`))).toBe(`ocean?d=${DAY}`);
     const menu = said(await call("ocean", {}, `d=${DAY}`));

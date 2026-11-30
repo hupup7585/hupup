@@ -28,3 +28,14 @@ export async function statusHistory(orderId: number) {
     .where(eq(schema.orderStatusHistory.orderId, orderId))
     .orderBy(asc(schema.orderStatusHistory.at), asc(schema.orderStatusHistory.id));
 }
+
+/** The reason saved with this order's newest change to NEEDS_ATTENTION ("" when none). */
+export async function latestAttentionReason(orderId: number): Promise<string> {
+  const [row] = await db
+    .select({ reason: schema.orderStatusHistory.reason })
+    .from(schema.orderStatusHistory)
+    .where(and(eq(schema.orderStatusHistory.orderId, orderId), eq(schema.orderStatusHistory.toStatus, "NEEDS_ATTENTION")))
+    .orderBy(desc(schema.orderStatusHistory.id))
+    .limit(1);
+  return row?.reason ?? "";
+}

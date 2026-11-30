@@ -118,6 +118,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts",
   "lib/slot-status.ts"
  ],
+ "recordingValues": [
+  "components/staff/RecordingFlagsBanner.tsx",
+  "lib/recording-flags.ts"
+ ],
  "deliveryFeeAreaCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
@@ -226,6 +230,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/page.tsx",
   "lib/recording-flags.ts"
  ],
+ "payStartMinutes": [
+  "lib/late-payment.ts"
+ ],
+ "payAddMinutes": [
+  "lib/late-payment.ts"
+ ],
+ "payAddMaxUses": [
+  "lib/late-payment.ts"
+ ],
+ "payAddWarnMinutes": [
+  "lib/late-payment.ts"
+ ],
+ "payDeclineMinutes": [
+  "lib/late-payment.ts"
+ ],
+ "payAddButtonOn": [
+  "lib/late-payment.ts"
+ ],
+ "phoneExtraBalloonsOn": [],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx"
@@ -346,7 +369,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "holidayMutzeDeliveryAfterMin": [
   "app/admin/(app)/offers/actions.ts",
-  "app/admin/(app)/offers/page.tsx",
   "lib/holiday-rentals.ts"
  ],
  "holidaySundayPickup": [
@@ -1042,6 +1064,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paidConfirmedLine": [
   "app/paid/page.tsx"
  ],
+ "payClosedReopenNotice": [
+  "lib/payments-closed.ts"
+ ],
  "payShabbesNotice": [
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
@@ -1066,6 +1091,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms.ts"
  ],
  "staffMutzeDeliveryAfterMin": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
   "lib/staff-mutze.ts"
  ],
  "mutzePriceChanukah": [

@@ -6,7 +6,8 @@ import { addDays } from "@/lib/dates";
  * Mutze Shabbes bookings by staff, every week (Abraham, Nov 26, 2026, 8:34 PM): New booking in Admin may book a
  * Saturday night (Motzei Shabbos) every week of the year, not only during Chanukah and Chol Hamoed. The phone system
  * and the website do not use this: callers get Mutze Shabbes only as before.
- *  - Delivery: the Admin minutes (150 = two and a half hours) after Shabbes ends in Monroe (nightfall, tzeis 8.5 degrees).
+ *  - Delivery: Rabbeinu Tam in Monroe + the Admin minutes (150 = two and a half hours), rounded to 5 minutes (Abraham,
+ *    Nov 29, 2026, 10:29 PM; it was nightfall, tzeis 8.5 degrees, + 150 before).
  *  - Pickup: Sunday at the Sunday pickup time (9:00 AM).
  *  - Price: one day (the Mutze Shabbes alone days setting, 1 to start).
  *  - Stock: the booking is Saturday (delivery) to Sunday (pickup). A Chanukah or Chol Hamoed Friday rental picked up
@@ -21,6 +22,25 @@ export function shabbesEndsAt(saturday: string, s: CalendarSettings): Date {
   const place = { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
   return zmanim(saturday, place).tzeis(8.5);
 }
+/** Rabbeinu Tam in Monroe on this Saturday: 72 minutes after sunset (the time the hotline itself reopens from). */
+export function rabbeinuTamAt(saturday: string, s: CalendarSettings): Date {
+  const place = { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
+  return new Date(zmanim(saturday, place).sunset().getTime() + 72 * 60_000);
+}
+
+/**
+ * Mutze Shabbes delivery time (Abraham, Nov 29, 2026, 10:29 PM, final): "We deliver for Mutze Shabbes on Saturday night
+ * around two and a half hours after zman Rabbeinu Tam." Rabbeinu Tam + the Admin minutes (150 to start), rounded to the
+ * nearest 5 minutes. One rule for the phone, the staff screens, the order page, the delivery list and texts.
+ */
+export function mutzeDeliveryAt(saturday: string, s: Pick<StaffMutzeSettings, "staffMutzeDeliveryAfterMin"> & CalendarSettings): Date {
+  const mins = Math.round(Number(s.staffMutzeDeliveryAfterMin ?? 150));
+  const after = Number.isFinite(mins) && mins >= 0 && mins <= 360 ? mins : 150;
+  const at = rabbeinuTamAt(saturday, s).getTime() + after * 60_000;
+  const five = 5 * 60_000;
+  return new Date(Math.round(at / five) * five);
+}
+
 const fmt = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const hhmm = (t: string | undefined) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(t ?? "09:00").trim());
@@ -37,9 +57,7 @@ export function staffMutze(iso: string, s: StaffMutzeSettings): StaffMutze {
   if (new Date(`${iso}T12:00:00Z`).getUTCDay() !== 6 || !kinds(iso).kinds.has("shabbos")) return { ok: false, reason: "Mutze Shabbes is a Saturday night." };
   const sunday = addDays(iso, 1);
   if (dayInfo(sunday, s).closed) return { ok: false, reason: "Sunday is closed, so there is no pickup that day." };
-  const mins = Math.round(Number(s.staffMutzeDeliveryAfterMin ?? 150));
-  const after = Number.isFinite(mins) && mins >= 0 && mins <= 360 ? mins : 150;
-  const deliveryAt = new Date(shabbesEndsAt(iso, s).getTime() + after * 60_000);
+  const deliveryAt = mutzeDeliveryAt(iso, s);
   const days = Number(s.holidayMutzeAloneDays);
   return {
     ok: true,

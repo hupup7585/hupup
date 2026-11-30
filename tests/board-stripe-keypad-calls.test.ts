@@ -112,7 +112,7 @@ describe("Stripe keypad: whole calls from the Owner's test number", () => {
   it("declined: back on the hotline, the payment link instead (text), nothing paid", async () => {
     const r = await stripeCall("stripe-declined", { Result: "payment-connector-error", PaymentError: "card_declined", PaymentCardNumber: "xxxx-xxxx-xxxx-0002" }, ["1", "1", null, null]);
     expect(visited(r)).toContain("paylink");
-    expect(heard(r)).toContain("We just sent you the payment link");
+    expect(heard(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAfull2"));
     expect(o.paidCents).toBe(0);
     expect(o.paymentResult).toBe("declined");
