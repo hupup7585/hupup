@@ -112,3 +112,17 @@ describe("Search words on Settings > Wording", () => {
     for (const k of ["tooShort", "empty", "orders", "customers", "emails", "voicemails", "calls"]) expect(page).toContain(`word("search.${k}"`);
   });
 });
+
+describe("Dashboard words on Settings > Wording", () => {
+  it("the period buttons and card titles start as before and the Dashboard reads them", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.dashboard.staff).toBe(true);
+    expect(WORD_DEFS.filter((d) => d.section === "dashboard")).toHaveLength(10);
+    expect(word("dashboard.month")).toBe("This month");
+    expect(word("dashboard.fleet")).toBe("Fleet utilization");
+    const page = readFileSync("src/app/admin/(app)/page.tsx", "utf8");
+    for (const k of ["revenue", "orders", "fleet", "today", "revenueWeeks", "leaderboard", "upcoming"]) expect(page).toContain(`word("dashboard.${k}")`);
+    expect(page).toContain("word(`dashboard.${r}`)");
+    expect(page).not.toContain(">Booked revenue<");
+  });
+});
