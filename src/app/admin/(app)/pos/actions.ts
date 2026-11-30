@@ -77,7 +77,7 @@ export async function checkDateFor(date: string): Promise<DateCheck | null> {
 export type PosResult = { ok: boolean; message: string; orderId?: number; /** Credit card by staff: Sola's secure card page for this order */ cardUrl?: string; cardCents?: number };
 
 /** The live total on the booking screen (Nov 24, 2026): the same math the saved booking gets. */
-export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean }): Promise<import("@/lib/order-pricing").BookingQuote | null> {
+export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean }): Promise<import("@/lib/order-pricing").BookingQuote | null> {
   await requireAdmin();
   if (!isValidISO(input.date)) return null;
   const s = await getSettings();
@@ -91,6 +91,7 @@ export async function quoteAction(input: { date: string; items: Record<string, n
     thuSun,
     phone: input.phone ? toE164(input.phone) : null,
     address: input.address.trim() || null,
+    taxExempt: Boolean(input.taxExempt),
   });
 }
 
@@ -115,6 +116,11 @@ export async function createBookingAction(input: {
   /** The two optional text-consent boxes (both unchecked by default; never required) */
   smsTransactional?: boolean;
   smsMarketing?: boolean;
+  /** Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): no sales tax; the number and the certificate file
+   *  (base64, PDF or photo) are optional here and can be added on the order page; no delivery until the file is there */
+  taxExempt?: boolean;
+  exemptNumber?: string;
+  exemptFile?: { name: string; type: string; base64: string } | null;
   /** Thursday to Sunday (Abraham, Nov 17, 2026): delivered Thursday, picked up Monday, 1.5 times the rental */
   thuSun?: boolean;
 }): Promise<PosResult> {
@@ -126,6 +132,9 @@ export async function createBookingAction(input: {
     if (lock.locked) return { ok: false, message: `Booking is closed on ${lock.reason}. It opens again after ${lock.reason}.` } as PosResult;
   }
   const session = await requireAdmin();
+  const { normalizeExemptNumber, NUMBER_PROBLEM } = await import("@/lib/tax-exempt");
+  const exemptNumber = input.taxExempt ? normalizeExemptNumber(input.exemptNumber) : null;
+  if (exemptNumber === false) return { ok: false, message: `Not booked. ${NUMBER_PROBLEM}` };
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
   if (input.date < todayISO()) return { ok: false, message: "That date is in the past." };
   const dateCheck = checkEventDate(input.date, await getSettings());
@@ -257,6 +266,17 @@ export async function createBookingAction(input: {
   }
   if (consents.stopped) message += " Text consent wasn't saved: this number replied STOP (the customer can text START to get texts again).";
   // Price the booking (items + delivery + tax) so the link and every total include delivery and tax
+  // Tax exempt: set before pricing, so the total, the link and the books have no sales tax; the certificate file is
+  // attached right away when staff chose one (else the order shows Certificate missing and the form goes out below)
+  if (input.taxExempt) {
+    await db.update(schema.orders).set({ taxExempt: true, exemptNumber: exemptNumber || null }).where(eq(schema.orders.id, r.orderId));
+    await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.tax_exempt", entityType: "order", entityId: String(r.orderId), after: { taxExempt: true, exemptNumber: exemptNumber || null, at: "new booking" } });
+    if (input.exemptFile?.base64) {
+      const { attachExemptFile } = await import("@/lib/tax-exempt");
+      const a = await attachExemptFile(r.orderId, { name: input.exemptFile.name, type: input.exemptFile.type, bytes: Buffer.from(input.exemptFile.base64, "base64") }, session.userId ?? null);
+      if (!a.ok) message += ` Certificate not attached: ${a.message} Attach it on the order page.`;
+    }
+  }
   const priced = await ensurePriced(r.orderId);
   let cardUrl: string | undefined;
   let cardCents: number | undefined;
@@ -293,6 +313,15 @@ export async function createBookingAction(input: {
   // A number two directory entries share (Abraham, Nov 22, 2026): alert him right away
   await alertSharedPhoneOrder({ phone: phone ?? null, name: input.name, address: input.address, orderIds: [r.orderId], source: "staff" }).catch((e) => console.error("shared number alert", e));
   revalidatePath("/admin", "layout");
+  // Tax exempt saved without its certificate file: the blank form goes to the customer once, by itself (Abraham, 5:37 PM)
+  if (input.taxExempt) {
+    const { sendFormIfNeeded, CERTIFICATE_MISSING } = await import("@/lib/tax-exempt");
+    const [now] = await db.select({ fileId: schema.orders.exemptFileId }).from(schema.orders).where(eq(schema.orders.id, r.orderId)).limit(1);
+    if (!now?.fileId) {
+      const sent = await sendFormIfNeeded(r.orderId, session.userId ?? null);
+      message += ` Tax exempt: ${CERTIFICATE_MISSING.toLowerCase()} (no delivery until it is attached).${sent?.ok ? ` ${sent.message}` : sent ? ` Form not sent: ${sent.message}` : ""}`;
+    }
+  }
   return { ok: true, message, orderId: r.orderId, ...(cardUrl ? { cardUrl, cardCents } : {}) };
 }
 

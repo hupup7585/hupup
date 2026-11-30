@@ -1,4 +1,5 @@
 import { paymentResultLabel } from "@/lib/payment-result";
+import CertificateMissing from "@/components/CertificateMissing";
 import { itemDisplayName } from "@/lib/item-name";
 import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { getSettings } from "@/lib/settings";
@@ -11,6 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { StatusBadge } from "@/components/StatusBadge";
 import OrderActions from "./OrderActions";
+import TaxExemptPanel from "./TaxExemptPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
@@ -58,7 +60,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} />
+        <StatusBadge status={o.status} /><CertificateMissing o={o as never} />
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {/* Address check with two backups (Abraham, Nov 27, 2026): red while the house is not confirmed on the map */}
@@ -79,10 +81,31 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       })()}
       {o.status === "NEEDS_ATTENTION" && (await (async () => {
         const free = await attentionItemsFree(o.id);
+        // Order 1096 (Hark, Nov 29, 2026, 8:13 PM): the box says the real reason the order needs attention. "Paid after
+        // the hold ended" (and the email to the customer) only when that is what happened; a short payment, a payment on a
+        // cancelled order and the rest show their own reason, never the late-payment words
+        const { and: andH, desc: descH, eq: eqH } = await import("drizzle-orm");
+        const [why] = await db
+          .select({ reason: schema.orderStatusHistory.reason })
+          .from(schema.orderStatusHistory)
+          .where(andH(eqH(schema.orderStatusHistory.orderId, o.id), eqH(schema.orderStatusHistory.toStatus, "NEEDS_ATTENTION")))
+          .orderBy(descH(schema.orderStatusHistory.id))
+          .limit(1);
+        const reason = why?.reason ?? "";
+        const lateTaken = /after the hold ended; the items were taken/i.test(reason);
         return (
           <div data-needs-attention className="mb-5 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-4 text-sm text-[#5C1A14]">
-            <b>Needs staff attention.</b> This customer paid after the hold ended, and another customer had booked the items. The customer was emailed to call customer service, extension 3.
-            <div className="mt-2">{free ? "The items are free again now." : "The items are still taken on those days: offer another date or item, or a refund."}</div>
+            {lateTaken ? (
+              <>
+                <b>Needs staff attention.</b> This customer paid after the hold ended, and another customer had booked the items. The customer was emailed to call customer service, extension 3.
+                <div className="mt-2">{free ? "The items are free again now." : "The items are still taken on those days: offer another date or item, or a refund."}</div>
+              </>
+            ) : (
+              <>
+                <b>Needs staff attention.</b> {reason || "Check this order."}
+                {o.paidCents < (o.totalCents ?? o.subtotalCents) && <div className="mt-2">Still due: ${(((o.totalCents ?? o.subtotalCents) - o.paidCents) / 100).toFixed(2)}.</div>}
+              </>
+            )}
             {staff.role !== "delivery" && free && (
               <form action={confirmAttentionAction.bind(null, o.id)} className="mt-3">
                 <button className="btn-dark">Confirm order</button>
@@ -381,6 +404,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const canHold = !onHold && o.paidCents === 0 && ["HOLD", "PENDING_PAYMENT", "CANCELLED", "HOLD_EXPIRED", "ON_HOLD"].includes(o.status);
           return <HoldPanel orderId={o.id} onHold={onHold} canHold={canHold} label={onHold && o.holdExpiresAt ? H.holdUntilLabel(o.holdExpiresAt) : null} explain={H.STAFF_HOLD_EXPLAIN} />;
         })())}
+        {o.status !== "CANCELLED" && (await (async () => {
+          // Tax exempt (Abraham, Nov 26 / Nov 29, 2026): Owner and Secretary
+          const { eq: eqF } = await import("drizzle-orm");
+          const [f] = o.exemptFileId ? await db.select({ name: schema.bookFiles.name }).from(schema.bookFiles).where(eqF(schema.bookFiles.id, o.exemptFileId)).limit(1) : [];
+          const { canUseBooks } = await import("@/lib/books");
+          const canOpen = Boolean(f) && (await canUseBooks(staff as never).catch(() => false));
+          return <TaxExemptPanel orderId={o.id} taxExempt={o.taxExempt} exemptNumber={o.exemptNumber ?? ""} fileName={f?.name ?? null} fileHref={canOpen ? `/admin/bookkeeping/files/${o.exemptFileId}` : null} formSentAt={o.exemptFormSentAt?.toISOString() ?? null} taxCents={o.taxCents} />;
+        })())}
         <OrderActions
           orderId={o.id}
           status={o.status}
@@ -392,6 +423,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
           canChargeCard={staff.role === "owner" || staff.role === "secretary"}
+          paidCents={o.paidCents}
         />
       </div>
     </div>

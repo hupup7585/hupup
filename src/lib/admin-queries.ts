@@ -144,7 +144,7 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
   return rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
-           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note,
+           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
            c.name AS customer_name, c.phone AS customer_phone,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items

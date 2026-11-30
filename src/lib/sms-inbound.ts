@@ -182,7 +182,8 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         await cancelPendingReenroll(tx, from); // a pending START confirmation dies; a late YES does nothing
         effects.cancelPromos = true;
         effects.cancelAll = smsTermsV2Active(); // SMS v3: STOP cancels every queued and scheduled message
-        if (!exact) reply = OPT_OUT_CONFIRMATION;
+        // Deep check 14:58 V32: a STOP phrase from a number already under STOP gets no second confirmation
+        if (!exact && !c.smsOptOut) reply = OPT_OUT_CONFIRMATION;
       } else if (keyword === "start") {
         // START alone enrolls no one: it asks the customer to confirm with YES (order/service texts only).
         const started = await handleStart(tx, c, from, text);
@@ -218,6 +219,15 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
       }
     });
   }
+  // Deep check 14:58 V32: the confirmation we send as the reply is kept with the customer's texts like every other text
+  if (reply)
+    try {
+      await db
+        .insert(schema.messages)
+        .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null });
+    } catch (e) {
+      console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
+    }
   // Immediately after the opt-out is saved: no promotion that was queued, held or scheduled may still go out.
   if (effects.cancelAll) await cancelQueuedMessages(from);
   else if (effects.cancelPromos) await cancelQueuedPromotions(from);

@@ -750,6 +750,13 @@
       "when": 1795870100000,
       "tag": "0106_known_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795870200000,
+      "tag": "0107_tax_exempt_orders",
+      "breakpoints": true
     }
   ]
 }

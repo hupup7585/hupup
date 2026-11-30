@@ -87,10 +87,10 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
 - ~~U5~~ **done by the Admin session (de6a3bd, merged; test board-u5-hand-recorded-sola-ref)**.
 - U40 merged (live d10cdf1).
-- **In progress by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
+- **DONE by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
   6ae54f5 (live d10cdf1: decisions 36 and 38, Charge card now, Sola safety net, shared Bye for now, T31, U18) with whole
   simulated calls; each bug found is posted here before it is fixed.
-  - **D1 DONE on claude/magical-thompson-0qdmwj (ready to merge)**: decision 36 (approved) missing in welcome back: `flow.ts`
+  - **D1 LIVE (2312a9d, dpl_4EpJGjVWzZg2F5EaUntiyqrG2aTK; from claude/magical-thompson-0qdmwj 9cee942)**; ecstatic-bell's V39-4 is the same item (keep one): decision 36 (approved) missing in welcome back: `flow.ts`
     `resume` reads "2 6 Laser Guns" (`${l.qty} ${l.name}`), not "2 sets of 6 laser guns" like the cart and readbacks;
     and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
     Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
@@ -129,7 +129,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 - **V40 DONE by claude/ecstatic-bell-2wqvwk** (no bug; one decision, V40-1; a whole-call test added): deep check of decision 29 (f4bf868, 8fa31f7: every add-on offer says the real price charged; ocean balls second day charged), in the 6:10 PM batch. No open phone code item was left in any column.
 
+- **V32 rest, picture text sent twice (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~7:45 PM ET; no open item was left in any column): a picture text that got no answer from Twilio (timeout, dropped connection: no Twilio error number) was always resent as plain words, so a picture Twilio had in fact taken arrived twice. Now Twilio's log is checked first: taken = its id kept, never resent; not there = the plain words, as before; the log can't be read = not resent, the row says why. A clear refusal (an error number, e.g. 11200) still sends the plain words straight away. `src/lib/sms.ts` `deliver`. Test deep-check-1129-v32-mms-timeout (whole key 8 catalog-by-text calls): 2 fail before, 4 pass after. No words changed.
+
 - **V41 DONE by claude/ecstatic-bell-2wqvwk** (aa0af71: D30's time-window void took refunds and voided sales too; fixed with V39-2's sale-only rule; the other combined spots checked and sound, 13 files from both lists pass together) (was in progress): check of the combined code on live 2312a9d where the 14:58 (V) and 08:58 (D) fixes touched the same functions (voidUnclearAfterPaid V26+D30, cs-closed-key V7+D11, hours-schedule V4+D12, releaseExpired V13/V39-6, refunds V16+D8, invoice-send V18+D7, catalog/text-alerts V1+D-list).
+- **V32 rest, STOP phrase and quick replies (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~7:55 PM ET): a STOP phrase ("Please stop texting me") from a number already under STOP got the opt-out confirmation again; now only the first is answered. The opt-out and NOPROMO confirmations we send as the reply were never kept; now each is saved with the customer's texts (event opt_out_confirmation / nopromo_confirmation, status replied). `src/lib/sms-inbound.ts`. Test deep-check-1129-v32-stop-reply (whole inbound texts): 3 fail before, 4 pass after. No words changed. Left from V32 (plausible / design): held address-problem texts if two runs overlap, `/api/health`.
+
 
 - **V42 DONE by claude/ecstatic-bell-2wqvwk** (5acc2e8, rest of V32): address-problem texts held over Shabbes are claimed before sending (two overlapping job runs texted twice, or wrote back a stale copy erasing the sent mark). Test fails before, passes after; 9 address-check files pass.
 
@@ -145,3 +149,6 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **V46 DONE (finding, for the Admin session)**: tax-exempt orders (ba8abc5): ticking Tax exempt (and attaching the certificate) changes only the one day shown; on a booking for several days (payment group) the other days stay taxed in the group link, invoice and Total due, and stay blocked for delivery. Fix posted: apply to every day of the group. The rest of the tax-exempt pricing checked and sound.
 
 - **V46 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 6663546**: tax exempt, its number and certificate on every day of the booking (each repriced), the form once per booking; a taxed card page paid after Tax exempt gets a refund note and an Owner email. tax-exempt (13) and 7 payment / invoice / books files pass there (8 files, 77 tests).
+- **V43 in progress by claude/ecstatic-bell-2wqvwk**: check of the Admin session's order 1096 payment fix (optimistic-lovelace 8e50485, not merged yet).
+- **V31, /text-alerts sign-up limits counted before saving (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~8:30 PM ET; no open phone item left in any column): many sign-ups at the same moment all passed the 20-a-day-per-address and 6-boxes-per-number limits (each sends a text). The count and a "pending" row (its boxes count until it is finished) are now taken under a lock on the number and the address, as the catalog boxes (V1). Same limits, same words. `src/app/text-alerts/actions.ts`. Test deep-check-1129-v31-signup-limits: 30 at once from one address, 30 passed before, 20 after.
+

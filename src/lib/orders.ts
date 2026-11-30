@@ -575,8 +575,12 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   const short = paid < owed;
   // Staff hold (Nov 26, 2026): paying an order on hold books it; a payment after the hold expired is a late payment
   const waiting = o.status === "PENDING_PAYMENT" || o.status === "HOLD" || o.status === "CANCELLED" || o.status === "ON_HOLD" || o.status === "HOLD_EXPIRED";
-  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? "NEEDS_ATTENTION" : "CONFIRMED") : o.status;
-  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}. ` : "";
+  // Hark, Nov 29, 2026, 7:21 PM (order 1096): a partial amount staff chose on purpose with Charge card now is recorded
+  // and the order keeps waiting for the rest (Awaiting payment, balance due): never Needs attention, no underpaid email
+  const staffPartial = short && waiting && !staffCancelled && !(late && !stillFree) && method === "sola" && (await staffPartialCharge(orderId, cents));
+  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
+  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
   const [updated] = await db
     .update(orders)
     .set({
@@ -616,12 +620,18 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
-  else if (shortNote) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+  else if (shortNote && !staffPartial) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
   if (updated?.status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
   // Bookkeeping (Abraham T): every paid booking is recorded as income automatically (rental, delivery, tax, tip).
   const { recordBookingPayment } = await import("@/lib/books");
   await recordBookingPayment(orderId, cents, method, ref, opts.bookDate, opts.book);
   return updated;
+}
+
+/** Charge card now for this exact amount, started on this order in the last day, as a partial amount (Hark, Nov 29). */
+async function staffPartialCharge(orderId: number, cents: number): Promise<boolean> {
+  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.staff_card_started' AND entity_type = 'order' AND entity_id = ${String(orderId)} AND (after->>'cents')::int = ${cents} AND (after->>'partial') = 'true' AND created_at > now() - interval '24 hours' LIMIT 1`);
+  return r.rows.length > 0;
 }
 
 /**

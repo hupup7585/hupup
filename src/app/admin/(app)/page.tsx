@@ -1,4 +1,5 @@
 import InboxCard from "./InboxCard";
+import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
 import SearchBar from "@/components/SearchBar";
 import { Download, Trophy } from "lucide-react";
@@ -42,6 +43,7 @@ function delta(cur: number, prev: number) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const staff = await requireOwner(); // Owner only (finances, catalog, hotline prompts)
+  await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
   const sp = await searchParams;
   const range: Range = (sp.range as Range) in RANGES ? (sp.range as Range) : "month";
   const today = todayISO();
@@ -196,7 +198,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <td className="td">{o.items}</td>
                   <td className="td">{o.channel === "PHONE" ? "Phone" : "In person"}</td>
                   <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}<div className={`text-xs font-normal ${payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).declined ? "font-bold text-coral-dark" : "text-muted"}`}>{payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).state}</div></td>
-                  <td className="td"><StatusBadge status={o.status} /></td>
+                  <td className="td"><StatusBadge status={o.status} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} /></td>
                 </tr>
               ))}
             </tbody>

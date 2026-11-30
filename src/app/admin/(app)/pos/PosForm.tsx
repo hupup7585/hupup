@@ -13,6 +13,8 @@ import MonthCalendar from "./MonthCalendar";
 import { itemDisplayName } from "@/lib/item-name";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
+import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
+import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPLAIN } from "@/lib/tax-exempt-words";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -50,6 +52,9 @@ export default function PosForm(props: {
   const [qty, setQty] = useState<Record<string, number>>(props.initialProduct ? { [props.initialProduct]: 1 } : {});
   const [sms, setSms] = useState({ transactional: false, marketing: false });
   const [thuSun, setThuSun] = useState(false);
+  // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
+  const [exempt, setExempt] = useState({ on: false, number: "" });
+  const [exemptFile, setExemptFile] = useState<{ name: string; type: string; base64: string } | null>(null);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   const [form, setForm] = useState({ name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
   const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">("link");
@@ -103,7 +108,7 @@ export default function PosForm(props: {
     let live = true;
     setQuoting(true);
     const t = window.setTimeout(() => {
-      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday })
+      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on })
         .then((q) => live && setQuote(q))
         .catch(() => live && setQuote(null))
         .finally(() => live && setQuoting(false));
@@ -112,7 +117,7 @@ export default function PosForm(props: {
       live = false;
       window.clearTimeout(t);
     };
-  }, [date, qty, form.address, form.phone, thuSun, isThursday, total]);
+  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on]);
   const fullTotal = quote?.totalCents ?? null;
 
   // Deep check 09:00 P27: an amount staff typed (a deposit) is never overwritten when the quote comes back; choosing
@@ -171,13 +176,15 @@ export default function PosForm(props: {
   const submit = () =>
     start(async () => {
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday });
+      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null });
       setResult(r);
       if (r.ok) {
         setQty({});
         setForm({ name: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "", termsVia: "" });
         setAmountTyped(false);
         setSms({ transactional: false, marketing: false });
+        setExempt({ on: false, number: "" });
+        setExemptFile(null);
       }
     });
 
@@ -353,6 +360,40 @@ export default function PosForm(props: {
         </label>
         )}
 
+        <div className="rounded-xl border border-line p-3" data-pos-tax-exempt>
+          <label className="flex items-start gap-2 text-sm font-semibold">
+            <input type="checkbox" className="mt-1" checked={exempt.on} onChange={(e) => setExempt({ ...exempt, on: e.target.checked })} />
+            <span>
+              Tax exempt
+              <span className="block text-xs font-normal text-muted">{TAX_EXEMPT_EXPLAIN}</span>
+            </span>
+          </label>
+          {exempt.on && (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className="block">
+                <span className="label">Exempt organization number (6 digits)</span>
+                <input className="input" value={exempt.number} onChange={(e) => setExempt({ ...exempt, number: e.target.value })} placeholder="EX-123456" />
+              </label>
+              <label className="block">
+                <span className="label">Certificate (PDF or photo)</span>
+                <input
+                  className="input"
+                  type="file"
+                  accept="application/pdf,image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return setExemptFile(null);
+                    const reader = new FileReader();
+                    reader.onload = () => setExemptFile({ name: f.name, type: f.type, base64: String(reader.result).split(",")[1] ?? "" });
+                    reader.readAsDataURL(f);
+                  }}
+                />
+              </label>
+              <p className="text-xs text-muted sm:col-span-2">{TAX_EXEMPT_DETAILS}</p>
+            </div>
+          )}
+        </div>
+
         {props.consent && (
           <TextConsentBoxes staff transactionalText={props.consent.transactionalText} marketingText={props.consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={props.consent.smsNumber} />
         )}
@@ -433,6 +474,7 @@ export default function PosForm(props: {
                 Open the secure card page ({money(result.cardCents ?? 0)})
               </a>
             )}
+            {result.cardUrl && result.orderId && <CardPaymentWatcher orderId={result.orderId} />}
           </p>
         )}
       </div>
