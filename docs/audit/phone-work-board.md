@@ -171,3 +171,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   **W1 DONE**: test deep-check-1130-w1-call (back from Sola PhonePay with a refund / voided sale in the try's time):
   2 fail on live b2a1e6a, pass on the branch. W4 (box 150, a date-ask call), W7 (cs-closed call) and W10 (set-up
   error call) already have whole-call tests. **ready to merge: `claude/jolly-newton-nrwhrb`** (as posted, plus this test).
+- **Main item 27.1 (decision 13, phone flow) claimed from the Main column and DONE by claude/jolly-newton-nrwhrb**: a
+  recorded delivery note (Box 34) counts as a message again, so the call sends no missed-call alert (V23, live since Nov 29,
+  undone as Abraham decided). `src/lib/voicemail.ts` finalizeCallRecordings. Test deep-check-1129-v6-missed-line (call:
+  delivery note, then line 8 rings, the caller hangs up): fails on live b2a1e6a, passes; without a note the alert still goes
+  out. 17 alert / voicemail files (268 tests) pass; key 8 test 6/6. No words changed. **Main item 26 (delivery_someone_home
+  on the phone) in progress by claude/jolly-newton-nrwhrb.**

@@ -32,6 +32,7 @@ vi.mock("@/lib/twilio-client", () => ({
   }),
 }));
 
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { missedKey } from "@/lib/owner-alerts";
@@ -107,12 +108,19 @@ describe("V22 talked with staff, then Twilio's end-of-call notice before the Dia
   });
 });
 
-describe("V23 delivery instructions on the call do not hide a missed call", () => {
-  it("directions recorded (Box 34), then a line rings and the caller hangs up: the missed-call alert goes out", async () => {
+describe("Decision 13 (Abraham, Nov 30, 2026, 10:44 PM ET): a recorded delivery note counts as a message (V23 undone)", () => {
+  it("directions recorded (Box 34), then a line rings and the caller hangs up: no missed-call alert", async () => {
     await fresh();
     const { deliveryInstructionsBox } = await import("@/lib/voicemail");
     const box = await deliveryInstructionsBox();
     await db.insert(schema.voicemails).values({ boxId: box.id, callSid: "CAv6", fromNumber: "+18455550706", recordingSid: "REdir", recordingUrl: "https://api.twilio.com/x/REdir", durationSec: 9, state: "submitted", transcriptionStatus: "off" });
+    await call("ring", {}, "k=8");
+    await handleCallStatus("CAv6", "completed");
+    expect(h.alerts.map((a) => a.how)).toEqual([]);
+  });
+  it("without a delivery note the same call still sends the missed-call alert", async () => {
+    await fresh();
+    await db.delete(schema.voicemails).where(eq(schema.voicemails.callSid, "CAv6"));
     await call("ring", {}, "k=8");
     await handleCallStatus("CAv6", "completed");
     expect(h.alerts.map((a) => a.how)).toEqual(["hung_up_ringing"]);

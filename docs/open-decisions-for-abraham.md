@@ -245,7 +245,7 @@ Nothing was changed until you decide.
 43. **Staff Mutze Shabbes delivery time (U23).** The staff screen's Motzei Shabbes delivery time counts from nightfall
     (tzeis, e.g. 7:42 PM on Dec 5, 2026), but the phone, the payment link and Motzei Shabbes pickups use Rabbeinu Tam
     (8:09 PM that night). Should the staff delivery time also use Rabbeinu Tam?
-44. **A delivery-instructions recording counts as a kept message (V23).** When a caller records delivery directions
+44. **ANSWERED (Abraham, Nov 30, 2026, 10:44 PM ET, decision 13): it counts as a message, no missed-call alert. Built by claude/jolly-newton-nrwhrb (V23 undone; test deep-check-1129-v6-missed-line).** ~~A delivery-instructions recording counts as a kept message (V23).~~ When a caller records delivery directions
     (Box 34) and the call later ends unanswered, no missed-call alert goes out, because the recording counts as a
     message. Should a recorded delivery note still count as a message (no alert), or should the missed-call alert go out
     as well?
