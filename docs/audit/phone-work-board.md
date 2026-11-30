@@ -389,3 +389,6 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   fails with its fix taken out). B11 (silent goodbye on unpaid payment exits) and B16 (catalog email typing line) are
   decisions 82 and 77. B30 claimed by Main; B4, B17, B26 by Admin. Ready to merge once the full suite on the branch
   (live f4bba226 merged in) is green.
+- **Deep-check column, B33 FIXED (10b05cf9, claude/elegant-clarke-jyx34l)**: the cut-off during welcome back saves the old
+  items not yet added (whole calls). **B34 = decision 84** (Mutze Shabbos Saturday cart saved at Friday's cut-off cannot
+  be finished after Shabbos: Abraham's rule). Deep-check column empty again.
