@@ -758,9 +758,6 @@ export const PROMPTS = {
   // Abraham dictated Nov 25, 2026, 4:43 PM; held until he approves the exact words (5:50 PM): not played yet
   pay_approved_dates: { group: "Pay by card (Sola PhonePay)", label: "After payment, Line 2: delivery and pickup dates (piece 1 is Line 2a, piece 2 is Line 2b; the dates are spoken by the system)", text: "We will deliver on {date} and pick up on {pickup}.", vars: ["date", "pickup"] },
   // Abraham, Nov 26, 2026, 01:28 ET (approved): right after the dates line, only when it plays
-  // Board item 26 (Abraham, Nov 30, 2026, 10:38 PM ET, his exact words, final): right after the delivery date is read back
-  // on every delivery booking; never on an order with no delivery address. The computer voice until Hark uploads it.
-  delivery_someone_home: { group: "Pay by card (Sola PhonePay)", label: "Reminds the customer that someone must be home when we deliver. Plays on delivery bookings only.", text: "Please make sure someone is home to receive it." },
   pay_approved_pickup_note: { group: "Pay by card (Sola PhonePay)", label: "After payment, Line 3: rental ready outside by 9 AM for pickup", text: "Please make sure your rental is ready outside for pickup by 9 AM, to ensure an on-time pickup." },
   phonepay_approved_star: { group: "Pay by card (Sola PhonePay)", label: "After payment, line 3: star replays lines 1 and 2 (about 3 seconds for a key)", text: "To hear it again, press star." },
   // Hark for Abraham, Nov 26, 2026, 3:56 PM ET (exact words, recordings already made): line 5 and its sub-menu
