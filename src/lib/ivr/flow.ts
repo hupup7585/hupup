@@ -581,11 +581,32 @@ async function cartGone(vr: VR, ctx: Ctx) {
   return vr;
 }
 
+/**
+ * 15:00 deep check C23 (Nov 30, 2026): a cancelled order counts as "its hold simply ran out" only when its LAST status
+ * change was the timeout release (no staff member, no other reason). The note "Expired hold released" stays on an
+ * order for good, so an order released once, held again and then cancelled by staff was offered to be held again.
+ * Orders older than the status history keep the note rule.
+ */
+async function releasedByTimeout(orderIds: number[], ex: { execute: typeof db.execute } = db): Promise<Set<number>> {
+  if (!orderIds.length) return new Set();
+  const rows = (
+    await ex.execute(sql`SELECT DISTINCT ON (order_id) order_id, to_status, user_id, reason FROM order_status_history WHERE order_id IN (${sql.join(orderIds.map((i) => sql`${i}`), sql`, `)}) ORDER BY order_id, id DESC`)
+  ).rows as { order_id: number; to_status: string; user_id: number | null; reason: string | null }[];
+  const last = new Map(rows.map((r) => [Number(r.order_id), r]));
+  return new Set(orderIds.filter((id) => {
+    const r = last.get(id);
+    return !r || (r.to_status === "CANCELLED" && r.user_id == null && (r.reason == null || r.reason.startsWith("Hold ended")));
+  }));
+}
+const timedOut = (o: { status: string; notes: string | null }) => o.status === "CANCELLED" && /Expired hold released/.test(o.notes ?? "");
+
 /** Something the hold check could keep: an order of this call with items whose hold simply ran out. */
 async function holdableCart(ids: number[]): Promise<boolean> {
   for (const id of ids) {
     const full = await getOrderWithItems(id);
-    if (full?.items.length && (full.order.status === "HOLD" || (full.order.status === "CANCELLED" && /Expired hold released/.test(full.order.notes ?? "")))) return true;
+    if (!full?.items.length) continue;
+    if (full.order.status === "HOLD") return true;
+    if (timedOut(full.order) && (await releasedByTimeout([id])).has(id)) return true;
   }
   return false;
 }
@@ -610,8 +631,10 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
   const { lockStock } = await import("@/lib/stock-lock");
   const { recheckOrderLines } = await import("@/lib/recheck-lines");
   const r = await db.transaction(async (tx) => {
-    const ords = (await tx.select().from(orders).where(inArray(orders.id, ids)))
-      .filter((o) => o.status === "HOLD" || (o.status === "CANCELLED" && /Expired hold released/.test(o.notes ?? "")))
+    const all = await tx.select().from(orders).where(inArray(orders.id, ids));
+    const byTimeout = await releasedByTimeout(all.filter(timedOut).map((o) => o.id), tx as never); // in the same transaction
+    const ords = all
+      .filter((o) => o.status === "HOLD" || (timedOut(o) && byTimeout.has(o.id)))
       .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
     if (!ords.length) return { taken: null as { p: number; d: string } | null, kept: [] as number[] };
     const lines = await tx.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, ords.map((o) => o.id)));
