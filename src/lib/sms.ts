@@ -444,6 +444,7 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
   // message id to our row even if this run is cut off right after Twilio accepted the text (it is then never re-held
   // and sent a second time)
   const statusCallback = `${config.baseUrl()}/api/sms/status${messageId ? `?m=${messageId}` : ""}`;
+  const startedAt = new Date();
   try {
     // Deep check 06:00 M58: a held text (claimed "sending") is marked just before it is handed to Twilio, so a run cut
     // off after this point is never sent again (its result is unknown); one cut off before it is held again (G4)
@@ -460,6 +461,21 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
   } catch (e) {
     const err = e as { code?: number | string; message?: string };
     if (m.mediaUrls?.length && m.retry) {
+      // Deep check 14:58 V32 (Nov 29, 2026): no answer from Twilio (a timeout or a dropped connection: no Twilio error
+      // number) can still mean the picture text was taken, so Twilio is asked first; resending the words then made it
+      // arrive twice. Taken = its id is kept, never resent; Twilio can't be asked = not resent (the row says so).
+      const rejected = typeof (err as { status?: unknown }).status === "number" || /^\d+$/.test(String(err.code ?? ""));
+      if (!rejected) {
+        const found = await sentByTwilio(to, m.body, startedAt);
+        if (found === "unknown") {
+          await markFailed(messageId, "unclear", `Picture text: no answer from Twilio (${err.message ?? "no reply"}) and Twilio's log could not be checked, so it was not sent again (check Twilio's log).`);
+          return { sent: false, messageId, error: "Picture text result unknown" };
+        }
+        if (found) {
+          if (messageId) await db.update(schema.messages).set({ twilioSid: found.sid, status: found.status || "sent" }).where(eq(schema.messages.id, messageId));
+          return { sent: true, sid: found.sid, messageId };
+        }
+      }
       // MMS failed: keep the record of the failure, then send the same text without media.
       await markFailed(messageId, err.code, `MMS failed: ${err.message}`);
       const retry = await m.retry();

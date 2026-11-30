@@ -1,0 +1,169 @@
+import { and, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
+
+/*
+ * Tax exempt orders (Abraham, Nov 26, 2026, 9:56 / 9:57 PM; Nov 29, 2026, 5:32 and 5:37 PM).
+ *  - A "Tax exempt" box on New booking and on every saved order (off by default). Ticked: sales tax is $0 everywhere
+ *    the order's money shows (the live total, the saved order, the payment link, invoices and receipts, the order page,
+ *    and Bookkeeping, where the sale counts as a tax-exempt sale for its county). Unticked: the tax comes back.
+ *  - The 6-digit exempt organization number (EX-######) and the certificate file (the filled-in ST-119.1, or for a
+ *    New York government agency such as a public school district, its purchase order or other exemption document),
+ *    kept privately with the receipts (book_files).
+ *  - Delivery is blocked until the FILE is attached (a number alone is not enough): "Certificate missing" in red.
+ *  - "Send certificate form": the blank ST-119.1 with Hup Up Attractions already filled in as the seller, by email
+ *    (attached) and text (a link), in Abraham's approved words (editable in Settings > Wording). Sent by itself once
+ *    when a tax exempt booking is saved without its file; the button sends it again. Every send is logged.
+ */
+
+export { EXEMPT_EXPLAIN, EXEMPT_DETAILS, SEND_FORM_EXPLAIN, CERTIFICATE_MISSING, DELIVERY_BLOCKED } from "@/lib/tax-exempt-words";
+import { DELIVERY_BLOCKED } from "@/lib/tax-exempt-words";
+
+export const FORM_PATH = "/forms/hup-up-st-119-1.pdf";
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const FILE_TYPES: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", webp: "image/webp" };
+
+/** "123456", "EX123456" or "ex-123456" -> "EX-123456"; empty -> null; anything else -> false. */
+export function normalizeExemptNumber(raw: string | null | undefined): string | null | false {
+  const t = String(raw ?? "").trim();
+  if (!t) return null;
+  const m = /^(?:EX[\s-]?)?(\d{6})$/i.exec(t);
+  return m ? `EX-${m[1]}` : false;
+}
+export const NUMBER_PROBLEM = "The exempt organization number is 6 digits, for example EX-123456.";
+
+type ExemptOrder = { taxExempt: boolean; exemptFileId: number | null };
+export const certificateMissing = (o: ExemptOrder | null | undefined) => Boolean(o?.taxExempt && !o.exemptFileId);
+/** Why the order cannot go out for delivery now, or null. */
+export const deliveryBlock = (o: ExemptOrder | null | undefined) => (certificateMissing(o) ? DELIVERY_BLOCKED : null);
+
+/** The event day as "Sunday, December 6, 2026". */
+export function formDate(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+async function audit(userId: number | null, orderId: number, action: string, after: Record<string, unknown>) {
+  await db.insert(schema.auditLog).values({ userId, action, entityType: "order", entityId: String(orderId), after }).catch(() => undefined);
+}
+
+/**
+ * The order's money with or without sales tax: an order already priced is priced again at once (the same delivery and
+ * services; the tax at $0, or at the sales tax rate again); one not priced yet is priced with it later (ensurePriced).
+ */
+export async function repriceTax(orderId: number) {
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o || o.totalCents === null) return;
+  const { taxOn } = await import("@/lib/pricing");
+  const { getSettings } = await import("@/lib/settings");
+  const { serviceSumsFor, withServices } = await import("@/lib/order-services");
+  const rate = o.taxExempt ? "0" : String((await getSettings()).salesTaxPercent);
+  const sub = o.subtotalCents;
+  const fee = o.deliveryFeeCents ?? 0;
+  const tax = taxOn(sub + fee, rate);
+  const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: rate, taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId));
+  await db.update(schema.orders).set({ taxPercent: rate, taxCents: w.taxCents, totalCents: w.totalCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+}
+
+/** Tick or untick Tax exempt (and the number). Prices the order again. Logged. */
+export async function setTaxExempt(orderId: number, on: boolean, numberRaw: string | null | undefined, userId: number | null): Promise<{ ok: boolean; message: string }> {
+  const number = normalizeExemptNumber(numberRaw);
+  if (number === false) return { ok: false, message: `Not saved. ${NUMBER_PROBLEM}` };
+  const [before] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!before) return { ok: false, message: "Order not found." };
+  if (before.status === "CANCELLED") return { ok: false, message: "This order is cancelled." };
+  await db.update(schema.orders).set({ taxExempt: on, exemptNumber: number, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  if (before.taxExempt !== on) await repriceTax(orderId);
+  const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  await audit(userId, orderId, "order.tax_exempt", { taxExempt: on, exemptNumber: number, taxBefore: before.taxCents, taxAfter: after.taxCents, totalBefore: before.totalCents, totalAfter: after.totalCents });
+  if (on) await sendFormIfNeeded(orderId, userId);
+  const paidNote = after.paidCents > (after.totalCents ?? Infinity) ? " The order is now paid more than its total: refund the difference." : "";
+  return { ok: true, message: (on ? "Saved: tax exempt, no sales tax." : "Saved: sales tax is charged again.") + paidNote };
+}
+
+/** Attach the certificate file (PDF or photo, up to 4 MB). Logged. */
+export async function attachExemptFile(orderId: number, file: { name: string; type: string; bytes: Buffer }, userId: number | null): Promise<{ ok: boolean; message: string }> {
+  const ext = (file.name.split(".").pop() ?? "").toLowerCase();
+  const type = FILE_TYPES[ext] ?? (Object.values(FILE_TYPES).includes(file.type) ? file.type : null);
+  if (!type) return { ok: false, message: "Attach a PDF or a photo (JPG, PNG, HEIC)." };
+  if (!file.bytes.length) return { ok: false, message: "That file is empty." };
+  if (file.bytes.length > MAX_FILE_BYTES) return { ok: false, message: "Keep the file under 4 MB (a photo can be taken at a smaller size)." };
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return { ok: false, message: "Order not found." };
+  const [f] = await db.insert(schema.bookFiles).values({ name: file.name.slice(0, 200), contentType: type, sizeBytes: file.bytes.length, data: file.bytes, createdBy: userId }).returning({ id: schema.bookFiles.id });
+  await db.update(schema.orders).set({ exemptFileId: f.id, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  await audit(userId, orderId, "order.tax_exempt_file", { fileId: f.id, name: file.name, bytes: file.bytes.length });
+  return { ok: true, message: "Certificate attached. The order can go out for delivery." };
+}
+
+export type FormSend = { ok: boolean; message: string; emailed: boolean; texted: boolean };
+
+/**
+ * Send the blank ST-119.1 (with Hup Up Attractions as the seller): by email with the PDF attached and by text with its
+ * link, in the approved words. Never on Shabbes or Yom Tov (staff are told; the automatic send waits for the button).
+ */
+export async function sendCertificateForm(orderId: number, userId: number | null, why: "button" | "automatic" = "button", now = new Date()): Promise<FormSend> {
+  const { getOrderWithItems } = await import("@/lib/orders");
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found.", emailed: false, texted: false };
+  {
+    const { bookingLock } = await import("@/lib/jewish-calendar");
+    const { getSettings } = await import("@/lib/settings");
+    const lock = bookingLock(now, (await getSettings()) as never);
+    if (lock.locked) return { ok: false, message: `Not sent: messages to customers are closed on ${lock.reason}. Send it after ${lock.reason}.`, emailed: false, texted: false };
+  }
+  const { loadWords, word } = await import("@/lib/customer-words");
+  await loadWords();
+  const { config } = await import("@/lib/config");
+  const link = `${config.siteUrl()}${FORM_PATH}`;
+  const vars = { order: orderNumber(orderId), date: formDate(full.order.eventDate), link };
+  const email = (full.customer?.email ?? "").trim();
+  const phone = full.order.textPhone || full.customer?.phone || "";
+  let emailed = false;
+  let texted = false;
+  if (email) {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    let pdf: Buffer | null = null;
+    try {
+      pdf = readFileSync(join(process.cwd(), "public", FORM_PATH));
+    } catch {
+      pdf = null;
+    }
+    const { sendEmail } = await import("@/lib/notify");
+    const body = pdf ? word("taxexempt.emailBody", vars) : `${word("taxexempt.emailBody", vars)}\n\n${link}`;
+    emailed = Boolean((await sendEmail(email, word("taxexempt.emailSubject", vars), body, pdf ? [{ filename: "NYS-Form-ST-119.1-Hup-Up-Attractions.pdf", content: pdf.toString("base64") }] : [])).sent);
+  }
+  if (phone) {
+    const { sendSms } = await import("@/lib/notify");
+    texted = Boolean((await sendSms(phone, word("taxexempt.text", vars), { kind: "transactional", event: "tax_exempt_form", orderId, customerId: full.customer?.id })).sent);
+  }
+  if (!emailed && !texted) {
+    await audit(userId, orderId, "order.tax_form_not_sent", { why, email: email || null, phone: phone ? `ending ${phone.replace(/\D/g, "").slice(-4)}` : null });
+    return { ok: false, message: !email && !phone ? "Not sent: this customer has no email and no phone number. Add one on the customer, then send it." : "Not sent: the email and the text could not be sent. Please try again.", emailed, texted };
+  }
+  await db.update(schema.orders).set({ exemptFormSentAt: now }).where(eq(schema.orders.id, orderId));
+  await audit(userId, orderId, "order.tax_form_sent", { why, emailed, texted, to: email || null, phoneLast4: phone ? phone.replace(/\D/g, "").slice(-4) : null, at: now.toISOString() });
+  const how = emailed && texted ? "by email and text" : emailed ? "by email (no text: the number could not get it)" : "by text (no email on the customer)";
+  return { ok: true, message: `Certificate form sent ${how}.`, emailed, texted };
+}
+
+/** Once by itself: a tax exempt order with no certificate file that was never sent the form. Never throws. */
+export async function sendFormIfNeeded(orderId: number, userId: number | null) {
+  try {
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    if (!o || !o.taxExempt || o.exemptFileId || o.exemptFormSentAt || o.status === "CANCELLED") return null;
+    // claim it first, so two saves at the same moment send it once
+    const [claimed] = await db
+      .update(schema.orders)
+      .set({ exemptFormSentAt: new Date() })
+      .where(and(eq(schema.orders.id, orderId), sql`${schema.orders.exemptFormSentAt} IS NULL`))
+      .returning({ id: schema.orders.id });
+    if (!claimed) return null;
+    const r = await sendCertificateForm(orderId, userId, "automatic");
+    if (!r.ok) await db.update(schema.orders).set({ exemptFormSentAt: null }).where(eq(schema.orders.id, orderId)); // not sent: the button can send it
+    return r;
+  } catch (e) {
+    console.error("[tax exempt] automatic form send", (e as Error).message);
+    return null;
+  }
+}
