@@ -52,6 +52,7 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   smsCatalogRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the catalog again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },

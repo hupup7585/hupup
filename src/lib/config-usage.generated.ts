@@ -270,6 +270,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/pay-choices-actions.ts",
   "lib/pos-pay-choices.ts"
  ],
+ "staffHoldMaxDays": [
+  "lib/staff-hold.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
