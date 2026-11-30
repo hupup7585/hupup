@@ -118,6 +118,12 @@ function yearStart(now = new Date()): Date {
   return new Date(Date.UTC(y, 0, 1, 5, 0, 0));
 }
 
+/** Jan 1 00:00 New York of the next calendar year (the end of the promo year, B31). */
+function nextYearStart(now = new Date()): Date {
+  const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
+  return new Date(Date.UTC(y + 1, 0, 1, 5, 0, 0));
+}
+
 /**
  * Promotional texts accepted for sending to this number this calendar year (Jan 1 - Dec 31, New York time), all
  * campaigns combined. A text counts once it is accepted (queued, held for the morning, sent, delivered, even if the
@@ -142,6 +148,9 @@ export async function promosThisYear(phone: string, now = new Date(), exec: Pick
         // Deep check Nov 30 03:00 Z20: a promotion counts in the year it goes out (a text held on Dec 31 and sent Jan 1
         // counts for the new year), not the year it was written
         sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) >= ${yearStart(now)}`,
+        // Deep check Nov 30 11:58 B31: and before next year starts, so a promotion written Dec 31 and held to Jan 1
+        // counts only in the new year, not in both
+        sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) < ${nextYearStart(now)}`,
         // Extra check J4: a promotion that never reached the customer (failed, e.g. a picture text resent as plain text) doesn't count
         sql`${schema.messages.status} not in ('blocked', 'canceled', 'failed', 'undelivered')`,
       ),

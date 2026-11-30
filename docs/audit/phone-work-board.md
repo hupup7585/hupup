@@ -389,3 +389,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   "too far ahead". One shared helper for keypad and speech. No live effect today (the phone takes dates by keypad).
   Test deep-check-1158-b30-spoken-date: 2 fail before, 3 pass after, with a simulated call on Jan 2, 2027 at the date
   step (1230 and 1230#: "already passed", back to the date step; star goes back). No words changed.
+- **B31 (2026-11-30-1158 deep check; texts, `sms.ts`; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: the
+  yearly promo count now ends where the next year starts, so a promotion written Dec 31 and held for the morning
+  (Jan 1) counts only in the new year, not in both (on Dec 31 it used up one of that year's 5). Same limit (5), same
+  words. Test deep-check-1158-b31-promo-year-end: 2 fail before, 2 pass after (the real send check on Dec 31: 4 sent
+  plus 1 held to Jan 1 still allows a 5th; a 6th is "yearly_limit"). **B30 note for the main session**: B30 is already
+  fixed on this branch (8f7205dd, test deep-check-1158-b30-spoken-date); take that copy rather than a second one.
