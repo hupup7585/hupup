@@ -9,16 +9,16 @@ export default function PasswordForm({ hasPassword }: { hasPassword: boolean }) 
     <form action={action} className="max-w-md space-y-3" data-password-form>
       {hasPassword && (
         <label className="block">
-          <span className="label">Current password</span>
+          <span className="label">Current Password</span>
           <input type="password" name="current" autoComplete="current-password" className="input" required />
         </label>
       )}
       <label className="block">
-        <span className="label">New password (at least 10 characters)</span>
+        <span className="label">New Password (At Least 10 Characters)</span>
         <input type="password" name="next" autoComplete="new-password" minLength={10} className="input" required />
       </label>
       <label className="block">
-        <span className="label">New password again</span>
+        <span className="label">New Password Again</span>
         <input type="password" name="confirm" autoComplete="new-password" minLength={10} className="input" required />
       </label>
       <button className="btn-dark" disabled={pending}>{pending ? "Saving…" : hasPassword ? "Change password" : "Set password"}</button>

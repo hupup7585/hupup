@@ -82,7 +82,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, (v as { label: string }).label]));
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call log</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>
       {!journeySection.ok && <SectionNotActive title="Call journeys" reason={journeySection.reason} />}
       <p className="mb-5 text-muted">Every call to the hotline (times are Eastern time). Callers who hung up with items in their cart are marked so you can call them back. Open &ldquo;Journey&rdquo; on a call to see every menu, key, item, date and answer, and where the caller hung up.</p>
       <details className="mb-4 text-sm" data-journey-help>

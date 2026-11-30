@@ -19,7 +19,7 @@ export default async function CatalogSendPage() {
   const settings = await getSettings();
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-black sm:text-3xl">Catalog email &amp; text</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Catalog Email &amp; Text</h1>
       <p className="mb-5 mt-1 text-muted">What a caller gets after asking for the catalog (phone key 8): the PDF by email, the pictures by text.</p>
       <CatalogPdf
         current={
@@ -35,7 +35,7 @@ export default async function CatalogSendPage() {
         history={history.filter((h) => h.id !== pdf?.id).map((h) => ({ id: h.id, fileName: h.fileName, sizeMb: (h.sizeBytes / 1024 / 1024).toFixed(1), uploaded: stamp(h.createdAt) }))}
       />
       <section className="card mb-5 p-5">
-        <h2 className="text-xl font-black">Catalog email</h2>
+        <h2 className="text-xl font-black">Catalog Email</h2>
         <CatalogEmailForm
           name={String(settings.catalogName ?? "")}
           auto={settings.catalogAutoAttach !== false}
@@ -44,7 +44,7 @@ export default async function CatalogSendPage() {
         />
       </section>
       <section className="card mb-5 p-5" data-catalog-text-pictures>
-        <h2 className="text-xl font-black">Catalog by text (photos)</h2>
+        <h2 className="text-xl font-black">Catalog by Text (Photos)</h2>
         {String(settings.catalogTextMissingAt ?? "") && !parseCatalogTextItems(settings.catalogTextItems).length && (
           <p className="mt-2 rounded-xl bg-[#FFE6E4] p-3 text-sm font-semibold text-[#B3261E]" data-catalog-missing>
             A customer asked for the catalog by text on {new Date(String(settings.catalogTextMissingAt)).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" })}, but no catalog photos are uploaded, so nothing was sent. Add the photos below.

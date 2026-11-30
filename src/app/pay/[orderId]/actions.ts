@@ -47,6 +47,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
     if (!pre.paid && (await recheckUnconfirmedPhoneTries(pre.orders.map((d) => d.order.id)))) pre = (await getPaymentGroup(orderId)) ?? pre;
   }
+  // Deep check Nov 30 15:00 C1: and an approved Sola sale on this order whose notice never arrived (nobody pays twice)
+  {
+    const { recheckSolaBeforePay } = await import("@/lib/sola-confirm");
+    if (!pre.paid && (await recheckSolaBeforePay(pre.orders, orderId))) pre = (await getPaymentGroup(orderId)) ?? pre;
+  }
   if (!(await ensureGroupPriced(pre.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id)))) return { error: "This order is not ready for payment yet. Please call us." };
   const group = await getPaymentGroup(orderId); // priced: items + delivery + tax
   if (!group) return { error: "Order not found." };

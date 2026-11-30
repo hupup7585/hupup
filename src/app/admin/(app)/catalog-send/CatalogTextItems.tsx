@@ -74,7 +74,7 @@ export default function CatalogTextItems({ initial }: { initial: Item[] }) {
             <img src={it.photo} alt={`Catalog photo ${i + 1}`} className="h-20 w-20 rounded-lg object-cover" />
           </div>
           <label className="block">
-            <span className="label">Text with this photo</span>
+            <span className="label">Text with This Photo</span>
             <textarea value={it.text} onChange={(e) => update(i, { text: e.target.value })} rows={3} maxLength={1500} className="input" />
           </label>
           <div className="flex flex-row gap-1 sm:flex-col">

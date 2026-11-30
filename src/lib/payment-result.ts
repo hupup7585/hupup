@@ -83,7 +83,7 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
       : await messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
   const msg = await withSummary(msg0, num, days as never);
   const { paidSummary, paidSummaryText, paidSummaryHtml } = await import("@/lib/paid-summary");
-  const summary = paidSummary(num, days as never, (await (await import("@/lib/settings")).getSettings()) as never); // C2: Mutze Shabbos times
+  const summary = paidSummary(num, days as never, (await (await import("@/lib/settings")).getSettings()) as never);
   // Order/service text only with order-text consent (checked in sendMessage); the email copy goes out as before.
   // To the order's text number (Nov 25, 2026: a different number chosen on box 148 gets every update)
   const textTo = before.order.textPhone || before.customer?.phone;

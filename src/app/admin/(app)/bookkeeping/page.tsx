@@ -220,7 +220,7 @@ async function Income({ cats }: { cats: string[] }) {
   return (
     <>
       <Steps steps={["Paid bookings from the phone line and New booking are saved here by themselves. Do not enter them again.", "For cash, a check, Zelle or another payment, fill in Record a payment and press Save entry.", "If the amount includes sales tax, delivery or a tip, type those parts too, so the reports split it correctly.", "Made a mistake? Find the entry in the list below, type the reason and press Fix."]} />
-      <Card title="Record a payment" note="Paid bookings (phone line and staff New booking) are recorded automatically and split into rental, delivery, sales tax and tip. Use this for cash, checks, Zelle and other payments, deposits, refunds and cancellation fees.">
+      <Card title="Record a Payment" note="Paid bookings (phone line and staff New booking) are recorded automatically and split into rental, delivery, sales tax and tip. Use this for cash, checks, Zelle and other payments, deposits, refunds and cancellation fees.">
         <EntryForm tab="income" kinds={["income", "deposit", "refund", "cancellation_fee"]} cats={["Bookings", "Invoices", ...cats]}>
           <Field label="Sales tax included ($)" hint="The part of the amount that is sales tax."><input name="tax" inputMode="decimal" className="input" placeholder="0.00" /></Field>
           <Field label="Delivery fee included ($)" hint="The part of the amount that is the delivery fee."><input name="delivery" inputMode="decimal" className="input" placeholder="0.00" /></Field>
@@ -228,7 +228,7 @@ async function Income({ cats }: { cats: string[] }) {
           <Field label="Tax exempt sale" hint="Check this for a school or organization with a tax exempt certificate."><input type="checkbox" name="taxExempt" className="h-5 w-5" /></Field>
         </EntryForm>
       </Card>
-      <Card title="Recent income, deposits, refunds and cancellation fees">
+      <Card title="Recent Income, Deposits, Refunds and Cancellation Fees">
         <EntryRows entries={await recent(["income", "deposit", "refund", "cancellation_fee"])} tab="income" />
       </Card>
     </>
@@ -247,7 +247,7 @@ async function Invoices({ today }: { today: string }) {
         <b>Not active yet:</b> emailing invoices, reminders and online invoice payment. Invoice emails and reminders wait for Abraham&rsquo;s approval of the wording customers see; online payment needs Sola connected. Print or save the PDF and send it yourself for now.
       </p>
       <Steps steps={["Fastest way: type the booking number under Make one from a booking and press Make draft.", "Or fill in New invoice, quote or credit note by hand: customer, items, prices, then Save.", "Open the invoice number in the list to check it, print it or save it as a PDF and send it.", "When the customer pays, type the date, amount and how they paid in the Record a payment column and press Save."]} />
-      <Card title="Make one from a booking" note="Copies the booking's items, delivery fee and sales tax exactly as charged. Saved as a draft for you to check.">
+      <Card title="Make One From a Booking" note="Copies the booking's items, delivery fee and sales tax exactly as charged. Saved as a draft for you to check.">
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
           <Field label="Booking number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
           <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
@@ -255,7 +255,7 @@ async function Invoices({ today }: { today: string }) {
           <Save label="Make draft" />
         </form>
       </Card>
-      <Card title="New invoice, quote or credit note" note="Schools and institutions that pay by check: set payment terms. Tax-exempt customers: enter the certificate number (attach the certificate on the old form below if needed).">
+      <Card title="New Invoice, Quote or Credit Note" note="Schools and institutions that pay by check: set payment terms. Tax-exempt customers: enter the certificate number (attach the certificate on the old form below if needed).">
         <form action={I.createDocAction} className="space-y-3">
           <Grid>
             <Field label="Type" hint="A credit note gives money back on an invoice."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit note</option></select></Field>
@@ -299,12 +299,12 @@ async function Invoices({ today }: { today: string }) {
           <Save label="Save" />
         </form>
       </Card>
-      <Card title="Receivables aging" note="What customers owe on issued invoices, by how late it is.">
+      <Card title="Receivables Aging" note="What customers owe on issued invoices, by how late it is.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not due yet" : `${b} days late`} value={money(ar.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
         </div>
       </Card>
-      <Card title="Invoices, quotes and credit notes">
+      <Card title="Invoices, Quotes and Credit Notes">
         <Table
           head={["Number (open it)", "Type", "Customer (statement)", "Date", "Due date", "Total", "Still owed", "Status", "Record a payment"]}
           empty="Nothing yet."
@@ -342,7 +342,7 @@ async function Expenses({ cats }: { cats: string[] }) {
   return (
     <>
       <Steps steps={["For anything the business paid for, fill in Record an expense and press Save entry.", "Attach a photo of the receipt so the accountant can see it.", "Repairs on a rental item: choose the item, so it shows against that item's profit.", "For things paid every month (phone, insurance, software), add them once under Recurring expenses; on each date press Paid now or Add as a bill."]} />
-      <Card title="Record an expense" note="Repairs on a rental item: choose the item so it counts against that item's profit.">
+      <Card title="Record an Expense" note="Repairs on a rental item: choose the item so it counts against that item's profit.">
         <EntryForm tab="expenses" kinds={["expense"]} cats={cats}>
           <Field label="Project (Tasks)" hint="Optional: link the cost to a project in Tasks.">
             <select name="projectId" className="input" defaultValue="">
@@ -358,7 +358,7 @@ async function Expenses({ cats }: { cats: string[] }) {
           </Field>
         </EntryForm>
       </Card>
-      <Card title="Recurring expenses and subscriptions" note="On each date, press Paid now (records the expense) or Add as a bill (not paid yet, goes to Bills I owe). The date then moves to the next one. Stop ends it.">
+      <Card title="Recurring Expenses and Subscriptions" note="On each date, press Paid now (records the expense) or Add as a bill (not paid yet, goes to Bills I owe). The date then moves to the next one. Stop ends it.">
         <form action={A.addRecurringAction} className="mb-4 space-y-3">
           <Grid>
             <Field label="Vendor or subscription" hint="For example: phone company, insurance."><input name="vendor" className="input" required /></Field>
@@ -391,7 +391,7 @@ async function Expenses({ cats }: { cats: string[] }) {
           ])}
         />
       </Card>
-      <Card title="Recent expenses">
+      <Card title="Recent Expenses">
         <EntryRows entries={await recent(["expense", "processor_fee"])} tab="expenses" />
       </Card>
     </>
@@ -410,7 +410,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   return (
     <>
       <Steps steps={["When a bill arrives that is not paid yet, fill in New bill with the due date and press Save bill.", "Bills due soon show on the Overview page under Reminders.", "When you pay it, type the date and amount in the Pay column and press Pay. A part payment is fine; the rest stays owed.", "Entered by mistake? Type the reason and press Void. It stays on record as voided."]} />
-      <Card title="New bill" note="A bill is money the business owes and has not paid yet.">
+      <Card title="New Bill" note="A bill is money the business owes and has not paid yet.">
         <form action={A.addBillAction} className="space-y-3">
           <Grid>
             <Field label="Vendor" hint="Who sent the bill."><input name="vendor" className="input" required /></Field>
@@ -424,7 +424,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
           <Save label="Save bill" />
         </form>
       </Card>
-      <Card title="Payables aging" note="What the business owes on open bills, by how late it is.">
+      <Card title="Payables Aging" note="What the business owes on open bills, by how late it is.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not due yet" : `${b} days late`} value={money(aging.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
         </div>
@@ -471,7 +471,7 @@ async function Processor({ from, to, pct, fixed }: { from: string; to: string; p
       <Steps steps={["Pick the dates to check.", "Card payments made through Sola are listed with the estimated fee and the amount expected at the bank.", "When the Sola monthly statement comes, add the real fee as an expense with the type Processor fee.", "Compare Expected deposits with the bank statement."]} />
       <RangeForm tab="processor" from={from} to={to} />
       <NotActive k="payments" />
-      <Card title="Sola payments, fees and net deposits" note={`Estimated with your Sola rate (${pct}% + ${money(Number(fixed) || 0)} per payment; change it under Settings). Enter the actual monthly fees from the Sola statement as a "Processor fee" expense so the books match the bank.`}>
+      <Card title="Sola Payments, Fees and Net Deposits" note={`Estimated with your Sola rate (${pct}% + ${money(Number(fixed) || 0)} per payment; change it under Settings). Enter the actual monthly fees from the Sola statement as a "Processor fee" expense so the books match the bank.`}>
         <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat label="Card payments" value={money(v.grossCents)} />
           <Stat label="Estimated fees" value={money(v.estFeesCents)} />
@@ -506,7 +506,7 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
           <b>Not active yet:</b> Stripe fees come in with a read-only Stripe key (STRIPE_READ_KEY in Vercel).
         </p>
       )}
-      <Card title="Stripe payments, fees and payouts" note="Phone payments by keypad go through Stripe. Each Stripe fee is entered in the books as a Stripe fees processor fee; each payout is the deposit you see at the bank.">
+      <Card title="Stripe Payments, Fees and Payouts" note="Phone payments by keypad go through Stripe. Each Stripe fee is entered in the books as a Stripe fees processor fee; each payout is the deposit you see at the bank.">
         <form action={A.syncStripeAction} className="mb-4">
           <button className="btn-dark !py-1.5 text-sm" disabled={!process.env.STRIPE_READ_KEY}>Update from Stripe</button>
         </form>
@@ -522,7 +522,7 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
           rows={lines.map((l) => [when(l.happenedAt), l.type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), l.orderId ? <Link className="text-navy underline" href={orderPath(l.orderId)}>Order number {orderNumber(l.orderId)}</Link> : "—", money(l.amountCents), money(l.feeCents), <b>{money(l.netCents)}</b>])}
         />
       </Card>
-      <Card title="Payouts to the bank" note="Match each payout to the deposit on the bank statement.">
+      <Card title="Payouts to the Bank" note="Match each payout to the deposit on the bank statement.">
         <Table head={["Sent by Stripe", "Arrives at the bank", "Amount", "Status"]} empty="No payouts in this range." rows={payouts.map((p) => [when(p.createdAt), arrives(p.arrivalDate), money(p.amountCents), p.status])} />
       </Card>
     </>
@@ -539,7 +539,7 @@ async function Bank({ cats }: { cats: string[] }) {
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
-      <Card title="Upload a statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
+      <Card title="Upload a Statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
         <form action={A.importStatementAction} className="flex flex-wrap items-end gap-3">
           <Field label="Account" hint="Which statement this is.">
             <select name="account" className="input"><option value="bank">Bank account</option><option value="card">Credit card</option></select>
@@ -574,7 +574,7 @@ async function Bank({ cats }: { cats: string[] }) {
           ])}
         />
       </Card>
-      <Card title="Matched and ignored">
+      <Card title="Matched and Ignored">
         <Table head={["Date", "Account", "Description from the bank", "Amount", "Matched to"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}</span>])} />
       </Card>
     </>
@@ -615,7 +615,7 @@ async function Equipment({ year }: { year: number }) {
   return (
     <>
       <Steps steps={["When you buy a rental item or other equipment (trailer, blower), add it under Add equipment.", "Choose the rental item from the list, or type a name for other equipment.", "Repairs are not entered here: enter them as an expense and choose the item.", "Profit per item and the Depreciation list update by themselves; give the list to the accountant."]} />
-      <Card title="Add equipment" note="Each rental item's purchase cost and date. Repairs are expenses with the item chosen.">
+      <Card title="Add Equipment" note="Each rental item's purchase cost and date. Repairs are expenses with the item chosen.">
         <form action={A.addEquipmentAction} className="space-y-3">
           <Grid>
             <Field label="Rental item">
@@ -634,7 +634,7 @@ async function Equipment({ year }: { year: number }) {
           <Save />
         </form>
       </Card>
-      <Card title="Profit per item (all time)">
+      <Card title="Profit per Item (All Time)">
         <Table head={["Item", "Times rented", "Income", "Repairs", "Purchase cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
@@ -650,7 +650,7 @@ async function People({ year }: { year: number }) {
   return (
     <>
       <Steps steps={["Each time you pay a worker, fill in Pay a staff member or contractor and press Save entry.", "Use the same spelling of the name every time, so the yearly total is right.", "At the end of the year, the list shows who needs a 1099 form.", "Give that list to the accountant."]} />
-      <Card title="Pay a staff member or contractor">
+      <Card title="Pay a Staff Member or Contractor">
         <form action={A.addEntryAction} className="space-y-3">
           <input type="hidden" name="tab" value="people" />
           <input type="hidden" name="kind" value="contractor" />
@@ -681,7 +681,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
   return (
     <>
       <Steps steps={["After each delivery or business drive, fill in Log a trip and press Save entry.", "Miles can have a decimal, for example 12.5.", "Pick dates below to see the total miles per vehicle.", "Wrong trip? Type the reason and press Fix."]} />
-      <Card title="Log a trip">
+      <Card title="Log a Trip">
         <form action={A.addMileageAction} className="space-y-3">
           <Grid>
             <Field label="Date"><input type="date" name="tripDate" defaultValue={todayISO()} className="input" /></Field>
@@ -723,7 +723,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
-  const ar = await receivablesAging(to);
+  // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
+  const ar = await receivablesAging(to, to < todayISO() ? to : undefined);
   const q = (r: string, f = "xlsx") => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&group=${group}&format=${f}`;
   return (
     <>
@@ -751,7 +752,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         />
       </Card>
       <BalanceSheetCard to={to} />
-      <Card title="Profit and loss">
+      <Card title="Profit and Loss">
         <Table
           head={["Period", "Income", ...cats, "Card processing fees", "Staff and contractors", "Total expenses", "Net profit", "Sales tax collected"]}
           empty="No entries in this range."
@@ -760,14 +761,14 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         />
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Cash flow"><Table head={["Month", "Money in", "Money out", "Difference", "Running total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
-        <Card title="Expenses by category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
-        <Card title="Income by channel" note="The website has no online booking; payments for phone bookings made on the website's pay page count under Phone line.">
+        <Card title="Cash Flow"><Table head={["Month", "Money in", "Money out", "Difference", "Running total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
+        <Card title="Expenses by Category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
+        <Card title="Income by Channel" note="The website has no online booking; payments for phone bookings made on the website's pay page count under Phone line.">
           <Table head={["Channel", "Income"]} empty="—" minWidth={300} rows={byCh.map((r) => [r.channel, money(r.cents)])} />
         </Card>
-        <Card title="Receivables aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still owed", "How late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
+        <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still owed", "How late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
-      <Card title="Income by item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+      <Card title="Income by Item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
     </>
   );
 }
@@ -808,7 +809,7 @@ async function RefundSwitches() {
   const { SENSITIVE_SWITCHES } = await import("@/lib/switch-guard");
   const { SwitchConfirm } = await import("@/components/staff/SwitchConfirm");
   return (
-    <Card title="Refunds and invoice emails (Owner)" note="These two used to be set in the code. Each starts exactly as it was.">
+    <Card title="Refunds and Invoice Emails (Owner)" note="These two used to be set in the code. Each starts exactly as it was.">
       <form action={A.saveRefundSwitchesAction} className="space-y-3" data-refund-switches>
         <div className="flex items-start gap-2 text-sm">
           <Segmented name="liveRefundsOn" defaultOn={on(s.liveRefundsOn)} ariaLabel="Live refunds" />
@@ -837,7 +838,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
   return (
     <>
       <Steps steps={["Set the Sola card rate once, from the Sola agreement.", "Set the opening cash balance: the bank balance on the day you started using these books.", "Add or rename expense categories as needed. Turning one off hides it from new entries.", "After the accountant closes a month, lock it so nothing changes in it."]} />
-      <Card title="Sola rate and reminders">
+      <Card title="Sola Rate and Reminders">
         <form action={A.saveBookSettingsAction} className="space-y-3">
           <Grid>
             <Field label="Sola rate (%)" hint="For example 2.9."><input name="solaFeePercent" defaultValue={pct} className="input" /></Field>
@@ -849,7 +850,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           <Save />
         </form>
       </Card>
-      <Card title="Expense categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
+      <Card title="Expense Categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
         <form action={A.addCategoryAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="New category"><input name="name" className="input" required /></Field>
           <Save label="Add" />
@@ -870,7 +871,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           ])}
         />
       </Card>
-      <Card title="Lock a month" note="After a month is closed with your accountant, lock it: nothing dated in that month can be added. Corrections are dated in an open month.">
+      <Card title="Lock a Month" note="After a month is closed with your accountant, lock it: nothing dated in that month can be added. Corrections are dated in an open month.">
         <form action={A.lockMonthAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="Month"><input type="month" name="month" className="input" required /></Field>
           <Save label="Lock month" />

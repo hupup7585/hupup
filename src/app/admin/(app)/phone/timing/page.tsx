@@ -18,7 +18,7 @@ export default async function PhoneTimingPage() {
   const now = timerValues((await getSettings()) as Record<string, unknown>);
   return (
     <div className="w-full" data-phone-timing>
-      <h1 className="text-2xl font-black sm:text-3xl">Phone timing</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Phone Timing</h1>
       <p className="mb-4 mt-1 text-muted">
         Every wait the phone line uses, in seconds unless it says otherwise. The starting values are exactly what the phone used before this page existed. To change one,
         choose Change: it opens in All settings as a draft, and callers hear the new timing only after you publish it.
@@ -41,14 +41,14 @@ export default async function PhoneTimingPage() {
         ))}
       </div>
       <section className="card mt-5 p-4" data-timers-locked>
-        <h2 className="font-bold">Fixed for safety (not changed here)</h2>
+        <h2 className="font-bold">Fixed for Safety (Not Changed Here)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
           <li>Voicemail password by phone: {VM_PIN_TRIES} wrong tries, then the box locks for {VM_LOCK_MINUTES} minutes. This stops someone guessing a password; a lower number would lock out real staff, a higher one would make guessing easier.</li>
           <li>Voicemail playback is sent in pieces of {PIECE_SECONDS} seconds, so long messages start playing quickly. This is a technical setting of the phone service, not a wait the caller notices.</li>
         </ul>
       </section>
       <section className="card mt-5 p-4" data-timers-not-built>
-        <h2 className="font-bold">Not built yet (Needs Claude to connect)</h2>
+        <h2 className="font-bold">Not Built yet (Needs Claude to Connect)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
           <li>What happens after the main menu plays its last time with no key (hang up, the operator, voicemail or a line).</li>
           <li>A different no-key wait for one screen only.</li>

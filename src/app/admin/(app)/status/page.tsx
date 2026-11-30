@@ -27,7 +27,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
   return (
     <div className="w-full" data-status>
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">System status</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">System Status</h1>
       <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data.</p>
       <section className="card mb-5 p-5" data-backup>
         <h2 className="mb-1 text-lg font-bold">Backups</h2>
@@ -37,7 +37,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         <a href="/api/admin/backup" className="btn-dark">Download a backup now</a>
       </section>
       <section className="card mb-5 p-5" data-job-runs>
-        <h2 className="mb-1 text-lg font-bold">Timed jobs</h2>
+        <h2 className="mb-1 text-lg font-bold">Timed Jobs</h2>
         <p className="mb-3 text-sm text-muted">Each job runs every 3 hours (some also run while the system is in use, and the address re-checks and held texts run when they are due). If one fails, it tries again up to 3 times, and you are emailed if it still fails.</p>
         {jobs.length === 0 ? (
           <p className="text-sm text-muted">No runs yet. The first run is within 3 hours.</p>
@@ -58,7 +58,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         )}
       </section>
       <section className="card mb-5 p-5" data-sola-unrecorded>
-        <h2 className="mb-1 text-lg font-bold">Sola sales not on their order (last 14 days)</h2>
+        <h2 className="mb-1 text-lg font-bold">Sola Sales Not on Their Order (Last 14 Days)</h2>
         <p className="mb-3 text-sm text-muted">Reads Sola&rsquo;s own list of approved card sales and shows each one for one of our orders that is not recorded on that order. Nothing is changed here: check each one, then record it on the order with Record payment, Card (Sola), and its Sola reference number. From Nov 29, 2026, 7:15 PM on, the system records such sales by itself (Orders list, Dashboard, the hourly job and the card page); orders 1094 and 1097 are recorded by hand.</p>
         <a href="?sola=1" className="btn-dark">Check Sola now</a>
         {solaError && <p className="mt-3 text-sm font-semibold text-[#C83A2F]">Sola&rsquo;s list could not be read: {solaError}</p>}
@@ -86,7 +86,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
       </section>
       {/* Order 1094 (Nov 29, 2026): Sola keeps no delivery log, so every notice that reaches us is listed here */}
       <section className="card mb-5 p-5" data-sola-hits>
-        <h2 className="mb-1 text-lg font-bold">Sola payment notices</h2>
+        <h2 className="mb-1 text-lg font-bold">Sola Payment Notices</h2>
         <p className="mb-3 text-sm text-muted">Every notice Sola sent to this website, newest first: the order, Sola&rsquo;s reference, what Sola said and what we did with it. A refused one says why. Card numbers are never kept.</p>
         {hits.length === 0 ? (
           <p className="text-sm text-muted">No notices yet.</p>
@@ -127,7 +127,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         </ul>
       </section>
       <section className="card p-5" data-test-data>
-        <h2 className="mb-1 text-lg font-bold">Test data check</h2>
+        <h2 className="mb-1 text-lg font-bold">Test Data Check</h2>
         <p className="mb-3 text-sm text-muted">
           Looks for simulated data in this database: 555-01xx phone numbers, example.com emails, and call ids that didn&rsquo;t come from Twilio. Nothing is deleted; anything found waits for Abraham&rsquo;s OK.
         </p>

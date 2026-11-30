@@ -23,7 +23,7 @@ export default async function MenuOrderPage({ searchParams }: { searchParams?: P
   const saved = trustedMsg(sp.m, sp.ms);
   return (
     <div className="w-full" data-menu-order>
-      <h1 className="text-2xl font-black sm:text-3xl">Menu order</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Menu Order</h1>
       <p className="mb-4 mt-1 text-muted">Some phone menus are made of several recordings. They play one after the other in the order below. Use the arrows to change the order. The words of each recording are changed in Hotline prompts.</p>
       {saved && <p role="status" className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{saved}</p>}
       {(Object.keys(MENU_RECORDINGS) as MenuId[]).map((menu) => {

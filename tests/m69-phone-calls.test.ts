@@ -83,7 +83,7 @@ async function savedBeforeShabbes() {
 describe("item 6: a cart saved before Shabbes survives a call during Shabbes", () => {
   it("the cut-off saves the cart (its line, then hang up); a call on Shabbes hears the closed greeting; Motzei Shabbes offers the cart", async () => {
     const s = await savedBeforeShabbes();
-    expect(say(s.cut)).toContain("We will save your items until one hour after Shabbes, Mutze Shabbes, at 7:05 PM. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.");
+    expect(say(s.cut)).toContain("We will save your items until one hour after Shabbes, on Mutze Shabbes, at 7:05 PM. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.");
     expect(s.cut).toContain("<Hangup/>");
     expect((await order(s.id)).status).toBe("HOLD");
     expect(say(s.shabbes)).toContain("We are closed now for Shabbes");

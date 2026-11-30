@@ -29,7 +29,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-black sm:text-3xl">Equipment units</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Equipment Units</h1>
       <p className="mb-4 mt-1 text-muted">
         Each physical unit has its own ID. An item&rsquo;s stock is the number of its Available units. A unit that is damaged, missing, under maintenance or unavailable can&rsquo;t be booked. Items with no units here keep the quantity typed in Catalog.
       </p>
@@ -85,16 +85,16 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
 
       {owner && (
         <form action={addUnitAction} className="card mt-5 grid gap-3 p-5 sm:grid-cols-3" data-unit-form>
-          <h2 className="text-lg font-black sm:col-span-3">Add a unit</h2>
+          <h2 className="text-lg font-black sm:col-span-3">Add a Unit</h2>
           <label className="block"><span className="label">Item</span><select name="productId" required className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className="block"><span className="label">Unit ID</span><input name="code" required className="input font-mono" placeholder="CASTLE-01" /></label>
           <label className="block"><span className="label">Condition</span><select name="condition" className="input" defaultValue="good"><option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option></select></label>
-          <label className="block"><span className="label">Serial number</span><input name="serial" className="input" /></label>
+          <label className="block"><span className="label">Serial Number</span><input name="serial" className="input" /></label>
           <label className="block"><span className="label">Model</span><input name="model" className="input" /></label>
-          <label className="block"><span className="label">Storage location</span><input name="location" className="input" placeholder="Warehouse, shelf 2" /></label>
-          <label className="block"><span className="label">Purchase date</span><input name="purchaseDate" type="date" className="input" /></label>
-          <label className="block"><span className="label">Purchase price</span><input name="purchasePrice" inputMode="decimal" className="input" placeholder="1200.00" /></label>
-          <label className="block"><span className="label">Replacement value</span><input name="replacementValue" inputMode="decimal" className="input" placeholder="1500.00" /></label>
+          <label className="block"><span className="label">Storage Location</span><input name="location" className="input" placeholder="Warehouse, shelf 2" /></label>
+          <label className="block"><span className="label">Purchase Date</span><input name="purchaseDate" type="date" className="input" /></label>
+          <label className="block"><span className="label">Purchase Price</span><input name="purchasePrice" inputMode="decimal" className="input" placeholder="1200.00" /></label>
+          <label className="block"><span className="label">Replacement Value</span><input name="replacementValue" inputMode="decimal" className="input" placeholder="1500.00" /></label>
           <label className="block sm:col-span-3"><span className="label">Notes</span><input name="notes" className="input" /></label>
           <button className="btn-dark sm:col-span-3 sm:w-fit">Add unit</button>
         </form>

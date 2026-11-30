@@ -20,7 +20,7 @@ export default async function DuplicateCustomersPage() {
         <Link href="/admin/customers" className="text-sm font-bold text-navy">
           &larr; Customers
         </Link>
-        <h1 className="text-2xl font-black sm:text-3xl">Possible duplicate customers</h1>
+        <h1 className="text-2xl font-black sm:text-3xl">Possible Duplicate Customers</h1>
         <p className="mt-1 text-sm text-muted">
           Customer records that look like the same person: the same phone number, or the same name and address (phone, website and staff bookings). This is a list only:
           nothing is merged unless you press Merge on a group. Merging moves every order, payment, text, consent record and note to the record you keep, and never deletes an

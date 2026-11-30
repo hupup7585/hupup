@@ -68,9 +68,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET: the key facts in a calm summary card (label and value rows, values
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
   const { getSettings } = await import("@/lib/settings");
-  const settings = await getSettings();
-  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, settings as never) : null;
-  const confirmedLine = String(settings.paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
+  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
+  const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
     <main className="grid min-h-screen place-items-center bg-[#8CCBFF] px-4 py-10" data-paid-page>

@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
  * confirmation text and email) said "Pickup: Saturday, December 12, 9:00 AM" for a Friday rental on Chanukah, telling
  * the customer to have the rental picked up on Shabbos. Every other path says Mutze Shabbos with its time
  * (pickupSentence). Now the summary uses the same time; a Saturday delivery with no saved time shows the Mutze Shabbos
- * delivery time, not the morning window. Same labels, no new words. In-memory database; every text and email caught.
+ * delivery time, not the morning window. The deep-check session fixed it too (709f857f): its version is kept, this
+ * test runs on it. Same labels, no new words. In-memory database; every text and email caught.
  */
 const h = vi.hoisted(() => ({ texts: [] as string[], emails: [] as { subject: string; text: string }[] }));
 vi.mock("@/lib/db", async () => {
@@ -48,7 +49,7 @@ describe("C2: Mutze Shabbos times in the paid summary", () => {
   it("a Saturday night delivery with no saved time: the Mutze Shabbos delivery time, not the morning window", () => {
     const s = calendarDefaults() as never;
     const t = paidSummaryText(paidSummary("1202", [day("2026-12-05", "2026-12-06")], s));
-    expect(t).toContain(`, ${clock(mutzeDeliveryAt("2026-12-05", s))}`);
+    expect(t).toMatch(new RegExp(`Delivery: .*December 5.*${clock(mutzeDeliveryAt("2026-12-05", s))}`));
     expect(t).not.toMatch(/Delivery: .*December 5.*9:00 AM/);
   });
 

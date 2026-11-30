@@ -401,8 +401,10 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     case "expenses":
       return [{ name: "Expenses", header: ["Category", "Amount"], rows: expensesByCategory(entries).map((r) => [r.category, $(r.cents)]) }];
     case "aging": {
-      const ar = await receivablesAging(to);
-      const ap = await payablesAging(to);
+      // Deep check Nov 30 15:00 C16: as of the period's last day (a past period never lists later invoices or payments)
+      const asOf = to < todayISO() ? to : undefined;
+      const ar = await receivablesAging(to, asOf);
+      const ap = await payablesAging(to, asOf);
       return [
         { name: "Receivables", header: ["Invoice", "Customer", "Issued", "Due", "Amount", "Paid", "Balance", "Aging"], rows: ar.map((i) => [i.id, i.customerName, i.issueDate, i.dueDate, $(i.amountCents), $(i.paidCents), $(i.balanceCents), i.bucket]) },
         { name: "Payables", header: ["Bill", "Vendor", "Bill date", "Due", "Amount", "Paid", "Balance", "Aging"], rows: ap.map((b) => [b.id, b.vendor, b.billDate, b.dueDate, $(b.amountCents), $(b.paidCents), $(b.balanceCents), b.bucket]) },

@@ -733,7 +733,7 @@ export const PROMPTS = {
   // for it (Chanukah, Chol Hamoed; regular weeks only with the Offers switch On): this line with the delivery clock
   // time, then delivery_someone_home; no key
   saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Mutze Shabbos (one recording; the time is spoken after it; then the someone-home line)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
-  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "For Mutze Shabbes, we will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] },
+  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] }, // Abraham, Nov 30, 2026, 3:01 PM ET (approved, exact): Mutze said once; {time} spoken live, then a period
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
   promo_ask: { group: "Promo texts by phone (keys only)", label: "Step 1: after the order", text: "To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1." },
@@ -756,12 +756,12 @@ export const PROMPTS = {
   // date), piece 2 (slot shabbes_cutoff_saved#2). It ends the call (no other goodbye after it).
   // Abraham y, Nov 27, 2026, 10:33 AM ET: the exact words; two recording slots (shabbes_cutoff_part1, part2) with the time
   // between them, spoken like the other times. The full line below is the computer-voice fallback.
-  shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (part 1, the time, part 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Mutze Shabbes, at {time}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.", vars: ["time"] },
+  shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (part 1, the time, part 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at {time}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.", vars: ["time"] },
   // Item 34 (Hark for Abraham, Nov 30, 2026, 12:53 AM ET): the night a weekday Yom Tov ends works like Saturday night,
   // with "Yom Tov" in place of "Shabbes". Built from that rule; "{day} night" (the weekday) goes beyond a word swap, so
   // the line WAITS for Abraham's OK in Hotline prompts. Until he approves it, the cut-off plays today's closed message.
   yomtov_cutoff_saved: { group: "Welcome & main menu", label: "Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, {day} night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["day", "time"], pending: true },
-  shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Mutze Shabbes, at" },
+  shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at" },
   shabbes_cutoff_part2: { group: "Welcome & main menu", label: "Shabbes cut-off, part 2 (after the time; ends the call)", text: "Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes." },
   closed_shabbos_greeting: { group: "Welcome & main menu", label: "Whole hotline on Shabbes: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "time"] },
   closed_yomtov_greeting: { group: "Welcome & main menu", label: "Whole hotline on Yom Tov: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov!", vars: ["day", "time"] },
@@ -1078,9 +1078,10 @@ export type PromptKey = keyof typeof PROMPTS;
  * says the new words until a new recording is uploaded.
  */
 export const RERECORD_FROM: Record<string, Date> = {
-  mutze_delivery_lead: new Date("2026-11-30T18:00:00Z"),
-  shabbes_cutoff_saved: new Date("2026-11-30T18:00:00Z"),
-  shabbes_cutoff_part1: new Date("2026-11-30T18:00:00Z"),
+  mutze_delivery_lead: new Date("2026-11-30T20:01:00Z"), // new words again, Abraham, Nov 30, 2026, 3:01 PM ET
+  // "on Mutze Shabbes" (Abraham, Nov 30, 2026, 3:21 PM ET, approved, exact)
+  shabbes_cutoff_saved: new Date("2026-11-30T20:21:00Z"),
+  shabbes_cutoff_part1: new Date("2026-11-30T20:21:00Z"),
 };
 export type PromptOverride = { /** the words its uploaded recording says (Nov 30, 2026: price lines) */ recordedWords?: string | null; text: string | null; audioUrl: string | null; recordingId?: number | null; approvedAt?: Date | null; googleRecordingId?: number | null; lineSet?: string | null };
 
@@ -1129,8 +1130,11 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       // Abraham, Nov 30, 2026, 1:00 PM ET: a line whose words changed must be recorded again; an older upload is not
       // played (it says the old words), the live voice says the new words until Hark uploads the new recording
       const changedAt = RERECORD_FROM[r.key];
-      if (good && rec && changedAt && rec.at.getTime() < changedAt.getTime()) return { ...r, recordingId: null, audioUrl: null };
-      return good ? r : { ...r, recordingId: null };
+      // and wording saved in Admin before the change is the old wording too: the new default is spoken
+      const oldText = Boolean(changedAt && r.text && r.updatedAt && new Date(r.updatedAt).getTime() < changedAt.getTime());
+      const r1 = oldText ? { ...r, text: null } : r;
+      if (good && rec && changedAt && rec.at.getTime() < changedAt.getTime()) return { ...r1, recordingId: null, audioUrl: null };
+      return good ? r1 : { ...r1, recordingId: null };
     });
     const out: PromptOverrides = {};
     // Abraham, Nov 30, 2026, 10:17 PM ET: the words a price line's whole recording says (saved with the upload; for an

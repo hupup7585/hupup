@@ -30,20 +30,20 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
       </p>
       {m && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" role="status">{m}</p>}
       <form action={addDiscountAction} className="card mb-6 grid gap-3 p-5 sm:grid-cols-2">
-        <h2 className="text-xl font-black sm:col-span-2">Add a discount</h2>
-        <label className="block"><span className="label">Customer phone</span><input name="phone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" required /></label>
+        <h2 className="text-xl font-black sm:col-span-2">Add a Discount</h2>
+        <label className="block"><span className="label">Customer Phone</span><input name="phone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" required /></label>
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <label className="block"><span className="label">Type</span>
             <select name="kind" className="input" defaultValue="amount"><option value="amount">Dollars off</option><option value="percent">Percent off</option></select>
           </label>
           <label className="block"><span className="label">Amount</span><input name="value" inputMode="decimal" className="input" placeholder="25 or 10" required /></label>
         </div>
-        <label className="block"><span className="label">End date (optional, the last day it counts)</span><input name="endsOn" type="date" className="input" /></label>
-        <label className="block"><span className="label">Note (Admin only)</span><input name="note" maxLength={200} className="input" placeholder="e.g. school, regular customer" /></label>
+        <label className="block"><span className="label">End Date (Optional, the Last Day It Counts)</span><input name="endsOn" type="date" className="input" /></label>
+        <label className="block"><span className="label">Note (Admin Only)</span><input name="note" maxLength={200} className="input" placeholder="e.g. school, regular customer" /></label>
         <div className="sm:col-span-2"><button className="btn-dark">Save discount</button></div>
       </form>
       <section className="card p-5">
-        <h2 className="mb-3 text-xl font-black">On now</h2>
+        <h2 className="mb-3 text-xl font-black">On Now</h2>
         {on.length === 0 && <p className="text-sm text-muted">No discounts on.</p>}
         {on.map((r) => (
           <form key={r.id} action={turnOffDiscountAction} className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bg p-3">

@@ -9,12 +9,12 @@ export default function LinkHoldForm({ phone, admin }: { phone: string; admin: s
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2" data-link-hold-form>
       <label className="block">
-        <span className="label">Payment link sent from the phone line (minutes)</span>
+        <span className="label">Payment Link Sent From the Phone Line (Minutes)</span>
         <input name="phone" type="number" min={1} max={240} defaultValue={phone} className="input" />
         <span className="mt-1 block text-xs text-muted">How long the rentals stay held after a caller gets a payment link. Now {phone}. The text to the caller shows this number by itself. The recorded phone line (box 146, &ldquo;within the next ten minutes&rdquo;) says it too: when you change it, Admin shows &ldquo;We need to change the following recording&rdquo; at the top with the old and new words, and until the new recording is uploaded callers hear the new words (your choice there: the new computer voice, or split recordings with the number filled in).</span>
       </label>
       <label className="block">
-        <span className="label">Payment link sent from Admin, New booking (minutes)</span>
+        <span className="label">Payment Link Sent From Admin, New Booking (Minutes)</span>
         <input name="admin" type="number" min={1} max={240} defaultValue={admin} className="input" />
         <span className="mt-1 block text-xs text-muted">How long the rentals stay held after staff send a payment link. Now 25. The text to the customer shows this number.</span>
       </label>

@@ -52,7 +52,7 @@ describe("grouped admin menu", () => {
 
   it("the old Settings page is split by topic", () => {
     const general = readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8");
-    expect(general).toContain("General settings");
+    expect(general).toContain("General Settings");
     for (const moved of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "<StockAddressForm", "<CalendarSettingsForm"]) expect(general).not.toContain(moved);
     const phone = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
     for (const f of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "Twilio phone number setup", "await requireOwner()"]) expect(phone).toContain(f);

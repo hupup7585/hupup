@@ -9,7 +9,7 @@ export default function EmailSignatureForm({ initial, fallback }: { initial: str
   return (
     <form action={action} className="grid gap-3" data-email-signature>
       <label className="block">
-        <span className="label">Signature (one line per row)</span>
+        <span className="label">Signature (One Line per Row)</span>
         <textarea name="signature" defaultValue={initial || fallback} rows={7} maxLength={800} className="input font-mono text-sm" />
         <span className="mt-1 block text-sm text-muted">The logo and &ldquo;Hup Up Attractions Inc.&rdquo; are at the top of every email; this signature is at the bottom. Phone numbers, emails and web addresses become links.</span>
       </label>

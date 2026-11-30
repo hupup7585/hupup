@@ -32,7 +32,7 @@ describe("phone audit, Nov 24 list", () => {
   });
   it("28: System status says the jobs run every 3 hours, not once a day", () => {
     const s = read("src/app/admin/(app)/status/page.tsx");
-    expect(s).toContain("Timed jobs");
+    expect(s).toContain("Timed Jobs");
     expect(s).not.toContain("Each job runs once a day");
   });
   it("29: each listed page has its own title", () => {
