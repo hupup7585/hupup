@@ -126,3 +126,5 @@ misses `service-area`.
 V13, V26, V23, V39-1 (Charge card now on a group day, money), V39-2 (voided / refunded Sola rows), V39-3 (hand record counted
 again), V39-4 (welcome back laser sets), V39-5 (Chanukah 2026 old bookings), V39-6, V39-7, V39-10. Each with a test that fails
 before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head d100288): typecheck pass, full suite 4,178 passed / 0 failed, build pass, key 8 6/6.**
+
+- **V40 DONE by claude/ecstatic-bell-2wqvwk** (no bug; one decision, V40-1; a whole-call test added): deep check of decision 29 (f4bf868, 8fa31f7: every add-on offer says the real price charged; ocean balls second day charged), in the 6:10 PM batch. No open phone code item was left in any column.
