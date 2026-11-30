@@ -25,7 +25,9 @@ export type Unrecorded = { orderId: number; orderNumber: string; refNum: string;
 
 /** Approved Sola sales of our orders whose Sola reference is not recorded anywhere (read-only). */
 export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
-  const ours = txns.filter((t) => t.approved && t.refNum && t.amountCents > 0 && orderIdFromInvoice(t.invoice));
+  // V44 (14:58 deep check): only real sales (never a void, a refund or a voided sale shown as money received)
+  const { isSaleTxn } = await import("@/lib/sola-phonepay");
+  const ours = txns.filter((t) => t.approved && t.refNum && t.amountCents > 0 && isSaleTxn(t) && orderIdFromInvoice(t.invoice));
   if (!ours.length) return [];
   const { refsSeen } = await import("@/lib/sola-confirm");
   const seen = await refsSeen(ours.map((t) => t.refNum));
