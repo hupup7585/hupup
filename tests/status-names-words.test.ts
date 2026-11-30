@@ -157,3 +157,18 @@ describe("Task words on Settings > Wording", () => {
     for (const f of ["src/components/MyTasksCard.tsx", "src/app/admin/tasks/page.tsx", "src/app/admin/tasks/[id]/page.tsx", "src/app/admin/tasks/print/page.tsx", "src/lib/tasks-reports.ts", "src/app/admin/deliveries/page.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("loadWords()");
   });
 });
+
+describe("Staff role names on Settings > Wording", () => {
+  it("start as Owner, Secretary, Delivery; the Staff page and its form (a client screen) get them from the server page", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.roles.staff).toBe(true);
+    expect(["owner", "secretary", "delivery"].map((r) => word(`roles.${r}`))).toEqual(["Owner", "Secretary", "Delivery"]);
+    const form = readFileSync("src/app/admin/(app)/staff/SimpleStaff.tsx", "utf8");
+    expect(form).not.toContain("customer-words");
+    expect(form).toContain("{n.secretary}</option>");
+    expect(form.match(/roleNames=\{roleNames\}/g)).toHaveLength(3);
+    const page = readFileSync("src/app/admin/(app)/staff/page.tsx", "utf8");
+    expect(page).toContain("roleNames={n}");
+    expect(page).toContain('<th className="th">{n.owner}</th>');
+  });
+});
