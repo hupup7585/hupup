@@ -119,3 +119,18 @@ describe("billing address boxes (Admin card payments)", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe("14:58 deep check V48: no billing address, nothing changes on the order", () => {
+  it("a staff hold charged with no box checked and nothing typed: refused, still on hold, same end time", async () => {
+    const [cu] = await db.insert(schema.customers).values({ name: "Hold V48", phone: "+18455558848" }).returning();
+    const end = new Date(Date.now() + 3 * 86_400_000);
+    const [o] = await db
+      .insert(schema.orders)
+      .values({ status: "ON_HOLD", channel: "POS", customerId: cu.id, eventDate: "2026-12-10", pickupDate: "2026-12-11", deliveryAddress: DELIVERY, subtotalCents: 20000, deliveryZone: "area", deliveryFeeCents: 1500, taxPercent: "8.125", taxCents: 1747, totalCents: 23247, holdExpiresAt: end, linkHoldKind: "staff_hold" } as never)
+      .returning();
+    const r = await chargeCardNowAction(o.id, "232.47", null);
+    expect(r.ok).toBe(false);
+    const after = (await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0];
+    expect([after.status, after.holdExpiresAt?.toISOString()]).toEqual(["ON_HOLD", end.toISOString()]);
+  });
+});

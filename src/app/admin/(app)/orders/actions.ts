@@ -315,6 +315,11 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   const s = full.order.status;
   if (s === "HOLD") return { ok: false, message: "This order is still being booked (a phone or website cart). Wait until it is booked, then charge the card." };
   if (s === "HOLD_EXPIRED") return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before charging the card." };
+  // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM): the delivery or home address when its box is checked,
+  // else the address staff typed; the card page opens only with one. Checked before anything changes on the order
+  // (14:58 deep check V48: a missing address left a staff hold moved to waiting for payment with no card page)
+  const bill = (await import("@/lib/billing-address")).resolveBilling(billing, full.order.deliveryAddress, full.customer?.address ?? null);
+  if ("problem" in bill) return { ok: false, message: bill.problem };
   if (s === "ON_HOLD") {
     const { activeHold } = await import("@/lib/staff-hold");
     if (!activeHold(full.order)) return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before charging the card." };
@@ -337,10 +342,6 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   }
   // CONFIRMED (pay on delivery), DELIVERED, PICKED_UP and NEEDS_ATTENTION keep their status; the payment is added to it
   const { prefillFor } = await import("@/lib/pay-prefill");
-  // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM): the delivery or home address when its box is checked,
-  // else the address staff typed; the card page opens only with one
-  const bill = (await import("@/lib/billing-address")).resolveBilling(billing, full.order.deliveryAddress, full.customer?.address ?? null);
-  if ("problem" in bill) return { ok: false, message: bill.problem };
   const link = sola.paymentLink({ orderId, amountCents: cents, prefill: prefillFor(full, [full], `#${orderNumber(orderId)}`), billing: bill.fields });
   if (!link) return { ok: false, message: "Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel." };
   const at = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
