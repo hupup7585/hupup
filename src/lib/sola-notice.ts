@@ -75,7 +75,11 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   const ref = field(fields, "xRefNum") || null;
   const resumed = Boolean(ref) && before.order.solaRefNum === ref && ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(before.order.status);
   const fresh = before.order.solaRefNum !== ref || resumed;
-  const updated = await markGroupPaid(orderId, cents, "sola", field(fields, "xRefNum") || null);
+  // Deep check Nov 30 W: our own report check (sola-confirm) passes the sale's New York day, so money found after
+  // midnight is booked on the day it was charged; never a day in the future
+  const bookDay = (fields.hupBookDate ?? "").trim();
+  const bookDate = /^\d{4}-\d{2}-\d{2}$/.test(bookDay) && bookDay <= new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) ? bookDay : undefined;
+  const updated = await markGroupPaid(orderId, cents, "sola", field(fields, "xRefNum") || null, { bookDate });
   // Deep check 06:00 M26: two copies of the same notice at the same moment: the second finds the payment already
   // counted (duplicate) and sends nothing
   if (updated.length && updated.every((u) => "duplicate" in u && u.duplicate)) {

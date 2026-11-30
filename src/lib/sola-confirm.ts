@@ -108,6 +108,7 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
     for (const t of toRecord) {
       const fields: Record<string, string> = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: t.invoice ?? "", xAuthAmount: (t.amountCents / 100).toFixed(2), xRefNum: t.refNum };
       if (t.last4) fields.xMaskedCardNumber = `xxxxxxxxxxxx${t.last4}`;
+      if (t.at && !Number.isNaN(t.at.getTime())) fields.hupBookDate = t.at.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // deep check Nov 30 W: the day it was charged
       const r = await processSolaNotice(fields);
       const text = await r.text();
       await db.insert(schema.auditLog).values({ action: "payment.sola_report_recorded", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, result: text } });
