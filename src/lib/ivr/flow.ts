@@ -1014,9 +1014,9 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
     // not counted here. Yom Tov: its own end time plus one hour.
     const opensRaw = cut.opensAt ?? now;
-    // the 2 minutes are added only when the phone opens on a Saturday night (Shabbes straight into Yom Tov: none, HT5)
-    const opensOnSaturday = new Date(`${localISO(opensRaw)}T12:00:00Z`).getUTCDay() === 6;
-    const opens = cut.reason === "Yom Tov" || !opensOnSaturday ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+    // the phone opens 2 minutes after the reopen time after every Shabbes and Yom Tov (item 34, Nov 30, 2026: a weekday
+    // Yom Tov night is treated like Saturday night); those 2 minutes are not counted in the hour
+    const opens = new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
     const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
@@ -1025,6 +1025,14 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // Extra check HT5 (happy-dirac, Nov 27, 2026): the Shabbes line only when the phone really opens Saturday night;
     // when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the right day and time plays
     const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
+    // Item 34: the night a weekday Yom Tov ends: the Yom Tov line (it waits for Abraham's OK; until then the closed message)
+    if (cut.reason === "Yom Tov" && !opensSaturday && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
+      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+      const day = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+      sp(vr, ctx, "yomtov_cutoff_saved", { day, time });
+      vr.hangup();
+      return vr;
+    }
     if (cut.reason !== "Yom Tov" && opensSaturday) {
       // Abraham y, Nov 27, 2026, 10:33 AM ET: slot shabbes_cutoff_part1, the time spoken like the other times ("6:41 PM"),
       // slot shabbes_cutoff_part2. Its last words are the goodbye: no other goodbye after it.
@@ -1905,6 +1913,31 @@ async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
   await clearSpan(ctx, day);
   await chooseDay(ctx, day);
   return back(vr, "qty", { p: productId, d: day });
+}
+
+/**
+ * A Saturday picked when Mutze Shabbes is offered for it (Hark for Abraham, Nov 30, 2026, 12:58 AM ET; one recording,
+ * final 1:04 AM): instead of the closed message, saturday_mutze_notice with the delivery clock time (Rabbeinu Tam + the
+ * Admin minutes, 150 to start, rounded to 5), then delivery_someone_home (phone bookings are always delivered); no key. The booking goes on
+ * with that Saturday night as the date (picked up Sunday; priced by the Mutze Shabbes price setting, offers.ts) and the
+ * usual next step: the item's quantity, or the categories when no item is chosen yet. False = today's behavior.
+ */
+async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefined, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+  if (!phoneMutzeSaturday(date, cal as never, (iso) => dayInfo(iso, cal).closed)) return false;
+  const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
+  const at = mutzeDeliveryAt(date, cal as never);
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  sp(vr, ctx, "saturday_mutze_notice", { time });
+  if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    spLine(vr, ctx, "delivery_someone_home");
+    SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call
+  }
+  await clearSpan(ctx, date);
+  await chooseDay(ctx, date);
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
+  return true;
 }
 
 /** This day becomes the one being shopped for on the call; an order already held for the same rental is reused. */
@@ -3481,6 +3514,7 @@ const handlers: Record<string, Handler> = {
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    if (!chk.ok && (await saturdayMutze(ctx, vr, r.date, p, cal))) return vr;
     if (!chk.ok) {
       await track(ctx.callSid, "date_closed", `Asked for ${spokenDate(r.date)}: closed`, { date: r.date, reason: chk.day.reasonEn ?? chk.day.reason ?? null });
       // Abraham, Nov 20, 2026: the day before and the day after both open, and the item known: get it the day before

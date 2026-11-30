@@ -72,9 +72,10 @@ describe("Mutze Shabbes by staff, every week", () => {
     const r = await createBookingAction({ ...base, date: SAT, items: { [castle]: 1 }, payment: "later" });
     expect(r.ok).toBe(false);
   });
-  it("the phone system does not offer it: the date stays closed there", async () => {
+  it("the phone system does not offer it on a regular week (its own switch is Off): the date stays closed there", async () => {
     expect(checkEventDate(SAT, (await getSettings()) as never).ok).toBe(false);
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).not.toContain("staff-mutze");
+    const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+    expect(phoneMutzeSaturday(SAT, (await getSettings()) as never, () => false)).toBe(false);
   });
   it("never during Shabbes itself: a booking made on Shabbes afternoon is refused", async () => {
     clock.now = new Date("2027-01-09T19:00:00Z"); // 2 PM on Shabbes

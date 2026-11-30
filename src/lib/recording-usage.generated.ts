@@ -1050,6 +1050,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts",
   "lib/same-day-notice.ts"
  ],
+ "saturday_mutze_notice": [
+  "lib/ivr/flow.ts"
+ ],
  "second_laser": [
   "lib/ivr/flow.ts"
  ],
@@ -1586,5 +1589,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
   "lib/recording-library.ts"
+ ],
+ "yomtov_cutoff_saved": [
+  "lib/ivr/flow.ts"
  ]
 };
