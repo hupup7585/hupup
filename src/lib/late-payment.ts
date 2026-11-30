@@ -105,7 +105,9 @@ export async function keepHoldWhileActive(orderIds: number[], now = new Date()) 
 export async function holdForCardPage(orderIds: number[], now = new Date()) {
   const t = await payTimer();
   const rows = await heldNow(orderIds, now);
-  const until = inMinutes(t.start, now);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const start = inMinutes(t.start, now);
+  const until = cap && cap < start ? cap : start; // never past the hour after Shabbes / Yom Tov
   const longer = rows.filter((o) => o.holdExpiresAt! < until);
   for (const o of rows) if (!o.linkOpenedAt) await db.update(schema.orders).set({ linkOpenedAt: now }).where(eq(schema.orders.id, o.id));
   if (!longer.length) return;
@@ -132,7 +134,9 @@ export async function addMinutesOffer(orderIds: number[], now = new Date()): Pro
   const end = rows.length ? new Date(Math.min(...rows.map((o) => o.holdExpiresAt!.getTime()))) : null;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary))) : 0;
-  const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0);
+  // never past the hour after Shabbes / Yom Tov ({end}): the button is not offered when the hold already ends there
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0 && !(cap && end >= cap));
   return { show, usesLeft, until: end, minutes: t.add };
 }
 
@@ -142,8 +146,11 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
   if (!offer.show) return { ok: false };
   const rows = await heldNow(orderIds, now);
   const ids = rows.map((o) => o.id);
-  await db.update(schema.orders).set({ holdExpiresAt: sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`, updatedAt: now }).where(inArray(schema.orders.id, ids));
-  const until = new Date(offer.until!.getTime() + offer.minutes * 60_000);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
+  await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, ids));
+  const plus = new Date(offer.until!.getTime() + offer.minutes * 60_000);
+  const until = cap && cap < plus ? cap : plus;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   await db.insert(schema.auditLog).values({ action: "order.hold_add_minutes", entityType: "order", entityId: String(primary.id), createdAt: now, after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), usesLeft: offer.usesLeft - 1, orders: ids, at: eastern(now) } });
   for (const id of ids.filter((x) => x !== primary.id)) await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(id), after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), at: eastern(now) } });
@@ -163,7 +170,9 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
     if (seen.rows.length) return;
   }
   const ids = rows.map((o) => o.id);
-  await db.update(schema.orders).set({ holdExpiresAt: sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`, updatedAt: now }).where(inArray(schema.orders.id, ids));
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const plus = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`;
+  await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, ids));
   const [after] = await db.select({ until: schema.orders.holdExpiresAt }).from(schema.orders).where(eq(schema.orders.id, ids[0]));
   await logHold(ids, "order.hold_extended", { why: `The card was declined: ${t.decline} more minutes`, until: after?.until?.toISOString() ?? null, solaRef, at: eastern(now) });
   const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
