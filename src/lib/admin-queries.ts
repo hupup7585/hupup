@@ -138,7 +138,7 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number }) {
+export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number; soonestFirst?: boolean }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
@@ -172,7 +172,7 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
     FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
     WHERE ${where}
-    ORDER BY o.event_date DESC, o.id DESC
+    ORDER BY ${filters.soonestFirst ? sql`o.event_date ASC, o.id ASC` : sql`o.event_date DESC, o.id DESC`}
     LIMIT ${f.limit ?? 200}`);
 }
 
