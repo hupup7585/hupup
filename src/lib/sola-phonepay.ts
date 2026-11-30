@@ -579,6 +579,9 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
       const phone = (a.callerPhone ?? "").replace(/\D/g, "").slice(-10);
       for (const t of approved) {
+        // Deep check Nov 29 14:58 V41: only a card sale that still stands (V39-2), never a refund or a voided sale, which
+        // a void would undo (cancelling another customer's refund)
+        if (!t.approved || !isSaleTxn(t)) continue;
         if (t.amountCents !== a.amountCents || t.at.getTime() < a.startedAt.getTime() - 60_000 || t.at.getTime() > end || targets.has(t.refNum)) continue;
         const byPhone = Boolean(phone) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone;
         if (byPhone || (!t.invoice && !(await otherCallPaying(a, t.at)))) targets.set(t.refNum, a.id);
@@ -599,9 +602,9 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
     await note("Unconfirmed phone charges not voided: Sola could not be checked (Owner emailed)", { paidRef, voided: false, reason: "sola_unreachable" });
   }
   for (const [ref] of targets) {
-    const t = approved?.find((x) => x.refNum === ref);
+    const t = approved?.find((x) => x.refNum === ref && isSaleTxn(x)); // V41: a refund or voided sale is never voided
     if (!approved) continue;
-    if (!t) lines.push(`Sola reference ${ref}: not approved in Sola, nothing to void`);
+    if (!t) lines.push(`Sola reference ${ref}: not an approved sale in Sola, nothing to void`);
     else if (used.has(ref)) lines.push(`Sola reference ${ref}: it is another order's payment, so it was left alone`);
     else if (otherOrder.has(ref)) {
       const { orderNumber } = await import("@/lib/orders");
