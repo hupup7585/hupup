@@ -30,7 +30,7 @@ import { db, schema } from "@/lib/db";
 import { spokenAnswersFor } from "@/lib/speech-to-text";
 import { activeDrivers, overlapsFor } from "@/lib/drivers";
 import { assignDriversAction } from "./driver-actions";
-import { confirmAttentionAction } from "./attention-actions";
+import { confirmAttentionAction, reviewPaidAfterCutoffAction } from "./attention-actions";
 import { attentionItemsFree } from "@/lib/late-payment";
 import { STATUS_LABEL, statusHistory } from "@/lib/status-history";
 import { paymentSourceLabel } from "@/lib/sola-phonepay";
@@ -94,6 +94,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           .limit(1);
         const reason = why?.reason ?? "";
         const lateTaken = /after the hold ended; the items were taken/i.test(reason);
+        // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid after the Shabbes / Yom Tov cut-off: the Owner reviews it
+        const P = await import("@/lib/paid-after-cutoff");
+        if (P.isPaidAfterCutoff(reason))
+          return (
+            <div data-needs-attention data-paid-after-cutoff className="mb-5 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-4 text-sm text-[#5C1A14]">
+              <span className="rounded bg-[#C83A2F] px-2 py-0.5 text-xs font-bold text-white" data-paid-after-cutoff-tag>{P.PAID_AFTER_CUTOFF_TAG}</span>
+              <p className="mt-2">{P.PAID_AFTER_CUTOFF_EXPLAIN}</p>
+              <p className="mt-1">Paid: ${(o.paidCents / 100).toFixed(2)}. The items stay held until the Owner confirms or cancels.</p>
+              {staff.role === "owner" ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <form action={reviewPaidAfterCutoffAction.bind(null, o.id, "confirm")}>
+                    <button className="btn-dark" data-paid-after-cutoff-confirm>Confirm order</button>
+                  </form>
+                  <form action={reviewPaidAfterCutoffAction.bind(null, o.id, "cancel")}>
+                    <button className="btn-ghost" data-paid-after-cutoff-cancel>Cancel order (refund in Sola)</button>
+                  </form>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs">Only the Owner can confirm or cancel this order.</p>
+              )}
+            </div>
+          );
         return (
           <div data-needs-attention className="mb-5 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-4 text-sm text-[#5C1A14]">
             {lateTaken ? (
