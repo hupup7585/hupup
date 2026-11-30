@@ -24,6 +24,7 @@ vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 vi.mock("@/lib/jewish-calendar", async (orig) => ({ ...(await orig<typeof import("@/lib/jewish-calendar")>()), isShabbosOrYomTov: () => false, bookingLock: () => ({ locked: false }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { reserveItem } from "@/lib/orders";
@@ -154,7 +155,7 @@ async function run(first: number, date: string, presses: number) {
   const heard: (string | null)[] = [];
   let screen = await follow("add", {}, `p=${first}&d=${date}&q=1`);
   for (let i = 0; ; i++) {
-    const s = said(screen);
+    const s = said(screen).filter((x) => x !== DELIVERY_SOMEONE_HOME); // item 26 line (its own test)
     const keepAt = s.indexOf(KEEP);
     expect(keepAt).toBeGreaterThan(0); // the added line, then (the offer), then the keep-shopping lines
     heard.push(keepAt === 2 ? s[1] : null);
@@ -190,7 +191,7 @@ describe("normal offers: the same size, second at the catalog price, third at ha
   it("the offer comes right after the added line and before the same-day and another-day lines; 1, 2, 0 and star as before", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${ids.guns6}&d=${date}&q=1`);
-    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
+    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, DELIVERY_SOMEONE_HOME /* item 26 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
     const go = async (d: string) => redirect(await call(gatherAction(screen)!.split("?")[0], { Digits: d }, gatherAction(screen)!.split("?")[1]));
     expect(await go("1")).toBe("cats");
     expect(await go("2")).toBe("date?a=1");
@@ -320,7 +321,7 @@ describe("every laser menu works as spoken", () => {
       const to = redirect(await call(a, { Digits: k }, qs))!;
       const screen = await follow(to.split("?")[0], {}, to.split("?")[1]);
       expect((await lines()).map((l) => l.productId)).toEqual([id]); // the key added the item its line names
-      expect(said(screen)[1]).toMatch(/press 9\.$/); // and box 25 offers the next set
+      expect(said(screen).filter((x) => x !== DELIVERY_SOMEONE_HOME)[1]).toMatch(/press 9\.$/); // and box 25 offers the next set
     }
   });
 });
