@@ -2118,6 +2118,9 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
   return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
 
+/** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
+const PAY_QUEUE_MAX_SECONDS = 300;
+
 /** Times a voicemail greeting starts over after a key that is not pound (then the tone). */
 const VM_GREETING_REPLAYS = 3;
 
@@ -2435,6 +2438,14 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
       if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+      // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
+      // callback was lost): they leave the queue, and its action (phonepay-done) checks Sola for a charge, as the staff
+      // hold queue has its own limit; never music forever
+      if (Number(ctx.body.QueueTime ?? 0) > PAY_QUEUE_MAX_SECONDS) {
+        await track(ctx.callSid, "step", `Card payment: still waiting for the Sola line after ${ctx.body.QueueTime} seconds, the wait ended`, { attempt: a }).catch(() => undefined);
+        vr.leave();
+        return vr;
+      }
     }
     const piece = await nextPiece(place);
     if (piece) vr.play(piece.url);
