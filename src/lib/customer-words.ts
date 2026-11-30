@@ -11,9 +11,9 @@ import { db } from "@/lib/db";
  * and Reset to original work the same way, and every change is in the audit log. A text that leaves out a needed
  * blank is refused.
  */
-export type WordDef = { id: string; section: string; label: string; text: string; blanks: string[]; explain: string; example: string };
+export type WordDef = { id: string; section: string; label: string; text: string; blanks: string[]; explain: string; example: string; /** longest text allowed (default 500) */ max?: number };
 
-const W = (section: string, id: string, label: string, text: string, explain: string, example: string): WordDef => ({
+const W = (section: string, id: string, label: string, text: string, explain: string, example: string, max?: number): WordDef => ({
   id,
   section,
   label,
@@ -21,11 +21,13 @@ const W = (section: string, id: string, label: string, text: string, explain: st
   blanks: [...text.matchAll(/\{([a-z]+)\}/gi)].map((m) => m[1]),
   explain,
   example,
+  ...(max ? { max } : {}),
 });
 
 export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
+  taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
 export const WORD_DEFS: WordDef[] = [
@@ -61,6 +63,25 @@ export const WORD_DEFS: WordDef[] = [
   W("receipt", "receipt.partial", "Partial payment heading", "Partial payment", "Shown when part of the order was paid before.", "Partial payment"),
   W("receipt", "receipt.paidSoFar", "Paid so far", "Paid so far", "How much was paid before this payment.", "Paid so far: $50.00"),
   W("receipt", "receipt.totalDue", "Total due", "Total due", "What is left to pay now.", "Total due $234.38"),
+  // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
+  W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
+  W(
+    "taxexempt",
+    "taxexempt.emailBody",
+    "Email text",
+    "Dear Mosad/Organization,\n\nThank you for choosing Hup Up Attractions! Your order #{order} for {date} is marked tax exempt, so no sales tax was charged.\n\nPlease fill out and sign the attached New York State Form ST-119.1, including your 6-digit exempt organization number, and send it back by replying to this email.\n\nPlease note: we cannot deliver the rentals until we receive the completed form.\n\nThank you,\nHup Up Attractions\n(845) 777-7585",
+    "The email the form goes with (the filled-in ST-119.1 PDF is attached; a reply comes to the business inbox). {order} is the order number, {date} the event day (for example Sunday, December 6, 2026).",
+    "Dear Mosad/Organization, Thank you for choosing Hup Up Attractions! Your order #1094 for Sunday, December 6, 2026 is marked tax exempt...",
+    1500,
+  ),
+  W(
+    "taxexempt",
+    "taxexempt.text",
+    "Text message",
+    "Hup Up Attractions: Your order #{order} for {date} is tax exempt. Please fill out, sign and send back NYS Form ST-119.1 (also sent to your email): {link}. We cannot deliver the rentals until we receive the completed form. Questions? Call (845) 777-7585.",
+    "The text from the hotline number, with a link to the form. {order} is the order number, {date} the event day, {link} the link to the form.",
+    "Hup Up Attractions: Your order #1094 for Sunday, December 6, 2026 is tax exempt. Please fill out, sign and send back NYS Form ST-119.1 (also sent to your email): https://hupupattractions.com/forms/hup-up-st-119-1.pdf. ...",
+  ),
 ];
 
 const BY_ID = new Map(WORD_DEFS.map((d) => [d.id, d]));
@@ -74,7 +95,7 @@ export function checkWords(id: string, text: string): string | null {
   if (!d) return "Unknown text.";
   const t = text.trim();
   if (!t) return "Write the words (to go back to the original, use Reset to original).";
-  if (t.length > 500) return "Keep it under 500 characters.";
+  if (t.length > (d.max ?? 500)) return `Keep it under ${d.max ?? 500} characters.`;
   const missing = d.blanks.filter((b) => !t.includes(`{${b}}`));
   if (missing.length) return `Keep ${missing.map((b) => `{${b}}`).join(" and ")} in the text: it is filled in with the real ${missing.join(" and ")}.`;
   const unknown = [...t.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]).filter((b) => !d.blanks.includes(b));

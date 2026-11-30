@@ -1,4 +1,5 @@
 import { holdUntilLabel } from "@/lib/staff-hold";
+import CertificateMissing from "@/components/CertificateMissing";
 import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
@@ -87,7 +88,7 @@ export default async function OrdersPage({
                   )}
                 </td>
                 <td className="td">
-                  <StatusBadge status={o.status} />
+                  <StatusBadge status={o.status} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} />
                   {o.hold_expires_at && o.status === "ON_HOLD" && (
                     <div data-staff-hold-end className="mt-1 text-xs font-semibold text-navy">{holdUntilLabel(new Date(o.hold_expires_at))}</div>
                   )}

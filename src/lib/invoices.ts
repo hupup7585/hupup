@@ -191,7 +191,10 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
       ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: `${BREAKDOWN_LABELS.discount}: ${o.offerNote}` } : {}),
       taxCents: o.taxCents,
-      taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
+      // Tax exempt order (Abraham, Nov 26 / Nov 29, 2026): the invoice says so, with the exempt organization number
+      taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0),
+      exemptCertNo: (o as { exemptNumber?: string | null }).exemptNumber ?? null,
+      exemptFileId: (o as { exemptFileId?: number | null }).exemptFileId ?? null,
     },
     userId,
   );

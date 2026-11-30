@@ -15,6 +15,7 @@ import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
 import StopActions from "./StopActions";
+import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import { driverOf, isMyStop } from "@/lib/drivers";
@@ -159,6 +160,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       <Clock className="h-4 w-4" aria-hidden />
                       <span>{stop === "delivery" ? DELIVERY_WINDOW : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
+                      {stop === "delivery" && <CertificateMissing o={o} />}
                     </div>
                     {(() => {
                       const now = stages.get(`${o.id}-${stop}`);

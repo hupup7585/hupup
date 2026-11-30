@@ -248,8 +248,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
+  "lib/order-pricing.ts",
   "lib/order-services.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/tax-exempt.ts"
  ],
  "zoneKjPlaces": [
   "app/admin/(app)/delivery-settings/page.tsx",
