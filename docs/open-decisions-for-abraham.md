@@ -276,3 +276,9 @@ Nothing was changed until you decide.
     per number (a rejoin after STOP gets none). How should JOIN after STOP work (the Twilio Console JOIN keyword choice
     is still open), and should the policy page describe JOIN?
 
+52. **Words for the billing address on the payment page (/pay).** You approved one box: "Billing address is the same
+    as the delivery address". When it is unchecked, the customer types the billing address, but there are no approved
+    words yet for those fields or for the line shown when the address is incomplete. Please give the words, or choose
+    option b: (a) our page asks, with your words for the labels (for example "Billing street", "City", "State", "ZIP")
+    and for the error line; (b) when the box is unchecked, nothing is sent and Sola's own card page asks for the billing
+    address, so no new words are needed on our page.
