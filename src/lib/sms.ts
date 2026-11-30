@@ -221,12 +221,13 @@ async function firstTextEnding(): Promise<string> {
     return FIRST_TEXT_STOP_HELP;
   }
 }
-/** True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). */
+/** True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count, nor the
+ *  "ignored" lines a text auto-reply leaves in the customer's texts when it does not answer: never sent). */
 export async function neverTexted(phone: string): Promise<boolean> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.messages)
-    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled')`));
+    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'ignored')`));
   return (r?.n ?? 0) === 0;
 }
 

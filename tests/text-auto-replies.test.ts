@@ -138,3 +138,15 @@ describe("12:38 AM: keywords in a row", () => {
     expect((await db.select().from(schema.auditLog).where(like(schema.auditLog.action, "sms_auto_reply.deleted"))).length).toBeGreaterThan(0);
   });
 });
+
+describe("a reply that was not sent leaves a line that never counts as a text sent", () => {
+  it("a chain step texted first: the number still counts as never texted (its first order text keeps its intro)", async () => {
+    const a = await add({ keywords: "FIRSTSTEP", reply: "one" });
+    await add({ keywords: "SECONDSTEP", reply: "two", afterReplyId: a });
+    const p = phone();
+    await text(p, "SECONDSTEP");
+    expect((await out(p)).map((m) => m.status)).toEqual(["ignored"]);
+    const { neverTexted } = await import("@/lib/sms");
+    expect(await neverTexted(p)).toBe(true);
+  });
+});
