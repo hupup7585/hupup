@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { SHABBES_EXTRA_MINUTES, bookingLock, erevCandleLighting } from "@/lib/jewish-calendar";
-import { addMinutesToHold, holdAfterDecline, holdForCardPage, keepHoldWhileActive, linkExpired } from "@/lib/late-payment";
+import { addMinutesToHold, holdAfterDecline, holdAgain, holdForCardPage, keepHoldWhileActive, linkExpired } from "@/lib/late-payment";
 
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 function week(friday: string) {
@@ -52,5 +52,16 @@ describe("Deep check Nov 30 (06:15 merge, items 13 + 25): the one hour after Sha
     const { id, until } = await refusedLink();
     await holdAfterDecline([id], "dec-w1", min(until, -2));
     expect((await order(id)).holdExpiresAt!.getTime()).toBe(until.getTime());
+  });
+  it("deep check Nov 30 03:00 Z26: 'Check availability again' 5 minutes before {end} holds only until {end}", async () => {
+    const { id, until } = await refusedLink();
+    const [c] = await db.insert(schema.categories).values({ name: `Bounce Z26 ${id}`, sortOrder: 1 }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: `Castle Z26 ${id}`, priceCents: 15000, quantity: 3 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: id, productId: p.id, qty: 1, unitPriceCents: 15000 });
+    await db.update(schema.orders).set({ holdExpiresAt: min(until, -10) }).where(eq(schema.orders.id, id)); // its hold ran out inside the hour
+    await holdAgain([id], id, min(until, -5));
+    const o = await order(id);
+    expect(o.status).toBe("PENDING_PAYMENT");
+    expect(o.holdExpiresAt!.getTime()).toBe(until.getTime());
   });
 });
