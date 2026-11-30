@@ -27,7 +27,7 @@ const TYPED_CODES = ["TURN ON CALL RECORDING", "TURN ON GOOGLE VOICE", "TURN ON 
 /** Runs of two or more ALL-CAPS words in visible text (JSX text and quoted strings), the rule 4 words left out. */
 function capsRuns(src: string): string[] {
   const out: string[] = [];
-  const texts = [...src.matchAll(/>([^<>{}]+)</g), ...src.matchAll(/"([^"\n]{3,})"/g), ...src.matchAll(/`([^`\n]{3,})`/g)].map((m) => m[1]);
+  const texts = [...src.matchAll(/>([^<>{}]+)[<{]/g), ...src.matchAll(/"([^"\n]{3,})"/g), ...src.matchAll(/`([^`\n]{3,})`/g)].map((m) => m[1]);
   for (const t of texts) {
     if (/\b(SELECT|INSERT|UPDATE|DELETE|WHERE|COALESCE|INTERVAL|RETURNING|THEN|ELSE|END AS|ORDER BY|AT TIME ZONE|CASE WHEN|IS NOT NULL|IS NULL|DESC|ASC|LIMIT)\b/.test(t)) continue; // SQL
     if (TYPED_CODES.some((c) => t.includes(c))) continue;
