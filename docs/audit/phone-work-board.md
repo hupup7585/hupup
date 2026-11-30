@@ -160,3 +160,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **/pay billing box (Abraham, Nov 29, 8:43 / 8:44 PM), DONE by the main session** (Nov 29, ~9:45 PM ET): the review-and-pay page shows only the box "Billing address is the same as the delivery address" (his exact words, unchecked, shown when the order has a delivery address, the address in small text under it). Checked: the delivery address goes to Sola as xBillStreet / xBillCity / xBillState / xBillZip. Unchecked: no billing address is sent and Sola's own card page asks for it (decision 52 option b, until Abraham gives words for typed fields). Uses the Admin session's billing-address.ts and paymentLink({ billing }). Test pay-billing-same-box (whole review-and-pay step): 2 fail before, 4 pass after.
 - **Board item 20 / decision 47 (V40-1), DONE by the main session** (Nov 29, ~10:35 PM ET): on a booking priced as two full days (a Chanukah Friday to Sunday, decision 38, or another Chanukah / Chol Hamoed closed day), every item and add-on is charged each extra day at full price: ocean balls ($10 -> $20 for 200), laser sets, never the 50% second-day rate. The price the phone says (addOnChargeCents) = the price charged. One and a half days unchanged. `src/lib/offers.ts` bestOfferFor. Test decision-47-two-full-days: 4 fail before, 6 pass after.
 
+
+- **Deep check Nov 30 00:00 (claude/jolly-newton-nrwhrb): ready to merge**: W1-W7, W9-W18, W20, W21, W25 (list
+  docs/audit/2026-11-30-0000-deep-check.md). Most urgent: **W25: 16 test files fail as the real date moves on, the first
+  (bookkeeping) from Dec 1**, which blocks every merge; W1 (a refund or voided sale counted as a phone card payment);
+  W2 (Tax exempt + cash on New booking saved with tax). Suite 4,343 passed / 0 failed, build OK, key 8 6/6. Decisions
+  54-58 added.
