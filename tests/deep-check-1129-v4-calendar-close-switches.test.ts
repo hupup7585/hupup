@@ -21,7 +21,7 @@ describe("V4 Admin calendar close switches close the lines", () => {
     const on = { ...S, closeChanukah: "yes" } as typeof S;
     expect(opens("office", "2026-12-07T19:00:00Z", on)).toBe(false);
   });
-  it("T14 kept: customer service rings at 9 PM after Yom Kippur (Mon Oct 11, 2027)", () => {
-    expect(opens("cs", "2027-10-12T01:00:00Z", S)).toBe(true);
+  it("T14 as changed Nov 30, 2026 (12:53 AM ET): 9 PM after Yom Kippur (Mon Oct 11, 2027) is like Saturday night", () => {
+    expect(opens("cs", "2027-10-12T01:00:00Z", S)).toBe(opens("cs", "2027-10-17T01:00:00Z", S));
   });
 });
