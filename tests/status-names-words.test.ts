@@ -43,3 +43,17 @@ describe("order status names on Settings > Wording", () => {
     }
   });
 });
+
+describe("equipment unit status names on Settings > Wording", () => {
+  it("start as before, each explained; a changed name shows; the units page loads the words", async () => {
+    const { UNIT_STATUS_LABEL } = await import("@/lib/units");
+    expect(WORD_DEFS.filter((d) => d.section === "unitstatus")).toHaveLength(5);
+    expect(UNIT_STATUS_LABEL.maintenance).toBe("Under maintenance");
+    await saveSetting(WORD_KEY("unitstatus.maintenance") as never, "Being fixed" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(UNIT_STATUS_LABEL.maintenance).toBe("Being fixed");
+    expect(UNIT_STATUS_LABEL.available).toBe("Available");
+    expect(readFileSync("src/app/admin/(app)/units/page.tsx", "utf8")).toContain("loadWords()");
+  });
+});

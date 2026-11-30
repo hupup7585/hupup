@@ -29,6 +29,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works." },
+  unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -110,6 +111,12 @@ export const WORD_DEFS: WordDef[] = [
   W("status", "status.NEEDS_ATTENTION", "Needs staff", "Needs staff attention", "Something needs a person to look at it (for example, paid after the Shabbes cut-off).", "Needs staff attention", 40),
   W("status", "status.ON_HOLD", "On hold", "On hold", "Staff put the order on hold.", "On hold", 40),
   W("status", "status.HOLD_EXPIRED", "Hold ended", "Hold expired", "The hold time ended before the customer paid, so the items went back into stock.", "Hold expired", 40),
+  // Equipment unit status names (settings plan, step 4; src/lib/units.ts)
+  W("unitstatus", "unitstatus.available", "Available", "Available", "The unit is ready and can be booked.", "Available", 40),
+  W("unitstatus", "unitstatus.maintenance", "In maintenance", "Under maintenance", "The unit is being fixed or cleaned and cannot be booked.", "Under maintenance", 40),
+  W("unitstatus", "unitstatus.damaged", "Damaged", "Damaged", "The unit is damaged and cannot be booked.", "Damaged", 40),
+  W("unitstatus", "unitstatus.missing", "Missing", "Missing", "The unit cannot be found and cannot be booked.", "Missing", 40),
+  W("unitstatus", "unitstatus.unavailable", "Not available", "Unavailable", "The unit is out of service for another reason and cannot be booked.", "Unavailable", 40),
   W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
   W(
     "taxexempt",
