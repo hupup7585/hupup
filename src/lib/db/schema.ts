@@ -290,6 +290,8 @@ export type CallData = {
    *  whose box 149 still needs its item price (the date came before the item) */
   mutzeDays?: string[];
   mutzeAnnounce?: string;
+  /** Item 26 (Abraham, Nov 29, 2026): "Please make sure someone is home to receive it." already played on this call */
+  someoneHomeSaid?: boolean;
   /** Closed-day offers taken (Nov 20, 2026): the day before -> its pickup (the day after) and the days charged */
   spanDays?: Record<string, { after: string; days: number | null; both?: string }>;
   /** The ocean balls offer already played on this call (once per call, Nov 24, 2026) */

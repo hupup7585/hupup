@@ -147,7 +147,20 @@ async function sayName(target: VR | Gather, text: string) {
 }
 
 /** Speak a catalog prompt: uploaded recording if there is one, otherwise the (editable) text. */
-function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+/**
+ * Item 26 (Abraham, Nov 29, 2026, 10:38 PM; Hark, 12:11 AM, final): "Please make sure someone is home to receive it."
+ * plays ONCE per call, right after the booking flow confirms the delivery date (the added line, box25_added), never
+ * again after payment. Phone bookings are delivery bookings. The flag is saved on the call after the step.
+ */
+const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
+function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+  spLine(target, ctx, key, vars, opts);
+  if (key === "box25_added" && !ctx.session?.data?.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    spLine(target, ctx, "delivery_someone_home");
+    SOMEONE_HOME.set(ctx.prompts, true);
+  }
+}
+function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
@@ -6857,6 +6870,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     }
     const voice = VOICE_LOG.get(prompts);
     if (voice?.length) await track(ctx.callSid, "step", `Voice: ${voice.join(" | ")}`).catch(() => undefined);
+    if (SOMEONE_HOME.has(prompts) && !session?.data?.someoneHomeSaid && ctx.callSid) await updateSession(ctx.callSid, { data: { someoneHomeSaid: true } }).catch(() => undefined);
   } catch (e) {
     console.error("IVR handler error", ctx.action, e);
     const err = new twilio.twiml.VoiceResponse();

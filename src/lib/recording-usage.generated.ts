@@ -479,7 +479,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "delivery_someone_home": [
-  "app/admin/deliveries/actions.ts"
+  "app/admin/deliveries/actions.ts",
+  "lib/ivr/flow.ts"
  ],
  "directions_saved": [],
  "disconnect_check": [
