@@ -61,4 +61,21 @@ describe("text updates page after signing up (Abraham, Nov 30, 12:29 AM)", () =>
     expect(checkSiteWords("siteSignupDoneTitle", "")).toMatch(/cannot be empty/);
     expect(checkSiteWords("siteSignupDoneLine", "<b>x</b>")).toMatch(/Plain words only/);
   });
+
+  it("the home page Stay Informed box (the same website sign-up): his two lines after signing up, his D18 line when already signed up, never 'Almost done ... reply YES'", async () => {
+    const { default: StayInformed } = await import("@/components/site/StayInformed");
+    const box = (state: Record<string, unknown>, done?: { title: string; line: string }) => {
+      h.state = state;
+      return renderToStaticMarkup(createElement(StayInformed, { marketingText: "m", smsNumber: "(845) 415-7585", notActive: null, disabledReason: null, ...(done ? { done } : {}) }));
+    };
+    const signed = box({ ok: true, promo: true });
+    expect(signed).toContain(`data-signup-done-title="true">${TITLE}</p>`);
+    expect(signed).toContain(`data-signup-done-line="true">${LINE}</p>`);
+    const already = box({ ok: true, alreadyPromo: true });
+    expect(already).toContain("This phone number is already signed up for our text offers.");
+    expect(already).not.toContain(TITLE);
+    for (const html of [signed, already]) for (const old of ["Almost done", "reply YES", "Check your phone"]) expect(html).not.toContain(old);
+    expect(box({ ok: true, promo: true }, { title: "Words from Admin.", line: "Second line from Admin." })).toContain("Words from Admin.");
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} />");
+  });
 });

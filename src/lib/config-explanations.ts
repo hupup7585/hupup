@@ -880,12 +880,12 @@ const OTHER: Record<string, Explanation> = {
   },
   siteSignupDoneTitle: {
     what: "The first line a visitor sees right after signing up for texts on the website (now \"Thank you, you are now signed up.\").",
-    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
+    where: "Website visitors, right after they sign up: on the Get Text Updates page (/text-alerts) and in the Stay Informed box at the bottom of the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
   siteSignupDoneLine: {
     what: "The line under it, about the confirmation text and how to stop (now \"A confirmation text is on its way. You may reply STOP at any time to unsubscribe.\").",
-    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
+    where: "Website visitors, right after they sign up: on the Get Text Updates page (/text-alerts) and in the Stay Informed box at the bottom of the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
   seoHomeTitle: {
