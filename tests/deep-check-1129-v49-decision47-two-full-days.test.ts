@@ -86,7 +86,8 @@ describe("V49 decision 47: two full days for every item and add-on", () => {
     const from = `+1845557${c.slice(-4)}`;
     const r = await simulateCall({ sid: c, from, keys: ["1", "1", "1", null, "1", "0414", "2", "9"], endCall: false, maxSteps: 60 });
     expect(r.problems, transcript(r)).toEqual([]);
-    const price = spoken(r, "ocean_200");
+    // item 21 (Abraham, Nov 29, 10:19 / 10:24 PM): two full days is not below the full price, so the line without "only"
+    const price = spoken(r, "ocean_200_full");
     expect(price, transcript(r)).toBe(2 * 1000);
     const before = await subtotal(c);
     const r2 = await more(c, from, r, ["1"]);
