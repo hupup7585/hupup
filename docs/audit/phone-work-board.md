@@ -384,3 +384,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   availability again keeps a phone Mutze Shabbos Saturday booking's items, its same-day cut-off still applies). The
   remaining closed-day checks (openDayNear, itemFreeOn: the nearest-date suggestions) leave Saturday night out, which is
   the safe choice (offering it there would need the Mutze notice). Their tests and the Mutze phone tests pass.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: time-bomb check of the whole suite before
+  tonight's Dec 1 (UTC 7 PM ET) and Sunday Dec 6 (the every-Sunday bomb A6 would have hit then): every test file run with
+  the real clock moved to Dec 1, 00:30 UTC and to Sun Dec 6, 16:00 UTC (the calendar pin of tests/setup.ts unchanged):
+  4,682 passed / 9 failed at each, and the same 9 fail with the faked clock set to now (fake-timer side effects in
+  custom-charge-order, jobs-backup, nov23-welcome-back, refunds, stripe-ops, units; all pass on the real clock). No test
+  will block a merge on those days. Temporary config removed; nothing committed.
