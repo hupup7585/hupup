@@ -1157,7 +1157,11 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
   if (ctx.session && gone.size) {
     const orderId = ctx.session.orderId && gone.has(ctx.session.orderId) ? (left[0] ?? null) : ctx.session.orderId;
-    await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)) } }, ctx.session);
+    // Deep check Nov 30 15:00 C11: today is no longer the chosen day, so the next item asks the date again (it skipped
+    // the date step and asked the quantity for today, then "too late for today" again, round and round)
+    await updateSession(ctx.callSid, { orderId, data: { dayOrderIds: (ctx.session.data.dayOrderIds ?? []).filter((id) => !gone.has(id)), ...(ctx.session.data.day === today ? { day: undefined } : {}) } }, ctx.session);
+  } else if (ctx.session && ctx.session.data.day === today) {
+    await updateSession(ctx.callSid, { data: { day: undefined } }, ctx.session);
   }
   await track(ctx.callSid, "date_closed", `Same-day cut-off at ${ctx.action}: ${gone.size} rental day(s) for today taken out of the cart`, { date: today, reason: "same-day cut-off" }).catch(() => undefined);
   sp(vr, ctx, "same_day_closed");
@@ -6395,7 +6399,10 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits ?? "";
     const n = Number(ctx.query.get("n") || 0);
     if (d && n < VM_GREETING_REPLAYS) {
-      const again = await hotlineClosed(ctx, vr, n + 1);
+      // Deep check Nov 30 15:00 C12: in the 15 minutes before candle lighting the message was played by the cut-off (not
+      // yet the lock), so it plays again from the same cut-off, never straight to the tone
+      const { cut } = await phoneCutoff();
+      const again = await hotlineClosed(ctx, vr, n + 1, cut.cut ? { locked: true, reason: cut.reason, opensAt: cut.opensAt } : undefined);
       if (again) return again;
     }
     const live = await vmBoxLive("9");
