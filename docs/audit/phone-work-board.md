@@ -87,10 +87,10 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
   an ended hold comes back on a key press only if its items are still free (locked check, as S45); a running hold as today.
 - ~~U5~~ **done by the Admin session (de6a3bd, merged; test board-u5-hand-recorded-sola-ref)**.
 - U40 merged (live d10cdf1).
-- **In progress by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
+- **DONE by claude/magical-thompson-0qdmwj (Nov 29, 4:15 PM ET)**: deep check of the phone / payment code merged since
   6ae54f5 (live d10cdf1: decisions 36 and 38, Charge card now, Sola safety net, shared Bye for now, T31, U18) with whole
   simulated calls; each bug found is posted here before it is fixed.
-  - **D1 DONE on claude/magical-thompson-0qdmwj (ready to merge)**: decision 36 (approved) missing in welcome back: `flow.ts`
+  - **D1 LIVE (2312a9d, dpl_4EpJGjVWzZg2F5EaUntiyqrG2aTK; from claude/magical-thompson-0qdmwj 9cee942)**; ecstatic-bell's V39-4 is the same item (keep one): decision 36 (approved) missing in welcome back: `flow.ts`
     `resume` reads "2 6 Laser Guns" (`${l.qty} ${l.name}`), not "2 sets of 6 laser guns" like the cart and readbacks;
     and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
     Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
