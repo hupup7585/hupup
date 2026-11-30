@@ -138,3 +138,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **V44 DONE (finding, for the Admin session)**: 26e8b01 (Sola sweep, in the 02:10 batch): the System status list of "Sola sales not on their order" counts voided sales and refunds too (no V39-2 isSaleTxn); the sweep itself is safe. Fix posted: add isSaleTxn to unrecordedSales. The rest of the sweep checked and sound.
 
 - **V45 DONE by claude/ecstatic-bell-2wqvwk**: af3f1e4 (Charge card now on a multi-day booking: an ended link hold released while another day is paid) checked: sound (the release never cancels a day with money on it; its 5 multi-day tests cover the cases). No finding.
+
+- **V43 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 03e2145** (by the 14:58 session): stock counts Payment pending with money on it whatever its hold time (availability.ts is the only stock rule), and Charge card now sets no end time on a partly paid order; its test covers the probe scenario (unit still taken, never released); 5 files, 48 tests pass there. 8e50485 may go live with 03e2145. V44 (sweep list) still open on that branch.
