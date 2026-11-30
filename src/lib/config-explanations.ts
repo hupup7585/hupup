@@ -854,6 +854,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, in Our Hours.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
+  siteSignupDoneTitle: {
+    what: "The first line a visitor sees right after signing up for texts on the website (now \"Thank you, you are now signed up.\").",
+    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteSignupDoneLine: {
+    what: "The line under it, about the confirmation text and how to stop (now \"A confirmation text is on its way. You may reply STOP at any time to unsubscribe.\").",
+    where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",

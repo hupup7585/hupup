@@ -5,13 +5,16 @@ import { useActionState } from "react";
 import { Check } from "lucide-react";
 import { ALREADY_PROMO_LINE, PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { signUpForTexts, type SignUpState } from "./actions";
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+
+const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
  * and promotional consent is never tied to a purchase.
  */
-export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null }: { transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
+export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT }: { done?: { title: string; line: string }; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
 
   // Decision D18 (Abraham, Nov 29, 2026): already on the promotions list, only the promotions box checked: his line only
@@ -22,14 +25,14 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
       </div>
     );
   }
-  // Decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): both boxes sign up right away (no YES reply), so the page always
-  // shows the signed-up words with the confirmation text line (no "Almost done" / "reply YES")
+  // Decision 17 (Nov 29, 2026): both boxes sign up right away (no YES reply). The two lines are Abraham's approved words
+  // (Nov 30, 2026, 12:29 AM ET), editable in Admin (All settings, group "Website: text updates page")
   if (state.ok) {
     return (
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold">Thank you, you&rsquo;re signed up.</p>
+        <p className="text-xl font-bold" data-signup-done-title>{done.title}</p>
         {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
-        <p className="mt-2">We just texted you a confirmation{state.orders && state.promo ? " for each program you chose" : ""}. Reply STOP to {smsNumber} at any time to opt out, or HELP for help.</p>
+        <p className="mt-2" data-signup-done-line>{done.line}</p>
       </div>
     );
   }

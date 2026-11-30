@@ -35,7 +35,7 @@ describe("website words in Admin (W2)", () => {
     for (const k of SITE_WORD_KEYS) {
       const d = configDef(k)!;
       expect(d, k).toBeTruthy();
-      expect([d.mode, d.wording, d.group], k).toEqual(["edit", true, "Website: home page"]);
+      expect([d.mode, d.wording, d.group], k).toEqual(["edit", true, k.startsWith("siteSignup") ? "Website: text updates page" : "Website: home page"]);
       expect(CONFIG_EXPLANATIONS[k]?.what, k).toBeTruthy();
       expect(CONFIG_EXPLANATIONS[k]?.ifChanged, k).toMatch(/I approve these exact words/);
       expect((SETTING_DEFAULTS as Record<string, unknown>)[k]).toBe(SITE_WORD_DEFAULTS[k]);

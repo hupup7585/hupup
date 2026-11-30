@@ -69,7 +69,7 @@ describe("D18: already signed up for promotional texts", () => {
     const html = page(r);
     expect(html).toContain(ALREADY_PROMO_LINE);
     expect(html).not.toContain("Check your phone");
-    expect(html).toContain("We just texted you a confirmation. Reply STOP"); // decision 17: the shared signed-up line
+    expect(html).toContain("A confirmation text is on its way. You may reply STOP at any time to unsubscribe."); // Abraham, Nov 30, 12:29 AM
   });
 
   it("a number not on the promotions list: signed up right away with Abraham's confirmation text (decision 17), never 'Check your phone'", async () => {
@@ -80,7 +80,7 @@ describe("D18: already signed up for promotional texts", () => {
     expect(h.texts).toHaveLength(1);
     const html = page(r);
     expect(h.texts[0].body).toBe(WEBSITE_PROMO_SIGNED_UP_SMS);
-    expect(html).toContain("Thank you, you’re signed up.");
+    expect(html).toContain("Thank you, you are now signed up."); // Abraham, Nov 30, 12:29 AM
     expect(html).not.toContain("Check your phone");
     expect(html).not.toContain(ALREADY_PROMO_LINE);
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, "+18455550183"));

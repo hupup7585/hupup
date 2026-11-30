@@ -33,6 +33,7 @@ export default async function TextAlerts() {
             disabledReason={await signUpsDisabledReason()}
             v3={smsTermsV2Active()}
             notActive={smsSignupNotActive()}
+            done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }}
           />
         </div>
       </main>

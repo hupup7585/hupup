@@ -158,9 +158,11 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteFinalCtaTitle: "Home page: yellow call band heading",
   siteFinalCtaText: "Home page: yellow call band sentence",
   siteHoursNote: "Our Hours: the box beside the hours",
+  siteSignupDoneTitle: "Text updates page: first line after signing up",
+  siteSignupDoneLine: "Text updates page: second line after signing up",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") ? "Website: text updates page" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
