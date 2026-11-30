@@ -29,7 +29,8 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   // Extra check E2 (Nov 27, 2026): US and Canadian numbers only (+1 and 10 digits), as the message says; a "+44..."
   // or other international number is refused, so nobody can make the site text numbers abroad
   const phone = toE164(String(form.get("phone") || ""));
-  if (!phone || !/^\+1\d{10}$/.test(phone)) return { error: "Please enter a valid 10-digit US or Canadian mobile number." };
+  // Deep check Nov 30 03:00 Z31: a real North American number (area code and exchange never start with 0 or 1)
+  if (!phone || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone)) return { error: "Please enter a valid 10-digit US or Canadian mobile number." };
   const orders = form.get("transactional") === "on";
   const promo = form.get("marketing") === "on";
   if (!orders && !promo) return { error: "Please check at least one box to sign up." };
@@ -44,7 +45,8 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   const h = await headers();
   const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || null;
   const userAgent = h.get("user-agent")?.slice(0, 500) ?? null;
-  const pageUrl = `${config.siteUrl()}/text-alerts`; // the page the customer saw
+  // Deep check Nov 30 03:00 Z14: the homepage "Stay Informed" form posts here too; its consent record names the homepage
+  const pageUrl = `${config.siteUrl()}${form.get("source") === "/" ? "/" : "/text-alerts"}`; // the page the customer saw
 
   // Deep check 14:58 V31 (Nov 29, 2026): the limits are counted and this sign-up is written down as "pending" under a
   // lock on the number and the internet address, so many sign-ups at the same moment can't all pass the count before
@@ -145,6 +147,14 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
 
   // One confirmation text per program joined (non-promotional).
   if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promoNew) await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
+  // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
+  // number ever signs up (website, JOIN or START), kept per number for good
+  if (promoNew) {
+    const { gotSeasonalJoinConfirm, markSeasonalConfirmSent } = await import("@/lib/seasonal-confirm");
+    if (!(await gotSeasonalJoinConfirm(phone))) {
+      const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
+      if (r.sent) await markSeasonalConfirmSent(phone);
+    }
+  }
   return { ok: true, orders, promo: promoNew, alreadyPromo };
 }

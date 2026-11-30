@@ -71,7 +71,7 @@ describe("decision 14: paid 2 minutes after the Shabbes cut-off", () => {
     expect(h.texts.join(" ")).not.toContain("payment received");
     expect(h.emails).toHaveLength(0);
     const [draft] = await db.select().from(schema.inboxDrafts).where(eq(schema.inboxDrafts.toAddress, "owner@example.com"));
-    expect(draft.subject).toContain("paid after the Shabbes cut-off");
+    expect(draft.subject).toContain("paid after the Shabbos cut-off"); // written "Shabbos" (Z15)
     const havdalah = bookingLock(new Date(candles.getTime() + 60_000)).opensAt!; // when the phone opens Saturday night
     expect(draft.sendAt!.getTime()).toBe(havdalah.getTime());
     // the scheduled send during Shabbes sends nothing; after havdalah it goes out

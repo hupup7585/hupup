@@ -248,6 +248,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
+ "ordersCsvColumnsOff": [
+  "app/admin/(app)/orders/csv-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "app/api/admin/orders.csv/route.ts",
+  "lib/orders-csv.ts"
+ ],
+ "searchKindsOff": [
+  "app/admin/(app)/search/kinds-actions.ts",
+  "app/admin/(app)/search/page.tsx",
+  "lib/search-kinds.ts"
+ ],
+ "dashboardCardsOff": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-cards.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
@@ -1087,6 +1103,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
+  "lib/offers.ts",
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [

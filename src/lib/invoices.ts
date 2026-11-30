@@ -1,9 +1,12 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+// Deep check Nov 30 03:00 Z15: written text says "Shabbos" (Abraham, Nov 30, 12:42 AM ET)
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
 import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoicePaidCents, isoDate } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
-import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
+import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
+import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
 import { loadWords, word } from "@/lib/customer-words";
 
 /**
@@ -18,7 +21,7 @@ export const KIND_NAME: Record<DocKind, string> = { invoice: "Invoice", quote: "
 export const MANUAL_STATUSES = ["disputed", "written_off", "refunded"] as const;
 export type DisplayStatus = "Draft" | "Sent" | "Partially paid" | "Paid" | "Overdue" | "Void" | "Refunded" | "Disputed" | "Written off" | "Accepted" | "Issued";
 
-export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null };
+export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | null };
 export type Invoice = typeof schema.bookInvoices.$inferSelect;
 
 export async function nextNumber(kind: DocKind) {
@@ -91,7 +94,7 @@ export async function createDoc(d: NewDoc, userId: number | null) {
       throw e;
     }
   }
-  await db.insert(schema.bookInvoiceLines).values(lines.map((l, i) => ({ invoiceId: doc.id, description: l.description.trim(), qty: l.qty, unitCents: l.unitCents, lineCents: l.qty * l.unitCents, productId: l.productId ?? null, sortOrder: i })));
+  await db.insert(schema.bookInvoiceLines).values(lines.map((l, i) => ({ invoiceId: doc.id, description: l.description.trim(), qty: l.qty, unitCents: l.unitCents, lineCents: l.qty * l.unitCents, productId: l.productId ?? null, sortOrder: i, detail: l.detail ?? null, lineKind: l.lineKind ?? null })));
   await bookAudit(userId, `${d.kind}_created`, "book_invoice", doc.id, { number: doc.number, total: t.totalCents, lines, issued: Boolean(d.issue) });
   return doc;
 }
@@ -150,16 +153,31 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
   // Abraham, Nov 29, 2026: a one-and-a-half-day booking: all first-day items, then each item's second day
   // ("Wheel Thrill: Tue, Dec 1, 2026 – Second day (50% off)")
   const sd = secondDayItemLines(items.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+  // Invoice design (Abraham, Nov 29, 2026, 12:23-12:56 AM ET, final): each item as "Category - Item" (Nov 28) with its
+  // date under the name ("Mon, Nov 30, 2026"); every first-day item first, then each item's second-day line, each with
+  // its own sub-line "{date} – Second day (50% off)" (ocean balls too, never one combined line). A booking priced as
+  // two full days (Chanukah / Chol Hamoed, decisions 38 and 47): each item's second day at the full price, only its date.
+  const { itemDisplayName } = await import("@/lib/item-name");
+  const { addDays: addD } = await import("@/lib/dates");
+  const nameOf = (i: { name: string; categoryName: string | null }) => word("invoice.rentalLine", { item: itemDisplayName(i.categoryName, i.name), date: lineDate(o.eventDate) });
+  const sdName = (n: string) => {
+    const i = items.find((x) => x.name === n);
+    return i ? nameOf(i) : n;
+  };
+  const fullSecondDay = !sd && (o.offerDiscountCents ?? 0) < 0 && /^Closed day: 2 days$/.test((o.offerNote ?? "").trim()) && -(o.offerDiscountCents ?? 0) === items.reduce((n, i) => n + i.qty * i.unit, 0);
+  const nextDay = addD(o.eventDate, 1);
+  const secondFull = isShabbosOrYomTov(nextDay) ? null : nextDay;
   const lines: LineInput[] = [
-    // the Owner's words (Settings > Wording): "{item} (rental {date})" and "Delivery" to start
-    ...items.map((i) => ({ description: word("invoice.rentalLine", { item: i.name, date: o.eventDate }), qty: i.qty, unitCents: i.unit, productId: i.productId })),
-    ...(sd ? sd.lines.map((l) => (l.cents % l.qty === 0 ? { description: `${l.name}: ${sd.label}`, qty: l.qty, unitCents: l.cents / l.qty } : { description: `${l.qty} × ${l.name}: ${sd.label}`, qty: 1, unitCents: l.cents })) : []),
-    ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents }] : []),
+    ...items.map((i) => ({ description: nameOf(i), qty: i.qty, unitCents: i.unit, productId: i.productId, detail: lineDate(o.eventDate), lineKind: "item" as const })),
+    ...(sd ? sd.lines.map((l) => (l.cents % l.qty === 0 ? { description: sdName(l.name), qty: l.qty, unitCents: l.cents / l.qty, detail: sd.label, lineKind: "second_day" as const } : { description: `${l.qty} × ${sdName(l.name)}`, qty: 1, unitCents: l.cents, detail: sd.label, lineKind: "second_day" as const })) : []),
+    // (no Shabbes or Yom Tov date on an invoice: Abraham has not approved one, Open decisions 30; the line then shows none)
+    ...(fullSecondDay ? items.map((i) => ({ description: nameOf(i), qty: i.qty, unitCents: i.unit, productId: i.productId, detail: secondFull ? lineDate(secondFull) : null, lineKind: "item" as const })) : []),
+    ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents, lineKind: "delivery" as const }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
     ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
-    ...((o.offerDiscountCents ?? 0) < 0 && !sd ? [{ description: extraLineLabel(o.offerNote), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
+    ...((o.offerDiscountCents ?? 0) < 0 && !sd && !fullSecondDay ? [{ description: writtenShabbos(extraLineLabel(o.offerNote)), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
   ];
   let offerOff = Math.max(0, o.offerDiscountCents ?? 0); // the extra (a negative offer) is its own line above
   // Deep check Nov 29 03:00 T9: the invoice adds up to the booking's total, like the pay page (an Owner custom charge with
@@ -189,7 +207,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       // than the order's)
       discountCents: offerOff,
       // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
-      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: `${BREAKDOWN_LABELS.discount}: ${o.offerNote}` } : {}),
+      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: writtenShabbos(`${BREAKDOWN_LABELS.discount}: ${o.offerNote}`) } : {}),
       taxCents: o.taxCents,
       // Tax exempt order (Abraham, Nov 26 / Nov 29, 2026): the invoice says so, with the exempt organization number
       taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0),

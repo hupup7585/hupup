@@ -81,7 +81,8 @@ describe("invoices, quotes and credit notes", () => {
     await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 23000 });
     const inv = await docFromBooking(o.id, "invoice", 1);
     const d = (await docDetail(inv.id))!;
-    expect(d.lines.map((l) => [l.description, l.lineCents])).toEqual([["Royal Castle (rental 2026-12-06)", 23000], ["Delivery", 1000]]);
+    // invoice design (Abraham, Nov 29, 2026): "Category - Item" with its date under it; delivery marked for the totals
+    expect(d.lines.map((l) => [l.description, l.detail, l.lineKind, l.lineCents])).toEqual([["Bounce - Royal Castle", "Sun, Dec 6, 2026", "item", 23000], ["Delivery", null, "delivery", 1000]]);
     expect(d.doc).toMatchObject({ amountCents: 25950, taxCents: 1950, customerName: "Mrs. Klein", orderId: o.id, billingAddress: "5 Main St, Monroe" });
   });
 

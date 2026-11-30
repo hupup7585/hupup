@@ -77,8 +77,9 @@ export function verifyDeliveryPhotoLink(id: number, exp: number, sig: string | n
 
 /** A file sent with a text (Abraham, Nov 16, 2026): Twilio fetches it; the link works for 24 hours. */
 const signMsgFile = (id: number, exp: number) => createHmac("sha256", signingSecret()).update(`message-file:${id}:${exp}`).digest("hex").slice(0, 32);
-export function messageFileLink(id: number, now = Date.now()): string {
-  const exp = Math.floor(now / 1000) + 24 * 3600;
+/** `ttlSeconds`: 24 hours for Twilio's one-time MMS fetch; a link a customer reads in a text body lives 30 days (Z12). */
+export function messageFileLink(id: number, now = Date.now(), ttlSeconds = 24 * 3600): string {
+  const exp = Math.floor(now / 1000) + ttlSeconds;
   return `${config.baseUrl()}/api/media/message-file/${id}?exp=${exp}&sig=${signMsgFile(id, exp)}`;
 }
 export function verifyMessageFileLink(id: number, exp: number, sig: string | null, now = Date.now()): boolean {

@@ -30,6 +30,7 @@ type Event = { at: Date; kind: string; text: string; href?: string };
 
 /** One customer: details (editable), bookings, and a timeline of texts, calls and voicemails. */
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
   const id = Number((await params).id);
   const [c] = (await import("@/lib/db-id")).isDbId(id) ? await db.select(CUSTOMER_COLS).from(schema.customers).where(eq(schema.customers.id, id)).limit(1) : [];

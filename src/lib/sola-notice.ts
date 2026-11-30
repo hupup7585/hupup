@@ -103,7 +103,15 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid while payments are closed for Shabbes / Yom Tov (the card page opened
   // before the cut-off): recorded, then flagged for the Owner (Needs attention, items held, email after Shabbes); no
   // "you are all set" message to the customer until the Owner confirms
-  const lateCheck = fresh && updated.some((u) => !("duplicate" in u && u.duplicate)) ? (await import("@/lib/paid-after-cutoff")).flagIfPaidAfterCutoff(paidDays, cents, fields) : Promise.resolve(false);
+  // Deep check Nov 30 03:00 Z1: only the days THIS payment went to and that were still waiting for it (or released); a
+  // day of the group paid before the cut-off, or an overpayment on a booking already paid, is never flagged (the Owner's
+  // Cancel would have cancelled a booking paid properly). An overpayment keeps its own overpaid email.
+  const waitedBefore = new Set(days.filter((d) => ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(d.order.status)).map((d) => d.order.id));
+  const lateDays = updated
+    .filter((u) => !("duplicate" in u && u.duplicate) && !("overpaid" in u && u.overpaid) && waitedBefore.has(u.id))
+    .map((u) => u.id)
+    .filter((id) => paidDays.includes(id));
+  const lateCheck = fresh && lateDays.length ? (await import("@/lib/paid-after-cutoff")).flagIfPaidAfterCutoff(lateDays, cents, fields) : Promise.resolve(false);
   const lateFlag = await lateCheck.catch((e: Error) => {
     console.error("[sola webhook] paid after cut-off check failed", e.message);
     return false;

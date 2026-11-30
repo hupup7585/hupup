@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from "vitest";
+
+/* Settings plan, step 4 (staff screen words): the order status names (Awaiting payment, Confirmed, On hold...) are on
+   Settings > Wording, "Order status names"; the badge, the orders filter and the order history use the Owner's names. */
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { clearWordsCache, loadWords, WORD_DEFS, WORD_KEY, WORD_SECTIONS } from "@/lib/customer-words";
+import { STATUS_LABEL, StatusBadge, statusName } from "@/components/StatusBadge";
+import { STATUS_LABEL as HISTORY_LABEL } from "@/lib/status-history";
+import { saveSetting } from "@/lib/settings";
+
+describe("order status names on Settings > Wording", () => {
+  it("every status has a word with a plain explanation; the names start as before", () => {
+    const ids = WORD_DEFS.filter((d) => d.section === "status").map((d) => d.id);
+    expect(ids).toHaveLength(9);
+    expect(WORD_SECTIONS.status.title).toBe("Order status names (staff screens only)");
+    expect(WORD_DEFS.filter((d) => d.section === "status").every((d) => d.explain.length > 10)).toBe(true);
+    expect(STATUS_LABEL.PENDING_PAYMENT).toBe("Awaiting payment");
+    expect(STATUS_LABEL.HOLD).toBe("On hold · in call");
+    expect(Object.keys(STATUS_LABEL)).toContain("CONFIRMED");
+    expect(statusName("SOMETHING_NEW")).toBe("SOMETHING_NEW");
+  });
+
+  it("a changed name shows on the badge, the orders filter and the order history", async () => {
+    await saveSetting(WORD_KEY("status.PENDING_PAYMENT") as never, "Pending payment" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(STATUS_LABEL.PENDING_PAYMENT).toBe("Pending payment");
+    expect(HISTORY_LABEL.PENDING_PAYMENT).toBe("Pending payment");
+    expect(renderToStaticMarkup(StatusBadge({ status: "PENDING_PAYMENT" }))).toContain("Pending payment");
+    expect(STATUS_LABEL.CONFIRMED).toBe("Confirmed");
+  });
+
+  it("every page that shows a status name loads the Owner's words first", () => {
+    for (const p of ["orders/[id]", "orders", "calls", "customers/[id]", "search", "", "calendar"]) {
+      expect(readFileSync(`src/app/admin/(app)/${p ? `${p}/` : ""}page.tsx`, "utf8"), p).toContain("loadWords()");
+    }
+  });
+});
+
+describe("equipment unit status names on Settings > Wording", () => {
+  it("start as before, each explained; a changed name shows; the units page loads the words", async () => {
+    const { UNIT_STATUS_LABEL } = await import("@/lib/units");
+    expect(WORD_DEFS.filter((d) => d.section === "unitstatus")).toHaveLength(5);
+    expect(UNIT_STATUS_LABEL.maintenance).toBe("Under maintenance");
+    await saveSetting(WORD_KEY("unitstatus.maintenance") as never, "Being fixed" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(UNIT_STATUS_LABEL.maintenance).toBe("Being fixed");
+    expect(UNIT_STATUS_LABEL.available).toBe("Available");
+    expect(readFileSync("src/app/admin/(app)/units/page.tsx", "utf8")).toContain("loadWords()");
+  });
+});
+
+describe("Orders list column names on Settings > Wording", () => {
+  it("eight column names, the same as before, each explained; the Orders list reads them", async () => {
+    const { word } = await import("@/lib/customer-words");
+    const cols = WORD_DEFS.filter((d) => d.section === "orderscols");
+    expect(cols.map((d) => d.text)).toEqual(["Order number", "Customer", "Event → pickup", "Items", "Channel", "Total", "Paid", "Status"]);
+    expect(word("orderscols.dates")).toBe("Event → pickup");
+    const page = readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8");
+    expect(page).toContain("word(`orderscols.${c}`)");
+    expect(page).not.toContain('<th className="th">Order number</th>');
+  });
+});
+
+describe("Calendar words on Settings > Wording", () => {
+  it("the heading, help line, buttons and color key start as before and the Calendar reads them", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_DEFS.filter((d) => d.section === "calendar")).toHaveLength(11);
+    expect(word("calendar.title")).toBe("Availability");
+    expect(word("calendar.legendCart")).toBe("Held in a live phone cart");
+    const page = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
+    for (const k of ["title", "help", "thisWeek", "today", "legendAvailable", "legendBooked", "legendPickup", "legendCart", "legendOver", "clickHint", "onHold"]) expect(page).toContain(`word("calendar.${k}")`);
+    expect(page).not.toContain("Click a green cell");
+  });
+});
+
+describe("Customers list column names on Settings > Wording", () => {
+  it("six column names, the same as before; the Customers list loads and reads them", () => {
+    expect(WORD_DEFS.filter((d) => d.section === "customercols").map((d) => d.text)).toEqual(["Name", "Phone", "Email", "Bookings", "Last event", "Texts"]);
+    const page = readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8");
+    expect(page).toContain("word(`customercols.${c}`)");
+    expect(page).toContain("loadWords()");
+  });
+});
+
+describe("the staff-only sections on Settings > Wording", () => {
+  it("are marked staff only, so the page says staff (not customers) see the change", () => {
+    for (const k of ["status", "unitstatus", "orderscols", "calendar", "customercols"]) expect(WORD_SECTIONS[k].staff, k).toBe(true);
+    for (const k of ["invoice", "receipt", "paylink", "taxexempt"]) expect(WORD_SECTIONS[k].staff, k).toBeFalsy();
+    expect(readFileSync("src/app/admin/(app)/owner-settings/words/page.tsx", "utf8")).toContain('WORD_SECTIONS[section].staff ? "staff" : "customers"');
+  });
+});
+
+describe("Search words on Settings > Wording", () => {
+  it("start as before; the search bar and the Search page read them; {q} is guarded", async () => {
+    const { word, checkWords } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.search.staff).toBe(true);
+    expect(word("search.placeholder")).toBe("Search orders, customers, emails, voicemails and calls");
+    expect(word("search.empty", { q: "bounce" })).toBe("Nothing found for “bounce”.");
+    expect(checkWords("search.empty", "No results.")).toBeTruthy();
+    const SearchBar = (await import("@/components/SearchBar")).default;
+    expect(renderToStaticMarkup(SearchBar({ q: "" }))).toContain('placeholder="Search orders, customers, emails, voicemails and calls"');
+    const page = readFileSync("src/app/admin/(app)/search/page.tsx", "utf8");
+    for (const k of ["tooShort", "empty", "orders", "customers", "emails", "voicemails", "calls"]) expect(page).toContain(`word("search.${k}"`);
+  });
+});
+
+describe("Dashboard words on Settings > Wording", () => {
+  it("the period buttons and card titles start as before and the Dashboard reads them", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.dashboard.staff).toBe(true);
+    expect(WORD_DEFS.filter((d) => d.section === "dashboard")).toHaveLength(10);
+    expect(word("dashboard.month")).toBe("This month");
+    expect(word("dashboard.fleet")).toBe("Fleet utilization");
+    const page = readFileSync("src/app/admin/(app)/page.tsx", "utf8");
+    for (const k of ["revenue", "orders", "fleet", "today", "revenueWeeks", "leaderboard", "upcoming"]) expect(page).toContain(`word("dashboard.${k}")`);
+    expect(page).toContain("word(`dashboard.${r}`)");
+    expect(page).not.toContain(">Booked revenue<");
+  });
+});

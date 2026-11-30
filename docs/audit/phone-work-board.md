@@ -117,7 +117,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
     and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
     Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
 
-- **B (address splitter) DONE on claude/magical-thompson-0qdmwj (ready to merge, 525b4d6)** (for the ~06:10 window; main session asked):
+- **B (address splitter) LIVE (058b1d5, 06:15 UTC; from claude/magical-thompson-0qdmwj 7e3db55)** (for the ~06:10 window; main session asked):
   `pay-prefill.ts` `splitAddress` and `billing-address.ts` `splitBillingAddress` accept "City ST ZIP" and "..., ST, ZIP"
   (e.g. "12 Forest Rd, Monroe NY 10950" put everything in the street, no city or state, on Sola's page).
 
@@ -306,3 +306,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   after 12) and 2ec42e89: sound; their 7 payment files pass (44 tests). **bold-ride + this branch merge cleanly**
   (trial merge: typecheck pass, full suite 4,509 passed / 0 failed), so both can go live in one window. Still open from
   the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
+- **Main session, LIVE 10:05 UTC (Nov 30; d8f922a, dpl_2KbDzBTV4J7tTmzxeQ8fT7En87ps READY)**: the 08:15 batch (blocked by the usage limit until 10:00): Saturday Mutze notice, item 34 phone side, Admin 29-34 + 31 + 7431656 + b01e47c, jolly-newton through d391f9b (W1-W25, X1, X3, X4, Y1-Y6). Checked on ed31f42: suite 4,483 / 0, build OK, key 8 6/6.
+- **Main session, ready for the 12:05 UTC window**: X6 (b082909: the first added line and the someone-home line play before the keys, so a key cannot cut them off); Z5 + Z6 claimed from the 03:00 list and FIXED (daf4fd7: the add-3 press and the declined-notice minutes are one statement each, so a staggered press or a second notice never adds again; Z5 test fails before). X2 = covered by the Saturday Mutze notice (Abraham 12:58 / 1:04 AM). X5 = words (Abraham). Order 1094's old Mutze time text = live data, left for Abraham / Hark.

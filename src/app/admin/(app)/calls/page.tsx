@@ -78,6 +78,7 @@ const OUTCOME: Record<string, [string, string]> = {
 export const metadata = { title: "Call log · Hup Up Attractions", robots: { index: false } };
 
 export default async function CallsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
   const { q } = await searchParams;
   const calls = await recentCalls(100, q);

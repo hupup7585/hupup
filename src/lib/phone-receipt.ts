@@ -40,5 +40,13 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { payBreakdown, payBreakdownText, pickupSentence } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");
-  return payBreakdownText(payBreakdown(group.orders, { paidNowCents }), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
+  const text = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
+  // Deep check Nov 30 03:00 Z15: written text says "Shabbos" (Abraham, Nov 30, 12:42 AM; the pay page already does)
+  const { writtenShabbos } = await import("@/lib/written-shabbos");
+  // Z16 (item 28.1, Abraham, Nov 29, 10:45 PM ET): "Please make sure someone is home to receive it." at the end of the
+  // delivery details of every booking confirmation email with a delivery
+  const { DELIVERY_SOMEONE_HOME } = await import("@/lib/delivery-someone-home");
+  const delivered = live.some((d) => d.order.deliveryAddress?.trim());
+  const out = writtenShabbos(text);
+  return delivered && !out.includes(DELIVERY_SOMEONE_HOME) ? `${out.trimEnd()}\n\n${DELIVERY_SOMEONE_HOME}` : out;
 }

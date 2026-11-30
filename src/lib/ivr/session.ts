@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { CallData } from "@/lib/db/schema";
 import { isPreviewCall } from "@/lib/ivr/preview";
@@ -41,8 +41,19 @@ export async function updateSession(
     if (data) current.data = data;
   }
   if (isPreviewCall(callSid)) return;
+  // Deep check Nov 30 03:00 Z28 / Z29: only the keys this step changed are written, merged into what the database holds
+  // at that moment (a key set to undefined is removed), so a callback that ran on an older copy of the call (the call
+  // recording, a speech partial, a recording status) never puts back old values or erases what a caller step just saved
+  // (e.g. cartLeft)
+  const keys = patch.data ? Object.entries(patch.data) : [];
+  const removed = keys.filter(([, v]) => v === undefined).map(([k]) => k);
+  const kept = Object.fromEntries(keys.filter(([, v]) => v !== undefined));
+  const merged = patch.data
+    ? sql`(COALESCE(${callSessions.data}, '{}'::jsonb)${removed.length ? sql` - ARRAY[${sql.join(removed.map((k) => sql`${k}`), sql`, `)}]::text[]` : sql``}) || ${JSON.stringify(kept)}::jsonb`
+    : undefined;
+  if (!Object.keys(rest).length && !merged) return;
   await db
     .update(callSessions)
-    .set({ ...rest, ...(data ? { data } : {}) })
+    .set({ ...rest, ...(merged ? { data: merged } : {}) })
     .where(eq(callSessions.callSid, callSid));
 }

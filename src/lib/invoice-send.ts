@@ -51,6 +51,7 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
 
 export async function sendOrderInvoice(orderId: number, userId: number | null, now = new Date()): Promise<InvoiceSend> {
   const { invoiceEmailOn, INVOICE_EMAIL_DRAFT } = await import("@/lib/invoice-share");
+  await (await import("@/lib/customer-words")).loadWords(); // the Owner's newest words (Settings > Wording)
   if (!(await invoiceEmailOn())) throw new BooksError("Emailing invoices is turned off. The Owner can turn it on in Bookkeeping, Settings.");
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) throw new BooksError("Order not found.");

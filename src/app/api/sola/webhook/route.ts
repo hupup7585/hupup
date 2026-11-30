@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
 import { field } from "@/lib/sola";
 import { alertOwner, withCallbackAlert } from "@/lib/ops-alerts";
 import { processSolaNotice } from "@/lib/sola-notice";
@@ -35,7 +37,10 @@ async function handle(req: Request): Promise<Response> {
     const reason = signature ? "the ck-signature did not match SOLA_WEBHOOK_PIN" : "no ck-signature header";
     console.error(`[sola webhook] refused for ${inv} ref ${ref}: ${reason}`);
     await logWebhookHit({ fields, format, contentType, status: 401, answer: "Bad signature", reason, signature: signature ? "mismatch" : "missing" });
-    await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
+    // Deep check Nov 30 03:00 Z13: anyone can post here, so the Owner's email goes out at most once an hour (each refused
+    // notice is still logged in Admin > System status)
+    const recent = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'ops.alert' AND entity_type = 'payment_callback' AND after->>'subject' = 'a Sola payment notice was rejected' AND created_at > now() - interval '1 hour' LIMIT 1`).catch(() => ({ rows: [] as unknown[] }));
+    if (!recent.rows.length) await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Bad signature", { status: 401 });
   }
   try {

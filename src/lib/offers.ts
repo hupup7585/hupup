@@ -34,17 +34,26 @@ const RENTAL = /balloon|bounce|jump|inflatable|laser|paddle|boat/i;
 const ADDONS = /^laser tag add-ons$/i;
 
 type Exec = { execute: typeof db.execute };
-type Line = { id: number; productId: number; qty: number; unitPriceCents: number; category: string; name?: string };
+/** `kind`: the category's type from Catalog > Item types (else worked out from its name), when known. */
+type Line = { id: number; productId: number; qty: number; unitPriceCents: number; category: string; name?: string; kind?: import("@/lib/item-types").CategoryKind };
 async function lines(exec: Exec, orderId: number): Promise<Line[]> {
   const r = await exec.execute(sql`
-    SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, COALESCE(c.name, '') AS category, p.name
+    SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, COALESCE(c.name, '') AS category, c.id AS category_id, p.name
     FROM order_items oi JOIN products p ON p.id = oi.product_id LEFT JOIN categories c ON c.id = p.category_id
     WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
-  return (r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; category: string; name: string }[]).map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), category: String(x.category), name: String(x.name ?? "") }));
+  // Deep check Nov 30 03:00 Z18: the Owner's Catalog > Item types decide what a rental is (as delivery pricing and laser
+  // stock do); a category not set is worked out from its name as before
+  const { parseItemTypes, categoryKind } = await import("@/lib/item-types");
+  const raw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'itemTypes' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  const types = parseItemTypes(raw);
+  const typed = (catId: unknown, name: string) => (catId != null && types.categories[String(catId)] ? categoryKind({ id: Number(catId), name }, types) : undefined);
+  return (r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; category: string; category_id: number | null; name: string }[]).map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), category: String(x.category), name: String(x.name ?? ""), kind: typed(x.category_id, String(x.category)) }));
 }
 
+const RENTAL_KINDS = new Set(["jumping_balloon", "laser_tag", "laser_addons", "paddle_boat"]);
 /** Rental items the offers cover (not ocean balls or other extras; the laser tag add-on packs count as laser tag). */
-const isRental = (l: Line) => (RENTAL.test(l.category) || ADDONS.test(l.category)) && !/ocean/i.test(l.category);
+const isRental = (l: Line) => (l.kind ? RENTAL_KINDS.has(l.kind) : (RENTAL.test(l.category) || ADDONS.test(l.category)) && !/ocean/i.test(l.category));
+const isOcean = (l: Line) => (l.kind ? l.kind === "ocean_balls" : /ocean/i.test(l.category));
 
 /**
  * The second day at 50% off (Abraham, Nov 29, 2026, 12:51 AM ET): "In general, the Ocean Balls stay for both days too.
@@ -53,7 +62,7 @@ const isRental = (l: Line) => (RENTAL.test(l.category) || ADDONS.test(l.category
  * rounded to the cent), so the receipt's second-day lines add up to the extra exactly.
  */
 // Held until decision 29 is approved (second-day.ts OCEAN_SECOND_DAY_LIVE): until then only the rentals
-export const isHalfDayLine = (l: Line, ocean = OCEAN_SECOND_DAY_LIVE) => isRental(l) || (ocean && /ocean/i.test(l.category));
+export const isHalfDayLine = (l: Line, ocean = OCEAN_SECOND_DAY_LIVE) => isRental(l) || (ocean && isOcean(l));
 export const halfOf = (ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE) => ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 Sunday ... 4 Thursday

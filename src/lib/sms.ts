@@ -139,7 +139,9 @@ export async function promosThisYear(phone: string, now = new Date(), exec: Pick
         eq(schema.messages.contactPhone, phone),
         eq(schema.messages.kind, "marketing"),
         eq(schema.messages.direction, "out"),
-        gte(schema.messages.createdAt, yearStart(now)),
+        // Deep check Nov 30 03:00 Z20: a promotion counts in the year it goes out (a text held on Dec 31 and sent Jan 1
+        // counts for the new year), not the year it was written
+        sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) >= ${yearStart(now)}`,
         // Extra check J4: a promotion that never reached the customer (failed, e.g. a picture text resent as plain text) doesn't count
         sql`${schema.messages.status} not in ('blocked', 'canceled', 'failed', 'undelivered')`,
       ),
@@ -205,7 +207,8 @@ export const FIRST_TEXT_STOP_HELP = " Reply STOP to stop, or HELP for help.";
 /** Customer texts that get the first-text ending: order and payment texts, and the catalog and other texts a customer asked for. */
 const FIRST_TEXT_SYSTEM_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "confirmation_resend", "join_invite"]);
 function FIRST_TEXT_KINDS(kind: MessageKind, event: string | undefined): boolean {
-  return kind === "transactional" || (kind === "system" && FIRST_TEXT_SYSTEM_EVENTS.has(event ?? ""));
+  // Deep check Nov 30 03:00 Z11: the Owner's text auto-replies (event "auto_reply:<id>") are texts a customer asked for too
+  return kind === "transactional" || (kind === "system" && (FIRST_TEXT_SYSTEM_EVENTS.has(event ?? "") || (event ?? "").split(":")[0] === "auto_reply"));
 }
 /** The text already tells how to stop and get help (the sign-up confirmation, for one). */
 export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP\b/.test(body);

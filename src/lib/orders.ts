@@ -761,7 +761,7 @@ async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: nu
   );
 }
 
-async function overpaidAlert(orderId: number, cents: number, method: string, ref: string | null) {
+export async function overpaidAlert(orderId: number, cents: number, method: string, ref: string | null) {
   const { config, BUSINESS_NAME } = await import("@/lib/config");
   const to = config.adminEmail();
   if (!to) return;

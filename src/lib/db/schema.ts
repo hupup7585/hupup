@@ -919,6 +919,10 @@ export const bookInvoiceLines = pgTable(
     lineCents: integer("line_cents").notNull(),
     productId: integer("product_id"),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** The line's sub-line under its name: its date ("Mon, Nov 30, 2026") or "{date} – Second day (50% off)" */
+    detail: text("detail"),
+    /** item | second_day | delivery | null (older lines, and lines typed by hand) */
+    lineKind: text("line_kind"),
   },
   (t) => [index("book_invoice_lines_inv_idx").on(t.invoiceId)],
 );
