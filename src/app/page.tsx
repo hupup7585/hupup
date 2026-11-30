@@ -367,7 +367,7 @@ export default async function Home() {
 
       {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
       {smsTermsV2Active() && (
-        <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} />
+        <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: w.signupDoneTitle, line: w.signupDoneLine }} />
       )}
       <SiteFooter c={c} />
     </div>
