@@ -6,9 +6,8 @@ import { db, schema } from "@/lib/db";
  * field for the delivery team, for example details from a voicemail. Each edit is logged (who, when, Eastern). The
  * delivery person sees it on their delivery screen.
  */
-export const DELIVERY_INFO_LABEL = "Delivery info";
-export const DELIVERY_INFO_EXPLAIN = "Extra details for the delivery team, such as where to set up or who to call. Staff can add to this anytime.";
-export const DELIVERY_INFO_MAX = 2000;
+import { DELIVERY_INFO_MAX } from "@/lib/delivery-info-words";
+export { DELIVERY_INFO_EXPLAIN, DELIVERY_INFO_LABEL, DELIVERY_INFO_MAX } from "@/lib/delivery-info-words";
 
 const eastern = (d = new Date()) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
 

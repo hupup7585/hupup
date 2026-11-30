@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveDeliveryInfoAction, type ActionResult } from "../actions";
-import { DELIVERY_INFO_EXPLAIN, DELIVERY_INFO_LABEL, DELIVERY_INFO_MAX } from "@/lib/delivery-info";
+import { DELIVERY_INFO_EXPLAIN, DELIVERY_INFO_LABEL, DELIVERY_INFO_MAX } from "@/lib/delivery-info-words";
 
 /** "Delivery info" on every order (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): staff add details for the delivery team. */
 export default function DeliveryInfoPanel(props: { orderId: number; text: string; lastEdit: string | null }) {
