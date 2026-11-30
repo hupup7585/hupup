@@ -158,6 +158,14 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     return { messageId: row.id, keyword: null, reply: null, forwarded: false };
   }
 
+  // The Owner's text auto-replies (Abraham, Nov 30, 2026, 12:33 / 12:34 / 12:38 AM ET): a keyword he set in Admin gets
+  // its reply, once inside its window (a repeat is ignored and logged); a chain step without its previous word is
+  // treated as an unknown text. Carrier words (STOP, HELP, START, UNSTOP, JOIN) never get here: answered as always.
+  if (!keyword && !resume && text.trim()) {
+    const { handleAutoReply } = await import("@/lib/sms-auto-replies");
+    await handleAutoReply({ from, text, customerId: customer?.id ?? null, inboundId: row.id }).catch((e) => console.error("[text auto-reply] failed:", (e as Error).message));
+  }
+
   const settings = await getSettings();
   let reply: string | null = null;
 

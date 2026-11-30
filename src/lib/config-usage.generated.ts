@@ -249,6 +249,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "phoneExtraBalloonsOn": [],
+ "smsRepeatDays": [
+  "lib/sms-auto-replies.ts"
+ ],
+ "smsCatalogRepeatDays": [
+  "lib/sms-auto-replies.ts"
+ ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx"

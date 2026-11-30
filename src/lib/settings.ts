@@ -107,6 +107,10 @@ export const SETTING_DEFAULTS = {
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */
   phoneExtraBalloonsOn: false,
+  /** Text auto-replies (Abraham, Nov 30, 2026, 12:33 AM ET): the same reply is not sent again to a number for this many
+   *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
+  smsRepeatDays: "30",
+  smsCatalogRepeatDays: "7",
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",
