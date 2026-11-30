@@ -5944,7 +5944,9 @@ const handlers: Record<string, Handler> = {
         return back(vr, "pay-unconfirmed", { o, a, n, c: 1 });
       }
       const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
-      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
+      // Deep check Nov 30 15:00 C13: the second look does not email the Owner the same "could not be confirmed / checked"
+      // news again (alertUnconfirmed below tells them once more, with the hold)
+      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, { recheck: true });
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}, second look in Sola: ${r.result}`, { attempt: a });
       if (r.result === "paid") return back(vr, "pay-approved", { o });
       if (r.result === "none" && attempt?.solaSeen !== "silence") return back(vr, "phonepay-retry", { o, n }); // declined: the usual path
