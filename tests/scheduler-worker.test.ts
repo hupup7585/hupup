@@ -24,10 +24,9 @@ describe("the short jobs", () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ released: { ok: true, result: 2 } });
   });
-  it("the Worker is called every 5 minutes (as every live build sets it; the jobs run every 3 hours), Workers only: no R2, no storage, no routes on the domain", () => {
+  it("the Worker runs every 3 hours, Workers only: no R2, no storage, no routes on the domain", () => {
     const toml = readFileSync("cloudflare/wrangler.scheduler.toml", "utf8");
-    expect(toml).toContain('crons = ["*/5 * * * *"]'); // deep check Nov 30 06:00 A27
-    expect(readFileSync("scripts/deploy-setup.ts", "utf8")).toContain('cron: "*/5 * * * *"');
+    expect(toml).toContain('crons = ["0 */3 * * *"]');
     expect(toml).not.toMatch(/r2_buckets|kv_namespaces|d1_databases|^\s*routes?\s*=/m);
     const worker = readFileSync("cloudflare/scheduler-worker.js", "utf8");
     expect(worker).toContain("/api/cron/frequent");

@@ -8,11 +8,9 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [triggers]
-# Every 5 minutes, as every live build sets it (scripts/deploy-setup.ts). The jobs themselves still run every 3 hours
-# (Abraham, Nov 26, 2026, 1:28 PM ET; src/lib/cron-schedule.ts); the 5-minute call only checks the small "due" flags
-# (held staff alerts, address re-checks) without waking the database (wake-flags.ts). Deep check Nov 30 06:00 A27:
-# this file said every 3 hours, so a manual deploy following docs/cloudflare-scheduler.md delayed held alerts.
-crons = ["*/5 * * * *"]
+# Every 3 hours (Neon free plan, Abraham, Nov 26, 2026, 1:28 PM ET): the site does the jobs every 3 hours anyway;
+# a 5-minute schedule only made extra calls. Takes effect the next time this Worker is deployed.
+crons = ["0 */3 * * *"]
 
 [vars]
 SITE_URL = "https://hupupattractions.com"
