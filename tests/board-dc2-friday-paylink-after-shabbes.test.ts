@@ -71,7 +71,7 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
     at("2027-01-15T21:23:00Z");
     const line = await paymentsClosedLine();
     expect(line).toContain("Our payments are closed for Shabbos");
-    expect(line).toContain("on Saturday night at 6:05 PM");
+    expect(line).toContain("on Mutze Shabbos at 6:05 PM");
     expect(line).toContain("until 7:05 PM");
     expect(await agree(orderId)).toBe(`error: ${line}`);
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));

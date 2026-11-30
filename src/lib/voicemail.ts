@@ -280,7 +280,7 @@ export function voicemailAlert(
   const caller = v.fromNumber ? formatPhone(v.fromNumber) : "a withheld number";
   const who = info.callerName ? `${info.callerName} ${caller}` : caller;
   const when = alertWhen(v.createdAt);
-  const urgent = v.urgent ? "URGENT: " : "";
+  const urgent = v.urgent ? "Urgent: " : ""; // deep check Nov 30 11:58 B18: never ALL-CAPS (capitals guide rule 3)
   // Abraham: the box first, so it's seen right away.
   const subject = `${urgent}New voicemail - ${info.box} - ${caller}`;
   const email = [

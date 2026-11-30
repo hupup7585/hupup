@@ -31,7 +31,7 @@ export const PAY_HEADING = "Thank you for booking with Hup Up Attractions!";
  * text: payShabbesNotice). "A good Shabbes!" is its own line.
  */
 export const PAY_SHABBES_DEFAULT =
-  "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbos!";
+  "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Mutze Shabbos at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbos!";
 
 
 /**

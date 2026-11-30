@@ -155,20 +155,18 @@ async function sayName(target: VR | Gather, text: string) {
 const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
 function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   spLine(target, ctx, key, vars, opts);
-  if (key === "box25_added" && !ctx.session?.data?.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
-    spLine(target, ctx, "delivery_someone_home");
-    SOMEONE_HOME.set(ctx.prompts, true);
-  }
+  // Abraham, Nov 30, 2026, 12:56 PM ET (final): the someone-home line no longer plays after the added line; it plays
+  // once, at the end of a paid delivery call (the goodbye step)
 }
 /**
  * Deep check Nov 30, X6: the someone-home line inside a key menu could be cut off by a key (and still count as said).
  * The first time in a call, the added line and the someone-home line play before the keys start (nothing cuts them
  * off); later added lines stay inside the menu as before. True = the added line was said here.
  */
-function addedBeforeKeys(vr: VR, ctx: Ctx, a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
-  if (!a || ctx.session?.data?.someoneHomeSaid || SOMEONE_HOME.has(ctx.prompts) || promptWaiting(ctx.prompts, "delivery_someone_home")) return false;
-  sp(vr, ctx, "box25_added", addedVars(a));
-  return true;
+function addedBeforeKeys(_vr: VR, _ctx: Ctx, _a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
+  // Abraham, Nov 30, 2026, 12:56 PM ET: the someone-home line moved to the end of a paid call, so nothing has to play
+  // before the keys any more; the added line stays inside its menu as before X6
+  return false;
 }
 function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
@@ -1012,13 +1010,42 @@ async function phoneCutoff() {
 async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> {
   const { st, cut } = await phoneCutoff();
   if (!cut.cut) return null;
+  // Deep check Nov 30 11:58 B33: on welcome back, the old items still held but not yet added (resumeLines "free") were
+  // left out, so hanging up released them although the caller was told the items are saved. They go into the cart
+  // first (as leaving the old-cart screens with a key does, Hark's bug 4), so all are saved together.
+  if (ctx.session?.data.resumeLines?.some((l) => l.state === "free" && l.holdId)) {
+    await addRemainingResume(ctx);
+    ctx = { ...ctx, session: await getSession(ctx.callSid) };
+  }
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   const now = new Date();
   const held = ids.length
     ? (await db.select().from(orders).where(and(inArray(orders.id, ids), inArray(orders.status, ["HOLD", "PENDING_PAYMENT"])))).filter((o) => o.paidCents === 0 && (!o.holdExpiresAt || o.holdExpiresAt > now))
     : [];
   const withItems = held.length ? new Set((await db.selectDistinct({ id: orderItems.orderId }).from(orderItems).where(inArray(orderItems.orderId, held.map((o) => o.id)))).map((r) => r.id)) : new Set<number>();
-  const saved = held.filter((o) => withItems.has(o.id));
+  // Deep check Nov 30 11:58 B1: a day with a card try on this call that could not be confirmed (box 147, a failed check,
+  // or Sola silent) may already be charged. Saving it as a plain cart (HOLD) would let the tidy-up cancel it later
+  // without asking Sola (only Payment pending is checked there), so it goes to Needs attention instead, as the
+  // same-day cut-off does (V2), and the Owner is emailed. The other days are saved as before.
+  const unsure = held.length ? await unconfirmedTryOrders(held.map((o) => o.id)) : new Set<number>();
+  const unsureHeld = held.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && held.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  if (unsureHeld.length) {
+    const kept = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: now, notes: sql`COALESCE(${orders.notes}, '') || 'Shabbos / Yom Tov cut-off with a card payment by phone that could not be confirmed: kept for staff to check in Sola (not cancelled). '` })
+      .where(and(inArray(orders.id, unsureHeld.map((o) => o.id)), eq(orders.paidCents, 0)))
+      .returning({ id: orders.id });
+    if (kept.length) {
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const list = kept.map((o) => `#${orderNumber(o.id)}`).join(", ");
+      await alertOwner(
+        "Booking cut-off with an unconfirmed card payment",
+        `The caller reached the Shabbos / Yom Tov booking cut-off while a card payment by phone could not be confirmed. Booking ${list} was not saved as a cart or cancelled: it is in Needs attention. Please check Sola for the charge and either confirm the booking or void the charge and cancel it.`,
+        { type: "order", id: String(kept[0].id) },
+      ).catch(() => undefined);
+    }
+  }
+  const saved = held.filter((o) => withItems.has(o.id) && !unsureHeld.includes(o));
   if (saved.length) {
     // Abraham y, Nov 27, 2026, 10:33 AM ET: one hour after Shabbes = Rabbeinu Tam (72 minutes, Monroe NY) plus one hour
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
@@ -1136,6 +1163,28 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   sp(vr, ctx, "same_day_closed");
   const p = ctx.action === "add" ? (ctx.query.get("p") ?? undefined) : undefined;
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
+}
+
+/**
+ * Deep check Nov 30 11:58 B35: after card tries that were all clearly declined, the booking's unpaid days go back to the
+ * caller's cart (Hold, no payment group), so hanging up releases them like any cart and welcome back offers them on the
+ * call back. Never when a try on them could not be confirmed (a charge may have gone through: they stay Payment pending).
+ */
+async function declinedBackToCart(ctx: Ctx, orderId: number): Promise<boolean> {
+  const group = await getPaymentGroup(orderId);
+  const days = (group?.orders ?? []).map((d) => d.order).filter((x) => x.status === "PENDING_PAYMENT" && x.paidCents === 0);
+  if (!days.length) return false;
+  if ((await unconfirmedTryOrders(days.map((x) => x.id))).size) return false;
+  const moved = await db
+    .update(orders)
+    .set({ status: "HOLD", paymentGroupId: null, updatedAt: new Date() })
+    .where(and(inArray(orders.id, days.map((x) => x.id)), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
+    .returning({ id: orders.id });
+  if (!moved.length) return false;
+  const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...moved.map((x) => x.id)])];
+  await updateSession(ctx.callSid, { data: { dayOrderIds: ids } }, ctx.session);
+  await track(ctx.callSid, "step", `Card tries all declined: ${moved.length} rental day(s) back to the cart (welcome back offers them on the call back)`).catch(() => undefined);
+  return true;
 }
 
 /** Orders (of these) with a card try by phone in the last 48 hours that could not be confirmed (as the pay link's re-check). */
@@ -1256,14 +1305,38 @@ export function addedVars(a: { name: string; qty: number; date: string; date2?: 
  * Box 18's second day (Abraham, Nov 22, 2026): the next day, only when it is open and the item is free through its
  * pickup; "{price} more" = half the one-day price (the full one-day price on Chanukah and Chol Hamoed).
  */
-async function secondDay(p: { id: number; quantity: number; priceCents: number }, date: string) {
+async function secondDay(p: { id: number; quantity: number; priceCents: number; categoryId?: number }, date: string, ctx?: Ctx) {
   const cal = await getSettings();
   const next = addDays(date, 1);
   if (dayInfo(next, cal).closed) return null;
+  // Deep check Nov 30 11:58 B40: never past the last date the phone books (entering that date is refused)
+  if (next > lastPhoneDate(todayISO())) return null;
   const after = pickupDateFor(next, cal as never);
   if ((await checkBookable(p.id, p.quantity, date, db, after)) <= 0) return null;
   const days = perDayRules(date, cal as never) || perDayRules(next, cal as never) ? 2 : 1.5;
+  // Deep check Nov 30 11:58 B36 / B37: two days are their own price, never with an offer (Abraham, Nov 20, 2026), so for
+  // a caller whose one day gets the free 4th Sunday or their customer discount, "{price} more" was far less than the
+  // real difference. Key 2 is not offered then (box 18 plays as when the next day cannot be added); the price said is
+  // always the price charged.
+  if (ctx && (await oneDayHasOffer(ctx, p, date, cal))) return null;
   return { next, after, days, moreCents: Math.round(p.priceCents * (days - 1)) };
+}
+
+/** B36 / B37: would this caller's one-day booking of the item get the 4th Sunday or their customer discount? */
+async function oneDayHasOffer(ctx: Ctx, p: { id: number; priceCents: number; categoryId?: number }, date: string, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { noPromosOn } = await import("@/lib/holiday-rentals");
+  if (noPromosOn(date, cal as never)) return false;
+  const phone = callerPhoneOf(ctx);
+  if (!phone) return false;
+  const { discountForPhone, discountCents } = await import("@/lib/customer-discounts");
+  const cd = await discountForPhone(db, phone, todayISO());
+  if (cd && discountCents(cd, p.priceCents) > 0) return true;
+  if (!(cal.offerFourthSundayOn === true || (cal.offerFourthSundayOn as unknown) === "true")) return false; // as offers.ts on()
+  const [cust] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  if (!cust) return false;
+  const [cat] = p.categoryId ? await db.select({ name: categories.name }).from(categories).where(eq(categories.id, p.categoryId)) : [];
+  const { fourthSundayDiscount } = await import("@/lib/offers");
+  return (await fourthSundayDiscount(db, { id: 0, customerId: cust.id, eventDate: date }, [{ id: 0, productId: p.id, qty: 1, unitPriceCents: p.priceCents, category: cat?.name ?? "" }])) > 0;
 }
 
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
@@ -1954,10 +2027,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   const at = mutzeDeliveryAt(date, cal as never);
   const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
   sp(vr, ctx, "saturday_mutze_notice", { time });
-  if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
-    spLine(vr, ctx, "delivery_someone_home");
-    SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call
-  }
+  // Abraham, Nov 30, 2026, 12:56 PM ET: no someone-home line here; it plays once at the end of the paid call
   await clearSpan(ctx, date);
   await chooseDay(ctx, date);
   await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbos, delivery at ${time}, pickup Sunday` /* written in Admin's call journey: "Shabbos" (A36) */, { date, deliveryAt: at.toISOString() });
@@ -2023,13 +2093,15 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
  * Box 156: the Owner's customer discount on this booking ("ten percent" / "twenty five dollars"), and the total before
  * it (rentals without the discount, with their own delivery and tax). Null when there is no customer discount.
  */
-export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
+// Deep check Nov 30 11:58 B15: extraCents = a day's staff-added services and their tax, which "your new total" includes,
+// so "the total of your order" before the discount includes them too
+export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
   const used = days.filter((d) => d.discountCents > 0 && /^Customer discount: /.test(d.note ?? ""));
   if (!used.length) return null;
   const note = used[0].note ?? "";
   const pct = note.match(/(\d+(?:\.\d+)?)% off/);
   const spoken = pct ? `${pct[1]} percent` : spokenMoney(used.reduce((t, d) => t + d.discountCents, 0));
-  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents, 0);
+  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents + (d.extraCents ?? 0), 0);
   return { spoken, beforeCents };
 }
 
@@ -2242,7 +2314,10 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
     const grouped = payBreakdownText(payBreakdown(all), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), `${details}\n\n${grouped}`)).sent;
+    // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
+    // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
+    const { writtenShabbos } = await import("@/lib/written-shabbos");
+    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`))).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -3639,7 +3714,7 @@ const handlers: Record<string, Handler> = {
     // Box 18 (Abraham, Nov 22, 2026): the item is known: book it, add the next day too, or another date
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
-      const two = await secondDay(prod, date);
+      const two = await secondDay(prod, date, ctx);
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0 }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
@@ -3665,7 +3740,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "qty", { p, d: date });
     }
     const prod = d === "2" && ctx.query.get("t") === "1" ? await getProduct(Number(p)) : null;
-    const two = prod ? await secondDay(prod, date) : null;
+    const two = prod ? await secondDay(prod, date, ctx) : null;
     if (!two) {
       if (d) sp(vr, ctx, "not_valid");
       return back(vr, "date-ask", { p, d: date });
@@ -4028,7 +4103,9 @@ const handlers: Record<string, Handler> = {
     }
     if (d) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "added-menu", { o, z });
+      // Deep check Nov 30 11:58 B14: the same menu again (the keep-shopping-only version keeps n, as the no-key path
+      // does), never "Successfully added to your cart" when nothing was added
+      return back(vr, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z });
     }
     return noInput(vr, ctx, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z }); // Batch 3 item 10
   },
@@ -5327,7 +5404,7 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals);
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents })), settings);
+    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
     if (disc) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
     // Pay by card through Sola PhonePay (Abraham, Nov 14, 2026), the main phone payment. Off until he switches it on in
@@ -5838,12 +5915,16 @@ const handlers: Record<string, Handler> = {
       // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
       // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
       const maybeCharged = ctx.query.get("u") === "1";
+      // Deep check Nov 30 11:58 B35: every try clearly declined: the order goes back to the caller's cart, as when a caller
+      // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
+      // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
+      const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
       if (!asked)
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
             ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
-            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`,
         );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
@@ -5853,6 +5934,7 @@ const handlers: Record<string, Handler> = {
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
       // No key after the menu twice: the call ends with the same line as the sixth try
+      if (ctx.query.get("u") !== "1") await declinedBackToCart(ctx, o); // B35, as above
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
@@ -6086,6 +6168,12 @@ const handlers: Record<string, Handler> = {
     const id = ctx.session?.data.placedOrderId;
     // After a paid order, Line 7 ends the call (Abraham, Nov 26, 2026, 09:45 ET); goodbye_order no longer plays
     const group = id ? await getPaymentGroup(id) : null;
+    // Abraham, Nov 30, 2026, 12:56 PM ET (final): "Please make sure someone is home to receive it." plays once, here,
+    // after a real payment and before the goodbye, for a delivery booking only (never a pickup), never twice in a call
+    if (group?.paid && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+      spLine(vr, ctx, "delivery_someone_home");
+      SOMEONE_HOME.set(ctx.prompts, true);
+    }
     if (group?.paid) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
     vr.hangup();
     return vr;

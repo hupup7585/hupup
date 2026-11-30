@@ -10,7 +10,7 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Hours | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night (after Shabbos)"];
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
 
 /**
  * Hours (Abraham, Nov 25, 2026, 4:54 and 4:56 PM), Owner only: every ringing line's hours and the website / office hours in

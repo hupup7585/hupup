@@ -78,6 +78,9 @@ export function pnl(entries: Entry[], group: "month" | "quarter" | "year"): PnlR
         r.taxCollected -= e.taxCents;
         break;
       case "expense":
+        // Deep check Nov 30 11:58 B3: sales tax paid to the state is not an expense (it was never counted as income;
+        // the balance sheet takes it off the tax still owed)
+        if (isSalesTaxPayment(e)) break;
         r.expenses[e.category || "Uncategorized"] = (r.expenses[e.category || "Uncategorized"] ?? 0) + e.amountCents;
         break;
       case "processor_fee":
@@ -95,6 +98,11 @@ export function pnl(entries: Entry[], group: "month" | "quarter" | "year"): PnlR
     r.net = r.totalIncome - r.totalExpenses;
   }
   return rows;
+}
+
+/** Sales tax paid to the state: entered as an expense in a "Sales tax" category (as the balance sheet reads it). */
+export function isSalesTaxPayment(e: Pick<Entry, "kind" | "category">) {
+  return e.kind === "expense" && /sales tax/i.test(e.category ?? "");
 }
 
 export function cashFlow(entries: Entry[]) {
@@ -115,7 +123,7 @@ export function cashFlow(entries: Entry[]) {
 export function expensesByCategory(entries: Entry[]) {
   const m = new Map<string, number>();
   for (const e of entries) {
-    if (e.kind === "expense") m.set(e.category || "Uncategorized", (m.get(e.category || "Uncategorized") ?? 0) + e.amountCents);
+    if (e.kind === "expense" && !isSalesTaxPayment(e)) m.set(e.category || "Uncategorized", (m.get(e.category || "Uncategorized") ?? 0) + e.amountCents);
     if (e.kind === "processor_fee") m.set("Payment processor fees", (m.get("Payment processor fees") ?? 0) + e.amountCents);
     if (e.kind === "contractor") m.set("Staff and contractors", (m.get("Staff and contractors") ?? 0) + e.amountCents);
   }
@@ -293,7 +301,7 @@ export async function balanceSheet(asOf: string) {
   const ap = (await payablesAging(asOf, asOf)).reduce((s, b) => s + b.balanceCents, 0);
   const all = await entriesBetween("2000-01-01", asOf);
   const taxCollected = all.reduce((s, e) => s + (e.kind === "refund" ? -e.taxCents : ["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.taxCents : 0), 0);
-  const taxPaid = all.filter((e) => e.kind === "expense" && /sales tax/i.test(e.category ?? "")).reduce((s, e) => s + e.amountCents, 0);
+  const taxPaid = all.filter(isSalesTaxPayment).reduce((s, e) => s + e.amountCents, 0);
   const taxPayable = Math.max(0, taxCollected - taxPaid);
   const assets = cash + ar + equipment;
   const liabilities = ap + taxPayable;

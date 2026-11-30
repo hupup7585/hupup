@@ -231,11 +231,15 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // Deep check 09:00 P2: money on an order with nothing left on it (total $0: every item was taken) is a refund due too
     const overpayment = owed === 0;
     const toTotal = Math.min(cents, owed);
-    const share = total > 0 ? toTotal / total : 0;
-    const deliveryCents = Math.round(o.deliveryFeeCents * share);
-    const taxCents = Math.round(o.taxCents * share);
+    // Deep check Nov 30 11:58 B12: each part is counted cumulatively (the share of everything paid so far, less the share
+    // already booked), so payments that together pay the order book exactly its tax, delivery and services; rounding
+    // each payment on its own booked a cent too much or too little (two payments of $51.01: 768 cents tax for 767)
+    const before = Math.max(0, Math.min(prior, total));
+    const part = (x: number) => (total > 0 ? Math.round((x * (before + toTotal)) / total) - Math.round((x * before) / total) : 0);
+    const deliveryCents = part(o.deliveryFeeCents);
+    const taxCents = part(o.taxCents);
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
-    const servicesCents = Math.round(o.servicesCents * share);
+    const servicesCents = part(o.servicesCents);
     const rentalCents = toTotal - deliveryCents - taxCents - servicesCents;
     const tipCents = overpayment ? 0 : cents - toTotal;
     await addEntry(

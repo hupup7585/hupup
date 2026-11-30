@@ -40,7 +40,7 @@ async function addTimeProps(primaryId: number, ids: number[]) {
   if (!t.buttonOn) return null;
   const offer = await addMinutesOffer([primaryId, ...ids.filter((x) => x !== primaryId)]);
   if (!offer.until || offer.usesLeft <= 0) return null;
-  return { until: offer.until.toISOString(), warnMs: t.warn * 60_000, usesLeft: offer.usesLeft, label: ADD_TIME_WORDS(t.add) };
+  return { until: offer.until.toISOString(), serverNow: new Date().toISOString(), warnMs: t.warn * 60_000, usesLeft: offer.usesLeft, label: (await import("@/lib/title-case")).titleCase(ADD_TIME_WORDS(t.add)) }; // deep check Nov 30 11:58 B20: a button, in Title Case (capitals only)
 }
 
 export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

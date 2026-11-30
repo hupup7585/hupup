@@ -158,12 +158,14 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
   // number ever signs up (website, JOIN or START), kept per number for good
   if (promoNew) {
-    const { gotSeasonalJoinConfirm, markSeasonalConfirmSent } = await import("@/lib/seasonal-confirm");
-    if (!(await gotSeasonalJoinConfirm(phone))) {
+    const { gotSeasonalJoinConfirm, markSeasonalConfirmSent, withSeasonalConfirmClaim } = await import("@/lib/seasonal-confirm");
+    // deep check Nov 30 11:58 B24: under the per-number claim JOIN uses, so two sign-ups at once send one text
+    await withSeasonalConfirmClaim(phone, async () => {
+      if (await gotSeasonalJoinConfirm(phone)) return;
       const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
       if (r.sent) await markSeasonalConfirmSent(phone);
       went(r);
-    }
+    });
   }
   return { ok: true, orders, promo: promoNew, alreadyPromo, textSent }; // A11, B8: the page leaves out "a confirmation text is on its way" when no text went out
 }

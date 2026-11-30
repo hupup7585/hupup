@@ -35,7 +35,7 @@ const S = calendarDefaults();
 const candles = erevCandleLighting("2026-11-20", S)!; // Friday, Parshas Vayeitzei
 const tenBefore = new Date(candles.getTime() - 10 * 60_000);
 const shabbesEnds = new Date(bookingLock(new Date("2026-11-21T17:00:00Z"), S).opensAt!.getTime() - 2 * 60_000); // Rabbeinu Tam (Abraham, Nov 29, 2026: the link opens at Shabbes end)
-const SHABBES_TEXT = "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at 5:44 PM, and stay open for one hour, until 6:44 PM. Please make sure to finish your payment then, and your order will be all set. A good Shabbos!";
+const SHABBES_TEXT = "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Mutze Shabbos at 5:44 PM, and stay open for one hour, until 6:44 PM. Please make sure to finish your payment then, and your order will be all set. A good Shabbos!";
 
 beforeEach(() => {
   h.redirected = "";

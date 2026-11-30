@@ -62,8 +62,8 @@ describe("after the first jumping balloon of the call", () => {
     expect(redirect(add)).toBe(`added-menu?o=${DAY}`);
     const box25 = said(await call("added-menu", {}, `o=${DAY}`));
     expect(box25[0]).toBe("Successfully added to your cart: 1 Soft Hop.");
-    expect(box25[1]).toBe(DELIVERY_SOMEONE_HOME); // item 26
-    expect(box25[2]).toBe(OFFER);
+    expect(box25).not.toContain(DELIVERY_SOMEONE_HOME); // Abraham, Nov 30, 2026, 12:56 PM: now only at the end of a paid call
+    expect(box25[1]).toBe(OFFER);
     expect(box25.join(" ")).not.toMatch(/Would you like|To skip, press pound/);
     expect(redirect(await call("after-add", { Digits: "9" }, `o=${DAY}`))).toBe(`ocean?d=${DAY}`);
     const menu = said(await call("ocean", {}, `d=${DAY}`));

@@ -58,7 +58,8 @@ card form, and the server rejects any payment attempt. Right after Shabbes / Yom
    Sunday delivery is the normal flat delivery price (`src/lib/order-pricing.ts`); nothing is doubled (deep check Nov 30
    06:00 A34).
 2. **Pack counting and the delivery promo with the $5 extra item.** Does a laser pack count as one item for the $5, and
-   does the free-delivery promo also waive the $5? Today: each line counts; the promo does not waive the $5.
+   does the free-delivery promo also waive the $5? Today: each line counts; the promo does not waive the $5. **Note (deep check Nov 30 11:58 B32): the $5 extra-item charge is off since the Nov 27, 10:13-10:30 AM flat delivery
+   prices (`src/lib/delivery-flat.ts` deliveryExtraItemOn: false), so this matters only if it is turned back on.**
 3. **Website catalog STOP message (preview only until approved):** "This number replied STOP to our texts, so we
    cannot text it. To get our texts again, text START to (845) 415-7585." The live site shows the existing
    "could not send" line meanwhile.
@@ -180,7 +181,7 @@ Nothing was changed until you decide.
 
 ## Ocean balls on the second day (Abraham, Nov 29, 2026, 12:51 AM ET; main phone session)
 
-29. **The ocean balls menu on the phone says the one-day price.** The approved lines are "To add 200 balls for $10, press
+29. **ANSWERED (Abraham, Nov 29, 2026, 3:48 PM; built: `src/lib/second-day.ts` OCEAN_SECOND_DAY_LIVE = true, the second day is charged and said; deep check Nov 30 11:58 B32).** ~~The ocean balls menu on the phone says the one-day price.~~ The approved lines are "To add 200 balls for $10, press
     1." (and $15 for 500, $20 for 700). On a booking with the second day at 50% off, the caller now pays one and a half
     times that ($15, $22.50, $30), and the total read back at checkout already includes it. Proposed, for your OK (the
     same words, the one-and-a-half-day amount, only on such a booking): "To add 200 balls for $15, press 1." "To add 500
@@ -227,15 +228,15 @@ Nothing was changed until you decide.
 
 ## From the Nov 29 deep checks (main phone session, 2:45 PM ET): phone and payment questions only you can answer
 
-39. **The payment link line says "within the next ten minutes" (U38).** The spoken line after the link is sent always says
+39. **ANSWERED (Abraham, Nov 29, 2026, 10:25 PM ET: pay_link_sent's new exact words with the hold's minutes, and the 10:17 PM recording rule; built, phone work board item 22; deep check Nov 30 11:58 B32).** ~~The payment link line says "within the next ten minutes" (U38).~~ The spoken line after the link is sent always says
     ten minutes, but Admin lets you set the phone link hold anywhere from 1 to 240 minutes (the text message uses the
     real minutes). Keep "ten minutes" (and keep the hold at 10), or say the real minutes (new words, needs your OK and a
     new recording)?
-40. **The laser tag "second set / third set for $X" offer on a two-day booking (U39).** The phone says the one-day price
+40. **ANSWERED (decision 29, Nov 29, 2026, 3:48 PM, f4bf868a, and the "for" / "for only" price pieces, Nov 29, 10:19 / 10:24 PM ET; built, phone work board item 21; deep check Nov 30 11:58 B32).** ~~The laser tag "second set / third set for $X" offer on a two-day booking (U39).~~ The phone says the one-day price
     for the extra set, but on a booking of more than one day the set is charged for every day, so the caller pays more
     than the price spoken (same kind of question as decision 29 for the ocean balls). Offer it with the full price for
     the days (new words), charge the spoken one-day price, or don't offer it on longer bookings?
-41. **Yom Tov that runs straight into Shabbes (U24).** A payment link opened on the Yom Tov days (Thursday or Friday)
+41. **ANSWERED (Abraham, Nov 29, 2026, 10:26 PM ET: reopen on the next working day; built, phone work board item 23; the notice words still wait; deep check Nov 30 11:58 B32).** ~~Yom Tov that runs straight into Shabbes (U24).~~ A payment link opened on the Yom Tov days (Thursday or Friday)
     shows the Yom Tov notice (no reopen hour, the items are not held); opened on Shabbes itself it shows your Shabbes
     words and reopens for one hour after Shabbes. Should the whole Yom Tov + Shabbes stretch use the Shabbes rule (reopen
     one hour after it ends), or the Yom Tov rule? Ties to decision 32.
@@ -244,7 +245,7 @@ Nothing was changed until you decide.
     emails. The "card payment not confirmed" email is dropped on Shabbes (the staff text waits instead). Which of these
     should wait until after Shabbes / Yom Tov, and should the "card payment not confirmed" email wait instead of being
     dropped?
-43. **Staff Mutze Shabbes delivery time (U23).** The staff screen's Motzei Shabbes delivery time counts from nightfall
+43. **ANSWERED (Abraham, Nov 29, 2026, 10:29 PM ET: staff screens use the same rule, Rabbeinu Tam + 150 rounded to 5; built, phone work board items 24 and 28; deep check Nov 30 11:58 B32).** ~~Staff Mutze Shabbes delivery time (U23).~~ The staff screen's Motzei Shabbes delivery time counts from nightfall
     (tzeis, e.g. 7:42 PM on Dec 5, 2026), but the phone, the payment link and Motzei Shabbes pickups use Rabbeinu Tam
     (8:09 PM that night). Should the staff delivery time also use Rabbeinu Tam?
 44. **ANSWERED (Abraham, Nov 30, 2026, 10:44 PM ET, decision 13): it counts as a message, no missed-call alert. Built by claude/jolly-newton-nrwhrb (V23 undone; test deep-check-1129-v6-missed-line).** ~~A delivery-instructions recording counts as a kept message (V23).~~ When a caller records delivery directions
@@ -268,7 +269,7 @@ Nothing was changed until you decide.
     day is Shabbes, or Yom Kippur falls on Shabbes, the link shows the Yom Tov notice and gives no hour after Shabbes.
     Next cases: Shavuos June 11-12, 2027 and Yom Kippur September 30, 2028. The times are right in every case; this
     only asks whether those dates should also get the one hour after Shabbes.
-50. **A Sola card page opened before Shabbes can still be paid after the cut-off (V37, same as U31).** Sola's own card
+50. **ANSWERED (decision 14, Abraham, Nov 29, 2026, 10:47 PM ET: flagged to the Owner, the hold stays; built, phone work board item 29; deep check Nov 30 11:58 B32).** ~~A Sola card page opened before Shabbes can still be paid after the cut-off (V37, same as U31).~~ Sola's own card
     page has no expiry time, and Sola's payment notice carries no Shabbes check, so a customer who opened it before
     candle lighting can still pay during Shabbes. Accept this, or should such a payment be recorded but flagged for
     the Owner?

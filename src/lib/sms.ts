@@ -112,16 +112,15 @@ export function marketingBody(body: string, v2 = smsTermsV2Active()): string {
 export const marketingBodyV2 = promoTextV2;
 
 /** Start of the current calendar year in New York. */
+function nextYearStart(now = new Date()): Date {
+  const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
+  return new Date(Date.UTC(y + 1, 0, 1, 5, 0, 0)); // Jan 1 00:00 New York (EST)
+}
+
 function yearStart(now = new Date()): Date {
   const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
   // Jan 1 00:00 New York is 05:00 UTC (EST)
   return new Date(Date.UTC(y, 0, 1, 5, 0, 0));
-}
-
-/** Jan 1 00:00 New York of the next calendar year (the end of the promo year, B31). */
-function nextYearStart(now = new Date()): Date {
-  const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
-  return new Date(Date.UTC(y + 1, 0, 1, 5, 0, 0));
 }
 
 /**
@@ -148,8 +147,8 @@ export async function promosThisYear(phone: string, now = new Date(), exec: Pick
         // Deep check Nov 30 03:00 Z20: a promotion counts in the year it goes out (a text held on Dec 31 and sent Jan 1
         // counts for the new year), not the year it was written
         sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) >= ${yearStart(now)}`,
-        // Deep check Nov 30 11:58 B31: and before next year starts, so a promotion written Dec 31 and held to Jan 1
-        // counts only in the new year, not in both
+        // Deep check Nov 30 11:58 B31: and before next year starts (a text held from Dec 31 to Jan 1 counts for the new
+        // year only, never in this year's count too)
         sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) < ${nextYearStart(now)}`,
         // Extra check J4: a promotion that never reached the customer (failed, e.g. a picture text resent as plain text) doesn't count
         sql`${schema.messages.status} not in ('blocked', 'canceled', 'failed', 'undelivered')`,
@@ -679,6 +678,21 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     const { getSettings } = await import("@/lib/settings");
     const opensAt = bookingLock(now, (await getSettings()) as never).opensAt ?? null;
     if (opensAt && (!next || opensAt.getTime() < next.getTime())) next = opensAt;
+  }
+  // Deep check Nov 30 11:58 B7: emails held over Shabbos / Yom Tov (an invoice sent then, V28; the "paid after the
+  // cut-off" email) wait in inbox_drafts.send_at on the same timer; a run with no held text deleted it and they went out
+  // up to 3 hours late. The earliest one counts too (one already due while Shabbos lasts: the reopen time).
+  const d = schema.inboxDrafts;
+  const draftAt = (await db.select({ at: d.sendAt }).from(d).where(and(isNull(d.discardedAt), isNull(d.sentReplyId), sql`${d.sendAt} IS NOT NULL`)).orderBy(asc(d.sendAt)).limit(1))[0]?.at ?? null;
+  if (draftAt) {
+    let at: Date | null = draftAt;
+    if (draftAt.getTime() <= now.getTime()) {
+      const { bookingLock } = await import("@/lib/jewish-calendar");
+      const { getSettings } = await import("@/lib/settings");
+      const lock = bookingLock(now, (await getSettings()) as never);
+      at = lock.locked ? (lock.opensAt ?? null) : null; // not locked: the inbox job in this same run sends it
+    }
+    if (at && (!next || at.getTime() < next.getTime())) next = at;
   }
   await wake.armWake("held-texts", next);
   // Extra check G10 (Nov 27, 2026): a text held while this run was finishing could be overwritten by a later time;

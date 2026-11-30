@@ -65,20 +65,20 @@ describe("Saturday picked, Mutze Shabbes offered: the notice, then a Saturday-ni
   });
 
   for (const [mmdd, iso] of [["1205", "2026-12-05"], ["1212", "2026-12-12"]] as const)
-    it(`Chanukah Saturday ${iso}: notice with the Hebcal time, someone-home, no key; booked Saturday night, pickup Sunday`, async () => {
+    it(`Chanukah Saturday ${iso}: notice with the Hebcal time, no key; booked Saturday night, pickup Sunday`, async () => {
       const { c, r } = await callFor(mmdd);
       expect(r.problems, transcript(r)).toEqual([]);
       const lines = heard(r);
       const i = lines.findIndex((l) => l.startsWith(NOTICE));
       expect(i, transcript(r)).toBeGreaterThan(-1);
       expect(lines[i]).toBe(PROMPTS.saturday_mutze_notice.text.replace("{time}", hebcalDelivery(iso)));
-      expect(lines[i + 1]).toBe(DELIVERY_SOMEONE_HOME);
+      expect(lines[i + 1]).not.toBe(DELIVERY_SOMEONE_HOME); // Abraham, Nov 30, 2026, 12:56 PM: only at the end of the paid call
       expect(lines.some((l) => l.startsWith(CLOSED)), transcript(r)).toBe(false); // not the plain closed message
       // the usual next step: the item is added for that Saturday night
       const orders = await heldOrders(c);
       expect(orders.map((o) => [o.eventDate, o.pickupDate]), transcript(r)).toEqual([[iso, iso === "2026-12-05" ? "2026-12-06" : "2026-12-13"]]);
-      // someone-home once per call (item 26): not again after the added line
-      expect(lines.filter((l) => l === DELIVERY_SOMEONE_HOME)).toHaveLength(1);
+      // Abraham, Nov 30, 2026, 12:56 PM: never before payment (this call stops before checkout)
+      expect(lines.filter((l) => l === DELIVERY_SOMEONE_HOME)).toHaveLength(0);
     });
 
   it("priced with the Mutze Shabbes price setting for Chanukah (75 percent)", async () => {

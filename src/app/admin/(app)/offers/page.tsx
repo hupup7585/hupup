@@ -71,7 +71,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           })}
           <div className="flex items-start gap-2" data-phone-mutze-regular>
             <Segmented name="phoneMutzeRegularWeeks" defaultOn={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} ariaLabel="Phone offers Mutze Shabbos on regular weeks" />
-            <span><b>Phone offers Mutze Shabbos on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbos every Saturday night (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
+            <span><b>Phone offers Mutze Shabbos on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbos every Mutze Shabbos (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
           </div>
           <button className="btn-dark w-fit">Save Mutze Shabbos price</button>
         </form>

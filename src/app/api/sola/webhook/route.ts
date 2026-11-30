@@ -39,8 +39,13 @@ async function handle(req: Request): Promise<Response> {
     await logWebhookHit({ fields, format, contentType, status: 401, answer: "Bad signature", reason, signature: signature ? "mismatch" : "missing" });
     // Deep check Nov 30 03:00 Z13: anyone can post here, so the Owner's email goes out at most once an hour (each refused
     // notice is still logged in Admin > System status)
-    const recent = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'ops.alert' AND entity_type = 'payment_callback' AND after->>'subject' = 'a Sola payment notice was rejected' AND created_at > now() - interval '1 hour' LIMIT 1`).catch(() => ({ rows: [] as unknown[] }));
-    if (!recent.rows.length) await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
+    // Deep check Nov 30 11:58 B5 (Z13 not fixed for posts at the same moment): the hour is claimed in one statement (as
+    // Z19), so 20 posts at once send one email, not 20
+    const claim = await db
+      .execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('lock:sola-refused-alert', '"sent"'::jsonb, now())
+        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '1 hour' RETURNING key`)
+      .catch(() => ({ rows: [] as unknown[] }));
+    if (claim.rows.length) await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Bad signature", { status: 401 });
   }
   try {

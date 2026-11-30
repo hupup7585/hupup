@@ -65,8 +65,8 @@ export default async function VoicemailPage() {
           <li key={v.id} data-voicemail={v.id} className={`card p-4 ${v.heardAt ? "" : "border-l-4 border-l-sun"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 font-bold">
-                {v.urgent && <span className="rounded-full bg-[#FFE6E4] px-2 py-0.5 text-xs font-black text-[#C83A2F]">URGENT</span>}
-                {!v.heardAt && <span className="rounded-full bg-sun/50 px-2 py-0.5 text-xs font-black">NEW</span>}
+                {v.urgent && <span className="rounded-full bg-[#FFE6E4] px-2 py-0.5 text-xs font-black text-[#C83A2F]">Urgent</span>}
+                {!v.heardAt && <span className="rounded-full bg-sun/50 px-2 py-0.5 text-xs font-black">New</span>}
                 {v.fromNumber ? formatPhone(v.fromNumber) : "Withheld number"}
                 <span className="rounded-full bg-bg px-2 py-0.5 text-xs font-bold" data-voicemail-box>{boxes.get(v.boxId)?.isMain ? "Main voicemail" : boxes.get(v.boxId)?.name ?? "Voicemail"}</span>
                 <span className="font-normal text-muted">· {when(v.createdAt)} · {mmss(v.durationSec)}</span>

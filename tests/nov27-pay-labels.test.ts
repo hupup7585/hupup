@@ -110,7 +110,8 @@ describe("pay page labels", () => {
     expect(receipt.totalDueCents).toBe(22788);
     const fs = await import("node:fs");
     const flow = fs.readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), `${details}\\n\\n${grouped}`)');
+    // deep check Nov 30 11:58 B10: the same grouping, in written spelling (Shabbos)
+    expect(flow).toContain('sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\\n\\n${grouped}`))');
     expect(fs.readFileSync("src/lib/phone-receipt.ts", "utf8")).toContain("receiptGrouping(input.orderId, input.amountCents)");
   });
 });
