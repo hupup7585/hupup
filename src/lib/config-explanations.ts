@@ -422,8 +422,9 @@ const OTHER: Record<string, Explanation> = {
   },
   offerThuSunOn: {
     what: "Offer: keep the rental Thursday to Sunday for 1.5 times the price, picked up Monday.",
-    where: "Customers booking a Thursday on the phone and in New booking.",
-    ifChanged: "On: the offer is given to qualifying new orders. Offers never combine with each other.",
+    // Deep check Nov 30 06:00 A31: the phone never offers it (a phone booking is always picked up the next day)
+    where: "New booking only: staff tick Thursday to Sunday for a Thursday booking. The phone does not offer it (a phone booking on a Thursday is picked up Friday, one day's price), and the website does not either.",
+    ifChanged: "On: New booking shows the Thursday to Sunday choice and gives the offer to qualifying new orders. Off: no such choice. Offers never combine with each other. The phone does not change either way.",
   },
   offerFourthSundayOn: {
     what: "Offer: rent three Sundays and the fourth Sunday is free (delivery is still charged).",
