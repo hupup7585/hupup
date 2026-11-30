@@ -28,11 +28,25 @@ export async function reviewPaidAfterCutoff(orderId: number, choice: "confirm" |
   if (!o) return { ok: false, message: "Order not found." };
   const { latestAttentionReason } = await import("@/lib/status-history");
   if (o.status !== "NEEDS_ATTENTION" || !isPaidAfterCutoff(await latestAttentionReason(orderId))) return { ok: false, message: "This order is not waiting for the Owner's review any more." };
-  const { setOrderStatus } = await import("@/lib/orders");
+  const { setOrderStatus, getPaymentGroup } = await import("@/lib/orders");
+  // Deep check Nov 30 (06:15 merge): the payment covers every day of the booking, so every day still flagged for this
+  // review is confirmed or cancelled together (one day was left in Needs attention)
+  const group = await getPaymentGroup(orderId);
+  const days: typeof o[] = [];
+  for (const d of group?.orders ?? []) {
+    if (d.order.id === orderId) continue;
+    if (d.order.status === "NEEDS_ATTENTION" && isPaidAfterCutoff(await latestAttentionReason(d.order.id))) days.push(d.order);
+  }
+  days.unshift(o);
+  for (const d of days) {
+    if (choice === "confirm") await setOrderStatus(d.id, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: confirmed by the Owner", userId });
+    else await setOrderStatus(d.id, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
+  }
+  // The customer's "payment received" text / email was held until the Owner confirms (decision 14): it goes out now, once,
+  // with the approved words, as for every other paid booking
   if (choice === "confirm") {
-    await setOrderStatus(orderId, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: confirmed by the Owner", userId });
-  } else {
-    await setOrderStatus(orderId, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
+    const { paymentReceivedNotices } = await import("@/lib/payment-result");
+    await paymentReceivedNotices(group?.primary.order.id ?? orderId, days.reduce((n, d) => n + d.paidCents, 0)).catch((e) => console.error("[paid after cut-off] notice", (e as Error).message));
   }
   await db.insert(schema.auditLog).values({ userId, action: choice === "confirm" ? "order.paid_after_cutoff_confirmed" : "order.paid_after_cutoff_cancelled", entityType: "order", entityId: String(orderId), after: { paidCents: o.paidCents, at: eastern() } });
   return { ok: true, message: choice === "confirm" ? "Confirmed. The booking goes ahead." : "Cancelled. The items are free again. The payment is still recorded: refund it in Sola." };
