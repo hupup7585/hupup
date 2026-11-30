@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import Link from "next/link";
 import NotActive from "@/components/NotActive";
 import { requireStaff } from "@/lib/auth";
@@ -10,7 +11,7 @@ import { dualDateTime } from "@/lib/dual-date";
 
 export const dynamic = "force-dynamic";
 
-const TZ = process.env.BUSINESS_TIMEZONE || "America/New_York";
+const TZ = BUSINESS_TZ;
 const when = (d: Date | string) => dualDateTime(d);
 
 /** Text conversations with customers (Owner and Secretary). Owner can reply free-form. */

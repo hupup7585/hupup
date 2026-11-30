@@ -1,6 +1,11 @@
 /** All business dates are plain "YYYY-MM-DD" strings in the business time zone. */
 
-export const TZ = process.env.BUSINESS_TIMEZONE || "America/New_York";
+/**
+ * The business time zone: Monroe / Kiryas Joel, New York. Deep check Nov 30 11:58 B28: it was set in two places (an
+ * environment setting here, a fixed value in jewish-calendar.ts), so a stray BUSINESS_TIMEZONE would have moved dates
+ * away from the Shabbos and Yom Tov times. One fixed value now, read everywhere (the zmanim are for Monroe).
+ */
+export const TZ = "America/New_York";
 
 export function todayISO(now: Date = new Date(), tz: string = TZ): string {
   // en-CA formats as YYYY-MM-DD

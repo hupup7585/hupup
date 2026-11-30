@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import { OWNER_BOX_PRIVATE_NOTE } from "@/lib/vm-privacy";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Download, Phone } from "lucide-react";
@@ -18,7 +19,7 @@ export const metadata = { title: "Voicemail · Hup Up Attractions", robots: { in
 
 export const dynamic = "force-dynamic";
 
-const TZ = process.env.BUSINESS_TIMEZONE || "America/New_York";
+const TZ = BUSINESS_TZ;
 const when = (d: Date) => dualDateTime(d);
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 

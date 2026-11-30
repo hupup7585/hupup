@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
@@ -6,7 +7,7 @@ import { isValidISO } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
-const TZ = process.env.BUSINESS_TIMEZONE || "America/New_York";
+const TZ = BUSINESS_TZ;
 type Row = { id: number; created_at: string; action: string; entity_type: string | null; entity_id: string | null; user_name: string | null; role: string | null; ip: string | null; before: unknown; after: unknown };
 
 /** Owner: every audited action (sign-ins, bookings, consent, settings, staff, voicemail...), newest first. */

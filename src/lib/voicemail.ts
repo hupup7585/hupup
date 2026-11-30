@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import { and, desc, eq, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
@@ -255,7 +256,7 @@ export const MMS_AUDIO_MAX_BYTES = 600_000;
 
 /** "Mon, Nov 9, 2026, 3:15 PM" (New York time). */
 export function alertDateTime(d: Date): string {
-  const tz = process.env.BUSINESS_TIMEZONE || "America/New_York";
+  const tz = BUSINESS_TZ;
   const date = d.toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", year: "numeric" });
   const time = d.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
   return `${date}, ${time}`;
@@ -303,7 +304,7 @@ export function voicemailAlert(
 
 /** "Nov 10, 2026 at 3:15 PM" in New York time. */
 export function alertWhen(d: Date): string {
-  const tz = process.env.BUSINESS_TIMEZONE || "America/New_York";
+  const tz = BUSINESS_TZ;
   const date = d.toLocaleDateString("en-US", { timeZone: tz, month: "short", day: "numeric", year: "numeric" });
   const time = d.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
   return `${date} at ${time}`;

@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import bcrypt from "bcryptjs";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -104,7 +105,7 @@ export async function lockVmAccess(callSid: string | null, from: string | null, 
   const long = Boolean(until && until.getTime() - now.getTime() > 3_600_000);
   const to = config.adminEmail();
   if (!to) return;
-  const when = now.toLocaleString("en-US", { timeZone: process.env.BUSINESS_TIMEZONE || "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const when = now.toLocaleString("en-US", { timeZone: BUSINESS_TZ, dateStyle: "medium", timeStyle: "short" });
   await sendEmail(
     to,
     "Hup Up Attractions: voicemail access locked",
@@ -118,7 +119,7 @@ export async function vmPinChangedByPhone(callSid: string | null, from: string |
   await logVmAccess(callSid, from, "pin_changed");
   const to = config.adminEmail();
   if (!to) return;
-  const when = now.toLocaleString("en-US", { timeZone: process.env.BUSINESS_TIMEZONE || "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const when = now.toLocaleString("en-US", { timeZone: BUSINESS_TZ, dateStyle: "medium", timeStyle: "short" });
   await sendEmail(
     to,
     "Hup Up Attractions: voicemail password changed",
