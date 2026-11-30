@@ -69,3 +69,15 @@ describe("Orders list column names on Settings > Wording", () => {
     expect(page).not.toContain('<th className="th">Order number</th>');
   });
 });
+
+describe("Calendar words on Settings > Wording", () => {
+  it("the heading, help line, buttons and color key start as before and the Calendar reads them", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_DEFS.filter((d) => d.section === "calendar")).toHaveLength(11);
+    expect(word("calendar.title")).toBe("Availability");
+    expect(word("calendar.legendCart")).toBe("Held in a live phone cart");
+    const page = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
+    for (const k of ["title", "help", "thisWeek", "today", "legendAvailable", "legendBooked", "legendPickup", "legendCart", "legendOver", "clickHint", "onHold"]) expect(page).toContain(`word("calendar.${k}")`);
+    expect(page).not.toContain("Click a green cell");
+  });
+});

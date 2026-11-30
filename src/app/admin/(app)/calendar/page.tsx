@@ -22,6 +22,8 @@ import { dayHolidays } from "@/lib/hup-calendar/day-names";
 import { orderPath } from "@/lib/order-path";
 import { PAST_DAY_CLASS, monthsTitle, shiftMonthWeeks, shiftWeeks, weekStart } from "@/lib/week-rows";
 
+import { word } from "@/lib/customer-words";
+
 export default async function CalendarPage({
   searchParams,
 }: {
@@ -58,15 +60,15 @@ export default async function CalendarPage({
       {staff.role === "secretary" && <MyTasksCard staff={staff} />}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <DateRangeHeading title="Availability" from={start} to={end} />
+          <DateRangeHeading title={word("calendar.title")} from={start} to={end} />
           <p className="text-sm font-semibold text-navy" data-month-title>{monthsTitle(days)}</p>
-          <p className="text-xs text-muted" data-week-rows-help>Starts with this week. ‹ › move one week, « » move a month. Days that are over are dark grey; you can still open them to see their bookings.</p>
+          <p className="text-xs text-muted" data-week-rows-help>{word("calendar.help")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Abraham, Nov 28, 2026, 7:43 PM: "I wanna can change every week": ‹ › one week, « » a month, This week comes back */}
           <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, -1) })} title="Previous month" aria-label="Previous month" data-prev-month>«</Link>
           <Link className="btn-ghost" href={q({ start: shiftWeeks(start, -1) })} title="Previous week" aria-label="Previous week" data-prev-week>‹</Link>
-          <Link className="btn-ghost" href={q({ start: sundayOf(today), day: today })} data-this-week>This week</Link>
+          <Link className="btn-ghost" href={q({ start: sundayOf(today), day: today })} data-this-week>{word("calendar.thisWeek")}</Link>
           <Link className="btn-ghost" href={q({ start: shiftWeeks(start, 1) })} title="Next week" aria-label="Next week" data-next-week>›</Link>
           <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, 1) })} title="Next month" aria-label="Next month" data-next-month>»</Link>
           {[7, 14, 28, 35].map((s) => (
@@ -94,7 +96,7 @@ export default async function CalendarPage({
               {days.map((d) => (
                 <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
                   <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
-                    {d === today && <span className="block text-[10px] font-black uppercase">Today</span>}
+                    {d === today && <span className="block text-[10px] font-black uppercase">{word("calendar.today")}</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
                     {/* Every Yom Tov / holiday name in English, with the day of Chanukah (Abraham, Nov 17, 2026) */}
@@ -168,12 +170,12 @@ export default async function CalendarPage({
         </table>
       </div>
       <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted">
-        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#E3F8EF] align-[-2px]" />Available</span>
-        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFE6E4] align-[-2px]" />Booked (event day)</span>
-        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFF4D6] align-[-2px]" />Pickup day (still out)</span>
-        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded border border-dashed border-sky bg-[#E5F3FF] align-[-2px]" />Held in a live phone cart</span>
-        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#4B5563] align-[-2px]" />Day is over</span>
-        <span>Click a green cell to book that item for that day.</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#E3F8EF] align-[-2px]" />{word("calendar.legendAvailable")}</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFE6E4] align-[-2px]" />{word("calendar.legendBooked")}</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#FFF4D6] align-[-2px]" />{word("calendar.legendPickup")}</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded border border-dashed border-sky bg-[#E5F3FF] align-[-2px]" />{word("calendar.legendCart")}</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded bg-[#4B5563] align-[-2px]" />{word("calendar.legendOver")}</span>
+        <span>{word("calendar.clickHint")}</span>
       </div>
 
       <div className="card mt-5 grid gap-6 p-5 md:grid-cols-2">
@@ -211,7 +213,7 @@ export default async function CalendarPage({
           if (!held.length) return null;
           return (
             <div className="md:col-span-2" data-calendar-holds>
-              <h2 className="mb-3 font-bold">On hold (reserved, not going out)</h2>
+              <h2 className="mb-3 font-bold">{word("calendar.onHold")}</h2>
               {held.map((r) => (
                 <Link key={r.id} href={orderPath(r.id)} className="mb-2 flex items-start gap-3 rounded-xl bg-bg p-3 hover:bg-[#ECF1F9]">
                   <span className="min-w-0 flex-1">
