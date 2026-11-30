@@ -541,6 +541,18 @@ export const smsAutoReplies = pgTable("sms_auto_replies", {
   afterReplyId: integer("after_reply_id"),
   afterAmount: integer("after_amount").notNull().default(1),
   afterUnit: text("after_unit").$type<"minutes" | "hours" | "days">().notNull().default("hours"),
+  /** Automatic Replies (Nov 30, 2026): "sms" (texts to the hotline) or "email" (emails to info@) */
+  channel: text("channel").$type<"sms" | "email">().notNull().default("sms"),
+  /** Email only: "subject" = the subject contains a keyword; "any" = every email */
+  emailMatch: text("email_match").$type<"subject" | "any">().notNull().default("subject"),
+  /** Email only: the reply's subject (empty = "Re: " and the customer's subject) */
+  emailSubject: text("email_subject").notNull().default(""),
+  /** "always", "closed" (only while we are closed, Shabbos and Yom Tov included) or "shabbos" (Shabbos and Yom Tov only) */
+  activeHours: text("active_hours").$type<"always" | "closed" | "shabbos">().notNull().default("always"),
+  /** The exact words the Owner approved by switching it On; new or changed words wait (Off) until he does */
+  approvedText: text("approved_text"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  approvedBy: integer("approved_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   updatedBy: integer("updated_by"),

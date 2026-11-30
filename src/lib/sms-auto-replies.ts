@@ -48,15 +48,42 @@ export const windowWords = (ms: number) => {
   return `${Math.round(ms / 60_000)} minutes`;
 };
 
-export async function listAutoReplies(): Promise<AutoReply[]> {
-  return db.select().from(schema.smsAutoReplies).orderBy(asc(schema.smsAutoReplies.id));
+export async function listAutoReplies(channel?: "sms" | "email"): Promise<AutoReply[]> {
+  const all = await db.select().from(schema.smsAutoReplies).orderBy(asc(schema.smsAutoReplies.id));
+  return channel ? all.filter((r) => (r.channel ?? "sms") === channel) : all;
 }
 
-/** The reply for this text (an On reply with this exact keyword), or null. */
+/*
+ * Automatic Replies (Abraham, Nov 30, 2026, 12:47 PM ET): new or changed reply words are customer wording, so they are
+ * saved Off and "Waiting for Owner approval"; switching a reply On is the Owner's approval of those exact words. A reply
+ * goes out only while it is On AND its words are the approved ones (an edit after approval waits again).
+ */
+export const approved = (r: Pick<AutoReply, "reply" | "approvedText" | "emailSubject" | "channel">) => r.approvedText !== null && r.approvedText === approvalKey(r);
+/** What is approved: the reply words, and for an email its subject too. */
+export const approvalKey = (r: Pick<AutoReply, "reply" | "emailSubject" | "channel">) => ((r.channel ?? "sms") === "email" && r.emailSubject ? `${r.emailSubject}\n${r.reply}` : r.reply);
+export const isLive = (r: AutoReply) => r.enabled && approved(r);
+
+export const ACTIVE_HOURS = { always: "Always", closed: "Only while we are closed (after hours, Shabbos and Yom Tov)", shabbos: "Only on Shabbos and Yom Tov" } as const;
+export type ActiveHours = keyof typeof ACTIVE_HOURS;
+
+/** Is this reply's active time now? (Business hours and Shabbos / Yom Tov from the Admin settings.) */
+export async function activeNow(r: Pick<AutoReply, "activeHours">, now = new Date()): Promise<boolean> {
+  const a = (r.activeHours ?? "always") as ActiveHours;
+  if (a === "always") return true;
+  const { getSettings } = await import("@/lib/settings");
+  const s = await getSettings();
+  const { bookingLock } = await import("@/lib/jewish-calendar");
+  const shabbos = bookingLock(now, s as never).locked;
+  if (a === "shabbos") return shabbos;
+  const { officeOpenNow } = await import("@/lib/business-hours");
+  return shabbos || !officeOpenNow(now, s as never);
+}
+
+/** The reply for this text (a live text reply with this exact keyword), or null. */
 export async function replyFor(text: string): Promise<AutoReply | null> {
   const w = normWord(text);
   if (!w || FIXED_KEYWORDS.includes(w)) return null;
-  const all = (await listAutoReplies()).filter((r) => r.enabled);
+  const all = (await listAutoReplies("sms")).filter(isLive);
   return all.find((r) => keywordsOf(r).includes(w)) ?? null;
 }
 
@@ -71,6 +98,7 @@ export async function handleAutoReply(input: { from: string; text: string; custo
   const now = input.now ?? new Date();
   const r = await replyFor(input.text);
   if (!r) return null;
+  if (!(await activeNow(r, now))) return null; // outside its active time: handled as any other message
   // 12:38 AM: a step that needs the previous word, texted inside its window
   if (r.afterReplyId) {
     const [prev] = await db.select().from(schema.smsAutoReplies).where(eq(schema.smsAutoReplies.id, r.afterReplyId)).limit(1);
@@ -155,20 +183,26 @@ async function logLine(input: { from: string; customerId: number | null }, r: Au
 
 const eastern = (d = new Date()) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
 
-export type AutoReplyInput = { keywords: string; reply: string; enabled: boolean; isCatalog: boolean; repeatAmount: number | null; repeatUnit: Unit; afterReplyId: number | null; afterAmount: number; afterUnit: Unit; fileId?: number | null };
+export type AutoReplyInput = { keywords: string; reply: string; enabled: boolean; isCatalog: boolean; repeatAmount: number | null; repeatUnit: Unit; afterReplyId: number | null; afterAmount: number; afterUnit: Unit; fileId?: number | null; channel?: "sms" | "email"; emailMatch?: "subject" | "any"; emailSubject?: string; activeHours?: ActiveHours };
 
 /** Check an Owner edit; a message for him, or null when it is fine. */
 export async function checkAutoReply(input: AutoReplyInput, id: number | null): Promise<string | null> {
+  const channel = input.channel ?? "sms";
   const words = input.keywords.split(",").map(normWord).filter(Boolean);
-  if (!words.length) return "Type the keyword the customer texts (for example PRICES).";
+  const anyEmail = channel === "email" && input.emailMatch === "any";
+  if (!words.length && !anyEmail) return channel === "email" ? "Type the word the subject must contain (for example PRICES), or choose Any email." : "Type the keyword the customer texts (for example PRICES).";
+  // STOP, START, HELP and the other carrier words stay the legal replies: never a custom trigger, on texts or emails
   const fixed = words.filter((w) => FIXED_KEYWORDS.includes(w));
   if (fixed.length) return `${fixed.join(", ")} is a carrier word: it is always answered the usual way and cannot be an auto-reply.`;
   if (!input.isCatalog && !input.reply.trim() && !input.fileId) return "Type the reply (or attach a file).";
+  if (channel === "email" && (input.emailSubject ?? "").length > 200) return "Please keep the email subject under 200 characters.";
+  if (input.activeHours && !(input.activeHours in ACTIVE_HOURS)) return "Choose when the reply is active.";
   if (input.reply.length > 1500) return "Please keep the reply under 1,500 characters.";
   if (!UNITS.includes(input.repeatUnit) || !UNITS.includes(input.afterUnit)) return "Choose minutes, hours or days.";
   if (input.repeatAmount !== null && (!Number.isInteger(input.repeatAmount) || input.repeatAmount < 0 || input.repeatAmount > 100000)) return "Type a whole number for \"Do not send again\".";
   if (!Number.isInteger(input.afterAmount) || input.afterAmount < 1 || input.afterAmount > 100000) return "Type a whole number (1 or more) for \"within\".";
-  const others = (await listAutoReplies()).filter((r) => r.id !== id);
+  const others = (await listAutoReplies(channel)).filter((r) => r.id !== id);
+  if (anyEmail && others.some((r) => r.emailMatch === "any")) return "Another email reply already answers any email. Turn that one into a subject reply first.";
   const taken = words.filter((w) => others.some((r) => keywordsOf(r).includes(w)));
   if (taken.length) return `${taken.join(", ")} is already used by another auto-reply.`;
   if (input.afterReplyId) {
@@ -188,19 +222,31 @@ export async function checkAutoReply(input: AutoReplyInput, id: number | null): 
 export async function saveAutoReply(id: number | null, input: AutoReplyInput, userId: number | null, who: string | null): Promise<{ ok: boolean; message: string; id?: number }> {
   const bad = await checkAutoReply(input, id);
   if (bad) return { ok: false, message: bad };
-  const values = { keywords: input.keywords.split(",").map(normWord).filter(Boolean).join(", "), reply: input.reply.trim(), enabled: input.enabled, isCatalog: input.isCatalog, repeatAmount: input.repeatAmount, repeatUnit: input.repeatUnit, afterReplyId: input.afterReplyId, afterAmount: input.afterAmount, afterUnit: input.afterUnit, updatedAt: new Date(), updatedBy: userId, ...(input.fileId !== undefined ? { fileId: input.fileId } : {}) };
+  const channel = input.channel ?? "sms";
+  const base = { keywords: input.keywords.split(",").map(normWord).filter(Boolean).join(", "), reply: input.reply.trim(), isCatalog: input.isCatalog, repeatAmount: input.repeatAmount, repeatUnit: input.repeatUnit, afterReplyId: channel === "sms" ? input.afterReplyId : null, afterAmount: input.afterAmount, afterUnit: input.afterUnit, channel, emailMatch: input.emailMatch ?? "subject", emailSubject: (input.emailSubject ?? "").trim(), activeHours: input.activeHours ?? "always", updatedAt: new Date(), updatedBy: userId, ...(input.fileId !== undefined ? { fileId: input.fileId } : {}) };
   let before: AutoReply | null = null;
   let rowId = id;
   if (id) {
     [before] = await db.select().from(schema.smsAutoReplies).where(eq(schema.smsAutoReplies.id, id)).limit(1);
     if (!before) return { ok: false, message: "That auto-reply is gone." };
-    await db.update(schema.smsAutoReplies).set(values).where(eq(schema.smsAutoReplies.id, id));
-  } else {
-    const [row] = await db.insert(schema.smsAutoReplies).values(values).returning();
-    rowId = row.id;
   }
+  // New or changed words wait for the Owner's approval: saved Off. Words already approved can be switched On here.
+  const wordsApproved = Boolean(before && before.approvedText !== null && before.approvedText === approvalKey(base));
+  const values = { ...base, enabled: wordsApproved ? input.enabled : false };
+  if (id) await db.update(schema.smsAutoReplies).set(values).where(eq(schema.smsAutoReplies.id, id));
+  else rowId = (await db.insert(schema.smsAutoReplies).values(values).returning())[0].id;
   await db.insert(schema.auditLog).values({ userId, action: id ? "sms_auto_reply.updated" : "sms_auto_reply.added", entityType: "sms_auto_reply", entityId: String(rowId), before: before as never, after: { ...values, updatedAt: undefined, by: who, at: eastern() } as never });
-  return { ok: true, message: id ? "Saved." : "Added.", id: rowId! };
+  return { ok: true, message: wordsApproved ? (id ? "Saved." : "Added.") : `${id ? "Saved" : "Added"}. It stays Off, waiting for the Owner's approval of the words: switch it On to approve them.`, id: rowId! };
+}
+
+/** The Owner's On | Off: On approves the reply's exact words (logged who and when); Off stops it. */
+export async function setAutoReplyOn(id: number, on: boolean, userId: number | null, who: string | null) {
+  const [r] = await db.select().from(schema.smsAutoReplies).where(eq(schema.smsAutoReplies.id, id)).limit(1);
+  if (!r) return { ok: false, message: "That auto-reply is gone." };
+  const set = on ? { enabled: true, approvedText: approvalKey(r), approvedAt: new Date(), approvedBy: userId } : { enabled: false };
+  await db.update(schema.smsAutoReplies).set(set).where(eq(schema.smsAutoReplies.id, id));
+  await db.insert(schema.auditLog).values({ userId, action: on ? "auto_reply.on_approved" : "auto_reply.off", entityType: "sms_auto_reply", entityId: String(id), after: { words: on ? approvalKey(r) : undefined, by: who, at: eastern() } as never });
+  return { ok: true, message: on ? "On. The words are approved and the reply is live." : "Off." };
 }
 
 /** Delete (only by the Owner's own click). Logged; a reply that needed it no longer needs anything. */
