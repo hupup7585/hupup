@@ -4406,6 +4406,10 @@ const handlers: Record<string, Handler> = {
     if (b.RecordingStatus === "completed" && b.RecordingSid && b.RecordingUrl) {
       const { saveDeliveryInstructions } = await import("@/lib/voicemail");
       await saveDeliveryInstructions({ orderId: Number(ctx.query.get("o")) || null, callSid: ctx.callSid, from: ctx.from ?? null, recordingSid: b.RecordingSid, recordingUrl: b.RecordingUrl, durationSec: Number(b.RecordingDuration || 0), ready: true });
+      // decision 13.3 (Abraham, Nov 30, 2026): the transcript is saved with the note on its order
+      const { transcribeDeliveryNote } = await import("@/lib/speech-to-text");
+      const sid = b.RecordingSid;
+      runLater(() => transcribeDeliveryNote(sid));
     }
     return vr;
   },
