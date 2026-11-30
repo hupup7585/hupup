@@ -1,6 +1,6 @@
 import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { promptRecordingLink } from "@/lib/signed-link";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { pluralName, wordSlotsFor } from "@/lib/spoken-words";
 import { flagPlayback, type FlagForPlay } from "@/lib/recording-flag-play";
@@ -1114,11 +1114,11 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     }
     // Google voice recordings made when a wording was approved: played instead of the live voice, but only while the
     // wording is still exactly the one recorded (an edit falls back to the live voice until it's recorded again)
-    const google = await db
-      .select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, wording: schema.promptRecordings.wording })
-      .from(schema.promptRecordings)
-      .where(and(eq(schema.promptRecordings.source, "google"), eq(schema.promptRecordings.complete, true)))
-      .orderBy(desc(schema.promptRecordings.createdAt));
+    // Deep check Nov 30 03:00 Z30: only the newest Google recording of each line's each wording (the one this loop would
+    // pick anyway), not every version ever made, on every phone step
+    const google = (
+      await db.execute(sql`SELECT DISTINCT ON (prompt_key, wording) id, prompt_key AS key, wording FROM prompt_recordings WHERE source = 'google' AND complete = true ORDER BY prompt_key, wording, created_at DESC, id DESC`)
+    ).rows as { id: number; key: string; wording: string | null }[];
     for (const g of google) {
       if (!(g.key in PROMPTS)) continue;
       const k = g.key as PromptKey;
