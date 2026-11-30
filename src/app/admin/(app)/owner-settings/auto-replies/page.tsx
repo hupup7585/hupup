@@ -6,7 +6,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { trustedMsg } from "@/lib/url-message";
-import { getSettings } from "@/lib/settings";
+import { HELP_REPLY } from "@/lib/sms-inbound";
 import { ACTIVE_HOURS, approved, keywordsOf, listAutoReplies, repeatDefaults, type AutoReply } from "@/lib/sms-auto-replies";
 import { deleteAutoReplyAction, saveAutoReplyAction, setAutoReplyOnAction } from "./actions";
 
@@ -141,7 +141,6 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
   const fileIds = all.map((r) => r.fileId).filter((x): x is number => Boolean(x));
   const files = new Map((fileIds.length ? await db.select({ id: schema.messageFiles.id, name: schema.messageFiles.fileName }).from(schema.messageFiles).where(inArray(schema.messageFiles.id, fileIds)) : []).map((f) => [f.id, { name: f.name }]));
   const d = await repeatDefaults();
-  const s = await getSettings();
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
@@ -158,7 +157,7 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
         <h2 className="text-lg font-bold">Built-In Replies</h2>
         <ul className="mt-2 grid gap-2 text-sm">
           <li data-built-in="catalog-email"><b>Email, subject &ldquo;Catalog&rdquo;:</b> the catalog email with the PDF, once per sender per day (your approved catalog email; its words are on <Link className="text-navy underline" href="/admin/catalog-send">Catalog Email &amp; Text</Link>). <span className="font-semibold text-[#13895C]">Live</span></li>
-          <li data-built-in="locked"><b>Texts STOP, START, HELP (and UNSTOP, JOIN, YES, NOPROMO):</b> {EXPLAIN.locked} HELP answers: &ldquo;{String(s.smsHelpText ?? "")}&rdquo; <span className="font-semibold text-muted">Locked</span></li>
+          <li data-built-in="locked"><b>Texts STOP, START, HELP (and UNSTOP, JOIN, YES, NOPROMO):</b> {EXPLAIN.locked} HELP answers: &ldquo;{HELP_REPLY}&rdquo; <span className="font-semibold text-muted">Locked</span></li>
         </ul>
       </section>
 

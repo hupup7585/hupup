@@ -48,7 +48,7 @@ export async function saveAutoReplyAction(fd: FormData) {
     who(owner),
   );
   revalidatePath(BACK);
-  redirect(`${BACK}?${msgQuery(r.message, r.ok ? "ok" : "err")}#${channel}`);
+  redirect(`${BACK}?${msgQuery(r.message, r.ok ? "ok" : "err")}` + (channel === "email" ? "#email" : "#sms")); // back to its own list
 }
 
 /** The Owner's On | Off. On approves the reply's exact words (it is the Owner's own approval, logged). */
