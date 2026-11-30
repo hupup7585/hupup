@@ -5704,6 +5704,21 @@ const handlers: Record<string, Handler> = {
       }
     };
     await track(attempt.callSid, "step", `Payment line call ended before joining the caller (${status || "no status"}${ctx.body.CallDuration ? `, ${ctx.body.CallDuration} seconds` : ""})${redialed ? " on the redial" : ""}`, { attempt: a });
+    // Deep check Nov 30 15:00 C14: the caller hung up in the queue (phonepay-done is still checking Sola): Sola is
+    // never called again for a caller who is gone (it would get the PIN, the amount and 1 with nobody there)
+    let callerGone = false;
+    try {
+      const { getTwilio } = await import("@/lib/twilio-client");
+      const c = getTwilio();
+      const caller = c ? await c.calls(attempt.callSid).fetch() : null;
+      callerGone = Boolean(caller && ["completed", "canceled", "failed", "busy", "no-answer"].includes(caller.status));
+    } catch {
+      /* not known: as before */
+    }
+    if (callerGone) {
+      await track(attempt.callSid, "step", "Payment line: the caller had already hung up, Sola not called again", { attempt: a }).catch(() => undefined);
+      return vr;
+    }
     if (!redialed) {
       const s = await getSettings();
       const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : 3000 });

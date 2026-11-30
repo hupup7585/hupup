@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   session: { callSid: "CAcaller", fromNumber: "+18457990925", orderId: null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "browsing" },
   created: [] as Record<string, unknown>[],
   updated: [] as { sid: string; body: Record<string, unknown> }[],
+  callerStatus: "in-progress",
 }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -20,7 +21,7 @@ vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/
 vi.mock("@/lib/twilio-client", () => ({
   getTwilio: () =>
     Object.assign((sid: string) => ({ update: async (body: Record<string, unknown>) => h.updated.push({ sid, body }) }), {
-      calls: Object.assign((sid: string) => ({ update: async (body: Record<string, unknown>) => h.updated.push({ sid, body }), fetch: async () => ({ status: "completed" }) }), {
+      calls: Object.assign((sid: string) => ({ update: async (body: Record<string, unknown>) => h.updated.push({ sid, body }), fetch: async () => ({ status: sid === "CAcaller" ? h.callerStatus : "completed" }) }), {
         create: async (o: Record<string, unknown>) => (h.created.push(o), { sid: "CAsola" }),
       }),
     }),
@@ -172,5 +173,16 @@ describe("deep check 06:00 M41", () => {
     const { readFileSync } = await import("node:fs");
     const line = readFileSync("src/lib/ivr/flow.ts", "utf8").split("\n").find((l) => l.startsWith("const STAFF_LEG_ACTIONS"))!;
     for (const a of ["pay-leg", "pay-leg-wait", "pay-leg-status"]) expect(line).toContain(`"${a}"`);
+  });
+});
+
+describe("C14", () => {
+  it("deep check Nov 30 15:00 C14: the caller hung up in the queue: Sola is never called again", async () => {
+    const [a] = await db.insert(schema.phonepayAttempts).values({ orderId, callSid: "CAcaller", amountCents: 80000, startedAt: new Date(), tryNumber: 1 } as never).returning();
+    const before = h.created.length;
+    h.callerStatus = "completed";
+    await call("pay-leg-status", { CallStatus: "completed", CallDuration: "3" }, `a=${a.id}`, "CAsola");
+    h.callerStatus = "in-progress";
+    expect(h.created.length).toBe(before);
   });
 });
