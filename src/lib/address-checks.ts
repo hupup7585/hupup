@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
@@ -221,8 +221,12 @@ export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked:
   // cancelled or finished order) no longer sends a problem text that waited over Shabbes. Each row on its own, so one
   // error never stops the rest.
   const held = await db.select().from(schema.addressChecks).where(inArray(schema.addressChecks.status, ["unconfirmed", "problem"]));
+  // Deep check Nov 29 14:58 V42: a held text is claimed before it is sent (its row's alerts changed only if no other
+  // run changed them first), so two runs at the same moment right after Shabbes never text the Owner twice; a claim
+  // left by a run that stopped halfway is free again after 10 minutes
+  const claimFresh = (a: { claimAt?: string }) => Boolean(a.claimAt) && now.getTime() - new Date(a.claimAt!).getTime() < 10 * 60_000;
   for (const r of held) {
-    if (!(r.alerts ?? []).some((a) => !a.sentAt)) continue;
+    if (!(r.alerts ?? []).some((a) => !a.sentAt && !claimFresh(a))) continue;
     try {
       const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)).limit(1);
       if (!o || DONE.includes(o.status)) {
@@ -230,7 +234,14 @@ export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked:
         continue;
       }
       if (await holdRanOut(o, now)) continue; // P29: the held text waits too (sent only if the booking is paid late)
-      const alerts = await sendWaiting(r.alerts, deps);
+      const mine = r.alerts.map((a) => (a.sentAt ? a : { ...a, claimAt: now.toISOString() }));
+      const [claimed] = await db
+        .update(schema.addressChecks)
+        .set({ alerts: mine })
+        .where(and(eq(schema.addressChecks.orderId, r.orderId), sql`${schema.addressChecks.alerts} = ${JSON.stringify(r.alerts)}::jsonb`))
+        .returning({ orderId: schema.addressChecks.orderId });
+      if (!claimed) continue; // another run took these texts
+      const alerts = await sendWaiting(mine, deps);
       await db.update(schema.addressChecks).set({ alerts }).where(eq(schema.addressChecks.orderId, r.orderId));
     } catch (e) {
       console.error("[address check] held text", r.orderId, (e as Error).message);
