@@ -9,13 +9,16 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
+import { POS_PAY_CHOICES, posPayChoicesOff } from "@/lib/pos-pay-choices";
+import { trustedMsg } from "@/lib/url-message";
+import { savePosPayChoicesAction } from "./pay-choices-actions";
 import { itemPhoto } from "@/lib/item-name";
 
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
-export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string }> }) {
-  await requireAdmin(); // Code audit M9
+export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
+  const staff = await requireAdmin(); // Code audit M9
   const sp = await searchParams;
   const [cats, prods] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),
@@ -23,6 +26,9 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   ]);
   const settings = await getSettings();
   const lock = bookingLock(calendarNow(), settings);
+  const payOff = posPayChoicesOff(settings.posPayChoicesOff);
+  const ok = trustedMsg(sp.ok, sp.oks);
+  const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
       <h1 className="mb-5 text-2xl font-black sm:text-3xl">New booking</h1>
@@ -32,6 +38,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         </p>
       )}
       <PosForm
+        payChoicesOff={payOff}
         today={todayISO()}
         initialDate={sp.date && isValidISO(sp.date) ? sp.date : ""}
         initialProduct={sp.product ? Number(sp.product) : null}
@@ -46,6 +53,26 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
       />
+      {staff.role === "owner" && (
+        /* Settings plan step 4 (Owner only): a tick per payment choice on New booking */
+        <details className="card mt-6 p-4" data-pay-choices open={ok || err ? true : undefined}>
+          <summary className="cursor-pointer font-bold">Payment choices{payOff.length ? ` (${payOff.length} switched off)` : ""}</summary>
+          <p className="mt-1 text-sm text-muted">Tick the payment choices staff can use on New booking. An unticked choice is not shown and cannot be used. Keep at least one ticked. Bookings already made are not changed.</p>
+          {ok && <p className="mt-1 text-sm font-bold text-navy" data-pay-choices-ok>{ok}</p>}
+          {err && <p className="mt-1 text-sm font-bold text-[#C83A2F]" role="alert">{err}</p>}
+          <form action={savePosPayChoicesAction} className="mt-3">
+            <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+              {POS_PAY_CHOICES.map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2">
+                  <input type="checkbox" name="choice" value={k} defaultChecked={!payOff.includes(k)} data-pay-choice={k} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <button className="btn mt-3" type="submit">Save payment choices</button>
+          </form>
+        </details>
+      )}
     </div>
   );
 }
