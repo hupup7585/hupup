@@ -143,3 +143,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 - **V44 VERIFIED FIXED** (optimistic-lovelace b2bd4fa).
 - **V46 DONE (finding, for the Admin session)**: tax-exempt orders (ba8abc5): ticking Tax exempt (and attaching the certificate) changes only the one day shown; on a booking for several days (payment group) the other days stay taxed in the group link, invoice and Total due, and stay blocked for delivery. Fix posted: apply to every day of the group. The rest of the tax-exempt pricing checked and sound.
+
+- **V46 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 6663546**: tax exempt, its number and certificate on every day of the booking (each repriced), the form once per booking; a taxed card page paid after Tax exempt gets a refund note and an Owner email. tax-exempt (13) and 7 payment / invoice / books files pass there (8 files, 77 tests).
