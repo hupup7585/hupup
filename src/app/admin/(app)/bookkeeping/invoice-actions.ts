@@ -116,11 +116,13 @@ export async function emailDocAction(f: FormData) {
     if (!d?.doc.customerEmail) throw new BooksError("This invoice has no customer email.");
     if (d.doc.status === "draft" || d.doc.status === "void") throw new BooksError("Issue the invoice first.");
     const { invoiceCustomerLink } = await import("@/lib/signed-link");
-    const { sendEmail } = await import("@/lib/notify");
     const num = d.doc.number ?? String(d.doc.id);
-    const r = await sendEmail(d.doc.customerEmail, INVOICE_EMAIL_DRAFT.subject(num), INVOICE_EMAIL_DRAFT.body(num, invoiceCustomerLink(d.doc.id)));
+    // Deep check Nov 30 15:00 C5: on Shabbos or Yom Tov it waits and goes out by itself right after, as Send invoice does
+    const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
+    const r = await sendOrHoldInvoiceEmail(d.doc.customerEmail, INVOICE_EMAIL_DRAFT.subject(num), INVOICE_EMAIL_DRAFT.body(num, invoiceCustomerLink(d.doc.id)), userId);
     const { db, schema } = await import("@/lib/db");
-    await db.insert(schema.auditLog).values({ userId, action: "invoice.emailed", entityType: "book_invoice", entityId: String(id), after: { to: d.doc.customerEmail, sent: Boolean(r?.sent) } });
-    return { msg: r?.sent ? `Emailed to ${d.doc.customerEmail}.` : "The email could not be sent.", to: `/admin/bookkeeping/invoice/${id}` };
+    await db.insert(schema.auditLog).values({ userId, action: "invoice.emailed", entityType: "book_invoice", entityId: String(id), after: { to: d.doc.customerEmail, sent: r.sent, held: r.held?.toISOString() ?? null } });
+    const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
+    return { msg: r.held ? `It is Shabbos or Yom Tov: invoice ${num} goes to ${d.doc.customerEmail} by itself ${when}.` : r.sent ? `Emailed to ${d.doc.customerEmail}.` : "The email could not be sent.", to: `/admin/bookkeeping/invoice/${id}` };
   });
 }

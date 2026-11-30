@@ -49,6 +49,26 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
   return doc;
 }
 
+/**
+ * An invoice email to a customer: on Shabbos or Yom Tov it is kept and sent by itself right after (the Inbox's
+ * scheduled send, which never sends then), otherwise sent now. Used by the order page's Send invoice (V28) and
+ * Bookkeeping's Email button (deep check Nov 30 15:00 C5: that one sent at once on Shabbos).
+ */
+export async function sendOrHoldInvoiceEmail(to: string, subject: string, body: string, userId: number | null, now = new Date()): Promise<{ held: Date | null; sent: boolean }> {
+  const { bookingLock } = await import("@/lib/jewish-calendar");
+  const { getSettings } = await import("@/lib/settings");
+  const lock = bookingLock(now, (await getSettings()) as never);
+  if (lock.locked) {
+    const held = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
+    await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId, sendAt: held });
+    // deep check Nov 29 14:58 V28: wake the jobs at that time (as held texts do), not up to 3 hours later
+    await (await import("@/lib/wake-flags")).armWake("held-texts", held, { earliest: true }).catch(() => undefined);
+    return { held, sent: false };
+  }
+  const { sendEmail } = await import("@/lib/notify");
+  return { held: null, sent: Boolean((await sendEmail(to, subject, body))?.sent) };
+}
+
 export async function sendOrderInvoice(orderId: number, userId: number | null, now = new Date()): Promise<InvoiceSend> {
   const { invoiceEmailOn, INVOICE_EMAIL_DRAFT } = await import("@/lib/invoice-share");
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's newest words (Settings > Wording)
@@ -63,22 +83,8 @@ export async function sendOrderInvoice(orderId: number, userId: number | null, n
   const { invoiceCustomerLink } = await import("@/lib/signed-link");
   const subject = INVOICE_EMAIL_DRAFT.subject(number);
   const body = INVOICE_EMAIL_DRAFT.body(number, invoiceCustomerLink(inv.id));
-  const { bookingLock } = await import("@/lib/jewish-calendar");
-  const { getSettings } = await import("@/lib/settings");
-  const lock = bookingLock(now, (await getSettings()) as never);
-  let held: Date | null = null;
-  let sent = false;
-  if (lock.locked) {
-    // Shabbes or Yom Tov: kept and sent by itself right after (the Inbox's scheduled send, which never sends then)
-    held = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
-    await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId, sendAt: held });
-    // deep check Nov 29 14:58 V28: wake the jobs at that time (as held texts do), not up to 3 hours later
-    await (await import("@/lib/wake-flags")).armWake("held-texts", held, { earliest: true }).catch(() => undefined);
-  } else {
-    const { sendEmail } = await import("@/lib/notify");
-    sent = Boolean((await sendEmail(to, subject, body))?.sent);
-    if (!sent) throw new BooksError("The email could not be sent. Nothing was logged as sent; please try again.");
-  }
+  const { held, sent } = await sendOrHoldInvoiceEmail(to, subject, body, userId, now);
+  if (!held && !sent) throw new BooksError("The email could not be sent. Nothing was logged as sent; please try again.");
   await db.insert(schema.auditLog).values({ userId, action: "invoice.sent", entityType: "order", entityId: String(orderId), after: { invoiceId: inv.id, number, how: "email", to, held: held?.toISOString() ?? null, sent } });
   return { number, invoiceId: inv.id, how: "email", to, held, sent };
 }
