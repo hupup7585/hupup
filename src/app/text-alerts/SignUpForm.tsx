@@ -22,17 +22,8 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
       </div>
     );
   }
-  if (state.ok && v3) {
-    return (
-      <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold">{state.promo ? "Almost done!" : "Thank you, you\u2019re signed up."}</p>
-        {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
-        {state.promo && <p className="mt-2">Check your phone and reply YES to our text to confirm.</p>}
-        {state.orders && <p className="mt-2">We just texted you a confirmation for order and service texts.</p>}
-        <p className="mt-2">Reply STOP to {smsNumber} at any time to stop all texts, or HELP for help.</p>
-      </div>
-    );
-  }
+  // Decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): both boxes sign up right away (no YES reply), so the page always
+  // shows the signed-up words with the confirmation text line (no "Almost done" / "reply YES")
   if (state.ok) {
     return (
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">

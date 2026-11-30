@@ -54,6 +54,13 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
     },
     "START_CONFIRMATION_SMS": "Hup Up Attractions: To receive order and service texts again (reservations, orders, payments, deliveries, pickups), reply YES. Msg frequency varies. Msg & data rates may apply. Reply HELP for help. Promotional texts require a separate sign-up.",
     "START_CONFIRMATION_VERSION": "start-confirm-2026-11-05",
+    "WEBSITE_PROMO_SIGNED_UP_SMS": "Hup Up Attractions:
+
+You are now signed up for our text offers!
+
+You will stay informed about our latest deals and new attractions, you will never miss any offer!
+
+Up to 5 offers a year, Message and data rates may apply. Reply HELP for help or STOP to cancel. You can see our SMS Terms by visiting hupupattractions.com/sms-terms",
     "WEB_CONSENT_MARKETING": "I agree to receive promotional text messages from Hup Up Attractions and authorize Hup Up Attractions to share my phone number with service providers only as necessary to deliver these messages. Consent is not a condition of purchase. Message and data rates may apply. Message frequency varies. Reply STOP to opt out or HELP for help.",
     "WEB_CONSENT_TRANSACTIONAL": "I agree to receive transactional text messages from Hup Up Attractions regarding my reservations, orders, payments, deliveries, pickups, and customer service, and authorize Hup Up Attractions to share my phone number with service providers only as necessary to deliver these messages. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help.",
     "WEB_CONSENT_VERSION": "web-2026-11-05",

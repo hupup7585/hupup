@@ -75,3 +75,10 @@ export const REENROLL_WINDOW_HOURS = 24;
 /** Decision D18 (Abraham, Nov 29, 2026, 2:55 PM ET, approved words): the website sign-up when the number is already
  *  signed up for promotional texts (no text is sent then). */
 export const ALREADY_PROMO_LINE = "This phone number is already signed up for our text offers.";
+
+/** Decision 17 (Abraham, Nov 29, 2026, 10:58 PM ET, final words with these line breaks, a blank line between parts;
+ *  no period after the link; replaces his 10:53 PM text): the one
+ *  text a WEBSITE promotions sign-up gets. The website box enrolls right away (no YES reply); the phone key, staff
+ *  sign-ups and START keep their YES confirmation. */
+export const WEBSITE_PROMO_SIGNED_UP_SMS =
+  "Hup Up Attractions:\n\nYou are now signed up for our text offers!\n\nYou will stay informed about our latest deals and new attractions, you will never miss any offer!\n\nUp to 5 offers a year, Message and data rates may apply. Reply HELP for help or STOP to cancel. You can see our SMS Terms by visiting hupupattractions.com/sms-terms";

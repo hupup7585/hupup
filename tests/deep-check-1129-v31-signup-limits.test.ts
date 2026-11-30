@@ -10,6 +10,12 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": h.ip, "user-agent": "UA" }) }));
+// Decision 17 (Nov 29, 2026, 10:53 PM ET): a website promotions sign-up sends its confirmation text straight away (no
+// YES request), so the texts are counted where they are sent
+vi.mock("@/lib/sms", async (orig) => ({
+  ...(await orig<typeof import("@/lib/sms")>()),
+  sendMessage: async (m: { to: string }) => (await new Promise((r) => setTimeout(r, 5)), h.texts.push(m.to), { ok: true, status: "sent" }),
+}));
 vi.mock("@/lib/sms-reenroll", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms-reenroll")>()),
   // the confirmation text takes a moment, as with Twilio

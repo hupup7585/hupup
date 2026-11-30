@@ -6,9 +6,9 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendMessage } from "@/lib/sms";
-import { ConsentBlockedError, MARKETING_CONFIRMATION_SMS, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
-import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
-import { requestPromoByCustomer } from "@/lib/sms-reenroll";
+import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
+import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
+import { smsSignupNotActive, webConsentCopy } from "@/lib/sms-terms-v2";
 
 export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean; alreadyPromo?: boolean };
 
@@ -128,9 +128,16 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
       throw e;
     }
   }
-  // SMS v3: the promo box only requests the confirmation text; YES within 24 hours signs up.
-  const v3 = smsTermsV2Active();
-  if (promoNew && !v3) customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
+  // Decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): a WEBSITE promotions sign-up is enrolled right away, with no YES
+  // reply, and gets one confirmation text in his exact words. The phone key, staff sign-ups and START keep the YES step.
+  if (promoNew) {
+    try {
+      customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
+    } catch (e) {
+      if (e instanceof ConsentBlockedError) return { stopped: true };
+      throw e;
+    }
+  }
 
 
   const firstName = String(form.get("firstName") || "").trim().slice(0, 60);
@@ -138,8 +145,6 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
 
   // One confirmation text per program joined (non-promotional).
   if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promoNew && !v3) await sendMessage({ to: phone, body: MARKETING_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promoNew && v3) await db.insert(schema.auditLog).values({ action: WEB_PROMO_REQUEST, entityType: "phone", entityId: phone, ip, userAgent });
-  if (promoNew && v3) await requestPromoByCustomer(phone, `website /text-alerts box (wording ${copy.version}: "${copy.marketing}"), IP ${ip ?? "unknown"}`);
+  if (promoNew) await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
   return { ok: true, orders, promo: promoNew, alreadyPromo };
 }

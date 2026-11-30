@@ -24,7 +24,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { db, schema } from "@/lib/db";
 import { signUpForTexts } from "@/app/text-alerts/actions";
 import SignUpForm from "@/app/text-alerts/SignUpForm";
-import { ALREADY_PROMO_LINE } from "@/lib/sms-consent-copy";
+import { ALREADY_PROMO_LINE, WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 
 process.env.PUBLIC_BASE_URL = "https://hupup.example";
 const form = (o: Record<string, string>) => {
@@ -69,19 +69,21 @@ describe("D18: already signed up for promotional texts", () => {
     const html = page(r);
     expect(html).toContain(ALREADY_PROMO_LINE);
     expect(html).not.toContain("Check your phone");
-    expect(html).toContain("We just texted you a confirmation for order and service texts.");
+    expect(html).toContain("We just texted you a confirmation. Reply STOP"); // decision 17: the shared signed-up line
   });
 
-  it("a number not on the promotions list: unchanged (the YES request text and 'Check your phone')", async () => {
+  it("a number not on the promotions list: signed up right away with Abraham's confirmation text (decision 17), never 'Check your phone'", async () => {
     h.texts.length = 0;
     const r = await signUpForTexts({}, form({ phone: "8455550183", marketing: "on" }));
     expect(r).toMatchObject({ ok: true, promo: true });
     expect(r.alreadyPromo).toBeFalsy();
     expect(h.texts).toHaveLength(1);
     const html = page(r);
-    expect(html).toContain("Check your phone and reply YES to our text to confirm.");
+    expect(h.texts[0].body).toBe(WEBSITE_PROMO_SIGNED_UP_SMS);
+    expect(html).toContain("Thank you, you’re signed up.");
+    expect(html).not.toContain("Check your phone");
     expect(html).not.toContain(ALREADY_PROMO_LINE);
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, "+18455550183"));
-    expect(c.marketingOptIn).toBe(false); // still waits for YES (the no-YES change waits for Abraham's final words)
+    expect(c.marketingOptIn).toBe(true); // decision 17: website sign-ups need no YES
   });
 });
