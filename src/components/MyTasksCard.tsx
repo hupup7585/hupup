@@ -6,6 +6,7 @@ import DualDate from "@/components/DualDate";
 
 /** "My tasks" on each staff dashboard (Abraham CC): my open tasks, overdue ones highlighted first. */
 export default async function MyTasksCard({ staff }: { staff: Staff }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   let tasks: (typeof schema.tasks.$inferSelect)[] = [];
   try {
     tasks = await myOpenTasks(staff);

@@ -15,7 +15,11 @@ import { AlarmClock, Archive, Bookmark, Forward, Inbox, Mail, OctagonAlert, Repl
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Email · Inbox · Hup Up Attractions" };
 
+import { snoozeMenu } from "@/lib/inbox-snooze-menu";
+
 export default async function InboxEmailPage({ params }: { params: Promise<{ id: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
+  const snooze = snoozeMenu();
   await requireOwner();
   const id = Number((await params).id);
   const found = isDbId(id) ? await getInboxEmail(id) : null;
@@ -70,8 +74,8 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
           <form action={bulkAction} className="absolute left-0 z-30 mt-1 w-60 rounded-xl border border-line bg-white p-2 text-sm shadow-lg">
             <input type="hidden" name="id" value={email.id} />
             <input type="hidden" name="back" value={back} />
-            <div className="px-2 pb-1 text-xs font-bold text-muted">Snooze until...</div>
-            {[["later", "Later today"], ["tomorrow", "Tomorrow"], ["weekend", "This weekend (Sunday)"], ["nextweek", "Next week"]].map(([k, t]) => (
+            <div className="px-2 pb-1 text-xs font-bold text-muted">{snooze.title}</div>
+            {snooze.choices.map(([k, t]) => (
               <button key={k} name="snooze" value={k} className="block w-full rounded px-2 py-1.5 text-left hover:bg-bg">{t}</button>
             ))}
             <input type="hidden" name="action" value="snooze" />

@@ -11,7 +11,8 @@ import { createStaffAction, saveStaffAction, setActiveAction, setOwnerUsernameAc
  */
 export type StaffRow = { id: number; name: string; role: Role; phone: string; phoneShown: string; username: string | null; googleEmail: string | null; active: boolean; hasPassword: boolean; isSelf: boolean };
 
-const ROLE_NAME: Record<Role, string> = { owner: "Owner", secretary: "Secretary", delivery: "Delivery" };
+/** The role names in the Owner's words (Settings > Wording, Staff role names), from the server page. */
+export type RoleNames = Record<Role, string>;
 
 function Help({ children }: { children: React.ReactNode }) {
   return <span className="mt-1 block text-sm text-muted">{children}</span>;
@@ -24,7 +25,7 @@ function Msg({ m }: { m: StaffResult | null }) {
 
 type FormValues = { name: string; phone: string; role: Role; username: string; password: string; googleEmail: string };
 
-function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly }: { start: FormValues; onSave: (v: FormValues) => Promise<StaffResult>; onCancel: () => void; saveLabel: string; ownerOnly?: boolean }) {
+function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly, roleNames: n }: { start: FormValues; onSave: (v: FormValues) => Promise<StaffResult>; onCancel: () => void; saveLabel: string; ownerOnly?: boolean; roleNames: RoleNames }) {
   const [v, setV] = useState<FormValues>(start);
   const [msg, setMsg] = useState<StaffResult | null>(null);
   const [pending, go] = useTransition();
@@ -54,11 +55,11 @@ function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly }: { start: F
           <label className="block">
             <span className="label">Role</span>
             <select className="input text-base" name="staff-role" value={v.role} onChange={set("role")}>
-              <option value="secretary">Secretary</option>
-              <option value="delivery">Delivery</option>
-              <option value="owner">Owner</option>
+              <option value="secretary">{n.secretary}</option>
+              <option value="delivery">{n.delivery}</option>
+              <option value="owner">{n.owner}</option>
             </select>
-            <Help>Secretary: bookings and customers. Delivery: only their own stops. Owner: everything.</Help>
+            <Help>{n.secretary}: bookings and customers. {n.delivery}: only their own stops. {n.owner}: everything.</Help>
           </label>
         </>
       )}
@@ -90,7 +91,7 @@ function StaffForm({ start, onSave, onCancel, saveLabel, ownerOnly }: { start: F
   );
 }
 
-export function SimpleStaff({ rows, ownerUsername, ownerHasRow }: { rows: StaffRow[]; ownerUsername: string; ownerHasRow: boolean }) {
+export function SimpleStaff({ rows, ownerUsername, ownerHasRow, roleNames }: { rows: StaffRow[]; ownerUsername: string; ownerHasRow: boolean; roleNames: RoleNames }) {
   const [open, setOpen] = useState<number | "new" | "owner" | null>(null);
   const [msg, setMsg] = useState<StaffResult | null>(null);
   const [pending, go] = useTransition();
@@ -102,6 +103,7 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow }: { rows: StaffR
       </div>
       {open === "new" && (
         <StaffForm
+          roleNames={roleNames}
           start={{ name: "", phone: "", role: "secretary", username: "", password: "", googleEmail: "" }}
           saveLabel="Add staff member"
           onCancel={() => setOpen(null)}
@@ -118,11 +120,12 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow }: { rows: StaffR
         {!ownerHasRow && (
           <li className="p-4" data-staff-row="owner">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-base"><b>You</b> · Owner{ownerUsername ? ` · username ${ownerUsername}` : ""}</div>
+              <div className="text-base"><b>You</b> · {roleNames.owner}{ownerUsername ? ` · username ${ownerUsername}` : ""}</div>
               <button type="button" className="btn-ghost min-h-12 px-6 text-base" data-staff-edit="owner" onClick={() => setOpen(open === "owner" ? null : "owner")}>Edit</button>
             </div>
             {open === "owner" && (
               <StaffForm
+                roleNames={roleNames}
                 ownerOnly
                 start={{ name: "", phone: "", role: "owner", username: ownerUsername, password: "", googleEmail: "" }}
                 saveLabel="Save"
@@ -136,7 +139,7 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow }: { rows: StaffR
           <li key={u.id} className="p-4" data-staff-row={u.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-base">
-                <b>{u.name}</b>{u.isSelf ? " (you)" : ""} · {ROLE_NAME[u.role]} · {u.phoneShown}
+                <b>{u.name}</b>{u.isSelf ? " (you)" : ""} · {roleNames[u.role]} · {u.phoneShown}
                 {!u.active && <span className="ml-2 rounded-full bg-line px-2 py-0.5 text-sm">Deactivated</span>}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -158,6 +161,7 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow }: { rows: StaffR
             </div>
             {open === u.id && (
               <StaffForm
+                roleNames={roleNames}
                 start={{ name: u.name, phone: u.phoneShown, role: u.role, username: u.username ?? "", password: "", googleEmail: u.googleEmail ?? "" }}
                 saveLabel="Save"
                 onCancel={() => setOpen(null)}

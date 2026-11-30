@@ -38,7 +38,7 @@ export function parshaEnglish(he: string): string {
   return `Parshas ${en.join("-")}`;
 }
 
-const DAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbes"];
+const DAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbos"];
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
 /** "Sunday, November 8, 2026" (Saturday is "Shabbes"). */

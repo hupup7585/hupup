@@ -126,3 +126,49 @@ describe("Dashboard words on Settings > Wording", () => {
     expect(page).not.toContain(">Booked revenue<");
   });
 });
+
+describe("Inbox words on Settings > Wording", () => {
+  it("the snooze menu starts as before; a changed name shows; the client list gets them from the server page", async () => {
+    const { snoozeMenu } = await import("@/lib/inbox-snooze-menu");
+    expect(WORD_SECTIONS.inbox.staff).toBe(true);
+    expect(snoozeMenu()).toEqual({ title: "Snooze until...", choices: [["later", "Later today"], ["tomorrow", "Tomorrow"], ["weekend", "This weekend (Sunday)"], ["nextweek", "Next week"]] });
+    await saveSetting(WORD_KEY("inbox.snoozeWeekend") as never, "Sunday morning" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(snoozeMenu().choices[2]).toEqual(["weekend", "Sunday morning"]);
+    const list = readFileSync("src/app/admin/(app)/inbox/MailList.tsx", "utf8");
+    expect(list).not.toContain("customer-words");
+    expect(list).toContain("snooze.choices.map");
+    expect(readFileSync("src/app/admin/(app)/inbox/page.tsx", "utf8")).toContain("snooze={snoozeMenu()}");
+    expect(readFileSync("src/app/admin/(app)/inbox/[id]/page.tsx", "utf8")).toContain("snooze.choices.map");
+  });
+});
+
+describe("Task words on Settings > Wording", () => {
+  it("the status and priority names start as before; a changed name shows; every screen that shows them loads the words", async () => {
+    const { STATUS_LABEL: T, PRIORITY_LABEL: P } = await import("@/lib/tasks");
+    expect(WORD_SECTIONS.tasks.staff).toBe(true);
+    expect([T.todo, T.in_progress, T.done, P.low, P.normal, P.high]).toEqual(["To do", "In progress", "Done", "Low", "Normal", "High"]);
+    await saveSetting(WORD_KEY("tasks.in_progress") as never, "Working on it" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(T.in_progress).toBe("Working on it");
+    expect(T.nope).toBeUndefined();
+    for (const f of ["src/components/MyTasksCard.tsx", "src/app/admin/tasks/page.tsx", "src/app/admin/tasks/[id]/page.tsx", "src/app/admin/tasks/print/page.tsx", "src/lib/tasks-reports.ts", "src/app/admin/deliveries/page.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("loadWords()");
+  });
+});
+
+describe("Staff role names on Settings > Wording", () => {
+  it("start as Owner, Secretary, Delivery; the Staff page and its form (a client screen) get them from the server page", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.roles.staff).toBe(true);
+    expect(["owner", "secretary", "delivery"].map((r) => word(`roles.${r}`))).toEqual(["Owner", "Secretary", "Delivery"]);
+    const form = readFileSync("src/app/admin/(app)/staff/SimpleStaff.tsx", "utf8");
+    expect(form).not.toContain("customer-words");
+    expect(form).toContain("{n.secretary}</option>");
+    expect(form.match(/roleNames=\{roleNames\}/g)).toHaveLength(3);
+    const page = readFileSync("src/app/admin/(app)/staff/page.tsx", "utf8");
+    expect(page).toContain("roleNames={n}");
+    expect(page).toContain('<th className="th">{n.owner}</th>');
+  });
+});

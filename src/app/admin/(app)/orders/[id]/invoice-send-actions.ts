@@ -15,7 +15,7 @@ export async function sendOrderInvoiceAction(orderId: number) {
     const { sendOrderInvoice } = await import("@/lib/invoice-send");
     const r = await sendOrderInvoice(orderId, s.userId ?? null);
     const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
-    msg = r.held ? `It is Shabbes or Yom Tov: invoice ${r.number} goes to ${r.to} by itself ${when}.` : `Invoice ${r.number} emailed to ${r.to}.`;
+    msg = r.held ? `It is Shabbos or Yom Tov: invoice ${r.number} goes to ${r.to} by itself ${when}.` : `Invoice ${r.number} emailed to ${r.to}.`;
   } catch (e) {
     if (!(e instanceof BooksError)) console.error("send invoice failed", e);
     msg = `Not sent: ${e instanceof BooksError ? e.message : "something went wrong. Please try again."}`;

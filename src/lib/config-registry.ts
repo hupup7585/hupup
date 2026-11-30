@@ -42,7 +42,7 @@ export type ConfigDef = {
 
 type Spec = Partial<Omit<ConfigDef, "key" | "default" | "usedBy" | "explain" | "help">> & { mode: ConfigMode; group: string };
 
-const PROTECTED = "Shabbes and Yom Tov closures are protected and cannot be switched off from Admin.";
+const PROTECTED = "Shabbos and Yom Tov closures are protected and cannot be switched off from Admin.";
 const NOT_IN_USE = "Not in use: nothing reads this setting now (Needs Claude to connect before it can be changed).";
 const SYSTEM = "Filled in by the system; nothing to change by hand.";
 
@@ -70,9 +70,9 @@ const EXACT: Record<string, Spec> = {
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code
   // One line of plain words, up to 200 characters (blank = the placeholder); never a link or a page tag
   paidConfirmedLine: { mode: "edit", label: "After paying: the confirmed line over the order", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? "The page needs words here; it cannot be empty." : v.trim().length > 200 ? "Keep the line to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
-  payClosedReopenNotice: { mode: "edit", label: "Payment link: notice when Shabbes and Yom Tov are back to back", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 300 ? "Keep the notice to 300 characters or fewer." : null) },
-  payClosedNotice: { mode: "edit", label: "Payment link: notice on Shabbes and Yom Tov", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 200 ? "Keep the notice to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
-  payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbes", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
+  payClosedReopenNotice: { mode: "edit", label: "Payment link: notice when Shabbos and Yom Tov are back to back", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 300 ? "Keep the notice to 300 characters or fewer." : null) },
+  payClosedNotice: { mode: "edit", label: "Payment link: notice on Shabbos and Yom Tov", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 200 ? "Keep the notice to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
+  payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbos", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
   seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
   staffPromoMode: { mode: "edit", label: "Staff promo sign-up box: Preview mark", group: "Texts and promotions", type: "choice", choices: ["owner_preview", "live"] },
   dashboardCardsOff: page("/admin/", "Orders", { label: "Dashboard: cards switched off", type: "text" }),
@@ -84,7 +84,7 @@ const EXACT: Record<string, Spec> = {
   disconnectCheckSeconds: { mode: "edit", label: "Disconnect check: seconds to wait for a key", group: "Phone: after payment", type: "int", min: 1, max: 15 },
 
   // Locked
-  calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbes and Yom Tov closing" }),
+  calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbos and Yom Tov closing" }),
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
   promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
   recordingFlags: lock(SYSTEM, "Phone: voice", { label: "Recordings that need a new recording (automatic)" }),
@@ -92,8 +92,8 @@ const EXACT: Record<string, Spec> = {
   recordingLinks: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Settings spoken inside recordings", type: "json" }),
   staffHoldMusicOn: { mode: "edit", label: "Hold music while staff are rung", group: "Phone: ringing", type: "bool" },
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
-  staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbes bookings by staff every week", group: "Bookings", type: "bool" },
-  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbes delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
+  staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbos bookings by staff every week", group: "Bookings", type: "bool" },
+  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbos delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
   sensitiveSwitchGuard: { mode: "edit", label: "Safety check before turning on recording, Google voice, card payments or Stripe", group: "Sign-in", type: "bool" },
   callRecording: lock("Waits for the Owner's approval of the recording notice; switched only on Phone settings, never from this list.", "Phone: ringing", { label: "Call recording", page: "/admin/phone/settings" }),
   smsHelpText: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply words (not in use)", wording: true }),
@@ -137,10 +137,10 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
-  mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: Chanukah" }),
-  mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: Chol Hamoed" }),
-  mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbes price: regular weeks" }),
-  phoneMutzeRegularWeeks: lock("Waits for Abraham's approval of the phone lines for regular weeks; switched only on the Offers page.", "Offers and discounts", { label: "Phone offers Mutze Shabbes on regular weeks", page: "/admin/offers" }),
+  mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
+  mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),
+  mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: regular weeks" }),
+  phoneMutzeRegularWeeks: lock("Waits for Abraham's approval of the phone lines for regular weeks; switched only on the Offers page.", "Offers and discounts", { label: "Phone offers Mutze Shabbos on regular weeks", page: "/admin/offers" }),
   deliveryAreas: page("/admin/delivery-settings", "Delivery", { label: "Delivery map areas", type: "json" }),
   localStreets: page("/admin/delivery-settings", "Delivery", { label: "Kiryas Joel $10 streets", type: "list" }),
   blockedCallers: page("/admin/phone/settings", "Phone: ringing", { label: "Blocked callers", type: "list" }),

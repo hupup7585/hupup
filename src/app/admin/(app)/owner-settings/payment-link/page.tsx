@@ -45,7 +45,7 @@ export default async function PaymentLinkSettingsPage({ searchParams }: { search
     <div className="w-full">
       <p className="text-sm"><Link className="font-semibold text-navy underline" href="/admin/owner-settings">Settings</Link> › Payment link</p>
       <h1 className="text-2xl font-black sm:text-3xl">Payment link</h1>
-      <p className="mb-4 mt-1 text-muted">The words a customer sees on the payment link page while payments are closed. On Shabbes the link opens again when Shabbes ends and stays open for one hour; {"{start}"} and {"{end}"} are filled in with those two times, so they must stay in the words. A new line in the box starts a new line on the page. Save makes the words live at once; Undo last change goes back one change each time; Reset to original puts back the first words. Every change is kept in the history and the audit log.</p>
+      <p className="mb-4 mt-1 text-muted">The words a customer sees on the payment link page while payments are closed. On Shabbos the link opens again when Shabbos ends and stays open for one hour; {"{start}"} and {"{end}"} are filled in with those two times, so they must stay in the words. A new line in the box starts a new line on the page. Save makes the words live at once; Undo last change goes back one change each time; Reset to original puts back the first words. Every change is kept in the history and the audit log.</p>
       {ok && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{ok}</p>}
       {err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]">{err}</p>}
       <div className="grid gap-5 xl:grid-cols-[1fr_24rem]">
@@ -88,8 +88,8 @@ export default async function PaymentLinkSettingsPage({ searchParams }: { search
           })}
         </div>
         <aside className="xl:sticky xl:top-4 xl:self-start" data-pay-preview>
-          <h2 className="mb-2 font-bold">Preview: this Shabbes</h2>
-          <p className="mb-2 text-sm text-muted">What a customer sees on <DualDate iso={preview.sat} />, with this week&rsquo;s times{preview.closed?.reopens ? "" : " (no Shabbes closing found for that day)"}.</p>
+          <h2 className="mb-2 font-bold">Preview: this Shabbos</h2>
+          <p className="mb-2 text-sm text-muted">What a customer sees on <DualDate iso={preview.sat} />, with this week&rsquo;s times{preview.closed?.reopens ? "" : " (no Shabbos closing found for that day)"}.</p>
           <div className="rounded-2xl border-2 border-hu-deep bg-white p-5 text-hu-deep" data-pay-preview-box>
             {(preview.closed?.lines ?? []).map((l, n) => <p key={n} className="mb-2 last:mb-0">{l}</p>)}
           </div>

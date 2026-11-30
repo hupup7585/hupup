@@ -246,7 +246,7 @@ export default function PosForm(props: {
             {check.day.closesAtLabel && <div className="badge badge-pending mt-1">{check.day.closesAtLabel}</div>}
             {check.mutze && (
               <div className="mt-2 rounded-lg border-2 border-navy bg-white p-2 font-semibold text-navy" data-mutze-staff>
-                Mutze Shabbes (after Shabbes): {check.mutze.deliveryLabel.replace("Mutze Shabbes, d", "D")}. Pickup {check.mutze.pickupLabel}. One day&apos;s price.
+                Mutze Shabbos (after Shabbos): {check.mutze.deliveryLabel.replace("Mutze Shabbos, d", "D")}. Pickup {check.mutze.pickupLabel}. One day&apos;s price.
               </div>
             )}
             {/* Deep check Nov 30 W: no Thursday to Sunday in Chanukah and Chol Hamoed weeks (no offers those weeks; the tick

@@ -29,6 +29,9 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
+  roles: { title: "Staff role names (staff screens only)", help: "The names of the three staff roles on the Staff page. Customers never see these. Changing a name changes only the words, never what each role can do.", staff: true },
+  tasks: { title: "Task words (staff screens only)", help: "The task status and priority names on Tasks, on each task, on the My tasks card and in the task downloads. Customers never see these. Changing a name changes only the words, never how a task works.", staff: true },
+  inbox: { title: "Inbox words (staff screens only)", help: "The snooze menu in the email Inbox (on the list and on an open email). Customers never see these. Changing a word changes only the words, never when the email comes back.", staff: true },
   dashboard: { title: "Dashboard words (staff screens only)", help: "The card titles and period buttons on the Dashboard (the first Admin page). Customers never see these. Changing a word changes only the words, never the numbers.", staff: true },
   search: { title: "Search words (staff screens only)", help: "The words of the search bar (on the dashboard and the Search page) and the Search page. Customers never see these. Changing a word changes only the words, never what is found.", staff: true },
   status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works.", staff: true },
@@ -107,6 +110,23 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
+  // Staff role names (settings plan, step 4 / section 8; the Staff page)
+  W("roles", "roles.owner", "Owner", "Owner", "The role that can do everything (Abraham).", "Owner", 40),
+  W("roles", "roles.secretary", "Secretary", "Secretary", "The role for bookings and customers.", "Secretary", 40),
+  W("roles", "roles.delivery", "Delivery", "Delivery", "The role for drivers: only their own stops.", "Delivery", 40),
+  // Task words (settings plan, step 4 / section 8; src/lib/tasks.ts)
+  W("tasks", "tasks.todo", "Status: to do", "To do", "A task nobody started yet.", "To do", 40),
+  W("tasks", "tasks.in_progress", "Status: in progress", "In progress", "A task someone is working on.", "In progress", 40),
+  W("tasks", "tasks.done", "Status: done", "Done", "A finished task.", "Done", 40),
+  W("tasks", "tasks.low", "Priority: low", "Low", "A task that can wait.", "Low", 40),
+  W("tasks", "tasks.normal", "Priority: normal", "Normal", "A usual task (the priority picked at first).", "Normal", 40),
+  W("tasks", "tasks.high", "Priority: high", "High", "An urgent task.", "High", 40),
+  // Inbox words (settings plan, step 4; the snooze menu in src/app/admin/(app)/inbox)
+  W("inbox", "inbox.snoozeTitle", "Snooze menu heading", "Snooze until...", "The small heading at the top of the snooze menu.", "Snooze until...", 60),
+  W("inbox", "inbox.snoozeLater", "Snooze: later today", "Later today", "Brings the email back at 6 PM today (or in 3 hours when it is later than 5 PM).", "Later today", 60),
+  W("inbox", "inbox.snoozeTomorrow", "Snooze: tomorrow", "Tomorrow", "Brings the email back tomorrow at 8 AM.", "Tomorrow", 60),
+  W("inbox", "inbox.snoozeWeekend", "Snooze: Sunday", "This weekend (Sunday)", "Brings the email back on Sunday at 8 AM.", "This weekend (Sunday)", 60),
+  W("inbox", "inbox.snoozeNextweek", "Snooze: next week", "Next week", "Brings the email back on Monday at 8 AM.", "Next week", 60),
   // Dashboard words (settings plan, step 4; src/app/admin/(app)/page.tsx)
   W("dashboard", "dashboard.week", "Period button: week", "This week", "The button that shows this week's numbers.", "This week", 60),
   W("dashboard", "dashboard.month", "Period button: month", "This month", "The button that shows this month's numbers (the one picked at first).", "This month", 60),
