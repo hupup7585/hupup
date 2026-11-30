@@ -80,6 +80,7 @@ describe("sequential: one after another, each must press 1", () => {
     await saveSetting("ringAttempts0", "1");
     expect(await call("operator-done", { DialCallStatus: "no-answer" }, "i=2&k=0")).toContain("/api/voice/voicemail?x=0");
     await saveSetting("ringAttempts0", "3");
+    h.session.data = { ...h.session.data, acceptedAt: Date.now() }; // staff pressed 1 (deep check D2: needed for "taken")
     expect(await call("operator-done", { DialCallStatus: "completed" }, "i=1&k=0")).toContain("<Hangup/>");
   });
 });

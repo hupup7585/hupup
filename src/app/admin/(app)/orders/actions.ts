@@ -182,11 +182,30 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     const fromStaffHold = full.order.linkHoldKind === "staff_hold" && full.order.holdExpiresAt && full.order.holdExpiresAt > linkEnd;
     await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
   }
+  // Deep check Nov 29 08:58 D15: a booking over several days (one payment group) is paid on one page for every day: each
+  // other waiting day's hold is renewed the same way (an ended one only when still free), and the text gives the whole
+  // amount the page will charge (it gave this day's only)
+  let dueAll = due;
+  if (full.order.paymentGroupId) {
+    const { getPaymentGroup } = await import("@/lib/orders");
+    const g0 = await getPaymentGroup(orderId);
+    const [me] = await db.select({ holdExpiresAt: schema.orders.holdExpiresAt, linkHoldKind: schema.orders.linkHoldKind }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    for (const d of g0?.orders ?? []) {
+      if (d.order.id === orderId || d.order.status !== "PENDING_PAYMENT") continue;
+      if (d.order.holdExpiresAt && d.order.holdExpiresAt < new Date()) {
+        const { claimIfStillFree } = await import("@/lib/late-payment");
+        if (!(await claimIfStillFree(d.order.id))) return { ok: false, message: "No link sent. The hold on this order ran out and some of its items were booked by someone else meanwhile. Change the items or the date first." };
+      }
+      if (me?.holdExpiresAt) await db.update(schema.orders).set({ holdExpiresAt: me.holdExpiresAt, linkHoldKind: me.linkHoldKind }).where(eq(schema.orders.id, d.order.id));
+    }
+    const g = await getPaymentGroup(orderId);
+    if (g && g.due > 0) dueAll = g.due;
+  }
   const r = await sendOrderText({
     phone,
     email: full.customer?.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)} payment link`,
-    body: `${BUSINESS_NAME} order #${orderNumber(orderId)} for ${messageDate(full.order.eventDate)}: $${(due / 100).toFixed(2)} due. Pay securely here: ${link}`,
+    body: `${BUSINESS_NAME} order #${orderNumber(orderId)} for ${messageDate(full.order.eventDate)}: $${(dueAll / 100).toFixed(2)} due. Pay securely here: ${link}`,
     orderId,
     customerId: full.customer?.id,
     userId: session.userId ?? null,

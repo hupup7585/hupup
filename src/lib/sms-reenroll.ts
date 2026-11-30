@@ -38,6 +38,12 @@ export async function handleStart(tx: Exec, customer: Customer | null, phone: st
   // stopped, so START still asks YES for them
   if (!customer?.smsOptOut && !(customer && (await orderTextsStopped(tx, phone)))) return { sendConfirmation: false, reason: "not_opted_out" };
   if (await activePending(tx, phone, now)) return { sendConfirmation: false, reason: "already_pending" };
+  // Deep check Nov 29 08:58 D6: one question at a time (one pending request per number, index sms_reenroll_one_pending):
+  // a promotions YES question still waiting gives way to the order-texts one; after that YES, promotions are asked again
+  await tx
+    .update(schema.smsReenrollRequests)
+    .set({ status: "canceled", resolvedAt: now, resolution: "start_order_texts_first" })
+    .where(and(eq(schema.smsReenrollRequests.phone, phone), eq(schema.smsReenrollRequests.status, "pending"), eq(schema.smsReenrollRequests.scope, "marketing")));
   await tx.insert(schema.smsReenrollRequests).values({
     phone,
     customerId: customer.id,
@@ -106,6 +112,8 @@ export async function requestPromoConfirmation(
   if (customer?.smsOptOut) return { sendConfirmation: false, reason: "opted_out" };
   if (customer?.marketingOptIn) return { sendConfirmation: false, reason: "already_enrolled" };
   if (await activePending(tx, phone, now, "marketing")) return { sendConfirmation: false, reason: "already_pending" };
+  // D6: an order-texts START question is waiting: that one is answered first (one pending request per number)
+  if (await activePending(tx, phone, now)) return { sendConfirmation: false, reason: "order_texts_pending" };
   await tx.insert(schema.smsReenrollRequests).values({
     phone,
     customerId: customer?.id ?? null,

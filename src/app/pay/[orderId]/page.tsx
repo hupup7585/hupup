@@ -19,7 +19,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentence } from "@/lib/pay-breakdown";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false } };
+export const metadata = { title: "Review and pay | Hup Up Attractions", robots: { index: false }, description: null }; // deep check 08:58 D25 (S42): no description inherited from the home page (noindex)
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -58,6 +58,12 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         </div>
       </main>
     );
+  }
+  // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the hour after Shabbes, a link refused for Shabbes whose hold had
+  // ended (a Friday booking) is brought back while its items are still free; else the expired page below, as before
+  {
+    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
   }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step
   if (before.due > 0 && !onlinePaymentReady())

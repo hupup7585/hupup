@@ -63,6 +63,11 @@ export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; u
   });
 }
 
+/** Every slot as Admin lists it now (lines, pieces, words, items, custom and split slots). */
+export async function currentSlots(): Promise<Slot[]> {
+  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]);
+}
+
 export async function findSlot(key: string): Promise<Slot | null> {
   return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]).find((s) => s.key === key) ?? null;
 }

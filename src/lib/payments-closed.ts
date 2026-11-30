@@ -39,7 +39,16 @@ const etTime = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", min
  */
 export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
   const st = await getSettings();
-  const cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  let cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  // Deep check Nov 29 08:58 D21: Abraham, Nov 28, 2026, 11:05 PM ("only from the shkiah till the rabbanu tam"): never
+  // open before Rabbeinu Tam, also if the reopen time in Admin is set earlier (tzeis or fewer minutes)
+  const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
+  const win = websiteCheckoutWindow(at, st as never);
+  if (!cut.cut && win.closed && win.opensAt) {
+    const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
+    const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
+    cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? SHABBES_EXTRA_MINUTES * 60_000 : 0)) };
+  }
   if (!cut.cut) return null;
   // Deep check (Hark, Nov 29, 1:55 AM): Abraham's words are for Shabbes ending Saturday night. When the closed run ends
   // on another night (Shabbes straight into Yom Tov: Shavuos on Sunday, Erev Pesach on Shabbes), the Yom Tov rule
@@ -47,7 +56,7 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
   if (cut.reason === "Shabbes" && cut.opensAt && etWeekday(cut.opensAt) === 6) {
     const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
-    const reopens = new Date(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000); // Rabbeinu Tam
+    const reopens = new Date(Math.max(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000, win.closed && win.opensAt ? win.opensAt.getTime() : 0)); // Rabbeinu Tam (D21: never earlier)
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again from Shabbes end
     const until = new Date(reopens.getTime() + 60 * 60_000);
     const text = (String(st.payShabbesNotice ?? "").trim() || PAY_SHABBES_DEFAULT).replace(/\\n/g, "\n"); // "\\n" typed in Admin = a new line
@@ -66,10 +75,55 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
 export async function holdRefusedLinkForShabbes(orderIds: number[], until: Date, now = new Date()) {
   if (!orderIds.length) return;
   const { db, schema } = await import("@/lib/db");
-  const { and, eq, gt, inArray, lt } = await import("drizzle-orm");
+  const { and, eq, gt, inArray, lt, sql } = await import("drizzle-orm");
   await db
     .update(schema.orders)
     // the one-time "4 more minutes once you open it" counts as used: Abraham's hour ends exactly at {end} (board finding)
     .set({ holdExpiresAt: until, linkOpenedAt: now, updatedAt: now })
     .where(and(inArray(schema.orders.id, orderIds), eq(schema.orders.status, "PENDING_PAYMENT"), eq(schema.orders.paidCents, 0), gt(schema.orders.holdExpiresAt, now), lt(schema.orders.holdExpiresAt, until)));
+  // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): the refusal is remembered for each order (once per Shabbes), so a
+  // link whose hold had already ended (a Friday booking) can still be paid in that same hour, if its items are free
+  const seen = await db
+    .select({ id: schema.auditLog.entityId })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, SHABBES_REFUSED), inArray(schema.auditLog.entityId, orderIds.map(String)), sql`${schema.auditLog.after}->>'until' = ${until.toISOString()}`));
+  const fresh = orderIds.filter((id) => !seen.some((r) => r.id === String(id)));
+  if (fresh.length) await db.insert(schema.auditLog).values(fresh.map((id) => ({ action: SHABBES_REFUSED, entityType: "order", entityId: String(id), after: { until: until.toISOString() } })));
+}
+
+const SHABBES_REFUSED = "pay.link_refused_shabbes";
+
+/**
+ * Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the one hour after Shabbes ends, a link refused for Shabbes may be
+ * paid like every other Shabbes link (same reopen rule, same words), also a Friday booking whose hold had already
+ * ended: each such day is brought back only while its items are still free (claimIfStillFree, locked, the whole order
+ * checked), and held to the end of that hour. Items taken meanwhile: nothing changes and the existing "expired / items
+ * were booked" handling shows. Never for a day staff cancelled, nor outside the hour. Returns the days brought back.
+ */
+export async function reopenRefusedShabbesLink(orderIds: number[], now = new Date()): Promise<number[]> {
+  if (!orderIds.length) return [];
+  const { db, schema } = await import("@/lib/db");
+  const { and, eq, inArray } = await import("drizzle-orm");
+  const refused = await db
+    .select({ id: schema.auditLog.entityId, after: schema.auditLog.after })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, SHABBES_REFUSED), inArray(schema.auditLog.entityId, orderIds.map(String))));
+  const untilOf = new Map<number, Date>();
+  for (const r of refused) {
+    const u = new Date(String((r.after as { until?: string } | null)?.until ?? ""));
+    // only inside that hour: from Shabbes end (until - 60 minutes) to its end
+    if (!Number.isNaN(u.getTime()) && now < u && now.getTime() >= u.getTime() - 60 * 60_000) untilOf.set(Number(r.id), u);
+  }
+  if (!untilOf.size) return [];
+  const { claimIfStillFree, holdEnded } = await import("@/lib/late-payment");
+  const { cancelledByStaff } = await import("@/lib/orders");
+  const rows = await db.select().from(schema.orders).where(inArray(schema.orders.id, [...untilOf.keys()]));
+  const back: number[] = [];
+  for (const o of rows) {
+    if (o.paidCents > 0 || !holdEnded(o, now) || (await cancelledByStaff(o.id))) continue;
+    if (!(await claimIfStillFree(o.id, now))) continue;
+    await db.update(schema.orders).set({ holdExpiresAt: untilOf.get(o.id)!, linkOpenedAt: now, updatedAt: now }).where(eq(schema.orders.id, o.id));
+    back.push(o.id);
+  }
+  return back;
 }

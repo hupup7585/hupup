@@ -38,6 +38,7 @@ export default async function WordsPage({ searchParams }: { searchParams: Promis
       { id: 3, description: word("receipt.delivery"), qty: 1, unitCents: 2000, lineCents: 2000 },
     ],
     status: "Sent",
+    payments: [{ id: 1, kind: "income", amountCents: 10000 }],
     paidCents: 10000,
     creditCents: 0,
     balanceCents: 21897,

@@ -6,7 +6,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendMessage } from "@/lib/sms";
-import { MARKETING_CONFIRMATION_SMS, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
+import { ConsentBlockedError, MARKETING_CONFIRMATION_SMS, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
 import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
 import { requestPromoByCustomer } from "@/lib/sms-reenroll";
 
@@ -79,7 +79,16 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   const copy = webConsentCopy();
   const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked", ip, userAgent, pageUrl };
   let customerId = customer?.id;
-  if (orders) customerId = await recordConsent({ ...base, scope: "transactional", action: "opt_in", wording: copy.transactional });
+  // Deep check Nov 29 08:58 D14: after STOP then JOIN (promotions back on, order texts still stopped) the order box is
+  // refused by the consent rule (only START then YES lifts a STOP): the page says so instead of an error page
+  if (orders) {
+    try {
+      customerId = await recordConsent({ ...base, scope: "transactional", action: "opt_in", wording: copy.transactional });
+    } catch (e) {
+      if (e instanceof ConsentBlockedError) return { stopped: true };
+      throw e;
+    }
+  }
   // SMS v3: the promo box only requests the confirmation text; YES within 24 hours signs up.
   const v3 = smsTermsV2Active();
   if (promo && !v3) customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
