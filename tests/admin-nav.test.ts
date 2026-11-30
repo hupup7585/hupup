@@ -91,7 +91,7 @@ describe("Bookkeeping in the side menu (Abraham, Nov 9, 2026)", () => {
   });
   it("each page's big title is its own name; the tab row shows only on phones", () => {
     const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
-    expect(page).toContain("data-book-title>{bookTabLabel(tab)}</h1>");
+    expect(page).toContain("data-book-title>{(await import(\"@/lib/bookkeeping-tab-names\")).bookTabNames()[tab] ?? bookTabLabel(tab)}</h1>"); // the name in the Owner's words (Settings > Wording)
     expect(page).toContain('className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections"');
   });
 });

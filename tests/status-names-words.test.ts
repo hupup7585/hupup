@@ -206,3 +206,21 @@ describe("Call outcome names on Settings > Wording", () => {
     }
   });
 });
+
+describe("Bookkeeping tab names on Settings > Wording", () => {
+  it("start as before (16 tabs); a changed name shows in the side menu and as the page title", async () => {
+    const { bookTabNames } = await import("@/lib/bookkeeping-tab-names");
+    const { BOOK_TABS } = await import("@/lib/bookkeeping-tabs");
+    expect(WORD_SECTIONS.booktabs.staff).toBe(true);
+    expect(bookTabNames()).toEqual(Object.fromEntries(BOOK_TABS));
+    await saveSetting(WORD_KEY("booktab.bills") as never, "Bills to pay" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(bookTabNames().bills).toBe("Bills to pay");
+    const side = readFileSync("src/components/Sidebar.tsx", "utf8");
+    expect(side).not.toContain("customer-words");
+    expect(side).toContain("bookNames?.[tab]");
+    for (const f of ["src/app/admin/(app)/layout.tsx", "src/app/admin/tasks/layout.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("bookNames={await sidebarBookNames()}");
+    expect(readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8")).toContain("bookTabNames()[tab]");
+  });
+});
