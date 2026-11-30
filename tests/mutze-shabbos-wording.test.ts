@@ -60,7 +60,7 @@ describe("Mutze Shabbos everywhere (Abraham, Nov 30, 2026, 1:00 PM)", () => {
       expect((p as { label?: string }).label ?? "", k).not.toMatch(BAD);
     }
     expect(PROMPTS.mutze_delivery_lead.text).toBe("We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.");
-    expect(PROMPTS.shabbes_cutoff_part1.text).toContain("one hour after Shabbes, Mutze Shabbes, at");
+    expect(PROMPTS.shabbes_cutoff_part1.text).toContain("one hour after Shabbes, on Mutze Shabbes, at");
   });
   it("a changed line's old recording is not played (the live voice says the new words); a new upload is", async () => {
     const old = new Date(RERECORD_FROM.mutze_delivery_lead.getTime() - 86_400_000);
@@ -91,5 +91,22 @@ describe("Mutze Shabbos everywhere (Abraham, Nov 30, 2026, 1:00 PM)", () => {
     expect(o.mutze_delivery_lead?.recordingId ?? null).toBeNull();
     expect(o.mutze_delivery_lead?.audioUrl ?? null).toBeNull();
     expect(o.mutze_delivery_lead?.text ?? null).toBeNull();
+  });
+  it("shabbes_cutoff_part1, Abraham's 3:21 PM words: 'on Mutze Shabbes', the recorded part ends at 'at'; older recordings and wording are not used", async () => {
+    const t = PROMPTS.shabbes_cutoff_part1.text;
+    expect(t).toBe("Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at");
+    expect(t.endsWith(" at")).toBe(true);
+    // the whole line it is part 1 of says the same words, then the time spoken live
+    expect(PROMPTS.shabbes_cutoff_saved.text.startsWith(`${t} {time}.`)).toBe(true);
+    expect(RERECORD_FROM.shabbes_cutoff_part1.toISOString()).toBe("2026-11-30T20:21:00.000Z");
+    expect(RERECORD_FROM.shabbes_cutoff_saved.toISOString()).toBe("2026-11-30T20:21:00.000Z");
+    const before = new Date("2026-11-30T20:00:00Z"); // after the 1:00 PM change, before 3:21 PM: the old words
+    const [r] = await db.insert(schema.promptRecordings).values({ promptKey: "shabbes_cutoff_part1", source: "upload", fileName: "p1.mp3", contentType: "audio/mpeg", sizeBytes: 10, complete: true, createdAt: before } as never).returning();
+    await db.delete(schema.voicePrompts).where(eq(schema.voicePrompts.key, "shabbes_cutoff_part1"));
+    await db.insert(schema.voicePrompts).values({ key: "shabbes_cutoff_part1", recordingId: r.id, audioUrl: "https://x/p1.mp3", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Mutze Shabbes, at", updatedAt: before } as never);
+    const o = await loadPromptOverrides();
+    expect(o.shabbes_cutoff_part1?.recordingId ?? null).toBeNull();
+    expect(o.shabbes_cutoff_part1?.audioUrl ?? null).toBeNull();
+    expect(o.shabbes_cutoff_part1?.text ?? null).toBeNull();
   });
 });
