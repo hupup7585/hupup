@@ -106,6 +106,9 @@ describe("holiday weeks: whole calls", () => {
     expect(c!.lines.join(" ")).not.toMatch(/Saturday night/);
     const ends = bookingLock(new Date(candles.getTime() + 60_000)).opensAt!;
     expect(await paymentsClosed(new Date(ends.getTime() - 60_000))).not.toBeNull();
-    expect(await paymentsClosed(ends)).toBeNull();
+    // Q41 (Abraham, Nov 30, 2026, 10:26 PM ET): Shabbes and Yom Tov back to back: the next working day at business hours
+    expect(await paymentsClosed(ends)).not.toBeNull();
+    expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2029-05-22");
+    expect(await paymentsClosed(c!.reopens!)).toBeNull();
   });
 });
