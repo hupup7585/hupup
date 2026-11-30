@@ -1,6 +1,8 @@
 import { bookingCutoff } from "@/lib/jewish-calendar";
 import { getSettings } from "@/lib/settings";
 import { calendarNow } from "@/lib/clock";
+import { writtenShabbos } from "@/lib/written-shabbos";
+export { writtenShabbos };
 
 /**
  * Placeholder for the pay page's closed notice (Abraham, Nov 27, 2026: the wording is NOT approved yet; it is on
@@ -28,7 +30,19 @@ export const PAY_HEADING = "Thank you for booking with Hup Up Attractions!";
  * text: payShabbesNotice). "A good Shabbes!" is its own line.
  */
 export const PAY_SHABBES_DEFAULT =
-  "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!";
+  "Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbos!";
+
+
+/**
+ * The blessing under the closed notice (Abraham, Nov 30, 2026, 12:39 AM ET): shown like a heading (larger, centered,
+ * bold, Title Case), "A Good Shabbos!" for Shabbos and "A Good Yom Tov!" for Yom Tov. A notice whose last line is the
+ * blessing ("A good Shabbos!") gives it up to the heading, so it shows once.
+ */
+export function closedNoticeParts(c: { reason: "Shabbes" | "Yom Tov"; lines: string[] }): { lines: string[]; blessing: string } {
+  const blessingRe = /^a good (shabbos|shabbes|yom tov)!?$/i;
+  const lines = c.lines.filter((l) => !blessingRe.test(l.trim()));
+  return { lines, blessing: c.reason === "Shabbes" ? "A Good Shabbos!" : "A Good Yom Tov!" };
+}
 
 const etTime = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 
@@ -60,11 +74,11 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again from Shabbes end
     const until = new Date(reopens.getTime() + 60 * 60_000);
     const text = (String(st.payShabbesNotice ?? "").trim() || PAY_SHABBES_DEFAULT).replace(/\\n/g, "\n"); // "\\n" typed in Admin = a new line
-    const lines = text.replace(/\{start\}/g, etTime(reopens)).replace(/\{end\}/g, etTime(until)).split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const lines = writtenShabbos(text).replace(/\{start\}/g, etTime(reopens)).replace(/\{end\}/g, etTime(until)).split(/\n+/).map((l) => l.trim()).filter(Boolean);
     return { reason: "Shabbes", lines, reopens, until };
   }
   // Yom Tov: today's rule (Open decisions 32). Admin plan (Nov 28, 2026): the Owner's published words, else the placeholder
-  return { reason: cut.reason ?? "Yom Tov", lines: [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER], reopens: null, until: null };
+  return { reason: cut.reason ?? "Yom Tov", lines: [writtenShabbos(String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER)], reopens: null, until: null };
 }
 
 /**

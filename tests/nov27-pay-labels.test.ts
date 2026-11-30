@@ -90,7 +90,7 @@ describe("pay page labels", () => {
     expect(time).toMatch(/^\d{1,2}:\d{2} PM$/);
     h.orders = [day(7, { eventDate: "2026-12-11", pickupDate: "2026-12-12", subtotalCents: 15000, totalCents: 15000 }, [{ qty: 1, name: "Castle", unitPriceCents: 15000 }])];
     const html = await page();
-    expect(html).toContain(`Please have the rental outside your door on Mutze Shabbes ${time}.`);
+    expect(html).toContain(`Please have the rental outside your door on Mutze Shabbos ${time}.`);
     expect(html).not.toContain("by 9:00 AM.");
     // the time follows the Admin setting (Offers: Friday pickup minutes after Shabbes ends)
     const later = mutzePickupTime("2026-12-12", { ...(s as object), holidayPickupAfterShabbesMin: "90" } as never)!;

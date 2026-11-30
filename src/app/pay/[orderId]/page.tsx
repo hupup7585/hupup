@@ -2,7 +2,8 @@ import { firstParams } from "@/lib/filter-params";
 import { after } from "next/server";
 import { runWhileAwake } from "@/lib/cron-schedule";
 import { prefillFor } from "@/lib/pay-prefill";
-import { PAY_HEADING, holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
+import { PAY_HEADING, closedNoticeParts, holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { notFound, redirect } from "next/navigation";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
 import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
@@ -53,9 +54,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
           <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
-          {closed.lines.map((l, i) => (
+          {closedNoticeParts(closed).lines.map((l, i) => (
             <p key={i} className={i === 0 ? "mt-4" : "mt-3 font-bold"} data-closed-line>{l}</p>
           ))}
+          {/* Abraham, Nov 30, 2026, 12:39 AM ET: the blessing as a heading under the closed message */}
+          <p className="mt-6 text-center text-2xl font-extrabold leading-snug" data-closed-blessing>{closedNoticeParts(closed).blessing}</p>
         </div>
       </main>
     );
@@ -122,7 +125,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
-  const pickupLine = pickupSentence(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never);
+  const pickupLine = writtenShabbos(pickupSentence(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">
@@ -140,8 +143,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               {day.lines.map((l, n) => (
                 <li key={n} className="flex justify-between" data-pay-line>
                   <span>
-                    {l.label}
-                    {l.note ? <span className="block text-xs text-hu-deep/70">{l.note}</span> : null}
+                    {writtenShabbos(l.label)}
+                    {l.note ? <span className="block text-xs text-hu-deep/70">{writtenShabbos(l.note)}</span> : null}
                   </span>
                   <span>{money(l.cents)}</span>
                 </li>
@@ -155,7 +158,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             <ul className="mt-1 space-y-1 text-sm">
               {breakdown.discounts.map((l, n) => (
                 <li key={n} className="flex justify-between font-semibold" data-pay-discount>
-                  <span>{l.label}</span>
+                  <span>{writtenShabbos(l.label)}</span>
                   <span>-{money(-l.cents)}</span>
                 </li>
               ))}
@@ -168,7 +171,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             <ul className="mt-1 space-y-1 text-sm text-hu-deep/80">
               {breakdown.alreadyPaid.map((l, n) => (
                 <li key={n} className="flex justify-between gap-3" data-pay-already-paid>
-                  <span>{l.label}</span>
+                  <span>{writtenShabbos(l.label)}</span>
                   <span className="shrink-0 font-semibold">{BREAKDOWN_LABELS.alreadyPaid}</span>
                 </li>
               ))}

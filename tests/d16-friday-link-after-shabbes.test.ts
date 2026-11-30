@@ -67,7 +67,7 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     at("2027-01-15T19:00:00Z"); // Friday 2:00 PM: link sent, held 10 minutes (ends 2:10 PM, nobody paid)
     const { o } = await fridayBooking("2027-01-15", new Date("2027-01-15T19:10:00Z"));
     at("2027-01-15T21:25:00Z"); // 4:25 PM: opened after the cut-off
-    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     at("2027-01-16T23:35:00Z"); // Saturday 6:35 PM: Shabbes is out
     expect(await agree(o.id)).toMatch(/^redirect: .*hupupsandbox/); // before the decision: "This payment link has expired."
     expect(await hold(o.id)).toBe("2027-01-17T00:05"); // to the end of Abraham's hour (7:05 PM)
@@ -77,7 +77,7 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     at("2027-01-15T19:00:00Z");
     const { o, p } = await fridayBooking("2027-01-15", new Date("2027-01-15T19:10:00Z"));
     at("2027-01-15T21:25:00Z");
-    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-01-15", pickupDate: "2027-01-15", subtotalCents: 15000, totalCents: 15000 }).returning();
     await db.insert(schema.orderItems).values({ orderId: other.id, productId: p.id, qty: 1, unitPriceCents: 15000 });
     at("2027-01-16T23:35:00Z");
@@ -90,7 +90,7 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     at("2027-01-15T19:00:00Z");
     const { o } = await fridayBooking("2027-01-15", new Date("2027-01-15T19:10:00Z"));
     at("2027-01-15T21:25:00Z");
-    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     at("2027-01-17T00:10:00Z");
     expect(await reopenRefusedShabbesLink([o.id])).toEqual([]);
     expect(await agree(o.id)).toBe("error: This payment link has expired.");
@@ -100,7 +100,7 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     at("2027-01-15T21:20:00Z");
     const { o } = await fridayBooking("2027-01-15", new Date("2027-01-15T21:30:00Z"));
     at("2027-01-15T21:25:00Z");
-    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbes/);
+    expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     expect(await hold(o.id)).toBe("2027-01-17T00:05");
     at("2027-01-16T23:35:00Z");
     expect(await agree(o.id)).toMatch(/^redirect: .*hupupsandbox/);

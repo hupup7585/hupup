@@ -22,6 +22,7 @@ const rentalTilesOneColor = () => RENTAL_TILES_LIVE_APPROVED || process.env.VERC
 import { websiteCatalogFormShown } from "@/lib/catalog-request";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
 import { titleCase } from "@/lib/title-case";
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const revalidate = 60; // hours and catalog come from Admin; saves also refresh right away
 
@@ -278,7 +279,7 @@ export default async function Home() {
               </a>
             </div>
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">
-              {websiteHoursLines(settings).map((line) => {
+              {websiteHoursLines(settings).map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
                 const i = line.indexOf(": ");
                 return (
                   <li key={line} className="py-3">

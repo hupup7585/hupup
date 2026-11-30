@@ -1,3 +1,4 @@
+import { writtenShabbos } from "@/lib/written-shabbos";
 import { firstParams } from "@/lib/filter-params";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { HEADER_LOGO } from "@/components/site/parts";
@@ -82,7 +83,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                       <ul className="mt-2 space-y-1">
                         {day.lines.map((l, n) => (
                           <li key={n} className="flex justify-between gap-3" data-paid-line>
-                            <span>{l.label}{l.note ? <span className="block text-xs opacity-70">{l.note}</span> : null}</span>
+                            <span>{writtenShabbos(l.label)}{l.note ? <span className="block text-xs opacity-70">{writtenShabbos(l.note)}</span> : null}</span>
                             <span className="shrink-0">${(l.cents / 100).toFixed(2)}</span>
                           </li>
                         ))}
@@ -90,7 +91,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                     </section>
                   ))}
                   {lines.discounts.map((l, n) => (
-                    <p key={n} className="mt-2 flex justify-between gap-3 font-semibold" data-paid-discount><span>{l.label}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
+                    <p key={n} className="mt-2 flex justify-between gap-3 font-semibold" data-paid-discount><span>{writtenShabbos(l.label)}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
                   ))}
                 </div>
               )}
