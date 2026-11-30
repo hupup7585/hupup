@@ -296,25 +296,26 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
 
 /** The link page wording, approved by Abraham (Nov 13, 2026). */
 export const LINK_TEXT = {
-  expiredTitle: "This payment link has expired",
-  // Abraham's wording, Nov 13, 2026 (approved)
-  expiredBody: (n: number) =>
-    n === 1
-      ? "Your item was back into stock so other customers could book. Tap below to check if it's still free for your date."
-      : "Your items were back into stock so other customers could book. Tap below to check if they are still free for your date.",
-  checkButton: "Check availability again",
-  // Abraham's wording, Nov 13, 2026 (approved): 10 minutes for a phone order, 25 for an Admin link
-  heldAgain: (min: number) => `It's still available! We are holding it for you for the next ${min} minutes.`,
-  // Abraham's wording, Nov 13, 2026 (approved)
-  gone: (n: number) => `${n === 1 ? "This item is" : "These items are"} no longer available for your date.`,
-  goneCall: "Please call us at (845) 777-7585, to choose another option or another day.",
-  // The nearest options (same as the phone line offers). Abraham's wording, Nov 13, 2026 (approved)
-  optionsIntro: "Here are the nearest options that are free for you right now. Tap one to hold it for you:",
-  // Abraham's wording, Nov 18, 2026 (approved; replaces the Nov 13 note): 10 minutes from the text, plus 4 once opened
-  // Abraham, Nov 26, 2026, 14:04 ("Go ahead, fix it"): the same approved words with this link's own hold minutes
-  // (phone-sent links: the phone hold, 10; staff and Admin links: the Admin hold, 25), never a fixed number
-  // Abraham, Nov 30, 2026, 12:19 AM ET: "Once you open it, you get 4 more minutes to pay." -> his approved words
-  cardNote: (min: number, startMin = 5) => `This link holds your booking for ${min} minutes. ${cw().word("paylink.startPaying", { minutes: startMin })}`,
+  // Abraham's approved words (Nov 13 and Nov 18, 2026), editable on Settings > Wording ("Payment link page")
+  get expiredTitle() {
+    return cw().word("paylink.expiredTitle");
+  },
+  expiredBody: (n: number) => cw().word(n === 1 ? "paylink.expiredBodyOne" : "paylink.expiredBodyMany"),
+  get checkButton() {
+    return cw().word("paylink.checkButton");
+  },
+  // 10 minutes for a phone order, 25 for an Admin link
+  heldAgain: (min: number) => cw().word("paylink.heldAgain", { minutes: min }),
+  gone: (n: number) => cw().word(n === 1 ? "paylink.goneOne" : "paylink.goneMany"),
+  get goneCall() {
+    return cw().word("paylink.goneCall");
+  },
+  // The nearest options (same as the phone line offers)
+  get optionsIntro() {
+    return cw().word("paylink.optionsIntro");
+  },
+  // this link's own hold minutes (phone 10, staff and Admin 25); Abraham, Nov 30, 2026, 12:19 AM ET: the start-paying words
+  cardNote: (min: number, startMin = 5) => `${cw().word("paylink.holdNote", { minutes: min })} ${cw().word("paylink.startPaying", { minutes: startMin })}`,
 };
 
 /** Which hold this order's payment link has: the one that sent it, else by how it was booked. */

@@ -13,13 +13,18 @@ import { ORDER_STATUSES } from "@/lib/db/schema";
 import DualDate from "@/components/DualDate";
 import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
+import { word } from "@/lib/customer-words";
+import { getSettings } from "@/lib/settings";
+import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
+import { saveCsvColumnsAction } from "./csv-actions";
 
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string }>;
 }) {
-  await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
+  const staff = await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
   // Abraham, Nov 29, 2026, 7:12 PM: a card sale Sola approved shows Paid here, even when Sola's notice never came
   await (await import("@/lib/sola-sweep")).sweepSoon("Orders list opened");
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
@@ -28,7 +33,8 @@ export default async function OrdersPage({
   const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to });
   // Admin bugs 2 and 12 (Nov 24, 2026): the count, and how many abandoned phone carts "All" leaves out
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
-  const csv = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
+  const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
+  const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -38,6 +44,24 @@ export default async function OrdersPage({
           <Link className="btn" href="/admin/pos">+ New booking</Link>
         </div>
       </div>
+      {csvOff && (
+        /* Settings plan step 4 (Owner only): a tick per CSV column; an unticked column is left out of Download CSV */
+        <details className="card mb-5 p-4" data-csv-columns open={sp.csvSaved === "1" || undefined}>
+          <summary className="cursor-pointer font-bold">CSV columns{csvOff.size ? ` (${csvOff.size} switched off)` : ""}</summary>
+          <p className="mt-1 text-sm text-muted">Tick the columns you want in Download CSV. An unticked column is left out. The Order column always stays, so each row can be matched to its order.{sp.csvSaved === "1" && <b className="ml-1 text-navy" data-csv-saved>Saved.</b>}</p>
+          <form action={saveCsvColumnsAction} className="mt-3">
+            <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+              {ORDERS_CSV_COLUMNS.map((c) => (
+                <label key={c} className="flex items-center gap-2">
+                  <input type="checkbox" name="col" value={c} defaultChecked={!csvOff.has(c)} disabled={c === ALWAYS_ON} data-csv-col={c} />
+                  {c}
+                </label>
+              ))}
+            </div>
+            <button className="btn mt-3" type="submit">Save CSV columns</button>
+          </form>
+        </details>
+      )}
       <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <input name="q" defaultValue={sp.q} placeholder="Name, phone, address or order number" className="input" />
         <select name="status" defaultValue={sp.status || "ALL"} className="input">
@@ -59,8 +83,8 @@ export default async function OrdersPage({
         <table className="w-full min-w-[860px] text-sm">
           <thead>
             <tr>
-              <th className="th">Order number</th><th className="th">Customer</th><th className="th">Event → pickup</th>
-              <th className="th">Items</th><th className="th">Channel</th><th className="th">Total</th><th className="th">Paid</th><th className="th">Status</th>
+              {/* the column names in the Owner's words (Settings > Wording, Orders list column names) */}
+              {["number", "customer", "dates", "items", "channel", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
             </tr>
           </thead>
           <tbody>

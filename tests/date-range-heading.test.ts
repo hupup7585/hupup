@@ -40,7 +40,7 @@ describe("date range heading", () => {
     expect(yi[0]).toContain("text-[0.85em]");
     expect(yi[0]).toContain("text-[#6B7A90]");
     const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
-    expect(cal).toContain('<DateRangeHeading title="Availability" from={start} to={end} />');
+    expect(cal).toContain('<DateRangeHeading title={word("calendar.title")} from={start} to={end} />'); // the heading in the Owner's words (Settings > Wording; starts as "Availability")
     expect(cal).not.toContain("Availability · ");
     expect(readFileSync("src/app/admin/(app)/bookkeeping/print/page.tsx", "utf8")).toContain("<DateRangeHeading from={from} to={to}");
   });

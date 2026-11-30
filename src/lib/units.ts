@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { addDays, todayISO } from "@/lib/dates";
 import { lastHeldDay } from "@/lib/availability";
 import { sendEmail } from "@/lib/notify";
+import { loadWords, word } from "@/lib/customer-words";
 
 /*
  * Equipment units (Abraham, Nov 15, 2026).
@@ -16,13 +17,13 @@ import { sendEmail } from "@/lib/notify";
  *  - Every status change is kept with the staff member and the reason. Owner and Secretary may change a status;
  *    taking a unit out of service needs a reason. Adding units is Owner only.
  */
-export const UNIT_STATUS_LABEL: Record<UnitStatus, string> = {
-  available: "Available",
-  maintenance: "Under maintenance",
-  damaged: "Damaged",
-  missing: "Missing",
-  unavailable: "Unavailable",
-};
+/** The unit status names, in the Owner's words (Settings > Wording, Equipment unit status names; the defaults are
+ * "Available", "Under maintenance", "Damaged", "Missing", "Unavailable"). Read fresh each time; call loadWords() first. */
+const UNIT_STATUS_KEYS: UnitStatus[] = ["available", "maintenance", "damaged", "missing", "unavailable"];
+export const UNIT_STATUS_LABEL = Object.defineProperties(
+  {} as Record<UnitStatus, string>,
+  Object.fromEntries(UNIT_STATUS_KEYS.map((k) => [k, { enumerable: true, get: () => word(`unitstatus.${k}`) }])),
+);
 
 type Who = { userId: number | null; role: string; name?: string };
 
@@ -110,6 +111,7 @@ export async function setUnitStatus(unitId: number, status: UnitStatus, reason: 
       if (!moved) conflicts.push(`order #${1000 + d.orderId} on ${d.day}`);
     }
     conflicts = [...new Set(conflicts)];
+    if (conflicts.length) await loadWords();
     if (conflicts.length) await alertConflict(`Unit ${u.code} was taken out of service (${UNIT_STATUS_LABEL[status]}).`, conflicts);
   } else {
     // back in service: upcoming confirmed bookings of this item that were left without a unit get one again

@@ -54,7 +54,7 @@ describe("Second day (50% off)", () => {
     const { docFromBooking, docDetail } = await import("@/lib/invoices");
     const doc = await docFromBooking(o.id, "invoice", null);
     const d = await docDetail(doc.id);
-    expect(d!.lines.map((l) => [l.description, l.unitCents])).toContainEqual(["Castle: Sun, Jan 24, 2027 – Second day (50% off)", 10000]); // Abraham, Nov 29, 2026: one dated line per item
+    expect(d!.lines.map((l) => [l.description, l.detail, l.unitCents])).toContainEqual(["Jumping Balloon - Castle", "Sun, Jan 24, 2027 – Second day (50% off)", 10000]); // Abraham, Nov 29, 2026: one dated line per item
     expect(doc.amountCents).toBe(32000);
   });
   it("the order page and the bookkeeping export show it", () => {

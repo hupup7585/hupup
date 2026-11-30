@@ -16,6 +16,7 @@ const money = (c: number | null) => (c == null ? "" : `$${(c / 100).toLocaleStri
 /** Equipment units (Abraham, Nov 15, 2026). One row per physical unit; only Available units can be booked. */
 export default async function UnitsPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string; unit?: string }> }) {
   const staff = await requireAdmin();
+  await (await import("@/lib/customer-words")).loadWords(); // the unit status names in the Owner's words (Settings > Wording)
   const owner = staff.role === "owner";
   const { m: rawM, ms, unit } = await searchParams;
   const m = trustedMsg(rawM, ms);
