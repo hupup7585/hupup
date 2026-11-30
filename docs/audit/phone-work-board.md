@@ -349,3 +349,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   from ..." label from staffMutze, so no phone Mutze booking is saved without its delivery time (phoneMutzeSaturday and
   staffMutze both need a plain Shabbos and an open Sunday). Kept as test deep-check-1130e-phone-mutze-label-scan.
   Deep-check column empty again; no open phone code item in any column.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: item 28.1 (Abraham, 10:45 PM ET: "Please make
+  sure someone is home to receive it." at the end of every booking confirmation text and email of a delivered order)
+  checked on every path that sends one: all go through paymentReceivedNotices / confirmationText (payment-result.ts
+  withSomeoneHome): the pay link and website (sola-notice), pay by phone (Sola PhonePay, both confirm paths; Stripe
+  voice), the Owner's Confirm after the cut-off, and the "text me my confirmation" step (flow.ts confirmationText).
+  New whole simulated call: a card payment on the phone line for a delivered order sends the text and email ending
+  with the line; a pickup order does not (test deep-check-1130e-phonepay-someone-home; fails if the line is taken out).
+  Deep-check column empty again; no open phone code item in any column.
