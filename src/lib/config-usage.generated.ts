@@ -273,6 +273,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
  ],
+ "posItemPhotosOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/page.tsx"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"

@@ -37,6 +37,8 @@ export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 export default function PosForm(props: {
   /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
   payChoicesOff?: string[];
+  /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
+  showPhotos?: boolean;
   today: string;
   initialDate: string;
   initialProduct: number | null;
@@ -283,7 +285,7 @@ export default function PosForm(props: {
                     <Fragment key={p.id}>
                     <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
                       {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
-                      {props.photos?.[p.id] ? (
+                      {props.showPhotos === false ? null : props.photos?.[p.id] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
                       ) : (

@@ -39,6 +39,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       )}
       <PosForm
         payChoicesOff={payOff}
+        showPhotos={settings.posItemPhotosOn !== false && String(settings.posItemPhotosOn) !== "false"}
         today={todayISO()}
         initialDate={sp.date && isValidISO(sp.date) ? sp.date : ""}
         initialProduct={sp.product ? Number(sp.product) : null}

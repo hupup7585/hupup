@@ -83,3 +83,13 @@ describe("New booking: payment choices", () => {
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain('staff.role === "owner" && (');
   });
 });
+
+describe("New booking: item photos switch", () => {
+  it("on at first; off hides the photos and the empty photo boxes; on All settings with a plain explanation", async () => {
+    const { configDefs } = await import("@/lib/config-registry");
+    expect((await getSettings()).posItemPhotosOn).toBe(true);
+    expect(configDefs().find((d) => d.key === "posItemPhotosOn")).toMatchObject({ mode: "edit", type: "bool" });
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("showPhotos={settings.posItemPhotosOn !== false");
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("props.showPhotos === false ? null");
+  });
+});
