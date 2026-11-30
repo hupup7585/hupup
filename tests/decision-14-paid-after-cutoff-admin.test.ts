@@ -23,7 +23,7 @@ import { PAID_AFTER_CUTOFF_EXPLAIN, PAID_AFTER_CUTOFF_REASON, PAID_AFTER_CUTOFF_
 async function flagged() {
   const [c] = await db.insert(schema.categories).values({ name: `Cat ${Math.random()}`, sortOrder: 1 }).returning();
   const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: `Castle ${Math.random()}`, priceCents: 20000, quantity: 1 }).returning();
-  const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "WEB", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 20000, totalCents: 20000, paidCents: 20000 }).returning();
+  const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 20000, totalCents: 20000, paidCents: 20000 }).returning();
   await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
   await setOrderStatus(o.id, "NEEDS_ATTENTION", {}, { reason: PAID_AFTER_CUTOFF_REASON });
   return { id: o.id, productId: p.id };
@@ -64,7 +64,7 @@ describe("decision 14: paid after the Shabbes cut-off, the Owner's review", () =
   });
 
   it("another Needs attention order is not reviewed here", async () => {
-    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "WEB", eventDate: "2026-12-20", pickupDate: "2026-12-21" }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-20", pickupDate: "2026-12-21" }).returning();
     await setOrderStatus(o.id, "NEEDS_ATTENTION", {}, { reason: "Paid less than the total" });
     expect((await reviewPaidAfterCutoff(o.id, "confirm", null)).ok).toBe(false);
   });
