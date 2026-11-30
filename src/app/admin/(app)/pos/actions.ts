@@ -217,6 +217,12 @@ export async function createBookingAction(input: {
     if (r.reason === "needs_maze") return { ok: false, message: "Not booked. The additional laser gun packs go only with an inflatable maze on the same booking." };
     return { ok: false, message: "Could not create the booking." };
   }
+  // Tax exempt: set before ANY pricing (deep check Nov 30 W: a cash or check taken now priced the order, tax included,
+  // before the flag was written, so the tax-free amount staff took counted as short and the books showed a taxed sale)
+  if (input.taxExempt) {
+    await db.update(schema.orders).set({ taxExempt: true, exemptNumber: exemptNumber || null }).where(eq(schema.orders.id, r.orderId));
+    await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.tax_exempt", entityType: "order", entityId: String(r.orderId), after: { taxExempt: true, exemptNumber: exemptNumber || null, at: "new booking" } });
+  }
   // Offers need the customer on the order (4th Sunday free counts their Sundays): the rentals total again
   {
     const { refreshOrderTotals } = await import("@/lib/orders");
@@ -279,8 +285,6 @@ export async function createBookingAction(input: {
   // Tax exempt: set before pricing, so the total, the link and the books have no sales tax; the certificate file is
   // attached right away when staff chose one (else the order shows Certificate missing and the form goes out below)
   if (input.taxExempt) {
-    await db.update(schema.orders).set({ taxExempt: true, exemptNumber: exemptNumber || null }).where(eq(schema.orders.id, r.orderId));
-    await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.tax_exempt", entityType: "order", entityId: String(r.orderId), after: { taxExempt: true, exemptNumber: exemptNumber || null, at: "new booking" } });
     if (input.exemptFile?.base64) {
       const { attachExemptFile } = await import("@/lib/tax-exempt");
       const a = await attachExemptFile(r.orderId, { name: input.exemptFile.name, type: input.exemptFile.type, bytes: Buffer.from(input.exemptFile.base64, "base64") }, session.userId ?? null);
