@@ -1078,11 +1078,20 @@ export type PromptKey = keyof typeof PROMPTS;
  * says the new words until a new recording is uploaded.
  */
 export const RERECORD_FROM: Record<string, Date> = {
+  // Key 8 endings, new words (Abraham, Nov 30, 2026, 12:29 AM ET): piece 1 only, the star line and goodbye follow.
+  // Hark's 5:10 PM check found the old approved words saved in Admin still playing ("in two separate messages ... Bye
+  // for now!"): wording and recordings saved before this time are the old words and are not used.
+  catalog_texted: new Date("2026-11-30T05:29:00Z"),
+  catalog_emailed: new Date("2026-11-30T05:29:00Z"),
   mutze_delivery_lead: new Date("2026-11-30T20:01:00Z"), // new words again, Abraham, Nov 30, 2026, 3:01 PM ET
   // "on Mutze Shabbes" (Abraham, Nov 30, 2026, 3:21 PM ET, approved, exact)
   shabbes_cutoff_saved: new Date("2026-11-30T20:21:00Z"),
   shabbes_cutoff_part1: new Date("2026-11-30T20:21:00Z"),
 };
+/** When a line's (or a piece's: "key#1") words last changed in the code, or null (the piece follows its whole line). */
+export function rerecordFrom(key: string): Date | null {
+  return RERECORD_FROM[key] ?? RERECORD_FROM[key.split("#")[0]] ?? null;
+}
 export type PromptOverride = { /** the words its uploaded recording says (Nov 30, 2026: price lines) */ recordedWords?: string | null; text: string | null; audioUrl: string | null; recordingId?: number | null; approvedAt?: Date | null; googleRecordingId?: number | null; lineSet?: string | null };
 
 /**
@@ -1129,7 +1138,7 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       if (r.recordingId && !good) console.warn(`[voice] slot ${r.key} points at recording #${r.recordingId}, which is not a finished upload for that slot: not played`);
       // Abraham, Nov 30, 2026, 1:00 PM ET: a line whose words changed must be recorded again; an older upload is not
       // played (it says the old words), the live voice says the new words until Hark uploads the new recording
-      const changedAt = RERECORD_FROM[r.key];
+      const changedAt = rerecordFrom(r.key);
       // and wording saved in Admin before the change is the old wording too: the new default is spoken
       const oldText = Boolean(changedAt && r.text && r.updatedAt && new Date(r.updatedAt).getTime() < changedAt.getTime());
       const r1 = oldText ? { ...r, text: null } : r;

@@ -1,6 +1,6 @@
 import type { TimerKey } from "@/lib/ivr/timers";
 import type twilio from "twilio";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { PromptKey, PromptOverrides } from "./prompts";
 import type { CallSession } from "./session";
@@ -118,6 +118,31 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
     return vr;
   }
 
+  /*
+   * Hark's check (Nov 30, 2026, 5:10 PM ET, B4, security): the box number had no try limit (a real call on Sun Nov 29,
+   * 2:54 AM ET pressed star 7 4 during the key 9 greeting and tried 10 wrong box numbers). Like the password: after 3
+   * wrong box numbers from the same caller (this call, or the same number within 30 minutes) the box number is not asked
+   * again: "Sorry, that is not a valid selection." (not_valid), then disconnect_goodbye, and the call ends. Existing
+   * recordings only, no new words. Every wrong try is logged.
+   */
+  const WRONG_BOX = "Wrong box number";
+  const callerNumber = (ctx: Ctx) => ctx.session?.fromNumber ?? ctx.from ?? "";
+  async function boxNumberLocked(ctx: Ctx): Promise<boolean> {
+    const since = new Date(Date.now() - 30 * 60_000);
+    const who = callerNumber(ctx);
+    const rows = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.voicemailActions)
+      .where(and(eq(schema.voicemailActions.action, WRONG_BOX), gt(schema.voicemailActions.createdAt, since), who ? sql`(${schema.voicemailActions.detail} = ${who} OR ${schema.voicemailActions.callSid} = ${ctx.callSid})` : eq(schema.voicemailActions.callSid, ctx.callSid)));
+    return Number(rows[0]?.n ?? 0) >= 3;
+  }
+  function boxNumberLockedEnd(vr: VR, ctx: Ctx) {
+    h.sp(vr, ctx, "not_valid");
+    h.sp(vr, ctx, "disconnect_goodbye");
+    vr.hangup();
+    return vr;
+  }
+
   const handlers: Record<string, (ctx: Ctx, vr: VR) => Promise<VR> | VR> = {
     // ---- sign in ----
     async "vm-start"(ctx, vr) {
@@ -125,14 +150,20 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
       const box = await personalBoxForCaller(ctx.session?.fromNumber ?? ctx.from);
       return box ? h.back(vr, "vm-pass", { b: box.id }) : h.back(vr, "vm-num");
     },
-    "vm-num"(ctx, vr) {
+    async "vm-num"(ctx, vr) {
+      if (await boxNumberLocked(ctx)) return boxNumberLockedEnd(vr, ctx);
       const g = keys(vr, "vm-num-heard", {}, { numDigits: 6, finishOnKey: "#" });
       h.sp(g, ctx, "vm_box_number");
       return noKey(vr, ctx, "vm-num");
     },
     async "vm-num-heard"(ctx, vr) {
+      if (await boxNumberLocked(ctx)) return boxNumberLockedEnd(vr, ctx);
       const box = await boxByNumber((ctx.body.Digits ?? "").replace(/\D/g, ""));
-      if (!box) return wrong(vr, ctx, "vm-num");
+      if (!box) {
+        await logAction({ action: WRONG_BOX, detail: callerNumber(ctx), callSid: ctx.callSid });
+        if (await boxNumberLocked(ctx)) return boxNumberLockedEnd(vr, ctx);
+        return wrong(vr, ctx, "vm-num");
+      }
       return h.back(vr, "vm-pass", { b: box.id });
     },
     async "vm-pass"(ctx, vr) {

@@ -46,14 +46,34 @@ export async function splitSlots(): Promise<Slot[]> {
 
 /** The Admin text of each edited line (Hotline prompts), so the list shows what plays. */
 async function editedTexts(): Promise<Record<string, string | null>> {
-  return Object.fromEntries((await db.select({ key: schema.voicePrompts.key, text: schema.voicePrompts.text }).from(schema.voicePrompts)).map((r) => [r.key, r.text]));
+  // Hark's check (Nov 30, 2026, 5:10 PM ET): Admin wording saved before the code's words changed is not what plays
+  const { rerecordFrom } = await import("@/lib/ivr/prompts");
+  return Object.fromEntries(
+    (await db.select({ key: schema.voicePrompts.key, text: schema.voicePrompts.text, at: schema.voicePrompts.updatedAt }).from(schema.voicePrompts)).map((r) => {
+      const changed = rerecordFrom(r.key);
+      return [r.key, changed && r.at && r.at.getTime() < changed.getTime() ? null : r.text];
+    }),
+  );
 }
 
 export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; uploads: number; playing: boolean; liveRecordingId: number | null })[]> {
   const slots = allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]);
   const rows = new Map((await db.select().from(schema.recordingSlots)).map((r) => [r.key, r]));
   const recs = await db.select({ key: schema.promptRecordings.promptKey, source: schema.promptRecordings.source, complete: schema.promptRecordings.complete }).from(schema.promptRecordings);
-  const liveRec = new Map((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((v) => v.rec).map((v) => [v.key, v.rec!]));
+  // Hark's check (Nov 30, 2026, 5:10 PM ET, B3): a recording made before the line's words changed (RERECORD_FROM) is not
+  // played (the live voice says the new words), so the row must not say it plays
+  const { rerecordFrom } = await import("@/lib/ivr/prompts");
+  const recAt = new Map((await db.select({ id: schema.promptRecordings.id, at: schema.promptRecordings.createdAt }).from(schema.promptRecordings)).map((r) => [r.id, r.at]));
+  const liveRec = new Map(
+    (await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts))
+      .filter((v) => {
+        if (!v.rec) return false;
+        const changed = rerecordFrom(v.key);
+        const at = recAt.get(v.rec);
+        return !(changed && at && at.getTime() < changed.getTime());
+      })
+      .map((v) => [v.key, v.rec!]),
+  );
   return slots.map((s) => {
     const r = rows.get(s.key);
     const confirmed = Boolean(r?.confirmedText && r.confirmedText === s.text);

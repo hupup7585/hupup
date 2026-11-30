@@ -839,6 +839,17 @@ function spLines(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pr
 }
 
 /**
+ * The day the hotline opens again, as spoken in the closed greeting. Abraham, Nov 30, 2026, 1:00 PM ET: "Saturday night"
+ * (the evening after Shabbos) is "Mutze Shabbes" when spoken; Hark's check (5:10 PM ET): on Shabbes callers heard "we
+ * will be open again on Saturday at 8:15 PM". An opening on a Saturday evening is always after Shabbos.
+ */
+export function reopenDay(opens: Date): string {
+  const day = opens.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+  const hour = Number(opens.toLocaleTimeString("en-US", { hour: "numeric", hour12: false, timeZone: "America/New_York" }));
+  return day === "Saturday" && hour >= 12 ? "Mutze Shabbes" : day;
+}
+
+/**
  * Shabbes and Yom Tov (Abraham, Nov 14, 2026, choice A): the whole hotline is closed. The closed greeting with the day
  * and time we open again, then the tone; the message goes to the general voicemail (key 9's box). Draft wording: on
  * preview now, on the live line once Abraham approves it. Returns null when the hotline is open (or the greeting waits).
@@ -849,7 +860,7 @@ async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; 
   if (!lock.locked || (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey))) return null;
   const opens = lock.opensAt ?? new Date();
   const vars = {
-    day: opens.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" }),
+    day: reopenDay(opens),
     time: opens.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }),
   };
   await updateSession(ctx.callSid, { outcome: "voicemail", data: { missed: "closed" } }, ctx.session);
@@ -1086,9 +1097,12 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the right day and time plays
     const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
     // Item 34: the night a weekday Yom Tov ends: the Yom Tov line (it waits for Abraham's OK; until then the closed message)
-    if (cut.reason === "Yom Tov" && !opensSaturday && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
+    // Hark's check (Nov 30, 5:10 PM ET): "{day} night" never says "Saturday night": an opening on a Saturday evening takes
+    // the Shabbes line (Mutze Shabbes) below, and the Yom Tov line is used only for a weekday night
+    const untilDay = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+    if (cut.reason === "Yom Tov" && !opensSaturday && untilDay !== "Saturday" && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
       const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-      const day = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+      const day = untilDay;
       sp(vr, ctx, "yomtov_cutoff_saved", { day, time });
       vr.hangup();
       return vr;

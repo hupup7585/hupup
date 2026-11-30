@@ -101,6 +101,7 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
       <td className="td align-top">
         <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STYLE[props.status]}`} data-slot-status>{props.statusWords}</span>
         {props.playing && <span className="mt-1 block text-xs text-[#13895C]">{props.status === "waiting" ? "A recording of the earlier words plays on the line until these words are confirmed and uploaded" : props.latestUpload && props.latestUpload.id !== props.liveRecordingId ? "An older recording is playing on the line" : "Playing on the line"}</span>}
+        {!props.playing && props.latestUpload && <span className="mt-1 block text-xs text-muted" data-live-voice>The live voice (Puck) says these words on the line until a recording of them is uploaded</span>}
       </td>
       <td className="td align-top">
         <div className="flex flex-wrap gap-1">

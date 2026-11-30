@@ -43,6 +43,11 @@ export function validateWording(key: string, text: string): string {
 /** The wording live now: Admin's approved version, else the original wording in the code. */
 export async function liveText(key: PromptKey): Promise<string> {
   const [row] = await db.select().from(schema.voicePrompts).where(eq(schema.voicePrompts.key, key)).limit(1);
+  // Hark's check (Nov 30, 2026, 5:10 PM ET): wording saved in Admin before the code's words were changed (RERECORD_FROM)
+  // is the old wording: the code's approved words are live, as the phone plays them (loadPromptOverrides)
+  const { rerecordFrom } = await import("@/lib/ivr/prompts");
+  const changedAt = rerecordFrom(key);
+  if (changedAt && row?.updatedAt && new Date(row.updatedAt).getTime() < changedAt.getTime()) return PROMPTS[key].text;
   return row?.text?.trim() || PROMPTS[key].text;
 }
 
