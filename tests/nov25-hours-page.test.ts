@@ -148,7 +148,7 @@ describe("item 10 and 4:50 PM: the website's customer service line", () => {
     const page = readFileSync("src/app/admin/(app)/hours/page.tsx", "utf8");
     expect(page).toContain("await requireOwner()");
     expect(page).toContain("Saved, live now.");
-    expect(page).toContain("Make a group");
+    expect(page).toContain("Make a Group");
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
     expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/hours", "Hours"]');
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');

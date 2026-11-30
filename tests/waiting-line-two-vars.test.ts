@@ -45,10 +45,10 @@ describe("a waiting line with {day} and {time}", () => {
     expect(promptText(o, KEY2, { day: "Tuesday", time: "9:15 PM" })).toBe("Yom Tov is starting soon. Your items are saved until Tuesday, at 9:15 PM.");
   });
 
-  it("Hotline prompts lists every waiting line at the top, with its words and its changing parts", () => {
+  it("Hotline Prompts lists every waiting line at the top, with its words and its changing parts", () => {
     const page = readFileSync("src/app/admin/(app)/phone/prompts/page.tsx", "utf8");
     expect(page).toContain("data-waiting-approval");
-    expect(page).toContain("Waiting for your approval");
+    expect(page).toContain("Waiting for Your Approval");
     expect(page).toContain("changing parts");
   });
 });

@@ -71,11 +71,11 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
       })}
 
       <section className="card mb-5 p-5" data-hours-new-group>
-        <h2 className="text-xl font-black">Make a group</h2>
+        <h2 className="text-xl font-black">Make a Group</h2>
         <p className="mb-3 text-sm text-muted">Lines in a group share one schedule and one on/off switch: change it once and every line in the group follows. A line can be in one group only. The group starts with the first chosen line&rsquo;s hours.</p>
         <form action={addGroupAction} className="grid gap-3">
           <label className="block max-w-md">
-            <span className="label">Group name</span>
+            <span className="label">Group Name</span>
             <input name="name" className="input" placeholder="e.g. Rental help" required />
           </label>
           <fieldset className="grid gap-1 sm:grid-cols-2">

@@ -180,7 +180,7 @@ async function ProjectsView({ staff, projects }: { staff: Awaited<ReturnType<typ
   return (
     <>
       <section className="card mb-5 p-5">
-        <h2 className="mb-3 text-lg font-bold">New project</h2>
+        <h2 className="mb-3 text-lg font-bold">New Project</h2>
         <form action={saveProjectAction} className="grid gap-3 sm:grid-cols-3">
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Name (an event or a booking)</span><input name="name" required className="input" /></label>
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking numbers (income)</span><input name="orderIds" placeholder="e.g. 1001, 1002" className="input" /></label>
@@ -287,7 +287,7 @@ async function RatesView({ people }: { people: { id: number; name: string; role:
   const rates = new Map((await db.select().from(schema.staffRates)).map((r) => [r.userId, r.hourlyCents]));
   return (
     <section className="card p-5">
-      <h2 className="mb-1 text-lg font-bold">Hourly rates</h2>
+      <h2 className="mb-1 text-lg font-bold">Hourly Rates</h2>
       <p className="mb-3 text-sm text-muted">Owner only. Labor cost = hours x rate. A new rate applies to time logged from now on.</p>
       <ul className="divide-y divide-line">
         {people.map((p) => (

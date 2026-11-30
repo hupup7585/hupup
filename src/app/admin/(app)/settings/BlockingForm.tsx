@@ -11,7 +11,7 @@ export default function BlockingForm({ initial }: { initial: string }) {
     <div className="grid gap-4">
       <form action={action} className="grid gap-3">
         <label className="block">
-          <span className="label">One per line: number or pattern | note</span>
+          <span className="label">One per Line: Number or Pattern | Note</span>
           <textarea name="blockedCallers" rows={4} defaultValue={initial} className="input font-mono text-sm" placeholder={"(845) 555-0199 | prank calls\n+1800* | toll-free sales calls\nwithheld | no caller ID"} />
           <span className="mt-1 block text-xs text-muted">* means any digits, ? means one digit, &ldquo;withheld&rdquo; means no caller ID. Blocked callers hear a busy signal.</span>
         </label>

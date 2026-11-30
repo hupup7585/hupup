@@ -73,7 +73,7 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
       </div>
       <div className="card flex flex-wrap items-end gap-3 p-4">
         <label className="block">
-          <span className="label">Add any other day</span>
+          <span className="label">Add Any Other Day</span>
           <input type="date" className="input" value={add} onChange={(e) => setAdd(e.target.value)} />
         </label>
         <button

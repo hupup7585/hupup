@@ -35,7 +35,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
-      <h1 className="mb-5 text-2xl font-black sm:text-3xl">New booking</h1>
+      <h1 className="mb-5 text-2xl font-black sm:text-3xl">New Booking</h1>
       {lock.locked && (
         <p className="card mb-5 border-2 border-[#C83A2F] p-4 font-semibold text-[#5C1A14]" data-booking-locked>
           Booking is closed on {lock.reason}. It opens again {lock.opensAt ? `at ${lock.opensAt.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}` : `after ${lock.reason}`}. This happens by itself; nothing to switch.

@@ -24,7 +24,7 @@ export default async function ItemTypesPage() {
     <div className="w-full space-y-5">
       <div>
         <Link href="/admin/catalog" className="text-sm font-bold text-navy">&larr; Catalog</Link>
-        <h1 className="text-2xl font-black sm:text-3xl">Item types</h1>
+        <h1 className="text-2xl font-black sm:text-3xl">Item Types</h1>
         <p className="mt-1 text-sm text-muted">
           Until now the system worked out what an item is from words in its name (for example &ldquo;laser&rdquo;, &ldquo;maze&rdquo;, &ldquo;6&rdquo;). Here you can
           say it directly, so renaming an item never changes how it is booked. Each choice starts at what the name gives today; leave it as it is

@@ -54,6 +54,6 @@ describe("staff sign-in design (Abraham)", () => {
   it("wording (Abraham's sign-in choices)", () => {
     // Abraham (Nov 9): front page offers "Sign in with password" or "Send me a code", then "By email" or "By text (SMS)"
     // Abraham (Nov 14): one Username field, then three choices: Password, Code by email, Code by text
-    for (const w of ["Staff sign-in", "Username", '"Password"', "Code by email", "Code by text", "Send me a code by email", "Send me a code by text", "6-digit code", "Keep this device signed in"]) expect(form).toContain(w);
+    for (const w of ["Staff sign-in", "Username", '"Password"', "Code by email", "Code by text", "Send me a code by email", "Send me a code by text", "6-Digit Code", "Keep this device signed in"]) expect(form).toContain(w);
   });
 });

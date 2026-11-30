@@ -45,7 +45,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
       <PayMusicWarning />
 
       <section className="card mb-5 p-5" data-phonepay-ready>
-        <h2 className="mb-2 text-lg font-bold">Set up</h2>
+        <h2 className="mb-2 text-lg font-bold">Set Up</h2>
         <ul className="space-y-1 text-sm">
           <li>{ready.pin ? "Yes" : "Not yet"}: our PhonePay merchant PIN (SOLA_PHONEPAY_PIN in Vercel, added by Hark)</li>
           <li>Yes: the hotline dials PhonePay itself ({s.solaPhonePayNumber}, backup {s.solaPhonePayBackup}); no payment subaccount is needed</li>
@@ -55,7 +55,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
 
       <form action={savePhonePayAction} className="card mb-5 grid gap-4 p-5" data-phonepay-form>
         <label className="block" data-phone-card-provider>
-          <span className="label">Card payments on the phone line go through</span>
+          <span className="label">Card Payments on the Phone Line Go Through</span>
           <select name="provider" defaultValue={s.phoneCardProvider} className="input">
             <option value="sola">Sola PhonePay (the live choice)</option>
             <option value="stripe">Stripe through Twilio Pay (test numbers only until you approve Stripe live mode)</option>
@@ -71,21 +71,21 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           <span><b>Only test calls</b> from the numbers below. <span className="text-sm text-muted">Untick this to offer it to every caller, after your test payment and once the 5 phone lines are approved.</span></span>
         </div>
         <label className="block" data-payment-test-numbers>
-          <span className="label">Payment test numbers</span>
+          <span className="label">Payment Test Numbers</span>
           <textarea name="testNumbers" rows={3} defaultValue={s.paymentTestNumbers.split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} className="input font-mono" />
           <span className="mt-1 block text-xs text-muted">One phone number per line. While &ldquo;Only test calls&rdquo; is ticked, only calls from these numbers (and always (845) 777-7585) are offered pay by card.</span>
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block"><span className="label">PhonePay number</span><input name="number" type="tel" inputMode="tel" defaultValue={formatPhone(s.solaPhonePayNumber)} className="input" placeholder="(833) 434-3354" /></label>
-          <label className="block"><span className="label">Backup number (used if the first does not answer)</span><input name="backup" type="tel" inputMode="tel" defaultValue={formatPhone(s.solaPhonePayBackup)} className="input" placeholder="(844) 422-7356" /></label>
-          <label className="block" data-phonepay-limits><span className="label">Card tries per call</span><input name="triesPerCall" type="number" min={1} max={20} defaultValue={String(s.phonePayTriesPerCall)} className="input" /></label>
+          <label className="block"><span className="label">PhonePay Number</span><input name="number" type="tel" inputMode="tel" defaultValue={formatPhone(s.solaPhonePayNumber)} className="input" placeholder="(833) 434-3354" /></label>
+          <label className="block"><span className="label">Backup Number (Used If the First Does Not Answer)</span><input name="backup" type="tel" inputMode="tel" defaultValue={formatPhone(s.solaPhonePayBackup)} className="input" placeholder="(844) 422-7356" /></label>
+          <label className="block" data-phonepay-limits><span className="label">Card Tries per Call</span><input name="triesPerCall" type="number" min={1} max={20} defaultValue={String(s.phonePayTriesPerCall)} className="input" /></label>
           <label className="block">
             <span className="label">Calls with card tries per caller number in 24 hours, then card by phone is blocked</span>
             <input name="callsPerDay" type="number" min={1} max={20} defaultValue={String(s.phonePayCallsPerDay)} className="input" />
             <span className="mt-1 block text-xs text-muted">Blocked numbers are on <a className="underline" href="/admin/phone/card-blocks">Card blocks</a>, where staff can unlock them.</span>
           </label>
           <label className="block">
-            <span className="label">After a decline, seconds before hanging up Sola</span>
+            <span className="label">After a Decline, Seconds Before Hanging up Sola</span>
             <input name="declineHangupSeconds" type="number" min={0} max={15} step={0.5} defaultValue={String(s.phonePayDeclineHangupSeconds)} className="input" />
             <span className="mt-1 block text-xs text-muted">Sola is saying the result during this time; we hang up right after, before Sola asks for a new amount. Used when the hang-up helper is off or does not answer.</span>
           </label>
@@ -99,13 +99,13 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
             </span>
           </div>
           <label className="block">
-            <span className="label">Silence check, in seconds</span>
+            <span className="label">Silence Check, in Seconds</span>
             <input name="silenceSeconds" type="number" min={5} max={120} defaultValue={String(s.phonePaySilenceSeconds)} className="input" />
             <span className="mt-1 block text-xs text-muted">With the helper on: no Sola voice, no key tones and no result in Sola&rsquo;s record for this long = check Sola once more. Still nothing: hang up the call to Sola and play box 147 (&ldquo;Sorry, we could not confirm your payment. To try again, press 1.&rdquo;).</span>
           </label>
         </div>
         <label className="block">
-          <span className="label">Digits sent to PhonePay</span>
+          <span className="label">Digits Sent to PhonePay</span>
           <input name="digits" defaultValue={s.solaPhonePayDigits} className="input font-mono" />
           <span className="mt-1 block text-xs text-muted">
             Sent automatically after PhonePay answers. <code>w</code> waits half a second. <code>{"{pin}"}</code> is our merchant PIN (kept secret in Vercel), <code>{"{amount}"}</code> the total in cents with no point (230.00 is 23000), <code>{"{dollars}"}</code> whole dollars, <code>{"{order}"}</code> the order number. {(() => { const w = digitWaits(String(s.solaPhonePayDigits ?? "")); return w.length >= 3 ? `As saved now: it waits ${w[0]} seconds for the greeting, enters the PIN and pound, waits ${w[1]} seconds for the amount question, enters the amount and pound, waits ${w[2]} seconds, then presses 1 to confirm.` : "The waits are the w letters in the digits above (each w is half a second)."; })()} After that it sends nothing more, and the caller types the card.
@@ -113,8 +113,8 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
         </label>
         <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2" data-phonepay-custom>
           <p className="text-sm sm:col-span-2"><b>Owner custom charge</b> (owner voicemail menu, key 7): charge any amount by phone, after your voicemail password.</p>
-          <label className="block"><span className="label">Highest amount allowed, in dollars</span><input name="customCap" inputMode="decimal" defaultValue={(Number(s.solaPhonePayCustomCapCents) / 100).toFixed(2)} className="input" placeholder="5000.00" /></label>
-          <label className="block"><span className="label">Digits sent to PhonePay for a custom charge</span><input name="customDigits" defaultValue={s.solaPhonePayCustomDigits} className="input font-mono" /><span className="mt-1 block text-xs text-muted">Same rules as above. Leave {"{amount}"} out if PhonePay should let you type the amount yourself.</span></label>
+          <label className="block"><span className="label">Highest Amount Allowed, in Dollars</span><input name="customCap" inputMode="decimal" defaultValue={(Number(s.solaPhonePayCustomCapCents) / 100).toFixed(2)} className="input" placeholder="5000.00" /></label>
+          <label className="block"><span className="label">Digits Sent to PhonePay for a Custom Charge</span><input name="customDigits" defaultValue={s.solaPhonePayCustomDigits} className="input font-mono" /><span className="mt-1 block text-xs text-muted">Same rules as above. Leave {"{amount}"} out if PhonePay should let you type the amount yourself.</span></label>
         </div>
         {s.sensitiveSwitchGuard && !s.solaPhonePayOn && <SwitchConfirm sw="solaPhonePayOn" label={SENSITIVE_SWITCHES.solaPhonePayOn.label} phrase={SENSITIVE_SWITCHES.solaPhonePayOn.phrase} />}
         {s.sensitiveSwitchGuard && s.solaPhonePayOn && s.phoneCardProvider !== "stripe" && <SwitchConfirm sw="stripeProvider" label={SENSITIVE_SWITCHES.stripeProvider.label} phrase={SENSITIVE_SWITCHES.stripeProvider.phrase} />}
@@ -122,7 +122,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
       </form>
 
       <section className="card p-5" data-phonepay-attempts>
-        <h2 className="mb-2 text-lg font-bold">Last 20 attempts</h2>
+        <h2 className="mb-2 text-lg font-bold">Last 20 Attempts</h2>
         {attempts.length === 0 ? (
           <p className="text-sm text-muted">No attempts yet.</p>
         ) : (

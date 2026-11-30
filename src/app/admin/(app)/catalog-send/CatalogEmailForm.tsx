@@ -13,18 +13,18 @@ export default function CatalogEmailForm({ name, auto, subject, body }: { name: 
   return (
     <form action={action} className="mt-4 grid gap-3 border-t border-line pt-4" data-catalog-email>
       <label className="block">
-        <span className="label">Catalog name (added to the email subject)</span>
+        <span className="label">Catalog Name (Added to the Email Subject)</span>
         <input name="name" defaultValue={name} maxLength={80} className="input max-w-md" placeholder="e.g. Chanukah Catalog 2026" />
       </label>
       <div className="flex items-center gap-2 font-semibold">
         <Segmented name="auto" defaultOn={auto} ariaLabel="Attach the catalog PDF automatically to every catalog email" /> Attach the catalog PDF automatically to every catalog email
       </div>
       <label className="block">
-        <span className="label">Email subject</span>
+        <span className="label">Email Subject</span>
         <input name="subject" defaultValue={subject} maxLength={200} className="input" data-catalog-email-subject />
       </label>
       <label className="block">
-        <span className="label">Email message</span>
+        <span className="label">Email Message</span>
         <textarea name="body" defaultValue={body} rows={8} maxLength={5000} className="input" data-catalog-email-body />
       </label>
       <p className="text-sm text-muted">

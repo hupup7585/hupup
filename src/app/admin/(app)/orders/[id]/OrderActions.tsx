@@ -46,7 +46,7 @@ export default function OrderActions(props: {
   return (
     <div className="space-y-5">
       <div className="card p-5">
-        <h2 className="mb-3 font-bold">Update status</h2>
+        <h2 className="mb-3 font-bold">Update Status</h2>
         {props.holdExpiresAt && (props.status === "PENDING_PAYMENT" || props.status === "HOLD") && (
           <p className="mb-3 text-sm font-semibold text-navy" data-hold-end>
             Hold ends at {new Date(props.holdExpiresAt).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}. If it is not paid by then, the items are released by themselves. Mark Confirmed to keep it anyway.
@@ -124,14 +124,14 @@ export default function OrderActions(props: {
         {/* U5 (Nov 29, 2026): a card payment needs its Sola reference, so Sola's own notice for it is not counted again */}
         {method === "sola" && (
           <label className="mt-2 block" data-sola-ref>
-            <span className="label">Sola reference number (Ref # in Sola)</span>
+            <span className="label">Sola Reference Number (Ref # in Sola)</span>
             <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
           </label>
         )}
       </div>
 
       <form className="card space-y-3 p-5" action={(fd) => run(() => updateDetailsAction(props.orderId, fd))}>
-        <h2 className="font-bold">Delivery details</h2>
+        <h2 className="font-bold">Delivery Details</h2>
         <div>
           <label className="label flex items-center gap-2">
             Address

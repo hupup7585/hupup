@@ -10,7 +10,7 @@ export default function LookupBox() {
   const [found, setFound] = useState<{ ok: boolean; lines: string[]; message?: string } | null>(null);
   return (
     <div className="rounded-2xl border border-[#D9E3F0] bg-white p-4 shadow-sm">
-      <h2 className="text-base font-black text-[#123D73]">Look up a phone number</h2>
+      <h2 className="text-base font-black text-[#123D73]">Look up a Phone Number</h2>
       <p className="mb-2 text-sm text-[#5A6B82]">The same lookup the phone line uses. Every change in the sheet is used right away.</p>
       <form
         className="flex flex-wrap gap-2"

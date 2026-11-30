@@ -47,60 +47,60 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label">Erev Shabbos closes at</span>
+          <span className="label">Erev Shabbos Closes At</span>
           <select className="input" value={v.erevShabbosClose} onChange={(e) => set("erevShabbosClose", e.target.value)}>
             <option value="chatzos">Chatzos (halachic midday)</option>
             <option value="candles">Candle lighting</option>
           </select>
         </label>
         <label className="block">
-          <span className="label">Erev Yom Tov closes at</span>
+          <span className="label">Erev Yom Tov Closes At</span>
           <select className="input" value={v.erevYomTovClose} onChange={(e) => set("erevYomTovClose", e.target.value)}>
             <option value="chatzos">Chatzos (halachic midday)</option>
             <option value="candles">Candle lighting</option>
           </select>
         </label>
         <label className="block">
-          <span className="label">Candle lighting (minutes before shkiah)</span>
+          <span className="label">Candle Lighting (Minutes Before Shkiah)</span>
           <input className="input" inputMode="numeric" value={v.candleLightingMinutes} onChange={(e) => set("candleLightingMinutes", e.target.value)} />
         </label>
         <label className="block">
-          <span className="label">Same-day bookings until (regular days)</span>
+          <span className="label">Same-Day Bookings Until (Regular Days)</span>
           <input className="input" value={v.sameDayCutoff} onChange={(e) => set("sameDayCutoff", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">A time like 15:30 (3:30 PM). After it, today is not offered on the phone.</span>
         </label>
         <label className="block">
-          <span className="label">Same-day bookings until (Friday and Erev Yom Tov)</span>
+          <span className="label">Same-Day Bookings Until (Friday and Erev Yom Tov)</span>
           <input className="input" value={v.sameDayCutoffErev} onChange={(e) => set("sameDayCutoffErev", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">&ldquo;chatzos&rdquo; (halachic midday) or a time like 11:30.</span>
         </label>
         <label className="block">
-          <span className="label">Same-day delivery time close by (hours)</span>
+          <span className="label">Same-Day Delivery Time Close by (Hours)</span>
           <input className="input" value={v.sameDayHoursClose} onChange={(e) => set("sameDayHoursClose", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">From-to, like 2.5-3.5. Since Nov 27, 2026 both approved same-day notice versions say this time and the surrounding-area time to every caller; a change marks those two recordings for a new recording.</span>
         </label>
         <label className="block">
-          <span className="label">Same-day delivery time, surrounding areas (hours)</span>
+          <span className="label">Same-Day Delivery Time, Surrounding Areas (Hours)</span>
           <input className="input" value={v.sameDayHoursFar} onChange={(e) => set("sameDayHoursFar", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">From-to, like 3.5-4.5. Since Nov 27, 2026 both approved same-day notice versions say this time and the close-by time to every caller; a change marks those two recordings for a new recording.</span>
         </label>
         <label className="block sm:col-span-2">
-          <span className="label">Close-by areas for the same-day notice</span>
+          <span className="label">Close-by Areas for the Same-Day Notice</span>
           <textarea className="input" rows={2} value={v.sameDayCloseAreas} onChange={(e) => set("sameDayCloseAreas", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">One delivery map area name per line. Empty = only the Kiryas Joel zone is close by. Not used now: since Nov 27, 2026 the same-day notice is one of the two approved versions by customer service hours, the same for every area.</span>
         </label>
         <label className="block">
-          <span className="label">Phone stops bookings (minutes before candle lighting)</span>
+          <span className="label">Phone Stops Bookings (Minutes Before Candle Lighting)</span>
           <input className="input" inputMode="numeric" value={v.phoneCutoffMinutes} onChange={(e) => set("phoneCutoffMinutes", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">From this time no one can finish a booking or pay on the phone, even in the middle of a call.</span>
         </label>
         <label className="block">
-          <span className="label">Saved cart after Shabbos / Yom Tov (minutes)</span>
+          <span className="label">Saved Cart After Shabbos / Yom Tov (Minutes)</span>
           <input className="input" inputMode="numeric" value={v.shabbesSaveMinutes} onChange={(e) => set("shabbesSaveMinutes", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">A caller stopped by the cut-off keeps their items until this long after the phone opens again.</span>
         </label>
         <label className="block">
-          <span className="label">Reopen after Shabbos / Yom Tov</span>
+          <span className="label">Reopen After Shabbos / Yom Tov</span>
           <input className="input" value={v.reopenAfter} onChange={(e) => set("reopenAfter", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">&ldquo;tzeis&rdquo; (nightfall, 8.5°) or a number of minutes after shkiah, e.g. 72.</span>
         </label>
@@ -135,7 +135,7 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           </label>
         ))}
         <label className="block">
-          <span className="label">Motzei Shabbos summer hours apply</span>
+          <span className="label">Motzei Shabbos Summer Hours Apply</span>
           <select className="input" value={v.hoursMotzeiSeason} onChange={(e) => set("hoursMotzeiSeason", e.target.value)}>
             <option value="dst">While daylight saving time is in effect</option>
             <option value="summer">Always (summer hours)</option>
@@ -143,12 +143,12 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           </select>
         </label>
         <label className="block sm:col-span-2">
-          <span className="label">Website note under the hours</span>
+          <span className="label">Website Note Under the Hours</span>
           <input className="input" value={v.hoursWebsiteNote ?? ""} onChange={(e) => set("hoursWebsiteNote", e.target.value)} />
         </label>
       </fieldset>
       <label className="block">
-        <span className="label">Owner overrides (one per line)</span>
+        <span className="label">Owner Overrides (One per Line)</span>
         <textarea className="input font-mono text-sm" rows={4} placeholder={"2027-01-01 closed Family simcha\n2027-04-25 open"} value={v.calendarOverrides} onChange={(e) => set("calendarOverrides", e.target.value)} />
       </label>
       <button className="btn" disabled={pending}>Save calendar settings</button>

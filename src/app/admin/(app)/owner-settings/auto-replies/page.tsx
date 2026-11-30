@@ -101,7 +101,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
         </label>
         {!email && (
           <div>
-            <span className="label">Only Answer if the Customer Already Texted</span>
+            <span className="label">Only Answer If the Customer Already Texted</span>
             <div className="flex flex-wrap items-center gap-2">
               <select name="afterReplyId" defaultValue={r?.afterReplyId ? String(r.afterReplyId) : ""} className="input w-auto">
                 <option value="">No previous word needed</option>
@@ -154,7 +154,7 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
       {err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{err}</p>}
 
       <section className="card mb-6 p-4" data-built-in-replies>
-        <h2 className="text-lg font-bold">Built-In Replies</h2>
+        <h2 className="text-lg font-bold">Built-in Replies</h2>
         <ul className="mt-2 grid gap-2 text-sm">
           <li data-built-in="catalog-email"><b>Email, subject &ldquo;Catalog&rdquo;:</b> the catalog email with the PDF, once per sender per day (your approved catalog email; its words are on <Link className="text-navy underline" href="/admin/catalog-send">Catalog Email &amp; Text</Link>). <span className="font-semibold text-[#13895C]">Live</span></li>
           <li data-built-in="locked"><b>Texts STOP, START, HELP (and UNSTOP, JOIN, YES, NOPROMO):</b> {EXPLAIN.locked} HELP answers: &ldquo;{HELP_REPLY}&rdquo; <span className="font-semibold text-muted">Locked</span></li>

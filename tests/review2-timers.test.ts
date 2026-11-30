@@ -61,7 +61,7 @@ describe("the Phone timing page", () => {
   it("lists what is fixed for safety and the handoff items not built yet", () => {
     const p = readFileSync("src/app/admin/(app)/phone/timing/page.tsx", "utf8");
     expect(p).toContain("data-timers-locked");
-    expect(p).toContain("Needs Claude to connect");
+    expect(p).toContain("Needs Claude to Connect");
     expect(p.match(/<li>/g)!.length).toBeGreaterThanOrEqual(8);
   });
 });

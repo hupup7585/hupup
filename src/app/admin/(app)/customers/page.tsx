@@ -93,7 +93,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       </div>
       {dirRows.length > 0 && (
         <div className="card mt-5 p-4" data-directory-matches>
-          <h2 className="mb-2 font-bold">Also in the directory list</h2>
+          <h2 className="mb-2 font-bold">Also in the Directory List</h2>
           <ul className="space-y-1 text-sm">
             {dirRows.map((d) => (
               <li key={d.id}>
