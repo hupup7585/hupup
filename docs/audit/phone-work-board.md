@@ -289,3 +289,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   key menu: Main's call-flow choice), the order 1094 Mutze time text (Main's OK for a data update), and the report-only
   points above. Branch contains live 058b1d5 and optimistic-lovelace 7431656e (sms.ts: neverTexted keeps both 'replied'
   and 'ignored' out). Full suite **4,456 passed / 0 failed**, typecheck and build pass, key 8 test 6/6.
+- **Deep-check: check of the website branch's payment-link commits DONE by claude/jolly-newton-nrwhrb (no finding)**:
+  bold-ride ad318cd9 (Yom Tov closes the link like Shabbos; written "Shabbos" via writtenShabbos, Abraham 12:42 AM; the
+  "A Good Shabbos!" / "A Good Yom Tov!" heading; closing times unchanged), 52379c65 (/paid shows the order only on a
+  signed return or Sola's matching reference; "confirmed" only once the Sola approval is recorded and no day is waiting or
+  in Needs attention, so a decision 14 "paid after the cut-off" order is never shown confirmed; the 5 s re-check stops
+  after 12) and 2ec42e89: sound; their 7 payment files pass (44 tests). **bold-ride + this branch merge cleanly**
+  (trial merge: typecheck pass, full suite 4,509 passed / 0 failed), so both can go live in one window. Still open from
+  the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
