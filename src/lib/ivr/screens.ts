@@ -2,6 +2,8 @@
  * Every phone screen that waits for a key (generated from src/lib/ivr/flow.ts, Nov 26, 2026): the step that plays it,
  * the step that gets the key, its extension (Admin area), the recorded lines it plays (in code order, some only in
  * certain calls) and the keys its code already handles. Used by Admin > Phone > Screens to add lines and keys.
+ * Deep check Nov 30 15:00 C10: keys picked from a table or a list (zip codes, items, addresses) are listed too, so
+ * Admin never shows a built key as "Not used" (an Owner key there would silently replace it).
  */
 import { PROMPTS, promptArea, type PromptKey } from "@/lib/ivr/prompts";
 
@@ -226,7 +228,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "cart_key",
       "book_back"
     ],
-    "keys": "0",
+    "keys": "0123456789",
     "combos": [
       "cart_key"
     ]
@@ -234,7 +236,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
   "balloons": {
     "choice": "balloon-key",
     "lines": [],
-    "keys": "01",
+    "keys": "012",
     "combos": []
   },
   "balloon-key": {
@@ -288,7 +290,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "closed_pick_another",
       "book_back"
     ],
-    "keys": "2",
+    "keys": "12",
     "combos": [
       "closed_book_it"
     ]
@@ -303,7 +305,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "box18_other_date",
       "book_back"
     ],
-    "keys": "2",
+    "keys": "12",
     "combos": [
       "box18_other_date"
     ]
@@ -330,7 +332,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "cart_key",
       "book_back"
     ],
-    "keys": "0",
+    "keys": "012",
     "combos": [
       "cart_key"
     ]
@@ -507,7 +509,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "lookup_many_options",
       "book_back"
     ],
-    "keys": "1",
+    "keys": "123456789",
     "combos": []
   },
   "addr-house": {
@@ -551,7 +553,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "addr_zip",
       "book_back"
     ],
-    "keys": "7",
+    "keys": "1234567",
     "combos": [
       "addr_zip"
     ]
@@ -668,7 +670,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
     "lines": [
       "phone_bad"
     ],
-    "keys": "2",
+    "keys": "12",
     "combos": []
   },
   "sms-consent": {

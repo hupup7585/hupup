@@ -11,6 +11,8 @@ import { inboxWhen } from "@/lib/inbox-format";
 import PromptEditor, { type RecordingView } from "./PromptEditor";
 import VoiceSamples from "./VoiceSamples";
 import { VOICE_SAMPLE_TEXT, voiceSamples } from "@/lib/voice-samples";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const metadata = { title: "Hotline prompts · Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -112,7 +114,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
               .filter((l) => l.draft || l.st.status === "Waiting for approval")
               .map((l) => (
                 <li key={l.key} data-waiting-line={l.key}>
-                  <Link className="font-semibold text-navy underline" href={`/admin/phone/prompts?q=${encodeURIComponent(l.key)}`}>{l.def.label}</Link>
+                  <Link className="font-semibold text-navy underline" href={`/admin/phone/prompts?q=${encodeURIComponent(l.key)}`}>{writtenShabbos(l.def.label)}</Link>
                   {(l.def.vars ?? []).length > 0 && <span className="text-muted"> · changing parts {(l.def.vars ?? []).map((v) => `{${v}}`).join(" ")}</span>}
                   <span className="block whitespace-pre-wrap">&ldquo;{l.draft?.text ?? l.live}&rdquo;</span>
                 </li>
@@ -140,7 +142,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
                   <PromptEditor
                     key={l.key}
                     promptKey={l.key}
-                    label={l.def.label}
+                    label={writtenShabbos(l.def.label)}
                     where={l.def.group}
                     defaultText={l.def.text}
                     live={l.live}

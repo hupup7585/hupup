@@ -62,6 +62,8 @@ export async function saveGlSetupAction(f: FormData) {
     if (method && !["cash", "accrual"].includes(method)) throw new BooksError("Choose cash or accrual.");
     const cents = threshold ? parseMoney(threshold) : null;
     if (threshold && (cents === null || cents < 0)) throw new BooksError("Enter the approval amount, for example 500.00.");
+    // Deep check Nov 30 15:00 C22: every check before anything is saved (a missing accountant name left the other three saved)
+    if (s(f, "approve") === "on" && !approvedBy) throw new BooksError("Enter the accountant's name to record the approval.");
     await saveSetting("glFiscalYearStartMonth", month, userId);
     await saveSetting("glAccountingMethod", method, userId);
     await saveSetting("glApprovalThresholdCents", cents === null ? "" : String(cents), userId);

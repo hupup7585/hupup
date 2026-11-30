@@ -2,6 +2,8 @@ import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { KIND_HELP, KIND_LABEL, libraryReconciliation, recordingLibrary, type LibraryKind } from "@/lib/recording-library";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const metadata = { title: "Recording library | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -55,7 +57,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         {list.map((e) => (
           <li key={e.key} className="rounded-xl border border-line p-3" data-library-line={e.key}>
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-bold">{e.label}</span>
+              <span className="font-bold">{writtenShabbos(e.label)}</span>
               <span className="rounded-full bg-bg px-2 text-xs font-bold text-muted">{KIND_LABEL[e.kind]}</span>
               {e.unused && <span className="rounded-full bg-[#FFF8E1] px-2 text-xs font-bold text-[#5C4600]">Not played now</span>}
             </div>

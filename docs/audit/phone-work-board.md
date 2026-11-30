@@ -450,7 +450,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   Mutze Shabbos delivery time (mutzeDeliveryAt), not the morning window. Weekdays and a saved clock time unchanged. Same
   labels, no new words. Test deep-check-1500-c2-paid-summary-mutze: 3 fail before, 4 pass after (incl. the real
   confirmation text and email after a payment for Fri Dec 11, 2026).
-- **C19 (2026-11-30-1500 deep check; /paid day cards; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: each
+- **C19 (2026-11-30-1500 deep check; /paid day cards) fixed twice: claude/youthful-lamport-xqcfsk (a4fb9430) and
+  claude/bold-ride-b340xq; bold-ride took the deep-check version at its merge (one version), its test runs on it**: each
   day card now takes its own day's delivery time and address (by order, not by position: a cancelled day with money on
   it is in the summary but not in the price lines, so the next day showed its address), and the card is valid HTML (each
   label and value its own <dl>). No words changed. Test deep-check-1500-c19-paid-day-cards: 2 fail before, 2 pass after.

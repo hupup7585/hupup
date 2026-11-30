@@ -460,7 +460,12 @@ export function quickbooksIif(entries: Entry[]) {
     const acct = e.kind === "income" ? "Rental Income" : e.kind === "expense" ? clean(e.category) || "Uncategorized Expense" : KIND_LABEL[e.kind as EntryKind] ?? e.kind;
     const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
     lines.push(`TRNS\tGENERAL JOURNAL\t${d}\tChecking\t${clean(e.party || e.personName)}\t${amt.toFixed(2)}\t${memo}`);
-    lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${acct}\t${clean(e.party || e.personName)}\t${(-amt).toFixed(2)}\t${memo}`);
+    // Deep check Nov 30 15:00 C18: the sales tax in a payment or a refund goes to Sales Tax Payable, never to income
+    // (the app's own P&L leaves it out of income); the rest goes to the entry's account
+    const tax = (e.kind === "income" || e.kind === "refund") && (e.taxCents ?? 0) > 0 && (e.taxCents ?? 0) <= e.amountCents ? e.taxCents! : 0;
+    const taxAmt = ((inflow ? 1 : -1) * tax) / 100;
+    lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${acct}\t${clean(e.party || e.personName)}\t${(-(amt - taxAmt)).toFixed(2)}\t${memo}`);
+    if (tax) lines.push(`SPL\tGENERAL JOURNAL\t${d}\tSales Tax Payable\t${clean(e.party || e.personName)}\t${(-taxAmt).toFixed(2)}\t${memo}`);
     lines.push("ENDTRNS");
   }
   return lines.join("\r\n") + "\r\n";

@@ -110,24 +110,27 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                   <div className="divide-y divide-[#123D73]/10 px-4">
                     <p className="py-2.5 font-semibold" data-paid-order>{`Order ${summary.number}`}</p>
                     {lines.days.map((day) => {
-                      // Deep check Nov 30 3:00 PM C19: by order, never by position (the two lists can leave out different days)
+                      // Deep check Nov 30 15:00 C19: each day's delivery details by its own order, never by position (a
+                      // cancelled day with money on it is in the summary but not in the lines)
                       const f = summary.days.find((x) => x.orderId === day.orderId);
                       return (
                         <section key={day.orderId} className="py-1" data-paid-day>
-                          <dl className="flex justify-between gap-3 py-1.5" data-paid-delivery>
+                          <dl>
+                          <div className="flex justify-between gap-3 py-1.5" data-paid-delivery>
                             <dt className="text-[#4A6A8F]">Delivery</dt>
                             <dd className="text-right font-semibold">
                               <DualDate iso={day.eventDate} stack />
                               {f && <span className="block" data-paid-delivery-time>{f.deliveryTime}</span>}
                               {f?.address && <span className="block font-normal" data-paid-address>{f.address}</span>}
                             </dd>
-                          </dl>
-                          <dl className="flex justify-between gap-3 py-1.5" data-paid-pickup>
+                          </div>
+                          <div className="flex justify-between gap-3 py-1.5" data-paid-pickup>
                             <dt className="text-[#4A6A8F]">Pickup</dt>
                             <dd className="text-right font-semibold">
                               <DualDate iso={day.pickupDate} stack />
                               {f && <span className="block" data-paid-pickup-time>{f.pickupTime}</span>}
                             </dd>
+                          </div>
                           </dl>
                           <ul className="space-y-1 py-1.5">
                             {day.lines.map((l, k) => (

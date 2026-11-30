@@ -10,6 +10,8 @@ import SlotRow from "./SlotRow";
 import AddSlotForm from "./AddSlotForm";
 import { SLOT_GROUPS, customSlotList } from "@/lib/custom-slots";
 import VoiceSwitches from "./VoiceSwitches";
+// Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recording text list · Hup Up Attractions", robots: { index: false } };
@@ -56,7 +58,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2" data-computer-voice-list>
                 {list.map((x) => (
                   <li key={x.key}>
-                    <a className="text-navy underline-offset-2 hover:underline" href={`?g=${encodeURIComponent(x.group)}#slot-${encodeURIComponent(x.key)}`}>{x.label}</a> <span className="text-muted">&ldquo;{x.text}&rdquo;</span>
+                    <a className="text-navy underline-offset-2 hover:underline" href={`?g=${encodeURIComponent(x.group)}#slot-${encodeURIComponent(x.key)}`}>{writtenShabbos(x.label)}</a> <span className="text-muted">&ldquo;{x.text}&rdquo;</span>
                   </li>
                 ))}
               </ul>
@@ -96,7 +98,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
               <SlotRow
                 key={x.key}
                 slotKey={x.key}
-                label={`${x.group} · ${x.label} (${x.key})`}
+                label={`${x.group} · ${writtenShabbos(x.label)} (${x.key})`}
                 text={x.text}
                 status={x.status}
                 statusWords={STATUS_WORDS[x.status]}

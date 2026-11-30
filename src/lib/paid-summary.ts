@@ -42,7 +42,7 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
   };
   const pickupAt = (iso: string) => (s && isSaturday(iso) ? mutzePickupTime(iso, s as never) : null) ?? PICKUP_BY;
   const out = live.map((d) => ({
-    orderId: d.order.id, // C19: /paid matches each day card by order
+    orderId: d.order.id,
     eventDate: d.order.eventDate,
     pickupDate: d.order.pickupDate,
     // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
