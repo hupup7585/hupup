@@ -220,7 +220,7 @@ describe("Shabbes, Motzei Shabbes and the same-day cut-off (New York times, Janu
     const r = await run("shabbes-cutoff", [...SOFT_HOP.slice(0, 5), "0119", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#", null, null], { sid: "CAshabbesSave", from: "+18455550777" });
     ok(r);
     expect(r.ended).toBe("hangup");
-    expect(heard(r)).toContain("We will save your items until one hour after Shabbes, Saturday night, at 7:05 PM");
+    expect(heard(r)).toContain("We will save your items until one hour after Shabbes, Mutze Shabbes, at 7:05 PM");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAshabbesSave"));
     expect(o.status).toBe("HOLD");
     // saved until one hour after the phone opens again (Shabbes ends 6:07 PM; the phone opens 2 minutes later)

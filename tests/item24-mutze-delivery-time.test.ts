@@ -29,7 +29,7 @@ describe("items 26 / 28.2: the two approved phone slots", async () => {
     expect(PROMPTS.delivery_someone_home.text).toBe(DELIVERY_SOMEONE_HOME);
   });
   it("mutze_delivery_lead: the approved words with the time filled in", () => {
-    expect(PROMPTS.mutze_delivery_lead.text).toBe("For Mutze Shabbes, we will deliver your rental on Saturday night, starting about two and a half hours after the zman, at {time}.");
+    expect(PROMPTS.mutze_delivery_lead.text).toBe("For Mutze Shabbes, we will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.");
     expect(PROMPTS.mutze_delivery_lead.vars).toEqual(["time"]);
   });
 });
