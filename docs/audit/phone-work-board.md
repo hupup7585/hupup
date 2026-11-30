@@ -392,3 +392,15 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **Deep-check column, B33 FIXED (10b05cf9, claude/elegant-clarke-jyx34l)**: the cut-off during welcome back saves the old
   items not yet added (whole calls). **B34 = decision 84** (Mutze Shabbos Saturday cart saved at Friday's cut-off cannot
   be finished after Shabbos: Abraham's rule). Deep-check column empty again.
+- **HIGH, order 1098 (Hark for Abraham, Nov 30, 11:3x AM ET) - LIVE 16:58 UTC as f4bba22 (dpl_BTF8vvMKRTiBRo3pCawXv4NThoNd, READY, no runtime errors; suite 4,727 passed / 0 failed, key 8 6/6, build OK)**: Sola approved HU-1098 (ref 11229320252, $145.97) at 11:23:43 AM, but the order stayed Not paid (recorded by hand by Hark at 11:27; not recorded again). Live at the time was 2e04974 (16:06 UTC), which has the order 1094 fixes. Logs 11:15-11:40 AM ET: no Sola webhook request (a refused one is always logged) and no /paid return, so no notice reached the site; the sweep reading Sola's report ran only every 3 hours or when the Orders list / Dashboard was opened (last 11:21:34, before the sale); the check when the order is opened failed silently (a timeout or an empty report is not logged). Fix: the Sola watch (src/lib/sola-watch.ts) on the scheduler's 5-minute call reads Sola's approved sales of the last 24 hours and records any missing one by its Sola reference (never twice, never more than Sola shows; the database wakes only for a new reference); a failed order-page check is now logged. Test order-1098-sola-watch (real-shaped signed postback for an in-person payment-link order; watch cases). **For Hark / Abraham**: please check in Sola (Settings, Webhooks) that the webhook URL is https://hupupattractions.com/api/sola/webhook and covers payment-link (PaymentSITE) sales, and look at Admin > System status for any Sola notice received today.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live f48fce6
+  (Saturday night after Shabbos, a caller asking for tonight gets same_day_closed, never a booking) and 76405b0 (Check
+  availability again keeps a phone Mutze Shabbos Saturday booking's items, its same-day cut-off still applies). The
+  remaining closed-day checks (openDayNear, itemFreeOn: the nearest-date suggestions) leave Saturday night out, which is
+  the safe choice (offering it there would need the Mutze notice). Their tests and the Mutze phone tests pass.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: time-bomb check of the whole suite before
+  tonight's Dec 1 (UTC 7 PM ET) and Sunday Dec 6 (the every-Sunday bomb A6 would have hit then): every test file run with
+  the real clock moved to Dec 1, 00:30 UTC and to Sun Dec 6, 16:00 UTC (the calendar pin of tests/setup.ts unchanged):
+  4,682 passed / 9 failed at each, and the same 9 fail with the faked clock set to now (fake-timer side effects in
+  custom-charge-order, jobs-backup, nov23-welcome-back, refunds, stripe-ops, units; all pass on the real clock). No test
+  will block a merge on those days. Temporary config removed; nothing committed.

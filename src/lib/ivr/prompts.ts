@@ -37,6 +37,9 @@ export const SHARED_PIECES: { key: string; group: string; label: string; text: s
 ];
 /** A line's own piece that plays a shared piece instead (the slot is listed once, under the shared key). */
 export const PIECE_ALIAS: Record<string, string> = {
+  // Abraham, Nov 30, 2026, 12:52 PM ET: box 149's plain line shares box 149's last two pieces (the pickup date and time)
+  "fri_mutze_price_plain#2": "fri_mutze_price#2",
+  "fri_mutze_price_plain#3": "fri_mutze_price#3",
   // Abraham, Nov 30, 2026, 10:24 PM ET: a full-price line shares its last piece ("press 9.") with the "only" line
   "ocean_200_full#2": "ocean_200#2",
   "ocean_500_full#2": "ocean_500#2",
@@ -387,6 +390,9 @@ export const PROMPTS = {
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026). Box 150 and box 149 approved word for word.
   fri_mutze_check: { group: "Booking by item (key 1)", label: "Box 150: Friday date check (Chanukah and Chol Hamoed only)", text: "You entered {date}. If that is correct, press 1. To keep your rental for Mutze Shabbes, press 2. To enter a different date, press 3.", vars: ["date"] }, // approved Nov 25, 2026, 12:16 PM (exact text, recording uploaded) (no pound to continue)
   fri_mutze_price: { group: "Booking by item (key 1)", label: "Box 149: Friday plus Mutze Shabbes", text: "For Friday and Mutze Shabbes, you will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}, at 9:00 AM. Please make sure it is ready outside on time.", vars: ["price", "date"] },
+  // Abraham, Nov 30, 2026, 12:52 PM ET (final): when the Owner sets Friday + Mutze Shabbes to anything but one and a half
+  // days, box 149 says this instead (no "one and a half days"); pieces 2 and 3 are box 149's own recordings
+  fri_mutze_price_plain: { group: "Booking by item (key 1)", label: "Box 149 (plain): Friday plus Mutze Shabbes when it is not charged as one and a half days", text: "For Friday and Mutze Shabbes, your total is {price}. Your rental will be picked up on {date}, at 9:00 AM. Please make sure it is ready outside on time.", vars: ["price", "date"] },
   fri_only: { group: "Booking by item (key 1)", label: "Friday only (after pound in box 150), NOT APPROVED yet (Abraham's draft, Nov 19)", text: "For Friday, you will be charged for one full day, a total of {price}. Your rental will be picked up one hour after Shabbes. Please make sure it is ready outside on time.", vars: ["price"], pending: true },
   // Jumping balloons (Abraham, Nov 19, 2026, approved): box 153 menu, box 154 when a balloon is chosen
   // Old-cart item added (Nov 19, 2026)

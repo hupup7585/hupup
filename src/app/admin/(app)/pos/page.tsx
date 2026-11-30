@@ -9,6 +9,9 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
+import { loadWords, word } from "@/lib/customer-words";
+/** The New booking words passed to the form (Settings > Wording, New booking words). */
+const NEW_BOOKING_WORDS = ["dateLabel", "customerHeading", "name", "phone", "email", "address", "notes", "termsLabel", "paymentHeading", "amountReceived", "pay_cash", "pay_check", "pay_card", "pay_later", "pay_link", "pay_hold", "bookButton"];
 import { POS_PAY_CHOICES, posPayChoicesOff } from "@/lib/pos-pay-choices";
 import { trustedMsg } from "@/lib/url-message";
 import { savePosPayChoicesAction } from "./pay-choices-actions";
@@ -19,6 +22,7 @@ const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
 export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
   const staff = await requireAdmin(); // Code audit M9
+  await loadWords(); // New booking's words in the Owner's words (Settings > Wording)
   const sp = await searchParams;
   const [cats, prods] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),
@@ -38,6 +42,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         </p>
       )}
       <PosForm
+        words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
         showPhotos={settings.posItemPhotosOn !== false && String(settings.posItemPhotosOn) !== "false"}
         today={todayISO()}
