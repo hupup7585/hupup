@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
 import { orderPath } from "@/lib/order-path";
+import { word } from "@/lib/customer-words";
 
 /*
  * Delivery statuses (Abraham, Nov 15, 2026): Booked, Out for delivery, Delivered, Out for pickup, Picked up,
@@ -11,14 +12,13 @@ import { orderPath } from "@/lib/order-path";
 export type Stop = "delivery" | "pickup";
 export type Stage = "booked" | "out_for_delivery" | "delivered" | "out_for_pickup" | "picked_up" | "problem";
 
-export const STAGE_LABEL: Record<Stage, string> = {
-  booked: "Booked",
-  out_for_delivery: "Out for delivery",
-  delivered: "Delivered",
-  out_for_pickup: "Out for pickup",
-  picked_up: "Picked up",
-  problem: "Problem reported",
-};
+/** The stage names in the Owner's words (Settings > Wording, Delivery stage names; the defaults Booked, Out for
+ * delivery, Delivered, Out for pickup, Picked up, Problem reported), read fresh each time; call loadWords() first. */
+const STAGES: Stage[] = ["booked", "out_for_delivery", "delivered", "out_for_pickup", "picked_up", "problem"];
+export const STAGE_LABEL = Object.defineProperties(
+  {} as Record<Stage, string>,
+  Object.fromEntries(STAGES.map((k) => [k, { enumerable: true, get: () => word(`stage.${k}`) }])),
+);
 
 /** Which stages a stop can move to by the driver's buttons. */
 export const STOP_STAGES: Record<Stop, Stage[]> = {

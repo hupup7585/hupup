@@ -115,6 +115,8 @@ export const SETTING_DEFAULTS = {
   staffHoldMaxDays: "90",
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
+  /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
+  deliveryPhotoRequired: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */

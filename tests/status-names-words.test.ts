@@ -172,3 +172,55 @@ describe("Staff role names on Settings > Wording", () => {
     expect(page).toContain('<th className="th">{n.owner}</th>');
   });
 });
+
+describe("Delivery stage names on Settings > Wording", () => {
+  it("start as Abraham's six names; a changed name shows; the driver buttons (a client screen) get them from the page", async () => {
+    const { STAGE_LABEL } = await import("@/lib/delivery-stages");
+    expect(WORD_SECTIONS.stages.staff).toBe(true);
+    expect({ ...STAGE_LABEL }).toEqual({ booked: "Booked", out_for_delivery: "Out for delivery", delivered: "Delivered", out_for_pickup: "Out for pickup", picked_up: "Picked up", problem: "Problem reported" });
+    await saveSetting(WORD_KEY("stage.out_for_delivery") as never, "On the way" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(STAGE_LABEL.out_for_delivery).toBe("On the way");
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("labels={{ ...STAGE_LABEL }}");
+    const btn = readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8");
+    expect(btn).not.toContain("customer-words");
+    expect(btn).toContain("labels?.out_for_delivery");
+  });
+});
+
+describe("Call outcome names on Settings > Wording", () => {
+  it("start as before; a changed name shows on the Call log, a customer's page and Search", async () => {
+    const { callOutcomeName } = await import("@/lib/call-outcomes");
+    expect(WORD_SECTIONS.outcomes.staff).toBe(true);
+    expect(callOutcomeName("dropped")).toBe("Hung up · hold released");
+    expect(callOutcomeName("some_new_thing")).toBe("some new thing");
+    await saveSetting(WORD_KEY("outcome.browsing") as never, "Just listened" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(callOutcomeName("browsing")).toBe("Just listened");
+    for (const f of ["src/app/admin/(app)/calls/page.tsx", "src/app/admin/(app)/customers/[id]/page.tsx", "src/app/admin/(app)/search/page.tsx"]) {
+      const s = readFileSync(f, "utf8");
+      expect(s, f).toContain("callOutcomeName(");
+      expect(s, f).toContain("loadWords()");
+    }
+  });
+});
+
+describe("Bookkeeping tab names on Settings > Wording", () => {
+  it("start as before (16 tabs); a changed name shows in the side menu and as the page title", async () => {
+    const { bookTabNames } = await import("@/lib/bookkeeping-tab-names");
+    const { BOOK_TABS } = await import("@/lib/bookkeeping-tabs");
+    expect(WORD_SECTIONS.booktabs.staff).toBe(true);
+    expect(bookTabNames()).toEqual(Object.fromEntries(BOOK_TABS));
+    await saveSetting(WORD_KEY("booktab.bills") as never, "Bills to pay" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(bookTabNames().bills).toBe("Bills to pay");
+    const side = readFileSync("src/components/Sidebar.tsx", "utf8");
+    expect(side).not.toContain("customer-words");
+    expect(side).toContain("bookNames?.[tab]");
+    for (const f of ["src/app/admin/(app)/layout.tsx", "src/app/admin/tasks/layout.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("bookNames={await sidebarBookNames()}");
+    expect(readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8")).toContain("bookTabNames()[tab]");
+  });
+});
