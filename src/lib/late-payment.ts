@@ -232,9 +232,6 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   const { cancelledByStaff } = await import("@/lib/orders");
   const staffCancelled = new Set<number>();
   for (const id of orderIds) if (await cancelledByStaff(id)) staffCancelled.add(id);
-  // Deep check Nov 30 03:00 Z26: never past the hour after Shabbes / Yom Tov ({end}), as the other timers (Y2)
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
-  const capped = (d: Date) => (cap && cap < d ? cap : d);
   return db.transaction(async (tx) => {
     const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds));
     const ended = rows.filter((o) => holdEnded(o, now) && !staffCancelled.has(o.id));
@@ -249,7 +246,7 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
     for (const o of ended) {
       // the order counts again first, so its items are checked together, one after another (Hark's website list A1:
       // two items sharing the maze or a laser pool can't both pass when only one is free)
-      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: capped(inMinutes(holdFor[linkHoldKindOf(o)], now)) }).where(eq(schema.orders.id, o.id));
+      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(holdFor[linkHoldKindOf(o)], now) }).where(eq(schema.orders.id, o.id));
       // Hark's website list A3: a day that has passed, or a phone booking on a day we are closed, is never held again
       // Extra check HT2 (Nov 27, 2026): and a phone booking for today after the same-day cut-off (3:30 PM, chatzos on
       // Friday and Erev Yom Tov, both in Admin), like the phone itself and the options list
@@ -370,9 +367,6 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   if (await cancelledByStaff(primaryId)) return false;
   // Hark's website list A3: never a day that has passed
   if (date < todayISO(now)) return false;
-  // Deep check Nov 30 03:00 Z26: never past the hour after Shabbes / Yom Tov ({end}), as the other timers (Y2)
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now);
-  const capped = (d: Date) => (cap && cap < d ? cap : d);
   const ok = await db.transaction(async (tx) => {
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
     await lockStock(tx, [productId]); // K2: with the laser pools too
@@ -407,7 +401,7 @@ export async function chooseLinkOption(primaryId: number, index: number, product
       if (!primary.paymentGroupId) await tx.update(schema.orders).set({ paymentGroupId: gid }).where(eq(schema.orders.id, primary.id));
       const [created] = await tx
         .insert(schema.orders)
-        .values({ status: "PENDING_PAYMENT", channel: primary.channel, eventDate: date, pickupDate: pickup, customerId: primary.customerId, deliveryAddress: primary.deliveryAddress, paymentGroupId: gid, holdExpiresAt: capped(inMinutes(holdMin, now)), callSid: primary.callSid })
+        .values({ status: "PENDING_PAYMENT", channel: primary.channel, eventDate: date, pickupDate: pickup, customerId: primary.customerId, deliveryAddress: primary.deliveryAddress, paymentGroupId: gid, holdExpiresAt: inMinutes(holdMin, now), callSid: primary.callSid })
         .returning();
       target = created;
     }
@@ -425,7 +419,7 @@ export async function chooseLinkOption(primaryId: number, index: number, product
       .update(schema.orders)
       .set({
         status: "PENDING_PAYMENT",
-        holdExpiresAt: capped(inMinutes(holdMin, now)),
+        holdExpiresAt: inMinutes(holdMin, now),
         subtotalCents: sql`COALESCE((SELECT SUM(qty * unit_price_cents) FROM order_items WHERE order_id = ${target.id}), 0)`,
         totalCents: null,
         updatedAt: now,
