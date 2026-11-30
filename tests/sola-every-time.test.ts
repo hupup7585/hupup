@@ -165,3 +165,33 @@ describe("Hark, 7:21 PM (order 1096): a partial card payment staff chose is reco
     expect([o.paidCents, o.status]).toEqual([10000, "NEEDS_ATTENTION"]);
   });
 });
+
+describe("ecstatic-bell V43: a partly paid order keeps its unit (no double booking)", () => {
+  it("after a staff partial, Charge card now for the rest sets no hold end; even an ended hold still holds the unit", async () => {
+    process.env.SOLA_PAYMENTSITE_NAME = "hupuptest";
+    const [c] = await db.insert(schema.categories).values({ name: "Jumping Balloons V43", sortOrder: 1, active: true }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle V43", priceCents: 20000, quantity: 1, active: true }).returning();
+    const [o] = await db
+      .insert(schema.orders)
+      .values({ status: "ON_HOLD", channel: "POS", eventDate: "2026-12-15", pickupDate: "2026-12-16", deliveryAddress: "12 Forest Road, Monroe", subtotalCents: 20000, deliveryZone: "area", deliveryFeeCents: 1500, taxPercent: "8.125", taxCents: 1747, totalCents: 23247, holdExpiresAt: new Date(Date.now() + 2 * 86_400_000), linkHoldKind: "staff_hold" } as never)
+      .returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
+    const { chargeCardNowAction } = await import("@/app/admin/(app)/orders/actions");
+    const { checkBookable } = await import("@/lib/availability");
+    expect((await chargeCardNowAction(o.id, "200.00")).ok).toBe(true);
+    h.rows = [sale(o.id, "200.00", "11229430001", "2026-11-29 20:40:00")];
+    await sweepSolaSales("test", { now: NOW });
+    expect([(await get(o.id)).status, (await get(o.id)).paidCents]).toEqual(["PENDING_PAYMENT", 20000]);
+    // the rest by card: no time limit on a booking that is partly paid
+    expect((await chargeCardNowAction(o.id, "32.47")).ok).toBe(true);
+    expect((await get(o.id)).holdExpiresAt).toBeNull();
+    expect(await checkBookable(p.id, 1, "2026-12-15")).toBe(0); // the unit is still taken
+    // and if an end time were in the past anyway (an older order), money on it keeps the unit held
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60 * 60_000) }).where(eq(schema.orders.id, o.id));
+    expect(await checkBookable(p.id, 1, "2026-12-15")).toBe(0);
+    // the clock's release never cancels it (money on it)
+    const { releaseExpired } = await import("@/lib/orders");
+    await releaseExpired();
+    expect((await get(o.id)).status).toBe("PENDING_PAYMENT");
+  });
+});
