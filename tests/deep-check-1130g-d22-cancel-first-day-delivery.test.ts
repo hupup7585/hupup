@@ -27,7 +27,7 @@ describe("D22 cancelling a booking's first day moves the delivery charge", () =>
     const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle", priceCents: 10000, quantity: 5, active: true }).returning();
     const addr = "5 Forest Rd, Kiryas Joel, NY 10950";
     const mk = async (d: string) => {
-      const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "ADMIN", eventDate: d, pickupDate: d, subtotalCents: 10000, deliveryAddress: addr, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
+      const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: d, pickupDate: d, subtotalCents: 10000, deliveryAddress: addr, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
       await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 10000 });
       return o.id;
     };
