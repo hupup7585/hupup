@@ -3,6 +3,8 @@ import { currentStaff } from "@/lib/auth";
 import { listOrders } from "@/lib/admin-queries";
 import { orderNumber } from "@/lib/orders";
 import { extraLineLabel } from "@/lib/second-day";
+import { getSettings } from "@/lib/settings";
+import { ORDERS_CSV_COLUMNS, csvColumnsOff, keepOnColumns } from "@/lib/orders-csv";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +21,11 @@ export async function GET(req: Request) {
     limit: 10000,
   });
   await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), rows: list.length }); // D23
-  const header = ["Order", "Status", "Channel", "Event date", "Pickup date", "Customer", "Phone", "Address", "Items", "Total", "Paid", "Payment", "Payment date and time", "Card last 4", "Payment ID (Stripe or Sola)", "Refund", "Refunded", "Notes"];
+  // the columns the Owner switched off on the Orders page are left out (settings plan, step 4)
+  const off = csvColumnsOff((await getSettings()).ordersCsvColumnsOff);
+  const header = keepOnColumns([...ORDERS_CSV_COLUMNS], off);
   const lines = list.map((o) =>
-    [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address,
+    keepOnColumns([orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address,
       // One and a half days (Abraham, Nov 28, 2026): the extra half day is its own part of the items
       Number(o.offer_discount_cents ?? 0) < 0 ? `${o.items}, ${extraLineLabel(o.offer_note)} ${(-Number(o.offer_discount_cents) / 100).toFixed(2)}` : o.items,
       ((o.total_cents ?? o.subtotal_cents) / 100).toFixed(2), (o.paid_cents / 100).toFixed(2),
@@ -31,7 +35,7 @@ export async function GET(req: Request) {
       o.stripe_payment_id ?? o.sola_ref_num ?? "",
       o.refunded_cents ? (o.refunded_cents >= o.paid_cents ? "Refunded" : "Partly refunded") : "",
       o.refunded_cents ? (o.refunded_cents / 100).toFixed(2) : "",
-      o.notes].map(cell).join(","),
+      o.notes], off).map(cell).join(","),
   );
   return new Response([header.map(cell).join(","), ...lines].join("\n"), {
     headers: {

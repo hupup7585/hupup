@@ -42,6 +42,7 @@ import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // a staff hold whose time is up shows Hold expired

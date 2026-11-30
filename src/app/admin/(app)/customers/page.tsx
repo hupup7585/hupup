@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 type Row = { id: number; name: string | null; phone: string; email: string | null; bookings: number; last_event: string | null; marketing_opt_in: boolean; sms_opt_out: boolean ; is_test: boolean; matched_phone: string | null };
 
 /** Customer records (Owner and Secretary). No customer login exists anywhere. */
+import { word, loadWords } from "@/lib/customer-words";
+
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await loadWords(); // the column names in the Owner's words (Settings > Wording)
   const me = await requireStaff(["owner", "secretary"]);
   const owner = me.role === "owner";
   const { q } = await searchParams;
@@ -62,7 +65,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left text-muted">
-              <th className="py-2">Name</th><th>Phone</th><th>Email</th><th>Bookings</th><th>Last event</th><th>Texts</th>
+              {/* the column names in the Owner's words (Settings > Wording, Customers list column names) */}
+              {["name", "phone", "email", "bookings", "lastEvent", "texts"].map((c, i) => <th key={c} className={i ? undefined : "py-2"} data-customers-col={c}>{word(`customercols.${c}`)}</th>)}
             </tr>
           </thead>
           <tbody>

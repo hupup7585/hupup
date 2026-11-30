@@ -18,11 +18,11 @@ import { lineStatus } from "@/lib/prompt-status";
 import { approveDraft, saveDraft, validateWording, PromptError } from "@/lib/prompt-versions";
 import { approvePrompt } from "@/lib/prompt-recordings";
 
-// a waiting line with two changing parts, as the main session's yomtov_cutoff_saved (until its commit is merged here)
-const KEY = "test_yomtov_two_vars" as PromptKey;
+// the main session's real waiting line (item 34 phone side), and a stand-in of the same shape for the edit test
+const KEY = "yomtov_cutoff_saved" as PromptKey;
 const KEY2 = "test_yomtov_two_vars_edit" as PromptKey;
 const line = { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved (test)", text: "Yom Tov is starting soon. We will save your items until {day} at {time}.", vars: ["day", "time"], pending: true };
-Object.assign(PROMPTS as Record<string, unknown>, { [KEY]: { ...line }, [KEY2]: { ...line } });
+Object.assign(PROMPTS as Record<string, unknown>, { [KEY2]: { ...line } });
 
 describe("a waiting line with {day} and {time}", () => {
   it("waits (never plays) until approved; Approve this wording makes it live with both parts filled in", async () => {
@@ -32,7 +32,8 @@ describe("a waiting line with {day} and {time}", () => {
     const o = await loadPromptOverrides();
     expect(promptWaiting(o, KEY)).toBe(false);
     expect(lineStatus(KEY, o).status).toBe("Live");
-    expect(promptText(o, KEY, { day: "Tuesday", time: "9:15 PM" })).toBe("Yom Tov is starting soon. We will save your items until Tuesday at 9:15 PM.");
+    expect(PROMPTS[KEY]).toMatchObject({ pending: true, vars: ["day", "time"] });
+    expect(promptText(o, KEY, { day: "Tuesday", time: "9:15 PM" })).toContain("one hour after Yom Tov, Tuesday night, at 9:15 PM.");
   });
 
   it("an edit must keep both parts; approving the edit makes the line live (approved)", async () => {

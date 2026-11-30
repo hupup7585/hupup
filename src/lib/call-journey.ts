@@ -96,7 +96,11 @@ export const STEP_LABELS: Record<string, string> = {
 };
 
 /** Steps that are Twilio callbacks, not something the caller did. */
-export const NOT_CALLER_STEPS = new Set(["call-recording", "vm-recording", "vm-transcription", "whisper", "whisper-accept"]);
+// Deep check Nov 30 03:00 Z29: speech-partial (Twilio's live words while the caller speaks) and directions-rec-status (the
+// delivery note's file ready) are Twilio callbacks, not caller steps either
+export const NOT_CALLER_STEPS = new Set(["call-recording", "vm-recording", "vm-transcription", "whisper", "whisper-accept", "speech-partial", "directions-rec-status"]);
+/** Twilio's background callbacks: no journey row, no cut-off stop, no hold renewal, no idle-timer change (Z29). */
+export const BACKGROUND_CALLBACKS = new Set(["call-recording", "vm-recording", "vm-transcription", "speech-partial", "directions-rec-status"]);
 
 /** Fields where a phone number is expected (10-11 digits are fine there). */
 const PHONE_STEPS = new Set(["phone-enter", "phone-heard", "phone-confirm"]);
