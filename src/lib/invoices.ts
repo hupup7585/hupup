@@ -285,7 +285,21 @@ export async function listDocs(kind?: DocKind) {
 export async function issueDoc(id: number, userId: number | null) {
   const [d] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!d || d.status !== "draft") throw new BooksError("Only a draft can be issued.");
-  await db.update(schema.bookInvoices).set({ status: "open", sentAt: new Date() }).where(eq(schema.bookInvoices.id, id));
+  // Deep check Nov 30 11:58 B4: a draft credit note is checked again when it is issued (its invoice still issued, and
+  // all issued credits together never more than the invoice), under a lock on the invoice so two at once are counted
+  // together; the draft is issued once only (a second press finds it no longer a draft)
+  const issued = await db.transaction(async (tx) => {
+    if (d.kind === "credit_note") {
+      if (!d.relatedInvoiceId) throw new BooksError("A credit note needs the invoice it applies to.");
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`book-credit:${d.relatedInvoiceId}`}))`);
+      const [inv] = await tx.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, d.relatedInvoiceId));
+      if (!inv || inv.kind !== "invoice" || inv.status !== "open") throw new BooksError("Credit notes apply to an issued invoice.");
+      const credited = Number(((await tx.execute(sql`SELECT COALESCE(sum(amount_cents), 0)::int AS cents FROM book_invoices WHERE kind = 'credit_note' AND status = 'open' AND related_invoice_id = ${inv.id}`)).rows[0] as { cents: number }).cents);
+      if (d.amountCents + credited > inv.amountCents) throw new BooksError("The credit is more than the invoice total.");
+    }
+    return tx.update(schema.bookInvoices).set({ status: "open", sentAt: new Date() }).where(and(eq(schema.bookInvoices.id, id), eq(schema.bookInvoices.status, "draft"))).returning({ id: schema.bookInvoices.id });
+  });
+  if (!issued.length) throw new BooksError("Only a draft can be issued.");
   await bookAudit(userId, "invoice_issued", "book_invoice", id, { number: d.number });
 }
 
