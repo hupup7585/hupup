@@ -3150,7 +3150,7 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
     if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true, ringLine: "4" /* deep check Nov 30 W (V6 rest): the missed-call alert names customer service */ } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
 
@@ -6761,9 +6761,12 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
     const err = new twilio.twiml.VoiceResponse();
-    sp(err, { prompts: {} }, "tech_error");
-    sp(err, { prompts: {} }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
-    sp(err, { prompts: {} }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
+    // Deep check Nov 30 W (decision 45 rest): the recordings are used when they can still be read (they played in the
+    // computer voice, the shared "Bye for now!" too); nothing read = the computer voice, as before
+    const prompts = await loadPromptOverrides().catch(() => ({}) as PromptOverrides);
+    sp(err, { prompts }, "tech_error");
+    sp(err, { prompts }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, { prompts }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
     err.hangup();
     return err.toString();
   }
