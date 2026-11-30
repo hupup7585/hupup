@@ -52,6 +52,13 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },
+  payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
+  payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
+  payAddMaxUses: { mode: "edit", label: "Payment link: how many times the button can be used", group: "Payments", type: "int", min: 0, max: 10 },
+  payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
+  payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
+  payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },
   phoneLinkHoldMinutes: { mode: "edit", label: "Payment link hold, phone (minutes)", group: "Payments", type: "int", min: 1, max: 240 },
   adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 1, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },

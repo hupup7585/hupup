@@ -95,6 +95,18 @@ export const SETTING_DEFAULTS = {
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */
   nameSpeakingRate: "1.1",
   phoneLinkHoldMinutes: "10",
+  /** The payment-link timer (Abraham, Nov 30, 2026, 10:34 / 10:38 / 10:39 PM ET; src/lib/late-payment.ts payTimer) */
+  payStartMinutes: "5",
+  payAddMinutes: "3",
+  payAddMaxUses: "2",
+  payAddWarnMinutes: "1",
+  payDeclineMinutes: "5",
+  /** Off until Abraham approves the button's words ("Need more time? Add 3 minutes", Hark's proposal) */
+  payAddButtonOn: false,
+  /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
+   *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
+   *  for those balloons (no line for them exists yet). */
+  phoneExtraBalloonsOn: false,
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",

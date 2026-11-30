@@ -41,6 +41,8 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
     // a late notice); it is marked only on the days still waiting, and always kept in the activity log
     const waitingIds = group.orders.filter((d) => d.order.paymentResult !== "approved" && d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
     if (waitingIds.length) await recordPaymentResult(waitingIds, "declined", last4Of(fields), field(fields, "xRefNum") || null);
+    // Abraham, Nov 30, 2026, 10:34 / 10:39 PM ET: a declined card adds 5 minutes to the hold and gives the add-3 uses back
+    if (waitingIds.length) await (await import("@/lib/late-payment")).holdAfterDecline(waitingIds, field(fields, "xRefNum") || null).catch((e) => console.error("[sola webhook] decline hold", (e as Error).message));
     else await db.insert(schema.auditLog).values({ action: "payment.declined", entityType: "order", entityId: String(orderId), after: { orders: [], note: "declined notice on an order already paid or not waiting; order unchanged", solaRef: field(fields, "xRefNum") || null } });
     return new Response("ok (declined)");
   }

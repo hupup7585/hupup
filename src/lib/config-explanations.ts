@@ -490,6 +490,13 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers hearing their name read back on the phone.",
     ifChanged: "A higher number speaks names faster; a lower number slower. Allowed from 0.5 to 2.",
   },
+  phoneExtraBalloonsOn: { what: "Turn this on to let phone callers add more than 12 balloons.", where: "The jumping balloons list on the phone (key 1).", ifChanged: "Off (the default): the phone offers its 12 balloons only; staff and the website can book every balloon. On: nothing changes yet, because the phone words for the 13th balloon and up still need Abraham's OK; they play only after he approves them." },
+  payStartMinutes: { what: "When the customer starts paying on the payment link (presses the pay button), the hold restarts with this many minutes, so they can pay without pressure. It never makes the time shorter.", where: "Every payment link (phone and website).", ifChanged: "Customers get more or fewer minutes once they start paying." },
+  payAddMinutes: { what: "How many minutes the \"add more time\" button on the payment link adds each time it is pressed.", where: "The payment link page, when time is almost up.", ifChanged: "Each press adds a different number of minutes." },
+  payAddMaxUses: { what: "How many times a customer can press the \"add more time\" button on one payment link. After that the button goes away. A declined card gives the uses back.", where: "The payment link page.", ifChanged: "Customers can add time more or fewer times." },
+  payAddWarnMinutes: { what: "The \"add more time\" button shows when this many minutes or fewer are left on the payment link.", where: "The payment link page.", ifChanged: "The button shows earlier or later." },
+  payDeclineMinutes: { what: "When a card is declined on the payment link, this many minutes are added to the hold right away, so the customer does not run out of time while trying again.", where: "Every payment link (Sola's declined notice).", ifChanged: "More or fewer minutes after a decline. 0 adds nothing." },
+  payAddButtonOn: { what: "Shows the \"add more time\" button on the payment link. Off until Abraham approves its words (Hark's proposal: \"Need more time? Add 3 minutes\").", where: "The payment link page.", ifChanged: "On: customers see the button when time is almost up. Off: no button (the start-paying and declined minutes still apply)." },
   phoneLinkHoldMinutes: {
     what: "How many minutes a payment link sent from the phone line holds the rentals for the caller.",
     where: "Callers who choose a payment link: the rentals stay reserved for this long while they pay.",
