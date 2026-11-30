@@ -357,3 +357,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   New whole simulated call: a card payment on the phone line for a delivered order sends the text and email ending
   with the line; a pickup order does not (test deep-check-1130e-phonepay-someone-home; fails if the line is taken out).
   Deep-check column empty again; no open phone code item in any column.
+- **In progress by claude/fervent-babbage-yrohl8 (deep-check column)**: review of the main session's live 57fef9fd (welcome
+  back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21), with simulated calls; no other open phone item.
