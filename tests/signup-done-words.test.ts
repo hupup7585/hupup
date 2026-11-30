@@ -76,6 +76,6 @@ describe("text updates page after signing up (Abraham, Nov 30, 12:29 AM)", () =>
     expect(already).not.toContain(TITLE);
     for (const html of [signed, already]) for (const old of ["Almost done", "reply YES", "Check your phone"]) expect(html).not.toContain(old);
     expect(box({ ok: true, promo: true }, { title: "Words from Admin.", line: "Second line from Admin." })).toContain("Words from Admin.");
-    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} />");
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }}");
   });
 });

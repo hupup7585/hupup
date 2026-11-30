@@ -26,6 +26,13 @@ export const SITE_WORD_DEFAULTS = {
   // Abraham, Nov 30, 2026, 12:29 AM ET (approved, final): the page shown right after a successful website text sign-up
   siteSignupDoneTitle: "Thank you, you are now signed up.",
   siteSignupDoneLine: "A confirmation text is on its way. You may reply STOP at any time to unsubscribe.",
+  // Website Phase W6 (Nov 30, 2026): more of the website's own words in Admin, starting as today's words exactly. The
+  // opt-in (consent) words and the "up to 5 promo texts a year" line stay in code: they are the A2P opt-in record.
+  siteTextUpdatesHeading: "Get Text Updates",
+  siteTextUpdatesIntro: "Choose the texts you’d like from Hup Up Attractions. You can opt out at any time.",
+  siteStayKicker: "Never miss a deal",
+  siteStayTitle: "Stay Informed",
+  siteStayIntro: "Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -49,6 +56,11 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteHoursNote: 60,
   siteSignupDoneTitle: 80,
   siteSignupDoneLine: 200,
+  siteTextUpdatesHeading: 60,
+  siteTextUpdatesIntro: 200,
+  siteStayKicker: 40,
+  siteStayTitle: 60,
+  siteStayIntro: 200,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -81,6 +93,12 @@ export type SiteWords = {
   /** The text updates page, right after a successful sign-up (Abraham, Nov 30, 2026, 12:29 AM ET). */
   signupDoneTitle: string;
   signupDoneLine: string;
+  /** Website Phase W6: the text updates page heading and intro, and the home page Stay Informed label, title and intro. */
+  textUpdatesHeading: string;
+  textUpdatesIntro: string;
+  stayKicker: string;
+  stayTitle: string;
+  stayIntro: string;
 };
 
 /** The words the website shows now: each published value, or its starting value when none is set or it is not valid. */
@@ -106,5 +124,10 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     hoursNote: get("siteHoursNote"),
     signupDoneTitle: get("siteSignupDoneTitle"),
     signupDoneLine: get("siteSignupDoneLine"),
+    textUpdatesHeading: get("siteTextUpdatesHeading"),
+    textUpdatesIntro: get("siteTextUpdatesIntro"),
+    stayKicker: get("siteStayKicker"),
+    stayTitle: get("siteStayTitle"),
+    stayIntro: get("siteStayIntro"),
   };
 }

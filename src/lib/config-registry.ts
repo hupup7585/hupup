@@ -172,9 +172,14 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteHoursNote: "Our Hours: the box beside the hours",
   siteSignupDoneTitle: "Text updates page: first line after signing up",
   siteSignupDoneLine: "Text updates page: second line after signing up",
+  siteTextUpdatesHeading: "Text updates page: heading",
+  siteTextUpdatesIntro: "Text updates page: line under the heading",
+  siteStayKicker: "Stay Informed (home page): small label above the title",
+  siteStayTitle: "Stay Informed (home page): title",
+  siteStayIntro: "Stay Informed (home page): line under the title",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") ? "Website: text updates page" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
