@@ -38,10 +38,24 @@ export async function addressProblem(address: string | null | undefined, s: Awai
   return `This address could not be found on the map. Check the spelling of the house number, street, town and ZIP${hint ? ` (did you mean ${hint}?)` : ""}, fix it on the order, and try again.`;
 }
 
+/**
+ * Deep check Nov 30 5:58 PM D22: a booking of several days (one payment group) carries its one delivery charge on its
+ * first day. When staff cancel that first day after every day was priced, the next day becomes the first and must
+ * carry the charge; it had none and ensurePriced kept its old price, so its pay link charged no delivery. True when
+ * this unpaid day is now the group's first live day, has no delivery charge, and a cancelled day of the group had one.
+ */
+async function carriesMovedDelivery(o: typeof schema.orders.$inferSelect): Promise<boolean> {
+  if (!o.paymentGroupId || o.paidCents > 0 || o.deliveryFeeCents > 0 || o.status === "CANCELLED") return false;
+  const group = await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId));
+  const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+  if (live[0]?.id !== o.id) return false;
+  return group.some((g) => g.status === "CANCELLED" && g.deliveryFeeCents > 0);
+}
+
 export async function ensurePriced(orderId: number): Promise<boolean> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
-  if (o.totalCents !== null) return true;
+  if (o.totalCents !== null && !(await carriesMovedDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   const s0 = await getSettings();
   const s = o.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
