@@ -205,7 +205,8 @@ export const FIRST_TEXT_STOP_HELP = " Reply STOP to stop, or HELP for help.";
 /** Customer texts that get the first-text ending: order and payment texts, and the catalog and other texts a customer asked for. */
 const FIRST_TEXT_SYSTEM_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "confirmation_resend", "join_invite"]);
 function FIRST_TEXT_KINDS(kind: MessageKind, event: string | undefined): boolean {
-  return kind === "transactional" || (kind === "system" && FIRST_TEXT_SYSTEM_EVENTS.has(event ?? ""));
+  // Deep check Nov 30 03:00 Z11: the Owner's text auto-replies (event "auto_reply:<id>") are texts a customer asked for too
+  return kind === "transactional" || (kind === "system" && (FIRST_TEXT_SYSTEM_EVENTS.has(event ?? "") || (event ?? "").split(":")[0] === "auto_reply"));
 }
 /** The text already tells how to stop and get help (the sign-up confirmation, for one). */
 export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP\b/.test(body);
