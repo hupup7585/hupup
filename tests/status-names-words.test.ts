@@ -98,3 +98,17 @@ describe("the staff-only sections on Settings > Wording", () => {
     expect(readFileSync("src/app/admin/(app)/owner-settings/words/page.tsx", "utf8")).toContain('WORD_SECTIONS[section].staff ? "staff" : "customers"');
   });
 });
+
+describe("Search words on Settings > Wording", () => {
+  it("start as before; the search bar and the Search page read them; {q} is guarded", async () => {
+    const { word, checkWords } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.search.staff).toBe(true);
+    expect(word("search.placeholder")).toBe("Search orders, customers, emails, voicemails and calls");
+    expect(word("search.empty", { q: "bounce" })).toBe("Nothing found for “bounce”.");
+    expect(checkWords("search.empty", "No results.")).toBeTruthy();
+    const SearchBar = (await import("@/components/SearchBar")).default;
+    expect(renderToStaticMarkup(SearchBar({ q: "" }))).toContain('placeholder="Search orders, customers, emails, voicemails and calls"');
+    const page = readFileSync("src/app/admin/(app)/search/page.tsx", "utf8");
+    for (const k of ["tooShort", "empty", "orders", "customers", "emails", "voicemails", "calls"]) expect(page).toContain(`word("search.${k}"`);
+  });
+});

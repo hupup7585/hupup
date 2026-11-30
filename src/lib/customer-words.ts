@@ -29,6 +29,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
+  search: { title: "Search words (staff screens only)", help: "The words of the search bar (on the dashboard and the Search page) and the Search page. Customers never see these. Changing a word changes only the words, never what is found.", staff: true },
   status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works.", staff: true },
   calendar: { title: "Calendar words (staff screens only)", help: "The heading, help line, buttons and color key on the Calendar. Customers never see these. Changing a word changes only the words, never which days or items show.", staff: true },
   customercols: { title: "Customers list column names (staff screens only)", help: "The column names at the top of the Customers list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
@@ -105,6 +106,16 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
+  // Search words (settings plan, step 4; src/components/SearchBar.tsx, src/app/admin/(app)/search/page.tsx)
+  W("search", "search.placeholder", "Search bar hint", "Search orders, customers, emails, voicemails and calls", "The grey hint inside the empty search bar.", "Search orders, customers, emails, voicemails and calls", 200),
+  W("search", "search.button", "Search button", "Search", "The button at the end of the search bar.", "Search", 200),
+  W("search", "search.tooShort", "Too short", "Type at least 2 letters: a name, phone number, email, address or order number.", "Shown before anything is typed (or only 1 letter).", "Type at least 2 letters: a name, phone number, email, address or order number.", 200),
+  W("search", "search.empty", "Nothing found", "Nothing found for “{q}”.", "Shown when nothing matches. {q} is what was typed.", "Nothing found for “bounce”.", 200),
+  W("search", "search.orders", "Orders heading", "Orders", "The heading over the matching orders.", "Orders", 200),
+  W("search", "search.customers", "Customers heading", "Customers", "The heading over the matching customers.", "Customers", 200),
+  W("search", "search.emails", "Emails heading", "Emails", "The heading over the matching emails.", "Emails", 200),
+  W("search", "search.voicemails", "Voicemails heading", "Voicemails", "The heading over the matching voicemails.", "Voicemails", 200),
+  W("search", "search.calls", "Calls heading", "Calls", "The heading over the matching calls.", "Calls", 200),
   // Order status names on the staff screens (settings plan, step 4; src/components/StatusBadge.tsx)
   W("status", "status.HOLD", "On hold during a call", "On hold · in call", "An order the phone is holding while the customer is still on the call.", "On hold · in call", 40),
   W("status", "status.PENDING_PAYMENT", "Waiting for payment", "Awaiting payment", "The order is saved and the payment link was sent, but it is not paid yet.", "Awaiting payment", 40),
