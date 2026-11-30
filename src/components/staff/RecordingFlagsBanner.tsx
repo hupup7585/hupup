@@ -63,10 +63,17 @@ export function alertView(slot: string, fs: RecordingFlag[], pieceTexts: Map<str
   };
 }
 
+const bySlotFlags = (all: RecordingFlag[], slot: string) => all.filter((f) => f.slot === slot);
+
 export default async function RecordingFlagsBanner({ choices = false }: { choices?: boolean }) {
   await (await import("@/lib/recording-flags")).syncTextFlagsSoon();
-  const all = recordingFlags((await getSettings()) as never);
+  const settings = await getSettings();
+  const all = recordingFlags(settings as never);
   if (!all.length) return null;
+  // the value each whole recording was made with (setting recordingValues; Abraham, Nov 30, 2026, 10:17 PM ET)
+  const { recordingValues, valueKey } = await import("@/lib/recording-flags");
+  const made = recordingValues(settings as never);
+  const madeWith = (slot: string) => [...new Set((bySlotFlags(all, slot)).flatMap((f) => (f.source !== "text:changed" && made[valueKey(f.slot, f.source)] !== undefined ? [f.from] : [])))].join(", ");
   const bySlot = new Map<string, RecordingFlag[]>();
   for (const f of all) bySlot.set(f.slot, [...(bySlot.get(f.slot) ?? []), f]);
   const { currentSlots } = await import("@/lib/slot-status");
@@ -107,6 +114,7 @@ export default async function RecordingFlagsBanner({ choices = false }: { choice
             <details className="mt-1 text-xs text-muted">
               <summary className="cursor-pointer">Details</summary>
               Slot{v.codes.length > 1 ? "s" : ""}: {v.codes.join(", ")}
+              {madeWith(v.slot) && <span data-recorded-with>. The whole recording was made with: {madeWith(v.slot)} (it plays again when the setting is set back to that)</span>}
             </details>
           </li>
         ))}

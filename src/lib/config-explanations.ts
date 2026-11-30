@@ -355,6 +355,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
+  payClosedReopenNotice: {
+    what: "The notice a customer sees on a payment link when Shabbes and Yom Tov are back to back. The link then opens again on the next working day (or the first day of Chol Hamoed) when customer service opens. {day} becomes that day (\"Tuesday, April 13th\") and {time} the time (\"9:00 AM\"). Empty until Abraham approves the words; until then the Shabbes and Yom Tov notice above shows.",
+    where: "The payment link page, from the cut-off until the link opens again.",
+    ifChanged: "Customers read the new words with the day and time filled in.",
+  },
   payClosedNotice: {
     what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
@@ -490,6 +495,13 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers hearing their name read back on the phone.",
     ifChanged: "A higher number speaks names faster; a lower number slower. Allowed from 0.5 to 2.",
   },
+  phoneExtraBalloonsOn: { what: "Turn this on to let phone callers add more than 12 balloons.", where: "The jumping balloons list on the phone (key 1).", ifChanged: "Off (the default): the phone offers its 12 balloons only; staff and the website can book every balloon. On: nothing changes yet, because the phone words for the 13th balloon and up still need Abraham's OK; they play only after he approves them." },
+  payStartMinutes: { what: "When the customer starts paying on the payment link (presses the pay button), the hold restarts with this many minutes, so they can pay without pressure. It never makes the time shorter.", where: "Every payment link (phone and website).", ifChanged: "Customers get more or fewer minutes once they start paying." },
+  payAddMinutes: { what: "How many minutes the \"add more time\" button on the payment link adds each time it is pressed.", where: "The payment link page, when time is almost up.", ifChanged: "Each press adds a different number of minutes." },
+  payAddMaxUses: { what: "How many times a customer can press the \"add more time\" button on one payment link. After that the button goes away. A declined card gives the uses back.", where: "The payment link page.", ifChanged: "Customers can add time more or fewer times." },
+  payAddWarnMinutes: { what: "The \"add more time\" button shows when this many minutes or fewer are left on the payment link.", where: "The payment link page.", ifChanged: "The button shows earlier or later." },
+  payDeclineMinutes: { what: "When a card is declined on the payment link, this many minutes are added to the hold right away, so the customer does not run out of time while trying again.", where: "Every payment link (Sola's declined notice).", ifChanged: "More or fewer minutes after a decline. 0 adds nothing." },
+  payAddButtonOn: { what: "Shows the \"add more time\" button on the payment link. Off until Abraham approves its words (Hark's proposal: \"Need more time? Add 3 minutes\").", where: "The payment link page.", ifChanged: "On: customers see the button when time is almost up. Off: no button (the start-paying and declined minutes still apply)." },
   phoneLinkHoldMinutes: {
     what: "How many minutes a payment link sent from the phone line holds the rentals for the caller.",
     where: "Callers who choose a payment link: the rentals stay reserved for this long while they pay.",
@@ -724,6 +736,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The red banner on the Recording text list and the Admin home page.",
     ifChanged: "Nothing to change by hand.",
   },
+  recordingValues: {
+    what: "For each recording that says a changing value (the payment link minutes, the ocean ball prices and the others), the value the whole recording was made with. While the setting still equals it, the phone plays the whole recording. Filled in automatically.",
+    where: "The phone line and the recording alert on the Recording text list and the Admin home page.",
+    ifChanged: "Nothing to change by hand.",
+  },
   staffHoldMusicOn: {
     what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
     where: "Every transfer to a person on the phone.",
@@ -956,8 +973,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Off: a Saturday shows as closed on New booking again. Bookings already made stay as they are.",
   },
   staffMutzeDeliveryAfterMin: {
-    what: "For a Mutze Shabbes booking made by staff: how many minutes after Shabbes ends (nightfall in Monroe) the delivery starts. 150 is two and a half hours.",
-    where: "Admin New booking: the delivery time shown and saved on a Mutze Shabbes booking.",
+    what: "Mutze Shabbes deliveries start this many minutes after zman Rabbeinu Tam in Monroe (72 minutes after sunset), rounded to the nearest 5 minutes. 150 is two and a half hours, as Abraham set: about 8:10 PM on Saturday, December 5, 2026.",
+    where: "Every Mutze Shabbes delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbes bookings show the new delivery time. Bookings already made keep theirs.",
   },
   mutzePriceChanukah: {

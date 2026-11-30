@@ -52,6 +52,13 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },
+  payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
+  payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
+  payAddMaxUses: { mode: "edit", label: "Payment link: how many times the button can be used", group: "Payments", type: "int", min: 0, max: 10 },
+  payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
+  payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
+  payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },
   phoneLinkHoldMinutes: { mode: "edit", label: "Payment link hold, phone (minutes)", group: "Payments", type: "int", min: 1, max: 240 },
   adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 1, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
@@ -60,6 +67,7 @@ const EXACT: Record<string, Spec> = {
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code
   // One line of plain words, up to 200 characters (blank = the placeholder); never a link or a page tag
+  payClosedReopenNotice: { mode: "edit", label: "Payment link: notice when Shabbes and Yom Tov are back to back", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 300 ? "Keep the notice to 300 characters or fewer." : null) },
   payClosedNotice: { mode: "edit", label: "Payment link: notice on Shabbes and Yom Tov", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 200 ? "Keep the notice to 200 characters or fewer." : /[<>]|https?:|\n/i.test(v) ? "Use one line of plain words (no links or < > signs)." : null) },
   payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbes", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
   seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
@@ -74,11 +82,12 @@ const EXACT: Record<string, Spec> = {
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
   promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
   recordingFlags: lock(SYSTEM, "Phone: voice", { label: "Recordings that need a new recording (automatic)" }),
+  recordingValues: lock(SYSTEM, "Phone: voice", { label: "The value each recording was made with (automatic)" }),
   recordingLinks: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Settings spoken inside recordings", type: "json" }),
   staffHoldMusicOn: { mode: "edit", label: "Hold music while staff are rung", group: "Phone: ringing", type: "bool" },
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
   staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbes bookings by staff every week", group: "Bookings", type: "bool" },
-  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbes by staff: delivery minutes after Shabbes ends", group: "Bookings", type: "int", min: 0, max: 360 },
+  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbes delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
   sensitiveSwitchGuard: { mode: "edit", label: "Safety check before turning on recording, Google voice, card payments or Stripe", group: "Sign-in", type: "bool" },
   callRecording: lock("Waits for the Owner's approval of the recording notice; switched only on Phone settings, never from this list.", "Phone: ringing", { label: "Call recording", page: "/admin/phone/settings" }),
   smsHelpText: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply words (not in use)", wording: true }),

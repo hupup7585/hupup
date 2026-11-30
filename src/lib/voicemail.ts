@@ -96,6 +96,9 @@ export async function saveDeliveryInstructions(input: { orderId: number | null; 
     .values({ boxId: box.id, orderId: input.orderId, callSid: input.callSid, fromNumber: input.from, recordingSid: input.recordingSid, recordingUrl: input.recordingUrl, durationSec: input.durationSec, transcriptionStatus: "off", state: "submitted", ready: input.ready, note })
     .onConflictDoUpdate({ target: schema.voicemails.recordingSid, set: { durationSec: input.durationSec, ...(input.ready ? { ready: true } : {}), ...(input.orderId ? { orderId: input.orderId } : {}) } })
     .returning();
+  // Decision 13 (Nov 30, 2026, 10:44 PM ET): the staff email with the mp3 attached goes out as soon as the audio file is
+  // ready (before, only the 15-minute sweep sent it); once per message
+  if (row?.ready) await maybeNotify(row.id).catch((e) => console.error("[delivery note alert]", (e as Error).message));
   return row ?? null;
 }
 
@@ -162,8 +165,8 @@ export async function setRecordingState(recordingSid: string, state: RecordingSt
  */
 export async function finalizeCallRecordings(callSid: string): Promise<number> {
   const rows = await db.select().from(schema.voicemails).where(eq(schema.voicemails.callSid, callSid));
-  // Decision 13 (Abraham, Nov 30, 2026, 10:44 PM ET, final): a recorded delivery note (Box 34) counts as a message, so
-  // a call with one sends no missed-call alert (this undoes V23, Nov 29), and the note is kept like any message
+  // Decision 13 (Abraham, Nov 29, 2026, 10:44 PM, final): a recorded delivery note from a caller counts as a message,
+  // so it does not trigger a missed-call alert (this undoes the 14:58 deep check's V23 change)
   let kept = 0;
   for (const r of rows) {
     if (r.state === "replaced") continue;

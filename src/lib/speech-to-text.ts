@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db, schema } from "@/lib/db";
 import { googleRecordingFor, googleTtsReady, googleVoiceName, storeGoogleRecording, synthesize } from "@/lib/prompt-recordings";
@@ -66,6 +66,34 @@ export async function transcribeAnswer(id: number, hints: string[], fetcher?: ty
     await db.update(schema.spokenAnswers).set({ text, status: "done" }).where(eq(schema.spokenAnswers.id, id));
   } catch (e) {
     await db.update(schema.spokenAnswers).set({ status: "failed", error: (e as Error).message.slice(0, 200) }).where(eq(schema.spokenAnswers.id, id));
+  }
+}
+
+/**
+ * Decision 13.3 (Abraham, Nov 30, 2026, 10:44 PM ET): a recorded delivery note is saved on its order as the audio
+ * file plus the speech-to-text transcript. Runs once the file is ready (Twilio's recording callback); the same Google
+ * Speech-to-Text Abraham turned on for spoken answers (nothing new switched on). Claimed once (off -> pending), so a
+ * repeated callback never types it up twice. Without a key the note keeps its audio and says "off".
+ */
+export async function transcribeDeliveryNote(recordingSid: string, fetcher?: typeof fetch) {
+  if (!sttActive()) return;
+  const [row] = await db
+    .update(schema.voicemails)
+    .set({ transcriptionStatus: "pending" })
+    .where(and(eq(schema.voicemails.recordingSid, recordingSid), eq(schema.voicemails.transcriptionStatus, "off")))
+    .returning();
+  if (!row?.recordingUrl) return;
+  try {
+    let wav: Buffer | null = null;
+    for (let i = 0; i < 4 && !wav; i++) {
+      wav = await fetchRecordingWav(row.recordingUrl, fetcher);
+      if (!wav) await new Promise((r) => setTimeout(r, 400));
+    }
+    if (!wav) throw new Error("recording not available");
+    const text = await recognize(wav, [], fetcher);
+    await db.update(schema.voicemails).set({ transcription: text || null, transcriptionStatus: text ? "completed" : "failed" }).where(eq(schema.voicemails.id, row.id));
+  } catch {
+    await db.update(schema.voicemails).set({ transcriptionStatus: "failed" }).where(eq(schema.voicemails.id, row.id));
   }
 }
 

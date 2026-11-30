@@ -33,8 +33,8 @@ import { recordingAlertChoiceAction } from "@/app/admin/(app)/phone/prompts/acti
 import RecordingFlagsBanner from "@/components/staff/RecordingFlagsBanner";
 
 const CHECKOUT = ["1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#"];
-const ORIGINAL = "Done! We just sent you the payment link. To keep your booking, please complete your payment within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!";
-const NEW_25 = "Done! We just sent you the payment link. To keep your booking, please complete your payment within the next twenty five minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!";
+const ORIGINAL = "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!";
+const NEW_25 = "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next twenty five minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!";
 let n = 0;
 const call = async () => {
   n++;
@@ -149,7 +149,7 @@ describe("Abraham's rule: a changed Admin setting that a recording says", () => 
     expect(m).toBeGreaterThan(b);
     expect(c.xml).not.toContain(promptRecordingLink(oldRec));
     // the start and end pieces are not recorded yet: Puck says them
-    expect(c.said).toContain("Done! We just sent you the payment link. To keep your booking, please complete your payment");
+    expect(c.said).toContain("Done! We just sent you your payment link. Please complete your payment to keep your booking reserved");
     expect(c.said).toContain("Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!");
   });
 

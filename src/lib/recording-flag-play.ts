@@ -22,9 +22,9 @@ export type FlagForPlay = { slot: string; newWords?: string | null; choice?: Fla
  */
 export const SPLIT_LINES: Record<string, { original: string; parts: SplitPart[] }> = {
   pay_link_sent: {
-    original: "Done! We just sent you the payment link. To keep your booking, please complete your payment within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!",
+    original: "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!",
     parts: [
-      { key: "piece:pay_link_sent_start", text: "Done! We just sent you the payment link. To keep your booking, please complete your payment" },
+      { key: "piece:pay_link_sent_start", text: "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved" } /* Abraham, Nov 30, 2026, 10:25 PM ET */,
       { key: "piece:within_the_next", text: "within the next" },
       { value: true },
       { key: "piece:minutes", text: "minutes." },

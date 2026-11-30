@@ -14,3 +14,11 @@ export async function confirmAttentionAction(orderId: number) {
   await db.insert(schema.auditLog).values({ userId: s.userId, action: ok ? "order.attention_confirmed" : "order.attention_still_taken", entityType: "order", entityId: String(orderId) });
   revalidatePath(orderPath(orderId));
 }
+
+/** Decision 14 (Nov 30, 2026, 10:47 PM ET): the Owner confirms or cancels an order paid after the Shabbes cut-off. */
+export async function reviewPaidAfterCutoffAction(orderId: number, choice: "confirm" | "cancel") {
+  const s = await requireStaff(["owner"]);
+  const { reviewPaidAfterCutoff } = await import("@/lib/paid-after-cutoff");
+  await reviewPaidAfterCutoff(orderId, choice === "cancel" ? "cancel" : "confirm", s.userId);
+  revalidatePath(orderPath(orderId));
+}

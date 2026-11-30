@@ -1,4 +1,5 @@
-import { bookingCutoff } from "@/lib/jewish-calendar";
+import { addDaysISO, bookingCutoff, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
+import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
 import { getSettings } from "@/lib/settings";
 import { calendarNow } from "@/lib/clock";
 
@@ -49,6 +50,23 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
     const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
     cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? SHABBES_EXTRA_MINUTES * 60_000 : 0)) };
   }
+  // Claude question 41 (Abraham, Nov 30, 2026, 10:26 PM ET, final, his words): when Yom Tov and Shabbes are back to back,
+  // the link reopens on "the next Jewish working day, or the first day of Chol Hamoed", at the start of that day's
+  // business hours (customer service's hours in Admin), never one hour after nightfall
+  const run = closedRun(at);
+  const inRun = cut.cut || run.days.includes(localISO(at)) || localISO(at) === run.nextDay;
+  if (run.backToBack && inRun) {
+    const reopens = firstOpening(run.nextDay, st as never);
+    if (reopens && at.getTime() >= reopens.getTime()) return null;
+    if (reopens) {
+      const until = new Date(reopens.getTime() + 60 * 60_000);
+      const words = String(st.payClosedReopenNotice ?? "").trim();
+      const lines = words
+        ? words.replace(/\\n/g, "\n").replace(/\{day\}/g, reopenDayWords(reopens)).replace(/\{time\}/g, etTime(reopens)).split(/\n+/).map((l) => l.trim()).filter(Boolean)
+        : [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER];
+      return { reason: cut.reason ?? "Yom Tov", lines, reopens, until };
+    }
+  }
   if (!cut.cut) return null;
   // Deep check (Hark, Nov 29, 1:55 AM): Abraham's words are for Shabbes ending Saturday night. When the closed run ends
   // on another night (Shabbes straight into Yom Tov: Shavuos on Sunday, Erev Pesach on Shabbes), the Yom Tov rule
@@ -65,6 +83,53 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   }
   // Yom Tov: today's rule (Open decisions 32). Admin plan (Nov 28, 2026): the Owner's published words, else the placeholder
   return { reason: cut.reason ?? "Yom Tov", lines: [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER], reopens: null, until: null };
+}
+
+/**
+ * The Shabbes / Yom Tov days around this moment (from Erev, the days that follow): back to back when both a Shabbes and a
+ * Yom Tov day are in it; `nextDay` is the first day after it (a weekday, or the first day of Chol Hamoed).
+ */
+export function closedRun(at: Date): { days: string[]; backToBack: boolean; nextDay: string } {
+  const today = localISO(at);
+  // today in the run; else the run that just ended yesterday (the morning after, until the link opens); else Erev
+  let d = isShabbosOrYomTov(today) ? today : isShabbosOrYomTov(addDaysISO(today, -1)) ? addDaysISO(today, -1) : addDaysISO(today, 1);
+  // the run's first day (on its second day, the Shabbes or Yom Tov before it counts too)
+  while (isShabbosOrYomTov(addDaysISO(d, -1)) && isShabbosOrYomTov(d)) d = addDaysISO(d, -1);
+  const days: string[] = [];
+  while (isShabbosOrYomTov(d) && days.length < 10) {
+    days.push(d);
+    d = addDaysISO(d, 1);
+  }
+  const back = days.some((x) => kinds(x).kinds.has("shabbos")) && days.some((x) => kinds(x).kinds.has("yomtov"));
+  return { days, backToBack: back, nextDay: d };
+}
+
+/**
+ * The start of business hours (customer service's hours in Admin, its Chol Hamoed rule and own dates included) on the
+ * first day from `iso` it is open (at most a week ahead); null when none is found.
+ */
+export function firstOpening(iso: string, s: CalendarSettings & Record<string, unknown>): Date | null {
+  const cs = effectiveLine(loadHours(s as never), "cs").schedule;
+  for (let day = iso, n = 0; n < 7; n++, day = addDaysISO(day, 1)) {
+    if (isShabbosOrYomTov(day)) continue;
+    // from 3:00 AM UTC of that date (before midnight Eastern) in 5-minute steps, Eastern time of that date only
+    const start = Date.parse(`${day}T03:00:00Z`);
+    for (let t = start; t < start + 26 * 3600_000; t += 5 * 60_000) {
+      const at = new Date(t);
+      if (localISO(at) !== day) continue;
+      if (scheduleOpenNow(cs, at, s)) return at;
+    }
+  }
+  return null;
+}
+
+/** "Tuesday, April 13th" (Eastern), the way the phone says a day. */
+function reopenDayWords(d: Date): string {
+  const wd = d.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+  const mo = d.toLocaleDateString("en-US", { month: "long", timeZone: "America/New_York" });
+  const day = Number(d.toLocaleDateString("en-US", { day: "numeric", timeZone: "America/New_York" }));
+  const suf = day % 100 >= 11 && day % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][day % 10] ?? "th";
+  return `${wd}, ${mo} ${day}${suf}`;
 }
 
 /**

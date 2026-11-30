@@ -87,7 +87,7 @@ describe("Yom Tov", () => {
     at(new Date("2027-04-19T15:00:00Z")); // Monday before Pesach, 11 AM
     const r = await run("ch-booking", ["1", "1", "1", null, "1", "0426", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#", "1", "1", null]);
     ok(r);
-    expect(heard(r)).toContain("We just sent you the payment link");
+    expect(heard(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-04-26"));
     expect(o.offerDiscountCents).toBe(0); // no promos or offers in Chol Hamoed
   });

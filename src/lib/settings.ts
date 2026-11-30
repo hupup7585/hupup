@@ -45,6 +45,9 @@ export const SETTING_DEFAULTS = {
    *  starting list), and the slots that need a new recording because one of them changed (filled in automatically) */
   recordingLinks: "",
   recordingFlags: "[]",
+  /** Abraham, Nov 30, 2026, 10:17 PM ET: the value each slot's whole recording was made with ("<slot>|<source>" -> raw
+   *  value). While the setting still equals it, the whole recording plays; filled in automatically */
+  recordingValues: "{}",
   deliveryFeeAreaCents: "1500",
   /** Anywhere else in Orange County (outside every colored area on the map), Owner-editable (Abraham, Nov 17, 2026). */
   deliveryFeeOutsideCents: "2000",
@@ -92,6 +95,18 @@ export const SETTING_DEFAULTS = {
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */
   nameSpeakingRate: "1.1",
   phoneLinkHoldMinutes: "10",
+  /** The payment-link timer (Abraham, Nov 30, 2026, 10:34 / 10:38 / 10:39 PM ET; src/lib/late-payment.ts payTimer) */
+  payStartMinutes: "5",
+  payAddMinutes: "3",
+  payAddMaxUses: "2",
+  payAddWarnMinutes: "1",
+  payDeclineMinutes: "5",
+  /** Off until Abraham approves the button's words ("Need more time? Add 3 minutes", Hark's proposal) */
+  payAddButtonOn: false,
+  /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
+   *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
+   *  for those balloons (no line for them exists yet). */
+  phoneExtraBalloonsOn: false,
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",
@@ -322,6 +337,9 @@ export const SETTING_DEFAULTS = {
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
+  /** Claude question 41 (Nov 30, 2026, 10:26 PM ET): the notice when Shabbes and Yom Tov are back to back, with {day} and
+   *  {time} (the reopen day and time). Empty until Abraham approves its words: the notice above shows instead. */
+  payClosedReopenNotice: "",
   /** Abraham, Nov 29, 2026, 12:09 AM ET: the pay page during the Shabbes window, his exact words ({start} = Shabbes ends,
    *  Rabbeinu Tam; {end} = one hour later); the line break before "A good Shabbes!" is its own line. */
   payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
@@ -467,7 +485,7 @@ export async function saveSetting<K extends keyof Settings>(key: K, value: Setti
   clearSettingsCache();
   // A value spoken inside recordings changed (Nov 27, 2026): flag those recordings (after the save, never inside it)
   // (the Hours page flags its own recordings from the customer service hours only: extra check HP5)
-  if (key !== "recordingFlags" && key !== "recordingLinks" && key !== "hoursSchedules" && !sameValue(was, value)) {
+  if (key !== "recordingFlags" && key !== "recordingLinks" && key !== "recordingValues" && key !== "hoursSchedules" && !sameValue(was, value)) {
     const { linkedValueChanged } = await import("@/lib/recording-flags");
     await linkedValueChanged(`setting:${String(key)}`, was ?? (SETTING_DEFAULTS as Record<string, unknown>)[key as string], value, userId ?? null);
   }

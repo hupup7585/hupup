@@ -107,7 +107,7 @@ describe("the cart (Nov 19 and 22, 2026)", () => {
     const a = await hold(D1, [[castle, 1]]);
     h.session.data = { dayOrderIds: [a] };
     const r = await call("remove-choice", { Digits: "1" });
-    expect(said(r)).toEqual(["Successfully removed from your cart: 1 Castle Combo for Tuesday, December twenty-second.", "Your shopping cart is empty right now. Let's start shopping!"]);
+    expect(said(r)).toEqual(["Successfully removed from your cart: 1 Castle Combo for Tuesday, December twenty-second.", "Your shopping cart is empty right now. Let us start shopping!"]);
     expect(redirect(r)).toBe("book");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, a));
     expect(o.status).not.toBe("HOLD");
@@ -117,13 +117,13 @@ describe("the cart (Nov 19 and 22, 2026)", () => {
     await freshCart();
     const r = await call("cart-choice", { Digits: "4" });
     // clear_cart_confirm (Abraham y, Nov 27, 2026, 10:31 AM ET): the warning first, then the cart cleared line
-    expect(said(r)).toEqual(["This will remove every item from your cart.", "Your cart has been cleared. It is now empty. Let's start shopping."]);
+    expect(said(r)).toEqual(["This will remove every item from your cart.", "Your cart has been cleared. It is now empty. Let us start shopping."]);
     expect(redirect(r)).toBe("book");
     expect(h.session.data.dayOrderIds).toEqual([]);
     expect(cat).toBeGreaterThan(0);
     // a cart opened with 0 items keeps the empty cart line
     const empty = await call("cart");
-    expect(said(empty).join(" ")).toContain("Your shopping cart is empty right now. Let's start shopping!");
+    expect(said(empty).join(" ")).toContain("Your shopping cart is empty right now. Let us start shopping!");
   });
 
   it("each rental name has a singular and a plural recording slot", async () => {

@@ -48,7 +48,7 @@ describe("V13: a phone booking's payment link hold with Sola's report down", () 
       },
     });
     expect(r.problems, transcript(r)).toEqual([]);
-    expect(r.steps.flatMap((s) => s.said).join(" ")).toContain("We just sent you the payment link");
+    expect(r.steps.flatMap((s) => s.said).join(" ")).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAv13"));
     expect(o.status).toBe("PENDING_PAYMENT");
     process.env.SOLA_API_KEY = "test-key";

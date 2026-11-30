@@ -42,10 +42,10 @@ describe("keypad typing directions (Nov 22, 2026)", () => {
     expect(keys).toContain("catalog_keypad_help");
     expect(keys).toContain("field_unclear");
   });
-  it("one shared did-not-catch slot, with Let's allowed", async () => {
+  it("one shared did-not-catch slot, spelled out (no \"Let's\", Nov 30, 2026, 10:19 PM ET)", async () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     const { LETS_ALLOWED } = await import("@/lib/prompt-versions");
-    expect(PROMPTS.field_unclear.text).toBe("Sorry, I did not catch that. Let's try again.");
-    expect(LETS_ALLOWED.has("field_unclear")).toBe(true);
+    expect(PROMPTS.field_unclear.text).toBe("Sorry, I did not catch that. Let us try again.");
+    expect(LETS_ALLOWED.has("field_unclear")).toBe(false);
   });
 });

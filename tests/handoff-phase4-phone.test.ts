@@ -116,7 +116,7 @@ describe("laser tag set by the Owner (names say nothing)", () => {
   it("after the maze with 6, key 9 offers the extra six-pack (the Owner's add-on group) at its add-on price; 9 adds it", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${id.arenaA}&d=${date}&q=1`);
-    expect(said(screen)).toContain("To add a second six-pack of laser guns for 75 dollars, press 9.");
+    expect(said(screen)).toContain("To add a second six-pack of laser guns for only 75 dollars, press 9.");
     const [a, qs = ""] = gatherAction(screen)!.split("?");
     await follow(a, { Digits: "9" }, qs);
     expect((await linesOf(h.session.orderId!)).map((l) => l.productId)).toEqual([id.arenaA, id.extraA]);

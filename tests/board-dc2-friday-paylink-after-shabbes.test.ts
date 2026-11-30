@@ -62,7 +62,7 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
   it("Friday 4:15 PM: a full call books and sends the payment link by text", async () => {
     const r = await simulateCall({ sid: "CAdc2fri", from: "+18455550888", keys: [...SOFT_HOP, ...CHECKOUT, "1", "1"], before: () => { vi.setSystemTime(new Date(Date.now() + 4000)); process.env.HUP_CALENDAR_NOW = new Date().toISOString(); } });
     expect(r.problems, transcript(r)).toEqual([]);
-    expect(r.steps.flatMap((s) => s.said).join(" "), transcript(r)).toContain("We just sent you the payment link");
+    expect(r.steps.flatMap((s) => s.said).join(" "), transcript(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAdc2fri"));
     expect(o.status).toBe("PENDING_PAYMENT");
     orderId = o.id;

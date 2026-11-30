@@ -20,6 +20,7 @@ vi.mock("@/lib/business-hours", async (orig) => ({ ...(await orig<typeof import(
 vi.mock("@/lib/hours-schedule", async (orig) => ({ ...(await orig<typeof import("@/lib/hours-schedule")>()), lineOpen: () => true })); // each line follows the test's open/closed (Hours page, Nov 25, 2026)
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }), sendMessage: async () => ({ sent: true }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { handleVoice } from "@/lib/ivr/flow";
 import { db, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -73,7 +74,7 @@ describe("box 25 for laser tag and paddle boats (Nov 22, 2026)", () => {
     h.session.data = {};
     expect(redirect(await call("add", {}, `p=${boat}&d=${D1}&q=1`))).toBe(`added-second?p=${boat}&d=${D1}`);
     const xml = await call("added-second", {}, `p=${boat}&d=${D1}`);
-    expect(said(xml)).toEqual(["Successfully added to your cart: 1 paddle boat.", "To add a second one, press 1.", "Otherwise, stay on the line."]);
+    expect(said(xml)).toEqual(["Successfully added to your cart: 1 paddle boat.", DELIVERY_SOMEONE_HOME /* item 26 */, "To add a second one, press 1.", "Otherwise, stay on the line."]);
     expect(xml).toMatch(/<Gather [^>]*timeout="4"/);
     expect(redirect(xml)).toBe("added-menu?n=1");
     expect(said(await call("added-menu", {}, "n=1"))).toEqual(["To keep shopping, for same day, press 1. For another day, press 2.", "To go to your shopping cart, press 0.", "To go back, press star."]);

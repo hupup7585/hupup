@@ -85,7 +85,7 @@ import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staf
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
-import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
 import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -147,7 +147,20 @@ async function sayName(target: VR | Gather, text: string) {
 }
 
 /** Speak a catalog prompt: uploaded recording if there is one, otherwise the (editable) text. */
-function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+/**
+ * Item 26 (Abraham, Nov 29, 2026, 10:38 PM; Hark, 12:11 AM, final): "Please make sure someone is home to receive it."
+ * plays ONCE per call, right after the booking flow confirms the delivery date (the added line, box25_added), never
+ * again after payment. Phone bookings are delivery bookings. The flag is saved on the call after the step.
+ */
+const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
+function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+  spLine(target, ctx, key, vars, opts);
+  if (key === "box25_added" && !ctx.session?.data?.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    spLine(target, ctx, "delivery_someone_home");
+    SOMEONE_HOME.set(ctx.prompts, true);
+  }
+}
+function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
@@ -185,6 +198,24 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptK
   // Abraham, Nov 19, 2026: in a menu, a plain half-second pause after each option (Hark's recordings have it)
   if (isGather(target) && process.env.IVR_OPTION_PAUSES !== "off") return sayOptions(target, promptText(ctx.prompts, key, vars));
   say(target, promptText(ctx.prompts, key, vars));
+}
+
+/**
+ * A laser or ocean balls price line (Abraham, Nov 30, 2026, 10:19 and 10:24 PM ET): "...for only" + price + "press 9."
+ * when the price is a discount (half price, the maze price, the 50% second day), "...for" + price (the "<line>_full"
+ * line) when the item is charged its full price (a whole number of its full price: one day, or two full days). With
+ * his 10:17 PM rule the line's whole old recording plays while the price equals the price it was recorded with.
+ * `unitCents` null: always a discount (the maze price).
+ */
+function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, cents: number, unitCents: number | null) {
+  const full = unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
+  const line = (full && `${key}_full` in PROMPTS ? `${key}_full` : key) as PromptKey;
+  const whole = wholeAtPrice(ctx.prompts, key, cents);
+  if (whole) {
+    logVoice(ctx.prompts, `${key} (whole recording, same price)`, [{ url: whole }]);
+    return void target.play(whole);
+  }
+  sp(target, ctx, line, { price: spokenMoney(cents) });
 }
 
 const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gather";
@@ -1633,7 +1664,7 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
-async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number } | null> {
+async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number; unitCents: number | null } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
   let sets = 0;
@@ -1663,7 +1694,7 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
   // Decision 29 / U39 (Abraham, Nov 29, 2026, 3:48 PM): the line says the real price, what the set adds to this booking
   // (a two-day booking: one and a half times), worked out by the cart's own pricing; never a fixed price
   const { addOnChargeCents } = await import("@/lib/orders");
-  return { key, productId: prod.id, priceCents: await addOnChargeCents(day.order.id, prod.id) };
+  return { key, productId: prod.id, priceCents: await addOnChargeCents(day.order.id, prod.id), unitCents: maze ? null : prod.priceCents };
 }
 
 async function isBounceHouse(categoryId: number) {
@@ -3834,7 +3865,7 @@ const handlers: Record<string, Handler> = {
         const a = ctx.session?.data.lastAdded;
         if (a) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
-        else sp(g, ctx, "laser_third_set", { price: spokenMoney(await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id)) }); // decision 29: the real price
+        else spPrice(g, ctx, "laser_third_set", await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id), (await getProduct(p.id))?.priceCents ?? null); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
@@ -3884,7 +3915,7 @@ const handlers: Record<string, Handler> = {
       const a = ctx.session?.data.lastAdded;
       if (a) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
-      if (offer) sp(g, ctx, offer.key, { price: spokenMoney(offer.priceCents) }); // before the same-day and another-day lines
+      if (offer) spPrice(g, ctx, offer.key, offer.priceCents, offer.unitCents); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
@@ -3972,7 +4003,7 @@ const handlers: Record<string, Handler> = {
       // never a crash on the call: a price that cannot be worked out on the booking is the Admin price
       const admin = async () => (await getProduct(set.id))?.priceCents ?? 0;
       const cents = day ? await addOnChargeCents(day.order.id, set.id).catch(admin) : await admin();
-      sp(g, ctx, keys[i], { price: spokenMoney(cents) });
+      spPrice(g, ctx, keys[i], cents, await admin());
     }
     backLine(g, ctx);
     return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
@@ -4377,6 +4408,10 @@ const handlers: Record<string, Handler> = {
     if (b.RecordingStatus === "completed" && b.RecordingSid && b.RecordingUrl) {
       const { saveDeliveryInstructions } = await import("@/lib/voicemail");
       await saveDeliveryInstructions({ orderId: Number(ctx.query.get("o")) || null, callSid: ctx.callSid, from: ctx.from ?? null, recordingSid: b.RecordingSid, recordingUrl: b.RecordingUrl, durationSec: Number(b.RecordingDuration || 0), ready: true });
+      // decision 13.3 (Abraham, Nov 30, 2026): the transcript is saved with the note on its order
+      const { transcribeDeliveryNote } = await import("@/lib/speech-to-text");
+      const sid = b.RecordingSid;
+      runLater(() => transcribeDeliveryNote(sid));
     }
     return vr;
   },
@@ -6846,6 +6881,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     }
     const voice = VOICE_LOG.get(prompts);
     if (voice?.length) await track(ctx.callSid, "step", `Voice: ${voice.join(" | ")}`).catch(() => undefined);
+    if (SOMEONE_HOME.has(prompts) && !session?.data?.someoneHomeSaid && ctx.callSid) await updateSession(ctx.callSid, { data: { someoneHomeSaid: true } }).catch(() => undefined);
   } catch (e) {
     console.error("IVR handler error", ctx.action, e);
     const err = new twilio.twiml.VoiceResponse();

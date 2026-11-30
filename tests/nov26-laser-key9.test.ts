@@ -24,6 +24,7 @@ vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 vi.mock("@/lib/jewish-calendar", async (orig) => ({ ...(await orig<typeof import("@/lib/jewish-calendar")>()), isShabbosOrYomTov: () => false, bookingLock: () => ({ locked: false }) }));
 
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { reserveItem } from "@/lib/orders";
@@ -68,12 +69,12 @@ const APPROVED = [
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9.",
   "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9.",
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9.",
-  "To add a second six-pack of laser guns for $75, press 9.",
-  "To add a second four-pack of laser guns for $50, press 9.",
+  "To add a second six-pack of laser guns for only $75, press 9.",
+  "To add a second four-pack of laser guns for only $50, press 9.",
   "To add a third six-pack of laser guns for half price, only $37.50, press 9.",
   "To add a third four-pack of laser guns for half price, only $25, press 9.",
-  "We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9.",
-  "We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for only $50, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for only $75, press 9.",
   "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9.",
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9.",
 ];
@@ -136,7 +137,10 @@ beforeEach(() => {
 describe("the 16 Admin slots", () => {
   it("exact approved texts, editable, Google voice until uploaded; the old lines retired", () => {
     // Decision 29 (Nov 29, 2026): the approved words, the price filled in from the booking ({price})
-    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual(APPROVED.map((t) => t.replace(/\$\d+(?:\.\d\d)?/, "{price}")));
+    // Abraham, Nov 30, 2026, 10:19 and 10:24 PM ET: "for only" + price (a discount); the "_full" line says "for" + price
+    const only = (t: string) => t.replace(/\$\d+(?:\.\d\d)?/, "{price}").replace("for {price}", "for only {price}");
+    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual(APPROVED.map(only));
+    expect(KEYS.map((k) => (PROMPTS as Record<string, { text: string }>)[`${k}_full`].text)).toEqual(APPROVED.map((t) => only(t).replace("for only {price}", "for {price}").replace("for half price, only {price}", "for {price}")));
     for (const k of KEYS) {
       expect(promptArea(PROMPTS[k].group)).toBe("Key 1: Bookings");
       expect("pending" in PROMPTS[k]).toBe(false);
@@ -151,7 +155,7 @@ async function run(first: number, date: string, presses: number) {
   const heard: (string | null)[] = [];
   let screen = await follow("add", {}, `p=${first}&d=${date}&q=1`);
   for (let i = 0; ; i++) {
-    const s = said(screen);
+    const s = said(screen).filter((x) => x !== DELIVERY_SOMEONE_HOME); // item 26 line (its own test)
     const keepAt = s.indexOf(KEEP);
     expect(keepAt).toBeGreaterThan(0); // the added line, then (the offer), then the keep-shopping lines
     heard.push(keepAt === 2 ? s[1] : null);
@@ -187,7 +191,7 @@ describe("normal offers: the same size, second at the catalog price, third at ha
   it("the offer comes right after the added line and before the same-day and another-day lines; 1, 2, 0 and star as before", async () => {
     const date = nextDate();
     const screen = await follow("add", {}, `p=${ids.guns6}&d=${date}&q=1`);
-    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
+    expect(said(screen)).toEqual(["Successfully added to your cart: 1 set of 6 laser guns." /* decision 36 */, DELIVERY_SOMEONE_HOME /* item 26 */, T(1), KEEP, PROMPTS.cart_key.text, PROMPTS.book_back.text]);
     const go = async (d: string) => redirect(await call(gatherAction(screen)!.split("?")[0], { Digits: d }, gatherAction(screen)!.split("?")[1]));
     expect(await go("1")).toBe("cats");
     expect(await go("2")).toBe("date?a=1");
@@ -317,7 +321,7 @@ describe("every laser menu works as spoken", () => {
       const to = redirect(await call(a, { Digits: k }, qs))!;
       const screen = await follow(to.split("?")[0], {}, to.split("?")[1]);
       expect((await lines()).map((l) => l.productId)).toEqual([id]); // the key added the item its line names
-      expect(said(screen)[1]).toMatch(/press 9\.$/); // and box 25 offers the next set
+      expect(said(screen).filter((x) => x !== DELIVERY_SOMEONE_HOME)[1]).toMatch(/press 9\.$/); // and box 25 offers the next set
     }
   });
 });
