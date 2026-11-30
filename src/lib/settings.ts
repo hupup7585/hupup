@@ -101,8 +101,8 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "5",
-  /** Off until Abraham approves the button's words ("Need more time? Add 3 minutes", Hark's proposal) */
-  payAddButtonOn: false,
+  /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
+  payAddButtonOn: true,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */
