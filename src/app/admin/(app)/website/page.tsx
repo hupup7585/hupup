@@ -1,41 +1,10 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { websitePreview, type WebsitePreview } from "@/lib/website-preview";
-import type { SiteWords } from "@/lib/site-words";
+import { websiteSections as parts } from "@/lib/website-preview-sections";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
-
-type Part = { label: string; live: string; draft: string };
-function parts(l: SiteWords, d: SiteWords): { section: string; items: Part[] }[] {
-  return [
-    {
-      section: "Top of the home page",
-      items: [
-        { label: "Big heading (slogan)", live: l.slogan, draft: d.slogan },
-        { label: "Line under the slogan", live: l.intro, draft: d.intro },
-        { label: "Delivery line in the Call to book card", live: l.heroDelivery, draft: d.heroDelivery },
-      ],
-    },
-    { section: "Why Choose Hup Up Attractions", items: [{ label: "The list", live: l.why.join("\n"), draft: d.why.join("\n") }] },
-    {
-      section: "How It Works",
-      items: [
-        ...l.steps.map((s, i) => ({ label: `${s[0]}`, live: `${s[1]}: ${s[2]}`, draft: `${d.steps[i][1]}: ${d.steps[i][2]}` })),
-        { label: "Delivery sentence under the steps", live: l.howItWorksDelivery, draft: d.howItWorksDelivery },
-      ],
-    },
-    { section: "Service Area", items: [{ label: "Delivery note in the Kiryas Joel box", live: l.serviceAreaDeliveryNote, draft: d.serviceAreaDeliveryNote }] },
-    {
-      section: "Yellow call band",
-      items: [
-        { label: "Heading", live: l.finalCtaTitle, draft: d.finalCtaTitle },
-        { label: "Sentence", live: l.finalCtaText, draft: d.finalCtaText },
-      ],
-    },
-    { section: "Our Hours", items: [{ label: "Box beside the hours", live: l.hoursNote, draft: d.hoursNote }] },
-  ];
-}
 
 const Changed = () => <span className="ml-2 rounded-full bg-[#FFF8E1] px-2 text-xs font-bold text-[#5C4600]">Changed in a draft</span>;
 
