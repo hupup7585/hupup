@@ -138,3 +138,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **V42 DONE by claude/ecstatic-bell-2wqvwk** (5acc2e8, rest of V32): address-problem texts held over Shabbes are claimed before sending (two overlapping job runs texted twice, or wrote back a stale copy erasing the sent mark). Test fails before, passes after; 9 address-check files pass.
 
 - **V43 in progress by claude/ecstatic-bell-2wqvwk**: check of the Admin session's order 1096 payment fix (optimistic-lovelace 8e50485, not merged yet).
+- **V31, /text-alerts sign-up limits counted before saving (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~8:30 PM ET; no open phone item left in any column): many sign-ups at the same moment all passed the 20-a-day-per-address and 6-boxes-per-number limits (each sends a text). The count and a "pending" row (its boxes count until it is finished) are now taken under a lock on the number and the address, as the catalog boxes (V1). Same limits, same words. `src/app/text-alerts/actions.ts`. Test deep-check-1129-v31-signup-limits: 30 at once from one address, 30 passed before, 20 after.
+
