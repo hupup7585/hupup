@@ -110,6 +110,7 @@ describe("deep check Nov 28 S9 + S10: caller hangs up while waiting with hold mu
     await fresh();
     await saveSetting("staffHoldMusicOn", false);
     await call("ring", {}, "k=0");
+    await call("whisper-accept", { Digits: "1", ParentCallSid: "CAs9" }, "", "CAstaff1"); // pressed 1 (deep check D2)
     await call("operator-done", { DialCallStatus: "completed" }, "k=0&i=0");
     await handleCallStatus("CAs9", "completed");
     expect(h.alerts).toEqual([]);

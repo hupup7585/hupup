@@ -41,3 +41,19 @@ describe("U14: void keeps the notes", () => {
     expect(vb.notes).toBe("VOID: wrong vendor");
   });
 });
+
+/* Deep check Nov 29 08:58 D24: a missing id or a second void changes nothing and logs nothing (before: "voided" logged,
+   a second VOID line added). */
+describe("D24: void only an existing, open record", () => {
+  it("a second void and a missing id are refused", async () => {
+    const [i] = await db.insert(schema.bookInvoices).values({ customerName: "Twice Co", issueDate: "2026-06-01", dueDate: "2026-06-30", amountCents: 5000, status: "open", kind: "invoice", notes: "x" }).returning();
+    await act(A.voidInvoiceAction(form({ id: String(i.id), reason: "one" })));
+    await act(A.voidInvoiceAction(form({ id: String(i.id), reason: "two" })));
+    const [v] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, i.id));
+    expect(v.notes).toBe("VOID: one\nx");
+    const before = (await db.select().from(schema.auditLog)).length;
+    await act(A.voidInvoiceAction(form({ id: "999999", reason: "none" })));
+    await act(A.voidBillAction(form({ id: "999999", reason: "none" })));
+    expect((await db.select().from(schema.auditLog)).length).toBe(before);
+  });
+});

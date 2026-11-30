@@ -17,6 +17,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const report = (u.searchParams.get("report") ?? "ledger") as BookReport;
   if (!BOOK_REPORTS.includes(report)) return new Response("Unknown report", { status: 400 });
+  await (await import("@/lib/export-audit")).logExport(s.userId, `books:${report}`, Object.fromEntries(new URL(req.url).searchParams)); // D23
   // Deep check A15 (Nov 27, 2026): today in New York (on Dec 31 evening the year was already the next one)
   const today = todayISO();
   const from = iso(u.searchParams.get("from"), `${today.slice(0, 4)}-01-01`);

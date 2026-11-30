@@ -81,6 +81,19 @@ export function seoFor(page: SeoPage, s: Record<string, unknown>): { title: stri
   return { title: get("Title"), description: get("Description") };
 }
 
+/**
+ * Deep check Nov 29 08:58 D19 (CLAUDE.md: a unique title and meta description per page): a title or description that
+ * another page uses now (its published one, or its starting one) is refused. null = fine.
+ */
+export function seoClash(key: string, v: string, s: Record<string, unknown>): string | null {
+  const page = seoPageOf(key);
+  if (!page) return null;
+  const t = v.replace(/\r/g, "").trim().toLowerCase();
+  const part = key.endsWith("Title") ? "title" : "description";
+  const other = (Object.keys(SEO_PAGES) as SeoPage[]).find((p) => p !== page && seoFor(p, s)[part].toLowerCase() === t);
+  return other ? `Each page needs its own ${part}: this is the ${part} of the ${SEO_PAGES[other].name}.` : null;
+}
+
 /** Page metadata with the published title and description (everything else on the page's metadata stays as it was). */
 export async function seoMetadata<T extends object>(page: SeoPage, rest: T): Promise<T & { title: string; description: string }> {
   const { getSettings } = await import("@/lib/settings");

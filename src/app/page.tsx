@@ -59,7 +59,7 @@ export default async function Home() {
     telephone: "+1-845-777-7585",
     email: c.email,
     url: config.siteUrl(),
-    ...(c.logoUrl ? { logo: c.logoUrl } : {}),
+    logo: c.logoUrl || `${config.siteUrl()}/brand/hupup-logo-320.png`, // deep check 08:58 D27: the site logo (site.logoUrl is never set)
     address: { "@type": "PostalAddress", addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },

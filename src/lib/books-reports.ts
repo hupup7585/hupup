@@ -174,12 +174,12 @@ export async function incomeByItem(entries: Entry[]) {
   return [...m.values()].map((r) => ({ ...r, profitCents: r.incomeCents - r.repairsCents - r.costCents })).sort((a, b) => b.incomeCents - a.incomeCents);
 }
 
-export async function receivablesAging(today = todayISO()) {
-  return (await openInvoices()).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today) }));
+export async function receivablesAging(today = todayISO(), asOf?: string) {
+  return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today) }));
 }
 
-export async function payablesAging(today = todayISO()) {
-  return (await openBills()).filter((b) => b.balanceCents > 0).map((b) => ({ ...b, bucket: agingBucket(b.dueDate, today) }));
+export async function payablesAging(today = todayISO(), asOf?: string) {
+  return (await openBills(asOf)).filter((b) => b.balanceCents > 0).map((b) => ({ ...b, bucket: agingBucket(b.dueDate, today) }));
 }
 
 /** Sales tax for a period: taxable and tax-exempt sales, tax collected by county. */
@@ -280,9 +280,9 @@ export async function balanceSheet(asOf: string) {
   const since = /^\d{4}-\d{2}-\d{2}$/.test(st.bookOpeningDate) ? st.bookOpeningDate : "2000-01-01";
   const entries = await entriesBetween(since, asOf);
   const cash = opening + entries.reduce((s, e) => s + (["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.amountCents : -e.amountCents), 0);
-  const ar = (await receivablesAging(asOf)).reduce((s, i) => s + i.balanceCents, 0);
+  const ar = (await receivablesAging(asOf, asOf)).reduce((s, i) => s + i.balanceCents, 0);
   const equipment = (await depreciation(Number(asOf.slice(0, 4)))).filter((q) => q.purchaseDate <= asOf).reduce((s, q) => s + q.bookValueCents, 0);
-  const ap = (await payablesAging(asOf)).reduce((s, b) => s + b.balanceCents, 0);
+  const ap = (await payablesAging(asOf, asOf)).reduce((s, b) => s + b.balanceCents, 0);
   const all = await entriesBetween("2000-01-01", asOf);
   const taxCollected = all.reduce((s, e) => s + (e.kind === "refund" ? -e.taxCents : ["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.taxCents : 0), 0);
   const taxPaid = all.filter((e) => e.kind === "expense" && /sales tax/i.test(e.category ?? "")).reduce((s, e) => s + e.amountCents, 0);

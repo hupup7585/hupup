@@ -81,11 +81,21 @@ export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> 
     )
   ).rows as { ref: string; cents: number }[];
   if (!rows.length) return old();
-  const cardPaid = rows.reduce((n, r) => n + Number(r.cents), 0);
-  const last = rows[rows.length - 1];
-  const provider: Provider = /^(pi|ch|py)_/.test(last.ref) ? "stripe" : "sola";
-  const leftCents = Math.max(0, Math.min(refundable(o), cardPaid - o.refundedCents, Number(last.cents)));
-  return { provider, ref: last.ref, leftCents };
+  // Deep check Nov 29 08:58 D8 (T10 completed): refunds already given are taken from the latest card payments first (the
+  // order in which Admin refunds them), so the next refund goes to the latest charge that still has money on it, for at
+  // most what is left on that charge (deposit $50 + balance $100, $100 refunded: the next one goes to the deposit)
+  let given = o.refundedCents;
+  let pick: { ref: string; left: number } | null = null;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const cents = Number(rows[i].cents);
+    const used = Math.min(given, cents);
+    given -= used;
+    if (!pick && cents - used > 0) pick = { ref: rows[i].ref, left: cents - used };
+  }
+  if (!pick) return { provider: /^(pi|ch|py)_/.test(rows[rows.length - 1].ref) ? "stripe" : "sola", ref: rows[rows.length - 1].ref, leftCents: 0 };
+  const provider: Provider = /^(pi|ch|py)_/.test(pick.ref) ? "stripe" : "sola";
+  const leftCents = Math.max(0, Math.min(refundable(o), pick.left));
+  return { provider, ref: pick.ref, leftCents };
 }
 
 /** "Refund $25.00 to card ending 1234? This cannot be undone." (Abraham's wording) */

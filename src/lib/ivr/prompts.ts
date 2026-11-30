@@ -1099,7 +1099,8 @@ const EXTRAS = new WeakMap<PromptOverrides, Extras>();
  */
 export function flagPieces(overrides: PromptOverrides, key: string): LinePiece[] | null {
   const x = EXTRAS.get(overrides);
-  const flag = x?.flags?.find((f) => f.slot === key && f.newWords);
+  // a words-changed line put together from new pieces plays them already (playable false: listed in Admin only)
+  const flag = x?.flags?.find((f) => f.slot === key && f.newWords && (f as { playable?: boolean }).playable !== false);
   return flag ? flagPlayback(flag, x!.clips, promptRecordingLink, flag.recorded) : null;
 }
 /** Option B is on (Owner switch on, and GOOGLE_TTS_API_KEY in Vercel). */

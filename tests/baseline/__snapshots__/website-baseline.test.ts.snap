@@ -106,7 +106,7 @@ exports[`website baseline (W1) > every public page's title, description and cano
   },
   "/pay": {
     "canonical": undefined,
-    "description": undefined,
+    "description": null,
     "openGraph": undefined,
     "title": "Review and Pay | Hup Up Attractions",
   },

@@ -488,7 +488,10 @@ export async function cancelHold(orderId: number, reason = "Cart emptied (the ca
 export async function releaseExpired(): Promise<number> {
   // Deep check Nov 27 (item 7): an order with money on it is never cancelled by the clock (staff decide)
   // Staff hold (Nov 26, 2026): a payment link sent from a staff hold ends as Hold expired (src/lib/staff-hold.ts), never here
-  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, new Date()), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
+  // Deep check Nov 29 14:58 V39-6: one moment for the whole run, so a hold that ends while Sola is being checked is not
+  // released unchecked (the list and the release used two different "now" times)
+  const now = new Date();
+  const due = () => and(inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), lt(orders.holdExpiresAt, now), eq(orders.paidCents, 0), sql`${orders.linkHoldKind} IS DISTINCT FROM 'staff_hold'`);
   // Order 1094 (Nov 29, 2026): before a payment-link or card-page hold is released, Sola's own report is checked; an
   // approved sale for it is recorded instead (src/lib/sola-confirm.ts). A phone cart (HOLD) has no Sola invoice yet.
   const candidates = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
@@ -846,6 +849,21 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
       if (u) out.push(u);
     }
     return out;
+  }
+  // Deep check Nov 29 14:58 V39-1: "Charge card now" on one day of a group charges that day's own balance with that day's
+  // invoice; its money goes on that day (it went to the group's waiting days or first day: a paid day showed overpaid,
+  // or a waiting day was confirmed with another day's money and its link could be paid again)
+  const named = group.orders.find((x) => x.order.id === orderId);
+  if (named && named.order.status !== "CANCELLED" && dueOf(named.order) >= cents) {
+    const [started] = await db
+      .select({ id: schema.auditLog.id })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.action, "order.staff_card_started"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), sql`(${schema.auditLog.after}->>'cents')::int = ${cents}`, sql`${schema.auditLog.createdAt} > now() - interval '24 hours'`))
+      .limit(1);
+    if (started) {
+      const one = await markPaid(orderId, cents, method, ref);
+      return one ? [one] : [];
+    }
   }
   // Hark's website list 9 (Nov 26, 2026): the payment goes to the days still waiting for it, never to a day that was
   // cancelled or is already paid (the primary first when it is waiting; nothing waiting: the primary, as before)

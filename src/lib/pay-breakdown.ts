@@ -116,7 +116,10 @@ export function payBreakdown(orders: BreakdownDay[], o: { paidNowCents?: number 
   const discounts = open.filter((d) => d.order.offerDiscountCents > 0).map((d) => ({ label: discountLabel(d.order.offerNote, d.order.offerDiscountCents), cents: -d.order.offerDiscountCents }));
   const alreadyPaid = done.map((d) => ({ label: `${messageDate(d.order.eventDate)}: ${dayItems(d)}`, cents: d.order.paidCents }));
   const charged = days.reduce((n, d) => n + d.lines.reduce((m, l) => m + l.cents, 0), 0) + discounts.reduce((n, l) => n + l.cents, 0);
-  const paid = open.reduce((n, d) => n + d.order.paidCents, 0);
+  // Deep check Nov 29 08:58 D17: on the pay page, money paid above one day's own total is not taken off another day's
+  // (the charge never does: each day owes its own total less its own payments), so the lines add up to "Total due" and
+  // to what Sola is asked for; the extra on that day is a refund due (Bookkeeping), as before
+  const paid = open.reduce((n, d) => n + (receipt ? d.order.paidCents : Math.min(d.order.paidCents, d.order.totalCents ?? d.order.subtotalCents)), 0);
   const paidSoFarCents = receipt ? Math.max(0, paid - (o.paidNowCents ?? 0)) : Math.min(paid, charged);
   return { days, discounts, alreadyPaid, paidSoFarCents, totalDueCents: Math.max(0, charged - paidSoFarCents) };
 }
