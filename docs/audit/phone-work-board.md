@@ -313,3 +313,15 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
 - **Main session, LIVE 10:05 UTC (Nov 30; d8f922a, dpl_2KbDzBTV4J7tTmzxeQ8fT7En87ps READY)**: the 08:15 batch (blocked by the usage limit until 10:00): Saturday Mutze notice, item 34 phone side, Admin 29-34 + 31 + 7431656 + b01e47c, jolly-newton through d391f9b (W1-W25, X1, X3, X4, Y1-Y6). Checked on ed31f42: suite 4,483 / 0, build OK, key 8 6/6.
 - **Main session, ready for the 12:05 UTC window**: X6 (b082909: the first added line and the someone-home line play before the keys, so a key cannot cut them off); Z5 + Z6 claimed from the 03:00 list and FIXED (daf4fd7: the add-3 press and the declined-notice minutes are one statement each, so a staggered press or a second notice never adds again; Z5 test fails before). X2 = covered by the Saturday Mutze notice (Abraham 12:58 / 1:04 AM). X5 = words (Abraham). Order 1094's old Mutze time text = live data, left for Abraham / Hark.
+- **Deep-check column (06:00 session, claude/fervent-babbage-yrohl8), Nov 30 ~8:15 AM ET**: board checked: no open phone
+  code item in any column (A36 done by the Admin session a4254212, old "Shabbes" offer note still matched; A21 by the
+  main session 846a095). **In progress by claude/fervent-babbage-yrohl8**: random-key phone calls with new seeds at every
+  holiday moment on this branch (live 3e8334f2 + the 06:00 fixes A1-A32), then simulated calls for the phone fixes in it
+  (A2 Mutze time, A12 ocean keys, A17 New Year date, A18 address again, A20 cart filter, A22 star). Each bug found is
+  posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), ready to merge**: phone random-key check of this branch
+  (live 3e8334f2 + the 06:00 fixes): seeds 31415 and 27182, 60 calls at each of the 15 week and holiday moments
+  (1,800 calls): no crash, dead end or loop. Whole simulated calls for the phone fixes: A2 (Motzei Shabbos Dec 5 by phone
+  and by New booking save identical "Mutze Shabbos, delivery from ..." times), A12 (new: balloon, 9, 2 with the 200 set
+  off adds the 500 set and the menu never says 200; fails on the old key mapping), A17 / A18 / A20 / A22 (step tests).
+  No finding. No words changed.
