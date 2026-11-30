@@ -248,6 +248,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
+ "ordersCsvColumnsOff": [
+  "app/admin/(app)/orders/csv-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "app/api/admin/orders.csv/route.ts",
+  "lib/orders-csv.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"

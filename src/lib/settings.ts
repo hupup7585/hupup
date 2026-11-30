@@ -103,6 +103,8 @@ export const SETTING_DEFAULTS = {
   payDeclineMinutes: "5",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
+  /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
+  ordersCsvColumnsOff: "",
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */
