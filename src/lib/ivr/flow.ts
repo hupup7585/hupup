@@ -1190,7 +1190,7 @@ async function setRole(productId: number) {
 const ROLE_SIZE = { maze_six: 6, maze_four: 4, six_guns: 6, four_guns: 4, maze: null, none: null } as const;
 
 /** Items in a hidden add-on group (ocean balls, laser tag extra packs), in size order. */
-async function addOnProducts(categoryName: string) {
+async function addOnProducts(categoryName: string, withInactive = false) {
   // Phase 4: a category the Owner set as this kind of add-on is that group; one set as another kind is not, even with
   // the name. Nothing set: the category with exactly this name, as before.
   const kind = categoryName === OCEAN_BALLS_CATEGORY ? "ocean_balls" : categoryName === LASER_ADDONS_CATEGORY ? "laser_addons" : null;
@@ -1200,14 +1200,25 @@ async function addOnProducts(categoryName: string) {
   const others = typed.filter(([, k]) => k !== kind).map(([id]) => Number(id));
   const which = ids.length ? or(inArray(categories.id, ids), and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined)) : and(eq(categories.name, categoryName), others.length ? notInArray(categories.id, others) : undefined);
   return db
-    .select({ id: products.id, name: products.name })
+    .select({ id: products.id, name: products.name, active: products.active })
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
-    .where(and(which, eq(products.active, true)))
+    .where(and(which, withInactive ? undefined : eq(products.active, true)))
     .orderBy(asc(products.sizeOrder), asc(products.id));
 }
-/** The three ocean ball sets (a hidden category "Ocean balls", sizes 1 to 3: 200, 500 and 700 balls). */
-const oceanBallProducts = () => addOnProducts(OCEAN_BALLS_CATEGORY);
+/**
+ * Deep check Nov 30 06:00 A12: key 1, 2, 3 are always the 200, 500 and 700 sets (the set whose name has that number of
+ * balls, else its place in size order counting the sets turned off too). With one set turned off its line is left out
+ * and its key does nothing; before, the keys followed the list, so with 200 off "200 balls for 15 dollars, press 1"
+ * added the 500 set. Null = that set is off or missing.
+ */
+async function oceanBallSlots(): Promise<({ id: number; name: string } | null)[]> {
+  const all = await addOnProducts(OCEAN_BALLS_CATEGORY, true);
+  return ([200, 500, 700] as const).map((balls, i) => {
+    const set = all.find((p) => new RegExp(`\\b${balls}\\b`).test(p.name)) ?? (all.some((p) => /\b(200|500|700)\b/.test(p.name)) ? undefined : all[i]);
+    return set && set.active ? { id: set.id, name: set.name } : null;
+  });
+}
 export const OCEAN_BALLS_CATEGORY = "Ocean balls";
 export const LASER_ADDONS_CATEGORY = "Laser tag add-ons";
 
@@ -4035,7 +4046,7 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("ocean-choice", { d, n }));
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
-    const sets = await oceanBallProducts();
+    const sets = await oceanBallSlots();
     const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
     const { addOnChargeCents } = await import("@/lib/orders");
     const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
@@ -4060,8 +4071,8 @@ const handlers: Record<string, Handler> = {
     if (k === "*") return n === "cart" ? back(vr, "cart") : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
     if (k === "0") return back(vr, "cart");
     if (!k) return noInput(vr, ctx, "ocean", { d: date, n });
-    const sets = await oceanBallProducts();
-    const pick = /^[1-3]$/.test(k) ? sets[Number(k) - 1] : undefined;
+    const sets = await oceanBallSlots();
+    const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {
       sp(vr, ctx, "not_valid"); // pound too: there is no skip line any more
       return back(vr, "ocean", { d: date, n });
