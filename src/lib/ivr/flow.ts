@@ -1151,8 +1151,13 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   // failed check, or Sola silent) may already be charged: it is never cancelled (nothing would void that charge once the
   // caller books another day). It goes to Needs attention (keeps its items) and the Owner is emailed; the caller hears
   // the same line and is out of it like the other days.
-  const unsure = todays.length ? await unconfirmedTryOrders(rows.map((o) => o.id)) : new Set<number>();
-  const unsureToday = todays.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && rows.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  // Deep check Nov 30 17:58 D1: the other unpaid days of a booking whose card try could not be confirmed (the try may
+  // have been for the whole booking) are never put back in the cart either (they could be paid a second time, or be
+  // cancelled at hang-up): they go to Needs attention with today's day, in the same Owner email.
+  const unsure = await unconfirmedTryOrders(rows.map((o) => o.id));
+  const isUnsure = (o: (typeof rows)[number]) => unsure.has(o.id) || (o.paymentGroupId != null && rows.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id)));
+  const unsureOther = rows.filter((o) => !todays.includes(o) && o.status === "PENDING_PAYMENT" && o.paidCents === 0 && isUnsure(o));
+  const unsureToday = [...todays.filter(isUnsure), ...unsureOther];
   const cancelToday = todays.filter((o) => !unsureToday.includes(o));
   if (cancelToday.length) {
     await db
@@ -1177,7 +1182,7 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
       ).catch(() => undefined);
     }
   }
-  const gone = new Set(todays.map((o) => o.id));
+  const gone = new Set([...todays, ...unsureOther].map((o) => o.id));
   // Deep check Nov 29 05:58 (M66 NOT FIXED for a checked-out cart): the other days of a booking already checked out
   // (Payment pending, unpaid) go back to the cart, so the caller hears them, checkout prices them again and they can be
   // paid on this call. An ended hold comes back only if its items are still free (locked check, as S45); one taken
