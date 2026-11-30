@@ -309,7 +309,7 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
  * delivered or Needs attention order with a balance due can be charged too. Sola's notice then records the payment
  * (Card (Sola)) once, with the usual paid text; a partial payment leaves the rest due.
  */
-export async function chargeCardNowAction(orderId: number, amount: string): Promise<CardResult> {
+export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
   const session = await requireAdmin();
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
@@ -356,10 +356,14 @@ export async function chargeCardNowAction(orderId: number, amount: string): Prom
   }
   // CONFIRMED (pay on delivery), DELIVERED, PICKED_UP and NEEDS_ATTENTION keep their status; the payment is added to it
   const { prefillFor } = await import("@/lib/pay-prefill");
-  const link = sola.paymentLink({ orderId, amountCents: cents, prefill: prefillFor(full, [full], `#${orderNumber(orderId)}`) });
+  // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM): the delivery or home address when its box is checked,
+  // else the address staff typed; the card page opens only with one
+  const bill = (await import("@/lib/billing-address")).resolveBilling(billing, full.order.deliveryAddress, full.customer?.address ?? null);
+  if ("problem" in bill) return { ok: false, message: bill.problem };
+  const link = sola.paymentLink({ orderId, amountCents: cents, prefill: prefillFor(full, [full], `#${orderNumber(orderId)}`), billing: bill.fields });
   if (!link) return { ok: false, message: "Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel." };
   const at = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_started", entityType: "order", entityId: String(orderId), after: { cents, due, partial: cents < due, at: `${at} ET`, role: session.role } });
+  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_started", entityType: "order", entityId: String(orderId), after: { cents, due, partial: cents < due, at: `${at} ET`, role: session.role, billingChoice: bill.choice, billing: bill.fields } });
   revalidatePath("/admin", "layout");
   return { ok: true, message: `Open the secure card page and enter the card ($${(cents / 100).toFixed(2)}). The order shows Paid as soon as Sola approves it.`, cardUrl: link, cardCents: cents };
 }
@@ -409,3 +413,4 @@ export async function sendCertificateFormAction(orderId: number): Promise<Action
   revalidatePath("/admin", "layout");
   return { ok: r.ok, message: r.message };
 }
+

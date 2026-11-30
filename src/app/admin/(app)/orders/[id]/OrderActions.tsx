@@ -5,6 +5,8 @@ import type { OrderStatus } from "@/lib/db/schema";
 import { chargeCardNowAction, recordPaymentAction, sendPayLinkAction, updateDetailsAction, updateStatusAction, type ActionResult, type CardResult } from "../actions";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
+import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
+import type { BillingInput } from "@/lib/billing-address";
 
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
   { status: "CONFIRMED", label: "Confirmed", cls: "btn-ghost" },
@@ -27,9 +29,12 @@ export default function OrderActions(props: {
   canChargeCard?: boolean;
   /** What was paid on the order when the page opened (the card page watcher shows the new payment) */
   paidCents?: number;
+  /** The customer's saved home address (the billing box "... the home address") */
+  homeAddress?: string | null;
 }) {
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
+  const [billing, setBilling] = useState<BillingInput | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
@@ -77,6 +82,9 @@ export default function OrderActions(props: {
         </button>
         {props.canChargeCard && (
           <div className="mb-4 rounded-lg border border-black/10 p-3" data-charge-card>
+            <div className="mb-2">
+              <BillingAddressBoxes deliveryAddress={props.deliveryAddress || null} homeAddress={props.homeAddress ?? null} value={billing} onChange={setBilling} />
+            </div>
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <input className="input" value={cardAmount} onChange={(e) => setCardAmount(e.target.value)} placeholder="Amount" inputMode="decimal" aria-label="Amount to charge" />
               <button
@@ -85,7 +93,7 @@ export default function OrderActions(props: {
                 onClick={() =>
                   start(async () => {
                     setCard(null);
-                    const r = await chargeCardNowAction(props.orderId, cardAmount);
+                    const r = await chargeCardNowAction(props.orderId, cardAmount, billing);
                     setMsg({ ok: r.ok, message: r.message });
                     if (r.ok && r.cardUrl) setCard(r);
                   })

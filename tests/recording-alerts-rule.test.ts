@@ -105,7 +105,11 @@ describe("Abraham's rule: a changed Admin setting that a recording says", () => 
     const count = new Set((await flags()).map((x) => x.slot)).size;
     expect(html).toContain(count === 1 ? "We need to change the following recording:" : "We need to change the following recordings:");
     expect(html).toContain("pay_link_sent");
-    expect(html).toContain("Box 146: payment link sent");
+    expect(html).toContain("<p class=\"font-bold\">Payment link sent</p>"); // the plain name (Abraham, 8:10 PM)
+    expect(html).not.toMatch(/Box 146|Why:|\.\.\./); // no box numbers, "Why:" lines or "..." in the main view
+    expect(html).toContain("Now says:");
+    expect(html).toContain("Should say:");
+    expect(html).toContain("Until recorded:");
     expect(html).toContain("within the next ten minutes");
     expect(html).toContain("within the next twenty five minutes");
     expect(html).toContain("New computer voice");

@@ -114,7 +114,7 @@ describe("credit card by staff (Nov 24, 2026)", () => {
   it("books, then gives Sola's secure card page for the full total; the card never touches our server", async () => {
     process.env.SOLA_PAYMENTSITE_NAME = "hupupattractions";
     const q = await quoteAction({ date: DATE, items: { [castle]: 1 }, phone: "845-555-0150", address: "12 Forest Road, Monroe", thuSun: false });
-    const r = await createBookingAction({ ...base, date: DATE, items: { [castle]: 1 }, phone: "845-555-0150", address: "12 Forest Road, Monroe", payment: "card" });
+    const r = await createBookingAction({ ...base, date: DATE, items: { [castle]: 1 }, phone: "845-555-0150", address: "12 Forest Road, Monroe", payment: "card", billing: { choice: "delivery" } });
     expect(r.ok).toBe(true);
     const u = new URL(r.cardUrl!);
     expect(u.host).toBe("secure.cardknox.com");
@@ -126,7 +126,7 @@ describe("credit card by staff (Nov 24, 2026)", () => {
   });
   it("without the Sola page name: not booked, and says why", async () => {
     process.env.VERCEL = "1";
-    const r = await createBookingAction({ ...base, date: DATE, items: { [castle]: 1 }, phone: "", address: "12 Forest Road, Monroe", payment: "card" });
+    const r = await createBookingAction({ ...base, date: DATE, items: { [castle]: 1 }, phone: "", address: "12 Forest Road, Monroe", payment: "card", billing: { choice: "delivery" } });
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/SOLA_PAYMENTSITE_NAME/);
     delete process.env.VERCEL;

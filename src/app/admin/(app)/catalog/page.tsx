@@ -9,6 +9,7 @@ import PhotoUpload from "./PhotoUpload";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
 import { balloonEntry } from "@/lib/ivr/balloon-menu";
+import Segmented from "@/components/Segmented";
 
 function CategoryForm({ c }: { c?: Category }) {
   return (
@@ -19,7 +20,7 @@ function CategoryForm({ c }: { c?: Category }) {
       <div><label className="label">Sort</label><input name="sortOrder" type="number" defaultValue={c?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-3"><label className="label">Spoken on phone as</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
       <div className="sm:col-span-6"><label className="label">Description (landing page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
-      <label className="flex items-center gap-2 font-semibold sm:col-span-4"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} /> Active (shown on website & phone)</label>
+      <div className="flex items-center gap-2 font-semibold sm:col-span-4"><Segmented name="active" defaultOn={c?.active ?? true} ariaLabel="Active (shown on website & phone)" /> Active (shown on website & phone)</div>
       <button className="btn-dark sm:col-span-2">{c ? "Save category" : "Add category"}</button>
     </form>
   );
@@ -59,7 +60,7 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
       <div className="sm:col-span-6"><label className="label">What the phone voice says for “hear description”</label><textarea name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
       <div className="sm:col-span-4 text-sm text-muted">{p ? "Photo: use Upload photo above this form." : "Add the item first, then upload its photo."}</div>
       <div className="flex items-end gap-4 pb-2 sm:col-span-2">
-        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="active" defaultChecked={p?.active ?? true} /> Active</label>
+        <div className="flex items-center gap-2 font-semibold"><Segmented name="active" defaultOn={p?.active ?? true} ariaLabel="Active" /> Active</div>
         {/* Mini garbage can next to Active (Abraham, Nov 17, 2026): asks first, then the item comes off the list */}
         {p && (
           <ConfirmSubmit

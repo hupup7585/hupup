@@ -36,6 +36,8 @@ export type RecordingFlag = {
   pieces?: string[];
   /** false: listed only (the phone line already plays the new pieces); the old recording is never played by it */
   playable?: boolean;
+  /** What the line should say now, as Admin shows it (a changing value as {price}, {minutes}...) (Abraham, 8:10 PM) */
+  shouldSay?: string | null;
 };
 
 const tenMinuteLines = () => (Object.entries(PROMPTS) as [PromptKey, { text: string }][]).filter(([, d]) => /\bten minutes\b/i.test(d.text)).map(([k]) => k);
@@ -257,6 +259,12 @@ export async function flaggedBefore(slot: string, recordedAt: Date): Promise<boo
 }
 
 export const TEXT_CHANGED = "text:changed";
+/** The line's words now, with its changing values as {price}, {minutes}... (what it should say) */
+async function lineWords(key: string): Promise<string | null> {
+  if (!(key in PROMPTS)) return null;
+  const { liveText } = await import("@/lib/prompt-versions");
+  return liveText(key as PromptKey);
+}
 const plain = (t: string | null | undefined) => String(t ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
@@ -295,7 +303,7 @@ export async function syncTextFlags(userId: number | null = null): Promise<numbe
     if (lead && !BYE_FULL_RECORDINGS.includes(r.key)) {
       if (onLine.has(leadKey)) continue;
       const label = (PROMPTS as Record<string, { label: string }>)[r.key]?.label ?? r.key;
-      found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: `${lead.text} (then the shared "Bye for now!")`, choice: "A", clipId: null, pieces: [leadKey], playable: false });
+      found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: `${lead.text} (then the shared "Bye for now!")`, shouldSay: await lineWords(r.key), choice: "A", clipId: null, pieces: [leadKey], playable: false });
       continue;
     }
     if (here) {
@@ -307,7 +315,7 @@ export async function syncTextFlags(userId: number | null = null): Promise<numbe
     const pieces = slots.filter((x) => x.key.startsWith(`${r.key}#`) && !onLine.has(x.key));
     if (!pieces.length) continue; // retired, or every new piece is already recorded
     const label = (PROMPTS as Record<string, { label: string }>)[r.key]?.label ?? r.key;
-    found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: pieces.map((x) => x.text).join(" ... "), choice: "A", clipId: null, pieces: pieces.map((x) => x.key), playable: false });
+    found.push({ slot: r.key, source: TEXT_CHANGED, label: "the words of this line changed", from: "the recorded words", to: "the words now", at: now, slotLabel: label, oldWords: said, newWords: await lineWords(r.key), shouldSay: await lineWords(r.key), choice: "A", clipId: null, pieces: pieces.map((x) => x.key), playable: false });
   }
   const all = recordingFlags((await getSettings()) as never);
   const kept = all.filter((f) => f.source !== TEXT_CHANGED);

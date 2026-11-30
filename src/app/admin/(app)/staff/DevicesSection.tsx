@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/settings";
 import { rememberedDevices, signInReport } from "@/lib/known-devices";
 import { alertDateTime } from "@/lib/voicemail";
 import { removeDeviceAction, saveLoginSettingsAction, signOutSignInAction } from "./actions";
+import Segmented from "@/components/Segmented";
 
 /**
  * Sign-ins and devices (Abraham, Nov 29, 2026, 12:14 and 12:15 AM), Owner only: every sign-in and every device signed
@@ -22,10 +23,10 @@ export async function DevicesSection() {
             &quot;Keep this device signed in&quot; is a box on the sign-in screen. Ticked, that computer or phone stays signed in until it is
             signed out or removed here; not ticked, a sign-in lasts 12 hours. Turn it off for a role and that role always gets the 12 hours.
           </p>
-          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInOwner" defaultChecked={Boolean(s.keepSignedInOwner)} /> Owner may keep a device signed in</label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInOffice" defaultChecked={Boolean(s.keepSignedInOffice)} /> Secretary may keep a device signed in</label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="keepSignedInDriver" defaultChecked={Boolean(s.keepSignedInDriver)} /> Delivery drivers may keep a device signed in</label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="newDeviceAlertOn" defaultChecked={Boolean(s.newDeviceAlertOn)} /> Alert me when a computer or phone signs in for the first time (on Shabbes and Yom Tov the alert waits until they end)</label>
+          <div className="flex items-center gap-2"><Segmented name="keepSignedInOwner" defaultOn={Boolean(s.keepSignedInOwner)} ariaLabel="Owner may keep a device signed in" /> Owner may keep a device signed in</div>
+          <div className="flex items-center gap-2"><Segmented name="keepSignedInOffice" defaultOn={Boolean(s.keepSignedInOffice)} ariaLabel="Secretary may keep a device signed in" /> Secretary may keep a device signed in</div>
+          <div className="flex items-center gap-2"><Segmented name="keepSignedInDriver" defaultOn={Boolean(s.keepSignedInDriver)} ariaLabel="Delivery drivers may keep a device signed in" /> Delivery drivers may keep a device signed in</div>
+          <div className="flex items-center gap-2"><Segmented name="newDeviceAlertOn" defaultOn={Boolean(s.newDeviceAlertOn)} ariaLabel="Alert me when a computer or phone signs in for the first time (on" /> Alert me when a computer or phone signs in for the first time (on Shabbes and Yom Tov the alert waits until they end)</div>
           <button className="btn-dark">Save</button>
         </form>
       </Section>

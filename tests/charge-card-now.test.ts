@@ -77,7 +77,7 @@ beforeAll(async () => {
 describe("Charge card now", () => {
   it("defaults to the balance due: Sola's card page for this order and amount, prefilled, with an audit entry", async () => {
     const { id } = await order("PENDING_PAYMENT", { paid: 5000, holdMs: 600_000 });
-    const r = await chargeCardNowAction(id, "182.47");
+    const r = await chargeCardNowAction(id, "182.47", { choice: "delivery" });
     expect(r.ok).toBe(true);
     expect(r.cardCents).toBe(18247);
     const u = new URL(r.cardUrl!);
@@ -93,7 +93,7 @@ describe("Charge card now", () => {
   });
   it("a partial amount: the card page is for that amount; after Sola approves it the rest stays due", async () => {
     const { id } = await order("CONFIRMED");
-    const r = await chargeCardNowAction(id, "100");
+    const r = await chargeCardNowAction(id, "100", { choice: "delivery" });
     expect(r.ok).toBe(true);
     expect(new URL(r.cardUrl!).searchParams.get("xAmount")).toBe("100.00");
     expect((await started(id))[0].after).toMatchObject({ cents: 10000, partial: true });
@@ -109,50 +109,50 @@ describe("Charge card now", () => {
       expect(r.ok, amt).toBe(false);
       expect(r.cardUrl).toBeUndefined();
     }
-    expect((await chargeCardNowAction(id, "232.48")).message).toBe("The amount can't be more than the balance due ($232.47).");
-    expect((await chargeCardNowAction(id, "0")).message).toBe("Enter an amount more than $0.00.");
+    expect((await chargeCardNowAction(id, "232.48", { choice: "delivery" })).message).toBe("The amount can't be more than the balance due ($232.47).");
+    expect((await chargeCardNowAction(id, "0", { choice: "delivery" })).message).toBe("Enter an amount more than $0.00.");
     expect(await started(id)).toHaveLength(0);
   });
   it("nothing left to pay: refused", async () => {
     const { id } = await order("CONFIRMED", { paid: 23247 });
-    expect(await chargeCardNowAction(id, "1")).toMatchObject({ ok: false, message: "Nothing left to pay" });
+    expect(await chargeCardNowAction(id, "1", { choice: "delivery" })).toMatchObject({ ok: false, message: "Nothing left to pay" });
   });
   it("a cancelled order is refused", async () => {
     const { id } = await order("CANCELLED");
-    const r = await chargeCardNowAction(id, "232.47");
+    const r = await chargeCardNowAction(id, "232.47", { choice: "delivery" });
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/cancelled/);
     expect(await started(id)).toHaveLength(0);
   });
   it("a hold that expired is refused (Hold expired, and a staff hold whose time ran out)", async () => {
     const a = await order("HOLD_EXPIRED");
-    expect((await chargeCardNowAction(a.id, "232.47")).message).toMatch(/hold on this order has ended/);
+    expect((await chargeCardNowAction(a.id, "232.47", { choice: "delivery" })).message).toMatch(/hold on this order has ended/);
     const b = await order("ON_HOLD", { holdMs: -60_000 });
-    expect((await chargeCardNowAction(b.id, "232.47")).message).toMatch(/hold on this order has ended/);
+    expect((await chargeCardNowAction(b.id, "232.47", { choice: "delivery" })).message).toMatch(/hold on this order has ended/);
     expect((await get(b.id)).status).toBe("ON_HOLD");
   });
   it("a lapsed hold whose item was booked by someone else meanwhile is refused; a lapsed hold still free is held again", async () => {
     const t = await order("PENDING_PAYMENT", { holdMs: -60_000 });
     const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-07-13", pickupDate: "2027-07-14" }).returning();
     await db.insert(schema.orderItems).values({ orderId: other.id, productId: t.productId, qty: 1, unitPriceCents: 20000 });
-    const r = await chargeCardNowAction(t.id, "232.47");
+    const r = await chargeCardNowAction(t.id, "232.47", { choice: "delivery" });
     expect(r.ok).toBe(false);
     expect(r.message).toContain("booked by someone else");
     const f = await order("PENDING_PAYMENT", { holdMs: -60_000 });
-    expect((await chargeCardNowAction(f.id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(f.id, "232.47", { choice: "delivery" })).ok).toBe(true);
     expect((await get(f.id)).holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
   });
   it("a staff hold becomes waiting for payment and keeps its later end", async () => {
     const { id } = await order("ON_HOLD", { holdMs: 3 * 86_400_000 });
     const end = (await get(id)).holdExpiresAt!.getTime();
-    expect((await chargeCardNowAction(id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
     const o = await get(id);
     expect([o.status, o.holdExpiresAt!.getTime(), o.linkHoldKind]).toEqual(["PENDING_PAYMENT", end, "staff_hold"]);
   });
   it("confirmed (pay on delivery) and Needs attention orders with a balance due can be charged; their status stays", async () => {
     for (const s of ["CONFIRMED", "NEEDS_ATTENTION", "DELIVERED"]) {
       const { id } = await order(s, { paid: s === "NEEDS_ATTENTION" ? 10000 : 0 });
-      const r = await chargeCardNowAction(id, s === "NEEDS_ATTENTION" ? "132.47" : "232.47");
+      const r = await chargeCardNowAction(id, s === "NEEDS_ATTENTION" ? "132.47" : "232.47", { choice: "delivery" });
       expect(r.ok, s).toBe(true);
       expect((await get(id)).status).toBe(s);
     }
@@ -161,11 +161,11 @@ describe("Charge card now", () => {
     const { id } = await order("CONFIRMED");
     const o = await get(id);
     await db.update(schema.customers).set({ phone: null, email: null } as never).where(eq(schema.customers.id, o.customerId!));
-    expect((await chargeCardNowAction(id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
   });
   it("Sola approves: recorded once as Card (Sola), Paid, with the paid text; a repeat notice and a hand record of the same Ref # add nothing", async () => {
     const { id } = await order("PENDING_PAYMENT", { holdMs: 600_000 });
-    expect((await chargeCardNowAction(id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
     h.texts.length = 0;
     expect(await (await approved(id, "232.47", "72001")).text()).toBe("ok");
     expect(await (await approved(id, "232.47", "72001")).text()).toMatch(/already recorded/);
@@ -176,13 +176,13 @@ describe("Charge card now", () => {
     expect(books.filter((b) => b.kind === "income").reduce((t, b) => t + b.amountCents, 0)).toBe(23247);
     expect(h.texts.filter((t) => /#/.test(t)).length).toBeGreaterThanOrEqual(1); // the paid text went out
     // the customer also tries the old payment link after: nothing left to pay, so no new card page from Admin either
-    expect(await chargeCardNowAction(id, "1")).toMatchObject({ ok: false, message: "Nothing left to pay" });
+    expect(await chargeCardNowAction(id, "1", { choice: "delivery" })).toMatchObject({ ok: false, message: "Nothing left to pay" });
   });
   it("on Shabbes: refused, as the card page in New booking", async () => {
     const { id } = await order("CONFIRMED");
     h.now = new Date("2026-12-05T17:00:00Z"); // Saturday noon ET
     try {
-      const r = await chargeCardNowAction(id, "232.47");
+      const r = await chargeCardNowAction(id, "232.47", { choice: "delivery" });
       expect(r.ok).toBe(false);
       expect(r.message).toMatch(/^Not charged\. Card payments are closed on /);
     } finally {
@@ -192,10 +192,10 @@ describe("Charge card now", () => {
   it("the Secretary can charge; the Delivery role is sent to its own screen and nothing happens", async () => {
     const { id } = await order("CONFIRMED");
     await signIn("sec", secretary);
-    expect((await chargeCardNowAction(id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
     expect((await started(id))[0].userId).toBe(secretary);
     await signIn("drv", driver);
-    await expect(chargeCardNowAction(id, "232.47")).rejects.toThrow("REDIRECT /admin/deliveries");
+    await expect(chargeCardNowAction(id, "232.47", { choice: "delivery" })).rejects.toThrow("REDIRECT /admin/deliveries");
     expect(await started(id)).toHaveLength(1);
     await signIn("owner2", null);
   });

@@ -77,7 +77,7 @@ describe("V39-1 Charge card now on one day of a group", () => {
     const b = await order("CONFIRMED");
     await db.update(schema.orders).set({ paymentGroupId: a.id }).where(eq(schema.orders.id, a.id));
     await db.update(schema.orders).set({ paymentGroupId: a.id }).where(eq(schema.orders.id, b.id));
-    expect((await chargeCardNowAction(b.id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(b.id, "232.47", { choice: "delivery" })).ok).toBe(true);
     expect((await approved(b.id, "232.47", "V391A")).status).toBe(200);
     expect((await get(a.id)).paidCents).toBe(23247);
     expect((await get(b.id)).paidCents).toBe(23247);
@@ -87,7 +87,7 @@ describe("V39-1 Charge card now on one day of a group", () => {
     const b = await order("CONFIRMED");
     await db.update(schema.orders).set({ paymentGroupId: a.id }).where(eq(schema.orders.id, a.id));
     await db.update(schema.orders).set({ paymentGroupId: a.id }).where(eq(schema.orders.id, b.id));
-    expect((await chargeCardNowAction(b.id, "232.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(b.id, "232.47", { choice: "delivery" })).ok).toBe(true);
     await approved(b.id, "232.47", "V391B");
     expect((await get(b.id)).paidCents).toBe(23247);
     const day1 = await get(a.id);

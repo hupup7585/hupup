@@ -34,7 +34,7 @@ describe("winter and summer Friday closing for every department", () => {
     const page = readFileSync("src/app/admin/(app)/hours/page.tsx", "utf8");
     expect(page).not.toContain('seasonAllowed={id !== "office"}');
     expect(page).toContain("{seasonAllowed && <FridaySeasonFields schedule={schedule} />}");
-    expect(page).toContain('name="season" value="1" defaultChecked={Boolean(schedule.fridaySeason)}');
+    expect(page).toContain('<Segmented name="season" defaultOn={Boolean(schedule.fridaySeason)} value="1"'); // Abraham, Nov 29, 2026, 8:09 PM: the shared On | Off switch (sends season=1 when On)
     for (const s of ["What it does:", "How to use it:", "If you change it:"]) expect(page).toContain(s);
     const actions = readFileSync("src/app/admin/(app)/hours/actions.ts", "utf8");
     expect(actions).toContain('const season = fd.get("season") === "1";');

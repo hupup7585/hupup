@@ -39,6 +39,7 @@ export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
 import { orderPath } from "@/lib/order-path";
+import Segmented from "@/components/Segmented";
 
 export const dynamic = "force-dynamic";
 
@@ -798,22 +799,22 @@ async function RefundSwitches() {
   return (
     <Card title="Refunds and invoice emails (Owner)" note="These two used to be set in the code. Each starts exactly as it was.">
       <form action={A.saveRefundSwitchesAction} className="space-y-3" data-refund-switches>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="liveRefundsOn" defaultChecked={on(s.liveRefundsOn)} className="mt-1" />
+        <div className="flex items-start gap-2 text-sm">
+          <Segmented name="liveRefundsOn" defaultOn={on(s.liveRefundsOn)} ariaLabel="Live refunds : the Refund button on an order sends real money back to" />
           <span>
             <b>Live refunds</b>: the Refund button on an order sends real money back to the customer&rsquo;s card (Stripe phone payments and Sola
             website payments). Off: refunds work only with the test (sandbox) keys. Turn it on only after the providers are set up and a test
             refund worked.
           </span>
-        </label>
+        </div>
         {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={SENSITIVE_SWITCHES.liveRefundsOn.phrase} />}
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="invoiceEmailOn" defaultChecked={on(s.invoiceEmailOn)} className="mt-1" />
+        <div className="flex items-start gap-2 text-sm">
+          <Segmented name="invoiceEmailOn" defaultOn={on(s.invoiceEmailOn)} ariaLabel="Email invoices to customers : the 'Email to customer' button on an" />
           <span>
             <b>Email invoices to customers</b>: the &ldquo;Email to customer&rdquo; button on an invoice sends the customer a link to view and print it, in
             the wording you approved on Nov 15, 2026. Off: the button says it is turned off; the customer link can still be copied.
           </span>
-        </label>
+        </div>
         <Save />
       </form>
     </Card>
@@ -852,7 +853,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <form action={A.toggleCategoryAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={c.id} />
               <input name="rename" placeholder="New name" aria-label="New name" className="input w-40 py-1 text-xs" />
-              <label className="text-xs"><input type="checkbox" name="active" defaultChecked={c.active} /> On</label>
+              <div className="text-xs"><Segmented name="active" defaultOn={c.active} ariaLabel="On" /> On</div>
               <button className="text-xs font-bold text-navy">Save</button>
             </form>,
           ])}
