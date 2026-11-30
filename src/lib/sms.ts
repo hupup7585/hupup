@@ -476,7 +476,12 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
           return { sent: false, messageId, error: "Picture text result unknown" };
         }
         if (found) {
-          if (messageId) await db.update(schema.messages).set({ twilioSid: found.sid, status: found.status || "sent" }).where(eq(schema.messages.id, messageId));
+          // Deep check Nov 30 W: the N1 rule here too: a status Twilio's notice already wrote (delivered...) is kept
+          if (messageId)
+            await db
+              .update(schema.messages)
+              .set({ twilioSid: found.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${found.status || "sent"} ELSE ${schema.messages.status} END` })
+              .where(eq(schema.messages.id, messageId));
           return { sent: true, sid: found.sid, messageId };
         }
       }
