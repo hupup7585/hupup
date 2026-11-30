@@ -145,6 +145,14 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
 
   // One confirmation text per program joined (non-promotional).
   if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
-  if (promoNew) await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
+  // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
+  // number ever signs up (website, JOIN or START), kept per number for good
+  if (promoNew) {
+    const { gotSeasonalJoinConfirm, markSeasonalConfirmSent } = await import("@/lib/seasonal-confirm");
+    if (!(await gotSeasonalJoinConfirm(phone))) {
+      const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
+      if (r.sent) await markSeasonalConfirmSent(phone);
+    }
+  }
   return { ok: true, orders, promo: promoNew, alreadyPromo };
 }

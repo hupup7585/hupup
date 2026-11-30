@@ -20,6 +20,9 @@ const sentKey = (phone: string) => `sent:seasonal-confirm:${phone}`;
 export async function gotSeasonalJoinConfirm(phone: string): Promise<boolean> {
   const marked = await db.execute(sql`SELECT 1 FROM app_settings WHERE key = ${sentKey(phone)} LIMIT 1`);
   if (marked.rows.length) return true;
+  // Deep check Nov 30 03:00 Z7: the website's own sign-up confirmation (decision 17) counts too: one confirmation per
+  // number for good, whichever way it signed up first
+  const { WEBSITE_PROMO_SIGNED_UP_SMS } = await import("@/lib/sms-consent-copy");
   const [m] = await db
     .select({ id: schema.messages.id })
     .from(schema.messages)
@@ -27,12 +30,17 @@ export async function gotSeasonalJoinConfirm(phone: string): Promise<boolean> {
       and(
         eq(schema.messages.toNumber, phone),
         eq(schema.messages.direction, "out"),
-        eq(schema.messages.event, SEASONAL_JOIN_CONFIRM_EVENT),
+        sql`(${schema.messages.event} = ${SEASONAL_JOIN_CONFIRM_EVENT} OR (${schema.messages.event} = 'consent_confirmation' AND ${schema.messages.body} = ${WEBSITE_PROMO_SIGNED_UP_SMS}))`,
         sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled')`,
       ),
     )
     .limit(1);
   return Boolean(m);
+}
+
+/** Deep check Nov 30 03:00 Z7: marks the number as having had its one sign-up confirmation (website path). */
+export async function markSeasonalConfirmSent(phone: string): Promise<void> {
+  await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${sentKey(phone)}, to_jsonb(${new Date().toISOString()}::text), now()) ON CONFLICT (key) DO NOTHING`);
 }
 
 /** The Owner setting (Admin > All settings, Texts and promotions); on unless turned off. */
