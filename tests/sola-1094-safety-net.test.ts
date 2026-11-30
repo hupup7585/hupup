@@ -198,3 +198,24 @@ describe("order 1094: the customer back from the card page", () => {
     expect((await get(id)).status).toBe("CONFIRMED");
   });
 });
+
+describe("deep check Nov 30 03:00 Z8: a second real Sola sale on a booking already paid through Sola", () => {
+  it("is not counted again, and the Owner gets the 'please refund' email once", async () => {
+    const id = await order("CONFIRMED", { paid: 23247 });
+    await db.update(schema.orders).set({ solaRefNum: "z8-first" }).where(eq(schema.orders.id, id));
+    h.rows = [sale(id, "232.47", "z8-first"), sale(id, "232.47", "z8-second")];
+    const r = await confirmFromSola(id, { source: "sweep" } as never);
+    expect(r.result).toBe("already_paid");
+    expect((await get(id)).paidCents).toBe(23247);
+    expect(h.emails.filter((s) => s.includes("second payment on order"))).toHaveLength(1);
+    await confirmFromSola(id, { source: "sweep" } as never);
+    expect(h.emails.filter((s) => s.includes("second payment on order"))).toHaveLength(1);
+  });
+  it("a booking recorded by hand (no Sola reference, the order 1094 case) gets no refund email", async () => {
+    const id = await order("CONFIRMED", { paid: 23247 });
+    h.rows = [sale(id, "232.47", "z8-hand")];
+    await confirmFromSola(id, { source: "sweep" } as never);
+    expect(h.emails.filter((s) => s.includes("second payment on order"))).toHaveLength(0);
+  });
+});
+

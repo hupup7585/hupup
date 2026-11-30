@@ -72,7 +72,16 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
       // Already paid in full (recorded by hand before the sale was found): never counted twice; noted once
       for (const t of fresh) {
         const noted = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "payment.sola_found_already_paid"), sql`${schema.auditLog.after}->>'solaRef' = ${t.refNum}`)).limit(1);
-        if (!noted.length) await db.insert(schema.auditLog).values({ action: "payment.sola_found_already_paid", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, note: "Approved in Sola; the order was already paid in full, so it was not counted again" } });
+        if (noted.length) continue;
+        await db.insert(schema.auditLog).values({ action: "payment.sola_found_already_paid", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, note: "Approved in Sola; the order was already paid in full, so it was not counted again" } });
+        // Deep check Nov 30 03:00 Z8: when the booking was paid through Sola (every paid day carries a Sola reference, so
+        // this is not the order 1094 "recorded by hand" case), this sale is a second real charge: the Owner gets the same
+        // "please refund" email as when Sola's own notice reports it (it was only in the activity log)
+        const paidBySola = group.orders.filter((d) => d.order.paidCents > 0).every((d) => Boolean(d.order.solaRefNum));
+        if (paidBySola) {
+          const { overpaidAlert } = await import("@/lib/orders");
+          await overpaidAlert(orderOf(t), t.amountCents, "sola", t.refNum).catch((e) => console.error("[sola check] overpaid alert", (e as Error).message));
+        }
       }
       return { result: "already_paid", refs: fresh.map((t) => t.refNum) };
     }
