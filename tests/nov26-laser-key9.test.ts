@@ -146,7 +146,7 @@ describe("the 16 Admin slots", () => {
       expect("pending" in PROMPTS[k]).toBe(false);
       expect((PROMPTS[k] as { vars?: string[] }).vars).toEqual(["price"]); // decision 29: the real price
     }
-    for (const k of ["laser_second_set", "second_laser", "laser_third_set", "laser_packs"]) expect(RETIRED_PROMPTS.has(k)).toBe(true);
+    expect(RETIRED_PROMPTS.has("laser_packs")).toBe(true); // second_laser, laser_second_set, laser_third_set are still played (D15, Nov 30 5:58 PM)
   });
 });
 
