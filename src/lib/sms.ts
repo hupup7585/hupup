@@ -139,7 +139,9 @@ export async function promosThisYear(phone: string, now = new Date(), exec: Pick
         eq(schema.messages.contactPhone, phone),
         eq(schema.messages.kind, "marketing"),
         eq(schema.messages.direction, "out"),
-        gte(schema.messages.createdAt, yearStart(now)),
+        // Deep check Nov 30 03:00 Z20: a promotion counts in the year it goes out (a text held on Dec 31 and sent Jan 1
+        // counts for the new year), not the year it was written
+        sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) >= ${yearStart(now)}`,
         // Extra check J4: a promotion that never reached the customer (failed, e.g. a picture text resent as plain text) doesn't count
         sql`${schema.messages.status} not in ('blocked', 'canceled', 'failed', 'undelivered')`,
       ),
