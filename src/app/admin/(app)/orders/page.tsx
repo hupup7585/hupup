@@ -13,6 +13,7 @@ import { ORDER_STATUSES } from "@/lib/db/schema";
 import DualDate from "@/components/DualDate";
 import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
+import { word } from "@/lib/customer-words";
 
 export default async function OrdersPage({
   searchParams,
@@ -60,8 +61,8 @@ export default async function OrdersPage({
         <table className="w-full min-w-[860px] text-sm">
           <thead>
             <tr>
-              <th className="th">Order number</th><th className="th">Customer</th><th className="th">Event → pickup</th>
-              <th className="th">Items</th><th className="th">Channel</th><th className="th">Total</th><th className="th">Paid</th><th className="th">Status</th>
+              {/* the column names in the Owner's words (Settings > Wording, Orders list column names) */}
+              {["number", "customer", "dates", "items", "channel", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
             </tr>
           </thead>
           <tbody>
