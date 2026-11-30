@@ -33,7 +33,7 @@ export async function solaSalesSince(since: Date, deps: { fetcher?: typeof fetch
 }
 
 /** Every Sola reference already counted: on an order, in the books, in an approved notice, or a phone payment. */
-async function refsSeen(refs: string[]): Promise<Set<string>> {
+export async function refsSeen(refs: string[]): Promise<Set<string>> {
   if (!refs.length) return new Set();
   const seen = new Set<string>();
   for (const r of await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(inArray(schema.orders.solaRefNum, refs))) if (r.ref) seen.add(r.ref);

@@ -6,11 +6,23 @@ import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
 
 export const dynamic = "force-dynamic";
+const money = (c: number) => "$" + (c / 100).toFixed(2);
 export const metadata = { title: "System status | Hup Up Attractions" };
 
 /** Owner only (Abraham EE): what runs for real, what's waiting on an outside step, and any test data in this database. */
-export default async function StatusPage() {
+export default async function StatusPage({ searchParams }: { searchParams?: Promise<{ sola?: string }> }) {
   await requireOwner();
+  const sp = (await searchParams) ?? {};
+  // Abraham, Nov 29, 2026, 7:12 PM: approved Sola sales not on their order, last 14 days (read only, on request)
+  let solaList: Awaited<ReturnType<typeof import("@/lib/sola-sweep").unrecordedSolaSales>> | null = null;
+  let solaError: string | null = null;
+  if (sp.sola === "1") {
+    try {
+      solaList = await (await import("@/lib/sola-sweep")).unrecordedSolaSales();
+    } catch (e) {
+      solaError = (e as Error).message;
+    }
+  }
   const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
   return (
@@ -44,6 +56,33 @@ export default async function StatusPage() {
             </tbody>
           </table>
         )}
+      </section>
+      <section className="card mb-5 p-5" data-sola-unrecorded>
+        <h2 className="mb-1 text-lg font-bold">Sola sales not on their order (last 14 days)</h2>
+        <p className="mb-3 text-sm text-muted">Reads Sola&rsquo;s own list of approved card sales and shows each one for one of our orders that is not recorded on that order. Nothing is changed here: check each one, then record it on the order with Record payment, Card (Sola), and its Sola reference number. From Nov 29, 2026, 7:15 PM on, the system records such sales by itself (Orders list, Dashboard, the hourly job and the card page); orders 1094 and 1097 are recorded by hand.</p>
+        <a href="?sola=1" className="btn-dark">Check Sola now</a>
+        {solaError && <p className="mt-3 text-sm font-semibold text-[#C83A2F]">Sola&rsquo;s list could not be read: {solaError}</p>}
+        {solaList && (solaList.length === 0 ? (
+          <p className="mt-3 text-sm font-semibold text-[#13895C]">Every approved Sola sale of the last 14 days is recorded on its order.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">Order</th><th className="th">Sola approved</th><th className="th">Amount</th><th className="th">Sola ref</th><th className="th">Order now</th><th className="th">Note</th></tr></thead>
+              <tbody>
+                {solaList.map((u) => (
+                  <tr key={u.refNum} data-sola-unrecorded-row={u.orderNumber}>
+                    <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">#{u.orderNumber}</Link></td>
+                    <td className="td whitespace-nowrap">{dualDateTime(u.at)}</td>
+                    <td className="td">{money(u.cents)}</td>
+                    <td className="td font-mono text-xs">{u.refNum}</td>
+                    <td className="td">{u.status ? `${u.status.replace(/_/g, " ").toLowerCase()}, paid ${money(u.paidCents ?? 0)} of ${money(u.totalCents ?? 0)}` : "order not found"}</td>
+                    <td className="td">{u.handRecorded ? "Being recorded by hand (Hark)" : u.auto ? "Will be recorded by itself" : "Check with Abraham, then record it"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
       </section>
       {/* Order 1094 (Nov 29, 2026): Sola keeps no delivery log, so every notice that reaches us is listed here */}
       <section className="card mb-5 p-5" data-sola-hits>
