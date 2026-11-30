@@ -21,8 +21,11 @@ import { holidayFridayPickup, type HolidaySettings } from "@/lib/holiday-rentals
  *  - ON_HOLD (staff hold, Nov 26, 2026)          while hold_expires_at is in the future (it always has an end)
  * PICKED_UP and CANCELLED free the unit.
  */
+// Deep check Nov 29 14:58 V43: a booking waiting for the rest of its payment with money already on it (a partial card
+// payment staff chose) always holds its units, whatever its hold time says, the same as Needs attention did before
 export const ACTIVE_ORDER_SQL = sql`(
   o.status IN ('CONFIRMED','DELIVERED','NEEDS_ATTENTION')
+  OR (o.status = 'PENDING_PAYMENT' AND o.paid_cents > 0)
   OR (o.status IN ('HOLD','PENDING_PAYMENT') AND (o.hold_expires_at IS NULL OR o.hold_expires_at > now()))
   OR (o.status = 'ON_HOLD' AND o.hold_expires_at > now())
 )`;

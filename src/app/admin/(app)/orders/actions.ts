@@ -322,7 +322,10 @@ export async function chargeCardNowAction(orderId: number, amount: string): Prom
     const end = full.order.holdExpiresAt! > linkEnd ? full.order.holdExpiresAt! : linkEnd;
     await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: end, linkHoldKind: "staff_hold" }, { reason: "Card charged by staff from a staff hold", userId: session.userId ?? null });
   }
-  if (s === "PENDING_PAYMENT") {
+  // Deep check V43: a booking already partly paid keeps its units with no end time (never a link hold that runs out)
+  if (s === "PENDING_PAYMENT" && full.order.paidCents > 0) {
+    if (full.order.holdExpiresAt) await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: null });
+  } else if (s === "PENDING_PAYMENT") {
     // a hold that already ran out is held again only when the whole order is still free (as Send payment link)
     if (full.order.holdExpiresAt && full.order.holdExpiresAt < new Date()) {
       const { claimIfStillFree } = await import("@/lib/late-payment");
