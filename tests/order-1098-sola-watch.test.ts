@@ -162,4 +162,18 @@ describe("order 1098: the 5-minute Sola watch", () => {
     expect(r.error).toMatch(/SOLA_API_KEY/);
     expect(h.calls).toBe(0);
   });
+
+  it("D7 (5:58 PM deep check): an auth-only (money held, not captured) or a capture is never recorded as a card sale", async () => {
+    const { isSaleTxn } = await import("@/lib/sola-phonepay");
+    expect(isSaleTxn({ command: "cc:authonly", voided: false, amountCents: 14597 })).toBe(false);
+    expect(isSaleTxn({ command: "cc:capture", voided: false, amountCents: 14597 })).toBe(false);
+    expect(isSaleTxn({ command: "cc:sale", voided: false, amountCents: 14597 })).toBe(true);
+    expect(isSaleTxn({ command: "Sale", voided: false, amountCents: 14597 })).toBe(true);
+    expect(isSaleTxn({ command: null, voided: false, amountCents: 14597 })).toBe(true); // no kind given: as before
+    const id = await inPersonOrder();
+    h.rows = [{ ...reportRow(id, "145.97", "11229320399"), xCommand: "cc:authonly" }];
+    const r = await solaWatch({ fetcher, env: ENV, now: NOW, store: memStore([]) });
+    expect(r.woke).toBe(false);
+    expect((await get(id)).paidCents).toBe(0);
+  });
 });
