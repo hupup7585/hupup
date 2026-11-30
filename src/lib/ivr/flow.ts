@@ -1945,7 +1945,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   }
   await clearSpan(ctx, date);
   await chooseDay(ctx, date);
-  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbos, delivery at ${time}, pickup Sunday` /* written in Admin's call journey: "Shabbos" (A36) */, { date, deliveryAt: at.toISOString() });
   back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
   return true;
 }

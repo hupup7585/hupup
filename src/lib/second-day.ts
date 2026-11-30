@@ -12,7 +12,8 @@ import { kinds } from "@/lib/jewish-calendar";
 export const SECOND_DAY_LABEL = "Second day (50% off)";
 
 /** The offer notes saved on a one-and-a-half-day booking (offers.ts). */
-const HALF_DAY_NOTES = ["Thursday to Sunday: 1.5 times the rental", "Friday and Mutze Shabbes: one and a half days", "Closed day: one and a half days"];
+// "Friday and Mutze Shabbes" is the spelling on orders saved before Nov 30, 2026 (A36); both count
+const HALF_DAY_NOTES = ["Thursday to Sunday: 1.5 times the rental", "Friday and Mutze Shabbos: one and a half days", "Friday and Mutze Shabbes: one and a half days", "Closed day: one and a half days"];
 
 export const isHalfDayExtra = (note: string | null | undefined) => HALF_DAY_NOTES.includes((note ?? "").trim());
 

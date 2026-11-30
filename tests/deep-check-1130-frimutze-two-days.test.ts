@@ -50,7 +50,7 @@ describe("Deep check Nov 30 W (decision 47): dc1130: Friday plus Mutze Shabbes s
     await db.insert(schema.appSettings).values({ key: "holidayFridayMutzeDays", value: "2" as never }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: "2" as never } });
     const balloon = [...byName.values()].find((p) => p.priceCents > 0 && /Soft Hop|Wheel|Balloon/i.test(p.name))!;
     const o = await booking("2028-04-14", "2028-04-16", [[balloon.name, 1], ["200 ocean balls", 1]]);
-    expect(o.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
+    expect(o.offerNote).toBe("Friday and Mutze Shabbos: one and a half days");
     expect(o.subtotalCents).toBe(2 * (balloon.priceCents + 1000));
   });
 });
