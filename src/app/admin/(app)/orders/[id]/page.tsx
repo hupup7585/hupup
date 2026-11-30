@@ -13,6 +13,7 @@ import { formatPhone } from "@/lib/phone";
 import { StatusBadge } from "@/components/StatusBadge";
 import OrderActions from "./OrderActions";
 import TaxExemptPanel from "./TaxExemptPanel";
+import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
@@ -339,6 +340,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     <li key={m.id}>
                       <div className="text-sm text-muted">{inboxWhen(m.createdAt)} · {m.durationSec} seconds</div>
                       <audio controls preload="none" className="mt-1 w-full" src={`/api/admin/voicemail/${m.id}/audio`} />
+                      {/* decision 13 part 3 (Nov 30, 2026, 10:44 PM ET): the speech-to-text words with the audio */}
+                      {m.transcription?.trim() && <p className="mt-1 whitespace-pre-line text-sm" data-delivery-note-transcript><span className="font-semibold">Words: </span>{m.transcription.trim()}</p>}
                     </li>
                   ))}
                 </ul>
@@ -412,6 +415,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const canOpen = Boolean(f) && (await canUseBooks(staff as never).catch(() => false));
           return <TaxExemptPanel orderId={o.id} taxExempt={o.taxExempt} exemptNumber={o.exemptNumber ?? ""} fileName={f?.name ?? null} fileHref={canOpen ? `/admin/bookkeeping/files/${o.exemptFileId}` : null} formSentAt={o.exemptFormSentAt?.toISOString() ?? null} taxCents={o.taxCents} />;
         })())}
+        {await (async () => {
+          // Delivery info (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): every order, any office staff member
+          const { lastDeliveryInfoEdit } = await import("@/lib/delivery-info");
+          const last = await lastDeliveryInfoEdit(o.id);
+          return <DeliveryInfoPanel orderId={o.id} text={o.deliveryInfo ?? ""} lastEdit={last ? `Last changed${last.by ? ` by ${last.by}` : ""}${last.at ? ` on ${last.at}` : ""}.` : null} />;
+        })()}
         <OrderActions
           orderId={o.id}
           status={o.status}

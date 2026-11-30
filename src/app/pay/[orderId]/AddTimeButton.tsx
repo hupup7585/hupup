@@ -13,10 +13,13 @@ export default function AddTimeButton({ orderId, token, until, warnMs, usesLeft,
   const [left, setLeft] = useState(usesLeft);
   const [now, setNow] = useState(() => Date.now());
   const [pending, start] = useTransition();
+  // one timer at the moment the button should show, and one when the time is up (a clock only: nothing is asked of the
+  // server until the customer presses the button)
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+    const at = [end - warnMs, end].map((t) => t - Date.now()).filter((ms) => ms > 0);
+    const timers = at.map((ms) => setTimeout(() => setNow(Date.now()), ms + 50));
+    return () => timers.forEach(clearTimeout);
+  }, [end, warnMs]);
   if (left <= 0 || end - now > warnMs || end <= now) return null;
   return (
     <button

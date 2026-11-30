@@ -96,6 +96,9 @@ export async function saveDeliveryInstructions(input: { orderId: number | null; 
     .values({ boxId: box.id, orderId: input.orderId, callSid: input.callSid, fromNumber: input.from, recordingSid: input.recordingSid, recordingUrl: input.recordingUrl, durationSec: input.durationSec, transcriptionStatus: "off", state: "submitted", ready: input.ready, note })
     .onConflictDoUpdate({ target: schema.voicemails.recordingSid, set: { durationSec: input.durationSec, ...(input.ready ? { ready: true } : {}), ...(input.orderId ? { orderId: input.orderId } : {}) } })
     .returning();
+  // Decision 13 (Nov 30, 2026, 10:44 PM ET): the staff email with the mp3 attached goes out as soon as the audio file is
+  // ready (before, only the 15-minute sweep sent it); once per message
+  if (row?.ready) await maybeNotify(row.id).catch((e) => console.error("[delivery note alert]", (e as Error).message));
   return row ?? null;
 }
 

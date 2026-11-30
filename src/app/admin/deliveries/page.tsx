@@ -49,6 +49,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
   const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
+  // Recorded delivery notes (decision 13 part 3, Nov 30, 2026, 10:44 PM ET): the caller's words on the stop; the audio
+  // for office staff (a Delivery login cannot open voicemail audio)
+  const { deliveryInstructionsFor } = await import("@/lib/voicemail");
+  const notesBy = new Map<number, Awaited<ReturnType<typeof deliveryInstructionsFor>>>();
+  for (const id of ids) {
+    const n = await deliveryInstructionsFor(id, staff).catch(() => []);
+    if (n.length) notesBy.set(id, n);
+  }
   const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.role, "delivery"))).map((d) => [d.id, d.name]));
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
@@ -195,6 +203,13 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     const note = staff.role === "delivery" ? driverNotes(o.notes) : o.notes;
                     return note ? <div className="mt-1 text-sm">Note: {note}</div> : null;
                   })()}
+                  {stop === "delivery" && (notesBy.get(o.id) ?? []).map((m) => (
+                    <div key={m.id} className="mt-1 text-sm" data-stop-delivery-note>
+                      <span className="font-semibold">Caller&apos;s delivery note ({m.durationSec} seconds):</span> {m.transcription?.trim() || "(no words typed up yet)"}
+                      {staff.role !== "delivery" && <audio controls preload="none" className="mt-1 w-full" src={`/api/admin/voicemail/${m.id}/audio`} />}
+                    </div>
+                  ))}
+                  {o.deliveryInfo && <div className="mt-1 whitespace-pre-line text-sm" data-delivery-info><span className="font-semibold">Delivery info:</span> {o.deliveryInfo}</div>}
                   {photos.some((p) => p.orderId === o.id && p.stop === stop) && (
                     <div className="mt-2 flex flex-wrap gap-2" data-stop-photos>
                       {photos
