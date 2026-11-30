@@ -103,7 +103,8 @@ describe("Deep check Nov 30 (06:15 merge, decision 13.3): delivery note", () => 
     await call("directions-recorded", { RecordingSid: "REdc13b", RecordingUrl: REC, RecordingDuration: "30" }, `o=${o}`);
     await call("directions-rec-status", { RecordingStatus: "completed", RecordingSid: "REdc13b", RecordingUrl: REC, RecordingDuration: "30" }, `o=${o}`);
     for (const fn of h.later.splice(0)) await fn();
-    expect((await deliveryInstructionsFor(o1, { role: "owner" })).length).toBe(1);
-    expect((await deliveryInstructionsFor(o2, { role: "owner" })).length, "second day's order").toBe(1);
+    const refs = async (id: number) => (await deliveryInstructionsFor(id, { role: "owner" })).map((v) => v.recordingSid);
+    expect(await refs(o1)).toContain("REdc13b");
+    expect(await refs(o2), "second day's order").toContain("REdc13b");
   });
 });
