@@ -44,8 +44,11 @@ function delta(cur: number, prev: number) {
 }
 
 import { word } from "@/lib/customer-words";
+import { getSettings } from "@/lib/settings";
+import { DASHBOARD_CARDS, dashboardCardsOff, type DashboardCard } from "@/lib/dashboard-cards";
+import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
   const staff = await requireOwner(); // Owner only (finances, catalog, hotline prompts)
   await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
@@ -63,6 +66,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
+  const off = dashboardCardsOff((await getSettings()).dashboardCardsOff); // the cards the Owner switched off
+  const on = (c: DashboardCard) => !off.has(c);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -96,13 +101,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <MyTasksCard staff={staff} />
-      <InboxCard />
-      <FailedTextsCard />
+      {on("tasks") && <MyTasksCard staff={staff} />}
+      {on("inbox") && <InboxCard />}
+      {on("failedTexts") && <FailedTextsCard />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
-      <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {on("numbers") && <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="card p-5">
           <div className="text-sm font-semibold text-muted">{word("dashboard.revenue")}</div>
           <div className="my-1 text-3xl font-black">{formatMoney(k.revenue)}</div>
@@ -127,9 +132,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
           <div className="text-sm text-muted">deliveries / pickups →</div>
         </Link>
-      </div>
+      </div>}
 
-      <div className="mb-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      {on("charts") && <div className="mb-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="card p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-bold">{word("dashboard.revenueWeeks")} <span className="text-xs font-semibold text-muted">(faded = upcoming)</span></h2>
@@ -174,12 +179,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
-      {calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline calls" reason={calls.reason} />}
-      {journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What callers ask for" reason={journey.reason} />}
+      {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline calls" reason={calls.reason} />}
+      {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What callers ask for" reason={journey.reason} />}
 
-      <div className="card overflow-x-auto p-5">
+      {on("upcoming") && <div className="card overflow-x-auto p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{word("dashboard.upcoming")}</h2>
           <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">All orders →</Link>
@@ -209,7 +214,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         )}
-      </div>
+      </div>}
+
+      {/* Settings plan step 4 (the Dashboard is Owner only): a tick per card */}
+      <details className="card mt-6 p-4" data-dashboard-cards open={sp.cardsSaved === "1" || undefined}>
+        <summary className="cursor-pointer font-bold">Cards shown{off.size ? ` (${off.size} hidden)` : ""}</summary>
+        <p className="mt-1 text-sm text-muted">Tick the cards you want on the Dashboard. An unticked card is hidden (nothing is deleted). Warnings always show.{sp.cardsSaved === "1" && <b className="ml-1 text-navy" data-cards-saved>Saved.</b>}</p>
+        <form action={saveDashboardCardsAction} className="mt-3">
+          <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+            {(Object.entries(DASHBOARD_CARDS) as [DashboardCard, string][]).map(([c, label]) => (
+              <label key={c} className="flex items-center gap-2">
+                <input type="checkbox" name="card" value={c} defaultChecked={on(c)} data-dashboard-card={c} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button className="btn mt-3" type="submit">Save cards shown</button>
+        </form>
+      </details>
     </div>
   );
 }
