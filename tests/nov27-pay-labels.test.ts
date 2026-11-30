@@ -62,8 +62,8 @@ describe("pay page labels", () => {
     expect(html).toContain(">Already Paid</h2>");
     expect(html).toContain(">Partial Payment</h2>");
     expect(html).toContain("Offer: 4th Sunday free, minus $150.00");
-    expect(html).toContain("Paid so far: $10.00");
-    expect(html).toMatch(/data-pay-already-paid[^>]*><span>Sunday, December 13: 1 × Castle<\/span><span[^>]*>Already paid<\/span>/);
+    expect(html).toContain("Paid so Far: $10.00");
+    expect(html).toMatch(/data-pay-already-paid[^>]*><span>Sunday, December 13: 1 × Castle<\/span><span[^>]*>Already Paid<\/span>/);
     // add up: every charge line, minus the discount and the partial payment = Total due (the paid day is not counted)
     const charges = [...html.matchAll(/data-pay-line[^>]*><span>.*?<\/span><span>(\$[\d.,]+)<\/span>/g)].map((m) => cents(m[1]));
     const total = cents(html.match(/<span>Total Due<\/span><span>(\$[\d.,]+)<\/span>/)![1]);

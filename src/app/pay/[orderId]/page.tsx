@@ -62,7 +62,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
     if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
-    return (
+  return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
           <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
@@ -138,6 +138,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
   const pickupLine = writtenShabbos(pickupSentence(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
+  const addTime = rules && o.status === "PENDING_PAYMENT" && due > 0 ? await addTimeProps(id, group.orders.map((d) => d.order.id)) : null;
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">
@@ -184,7 +185,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               {breakdown.alreadyPaid.map((l, n) => (
                 <li key={n} className="flex justify-between gap-3" data-pay-already-paid>
                   <span>{writtenShabbos(l.label)}</span>
-                  <span className="shrink-0 font-semibold">{BREAKDOWN_LABELS.alreadyPaid}</span>
+                  <span className="shrink-0 font-semibold">{titleCase(BREAKDOWN_LABELS.alreadyPaid)}</span>
                 </li>
               ))}
             </ul>
@@ -195,7 +196,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             <h2 className="text-sm font-extrabold">{titleCase(BREAKDOWN_LABELS.partial)}</h2>
             <ul className="mt-1 text-sm">
               <li className="flex justify-between" data-pay-paid-so-far>
-                <span>{BREAKDOWN_LABELS.paidSoFar}: {money(breakdown.paidSoFarCents)}</span>
+                <span>{titleCase(BREAKDOWN_LABELS.paidSoFar)}: {money(breakdown.paidSoFarCents)}</span>
                 <span>-{money(breakdown.paidSoFarCents)}</span>
               </li>
             </ul>
@@ -234,7 +235,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         )}
         {rules && held && due > 0 && <p data-held-again className="mt-4 rounded-lg bg-[#e5f4e4] px-3 py-2 text-sm font-semibold">{LINK_TEXT.heldAgain(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)))}</p>}
         {rules && o.status === "PENDING_PAYMENT" && due > 0 && <p data-card-note className="mt-3 text-sm">{LINK_TEXT.cardNote(await linkHoldMinutes(linkHoldKindOf(o)), (await (await import("@/lib/late-payment")).payTimer()).start)}</p>}
-        {rules && o.status === "PENDING_PAYMENT" && due > 0 && (await addTimeProps(id, group.orders.map((d) => d.order.id))) && <AddTimeButton orderId={id} token={t!} {...(await addTimeProps(id, group.orders.map((d) => d.order.id)))!} />}
+        {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
+        {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
         <div className="mt-6">
           {o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
         </div>
