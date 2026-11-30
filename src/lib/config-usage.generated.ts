@@ -264,6 +264,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "calendarSpansOff": [
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/calendar/spans-actions.ts",
+  "lib/calendar-spans.ts"
+ ],
  "posPayChoicesOff": [
   "app/admin/(app)/pos/actions.ts",
   "app/admin/(app)/pos/page.tsx",

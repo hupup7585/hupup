@@ -109,6 +109,8 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */
+  calendarSpansOff: "",
   /** Settings plan step 4: New booking payment choices switched off, one per line (empty: all on). */
   posPayChoicesOff: "",
   /** Settings plan step 4: the longest hold staff can set on New booking or an order (days; was a fixed 90). */
