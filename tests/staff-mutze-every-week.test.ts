@@ -53,7 +53,7 @@ describe("Mutze Shabbes by staff, every week", () => {
   it("New booking shows it clearly on the date and on the calendar", async () => {
     const c = await checkDateFor(SAT);
     expect(c?.ok).toBe(true);
-    expect(c?.mutze?.deliveryLabel).toMatch(/^Mutze Shabbes, delivery from \d{1,2}:\d{2} PM$/);
+    expect(c?.mutze?.deliveryLabel).toMatch(/^Mutze Shabbos, delivery from \d{1,2}:\d{2} PM$/);
     expect(c?.pickup).toBe("2027-01-10");
     const days = await calendarFor("2027-01-04", 7);
     expect(days.find((d) => d.date === SAT)?.mutze).toBe(true);
@@ -66,7 +66,7 @@ describe("Mutze Shabbes by staff, every week", () => {
     expect(o.eventDate).toBe(SAT);
     expect(o.pickupDate).toBe("2027-01-10");
     expect(o.subtotalCents).toBe(18999);
-    expect(o.deliveryTime).toMatch(/^Mutze Shabbes, delivery from/);
+    expect(o.deliveryTime).toMatch(/^Mutze Shabbos, delivery from/);
   });
   it("the unit is then taken for that Saturday night (only 1 in stock)", async () => {
     const r = await createBookingAction({ ...base, date: SAT, items: { [castle]: 1 }, payment: "later" });

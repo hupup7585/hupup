@@ -10,7 +10,7 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Hours | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night (after Shabbes)"];
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night (after Shabbos)"];
 
 /**
  * Hours (Abraham, Nov 25, 2026, 4:54 and 4:56 PM), Owner only: every ringing line's hours and the website / office hours in
@@ -31,7 +31,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
       <h1 className="text-2xl font-black sm:text-3xl">Hours</h1>
       <p className="mb-4 mt-1 text-muted">
         When each phone line rings, and the hours on the website and main menu key 7. Type hours like 11:00-14:00, 19:30-22:00 (two windows), or Closed. Friday may end at Chatzos (11:00-Chatzos), worked out every week for Monroe, NY.
-        Shabbes, Yom Tov, Purim and Tisha B&rsquo;Av are always closed, and a day you close on Business hours &amp; holidays closes every line. Outside its hours a line goes to its after-hours message and voicemail.
+        Shabbos, Yom Tov, Purim and Tisha B&rsquo;Av are always closed, and a day you close on Business hours &amp; holidays closes every line. Outside its hours a line goes to its after-hours message and voicemail.
       </p>
       {sp.ok && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status" data-hours-saved>Saved, live now.</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}

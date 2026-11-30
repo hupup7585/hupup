@@ -31,8 +31,10 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
-  const q = (sp.q ?? "").trim().toLowerCase();
-  const defs = configDefs().filter((d) => !q || `${d.key} ${d.label} ${d.help} ${d.group}`.toLowerCase().includes(q));
+  // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
+  const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
+  const q = spell((sp.q ?? "").trim());
+  const defs = configDefs().filter((d) => !q || spell(`${d.key} ${d.label} ${d.help} ${d.group}`).includes(q));
   // Only the newest 10 versions of each setting (Hark's review L7); the page shows 10 and the history stays complete
   const ranked = db
     .select({ id: schema.configVersions.id, rn: sql<number>`row_number() over (partition by ${schema.configVersions.key} order by ${schema.configVersions.id} desc)`.as("rn") })

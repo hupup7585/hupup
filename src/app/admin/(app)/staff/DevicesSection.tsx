@@ -26,7 +26,7 @@ export async function DevicesSection() {
           <div className="flex items-center gap-2"><Segmented name="keepSignedInOwner" defaultOn={Boolean(s.keepSignedInOwner)} ariaLabel="Owner may keep a device signed in" /> Owner may keep a device signed in</div>
           <div className="flex items-center gap-2"><Segmented name="keepSignedInOffice" defaultOn={Boolean(s.keepSignedInOffice)} ariaLabel="Secretary may keep a device signed in" /> Secretary may keep a device signed in</div>
           <div className="flex items-center gap-2"><Segmented name="keepSignedInDriver" defaultOn={Boolean(s.keepSignedInDriver)} ariaLabel="Delivery drivers may keep a device signed in" /> Delivery drivers may keep a device signed in</div>
-          <div className="flex items-center gap-2"><Segmented name="newDeviceAlertOn" defaultOn={Boolean(s.newDeviceAlertOn)} ariaLabel="Alert me when a computer or phone signs in for the first time" /> Alert me when a computer or phone signs in for the first time (on Shabbes and Yom Tov the alert waits until they end)</div>
+          <div className="flex items-center gap-2"><Segmented name="newDeviceAlertOn" defaultOn={Boolean(s.newDeviceAlertOn)} ariaLabel="Alert me when a computer or phone signs in for the first time" /> Alert me when a computer or phone signs in for the first time (on Shabbos and Yom Tov the alert waits until they end)</div>
           <button className="btn-dark">Save</button>
         </form>
       </Section>

@@ -8,8 +8,8 @@ import { db, schema } from "@/lib/db";
  * emails the Owner after havdalah). Here: the red tag and its explanation in Admin, and the Owner's Confirm / Cancel.
  */
 export const PAID_AFTER_CUTOFF_REASON = "paid_after_cutoff";
-export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbes cut-off - Owner review";
-export const PAID_AFTER_CUTOFF_EXPLAIN = "This customer paid after our Shabbes or Yom Tov closing time. Please review before confirming.";
+export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbos cut-off - Owner review";
+export const PAID_AFTER_CUTOFF_EXPLAIN = "This customer paid after our Shabbos or Yom Tov closing time. Please review before confirming.";
 
 /** The reason saved with NEEDS_ATTENTION (the reason itself, or a reason that starts with it). */
 export const isPaidAfterCutoff = (reason: string | null | undefined) => {
@@ -39,8 +39,8 @@ export async function reviewPaidAfterCutoff(orderId: number, choice: "confirm" |
   }
   days.unshift(o);
   for (const d of days) {
-    if (choice === "confirm") await setOrderStatus(d.id, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: confirmed by the Owner", userId });
-    else await setOrderStatus(d.id, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
+    if (choice === "confirm") await setOrderStatus(d.id, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbos / Yom Tov cut-off: confirmed by the Owner", userId });
+    else await setOrderStatus(d.id, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbos / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
   }
   // The customer's "payment received" text / email was held until the Owner confirms (decision 14): it goes out now, once,
   // with the approved words, as for every other paid booking
