@@ -107,7 +107,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
     and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
     Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
 
-- **B (address splitter) DONE on claude/magical-thompson-0qdmwj (ready to merge, 525b4d6)** (for the ~06:10 window; main session asked):
+- **B (address splitter) LIVE (058b1d5, 06:15 UTC; from claude/magical-thompson-0qdmwj 7e3db55)** (for the ~06:10 window; main session asked):
   `pay-prefill.ts` `splitAddress` and `billing-address.ts` `splitBillingAddress` accept "City ST ZIP" and "..., ST, ZIP"
   (e.g. "12 Forest Rd, Monroe NY 10950" put everything in the street, no city or state, on Sola's page).
 
