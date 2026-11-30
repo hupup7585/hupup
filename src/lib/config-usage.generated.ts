@@ -46,9 +46,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-inbound.ts"
  ],
  "smsHelpReplyEnabled": [],
- "smsHelpText": [
-  "app/admin/(app)/owner-settings/auto-replies/page.tsx"
- ],
+ "smsHelpText": [],
  "supportPhone": [],
  "deliveryFeeKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
