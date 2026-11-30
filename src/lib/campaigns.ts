@@ -159,7 +159,13 @@ export async function sendCampaign(id: number, userId: number | null, now = new 
   }
   const already = new Set(rowsBefore.filter((r) => !retry.has(r.phone)).map((r) => r.phone));
   let sent = 0, held = 0, skipped = 0;
+  // Deep check Nov 30 17:58 D2: texting every customer takes minutes: each text is judged (Shabbos / Yom Tov hold,
+  // 8 AM - 9 PM) at its own moment (the start time plus the real time gone by), so one reached after candle lighting
+  // or 9 PM waits, never at the moment Send was pressed
+  const startedReal = Date.now();
+  const runStart = now;
   for (const s of eligible) {
+    now = new Date(runStart.getTime() + (Date.now() - startedReal));
     if (already.has(s.phone)) continue; // this number already got (or is getting) this campaign
     const [claim] = retry.has(s.phone)
       ? [retry.get(s.phone)!]

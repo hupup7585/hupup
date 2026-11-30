@@ -639,7 +639,12 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     .orderBy(asc(schema.messages.sendAfter), asc(schema.messages.id)) // oldest first
     .limit(HELD_TEXTS_PER_RUN);
   const out = { sent: 0, canceled: 0, rescheduled: 0 };
+  // Deep check Nov 30 17:58 D2: a run of up to 200 texts takes time: the Shabbos / Yom Tov lock and the 8 AM - 9 PM
+  // window are judged at each text's own moment (the run's time plus the real time gone by), never at the run's start
+  const startedReal = Date.now();
+  const runStart = now;
   for (const m of due) {
+    now = new Date(runStart.getTime() + (Date.now() - startedReal));
     const to = m.toNumber || m.contactPhone || "";
     const customer = m.customerId ? ((await db.select().from(schema.customers).where(eq(schema.customers.id, m.customerId)))[0] ?? null) : await customerByPhone(to);
     if (m.kind === "system") {
