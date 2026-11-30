@@ -145,9 +145,12 @@ export async function addMinutesOffer(orderIds: number[], now = new Date()): Pro
 
 /** The customer pressed "add 3 minutes": 3 more minutes on every held day of the link, while uses are left. */
 export async function addMinutesToHold(orderIds: number[], now = new Date()): Promise<{ ok: boolean; until?: Date; usesLeft?: number }> {
+  // Deep check Nov 30 03:00 Z5 (Y5 rest): the hold is read BEFORE the offer check, and only that hold is moved. Before,
+  // it was read after: a press that passed the check while another press finished then moved the new end again (the
+  // button used 3 times, over the limit of 2)
+  const rows = await heldNow(orderIds, now);
   const offer = await addMinutesOffer(orderIds, now);
   if (!offer.show) return { ok: false };
-  const rows = await heldNow(orderIds, now);
   const ids = rows.map((o) => o.id);
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
@@ -177,28 +180,38 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
   const t = await payTimer();
   const rows = await heldNow(orderIds, now);
   if (!rows.length || t.decline <= 0) return;
-  if (solaRef) {
-    const seen = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND after->>'solaRef' = ${solaRef} LIMIT 1`);
-    if (seen.rows.length) return;
-  }
   const ids = rows.map((o) => o.id);
+  const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
+  const resetRow = { action: "order.hold_add_reset", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The card was declined: the customer can add ${t.add} minutes again, up to ${t.maxUses} times`, solaRef, at: eastern(now) } };
+  // Deep check Nov 30 03:00 Z6 (Y5 rest): the Sola reference is claimed FIRST, under a lock, with the reset row; a second
+  // copy of the notice that comes while the first is still working finds the claim and adds nothing (before, the check
+  // read the log, the hold moved, and the reset row was written last: a copy in between added 5 minutes again)
+  if (solaRef) {
+    const claimed = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`hold-decline:${solaRef}`}))`);
+      const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND after->>'solaRef' = ${solaRef} LIMIT 1`);
+      if (seen.rows.length) return false;
+      await tx.insert(schema.auditLog).values(resetRow);
+      return true;
+    });
+    if (!claimed) return;
+  }
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const plus = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`;
   // Deep check Nov 30 (06:15 merge): the same declined notice twice at the same moment adds the minutes once (the first
-  // day is moved only if nobody moved it first)
+  // day is moved only if nobody moved it first; with a Sola reference the claim above already makes it once)
   const lead = rows[0];
   const [won] = await db
     .update(schema.orders)
     .set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now })
-    .where(and(eq(schema.orders.id, lead.id), eq(schema.orders.holdExpiresAt, lead.holdExpiresAt!)))
+    .where(solaRef ? and(eq(schema.orders.id, lead.id), eq(schema.orders.status, "PENDING_PAYMENT")) : and(eq(schema.orders.id, lead.id), eq(schema.orders.holdExpiresAt, lead.holdExpiresAt!)))
     .returning({ id: schema.orders.id });
   if (!won) return;
   const rest = ids.filter((x) => x !== lead.id);
   if (rest.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, rest));
   const [after] = await db.select({ until: schema.orders.holdExpiresAt }).from(schema.orders).where(eq(schema.orders.id, ids[0]));
   await logHold(ids, "order.hold_extended", { why: `The card was declined: ${t.decline} more minutes`, until: after?.until?.toISOString() ?? null, solaRef, at: eastern(now) });
-  const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
-  await db.insert(schema.auditLog).values({ action: "order.hold_add_reset", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The card was declined: the customer can add ${t.add} minutes again, up to ${t.maxUses} times`, solaRef, at: eastern(now) } });
+  if (!solaRef) await db.insert(schema.auditLog).values(resetRow);
 }
 
 /**
