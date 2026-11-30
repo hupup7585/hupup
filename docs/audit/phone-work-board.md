@@ -409,3 +409,7 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   (their own payment hold); unconfirmed tries keep Payment pending (whole calls, fails before). A second whole-call hunt
   (laser sets / packs / mazes / ocean balls / paddle boats, cart editing and stock, pay by phone, main-menu keys day and
   night, *74 lock) found nothing else. Deep-check column empty again.
+- **Deep-check column, B36 / B37 / B40 FIXED (2032ae9b, claude/elegant-clarke-jyx34l)**: box 18's "add it also for
+  {day}, for only {price} more" is offered only when that price is what is charged (not to a caller whose one day gets
+  the free 4th Sunday or a customer discount; never past the last bookable date); whole calls. B38 / B39 = decisions 86 /
+  87, B36 / B37 rule = decision 85. Deep-check column empty again.
