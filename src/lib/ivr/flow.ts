@@ -1361,8 +1361,12 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // Deep check Nov 27 (item 8): a day that can no longer be booked (closed, or today after the same-day cut-off) is
   // left out, like a day that has passed
   const cal = await getSettings();
+  // Main session, Nov 30: a Mutze Shabbos Saturday the phone books (saturday_mutze_notice) is closed by day but bookable
+  // at night, so its cart comes back like any open day (it was always left out)
+  const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+  const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
   return rows
-    .filter((r) => !r.paid && r.date >= today && checkEventDate(r.date, cal).ok && sameDayOpen(r.date, calendarNow(), cal as never))
+    .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
     .map(({ paid: _p, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
