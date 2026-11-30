@@ -162,14 +162,11 @@ export async function setRecordingState(recordingSid: string, state: RecordingSt
  */
 export async function finalizeCallRecordings(callSid: string): Promise<number> {
   const rows = await db.select().from(schema.voicemails).where(eq(schema.voicemails.callSid, callSid));
-  // Deep check Nov 29 14:58 V23: a delivery-instructions recording (Box 34) is not a message to staff, so it never
-  // counts as "a voicemail was left" (it hid a later missed-call alert on the same call)
-  const [dirBox] = rows.length ? await db.select({ id: schema.voicemailBoxes.id }).from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.extensionKey, "directions")).limit(1) : [];
-  const directions = dirBox?.id ?? null;
+  // Decision 13 (Abraham, Nov 29, 2026, 10:44 PM, final): a recorded delivery note from a caller counts as a message,
+  // so it does not trigger a missed-call alert (this undoes the 14:58 deep check's V23 change)
   let kept = 0;
   for (const r of rows) {
     if (r.state === "replaced") continue;
-    if (r.boxId === directions) continue;
     kept++;
     if (r.state === "recording" || r.state === "reviewing") {
       await db
