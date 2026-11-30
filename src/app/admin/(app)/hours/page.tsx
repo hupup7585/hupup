@@ -5,6 +5,7 @@ import { loadPromptOverrides, promptText } from "@/lib/ivr/prompts";
 import { getSettings } from "@/lib/settings";
 import { LINE_IDS, LINE_LABEL, effectiveLine, formatDateOverrides, formatWindows, loadHours, OPERATOR_FRIDAY_SEASON, recordedHoursWarnings, scheduleWords, seasonAt, timeWords, type Schedule } from "@/lib/hours-schedule";
 import { addGroupAction, removeFromGroupAction, saveScheduleAction } from "./actions";
+import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Hours | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -97,9 +98,9 @@ function ScheduleForm({ schedule, on, line, group, seasonAllowed = true }: { sch
       {line && <input type="hidden" name="line" value={line} />}
       {group && <input type="hidden" name="group" value={group} />}
       {line !== "office" && (
-        <label className="flex items-center gap-2 font-semibold">
-          <input type="checkbox" name="on" defaultChecked={on} /> On: rings during these hours (off: never rings, callers go to the after-hours message and voicemail)
-        </label>
+        <div className="flex items-center gap-2 font-semibold">
+          <Segmented name="on" defaultOn={on} ariaLabel="On: rings during these hours (off: never rings, callers go to the" /> On: rings during these hours (off: never rings, callers go to the after-hours message and voicemail)
+        </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {DAYS.map((d, i) => (
@@ -110,16 +111,16 @@ function ScheduleForm({ schedule, on, line, group, seasonAllowed = true }: { sch
         ))}
       </div>
       {seasonAllowed && <FridaySeasonFields schedule={schedule} />}
-      <label className="flex items-center gap-2 text-sm font-semibold" data-shushan-purim>
-        <input type="checkbox" name="closedShushanPurim" defaultChecked={Boolean(schedule.closedShushanPurim)} /> Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar II)
-      </label>
+      <div className="flex items-center gap-2 text-sm font-semibold" data-shushan-purim>
+        <Segmented name="closedShushanPurim" defaultOn={Boolean(schedule.closedShushanPurim)} ariaLabel="Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar" /> Closed on Shushan Purim (every year, 15 Adar; in a leap year 15 Adar II)
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {(["chanukah", "cholHamoed"] as const).map((k) => (
           <fieldset key={k} className="rounded-xl border border-line p-3">
             <legend className="px-1 text-sm font-semibold">{k === "chanukah" ? "Chanukah (Sunday to Thursday)" : "Chol Hamoed (Sunday to Thursday)"}</legend>
-            <label className="mb-2 flex items-center gap-2 text-sm">
-              <input type="checkbox" name={`${k}Same`} defaultChecked={schedule[k].same} /> Same as the weekday
-            </label>
+            <div className="mb-2 flex items-center gap-2 text-sm">
+              <Segmented name={`${k}Same`} defaultOn={schedule[k].same} ariaLabel="Same as the weekday" /> Same as the weekday
+            </div>
             <input name={k} defaultValue={schedule[k].same ? "" : formatWindows(schedule[k].windows)} className="input" placeholder="Own hours, e.g. 09:00-22:30" />
           </fieldset>
         ))}
@@ -145,9 +146,9 @@ function FridaySeasonFields({ schedule }: { schedule: Schedule }) {
   return (
     <fieldset className="rounded-xl border border-line p-3" data-friday-season>
       <legend className="px-1 text-sm font-semibold">Friday closing by season</legend>
-      <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <input type="checkbox" name="season" value="1" defaultChecked={Boolean(schedule.fridaySeason)} data-season-on /> Close on Friday at a set time by season (instead of Chatzos)
-      </label>
+      <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <Segmented name="season" defaultOn={Boolean(schedule.fridaySeason)} value="1" ariaLabel="Close on Friday at a set time by season (instead of Chatzos)" /> Close on Friday at a set time by season (instead of Chatzos)
+      </div>
       <div className="mb-3 space-y-1 text-xs text-muted" data-season-help>
         <p><b>What it does:</b> this line stops ringing on Friday at the winter time from the first Sunday of November, and at the summer time from the second Sunday of March. The clock change decides the season by itself every year.</p>
         <p><b>How to use it:</b> tick the box, set both times, and write Friday as the opening time then Season closing, for example 09:30-Season closing.</p>

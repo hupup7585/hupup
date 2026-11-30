@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { saveCalendarSettingsAction } from "./calendar-actions";
 import { changedCalendarValues, refreshCalendarForm } from "./calendar-keys";
+import Segmented from "@/components/Segmented";
 
 const TOGGLES: [string, string][] = [
   ["closePurim", "Purim"],
@@ -41,9 +42,9 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
       }}
     >
       <p className="text-sm text-muted">Always closed: every Shabbes and every Yom Tov day (two-day Yom Tov). Zmanim for Monroe / Kiryas Joel.</p>
-      <label className="flex items-center gap-2 font-semibold">
-        <input type="checkbox" checked={v.calendarEnabled === "yes"} onChange={(e) => set("calendarEnabled", e.target.checked ? "yes" : "no")} /> Use the Jewish calendar for open and closed days
-      </label>
+      <div className="flex items-center gap-2 font-semibold">
+        <Segmented on={v.calendarEnabled === "yes"} onChange={(x) => set("calendarEnabled", x ? "yes" : "no")} ariaLabel="Use the Jewish calendar for open and closed days" /> Use the Jewish calendar for open and closed days
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="label">Erev Shabbes closes at</span>
@@ -108,9 +109,9 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <legend className="label">Closed on these days?</legend>
         <div className="grid gap-1 sm:grid-cols-2">
           {TOGGLES.map(([k, label]) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={v[k] === "yes"} onChange={(e) => set(k, e.target.checked ? "yes" : "no")} /> {label}
-            </label>
+            <div key={k} className="flex items-center gap-2 text-sm">
+              <Segmented on={v[k] === "yes"} onChange={(x) => set(k, x ? "yes" : "no")} ariaLabel={label} /> {label}
+            </div>
           ))}
         </div>
       </fieldset>

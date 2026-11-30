@@ -36,7 +36,7 @@ const sale = (id: number, amount: string, ref: string, et = "2026-11-29 20:30:00
 const get = async (id: number) => (await db.select().from(schema.orders).where(eq(schema.orders.id, id)))[0];
 async function posCardOrder(id?: number) {
   // New booking with card payment: waiting for payment, its card page out (held 25 minutes)
-  const [o] = await db.insert(schema.orders).values({ ...(id ? { id } : {}), status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-06", pickupDate: "2026-12-07", subtotalCents: 23247, totalCents: 23247, holdExpiresAt: new Date(NOW.getTime() + 25 * 60_000), linkHoldKind: "admin" } as never).returning();
+  const [o] = await db.insert(schema.orders).values({ ...(id ? { id } : {}), status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-06", pickupDate: "2026-12-07", subtotalCents: 23247, totalCents: 23247, holdExpiresAt: new Date(Date.now() + 25 * 60_000) /* from the real clock (the test must pass at any hour) */, linkHoldKind: "admin" } as never).returning();
   return o.id;
 }
 
@@ -135,7 +135,7 @@ describe("Hark, 7:21 PM (order 1096): a partial card payment staff chose is reco
       .values({ status: "ON_HOLD", channel: "POS", eventDate: "2026-12-08", pickupDate: "2026-12-09", deliveryAddress: "12 Forest Road, Monroe", subtotalCents: 20000, deliveryZone: "area", deliveryFeeCents: 1500, taxPercent: "8.125", taxCents: 1747, totalCents: 23247, holdExpiresAt: new Date(Date.now() + 2 * 86_400_000), linkHoldKind: "staff_hold" } as never)
       .returning();
     const { chargeCardNowAction } = await import("@/app/admin/(app)/orders/actions");
-    const r = await chargeCardNowAction(o.id, "200.00");
+    const r = await chargeCardNowAction(o.id, "200.00", { choice: "delivery" });
     expect(r.ok).toBe(true);
     expect(new URL(r.cardUrl!).searchParams.get("xAmount")).toBe("200.00"); // the amount staff chose
     expect((await get(o.id)).status).toBe("PENDING_PAYMENT"); // "Card charged by staff from a staff hold"
@@ -149,7 +149,7 @@ describe("Hark, 7:21 PM (order 1096): a partial card payment staff chose is reco
     expect(after.notes ?? "").toContain("$32.47 still due");
     expect(h.emails.some((s) => /less than|underpaid|short/i.test(s))).toBe(false);
     // the rest by card: paid in full, confirmed
-    const rest = await chargeCardNowAction(o.id, "32.47");
+    const rest = await chargeCardNowAction(o.id, "32.47", { choice: "delivery" });
     expect(rest.ok).toBe(true);
     h.rows = [...h.rows, sale(o.id, "32.47", "11229462999", "2026-11-29 20:50:00")];
     await sweepSolaSales("test", { now: NOW });
@@ -178,12 +178,12 @@ describe("ecstatic-bell V43: a partly paid order keeps its unit (no double booki
     await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 });
     const { chargeCardNowAction } = await import("@/app/admin/(app)/orders/actions");
     const { checkBookable } = await import("@/lib/availability");
-    expect((await chargeCardNowAction(o.id, "200.00")).ok).toBe(true);
+    expect((await chargeCardNowAction(o.id, "200.00", { choice: "delivery" })).ok).toBe(true);
     h.rows = [sale(o.id, "200.00", "11229430001", "2026-11-29 20:40:00")];
     await sweepSolaSales("test", { now: NOW });
     expect([(await get(o.id)).status, (await get(o.id)).paidCents]).toEqual(["PENDING_PAYMENT", 20000]);
     // the rest by card: no time limit on a booking that is partly paid
-    expect((await chargeCardNowAction(o.id, "32.47")).ok).toBe(true);
+    expect((await chargeCardNowAction(o.id, "32.47", { choice: "delivery" })).ok).toBe(true);
     expect((await get(o.id)).holdExpiresAt).toBeNull();
     expect(await checkBookable(p.id, 1, "2026-12-15")).toBe(0); // the unit is still taken
     // and if an end time were in the past anyway (an older order), money on it keeps the unit held

@@ -617,6 +617,12 @@ export async function markPaid(orderId: number, cents: number, method: string, r
     const extra = paid - owed;
     await db.update(orders).set({ notes: sql`COALESCE(${orders.notes}, '') || ${`Paid $${(extra / 100).toFixed(2)} more than the total after items were taken off the payment link: refund the difference. `}` }).where(eq(orders.id, orderId));
     await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[shrunk paid alert]", e));
+  } else if (waiting && status === "CONFIRMED" && paid > owed && o.taxExempt) {
+    // Tax exempt (14:58 deep check V46): a card page opened before Tax exempt was ticked still asked the taxed amount;
+    // the booking is confirmed and the Owner is emailed to refund the sales tax
+    const extra = paid - owed;
+    await db.update(orders).set({ notes: sql`COALESCE(${orders.notes}, '') || ${`Paid $${(extra / 100).toFixed(2)} more than the total (sales tax on a tax exempt order): refund the difference. `}` }).where(eq(orders.id, orderId));
+    await shrunkPaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[tax exempt overpaid alert]", e));
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
