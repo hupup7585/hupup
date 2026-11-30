@@ -1011,9 +1011,9 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
     // not counted here. Yom Tov: its own end time plus one hour.
     const opensRaw = cut.opensAt ?? now;
-    // the 2 minutes are added only when the phone opens on a Saturday night (Shabbes straight into Yom Tov: none, HT5)
-    const opensOnSaturday = new Date(`${localISO(opensRaw)}T12:00:00Z`).getUTCDay() === 6;
-    const opens = cut.reason === "Yom Tov" || !opensOnSaturday ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+    // the phone opens 2 minutes after the reopen time after every Shabbes and Yom Tov (item 34, Nov 30, 2026: a weekday
+    // Yom Tov night is treated like Saturday night); those 2 minutes are not counted in the hour
+    const opens = new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
     const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
@@ -1022,6 +1022,14 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // Extra check HT5 (happy-dirac, Nov 27, 2026): the Shabbes line only when the phone really opens Saturday night;
     // when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the right day and time plays
     const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
+    // Item 34: the night a weekday Yom Tov ends: the Yom Tov line (it waits for Abraham's OK; until then the closed message)
+    if (cut.reason === "Yom Tov" && !opensSaturday && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
+      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+      const day = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+      sp(vr, ctx, "yomtov_cutoff_saved", { day, time });
+      vr.hangup();
+      return vr;
+    }
     if (cut.reason !== "Yom Tov" && opensSaturday) {
       // Abraham y, Nov 27, 2026, 10:33 AM ET: slot shabbes_cutoff_part1, the time spoken like the other times ("6:41 PM"),
       // slot shabbes_cutoff_part2. Its last words are the goodbye: no other goodbye after it.
