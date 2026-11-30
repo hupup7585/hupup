@@ -172,3 +172,19 @@ describe("Staff role names on Settings > Wording", () => {
     expect(page).toContain('<th className="th">{n.owner}</th>');
   });
 });
+
+describe("Delivery stage names on Settings > Wording", () => {
+  it("start as Abraham's six names; a changed name shows; the driver buttons (a client screen) get them from the page", async () => {
+    const { STAGE_LABEL } = await import("@/lib/delivery-stages");
+    expect(WORD_SECTIONS.stages.staff).toBe(true);
+    expect({ ...STAGE_LABEL }).toEqual({ booked: "Booked", out_for_delivery: "Out for delivery", delivered: "Delivered", out_for_pickup: "Out for pickup", picked_up: "Picked up", problem: "Problem reported" });
+    await saveSetting(WORD_KEY("stage.out_for_delivery") as never, "On the way" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(STAGE_LABEL.out_for_delivery).toBe("On the way");
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("labels={{ ...STAGE_LABEL }}");
+    const btn = readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8");
+    expect(btn).not.toContain("customer-words");
+    expect(btn).toContain("labels?.out_for_delivery");
+  });
+});

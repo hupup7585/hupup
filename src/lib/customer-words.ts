@@ -29,6 +29,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
+  stages: { title: "Delivery stage names (staff screens only)", help: "The names of each stop's stage on the Deliveries screen and the driver screen. Customers never see these. Changing a name changes only the words, never what the buttons do.", staff: true },
   roles: { title: "Staff role names (staff screens only)", help: "The names of the three staff roles on the Staff page. Customers never see these. Changing a name changes only the words, never what each role can do.", staff: true },
   tasks: { title: "Task words (staff screens only)", help: "The task status and priority names on Tasks, on each task, on the My tasks card and in the task downloads. Customers never see these. Changing a name changes only the words, never how a task works.", staff: true },
   inbox: { title: "Inbox words (staff screens only)", help: "The snooze menu in the email Inbox (on the list and on an open email). Customers never see these. Changing a word changes only the words, never when the email comes back.", staff: true },
@@ -110,6 +111,13 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
+  // Delivery stage names (settings plan, step 5; src/lib/delivery-stages.ts)
+  W("stages", "stage.booked", "Booked", "Booked", "The stop is booked; the driver has not left yet.", "Booked", 40),
+  W("stages", "stage.out_for_delivery", "Out for delivery", "Out for delivery", "The driver is on the way to deliver.", "Out for delivery", 40),
+  W("stages", "stage.delivered", "Delivered", "Delivered", "The items were delivered.", "Delivered", 40),
+  W("stages", "stage.out_for_pickup", "Out for pickup", "Out for pickup", "The driver is on the way to pick up.", "Out for pickup", 40),
+  W("stages", "stage.picked_up", "Picked up", "Picked up", "The items were picked up.", "Picked up", 40),
+  W("stages", "stage.problem", "Problem reported", "Problem reported", "The driver reported a problem (the office gets an email).", "Problem reported", 40),
   // Staff role names (settings plan, step 4 / section 8; the Staff page)
   W("roles", "roles.owner", "Owner", "Owner", "The role that can do everything (Abraham).", "Owner", 40),
   W("roles", "roles.secretary", "Secretary", "Secretary", "The role for bookings and customers.", "Secretary", 40),
