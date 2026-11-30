@@ -98,7 +98,9 @@ describe("Shabbes cut-off", () => {
       expect(said(xml)).not.toContain("Saturday night");
       const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId));
       expect(o.status).toBe("HOLD"); // still saved, until one hour after the phone opens again
-      expect(o.holdExpiresAt!.getTime()).toBe(lock.opensAt!.getTime() + 60 * 60_000);
+      // item 34 (Nov 30, 2026): the night Yom Tov ends works like Saturday night: the phone opens 2 minutes after the
+      // reopen time, and the hour is counted from the reopen time (not those 2 minutes), as after Shabbes
+      expect(o.holdExpiresAt!.getTime()).toBe(lock.opensAt!.getTime() - 2 * 60_000 + 60 * 60_000);
     } finally {
       process.env.HUP_CALENDAR_NOW = PINNED;
       await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, r.orderId));
