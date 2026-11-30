@@ -13,6 +13,7 @@ import MonthCalendar from "./MonthCalendar";
 import { itemDisplayName } from "@/lib/item-name";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
+import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -433,6 +434,7 @@ export default function PosForm(props: {
                 Open the secure card page ({money(result.cardCents ?? 0)})
               </a>
             )}
+            {result.cardUrl && result.orderId && <CardPaymentWatcher orderId={result.orderId} />}
           </p>
         )}
       </div>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { OrderStatus } from "@/lib/db/schema";
 import { chargeCardNowAction, recordPaymentAction, sendPayLinkAction, updateDetailsAction, updateStatusAction, type ActionResult, type CardResult } from "../actions";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
+import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
 
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
   { status: "CONFIRMED", label: "Confirmed", cls: "btn-ghost" },
@@ -24,6 +25,8 @@ export default function OrderActions(props: {
   unitNotVerified?: boolean;
   /** Charge card now: Owner and Secretary only (never Delivery) */
   canChargeCard?: boolean;
+  /** What was paid on the order when the page opened (the card page watcher shows the new payment) */
+  paidCents?: number;
 }) {
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
@@ -97,6 +100,7 @@ export default function OrderActions(props: {
                 Open the secure card page (${((card.cardCents ?? 0) / 100).toFixed(2)})
               </a>
             )}
+            {card?.cardUrl && <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents ?? 0} />}
           </div>
         )}
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">

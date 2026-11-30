@@ -353,3 +353,21 @@ export async function chargeCardNowAction(orderId: number, amount: string): Prom
   revalidatePath("/admin", "layout");
   return { ok: true, message: `Open the secure card page and enter the card ($${(cents / 100).toFixed(2)}). The order shows Paid as soon as Sola approves it.`, cardUrl: link, cardCents: cents };
 }
+
+/**
+ * While a card page is open (New booking's card payment, Charge card now): is the order paid yet? Asks Sola's own report
+ * too (Abraham, Nov 29, 2026, 7:12 PM: approved card sales never showed Paid), so the screen shows Paid as soon as Sola
+ * approves it, even when Sola's notice never comes.
+ */
+export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: boolean; paidCents: number; dueCents: number; status: string }> {
+  await requireAdmin();
+  const read = async () => (await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1))[0];
+  let o = await read();
+  if (!o) return { paid: false, paidCents: 0, dueCents: 0, status: "" };
+  const before = o.paidCents;
+  await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "card page open").catch(() => null);
+  o = (await read()) ?? o;
+  const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
+  if (o.paidCents !== before) revalidatePath("/admin", "layout");
+  return { paid: o.paidCents > before || due <= 0, paidCents: o.paidCents, dueCents: Math.max(0, due), status: o.status };
+}

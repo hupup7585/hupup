@@ -19,6 +19,8 @@ export default async function OrdersPage({
   searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string }>;
 }) {
   await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
+  // Abraham, Nov 29, 2026, 7:12 PM: a card sale Sola approved shows Paid here, even when Sola's notice never came
+  await (await import("@/lib/sola-sweep")).sweepSoon("Orders list opened");
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
   const sp = await searchParams;
   const status = sp.status || "ALL";
