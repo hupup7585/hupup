@@ -29,6 +29,7 @@ export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { i
  * Delivery stops are paid orders out that day; pickup stops are orders coming back that day.
  */
 export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today

@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
+import { word } from "@/lib/customer-words";
 import { linkedOrderId } from "@/lib/order-path";
 import type { Role } from "@/lib/db/schema";
 
@@ -16,8 +17,11 @@ export type Task = typeof schema.tasks.$inferSelect;
 
 export const PRIORITIES = ["low", "normal", "high"] as const;
 export const STATUSES = ["todo", "in_progress", "done"] as const;
-export const STATUS_LABEL: Record<string, string> = { todo: "To do", in_progress: "In progress", done: "Done" };
-export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: "Normal", high: "High" };
+/** The status and priority names in the Owner's words (Settings > Wording, Task words; defaults To do / In progress /
+ * Done and Low / Normal / High), read fresh each time. The pages call loadWords() first. */
+const named = (keys: readonly string[]) => Object.defineProperties({} as Record<string, string>, Object.fromEntries(keys.map((k) => [k, { enumerable: true, get: () => word(`tasks.${k}`) }])));
+export const STATUS_LABEL: Record<string, string> = named(STATUSES);
+export const PRIORITY_LABEL: Record<string, string> = named(PRIORITIES);
 
 export class TaskError extends Error {}
 

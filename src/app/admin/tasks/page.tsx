@@ -24,6 +24,7 @@ const VIEWS: [string, string, typeof ListChecks][] = [
 
 /** Task Manager (Abraham CC, DD). */
 export default async function TasksPage({ searchParams }: { searchParams: Promise<SP> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const sp = await searchParams;
   const view = [...VIEWS.map((v) => v[0]), "labor"].includes(sp.view ?? "") ? sp.view! : "list";

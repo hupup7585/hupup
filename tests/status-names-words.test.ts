@@ -143,3 +143,17 @@ describe("Inbox words on Settings > Wording", () => {
     expect(readFileSync("src/app/admin/(app)/inbox/[id]/page.tsx", "utf8")).toContain("snooze.choices.map");
   });
 });
+
+describe("Task words on Settings > Wording", () => {
+  it("the status and priority names start as before; a changed name shows; every screen that shows them loads the words", async () => {
+    const { STATUS_LABEL: T, PRIORITY_LABEL: P } = await import("@/lib/tasks");
+    expect(WORD_SECTIONS.tasks.staff).toBe(true);
+    expect([T.todo, T.in_progress, T.done, P.low, P.normal, P.high]).toEqual(["To do", "In progress", "Done", "Low", "Normal", "High"]);
+    await saveSetting(WORD_KEY("tasks.in_progress") as never, "Working on it" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(T.in_progress).toBe("Working on it");
+    expect(T.nope).toBeUndefined();
+    for (const f of ["src/components/MyTasksCard.tsx", "src/app/admin/tasks/page.tsx", "src/app/admin/tasks/[id]/page.tsx", "src/app/admin/tasks/print/page.tsx", "src/lib/tasks-reports.ts", "src/app/admin/deliveries/page.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("loadWords()");
+  });
+});
