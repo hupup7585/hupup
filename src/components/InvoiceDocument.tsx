@@ -1,4 +1,3 @@
-import { publicEmail } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { type DocKind, type docDetail } from "@/lib/invoices";
@@ -19,30 +18,56 @@ export function invoicePaidLines(d: { payments?: { id: number; kind: string; amo
 /** The printed invoice, quote or credit note: the same in Admin and on the customer's own page. Every fixed word comes
  * from Settings > Wording (call loadWords() on the page first so the newest words show). */
 /** `h1`: the customer's own invoice page uses the title as its one H1 (deep check 0600; Admin pages have their own). */
+/** The delivery line(s): shown in the totals, not with the items (Abraham, Nov 29, 2026: "Delivery stays inside the totals"). */
+export function isDeliveryLine(l: { lineKind?: string | null; description: string }) {
+  return l.lineKind === "delivery" || (!l.lineKind && l.description.trim() === word("receipt.delivery"));
+}
+
+/**
+ * Invoice design (Abraham, Nov 29, 2026, 12:23-12:56 AM ET, final): the header with "Hup Up Attractions Inc.", the tagline
+ * and the phone, website and email on the left, the logo top right; under it the title with a PAID (green) or UNPAID
+ * (red) badge from the real balance, the order number then the date on the right; the items as "Category - Item" with
+ * their date under the name; the totals "Rentals subtotal", Delivery, Subtotal, Sales tax, Total, each payment, Total
+ * due. No terms line. Every word from Settings > Wording.
+ */
 export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>>; h1?: boolean }) {
   const { doc } = d;
   const title = word(TITLE[doc.kind as DocKind] ?? "invoice.titleInvoice");
+  const items = d.lines.filter((l) => !isDeliveryLine(l));
+  const deliveries = d.lines.filter((l) => isDeliveryLine(l));
+  const rentals = items.reduce((n, l) => n + l.lineCents, 0);
+  const paid = doc.kind === "invoice" && d.balanceCents <= 0;
   return (
     <article className="card bg-white p-8 print:p-0 print:shadow-none" data-invoice>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
-        <div className="flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/hupup-logo-h96@1x.png" srcSet="/brand/hupup-logo-h96@1x.png 1x, /brand/hupup-logo-h96@2x.png 2x" width={91} height={96} alt="Hup Up Attractions" className="h-20 w-auto" />
-          <div className="text-sm leading-6">
-            <div className="text-lg font-black">Hup Up Attractions</div>
-            <div>(845) 777-7585</div>
-            <div>{publicEmail()}</div>
+      <header className="mb-5 flex items-start justify-between gap-4 border-b border-line pb-5" data-invoice-header>
+        <div className="text-sm leading-6">
+          <div className="text-2xl font-black" data-invoice-business>{word("invoice.businessName")}</div>
+          <div className="italic" data-invoice-tagline>{word("invoice.tagline")}</div>
+          <div className="mt-1">{word("invoice.phone")}</div>
+          <div>{word("invoice.website")}</div>
+          <div>{word("invoice.email")}</div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/hupup-logo-h96@1x.png" srcSet="/brand/hupup-logo-h96@1x.png 1x, /brand/hupup-logo-h96@2x.png 2x" width={91} height={96} alt="Hup Up Attractions" className="h-20 w-auto" data-invoice-logo />
+      </header>
+      <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            {h1 ? <h1 className="text-2xl font-black uppercase tracking-wide">{title}</h1> : <div className="text-2xl font-black uppercase tracking-wide">{title}</div>}
+            {doc.kind === "invoice" ? (
+              <span className={`rounded px-2 py-0.5 text-sm font-black text-white ${paid ? "bg-[#13895C]" : "bg-[#C83A2F]"}`} data-invoice-badge={paid ? "paid" : "unpaid"}>{word(paid ? "invoice.badgePaid" : "invoice.badgeUnpaid")}</span>
+            ) : (
+              <span className="rounded-full bg-bg px-3 py-0.5 text-xs font-bold" data-invoice-status>{d.status}</span>
+            )}
           </div>
+          <div className="text-sm text-muted">{doc.number ?? `#${doc.id}`}</div>
         </div>
         <div className="text-right text-sm leading-6">
-          {h1 ? <h1 className="text-2xl font-black uppercase tracking-wide">{title}</h1> : <div className="text-2xl font-black uppercase tracking-wide">{title}</div>}
-          <div className="font-bold">{doc.number ?? `#${doc.id}`}</div>
+          {doc.orderId && <div className="font-bold" data-order-number>{word("invoice.order", { order: orderNumber(doc.orderId) })}</div>}
           <div>{word("invoice.date", { date: doc.issueDate })}</div>
           {doc.kind === "invoice" && <div>{word("invoice.due", { date: doc.dueDate })}</div>}
-          {doc.orderId && <div data-order-number>{word("invoice.order", { order: orderNumber(doc.orderId) })}</div>}
-          <div className="mt-1 inline-block rounded-full bg-bg px-3 py-0.5 text-xs font-bold" data-invoice-status>{d.status}</div>
         </div>
-      </header>
+      </section>
       <section className="mb-6 text-sm leading-6">
         <div className="text-xs font-bold uppercase tracking-wider text-muted">{word("invoice.billTo")}</div>
         <div className="font-bold">{doc.customerName}</div>
@@ -52,16 +77,24 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         {doc.taxExempt && <div className="mt-1 font-semibold">{word("invoice.taxExempt")}{doc.exemptCertNo ? `, certificate ${doc.exemptCertNo}` : ""}</div>}
       </section>
       <table className="mb-6 w-full text-sm">
-        <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
+        <thead><tr className="border-b-2 border-navy text-left uppercase"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
         <tbody>
-          {d.lines.length ? d.lines.map((l) => (
-            <tr key={l.id} className="border-b border-line"><td className="py-2">{l.description}</td><td className="py-2 text-right">{l.qty}</td><td className="py-2 text-right">{m(l.unitCents)}</td><td className="py-2 text-right">{m(l.lineCents)}</td></tr>
+          {d.lines.length ? items.map((l) => (
+            <tr key={l.id} className="border-b border-line" data-invoice-line={l.lineKind ?? "line"}>
+              <td className="py-2">
+                <div>{l.description}</div>
+                {l.detail && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
+              </td>
+              <td className="py-2 text-right align-top">{l.qty}</td><td className="py-2 text-right align-top">{m(l.unitCents)}</td><td className="py-2 text-right align-top">{m(l.lineCents)}</td>
+            </tr>
           )) : (
             <tr className="border-b border-line"><td className="py-2">{doc.notes || word("invoice.rentalServices")}</td><td className="py-2 text-right">1</td><td className="py-2 text-right">{m(doc.amountCents)}</td><td className="py-2 text-right">{m(doc.amountCents)}</td></tr>
           )}
         </tbody>
       </table>
       <div className="ml-auto max-w-xs space-y-1 text-sm" data-invoice-totals>
+        {d.lines.length > 0 && <div className="flex justify-between" data-invoice-rentals-subtotal><span>{word("invoice.rentalsSubtotal")}</span><span>{m(rentals)}</span></div>}
+        {deliveries.map((l) => <div key={l.id} className="flex justify-between" data-invoice-delivery><span>{l.description}</span><span>{m(l.lineCents)}</span></div>)}
         {doc.subtotalCents !== null && <div className="flex justify-between"><span>{word("invoice.subtotal")}</span><span>{m(doc.subtotalCents)}</span></div>}
         {doc.discountCents > 0 && <div className="flex justify-between"><span>{word("invoice.discount")}</span><span>-{m(doc.discountCents)}</span></div>}
         {doc.subtotalCents !== null && <div className="flex justify-between"><span>{word("invoice.salesTax")}</span><span>{m(doc.taxCents)}</span></div>}

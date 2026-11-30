@@ -103,11 +103,11 @@ describe("ocean balls on the second day, 50% off", () => {
     await db.update(schema.orders).set({ offerDiscountCents: -8750, offerNote: "Closed day: one and a half days", subtotalCents: 26250, totalCents: 26250, deliveryFeeCents: 0, taxCents: 0 } as never).where(eq(schema.orders.id, o.id));
     const { docFromBooking, docDetail } = await import("@/lib/invoices");
     const d = await docDetail((await docFromBooking(o.id, "invoice", null)).id);
-    expect(d!.lines.map((l) => [l.description, l.qty, l.unitCents])).toEqual([
-      ["Wheel Thrill (rental 2026-11-30)", 1, 16500],
-      ["200 Ocean Balls (rental 2026-11-30)", 1, 1000],
-      ["Wheel Thrill: Tue, Dec 1, 2026 – Second day (50% off)", 1, 8250],
-      ["200 Ocean Balls: Tue, Dec 1, 2026 – Second day (50% off)", 1, 500],
+    expect(d!.lines.map((l) => [l.description, l.detail, l.qty, l.unitCents])).toEqual([
+      ["Jumping Balloons - Wheel Thrill", "Mon, Nov 30, 2026", 1, 16500],
+      ["Ocean Balls - 200 Ocean Balls", "Mon, Nov 30, 2026", 1, 1000],
+      ["Jumping Balloons - Wheel Thrill", "Tue, Dec 1, 2026 – Second day (50% off)", 1, 8250],
+      ["Ocean Balls - 200 Ocean Balls", "Tue, Dec 1, 2026 – Second day (50% off)", 1, 500],
     ]);
     expect(d!.doc.amountCents).toBe(26250);
   });

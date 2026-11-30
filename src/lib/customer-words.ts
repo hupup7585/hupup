@@ -33,6 +33,15 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
 
 export const WORD_DEFS: WordDef[] = [
   // Invoices (src/components/InvoiceDocument.tsx, src/lib/invoices.ts)
+  // Invoice design (Abraham, Nov 29, 2026, 12:23-12:56 AM ET, final and approved; editable here, Nov 28, 11:39 PM)
+  W("invoice", "invoice.businessName", "Business name", "Hup Up Attractions Inc.", "The name at the top of every invoice, quote and credit note.", "Hup Up Attractions Inc."),
+  W("invoice", "invoice.tagline", "Tagline", "The Rental For All Your Occasions", "The line right under the name.", "The Rental For All Your Occasions"),
+  W("invoice", "invoice.phone", "Phone line", "(845) 777-7585", "The phone number in the header, under the tagline.", "(845) 777-7585"),
+  W("invoice", "invoice.website", "Website line", "hupupattractions.com", "The website in the header.", "hupupattractions.com"),
+  W("invoice", "invoice.email", "Email line", "info@hupupattractions.com", "The email address in the header.", "info@hupupattractions.com"),
+  W("invoice", "invoice.badgePaid", "Badge: paid", "PAID", "The green badge next to INVOICE when nothing is left to pay.", "PAID"),
+  W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "UNPAID", "The red badge next to INVOICE when there is a balance due.", "UNPAID"),
+  W("invoice", "invoice.rentalsSubtotal", "Rentals subtotal", "Rentals subtotal", "The first line of the totals: the item lines added up (before delivery and tax).", "Rentals subtotal $350.00"),
   W("invoice", "invoice.titleInvoice", "Title of an invoice", "Invoice", "The big title at the top right of an invoice.", "Invoice"),
   W("invoice", "invoice.titleQuote", "Title of a quote", "Quote", "The big title at the top right of a quote.", "Quote"),
   W("invoice", "invoice.titleCredit", "Title of a credit note", "Credit note", "The big title at the top right of a credit note.", "Credit note"),
@@ -41,12 +50,12 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.order", "Order line", "Order {order}", "The booking the invoice is for. {order} is the order number.", "Order 1068"),
   W("invoice", "invoice.billTo", "Bill to heading", "Bill to", "The small heading above the customer's name and address.", "Bill to"),
   W("invoice", "invoice.taxExempt", "Tax exempt line", "Tax exempt", "Shown under the customer when no sales tax is charged (the certificate number follows).", "Tax exempt, certificate 12345"),
-  W("invoice", "invoice.colDescription", "Column: description", "Description", "The first column of the lines.", "Description"),
+  W("invoice", "invoice.colDescription", "Column: item", "Item", "The first column of the lines (shown in capitals: ITEM).", "Item"),
   W("invoice", "invoice.colQty", "Column: quantity", "Qty", "The quantity column.", "Qty"),
   W("invoice", "invoice.colPrice", "Column: price", "Price", "The price of one.", "Price"),
   W("invoice", "invoice.colAmount", "Column: amount", "Amount", "Quantity times price.", "Amount"),
   W("invoice", "invoice.rentalServices", "Line with no details", "Rental services", "The one line shown when an invoice has no item lines.", "Rental services"),
-  W("invoice", "invoice.rentalLine", "Item line", "{item} (rental {date})", "Each item on an invoice made from a booking. {item} is the item, {date} the rental day.", "Jumping Balloon - Wheel Thrill (rental 2026-12-06)"),
+  W("invoice", "invoice.rentalLine", "Item line", "{item}", "Each item on an invoice made from a booking: {item} is \"Category - Item\". Its date shows under it by itself (\"Mon, Nov 30, 2026\").", "Jumping Balloon - Wheel Thrill"),
   W("invoice", "invoice.subtotal", "Subtotal", "Subtotal", "The lines added up, before discount and tax.", "Subtotal $300.00"),
   W("invoice", "invoice.discount", "Discount", "Discount", "Money off the subtotal.", "Discount -$25.00"),
   W("invoice", "invoice.salesTax", "Sales tax", "Sales tax", "The sales tax charged.", "Sales tax $24.38"),

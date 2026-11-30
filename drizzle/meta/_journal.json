@@ -785,6 +785,13 @@
       "when": 1795870440000,
       "tag": "0111_sms_auto_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1795870500000,
+      "tag": "0112_invoice_line_detail",
+      "breakpoints": true
     }
   ]
 }
