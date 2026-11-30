@@ -57,14 +57,16 @@ function checkLines(lines: JournalLineInput[]) {
 }
 
 /** Save a journal entry as a draft (balanced, real accounts). Posting is a separate, approved step. */
-export async function createJournal(input: { entryDate: string; memo: string; lines: JournalLineInput[]; preparedBy: number | null; fileId?: number | null; source?: string; sourceRef?: string | null }) {
+export async function createJournal(input: { entryDate: string; memo: string; lines: JournalLineInput[]; preparedBy: number | null; fileId?: number | null; source?: string; sourceRef?: string | null; allowInactive?: boolean }) {
   if (!isoDate(input.entryDate)) throw new BooksError("Enter the date.");
   if (!input.memo.trim()) throw new BooksError("Explain the entry (memo).");
   assertNoCardNumber(input.memo);
   const { used, total } = checkLines(input.lines);
   const ids = [...new Set(used.map((l) => l.accountId))];
   const accts = await db.select().from(schema.glAccounts).where(inArray(schema.glAccounts.id, ids));
-  if (accts.length !== ids.length || accts.some((a) => !a.active)) throw new BooksError("Every line needs an active account from the chart.");
+  // Deep check Nov 30 17:58 D19: a reversal undoes lines already posted, so an account turned off since may stay on it
+  // (it could never be reversed); every new entry still needs active accounts
+  if (accts.length !== ids.length || (!input.allowInactive && accts.some((a) => !a.active))) throw new BooksError("Every line needs an active account from the chart.");
   const [e] = await db
     .insert(schema.journalEntries)
     .values({ entryDate: input.entryDate, memo: input.memo.trim(), source: input.source ?? "manual", sourceRef: input.sourceRef ?? null, status: "draft", totalCents: total, preparedBy: input.preparedBy, fileId: input.fileId ?? null })
@@ -131,6 +133,7 @@ async function reverseClaimed(id: number, reason: string, userId: number | null,
     lines: lines.map((l) => ({ accountId: l.accountId, debitCents: l.creditCents, creditCents: l.debitCents, memo: l.memo, projectId: l.projectId })),
     preparedBy: userId,
     source: "reversal",
+    allowInactive: true,
   });
   await db.update(schema.journalEntries).set({ reversesId: id }).where(eq(schema.journalEntries.id, r.id));
   await postJournal(r.id, userId).catch(async (err) => {
