@@ -32,7 +32,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
             ) : (
               <>
                 <p className="text-lg font-bold" data-signup-done-title>{done.title}</p>
-                <p className="mt-2" data-signup-done-line>{done.line}</p>
+                {state.textSent !== false && <p className="mt-2" data-signup-done-line>{done.line}</p>} {/* A11: only when a text really went out */}
               </>
             )}
           </div>

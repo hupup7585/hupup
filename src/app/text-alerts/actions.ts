@@ -6,11 +6,11 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendMessage } from "@/lib/sms";
-import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
+import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, consentState, recordConsent } from "@/lib/sms-consent";
 import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 import { smsSignupNotActive, webConsentCopy } from "@/lib/sms-terms-v2";
 
-export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean; alreadyPromo?: boolean };
+export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean; alreadyPromo?: boolean; textSent?: boolean };
 
 const MAX_PER_PHONE_PER_DAY = 6; // 3 sign-ups x 2 boxes
 const MAX_PER_IP_PER_DAY = 20;
@@ -120,6 +120,8 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   const copy = webConsentCopy();
   const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked", ip, userAgent, pageUrl };
   let customerId = customer?.id;
+  // A11: was the number already signed up for order texts before this sign-up (its latest order-texts decision)?
+  const ordersAlready = orders && (await consentState(phone)).transactional?.action === "opt_in";
   // Deep check Nov 29 08:58 D14: after STOP then JOIN (promotions back on, order texts still stopped) the order box is
   // refused by the consent rule (only START then YES lifts a STOP): the page says so instead of an error page
   if (orders) {
@@ -146,7 +148,11 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   if (firstName && customerId && !customer?.name) await db.update(schema.customers).set({ name: firstName }).where(eq(schema.customers.id, customerId));
 
   // One confirmation text per program joined (non-promotional).
-  if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
+  // Deep check Nov 30 06:00 A11: a number already signed up for order texts gets no second confirmation text (the website
+  // box could text any number 6 times a day); its new sign-up is still recorded. No new words: the page leaves out the
+  // "a confirmation text is on its way" line when no text went out
+  const ordersText = orders && !ordersAlready;
+  if (ordersText) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
   // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
   // number ever signs up (website, JOIN or START), kept per number for good
   if (promoNew) {
@@ -156,5 +162,5 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
       if (r.sent) await markSeasonalConfirmSent(phone);
     }
   }
-  return { ok: true, orders, promo: promoNew, alreadyPromo };
+  return { ok: true, orders, promo: promoNew, alreadyPromo, textSent: ordersText || promoNew };
 }

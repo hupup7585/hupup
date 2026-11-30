@@ -32,7 +32,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
       <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
         <p className="text-xl font-bold" data-signup-done-title>{done.title}</p>
         {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
-        <p className="mt-2" data-signup-done-line>{done.line}</p>
+        {state.textSent !== false && <p className="mt-2" data-signup-done-line>{done.line}</p>} {/* A11: only when a text really went out */}
       </div>
     );
   }
