@@ -131,7 +131,9 @@ async function insertDoc(d: NewDoc, number: string, due: string, t: { subtotalCe
       exemptCertNo: d.exemptCertNo ?? null,
       exemptFileId: d.exemptFileId ?? null,
       notes: d.notes?.trim() || null,
-      relatedInvoiceId: d.relatedInvoiceId ?? null,
+      // Deep check Nov 30 17:58 D21: only a credit note keeps "for invoice" (a quote saved with it showed "Accepted" and
+      // could not become an invoice; an invoice has no related invoice)
+      relatedInvoiceId: d.kind === "credit_note" ? (d.relatedInvoiceId ?? null) : null,
       status: d.issue ? "open" : "draft",
       sentAt: d.issue ? new Date() : null,
       createdBy: userId,
