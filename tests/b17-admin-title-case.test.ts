@@ -23,7 +23,8 @@ describe("B17: Admin headings and labels in Title Case", () => {
         ...[...s.matchAll(/<(?:Section|PageHeader|Card)\b[^>]*\btitle="([^"{]+)"/g)].map((m) => m[1]),
       ];
       for (const raw of found) {
-        const t = raw.trim();
+        // deep check Nov 30 15:00 C6: an HTML entity is one character, never a word to capitalize ("&amp;" stays as is)
+        const t = raw.trim().replace(/&amp;/g, "&");
         if (isLabel(t) && titleCase(t) !== t) wrong.push(`${f}: "${t}" -> "${titleCase(t)}"`);
       }
     }

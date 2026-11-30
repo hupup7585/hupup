@@ -19,7 +19,7 @@ export default async function CatalogSendPage() {
   const settings = await getSettings();
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-black sm:text-3xl">Catalog Email &Amp; Text</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Catalog Email &amp; Text</h1>
       <p className="mb-5 mt-1 text-muted">What a caller gets after asking for the catalog (phone key 8): the PDF by email, the pictures by text.</p>
       <CatalogPdf
         current={
