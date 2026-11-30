@@ -386,14 +386,16 @@ export async function saveBookSettingsAction(f: FormData) {
     if (!/^\d{1,2}(\.\d{1,3})?$/.test(pct)) throw new BooksError("Enter the Sola rate as a percent, for example 2.9.");
     if (fixed === null || fixed < 0) throw new BooksError("Enter the per-payment fee, for example 0.30.");
     if (!(days >= 1 && days <= 60)) throw new BooksError("Reminder days must be 1 to 60.");
-    await saveSetting("solaFeePercent", pct, userId);
-    await saveSetting("solaFeeCents", String(fixed), userId);
-    await saveSetting("bookReminderDays", String(days), userId);
     // Hark's review L9: an overdrawn account starts below zero: -250.00 or (250.00)
     const typedOpening = s(f, "openingCash").trim().replace(/^\((.*)\)$/, "-$1");
     const opening = parseMoney(typedOpening || "0");
     if (opening === null) throw new BooksError("Enter the opening cash balance, for example 2500.00 (or -250.00 if the account was overdrawn).");
     const openingDate = isoDate(s(f, "openingDate")) ?? "";
+    // Deep check Nov 30 06:00 A32: everything is checked before anything is saved (a wrong opening balance said "Nothing
+    // was saved" after the Sola rate and reminder days had been saved)
+    await saveSetting("solaFeePercent", pct, userId);
+    await saveSetting("solaFeeCents", String(fixed), userId);
+    await saveSetting("bookReminderDays", String(days), userId);
     await saveSetting("bookOpeningCashCents", String(opening), userId);
     await saveSetting("bookOpeningDate", openingDate, userId);
     await bookAudit(userId, "settings_saved", "settings", null, { pct, fixed, days, openingCash: s(f, "openingCash"), openingDate: s(f, "openingDate") });
@@ -478,10 +480,14 @@ export async function matchLineAction(f: FormData) {
     const ids = s(f, "entryIds").split(/[\s,#]+/).filter(Boolean).map(Number).filter((x) => Number.isInteger(x) && x > 0);
     const ignore = s(f, "ignore") === "1";
     if (!ignore && !ids.length) throw new BooksError("Enter the entry number(s) this line matches.");
-    await db
+    // Deep check Nov 30 06:00 A32: only a line still waiting is matched or ignored (a line already matched, or added to
+    // the books as its own entry, lost its link to that entry)
+    const done = await db
       .update(schema.bookBankLines)
       .set(ignore ? { status: "ignored", matchNote: s(f, "note") || "Ignored (e.g. transfer between accounts)" } : { status: "matched", matchedEntryIds: ids, matchNote: `Matched by hand to number ${ids.join(", #")}` })
-      .where(eq(schema.bookBankLines.id, id));
+      .where(and(eq(schema.bookBankLines.id, id), eq(schema.bookBankLines.status, "unmatched")))
+      .returning({ id: schema.bookBankLines.id });
+    if (!done.length) throw new BooksError("That statement line was not found, or it is already matched or ignored.");
     await bookAudit(userId, ignore ? "line_ignored" : "line_matched", "book_bank_line", id, { ids });
     return ignore ? "Line marked as ignored." : "Line matched.";
   });
