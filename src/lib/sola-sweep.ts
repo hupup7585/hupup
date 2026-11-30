@@ -52,13 +52,14 @@ export async function unrecordedSolaSales(deps: { fetcher?: typeof fetch; env?: 
 }
 
 /** Record the sales the sweep may record (from AUTO_FROM on, never 1094 / 1097). Never throws. */
-export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<{ recorded: number[]; listed: number; error?: string }> {
+export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; txns?: SolaTxn[] } = {}): Promise<{ recorded: number[]; listed: number; error?: string }> {
   const { solaCheckReady, solaSalesSince, confirmFromSola } = await import("@/lib/sola-confirm");
   if (!solaCheckReady(deps.env ?? process.env)) return { recorded: [], listed: 0, error: "SOLA_API_KEY is not set" };
   try {
     const now = deps.now ?? new Date();
     const since = new Date(Math.max(AUTO_FROM.getTime(), now.getTime() - LOOK_BACK_DAYS * 86_400_000) - 10 * 60_000);
-    const txns = await solaSalesSince(since, { ...deps, now });
+    // the 5-minute Sola watch passes the sales it already read (src/lib/sola-watch.ts)
+    const txns = deps.txns ?? (await solaSalesSince(since, { fetcher: deps.fetcher, env: deps.env, now }));
     const list = await unrecordedSales(txns);
     const recorded: number[] = [];
     for (const id of [...new Set(list.filter((u) => u.auto).map((u) => u.orderId))]) {

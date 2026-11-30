@@ -53,6 +53,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (await (await import("@/lib/sola-confirm")).worthSolaCheck(full.order)) {
     const r = await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(full.order.id, "order opened in Admin").catch(() => null);
     if (r?.result === "recorded") full = (await getOrderWithItems(full.order.id)) ?? full;
+    // Order 1098 (Nov 30, 2026): a check that could not read Sola was silent; it is written to the logs now (the
+    // 5-minute Sola watch tries again, src/lib/sola-watch.ts)
+    if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
   const { order: o, items, customer, services } = full;
   const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
