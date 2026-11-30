@@ -190,8 +190,10 @@ export function catalogReplyAllowed(fromAddress: string, envelopeFrom: string | 
   const fromDomain = from.split("@")[1] ?? "";
   const envDomain = env.split("@")[1] ?? "";
   // (never on a shared mail service: there another address on the same domain is another person)
-  const SHARED = ["gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "zoho.com", "verizon.net", "optonline.net", "att.net", "comcast.net"];
-  if (fromDomain && envDomain && !SHARED.includes(fromDomain) && (envDomain === fromDomain || envDomain.endsWith(`.${fromDomain}`))) return true;
+  const SHARED = ["gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "zoho.com", "verizon.net", "optonline.net", "att.net", "comcast.net",
+    // deep check Nov 30 15:00 C8: more shared mail services (another address there is another person)
+    "ymail.com", "rocketmail.com", "yahoo.co.uk", "yahoo.ca", "hotmail.co.uk", "outlook.co.uk", "live.co.uk", "aim.com", "sbcglobal.net", "bellsouth.net", "pacbell.net", "cox.net", "charter.net", "spectrum.net", "earthlink.net", "frontier.com", "frontiernet.net", "windstream.net", "centurylink.net", "juno.com", "netzero.net", "gmx.de", "gmx.net", "web.de", "fastmail.com", "fastmail.fm", "hey.com", "tutanota.com", "tuta.io", "pm.me", "yandex.com", "mail.ru", "inbox.com", "rcn.com", "hvc.rr.com", "nyc.rr.com", "twc.com", "roadrunner.com", "rr.com"];
+  if (fromDomain && envDomain && !SHARED.some((d) => fromDomain === d || fromDomain.endsWith(`.${d}`)) && (envDomain === fromDomain || envDomain.endsWith(`.${fromDomain}`))) return true;
   const srs = env.match(/^srs[01][=+-][^=]*=[^=]*=([^=]+)=([^@]+)@/);
   if (srs && `${srs[2]}@${srs[1]}` === from) return true;
   return false;
