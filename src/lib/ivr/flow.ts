@@ -1010,13 +1010,42 @@ async function phoneCutoff() {
 async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> {
   const { st, cut } = await phoneCutoff();
   if (!cut.cut) return null;
+  // Deep check Nov 30 11:58 B33: on welcome back, the old items still held but not yet added (resumeLines "free") were
+  // left out, so hanging up released them although the caller was told the items are saved. They go into the cart
+  // first (as leaving the old-cart screens with a key does, Hark's bug 4), so all are saved together.
+  if (ctx.session?.data.resumeLines?.some((l) => l.state === "free" && l.holdId)) {
+    await addRemainingResume(ctx);
+    ctx = { ...ctx, session: await getSession(ctx.callSid) };
+  }
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   const now = new Date();
   const held = ids.length
     ? (await db.select().from(orders).where(and(inArray(orders.id, ids), inArray(orders.status, ["HOLD", "PENDING_PAYMENT"])))).filter((o) => o.paidCents === 0 && (!o.holdExpiresAt || o.holdExpiresAt > now))
     : [];
   const withItems = held.length ? new Set((await db.selectDistinct({ id: orderItems.orderId }).from(orderItems).where(inArray(orderItems.orderId, held.map((o) => o.id)))).map((r) => r.id)) : new Set<number>();
-  const saved = held.filter((o) => withItems.has(o.id));
+  // Deep check Nov 30 11:58 B1: a day with a card try on this call that could not be confirmed (box 147, a failed check,
+  // or Sola silent) may already be charged. Saving it as a plain cart (HOLD) would let the tidy-up cancel it later
+  // without asking Sola (only Payment pending is checked there), so it goes to Needs attention instead, as the
+  // same-day cut-off does (V2), and the Owner is emailed. The other days are saved as before.
+  const unsure = held.length ? await unconfirmedTryOrders(held.map((o) => o.id)) : new Set<number>();
+  const unsureHeld = held.filter((o) => unsure.has(o.id) || (o.paymentGroupId != null && held.some((r) => r.paymentGroupId === o.paymentGroupId && unsure.has(r.id))));
+  if (unsureHeld.length) {
+    const kept = await db
+      .update(orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: now, notes: sql`COALESCE(${orders.notes}, '') || 'Shabbos / Yom Tov cut-off with a card payment by phone that could not be confirmed: kept for staff to check in Sola (not cancelled). '` })
+      .where(and(inArray(orders.id, unsureHeld.map((o) => o.id)), eq(orders.paidCents, 0)))
+      .returning({ id: orders.id });
+    if (kept.length) {
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      const list = kept.map((o) => `#${orderNumber(o.id)}`).join(", ");
+      await alertOwner(
+        "Booking cut-off with an unconfirmed card payment",
+        `The caller reached the Shabbos / Yom Tov booking cut-off while a card payment by phone could not be confirmed. Booking ${list} was not saved as a cart or cancelled: it is in Needs attention. Please check Sola for the charge and either confirm the booking or void the charge and cancel it.`,
+        { type: "order", id: String(kept[0].id) },
+      ).catch(() => undefined);
+    }
+  }
+  const saved = held.filter((o) => withItems.has(o.id) && !unsureHeld.includes(o));
   if (saved.length) {
     // Abraham y, Nov 27, 2026, 10:33 AM ET: one hour after Shabbes = Rabbeinu Tam (72 minutes, Monroe NY) plus one hour
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
@@ -2018,13 +2047,15 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
  * Box 156: the Owner's customer discount on this booking ("ten percent" / "twenty five dollars"), and the total before
  * it (rentals without the discount, with their own delivery and tax). Null when there is no customer discount.
  */
-export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
+// Deep check Nov 30 11:58 B15: extraCents = a day's staff-added services and their tax, which "your new total" includes,
+// so "the total of your order" before the discount includes them too
+export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
   const used = days.filter((d) => d.discountCents > 0 && /^Customer discount: /.test(d.note ?? ""));
   if (!used.length) return null;
   const note = used[0].note ?? "";
   const pct = note.match(/(\d+(?:\.\d+)?)% off/);
   const spoken = pct ? `${pct[1]} percent` : spokenMoney(used.reduce((t, d) => t + d.discountCents, 0));
-  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents, 0);
+  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents + (d.extraCents ?? 0), 0);
   return { spoken, beforeCents };
 }
 
@@ -2237,7 +2268,10 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
     const grouped = payBreakdownText(payBreakdown(all), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), `${details}\n\n${grouped}`)).sent;
+    // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
+    // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
+    const { writtenShabbos } = await import("@/lib/written-shabbos");
+    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`))).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -4033,7 +4067,9 @@ const handlers: Record<string, Handler> = {
     }
     if (d) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "added-menu", { o, z });
+      // Deep check Nov 30 11:58 B14: the same menu again (the keep-shopping-only version keeps n, as the no-key path
+      // does), never "Successfully added to your cart" when nothing was added
+      return back(vr, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z });
     }
     return noInput(vr, ctx, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z }); // Batch 3 item 10
   },
@@ -5332,7 +5368,7 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals);
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents })), settings);
+    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
     if (disc) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
     // Pay by card through Sola PhonePay (Abraham, Nov 14, 2026), the main phone payment. Off until he switches it on in

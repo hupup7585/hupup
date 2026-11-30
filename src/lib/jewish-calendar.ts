@@ -170,7 +170,9 @@ export type DayInfo = {
 function reasonFor(k: Set<Kind>, names: string[], alt: string[] = names): string {
   if (k.has("yomtov")) {
     const i = names.findIndex((n) => !/^Erev|Shabbes/.test(n));
-    return i >= 0 ? alt[i] : alt === names ? "Yom Tov" : "יום טוב";
+    // deep check Nov 30 11:58 B27: the calendar names Rosh Hashana with its year ("Rosh Hashana 5787"); the reason
+    // shown on staff screens is the day's name only
+    return i >= 0 ? alt[i].replace(/ \d{4}$/, "") : alt === names ? "Yom Tov" : "יום טוב";
   }
   if (k.has("shabbos")) return alt[names.indexOf("Shabbes")] ?? "Shabbes";
   return alt[0] ?? "Closed";
@@ -249,7 +251,8 @@ export function dayInfo(iso: string, s: CalendarSettings = calendarDefaults()): 
     const isShabbos = weekday(tomorrow) === 6 && !kinds(tomorrow).kinds.has("yomtov");
     const mode = isShabbos ? s.erevShabbosClose : s.erevYomTovClose;
     closesAt = mode === "candles" ? new Date(z.sunset().getTime() - candleMinutes(s.candleLightingMinutes) * 60_000) : z.chatzot();
-    closesAtLabel = `${isShabbos ? "Erev Shabbes" : "Erev Yom Tov"}: closes at ${mode === "candles" ? "candle lighting" : "chatzos"} (${fmt(closesAt)})`;
+    // written on Admin screens: "Shabbos" (capitals guide; "Shabbes" only in phone recordings)
+    closesAtLabel = `${isShabbos ? "Erev Shabbos" : "Erev Yom Tov"}: closes at ${mode === "candles" ? "candle lighting" : "chatzos"} (${fmt(closesAt)})`;
   }
   if (today.closed && shabbosOrYomTov(iso) && !fullClosed(tomorrow, s).closed) {
     reopensAt = reopenTime(z, s.reopenAfter);

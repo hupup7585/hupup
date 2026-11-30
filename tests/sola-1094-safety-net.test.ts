@@ -219,3 +219,14 @@ describe("deep check Nov 30 03:00 Z8: a second real Sola sale on a booking alrea
   });
 });
 
+
+describe("deep check Nov 30 11:58 B29: two checks at the same moment", () => {
+  it("the sweep and /paid at once: the 'please refund' email goes once", async () => {
+    const id = await order("CONFIRMED", { paid: 23247 });
+    await db.update(schema.orders).set({ solaRefNum: "b29-first" }).where(eq(schema.orders.id, id));
+    h.rows = [sale(id, "232.47", "b29-first"), sale(id, "232.47", "b29-second")];
+    const before = h.emails.filter((s) => s.includes("second payment on order")).length;
+    await Promise.all([confirmFromSola(id, { source: "sweep" } as never), confirmFromSola(id, { source: "paid page" } as never), confirmFromSola(id, { source: "order page" } as never)]);
+    expect(h.emails.filter((s) => s.includes("second payment on order")).length - before).toBe(1);
+  });
+});

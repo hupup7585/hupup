@@ -1,5 +1,6 @@
 import { Menu, Phone, X } from "lucide-react";
 import { CallButton, ICON_STROKE, Wordmark } from "./parts";
+import { MobileMenuClose } from "./MobileMenuClose";
 
 export const NAV = [
   ["Home", "/#top"],
@@ -43,6 +44,7 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164 }: { logoU
               <Menu className="h-6 w-6 group-open:hidden" strokeWidth={ICON_STROKE} aria-hidden />
               <X className="hidden h-6 w-6 group-open:block" strokeWidth={ICON_STROKE} aria-hidden />
             </summary>
+            <MobileMenuClose>
             <nav aria-label="Mobile" className="absolute right-0 top-14 w-64 rounded-2xl border-2 border-hu-deep bg-white p-2 shadow-[6px_6px_0_#123D73]">
               {NAV.map(([label, href]) => (
                 <a key={href} href={href} className="block rounded-xl px-4 py-3 text-lg font-semibold text-hu-deep hover:bg-hu-tint">
@@ -53,6 +55,7 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164 }: { logoU
                 <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> {phoneDisplay}
               </a>
             </nav>
+            </MobileMenuClose>
           </details>
         </div>
       </div>

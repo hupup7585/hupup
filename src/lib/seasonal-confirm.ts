@@ -57,6 +57,23 @@ export async function seasonalJoinConfirmText(): Promise<string> {
 }
 
 /**
+ * Deep check Nov 30 11:58 B24: runs `fn` holding the same per-number claim as sendSeasonalJoinConfirm, so the website's
+ * sign-up confirmation and a JOIN / START at the same moment (or two website posts) send one text. Returns null when
+ * another sign-up holds the claim (it sends the one text).
+ */
+export async function withSeasonalConfirmClaim<T>(phone: string, fn: () => Promise<T>): Promise<T | null> {
+  const k = `lock:seasonal-confirm:${phone}`;
+  const got = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${k}, '"locked"'::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '60 seconds' RETURNING key`);
+  if (!got.rows.length) return null;
+  try {
+    return await fn();
+  } finally {
+    await db.execute(sql`DELETE FROM app_settings WHERE key = ${k}`).catch(() => undefined);
+  }
+}
+
+/**
  * Sends the confirmation once. `alreadySignedUp` = the number was signed up before this join (no text then).
  * Returns whether a text was sent.
  */

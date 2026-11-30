@@ -72,7 +72,7 @@ describe("phone line holiday schedule (Abraham, phone system and admin only)", (
   });
   it("closes by chatzos on Erev Shabbes and Erev Yom Tov; Chol Hamoed open until 10:30 PM", async () => {
     const { dayInfo } = await import("@/lib/jewish-calendar");
-    expect(dayInfo("2026-11-13").closesAtLabel).toMatch(/^Erev Shabbes: closes at chatzos/);
+    expect(dayInfo("2026-11-13").closesAtLabel).toMatch(/^Erev Shabbos: closes at chatzos/);
     expect(dayInfo(await findDay(/^Erev Pesach$/)).closesAtLabel).toMatch(/^Erev Yom Tov: closes at chatzos/);
     expect(S.hoursCholHamoed).toBe("10:30-22:30");
     const chm = await findDay(/^Pesach IV \(CH['’]['’]M\)$/); // Sun Apr 25, 2027 (Pesach III that year is Shabbes)

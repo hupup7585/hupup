@@ -125,7 +125,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         </p>
       ) : (
         <button type="submit" disabled={pending || Boolean(disabledReason)} className="hu-btn disabled:opacity-60">
-          {pending ? "Signing up..." : "Sign Up"}
+          {pending ? "Signing Up..." : "Sign Up"}
         </button>
       )}
     </form>
