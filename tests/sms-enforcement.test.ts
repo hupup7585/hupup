@@ -231,7 +231,7 @@ describe("2D. promotional hours: held for the next window, rechecked before send
   });
 });
 
-describe("3. START, then YES", () => {
+describe("3. START (decision U26, Abraham, Nov 30, 2026, 12:30 AM ET: signs up right away, no YES step)", () => {
   const stopNumber = async () => {
     const p = newPhone();
     await optIn(p, "transactional");
@@ -240,35 +240,24 @@ describe("3. START, then YES", () => {
     sent.length = 0;
     return p;
   };
-  it("START alone enrolls no one: block stays, no consent; Twilio sends the approved confirmation, the app sends nothing (Nov 16, 2026)", async () => {
-    const p = await stopNumber();
-    const before = (await consents(p)).length;
-    await inbound(p, "START");
-    expect((await customer(p)).smsOptOut).toBe(true);
-    expect((await consents(p)).length).toBe(before);
-    expect(sent.filter((x) => x.to === p)).toEqual([]); // one reply only: Twilio's
-    expect((await sms.sendMessage({ to: p, body: "Order", kind: "transactional" })).blocked).toBe("opted_out");
-    const [req] = await pendingRequests(p);
-    expect(req).toMatchObject({ status: "pending", scope: "transactional", promptText: copy.START_CONFIRMATION_SMS });
-    expect(req.expiresAt.getTime() - req.requestedAt.getTime()).toBe(24 * 3600 * 1000);
-  });
-  it("START + YES restores order/service texts only, as a new linked record; past opt-outs kept", async () => {
+  it("STOP then START: order texts and promotions both on at once, as new linked records; past opt-outs kept; no YES question", async () => {
     const p = await stopNumber();
     await inbound(p, "START");
-    await inbound(p, "yes");
     const c = await customer(p);
     expect(c.smsOptOut).toBe(false);
-    expect(c.marketingOptIn).toBe(false);
+    expect(c.marketingOptIn).toBe(true);
     const rows = await consents(p);
     const optOut = rows.find((r) => r.scope === "transactional" && r.action === "opt_out")!;
     const re = rows.filter((r) => r.scope === "transactional" && r.action === "opt_in").at(-1)!;
-    expect(re).toMatchObject({ source: "keyword", method: "keyword", wording: copy.START_CONFIRMATION_SMS, wordingVersion: copy.START_CONFIRMATION_VERSION, reenrollsAfterId: optOut.id });
+    expect(re).toMatchObject({ source: "keyword", method: "keyword", keyword: "START", reenrollsAfterId: optOut.id });
+    expect(rows.filter((r) => r.scope === "marketing" && r.action === "opt_in").at(-1)).toMatchObject({ source: "keyword", keyword: "START" });
     expect(rows.filter((r) => r.action === "opt_out")).toHaveLength(2); // both STOP records still there
-    expect((await pendingRequests(p))[0]).toMatchObject({ status: "confirmed", confirmConsentId: re.id });
+    expect((await pendingRequests(p)).filter((r) => r.status === "pending")).toEqual([]); // nothing waits for a YES
+    expect(sent.filter((x) => x.to === p).map((x) => x.body).join(" ")).not.toMatch(/reply YES/i);
     expect((await sms.sendMessage({ to: p, body: "Order", kind: "transactional" })).sent).toBe(true);
-    expect((await sms.sendMessage({ to: p, body: "Sale", kind: "marketing", now: MIDDAY })).blocked).toBe("no_marketing_consent");
+    expect((await sms.sendMessage({ to: p, body: "Sale", kind: "marketing", now: MIDDAY })).sent).toBe(true);
   });
-  it("YES without an active START confirmation does nothing", async () => {
+  it("YES without anything waiting does nothing", async () => {
     const p = await stopNumber();
     const before = (await consents(p)).length;
     await inbound(p, "YES");
@@ -278,64 +267,33 @@ describe("3. START, then YES", () => {
     await inbound(q, "YES"); // never opted out, never consented
     expect(await consents(q)).toEqual([]);
   });
-  it("the confirmation expires after 24 hours; a late YES does nothing and a new START is needed", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
-    const p = await stopNumber();
-    await inbound(p, "START");
-    vi.setSystemTime(new Date("2026-07-02T12:00:01Z"));
-    await inbound(p, "YES");
-    expect((await customer(p)).smsOptOut).toBe(true);
-    expect((await pendingRequests(p))[0].status).toBe("expired");
-    await inbound(p, "START");
-    await inbound(p, "YES");
-    expect((await customer(p)).smsOptOut).toBe(false);
-  });
-  it("STOP while pending cancels it; a late YES is ignored; a new START + YES is required", async () => {
+  it("STOP after START wins again; a later START signs up again", async () => {
     const p = await stopNumber();
     await inbound(p, "START");
     await inbound(p, "STOP");
-    expect((await pendingRequests(p))[0].status).toBe("canceled");
-    await inbound(p, "YES");
     expect((await customer(p)).smsOptOut).toBe(true);
+    expect((await customer(p)).marketingOptIn).toBe(false);
+    await inbound(p, "START");
+    expect((await customer(p)).smsOptOut).toBe(false);
   });
-  it("repeated STARTs create one waiting confirmation and no app text", async () => {
-    const p = await stopNumber();
+  it("repeated STARTs: one sign-up, and the confirmation only the first time the number ever signed up", async () => {
+    const p = await stopNumber(); // signed up before (optIn above), so no confirmation now
     await inbound(p, "START");
     await inbound(p, "START");
     await inbound(p, "unstop");
-    expect((await pendingRequests(p)).filter((r) => r.status === "pending")).toHaveLength(1);
-    expect(sent.filter((x) => x.to === p)).toHaveLength(0);
+    expect((await consents(p)).filter((r) => r.scope === "marketing" && r.action === "opt_in" && r.keyword === "START")).toHaveLength(1);
   });
-  it("the database itself allows only one pending confirmation per number", async () => {
-    const p = await stopNumber();
-    await inbound(p, "START");
-    await expect(db.insert(schema.smsReenrollRequests).values({ phone: p, status: "pending", promptText: "x", expiresAt: new Date(Date.now() + 3600e3) })).rejects.toThrow();
-  });
-  it("START from a number that never opted out asks YES for promotions only (Abraham, Nov 29, 2026); nothing is signed up yet", async () => {
+  it("START from a number that never opted out signs it up for promotions right away", async () => {
     const p = newPhone();
     await inbound(p, "START");
-    expect((await pendingRequests(p)).map((r) => r.scope)).toEqual(["marketing"]);
-    expect(sent.filter((x) => x.to === p)).toHaveLength(1);
-    expect((await customer(p)).marketingOptIn).toBe(false);
-  });
-  it("promotions need a separate new opt-in after re-enrolling (website, phone or staff)", async () => {
-    const p = await stopNumber();
-    await inbound(p, "START");
-    await inbound(p, "YES");
-    expect((await customer(p)).marketingOptIn).toBe(false);
-    await optIn(p, "marketing");
     expect((await customer(p)).marketingOptIn).toBe(true);
+    expect((await pendingRequests(p)).filter((r) => r.status === "pending")).toEqual([]);
   });
-  it("STOP and YES arriving together never leave consent restored after the STOP", async () => {
+  it("STOP and START arriving together end either signed up or stopped, never half", async () => {
     const p = await stopNumber();
-    await inbound(p, "START");
-    await Promise.all([inbound(p, "STOP"), inbound(p, "YES")]);
+    await Promise.all([inbound(p, "STOP"), inbound(p, "START")]);
     const c = await customer(p);
-    const state = await consent.consentState(p);
-    // whichever order they were applied in, the number ends opted out unless the YES came first and the STOP after
-    expect(c.smsOptOut).toBe(true);
-    expect(state.transactional?.action).toBe("opt_out");
+    expect(c.smsOptOut === false ? c.marketingOptIn : !c.marketingOptIn).toBe(true);
   });
 });
 
@@ -354,11 +312,11 @@ describe("2E / 5. records are immutable; corrections are separate audited entrie
     await expect(db.delete(schema.messages).where(eq(schema.messages.id, r.messageId!))).rejects.toThrow();
     await expect(db.update(schema.messages).set({ body: "edited" }).where(eq(schema.messages.id, r.messageId!))).rejects.toThrow();
   });
-  it("resolved START confirmations can't be changed or deleted", async () => {
+  it("resolved YES confirmations can't be changed or deleted", async () => {
     const p = newPhone();
     await optIn(p, "transactional");
-    await inbound(p, "STOP");
-    await inbound(p, "START");
+    const { requestPromoByCustomer } = await import("@/lib/sms-reenroll");
+    await requestPromoByCustomer(p, "the website box");
     await inbound(p, "YES");
     const [req] = await pendingRequests(p);
     await expect(db.update(schema.smsReenrollRequests).set({ status: "pending" }).where(eq(schema.smsReenrollRequests.id, req.id))).rejects.toThrow();

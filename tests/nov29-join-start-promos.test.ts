@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 /* Abraham, Nov 29, 2026, 12:13 AM ET (Hark): JOIN signs the number up for promotional texts right away, no YES step.
- * START turns texts back on as today and then asks YES to join promotions (the approved promotional YES request); the
- * number is signed up for promotions only after it replies YES. A STOP wins until the next START or JOIN.
+ * Decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET, final, replaces "after START ask YES"): START signs the number up
+ * for promotions right away too, and brings order texts back after a STOP; no YES step. A STOP wins until the next START
+ * or JOIN. 12:31 AM ET: the sign-up confirmation text only the FIRST time a number ever signs up.
  * Each sign-up keeps a consent record with the keyword, the number and the time (Eastern). */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -34,15 +35,15 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     expect(await sentEvents(p)).not.toContain("promo_confirm_request");
   });
 
-  it("START alone: asks YES (the approved promotional YES request), not signed up yet", async () => {
+  it("START alone: signed up right away (U26), the sign-up confirmation once, no YES question", async () => {
     const p = "+18455550902";
     await text(p, "START");
-    expect(await promoOn(p)).toBe(false);
-    expect(await sentEvents(p)).toContain("promo_confirm_request");
-    expect(await promoOptIns(p)).toHaveLength(0);
+    expect(await promoOn(p)).toBe(true);
+    expect(await sentEvents(p)).not.toContain("promo_confirm_request");
+    expect((await promoOptIns(p)).map((r) => r.keyword)).toEqual(["START"]);
   });
 
-  it("START then YES: signed up", async () => {
+  it("START then YES: the YES adds nothing", async () => {
     const p = "+18455550903";
     await text(p, "START");
     await text(p, "YES");
@@ -50,16 +51,15 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     expect(await promoOptIns(p)).toHaveLength(1);
   });
 
-  it("START then JOIN: signed up by the JOIN", async () => {
+  it("START then JOIN: already signed up by the START", async () => {
     const p = "+18455550904";
     await text(p, "START");
-    expect(await promoOn(p)).toBe(false);
-    await text(p, "JOIN");
     expect(await promoOn(p)).toBe(true);
-    expect((await promoOptIns(p)).map((r) => r.keyword)).toEqual(["JOIN"]);
+    await text(p, "JOIN");
+    expect((await promoOptIns(p)).map((r) => r.keyword)).toEqual(["START"]);
   });
 
-  it("STOP wins until the next START or JOIN: JOIN, STOP (off), START (asks, still off for promos), JOIN (on)", async () => {
+  it("STOP wins until the next START or JOIN: JOIN, STOP (off), START (on again)", async () => {
     const p = "+18455550905";
     await text(p, "JOIN");
     expect(await promoOn(p)).toBe(true);
@@ -69,26 +69,32 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     await text(p, "YES"); // a YES with nothing asked does nothing
     expect(await promoOn(p)).toBe(false);
     await text(p, "START");
-    expect(await promoOn(p)).toBe(false);
-    await text(p, "JOIN");
     expect(await promoOn(p)).toBe(true);
     expect((await customer(p)).smsOptOut).toBe(false);
   });
 
-  it("STOP, then START, then YES: order texts back, then the promotional YES question; a second YES signs up", async () => {
+  it("STOP then START (U26): order texts and promos both on, no YES question, and no second confirmation text (12:31 AM ET: only the first sign-up ever gets one)", async () => {
     const p = "+18455550906";
+    await text(p, "JOIN"); // the first sign-up: its confirmation
+    expect((await sentEvents(p)).filter((e) => e === SEASONAL_JOIN_CONFIRM_EVENT)).toHaveLength(1);
     await text(p, "STOP");
     await text(p, "START");
-    expect(await promoOn(p)).toBe(false);
-    await text(p, "YES"); // order and service texts again (as today)
-    expect((await customer(p)).smsOptOut).toBe(false);
-    expect(await promoOn(p)).toBe(false);
-    expect(await sentEvents(p)).toContain("promo_confirm_request");
-    await text(p, "YES");
+    const { hasTransactionalConsent } = await import("@/lib/sms");
+    expect(await hasTransactionalConsent(p)).toBe(true);
     expect(await promoOn(p)).toBe(true);
+    expect(await sentEvents(p)).not.toContain("promo_confirm_request");
+    expect((await sentEvents(p)).filter((e) => e === SEASONAL_JOIN_CONFIRM_EVENT)).toHaveLength(1); // no second one
   });
 
-  it("JOIN after STOP turns promotions on only: order texts still need START and YES", async () => {
+  it("first sign-up ever by START: exactly one confirmation text", async () => {
+    const p = "+18455550909";
+    await text(p, "STOP");
+    await text(p, "START");
+    expect((await sentEvents(p)).filter((e) => e === SEASONAL_JOIN_CONFIRM_EVENT)).toHaveLength(1);
+    expect(await sentEvents(p)).not.toContain("promo_confirm_request");
+  });
+
+  it("JOIN after STOP turns promotions on only: order texts still need START", async () => {
     const p = "+18455550907";
     await text(p, "STOP");
     await text(p, "JOIN");
@@ -107,7 +113,7 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     expect((await sentEvents(p)).length).toBe(before);
   });
 
-  it("deep check Nov 29 T4: STOP, JOIN, START, YES: promotions from the JOIN, and START + YES brings order texts back (before: START did nothing)", async () => {
+  it("deep check Nov 29 T4: STOP, JOIN, START: promotions from the JOIN, and START brings order texts back (U26: no YES)", async () => {
     const p = "+18455550961";
     await text(p, "HELLO"); // a known number first
     await text(p, "STOP");
@@ -116,24 +122,20 @@ describe("Nov 29 rule: JOIN and START for promotional texts", () => {
     const { recordConsent } = await import("@/lib/sms-consent");
     const { hasTransactionalConsent } = await import("@/lib/sms");
     expect(await hasTransactionalConsent(p)).toBe(false); // order texts still stopped after JOIN
-    // and no website or staff opt-in may undo that STOP (only START + YES)
+    // and no website or staff opt-in may undo that STOP (only START)
     await expect(recordConsent({ phone: p, scope: "transactional", action: "opt_in", source: "web", method: "checkbox", wording: "W", wordingVersion: "web-2026-11-05" })).rejects.toThrow(/STOP/);
     await text(p, "START");
-    const pending = await db.select().from(schema.smsReenrollRequests).where(and(eq(schema.smsReenrollRequests.phone, p), eq(schema.smsReenrollRequests.scope, "transactional")));
-    expect(pending).toHaveLength(1);
-    await text(p, "YES");
     expect(await hasTransactionalConsent(p)).toBe(true);
     expect(await promoOn(p)).toBe(true); // still signed up for promotions
   });
-  it("deep check Nov 29 T30: START + YES and the promotional YES keep the request time in New York time (ET), never UTC", async () => {
+  it("deep check Nov 29 T30: START keeps the time in New York time (ET), never UTC", async () => {
     const p = "+18455550962";
     await text(p, "HELLO");
     await text(p, "STOP");
     await text(p, "START");
-    await text(p, "YES");
     const rows = await db.select().from(schema.smsConsents).where(and(eq(schema.smsConsents.phone, p), eq(schema.smsConsents.action, "opt_in")));
     const r = rows.find((x) => x.scope === "transactional");
-    expect(r?.response).toMatch(/to the START confirmation sent [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s?[AP]M ET$/);
+    expect(r?.response).toMatch(/texted "START" on [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s?[AP]M ET$/);
     expect(r?.response).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
 });

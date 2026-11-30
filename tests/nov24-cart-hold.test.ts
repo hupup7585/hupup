@@ -124,7 +124,7 @@ describe("box 30: the cart hold", () => {
   });
   it("goodbye rule (Abraham, 12:46 ET): before payment 'Thank you for calling', after payment Line 7 'Thank you for choosing'", async () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
-    for (const k of ["no_input_final", "goodbye_thanks_calling", "catalog_bye", "catalog_texted", "pay_link_sent"] as const) {
+    for (const k of ["no_input_final", "goodbye_thanks_calling", "catalog_bye", "pay_link_sent"] as const) { // catalog_texted ends with catalog_bye since Nov 30, 2026
       expect(PROMPTS[k].text, k).toContain("Thank you for calling Hup Up Attractions");
       expect(PROMPTS[k].text, k).not.toContain("Thank you for choosing");
     }

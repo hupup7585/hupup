@@ -151,6 +151,30 @@ export async function handlePromoYes(tx: Exec, customer: Customer, phone: string
   return { confirmed: true, reason: "confirmed", scope: "marketing" as const };
 }
 
+export const START_KEYWORD_WORDING = "The customer texted the keyword START to (845) 415-7585. START restores order and service texts and signs the number up for seasonal promotional texts right away, up to 5 a year, with no YES step (Abraham, decision U26, Nov 30, 2026, 12:30 AM ET).";
+export const START_KEYWORD_VERSION = "start-keyword-2026-11-30";
+
+/**
+ * START (decision U26, Abraham, Nov 30, 2026, 12:30 AM ET, final; replaces Nov 29 12:13 AM "after START ask YES"):
+ * texting START signs the number up right away, no YES step, as JOIN does: order and service texts come back (after a
+ * STOP), and promotional texts are on. Any waiting YES question is closed. Returns whether promotions were just joined
+ * (the confirmation text goes out only the first time the number ever signs up: seasonal-confirm.ts).
+ */
+export async function startKeyword(tx: Exec, c: { id: number; smsOptOut: boolean; marketingOptIn: boolean }, phone: string, text: string, now = new Date()): Promise<{ joined: boolean; restored: boolean }> {
+  await cancelPendingReenroll(tx, phone, now, "start_u26");
+  const at = now.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const response = `texted "${text.trim().slice(0, 120)}" on ${at} ET`;
+  const stopped = c.smsOptOut || (await orderTextsStopped(tx, phone));
+  if (stopped) {
+    await tx.update(schema.customers).set({ smsOptOut: false }).where(eq(schema.customers.phone, phone)); // every record (J1)
+    await recordConsentDetailed({ phone, scope: "transactional", action: "opt_in", source: "keyword", method: "keyword", keyword: "START", wording: START_KEYWORD_WORDING, wordingVersion: START_KEYWORD_VERSION, response, viaStartKeyword: true }, tx);
+  }
+  if (c.marketingOptIn && !c.smsOptOut) return { joined: false, restored: stopped };
+  await recordConsentDetailed({ phone, scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", keyword: "START", wording: START_KEYWORD_WORDING, wordingVersion: START_KEYWORD_VERSION, response, viaStartKeyword: true }, tx);
+  await tx.update(schema.customers).set({ marketingOptIn: true, marketingOptInAt: now }).where(eq(schema.customers.phone, phone));
+  return { joined: true, restored: stopped };
+}
+
 /** STOP: cancel any pending START confirmation for this number. */
 export async function cancelPendingReenroll(tx: Exec, phone: string, now = new Date(), reason = "stop") {
   await tx

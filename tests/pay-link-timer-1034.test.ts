@@ -37,8 +37,8 @@ async function order(holdMin = 10) {
 }
 
 describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
-  it("the Admin settings start at 5 / 3 / 2 uses / 1 minute warning / 5, button off until Abraham approves its words", async () => {
-    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 5, buttonOn: false });
+  it("the Admin settings start at 5 / 3 / 2 uses / 1 minute warning / 5, button on (Abraham approved its words, 12:19 AM ET)", async () => {
+    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 5, buttonOn: true }); // on: words approved Nov 30, 12:19 AM ET
   });
 
   it("start paying resets to 5 minutes (never shorter), logged on the order", async () => {
@@ -120,6 +120,15 @@ describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
     expect((await addMinutesToHold([id], at(9))).ok).toBe(true);
     expect((await addMinutesOffer([id], at(12.5))).show).toBe(false);
     await saveSetting("payAddMaxUses" as never, "2" as never, null, "test");
-    await saveSetting("payAddButtonOn" as never, false as never, null, "test");
+    await saveSetting("payAddButtonOn" as never, true as never, null, "test");
+  });
+
+  it("Abraham's approved words (12:19 AM ET), editable on Settings > Wording", async () => {
+    const { ADD_TIME_WORDS, LINK_TEXT } = await import("@/lib/late-payment");
+    expect(ADD_TIME_WORDS(3)).toBe("Need more time? Add 3 minutes");
+    expect(LINK_TEXT.cardNote(10, 5)).toBe("This link holds your booking for 10 minutes. Once you start paying, you get 5 more minutes.");
+    const { WORD_DEFS } = await import("@/lib/customer-words");
+    expect(WORD_DEFS.find((d) => d.id === "paylink.startPaying")).toMatchObject({ text: "Once you start paying, you get {minutes} more minutes.", blanks: ["minutes"] });
+    expect(WORD_DEFS.find((d) => d.id === "paylink.addTimeButton")).toMatchObject({ text: "Need more time? Add {minutes} minutes", blanks: ["minutes"] });
   });
 });

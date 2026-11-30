@@ -242,9 +242,9 @@ exports[`website baseline (W1) > pay link, error page and unsubscribe words 1`] 
   },
   "link": {
     "cardNote": [
-      "This link holds your booking for 1 minutes. Once you open it, you get 4 more minutes to pay.",
-      "This link holds your booking for 2 minutes. Once you open it, you get 4 more minutes to pay.",
-      "This link holds your booking for 10 minutes. Once you open it, you get 4 more minutes to pay.",
+      "This link holds your booking for 1 minutes. Once you start paying, you get 5 more minutes.",
+      "This link holds your booking for 2 minutes. Once you start paying, you get 5 more minutes.",
+      "This link holds your booking for 10 minutes. Once you start paying, you get 5 more minutes.",
     ],
     "checkButton": "Check availability again",
     "expiredBody": [

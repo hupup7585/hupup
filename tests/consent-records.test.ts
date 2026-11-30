@@ -198,17 +198,14 @@ describe("11. withdrawal and re-enrollment", () => {
     expect(consentInserts()[0].reenrollsAfterId).toBeNull();
   });
   it("only approved processes can enroll: no promotional opt-in by keyword, no staff yes without the full reading", async () => {
-    await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", wording: "START", wordingVersion: "keyword" })).rejects.toThrow(/only with JOIN/); // Nov 29, 2026: JOIN is the one keyword
+    await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", wording: "START", wordingVersion: "keyword" })).rejects.toThrow(/only with JOIN/); // a keyword record for promotions needs JOIN, or START (U26), as its own flag
     await expect(consent.recordConsent({ phone: PHONE, scope: "marketing", action: "opt_in", source: "staff", method: "staff", wording: "W", wordingVersion: "v", disclosureRead: false })).rejects.toThrow(/entire disclosure/);
     expect(consentInserts()).toEqual([]);
   });
-  it("START alone records no consent and keeps the block; it only opens a pending YES confirmation", async () => {
-    h.rows.set(schema.customers, [cust({ smsOptOut: true })]);
-    h.rows.set(schema.smsConsents, [{ id: 40, action: "opt_out" }]);
-    await handleInboundSms({ From: PHONE, Body: "START" });
-    expect(h.updates.filter((u) => u.table === schema.customers)).toEqual([]);
-    expect(consentInserts()).toEqual([]);
-    expect(h.inserts.find((i) => i.table === schema.smsReenrollRequests)?.v).toMatchObject({ phone: PHONE, status: "pending", scope: "transactional" });
+  it("START (decision U26, Nov 30, 2026): an approved enrollment for order texts and promotions, also after a STOP (whole texts in sms-enforcement)", () => {
+    expect(() => consent.assertApprovedEnrollment({ action: "opt_in", scope: "transactional", source: "keyword", method: "keyword", viaStartKeyword: true })).not.toThrow();
+    expect(() => consent.assertApprovedEnrollment({ action: "opt_in", scope: "marketing", source: "keyword", method: "keyword", viaStartKeyword: true })).not.toThrow();
+    expect(() => consent.assertApprovedEnrollment({ action: "opt_in", scope: "transactional", source: "keyword", method: "keyword" })).toThrow();
   });
   it("migration 0007 adds the re-enrollment link (add-only) and the policy has sections 11 and 12", () => {
     const sql = readFileSync("drizzle/0007_consent_reenrollment.sql", "utf8");

@@ -52,12 +52,15 @@ describe("JOIN reply to the catalog text", () => {
     await text("+18455550302", "JOIN", "SMj4");
     expect(await joins("+18455550302")).toHaveLength(1);
   });
-  it("STOP, then START, then JOIN = signed up", async () => {
+  it("STOP, then START, then JOIN = signed up (decision U26, Nov 30, 2026: by the START already; the JOIN adds nothing)", async () => {
     await gotCatalog("+18455550303");
     await text("+18455550303", "STOP", "SMj5");
     await text("+18455550303", "START", "SMj6");
+    const { db: d, schema: sc } = await import("@/lib/db");
+    const { eq: e } = await import("drizzle-orm");
+    expect((await d.select().from(sc.customers).where(e(sc.customers.phone, "+18455550303")))[0].marketingOptIn).toBe(true);
     await text("+18455550303", "Join", "SMj7");
-    expect(await joins("+18455550303")).toHaveLength(1);
+    expect(await joins("+18455550303")).toHaveLength(0);
   });
 });
 

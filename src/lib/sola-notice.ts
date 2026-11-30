@@ -100,10 +100,18 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
   if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);
 
+  // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid while payments are closed for Shabbes / Yom Tov (the card page opened
+  // before the cut-off): recorded, then flagged for the Owner (Needs attention, items held, email after Shabbes); no
+  // "you are all set" message to the customer until the Owner confirms
+  const lateCheck = fresh && updated.some((u) => !("duplicate" in u && u.duplicate)) ? (await import("@/lib/paid-after-cutoff")).flagIfPaidAfterCutoff(paidDays, cents, fields) : Promise.resolve(false);
+  const lateFlag = await lateCheck.catch((e: Error) => {
+    console.error("[sola webhook] paid after cut-off check failed", e.message);
+    return false;
+  });
   // The "paid" notice only when the booking is now confirmed (Audit C1: never for less than the total)
   // Hark's backend list 2 (Nov 26, 2026): money on an order that was already paid in full sends the customer nothing
   // (the Owner is emailed to refund it)
-  if ((!group.paid || resumed) && fresh && updated.some((u) => u.status === "CONFIRMED")) {
+  if (!lateFlag && (!group.paid || resumed) && fresh && updated.some((u) => u.status === "CONFIRMED")) {
     // Deep check M26 (Nov 27, 2026): two copies of the same notice at the same moment both got here; only the one that
     // claims this payment reference on the order sends the "paid" text and email
     const key = ref ?? `${orderId}:${cents}`;

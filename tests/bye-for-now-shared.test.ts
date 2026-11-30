@@ -72,8 +72,8 @@ describe("the shared 'Bye for now!'", () => {
     expect(p).not.toContain("play:https://rec.example/old-catalog-bye.mp3");
     expect(p.at(-1)).toBe(`play:${BYE}`);
   });
-  it("disconnect_goodbye, no_input_final and catalog_texted: Hark's new uploads (shared piece inside) play as is", () => {
-    expect([...BYE_FULL_RECORDINGS].sort()).toEqual(["catalog_texted", "disconnect_goodbye", "no_input_final"]);
+  it("disconnect_goodbye and no_input_final: Hark's new uploads (shared piece inside) play as is (catalog_texted left the list Nov 30, 2026: its words are piece 1 only now)", () => {
+    expect([...BYE_FULL_RECORDINGS].sort()).toEqual(["disconnect_goodbye", "no_input_final"]);
     for (const k of BYE_FULL_RECORDINGS as PromptKey[]) {
       const full = `https://rec.example/${k}.mp3`;
       expect(played(k, ov({ [k]: { audioUrl: full, ...(k === "catalog_texted" ? { text: "Done! We just texted you our catalog. Thank you for calling Hup Up Attractions! Bye for now!" } : {}) }, goodbye_bye_for_now: { audioUrl: BYE } })), k).toEqual([`play:${full}`]);

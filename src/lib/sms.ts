@@ -286,6 +286,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   catalog_reply: { afterStop: false }, // texting CATALOG: the reply with the catalog (Nov 18, 2026: was refused as an order text)
   join_invite: { afterStop: false }, // JOIN invitation: once per customer, separate text, only while JOIN_INVITE_ON (off until Abraham picks the wording)
   menu_key_request: { afterStop: false }, // a key set in Admin (Nov 26, 2026): the caller asked for this text with a key; never after STOP
+  auto_reply: { afterStop: false }, // Nov 30, 2026: the Owner's text auto-reply to a keyword the customer texted ("auto_reply:<id>"); never after STOP
 };
 
 export type Customer = typeof schema.customers.$inferSelect;
@@ -322,7 +323,7 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   // with the same phone could let a text through to a number that replied STOP)
   const stopped = async () => Boolean(customer?.smsOptOut) || (await numberOptedOut(to, input.exec));
   if (kind === "system") {
-    const rule = input.event ? SYSTEM_EVENTS[input.event] : undefined;
+    const rule = input.event ? (SYSTEM_EVENTS[input.event] ?? SYSTEM_EVENTS[input.event.split(":")[0]]) : undefined;
     if (!rule) return "not_allowed";
     if (!rule.afterStop && (await stopped())) return "opted_out";
     return null;
@@ -725,7 +726,7 @@ const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert"
 const REQUESTED_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "seasonal_join_confirm"]); // + a text the caller asked for with a key set in Admin (Nov 26, 2026)
 
 const BLOCK_REASON: Record<Blocked, string> = {
-  opted_out: "Customer replied STOP. They must text START and reply YES to receive order texts again.",
+  opted_out: "Customer replied STOP. They must text START to receive texts again.",
   no_marketing_consent: "Customer has not opted in to promotional texts.",
   no_transactional_consent: NO_TEXT_CONSENT,
   not_allowed: "This kind of automatic message is not allowed.",

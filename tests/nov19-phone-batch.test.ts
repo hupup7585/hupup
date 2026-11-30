@@ -97,8 +97,9 @@ describe("Abraham, Nov 22, 2026: piece 1", () => {
     expect(PROMPTS.no_input_final.text).toBe("It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!");
     expect(PROMPTS.book_r3a.text).toBe("For information or questions, press 0 for customer service.");
     expect(PROMPTS.book_r3b.text).toBe("For schools, corporate events, and organizational bookings, press 9.");
-    expect(PROMPTS.catalog_emailed.text).toBe("We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family.");
-    expect(PROMPTS.catalog_main_star.text).toBe("To go to the main menu, press star.");
+    // Abraham, Nov 30, 2026, 12:29 AM ET: the new piece 1 and the shared star line (catalog_main_star retired)
+    expect(PROMPTS.catalog_emailed.text).toBe("We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder.");
+    expect(PROMPTS.catalog_back_to_menu.text).toBe("To go back to the main menu, press star.");
     expect(PROMPTS.catalog_bye.text).toBe("Thank you for calling Hup Up Attractions! Bye for now!");
     expect(spokenMoney(100)).toBe("1 dollar");
     expect(spokenMoney(101)).toBe("1 dollar and 1 cent");

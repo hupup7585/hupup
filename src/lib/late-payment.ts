@@ -10,6 +10,7 @@ import { ensurePriced } from "@/lib/order-pricing";
 import { config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
 import { orderPath } from "@/lib/order-path";
+import * as customerWords from "@/lib/customer-words";
 
 /*
  * Payment links and late payments (Abraham, Nov 13, 2026).
@@ -72,8 +73,10 @@ export async function linkExpired(days: { order: HoldFields & { id: number }; it
  * payAddWarnMinutes 1 or less is left), payDeclineMinutes 5. A decline also gives the add-3 uses back. Every change of
  * the end time is logged on the order. An ended hold is never brought back by any of these.
  */
-/** The button's words: Hark's proposal, NOT approved yet (on Abraham's list); shown only once payAddButtonOn is on. */
-export const ADD_TIME_WORDS = (min: number) => `Need more time? Add ${min} minutes`;
+/** The button's words (Abraham, Nov 30, 2026, 12:19 AM ET, approved; editable on Settings > Wording). */
+export const ADD_TIME_WORDS = (min: number) => cw().word("paylink.addTimeButton", { minutes: min });
+// the Wording page's words (loaded by the page with loadWords(); the original words otherwise)
+const cw = () => customerWords;
 export async function payTimer() {
   const s = (await getSettings()) as Record<string, unknown>;
   const n = (k: string, d: number, lo: number, hi: number) => {
@@ -264,7 +267,8 @@ export const LINK_TEXT = {
   // Abraham's wording, Nov 18, 2026 (approved; replaces the Nov 13 note): 10 minutes from the text, plus 4 once opened
   // Abraham, Nov 26, 2026, 14:04 ("Go ahead, fix it"): the same approved words with this link's own hold minutes
   // (phone-sent links: the phone hold, 10; staff and Admin links: the Admin hold, 25), never a fixed number
-  cardNote: (min: number) => `This link holds your booking for ${min} minutes. Once you open it, you get 4 more minutes to pay.`,
+  // Abraham, Nov 30, 2026, 12:19 AM ET: "Once you open it, you get 4 more minutes to pay." -> his approved words
+  cardNote: (min: number, startMin = 5) => `This link holds your booking for ${min} minutes. ${cw().word("paylink.startPaying", { minutes: startMin })}`,
 };
 
 /** Which hold this order's payment link has: the one that sent it, else by how it was booked. */
