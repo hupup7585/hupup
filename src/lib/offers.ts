@@ -131,8 +131,10 @@ export async function bestOfferFor(
   const bookedAsFriMutze = o.offerNote === OFFER_NOTES.friMutze && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
   if (bookedAsFriMutze || isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
-    const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: days === 1.5 ? -halfOf(ls) : -Math.round(rentals * (days - 1)), note: OFFER_NOTES.friMutze };
+    // Deep check Nov 30 W (decision 47): set to whole days on the Offers page, every item and add-on is charged each extra
+    // day at its full price (it counted the rentals only, so ocean balls were charged one day)
+    const everything = ls.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
+    return { discountCents: days === 1.5 ? -halfOf(ls) : -Math.round(everything * (days - 1)), note: OFFER_NOTES.friMutze };
   }
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
   // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks), its own price, never an offer. At 100
