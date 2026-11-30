@@ -282,3 +282,9 @@ Nothing was changed until you decide.
     option b: (a) our page asks, with your words for the labels (for example "Billing street", "City", "State", "ZIP")
     and for the error line; (b) when the box is unchecked, nothing is sent and Sola's own card page asks for the billing
     address, so no new words are needed on our page.
+53. **The billing box on the live payment link (05:58 check of the /pay box).** The box "Billing address is the same as
+    the delivery address" is on the review-and-pay page, but that page shows only once the Terms and Conditions are
+    live (they are still marked draft). Until then a customer's link goes straight to Sola's card page, with the
+    delivery address already filled in as the billing address (they can change it there). Choose: (a) leave it like that
+    until the Terms go live; (b) show your box before Sola's page now (your words only, no new text); or (c) send no
+    billing address on that straight path, so Sola's page asks for it.
