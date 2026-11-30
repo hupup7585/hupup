@@ -355,6 +355,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
+  paidConfirmedLine: {
+    what: "The line a customer sees after paying by payment link, right above their order (order number, dates, items, total paid and any balance). It shows only once the card payment is really recorded on the order (Sola's notice or Sola's own report), never before; until then the page shows the order and keeps checking for up to one minute. Now \"Thank you, your payment was received and your order is confirmed.\"",
+    where: "Customers coming back from the secure card page to the thank-you page (/paid).",
+    ifChanged: "Customers see the new line on their next payment. Customer words: publishing needs the Owner's \"I approve these exact words\"; Undo puts back the version before.",
+  },
   payClosedNotice: {
     what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",

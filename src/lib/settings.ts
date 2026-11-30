@@ -322,6 +322,8 @@ export const SETTING_DEFAULTS = {
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
+  /** Abraham, Nov 30, 2026, 12:44 AM ET (approved exact): the line over the order on /paid once the payment is recorded. */
+  paidConfirmedLine: "Thank you, your payment was received and your order is confirmed.",
   /** Abraham, Nov 29, 2026, 12:09 AM ET: the pay page during the Shabbes window, his exact words ({start} = Shabbes ends,
    *  Rabbeinu Tam; {end} = one hour later); the line break before "A good Shabbes!" is its own line. */
   payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Saturday night at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
