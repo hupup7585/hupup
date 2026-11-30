@@ -93,7 +93,7 @@ export default async function CalendarPage({
               {days.map((d) => (
                 <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
                   <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
-                    {d === today && <span className="block text-[10px] font-black uppercase">Today</span>}
+                    {d === today && <span className="block text-[10px] font-black">Today</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
                     {/* Every Yom Tov / holiday name in English, with the day of Chanukah (Abraham, Nov 17, 2026) */}
@@ -113,7 +113,7 @@ export default async function CalendarPage({
               if (!items.length) return null;
               return [
                 <tr key={`c${c.id}`}>
-                  <td colSpan={days.length + 1} className="bg-bg px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                  <td colSpan={days.length + 1} className="bg-bg px-4 py-1.5 text-xs font-semibold tracking-wider text-muted">
                     {c.ivrDigit ? `${c.ivrDigit} · ` : ""}{c.name}
                   </td>
                 </tr>,

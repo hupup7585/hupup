@@ -84,24 +84,24 @@ export default async function Home() {
         <section className="bg-hu-sky">
           <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12 lg:pt-16">
             <div>
-              <span className="hu-sticker -rotate-2">Reservations by phone</span>
-              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]">{w.slogan}</h1>
-              {/* Abraham's exact wording, shown in uppercase; the first sentence stays on one line on desktop */}
-              <p data-hero-subtitle className="mt-5 max-w-xl text-base font-semibold uppercase leading-relaxed min-[400px]:text-[17px] xl:max-w-none xl:text-base">
+              <span className="hu-sticker -rotate-2">Reservations by Phone</span>
+              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]">{titleCase(w.slogan)}</h1>
+              {/* Abraham's exact wording, in sentence case (capitals guide, Nov 30, 2026: no ALL CAPS); the first sentence stays on one line on desktop */}
+              <p data-hero-subtitle className="mt-5 max-w-xl text-base font-semibold leading-relaxed min-[400px]:text-[17px] xl:max-w-none xl:text-base">
                 <span className="xl:block xl:whitespace-nowrap">{INTRO_FIRST}</span> {keepName(INTRO_REST)}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {/* Same navy trim as EXPLORE OUR RENTALS beside it (Abraham) */}
-                <CallButton phone={c.phoneE164} label="CALL NOW TO BOOK" className="!min-h-14 border-2 border-hu-deep !px-5 text-lg min-[360px]:!px-8" />
+                {/* Same navy trim as Explore Our Rentals beside it (Abraham) */}
+                <CallButton phone={c.phoneE164} label="Call Now to Book" className="!min-h-14 border-2 border-hu-deep !px-5 text-lg min-[360px]:!px-8" />
                 <a href="#rentals" className="hu-btn-outline !min-h-14 !px-5 text-lg min-[360px]:!px-8">
-                  EXPLORE OUR RENTALS
+                  Explore Our Rentals
                 </a>
               </div>
             </div>
 
             <div className="relative">
               <div className="rounded-[2rem] border-[3px] border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8">
-                <p className="text-sm font-extrabold uppercase tracking-[0.18em] opacity-75">Call to book</p>
+                <p className="text-sm font-extrabold tracking-[0.18em] opacity-75">Call to Book</p>
                 <a data-hero-phone href={`tel:${c.phoneE164}`} className="mt-1 flex items-center gap-3 whitespace-nowrap text-[1.7rem] font-extrabold leading-tight min-[400px]:text-[2rem] sm:text-[2.6rem]">
                   <Phone className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" strokeWidth={ICON_STROKE} aria-hidden />
                   {c.phoneDisplay}
@@ -232,8 +232,8 @@ export default async function Home() {
                       <Icon className="h-8 w-8" strokeWidth={ICON_STROKE} aria-hidden />
                     </span>
                     <div className="md:mt-5">
-                      <p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">{step}</p>
-                      <h3 className="text-2xl font-extrabold">{word}</h3>
+                      <p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">{titleCase(step)}</p>
+                      <h3 className="text-2xl font-extrabold">{titleCase(word)}</h3>
                       <p className="mt-2 max-w-xs text-lg leading-relaxed text-hu-deep/85">{text}</p>
                     </div>
                   </li>
@@ -256,10 +256,10 @@ export default async function Home() {
         {/* FINAL CTA */}
         <section className="bg-hu-yellow">
           <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-20">
-            <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">{w.finalCtaTitle}</h2>
+            <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">{titleCase(w.finalCtaTitle)}</h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg font-medium sm:text-xl">{keepName(w.finalCtaText)}</p>
             <a href={`tel:${c.phoneE164}`} className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-full bg-hu-deep px-9 py-4 text-lg font-bold tracking-wide text-white hover:bg-[#0d2f5a]">
-              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> CALL NOW TO BOOK
+              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> Call Now to Book
             </a>
             <p className="mt-4 text-2xl font-extrabold">{c.phoneDisplay}</p>
           </div>
@@ -283,7 +283,7 @@ export default async function Home() {
                 const i = line.indexOf(": ");
                 return (
                   <li key={line} className="py-3">
-                    <span className="block text-sm font-bold uppercase tracking-wider opacity-70">{line.slice(0, i)}</span>
+                    <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(line.slice(0, i))}</span>
                     <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(line.slice(i + 2))}</span>
                   </li>
                 );
@@ -291,7 +291,7 @@ export default async function Home() {
               {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
                   the phone rings by; the same on Chanukah and Chol Hamoed */}
               <li className="py-3" data-hours-cs>
-                <span className="block text-sm font-bold uppercase tracking-wider opacity-70">Customer service</span>
+                <span className="block text-sm font-bold tracking-wider opacity-70">Customer Service</span>
                 <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
               </li>
             </ul>
@@ -306,14 +306,14 @@ export default async function Home() {
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Store} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-wider opacity-70">Business</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">Business</p>
                   <div className="font-semibold">{BUSINESS_NAME_NB}</div>
                 </div>
               </li>
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Phone} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-wider opacity-70">Phone</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">Phone</p>
                   <div>
                     <a href={`tel:${c.phoneE164}`} className="font-semibold underline underline-offset-4">
                       {c.phoneDisplay}
@@ -324,7 +324,7 @@ export default async function Home() {
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Mail} tone="sky" />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold uppercase tracking-wider opacity-70">Email</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">Email</p>
                   <div className="break-all">
                     <a href={`mailto:${c.email}`} className="font-semibold underline underline-offset-4">
                       {c.email}
@@ -335,7 +335,7 @@ export default async function Home() {
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={MapPin} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-wider opacity-70">Service area</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">Service Area</p>
                   <a
                     href={SERVICE_AREA_MAP_URL}
                     target="_blank"
@@ -355,7 +355,7 @@ export default async function Home() {
                 <li className="flex items-center gap-4 py-4">
                   <IconTile icon={CalendarCheck} tone="sky" />
                   <div>
-                    <p className="text-sm font-bold uppercase tracking-wider opacity-70">Hours</p>
+                    <p className="text-sm font-bold tracking-wider opacity-70">Hours</p>
                     <div className="whitespace-pre-line font-semibold">{c.hours}</div>
                   </div>
                 </li>

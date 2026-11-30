@@ -1,5 +1,6 @@
 import { Truck } from "lucide-react";
 import type { SiteContent } from "@/lib/site-content";
+import { titleCase } from "@/lib/title-case";
 import { DELIVERY_CHARGES, SERVICE_AREA_DELIVERY_NOTE, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, SectionTitle } from "./parts";
 
@@ -13,7 +14,7 @@ export type ServiceAreaStyle = keyof typeof SERVICE_AREA_STYLES;
 /** The live site uses this style. Change to "B" to switch. */
 export const LIVE_SERVICE_AREA_STYLE: ServiceAreaStyle = "A";
 
-const EYEBROW = "text-base font-extrabold uppercase leading-snug tracking-[0.14em] text-hu-deep/75";
+const EYEBROW = "text-base font-extrabold leading-snug tracking-[0.14em] text-hu-deep/75";
 
 /**
  * Service Area: Kiryas Joel card and the nearby-towns card, equal height, side by side from 1024px (the towns card
@@ -28,7 +29,7 @@ export default function ServiceArea({ c, style = LIVE_SERVICE_AREA_STYLE, badge 
         <SectionTitle kicker="Right to your door" title="Service Area" />
         <div data-sa-layout className="mt-8 grid gap-6 lg:grid-cols-[5fr_7fr] lg:items-stretch">
           <div className={`flex flex-col justify-center p-5 sm:p-8 ${v.card}`}>
-            <p className={EYEBROW}>{c.serviceArea.mainLabel}</p>
+            <p className={EYEBROW}>{titleCase(c.serviceArea.mainLabel)}</p>
             <p className="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">{c.serviceArea.main}</p>
             <p className="mt-2 text-lg font-medium text-hu-deep/80">{c.serviceArea.mainSub}</p>
             <p data-sa-delivery-note className="mt-5 flex items-start gap-2 text-base leading-7">
@@ -38,7 +39,7 @@ export default function ServiceArea({ c, style = LIVE_SERVICE_AREA_STYLE, badge 
             <CallButton phone={c.phoneE164} className="mt-7 self-start" />
           </div>
           <div className={`flex flex-col justify-center p-5 sm:p-8 ${v.card}`}>
-            <h3 className={EYEBROW}>{c.serviceArea.alsoTitle}</h3>
+            <h3 className={EYEBROW}>{titleCase(c.serviceArea.alsoTitle)}</h3>
             {/* Even grid: 2 per row on phones, 3 per row from 768px, every tile the same size */}
             <ul data-town-grid className="mt-5 grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3">
               {c.serviceArea.also.map((town) => (

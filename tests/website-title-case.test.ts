@@ -31,9 +31,9 @@ describe("titleCase (Abraham's rule)", () => {
   it("short words stay lowercase except first or last; brand names, capitals and numbers kept", () => {
     expect(titleCase("the price of a rental to book")).toBe("The Price of a Rental to Book");
     expect(titleCase("sign up")).toBe("Sign Up");
-    expect(titleCase("Thank you for booking with Hup Up Attractions!")).toBe("Thank You for Booking With Hup Up Attractions!");
+    expect(titleCase("Thank you for booking with Hup Up Attractions!")).toBe("Thank You for Booking with Hup Up Attractions!");
     expect(titleCase("Kiryas Joel, plus nearby Orange County, NY towns")).toBe("Kiryas Joel, Plus Nearby Orange County, NY Towns");
-    expect(titleCase("CALL TO BOOK")).toBe("CALL TO BOOK");
+    expect(titleCase("CALL TO BOOK")).toBe("Call to Book"); // capitals guide (Nov 30, 2026): no ALL CAPS
     expect(titleCase("Print or save as PDF")).toBe("Print or Save as PDF");
     expect(titleCase("First name (optional)")).toBe("First Name (Optional)");
     expect(titleCase("Review and pay for order #1093")).toBe("Review and Pay for Order #1093");
@@ -74,6 +74,8 @@ describe("Title Case on every public page (source check)", () => {
     for (const f of PUBLIC) {
       // the old SMS Terms (version 1) is kept as a record and never shown while version 3 is on (SmsTermsV3.tsx is checked)
       if (f.endsWith("src/app/sms-terms/page.tsx")) continue;
+      // capitals guide rule 7: the Terms headings are stored with every accepted Terms version (kept; decision list)
+      if (f.endsWith("src/app/terms/page.tsx")) continue;
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/<(h[1-6]|button|legend|label|summary|th)\b[^>]*>\s*([^<{}]*[A-Za-z][^<{}]*?)\s*(?=<|\{)/g)) {
         const t = m[2].replace(/\s+/g, " ").trim();

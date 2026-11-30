@@ -16,6 +16,8 @@ export const revalidate = 3600;
 export default function Terms() {
   // Preview only until Abraham fills in the blanks: the live site has no /terms page yet.
   if (!termsActive()) notFound();
+  // Capitals guide rule 7 (Nov 30, 2026): these ALL-CAPS headings are part of the stored, accepted Terms versions (a
+  // legal record that must match this page), so they stay until Abraham decides (decision list)
   return (
     <LegalPage title="TERMS AND CONDITIONS" updated="November 2026">
       {/* Approved wording (Abraham, sections A-E), verbatim. The full business terms (sections 1-34) follow once the blanks are filled in. */}

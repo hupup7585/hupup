@@ -85,7 +85,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
             editing === s.id ? (
               <li key={s.id} className="py-3">
                 <form action={(f) => run(() => updateServiceAction(orderId, s.id, f), () => setEditing(null))} className="space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wide text-muted">Service {n + 1}</div>
+                  <div className="text-xs font-bold tracking-wide text-muted">Service {n + 1}</div>
                   <Fields help={help} s={s} />
                   <div className="flex gap-2">
                     <button className="btn-dark" disabled={pending}>Save</button>
@@ -96,7 +96,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
             ) : (
               <li key={s.id} className="flex flex-wrap items-start justify-between gap-2 py-2" data-service-row={n + 1}>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wide text-muted">Service {n + 1}</div>
+                  <div className="text-xs font-bold tracking-wide text-muted">Service {n + 1}</div>
                   <div className="font-semibold">{s.name}</div>
                   {s.note && <div className="text-xs text-muted">Note: {s.note}{s.showNoteOnReceipt ? " (also on the receipt)" : " (staff only)"}</div>}
                   <div className="text-xs text-muted">{s.taxable ? "Taxable" : "Not taxed"}{s.locked ? " · Paid for: locked (use Refund to give money back)" : ""}</div>
@@ -124,7 +124,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
       )}
       {adding && (
         <form action={(f) => run(() => addServiceAction(orderId, f), () => setAdding(false))} className="mt-3 space-y-3 rounded-xl border border-line p-3" data-new-service>
-          <div className="text-xs font-bold uppercase tracking-wide text-muted">Service {services.length + 1}</div>
+          <div className="text-xs font-bold tracking-wide text-muted">Service {services.length + 1}</div>
           <Fields help={help} />
           <div className="flex gap-2">
             <button className="btn-dark" disabled={pending}>Add service</button>

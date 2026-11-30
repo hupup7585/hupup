@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { DIRECTORY_COLUMNS_YIDDISH } from "@/lib/directory-list";
 import DirectoryPreviewForm from "./DirectoryPreviewForm";
 import DirectorySheet from "./DirectorySheet";
+import { titleCase } from "@/lib/title-case";
 import LookupBox from "./LookupBox";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function DirectoryPage() {
           ["Shared numbers", now.shared],
         ].map(([label, n]) => (
           <div key={label} className="rounded-2xl border border-[#D9E3F0] bg-gradient-to-br from-white to-[#F3F7FC] px-5 py-4 shadow-sm">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7C93]">{label}</div>
+            <div className="text-xs font-bold tracking-wider text-[#6B7C93]">{titleCase(String(label))}</div>
             <div className="text-3xl font-black tabular-nums text-[#123D73]">{Number(n).toLocaleString()}</div>
           </div>
         ))}

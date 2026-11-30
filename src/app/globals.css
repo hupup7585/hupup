@@ -47,10 +47,10 @@ html {
   @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 py-2 text-navy outline-none focus:border-navy focus:ring-2 focus:ring-sky/50;
 }
 .label {
-  @apply mb-1 block text-xs font-bold uppercase tracking-wide text-muted;
+  @apply mb-1 block text-xs font-bold tracking-wide text-muted;
 }
 .th {
-  @apply border-b-2 border-navy/15 bg-bg px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-navy/70;
+  @apply border-b-2 border-navy/15 bg-bg px-3 py-2.5 text-left text-xs font-bold tracking-wide text-navy/70;
 }
 .td {
   @apply border-b border-line px-3 py-3 align-top;
@@ -85,7 +85,7 @@ html {
   @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-hu-deep bg-white px-6 py-3 text-base font-bold tracking-wide text-hu-deep transition-colors hover:bg-hu-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-hu-deep;
 }
 .hu-sticker {
-  @apply inline-block rounded-full border-2 border-hu-deep bg-hu-yellow px-4 py-1.5 text-sm font-extrabold uppercase tracking-wide text-hu-deep;
+  @apply inline-block rounded-full border-2 border-hu-deep bg-hu-yellow px-4 py-1.5 text-sm font-extrabold tracking-wide text-hu-deep;
 }
 }
 

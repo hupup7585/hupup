@@ -121,7 +121,7 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
           </button>
         )}
       </label>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-muted">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-muted">
         {WEEKDAYS.map((w) => (
           <div key={w}>{w}</div>
         ))}
@@ -180,7 +180,7 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
                   <span className="flex flex-wrap items-center justify-between gap-1">
                     <span className="text-sm font-bold">{Number(d.date.slice(8))}</span>
                     {isToday && (
-                      <span className="text-[10px] font-black uppercase leading-none" data-today-tag>
+                      <span className="text-[10px] font-black leading-none" data-today-tag>
                         Today
                       </span>
                     )}

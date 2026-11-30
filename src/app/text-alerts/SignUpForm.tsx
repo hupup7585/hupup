@@ -66,7 +66,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         {/* Promotional list: the larger, highlighted choice (Abraham). Still unchecked; consent wording unchanged. */}
         <div data-consent="marketing" className="rounded-3xl border-[3px] border-hu-deep bg-hu-yellow/30 p-5 shadow-[6px_6px_0_#123D73] sm:p-7">
           <h2 data-promo-title className="text-2xl font-extrabold leading-tight sm:text-3xl">{PROMO_TITLE}</h2>
-          <p data-promo-heading className="mt-1 text-lg font-extrabold uppercase tracking-[0.14em] sm:text-xl">{PROMO_HEADING}</p>
+          <p data-promo-heading className="mt-1 text-lg font-extrabold tracking-[0.14em] sm:text-xl">{PROMO_HEADING}</p>
           <p className="mt-3 text-lg font-semibold">Members get:</p>
           <ul data-promo-benefits className="mt-2 grid gap-x-6 gap-y-1.5 text-lg sm:grid-cols-2">
             {PROMO_BENEFITS.map((b) => (
@@ -124,7 +124,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
         </p>
       ) : (
         <button type="submit" disabled={pending || Boolean(disabledReason)} className="hu-btn disabled:opacity-60">
-          {pending ? "Signing up..." : "SIGN UP"}
+          {pending ? "Signing up..." : "Sign Up"}
         </button>
       )}
     </form>

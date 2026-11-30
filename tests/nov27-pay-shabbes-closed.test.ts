@@ -61,7 +61,7 @@ describe("payment links on Shabbes and Yom Tov", () => {
     setNow(tenBefore);
     const html = await page();
     expect(html).toContain("data-payments-closed");
-    expect(html).toContain("Thank You for Booking With Hup Up Attractions!");
+    expect(html).toContain("Thank You for Booking with Hup Up Attractions!"); // capitals guide: "with" is a short word
     expect(html).toContain("A Good Shabbos!"); // the blessing heading (Abraham, Nov 30, 12:39 and 12:42 AM)
     expect(html).not.toContain("data-rental-window");
     expect(html).not.toMatch(/PayForm|xAmount/);
