@@ -25,3 +25,18 @@ live site until Abraham approves it word for word.
 | O2 | Terms headings in ALL CAPS ("TERMS AND CONDITIONS", "HUP UP ATTRACTIONS INC.", "A. ACCEPTANCE OF TERMS" ... "E. MODIFICATIONS TO TERMS") | Kept (capitals guide rule 7): stored word for word with every accepted Terms version; changing them needs a new Terms version. |
 | O3 | Section break (logo mock-up item 4) | Previews at /admin/mockups/section-break (every spot, numbered 1-9) and /admin/mockups/section-break-pick (recommended: Break 2, between Our Rentals and Why Choose Hup Up Attractions). |
 | O4 | ALL-CAPS switch codes staff type to confirm ("TURN ON CALL RECORDING" ...) | Kept (capitals guide rule 7). |
+
+### O1 in detail: every place the website still says "reply YES" (checked Nov 30, 2026, 2:50 PM ET)
+
+Since decision 17 a website sign-up is enrolled at once, and since Nov 27 texting JOIN is too (`src/lib/catalog-join.ts`).
+The phone key, staff sign-ups and START still use the YES step, so those lines stay. Three website texts are now
+wrong, and only Abraham's words can replace them:
+
+| # | Where | Words today | Why it is wrong now |
+|---|-------|-------------|---------------------|
+| 1 | Promotions checkbox (home page Stay Informed and /text-alerts), `src/lib/sms-terms-v2.ts:27` | "... I am signed up only when I reply YES to that confirmation text within 24 hours. ..." | The box signs up at once (decision 17). |
+| 2 | Line under the boxes on /text-alerts, `src/app/text-alerts/SignUpForm.tsx:103` | "You can also text JOIN to (845) 415-7585 to request a confirmation text. You are signed up only when you reply YES to that text within 24 hours." | JOIN signs up at once, and the SMS Terms already say so (new finding: the two pages disagree). |
+| 3 | SMS Terms, How to Join, `src/app/sms-terms/SmsTermsV3.tsx:19` | "... You may also request our confirmation text by checking the promotional box on our website, pressing a key on our phone line, asking our team, or texting START ... You are then enrolled when you reply YES ..." | Still right for the phone key, staff and START; not for the website box. |
+
+Nothing was changed: these are customer words. Line 1 is also the stored consent wording, so each sign-up after the
+change records the new version (as with the Terms).
