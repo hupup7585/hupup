@@ -221,10 +221,13 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   }
   // Deep check 14:58 V32: the confirmation we send as the reply is kept with the customer's texts like every other text
   if (reply)
-    await db
-      .insert(schema.messages)
-      .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null })
-      .catch((e) => console.error("[sms reply log] failed:", (e as Error).message));
+    try {
+      await db
+        .insert(schema.messages)
+        .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null });
+    } catch (e) {
+      console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
+    }
   // Immediately after the opt-out is saved: no promotion that was queued, held or scheduled may still go out.
   if (effects.cancelAll) await cancelQueuedMessages(from);
   else if (effects.cancelPromos) await cancelQueuedPromotions(from);
