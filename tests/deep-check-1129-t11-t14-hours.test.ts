@@ -28,9 +28,9 @@ describe("deep check Nov 29 T11: a schedule's own dates never open on Shabbes or
 });
 
 describe("deep check Nov 29 T14: the night after Yom Tov", () => {
-  it("customer service rings at 9 PM after Yom Kippur (Mon Oct 11, 2027) and after the 2nd day of Rosh Hashanah (Sun Oct 3)", () => {
-    expect(opens("cs", "2027-10-12T01:00:00Z")).toBe(true);
-    expect(opens("cs", "2027-10-04T01:00:00Z")).toBe(true);
+  it("Abraham, Nov 30, 2026, 12:53 AM ET: 9 PM after Yom Kippur (Mon Oct 11, 2027) and after the 2nd day of Rosh Hashanah (Sun Oct 3) is like Saturday night (closed by default)", () => {
+    expect(opens("cs", "2027-10-12T01:00:00Z")).toBe(opens("cs", "2027-10-17T01:00:00Z")); // = Saturday night Oct 16
+    expect(opens("cs", "2027-10-04T01:00:00Z")).toBe(false);
   });
   it("still closed during Yom Tov, and between the two days of Rosh Hashanah (Sat night Oct 2, 2027)", () => {
     expect(opens("cs", "2027-10-11T16:00:00Z")).toBe(false); // Yom Kippur noon

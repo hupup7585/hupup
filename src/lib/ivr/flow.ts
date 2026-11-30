@@ -2127,7 +2127,10 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
     sp(vr, ctx, "catalog_text_not_yet");
     return back(vr, "catalog-email", { p: "cat" });
   }
-  sp(vr, ctx, "catalog_texted");
+  // Abraham, Nov 30, 2026, 12:29 AM ET: the same ending as the email path (piece 1, the shared star line, "Thank you for
+  // calling Hup Up Attractions!", the shared "Bye for now!"); star = the main menu, no key = the call ends
+  const g = keypad(vr, url("catalog-done"));
+  menuRun(g, ctx, "catalog_texted", ["catalog_texted", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
   vr.hangup();
   return vr;
 }
@@ -2902,7 +2905,9 @@ const handlers: Record<string, Handler> = {
     }
     // Box 109 (Abraham, Nov 22, 2026): star = the main menu; no key = the call ends
     const g = keypad(vr, url("catalog-done"));
-    menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_main_star", "pause", "catalog_bye"]);
+    // Abraham, Nov 30, 2026, 12:29 AM ET: piece 1, the shared star line, "Thank you for calling Hup Up Attractions!" and
+    // the shared "Bye for now!" (catalog_bye plays its lead, then goodbye_bye_for_now)
+    menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
     vr.hangup();
     return vr;
   },

@@ -20,21 +20,18 @@ const out = async (phone: string) => (await db.select().from(schema.messages).wh
 const pending = (phone: string) => db.select().from(schema.smsReenrollRequests).where(and(eq(schema.smsReenrollRequests.phone, phone), eq(schema.smsReenrollRequests.status, "pending")));
 
 describe("D6: STOP, JOIN, NOPROMO, START (one pending request per number)", () => {
-  it("START asks YES for order texts (no crash, no second question); YES brings order texts back", async () => {
+  it("START (decision U26, Nov 30, 2026): order texts back at once, no question (no crash; Twilio's retry does nothing twice)", async () => {
     const p = "+18455558801";
     await text(p, "STOP");
     await text(p, "JOIN");
     await text(p, "NOPROMO");
-    await text(p, "START", "SMdc0858-start-1"); // before the fix: threw on sms_reenroll_requests (and every retry did)
+    await text(p, "START", "SMdc0858-start-1");
     await text(p, "START", "SMdc0858-start-1"); // Twilio's retry: nothing twice
-    const waiting = await pending(p);
-    expect(waiting.map((r) => r.scope)).toEqual(["transactional"]);
-    await text(p, "YES");
+    expect(await pending(p)).toEqual([]);
     const { orderTextsStopped } = await import("@/lib/sms-consent");
     expect(await orderTextsStopped(db as never, p)).toBe(false);
-    expect(await out(p)).toContain("consent_confirmation");
   });
-  it("a promotions YES question waiting when START comes in gives way to the order-texts one", async () => {
+  it("a promotions YES question waiting when START comes in is closed: START signs up", async () => {
     const p = "+18455558804";
     await text(p, "STOP");
     await text(p, "JOIN");
@@ -42,7 +39,8 @@ describe("D6: STOP, JOIN, NOPROMO, START (one pending request per number)", () =
     const { requestPromoByCustomer } = await import("@/lib/sms-reenroll");
     await requestPromoByCustomer(p, "test: website box");
     await text(p, "START");
-    expect((await pending(p)).map((r) => r.scope)).toEqual(["transactional"]);
+    expect(await pending(p)).toEqual([]);
+    expect((await db.select().from(schema.customers).where(eq(schema.customers.phone, p)))[0].marketingOptIn).toBe(true);
   });
 });
 

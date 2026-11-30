@@ -103,7 +103,7 @@ describe("V32: a picture text with no answer from Twilio is never sent twice", (
     const pictureBody = pictureCopies()[0].body;
     // no second copy of the picture message's words without the picture
     expect(toCaller().filter((m) => m.body === pictureBody && !m.media?.length)).toHaveLength(0);
-    expect(said(done)).toEqual([PROMPTS.catalog_texted.text]);
+    expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET: the 4 pieces
     const rows = await pictureRowsWords();
     expect(rows.find((r) => (r.mediaUrls ?? []).length)?.twilioSid).toBe(pictureCopies()[0].sid);
   });
@@ -113,7 +113,7 @@ describe("V32: a picture text with no answer from Twilio is never sent twice", (
     const done = await catalogByText();
     expect(pictureCopies()).toHaveLength(0);
     expect(toCaller()).toHaveLength(2); // the words, then the plain copy of the picture message
-    expect(said(done)).toEqual([PROMPTS.catalog_texted.text]);
+    expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET: the 4 pieces
   });
 
   it("timeout and Twilio's log can't be read: not resent, the row says why", async () => {
@@ -133,6 +133,6 @@ describe("V32: a picture text with no answer from Twilio is never sent twice", (
     expect(toCaller()).toHaveLength(2);
     const rows = await pictureRowsWords();
     expect(rows.some((r) => r.status === "failed" && r.errorCode === "11200")).toBe(true);
-    expect(said(done)).toEqual([PROMPTS.catalog_texted.text]);
+    expect(said(done)).toEqual([PROMPTS.catalog_texted.text, PROMPTS.catalog_back_to_menu.text, "Thank you for calling Hup Up Attractions!", "Bye for now!"]); // Nov 30, 2026, 12:29 AM ET: the 4 pieces
   });
 });

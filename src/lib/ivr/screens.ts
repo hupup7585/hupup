@@ -117,7 +117,7 @@ export const SCREENS: Record<string, ScreenInfo> = {
     "lines": [
       "went_wrong",
       "catalog_emailed",
-      "catalog_main_star",
+      "catalog_back_to_menu",
       "catalog_bye"
     ],
     "keys": "",

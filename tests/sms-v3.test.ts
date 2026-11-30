@@ -51,28 +51,20 @@ afterAll(() => {
 
 describe("JOIN and YES", () => {
   const P = "+18455550601";
-  it("START sends the exact YES request; START again neither confirms nor repeats it (Abraham, Nov 29, 2026: JOIN signs up at once, START asks YES)", async () => {
+  it("START signs up at once (decision U26, Nov 30, 2026, 12:30 AM ET): no YES request; the approved sign-up text once; START again repeats nothing", async () => {
     await text(P, "Hi, do you have bounce houses Sunday?");
     expect(sentTo(P)).toEqual([]); // a normal question never signs up or invites
     await text(P, "START");
-    expect(sentTo(P)).toEqual([promoConfirmRequestSms()]);
+    expect(sentTo(P)).toEqual([SEASONAL_JOIN_CONFIRM_TEXT]);
+    await text(P, "start");
+    expect(sentTo(P)).toHaveLength(1);
+    expect((await consents(P, "marketing")).map((r) => [r.action, r.keyword])).toEqual([["opt_in", "START"]]);
+    expect((await customer(P)).marketingOptIn).toBe(true);
+    // the YES request text itself is unchanged (the website box, staff and the phone still use it)
     expect(promoConfirmRequestSms()).toBe(
       "Hup Up Attractions: You requested to join our seasonal promotional text program. You may receive up to 5 promotional messages per calendar year, including seasonal offers, discount codes, and rental deals. Message and data rates may apply. Reply YES within 24 hours to confirm. Reply STOP to unsubscribe. Reply HELP for assistance. Terms: https://hupup.vercel.app/sms-terms",
     );
-    await text(P, "start");
-    expect(sentTo(P)).toHaveLength(1);
-    expect(await consents(P, "marketing")).toHaveLength(0);
-  });
-  it("YES within 24 hours activates promo consent, linked to the request, and sends the exact sign-up text", async () => {
-    await text(P, "Yes");
-    const rows = await consents(P, "marketing");
-    expect(rows.map((r) => r.action)).toEqual(["opt_in"]);
-    expect(rows[0].response).toMatch(/texted "Yes" to the promotional confirmation sent .* \(requested by texted "START"\)/);
-    const [req] = await db.select().from(schema.smsReenrollRequests).where(eq(schema.smsReenrollRequests.phone, P));
-    expect(req).toMatchObject({ status: "confirmed", confirmConsentId: rows[0].id }); // confirmation linked to the original request
-    expect(sentTo(P).at(-1)).toBe(SEASONAL_JOIN_CONFIRM_TEXT); // Nov 27, 2026: the approved sign-up confirmation
     expect(PROMO_ENROLLED_SMS).toBe("Hup Up Attractions: You are signed up for seasonal promo texts, up to 5 per year. Msg & data rates may apply. Reply NOPROMO to stop promos, STOP to stop all texts, HELP for help.");
-    expect((await customer(P)).marketingOptIn).toBe(true);
   });
   it("a second YES does nothing (no duplicate enrollment)", async () => {
     await text(P, "YES");
@@ -150,17 +142,17 @@ describe("NOPROMO and NO PROMO", () => {
 });
 
 describe("START then YES, and HELP", () => {
-  it("START restores nothing alone; YES within 24 hours restores order texts only, never promos", async () => {
+  it("STOP then START (U26): order texts and promos both on at once; no confirmation text (signed up before, 12:31 AM ET)", async () => {
     const P = "+18455551001";
     const c = await optInOrders(P);
     await db.update(schema.customers).set({ marketingOptIn: true }).where(eq(schema.customers.id, c.id));
     await text(P, "STOP");
+    const before = sentTo(P).length;
     await text(P, "START");
-    expect((await customer(P)).smsOptOut).toBe(true);
-    await text(P, "YES");
     const after = await customer(P);
     expect(after.smsOptOut).toBe(false);
-    expect(after.marketingOptIn).toBe(false);
+    expect(after.marketingOptIn).toBe(true);
+    expect(sentTo(P).slice(before).filter((t) => /reply YES/i.test(t))).toEqual([]);
   });
   it("HELP: Twilio answers with the approved text, the app sends nothing (one reply only, Nov 16, 2026); the text still names the business, phone and email", async () => {
     const r = await text("+18455551002", "HELP");

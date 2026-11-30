@@ -523,6 +523,29 @@ export const messages = pgTable(
   (t) => [index("messages_contact_idx").on(t.contactPhone, t.createdAt), index("messages_customer_idx").on(t.customerId), index("messages_held_idx").on(t.status, t.sendAfter)],
 );
 
+/** Text auto-replies (Abraham, Nov 30, 2026, 12:33 / 12:34 / 12:38 AM ET): the Owner's keyword replies (Admin). */
+export const smsAutoReplies = pgTable("sms_auto_replies", {
+  id: serial("id").primaryKey(),
+  /** One or more keywords, comma separated ("CATALOG, PRICES") */
+  keywords: text("keywords").notNull(),
+  reply: text("reply").notNull().default(""),
+  /** An attached file (message_files), sent by MMS or as a link */
+  fileId: integer("file_id"),
+  enabled: boolean("enabled").notNull().default(true),
+  /** Sends the catalog (its words and pictures) instead of / as the reply */
+  isCatalog: boolean("is_catalog").notNull().default(false),
+  /** "Do not send again to the same number for" (null = the Admin default: 30 days, the catalog 7 days) */
+  repeatAmount: integer("repeat_amount"),
+  repeatUnit: text("repeat_unit").$type<"minutes" | "hours" | "days">().notNull().default("days"),
+  /** "Only answer if the customer already texted" this reply's keyword, "within" the window below */
+  afterReplyId: integer("after_reply_id"),
+  afterAmount: integer("after_amount").notNull().default(1),
+  afterUnit: text("after_unit").$type<"minutes" | "hours" | "days">().notNull().default("hours"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: integer("updated_by"),
+});
+
 export const smsConsents = pgTable(
   "sms_consents",
   {

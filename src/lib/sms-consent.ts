@@ -104,6 +104,9 @@ export type RecordConsentInput = {
   viaPromoConfirmation?: boolean;
   /** Abraham, Nov 29, 2026, 12:13 AM: texting JOIN signs the number up for promotional texts right away (no YES step). */
   viaJoinKeyword?: boolean;
+  /** Decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET): texting START restores order texts and signs up for
+   *  promotional texts right away (no YES step), like JOIN. */
+  viaStartKeyword?: boolean;
   /** The keyword the customer texted (JOIN, START, ...), kept on the record. */
   keyword?: string | null;
 };
@@ -114,8 +117,10 @@ export type RecordConsentInput = {
  *    disclosure; or
  *  - the carrier-standard START keyword, for order and service texts only (never promotions).
  */
-export function assertApprovedEnrollment(input: Pick<RecordConsentInput, "action" | "scope" | "source" | "method" | "disclosureRead" | "viaStartConfirmation" | "viaPromoConfirmation" | "viaJoinKeyword">) {
+export function assertApprovedEnrollment(input: Pick<RecordConsentInput, "action" | "scope" | "source" | "method" | "disclosureRead" | "viaStartConfirmation" | "viaPromoConfirmation" | "viaJoinKeyword" | "viaStartKeyword">) {
   if (input.action !== "opt_in") return;
+  // Decision U26 (Nov 30, 2026, 12:30 AM ET): START signs up for both, right away
+  if (input.source === "keyword" && input.viaStartKeyword) return;
   if (input.source === "sms_reply") {
     if (input.scope !== "marketing" || !input.viaPromoConfirmation) throw new Error("A text reply only enrolls as a YES to the promotional confirmation text.");
     return;
@@ -187,8 +192,8 @@ export async function recordConsentDetailed(input: RecordConsentInput, exec: Exe
     stoppedByKeyword ||
     (input.action === "opt_in" &&
       (await exec.select({ phone: schema.customers.phone, optOut: schema.customers.smsOptOut }).from(schema.customers).where(and(eq(schema.customers.phone, input.phone), eq(schema.customers.smsOptOut, true))).limit(1)).some((r) => r.optOut === true && r.phone === input.phone));
-  if (input.action === "opt_in" && stopped && !input.viaStartConfirmation && !input.viaJoinKeyword) {
-    throw new ConsentBlockedError("This customer replied STOP. They must text START and reply YES to receive order texts again; promotions need a new sign-up after that.");
+  if (input.action === "opt_in" && stopped && !input.viaStartConfirmation && !input.viaJoinKeyword && !input.viaStartKeyword) {
+    throw new ConsentBlockedError("This customer replied STOP. They must text START to receive texts again.");
   }
   const [row] = await exec.insert(schema.smsConsents).values({
     customerId: customer.id,

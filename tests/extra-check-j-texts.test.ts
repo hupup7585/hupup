@@ -28,7 +28,7 @@ describe("extra check J: text messages", () => {
     expect((await rows(phone)).map((c) => c.marketingOptIn)).toEqual([false, false]);
   });
 
-  it("J1: STOP blocks and turns promotions off on every record; START then YES never brings a duplicate's old promo sign-up back", async () => {
+  it("J1: STOP blocks and turns promotions off on every record; START (U26, Nov 30, 2026) turns both back on for every record, as a new sign-up", async () => {
     const phone = "+18455550602";
     await db.insert(schema.customers).values([
       { phone, name: "A", marketingOptIn: true },
@@ -40,23 +40,19 @@ describe("extra check J: text messages", () => {
       [true, false],
     ]);
     await text(phone, "START", "SMJ1c");
-    await text(phone, "YES", "SMJ1d");
     expect((await rows(phone)).map((c) => [c.smsOptOut, c.marketingOptIn])).toEqual([
-      [false, false],
-      [false, false],
+      [false, true],
+      [false, true],
     ]);
   });
 
-  it("J3: a STOP saved on another record still lets START and YES lift the block", async () => {
+  it("J3: a STOP saved on another record still lets START lift the block (U26: no YES)", async () => {
     const phone = "+18455550603";
     await db.insert(schema.customers).values([
       { phone, name: "A" },
       { phone, name: "B", smsOptOut: true }, // e.g. a carrier 21610 on an order text to record B
     ]);
     await text(phone, "START", "SMJ3a");
-    const [pending] = await db.select().from(schema.smsReenrollRequests).where(and(eq(schema.smsReenrollRequests.phone, phone), eq(schema.smsReenrollRequests.status, "pending")));
-    expect(pending).toBeTruthy();
-    await text(phone, "YES", "SMJ3b");
     expect((await rows(phone)).every((c) => !c.smsOptOut)).toBe(true);
   });
 

@@ -81,7 +81,7 @@ describe("key 8: catalog (Abraham, Phone Menu v3)", () => {
     expect(h.emails).toHaveLength(0); // not sent before box 108a
     expect(redirect(await call("catalog-save-choice", { Digits: "#" }))).toBe("catalog-send");
     const done = plain(await call("catalog-send"));
-    expect(done).toContain("We just emailed you our catalog!");
+    expect(done).toContain("We have just emailed you our catalog!");
     expect(done).toContain("<Hangup/>");
     expect(h.emails).toHaveLength(1);
     expect(h.emails[0].to).toBe("yossi@gmail.com");
@@ -142,7 +142,7 @@ describe("Batch 2 (Abraham, Nov 25, 2026): box 108a and box 35", () => {
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, OWNER));
     expect(c.email).toBe("dovid@gmail.com");
     expect(h.emails).toHaveLength(0);
-    expect(plain(await call("catalog-send"))).toContain("We just emailed you our catalog!");
+    expect(plain(await call("catalog-send"))).toContain("We have just emailed you our catalog!");
     expect(h.emails[0].to).toBe("dovid@gmail.com");
   });
 });
