@@ -404,3 +404,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   4,682 passed / 9 failed at each, and the same 9 fail with the faked clock set to now (fake-timer side effects in
   custom-charge-order, jobs-backup, nov23-welcome-back, refunds, stripe-ops, units; all pass on the real clock). No test
   will block a merge on those days. Temporary config removed; nothing committed.
+- **Deep-check column, B35 FIXED (408baf78, claude/elegant-clarke-jyx34l)**: every card try declined -> the unpaid days
+  go back to the cart, so the call back the caller is told to make offers them (welcome back) instead of "not available"
+  (their own payment hold); unconfirmed tries keep Payment pending (whole calls, fails before). A second whole-call hunt
+  (laser sets / packs / mazes / ocean balls / paddle boats, cart editing and stock, pay by phone, main-menu keys day and
+  night, *74 lock) found nothing else. Deep-check column empty again.
