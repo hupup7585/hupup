@@ -898,6 +898,31 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
+  siteTextUpdatesHeading: {
+    what: "The big heading at the top of the Get Text Updates page (now \"Get Text Updates\"). Shown in Title Case.",
+    where: "Website visitors on the Get Text Updates page (/text-alerts).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteTextUpdatesIntro: {
+    what: "The sentence under that heading (now \"Choose the texts you’d like from Hup Up Attractions. You can opt out at any time.\"). The sign-up boxes and their consent words below it stay as they are.",
+    where: "Website visitors on the Get Text Updates page (/text-alerts).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteStayKicker: {
+    what: "The small label above the Stay Informed title at the bottom of the home page (now \"Never miss a deal\"). Shown in Title Case.",
+    where: "Website visitors, at the bottom of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteStayTitle: {
+    what: "The title of the Stay Informed box at the bottom of the home page (now \"Stay Informed\").",
+    where: "Website visitors, at the bottom of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteStayIntro: {
+    what: "The sentence under the Stay Informed title (now \"Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.\"). The \"up to 5 promo texts a year\" line and the consent words stay as they are.",
+    where: "Website visitors, at the bottom of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
