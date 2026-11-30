@@ -313,3 +313,35 @@ Nothing was changed until you decide.
     (Nov 29, about 3:18 PM to 10:35 PM ET) were priced with ocean balls for one day. When their total is next
     refreshed, the ocean balls add a second day, so a paid booking would show a balance due. Please check the Dec 4 and
     Dec 11 bookings that have ocean balls.
+
+## From the Nov 30, 3:00 AM deep check (docs/audit/2026-11-30-0300-deep-check.md)
+
+54 is now answered for the homepage with your own approved lines (Z4): after signing up, the homepage shows "Thank you,
+you are now signed up." and "A confirmation text is on its way. You may reply STOP at any time to unsubscribe.", or
+"This phone number is already signed up for our text offers." when the number is already on the list.
+
+59. **Website promo box, JOIN line and SMS Terms still say "signed up only when you reply YES" (Z3).** Since decision
+    17 (website), your Nov 29 12:13 AM rule (JOIN) and U26 (START), a number is signed up at once. But the promo box
+    the customer ticks still says "Text me a confirmation to join ... I am signed up only when I reply YES to that
+    confirmation text within 24 hours." (and that sentence is saved as the customer's consent record), the line under
+    the /text-alerts form says "You are signed up only when you reply YES to that text within 24 hours.", and /sms-terms
+    says the website box and START sign up "when you reply YES". Please give the new words for the box, the JOIN line
+    and the SMS Terms paragraph (then the consent version is updated). Until then the saved consent text does not
+    match what happens.
+60. **Payment link "restarts with 5 minutes" (Z9).** Today every press of "Continue to Secure Payment" (and, while the
+    Terms are draft, every time the link is opened) restarts the hold at 5 minutes, so reloading every 4 minutes keeps
+    the items held without end. Should the 5-minute restart happen once per link (then only "add 3 minutes", up to
+    2 times, and a decline's 5 minutes extend it), or every time?
+61. **Offers page "Mutze Shabbes alone, days charged" (Z17).** The setting is saved but no price uses it (the Mutze
+    Shabbes price setting, percent or minus, sets the price). Remove it from the Offers page, or make it change the
+    price?
+62. **A customer discount on an unpaid booking (Z34).** When an unpaid booking is repriced after the discount's last
+    day (for example staff change the address), the discount drops and the next link charges more than the phone said.
+    Should the discount count by the day the booking was made?
+63. **Text auto-replies while "Customer texts to test numbers only" is on.** Auto-replies are blocked then (the catalog
+    a customer asks for is not). Should auto-replies go out like the catalog?
+64. **Mutze Shabbes price over 100% (Chanukah).** Today it applies to the rentals only (a balloon twice, ocean balls
+    once). Decision 47 says every item twice on a two-full-day booking. Should the Mutze Shabbes price apply to every
+    item?
+65. **Free-delivery promo on Chanukah and Chol Hamoed days.** The promo switch (off today) would give free delivery on
+    those days too. Is free delivery a "promo" under "no promos, discounts or offers those weeks"?
