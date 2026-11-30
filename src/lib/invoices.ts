@@ -261,8 +261,17 @@ export function displayStatus(doc: Invoice, paidCents: number, creditCents: numb
 }
 
 export async function listDocs(kind?: DocKind) {
-  const docs = await db.select().from(schema.bookInvoices).orderBy(desc(schema.bookInvoices.id)).limit(200);
-  const list = kind ? docs.filter((d) => d.kind === kind) : docs;
+  // Deep check Nov 30 06:00 A25: the latest 200 of this kind (the kind was filtered after the 200, so quotes could crowd
+  // out invoices), plus every draft and every issued invoice not paid in full, however old, so it can still be paid
+  const ofKind = kind ? eq(schema.bookInvoices.kind, kind) : undefined;
+  const latest = await db.select().from(schema.bookInvoices).where(ofKind).orderBy(desc(schema.bookInvoices.id)).limit(200);
+  const stillOpen = await db
+    .select()
+    .from(schema.bookInvoices)
+    .where(and(ofKind, or(eq(schema.bookInvoices.status, "draft"), and(eq(schema.bookInvoices.status, "open"), sql`${schema.bookInvoices.amountCents} > COALESCE((SELECT SUM(e.amount_cents) FROM book_entries e WHERE e.invoice_id = ${schema.bookInvoices.id}), 0)`))))
+    .orderBy(desc(schema.bookInvoices.id));
+  const seen = new Set(latest.map((d) => d.id));
+  const list = [...latest, ...stillOpen.filter((d) => !seen.has(d.id))].sort((a, b) => b.id - a.id);
   const ids = list.map((d) => d.id);
   const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
