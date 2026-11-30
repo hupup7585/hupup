@@ -36,7 +36,7 @@ const sale = (id: number, amount: string, ref: string, et = "2026-11-29 20:30:00
 const get = async (id: number) => (await db.select().from(schema.orders).where(eq(schema.orders.id, id)))[0];
 async function posCardOrder(id?: number) {
   // New booking with card payment: waiting for payment, its card page out (held 25 minutes)
-  const [o] = await db.insert(schema.orders).values({ ...(id ? { id } : {}), status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-06", pickupDate: "2026-12-07", subtotalCents: 23247, totalCents: 23247, holdExpiresAt: new Date(Math.max(NOW.getTime(), Date.now()) + 25 * 60_000) /* never already over by the real clock (the payment step reads it) */, linkHoldKind: "admin" } as never).returning();
+  const [o] = await db.insert(schema.orders).values({ ...(id ? { id } : {}), status: "PENDING_PAYMENT", channel: "POS", eventDate: "2026-12-06", pickupDate: "2026-12-07", subtotalCents: 23247, totalCents: 23247, holdExpiresAt: new Date(NOW.getTime() + 25 * 60_000), linkHoldKind: "admin" } as never).returning();
   return o.id;
 }
 
