@@ -207,14 +207,20 @@ export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked:
   // Deep check Nov 29 U21: each due row is claimed first (its next time moved 10 minutes on, only if no other run moved
   // it), so two runs at the same moment never both check one address or both text the Owner; checkOne sets the real
   // next time, and a row whose check fails is simply tried again 10 minutes later
+  const claimFresh = (a: { claimAt?: string }) => Boolean(a.claimAt) && now.getTime() - new Date(a.claimAt!).getTime() < 10 * 60_000;
   for (const r of due) {
+    // Deep check Nov 30 W (V42 rest): the row's waiting texts are claimed together with the row (checkOne sends them),
+    // so another run's held-texts loop never sends the same text at the same time; a row whose waiting texts another
+    // run is sending right now is left for the next run
+    if ((r.alerts ?? []).some((a) => !a.sentAt && claimFresh(a))) continue;
+    const mine = (r.alerts ?? []).map((a) => (a.sentAt ? a : { ...a, claimAt: now.toISOString() }));
     const [claimed] = await db
       .update(schema.addressChecks)
-      .set({ nextAt: new Date(now.getTime() + 10 * 60_000) })
-      .where(and(eq(schema.addressChecks.orderId, r.orderId), lte(schema.addressChecks.nextAt, now)))
+      .set({ nextAt: new Date(now.getTime() + 10 * 60_000), alerts: mine })
+      .where(and(eq(schema.addressChecks.orderId, r.orderId), lte(schema.addressChecks.nextAt, now), sql`${schema.addressChecks.alerts} = ${JSON.stringify(r.alerts ?? [])}::jsonb`))
       .returning({ orderId: schema.addressChecks.orderId });
     if (!claimed) continue;
-    await checkOne(r, deps).catch((e) => console.error("[address check]", r.orderId, (e as Error).message));
+    await checkOne({ ...r, alerts: mine }, deps).catch((e) => console.error("[address check]", r.orderId, (e as Error).message));
   }
   // texts held for Shabbes on rows that are not due yet
   // Extra check G6 (Nov 27, 2026): only addresses still unconfirmed or with a problem; a confirmed address (or a
@@ -224,7 +230,6 @@ export async function runAddressChecks(deps: CheckDeps = {}): Promise<{ checked:
   // Deep check Nov 29 14:58 V42: a held text is claimed before it is sent (its row's alerts changed only if no other
   // run changed them first), so two runs at the same moment right after Shabbes never text the Owner twice; a claim
   // left by a run that stopped halfway is free again after 10 minutes
-  const claimFresh = (a: { claimAt?: string }) => Boolean(a.claimAt) && now.getTime() - new Date(a.claimAt!).getTime() < 10 * 60_000;
   for (const r of held) {
     if (!(r.alerts ?? []).some((a) => !a.sentAt && !claimFresh(a))) continue;
     try {
