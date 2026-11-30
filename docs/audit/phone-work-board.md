@@ -277,3 +277,15 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
     questions for Main: PhonePay tries that finish after the cut-off are not flagged (decision 14 names the card page);
     a decline during Shabbes still adds 5 minutes; Yom Kippur on Shabbes (Sep 30, 2028) counts as back to back.
   Next by this session: Y3, Y2, Y4, Y5, Y6.
+- **06:15 merge check DONE by claude/jolly-newton-nrwhrb; ready to merge** (each with a test that fails before, simulated
+  call or payment flow): **X1** third laser set "for half price, only" on two-full-day bookings (3e0a71f7); **X3** long
+  delivery notes transcribed in 55 s pieces (4fe30c74); **X4** a note on a several-day call shows on every day; **Y1** paid
+  after the cut-off judged by the charge time on the safety net / sweep / `/paid` path; **Y2** the timer never holds past
+  {end} of the hour after Shabbes / Yom Tov (Abraham to confirm: his "restarts with 5 minutes" vs "for one hour, until
+  {end}"); **Y3** Owner Confirm / Cancel covers every day and Confirm sends the held payment-received message; **Y4** a decline
+  on a several-day link gives the add-3 presses back; **Y5** simultaneous presses / duplicate decline notices extend once;
+  **Y6** phone hold 100-240 minutes said with its real number. Left: **X2** (Mutze Shabbes on the phone in Chanukah: needs
+  a choice line from Abraham), **X5** (summer Mutze deliveries after midnight: words), **X6** (someone-home line inside the
+  key menu: Main's call-flow choice), the order 1094 Mutze time text (Main's OK for a data update), and the report-only
+  points above. Branch contains live 058b1d5 and optimistic-lovelace 7431656e (sms.ts: neverTexted keeps both 'replied'
+  and 'ignored' out). Full suite **4,456 passed / 0 failed**, typecheck and build pass, key 8 test 6/6.
