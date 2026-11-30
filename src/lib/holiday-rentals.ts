@@ -42,6 +42,17 @@ export function noPromosOn(iso: string, s: HolidaySettings): boolean {
   return Boolean(holidayWeek(iso)) && on(s.holidayNoPromos);
 }
 
+/**
+ * Deep check Nov 30 06:00 A14: Thursday to Sunday (picked up Monday) is never offered when any day from the Thursday to
+ * the Sunday is in a Chanukah or Chol Hamoed week ("no offers" those weeks, plan sections 5-6; Thu Dec 3, 2026 runs into
+ * Chanukah Dec 4-6), nor when the Monday pickup is a closed day (Yom Kippur Mon Oct 11, 2027). Only the Thursday was
+ * checked before.
+ */
+export function thuSunBlocked(thursday: string, s: HolidaySettings & Record<string, unknown>, closed: (iso: string) => boolean): boolean {
+  for (let i = 0; i < 4; i++) if (noPromosOn(addDays(thursday, i), s)) return true;
+  return closed(addDays(thursday, 4));
+}
+
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
 /**

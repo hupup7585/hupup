@@ -41,7 +41,7 @@ export async function availabilityFor(date: string, thuSun = false) {
   const mutze = checkEventDate(date, s).ok ? null : staffMutze(date, s as never);
   const thursday = new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   // Deep check Nov 30 W: as the quote and the booking (S14), no Thursday to Sunday in Chanukah / Chol Hamoed weeks
-  const thuSunOk = thuSun && thursday && Boolean(s.offerThuSunOn) && !(await import("@/lib/holiday-rentals")).noPromosOn(date, s as never);
+  const thuSunOk = thuSun && thursday && Boolean(s.offerThuSunOn) && !(await import("@/lib/holiday-rentals")).thuSunBlocked(date, s as never, (iso) => dayInfo(iso, s).closed);
   const pickup = thuSunOk ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
   const usage = await getUsage(date, pickup);
   applyLaserPools(usage, await laserPoolInfo()); // shared laser gun packs (Nov 24, 2026)
@@ -85,7 +85,7 @@ export async function quoteAction(input: { date: string; items: Record<string, n
   const s = await getSettings();
   // Deep check Nov 28 S14: never in a Chanukah or Chol Hamoed week (no offers then, Abraham, Nov 18, 2026), so the
   // booking is never held to Monday at a one-day price
-  const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).noPromosOn(input.date, s as never);
+  const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).thuSunBlocked(input.date, s as never, (iso) => dayInfo(iso, s).closed);
   const { quoteBooking } = await import("@/lib/order-pricing");
   return quoteBooking({
     items: Object.entries(input.items).map(([id, qty]) => ({ productId: Number(id), qty: Number(qty) })),
@@ -200,7 +200,7 @@ export async function createBookingAction(input: {
   const holdMin = await linkHoldMinutes("admin"); // Admin New booking link hold, its own setting (25)
   // Deep check Nov 28 S14: never in a Chanukah or Chol Hamoed week (no offers then, Abraham, Nov 18, 2026), so the
   // booking is never held to Monday at a one-day price
-  const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).noPromosOn(input.date, s as never);
+  const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).thuSunBlocked(input.date, s as never, (iso) => dayInfo(iso, s).closed);
   const r = await createOrderWithItems({
     ...(thuSun ? { pickupDate: addDays(input.date, 4) } : mutze?.ok ? { pickupDate: mutze.pickupDate } : {}),
     items,
