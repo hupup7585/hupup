@@ -490,6 +490,8 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
   const pay = lines.filter((l) => l.type === "charge" || l.type === "payment");
   const fees = lines.reduce((n, l) => n + l.feeCents, 0);
   const when = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }) : "—");
+  // Deep check Nov 30 W: Stripe gives a payout's arrival as a day (midnight UTC); read in New York time it showed the day before
+  const arrives = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "—");
   return (
     <>
       <Steps steps={["Pick the dates to check.", "Press Update from Stripe to bring in the newest payments, fees and payouts.", "Each Stripe fee is added to the books by itself.", "Match each payout with the deposit on the bank statement."]} />
@@ -516,7 +518,7 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
         />
       </Card>
       <Card title="Payouts to the bank" note="Match each payout to the deposit on the bank statement.">
-        <Table head={["Sent by Stripe", "Arrives at the bank", "Amount", "Status"]} empty="No payouts in this range." rows={payouts.map((p) => [when(p.createdAt), when(p.arrivalDate), money(p.amountCents), p.status])} />
+        <Table head={["Sent by Stripe", "Arrives at the bank", "Amount", "Status"]} empty="No payouts in this range." rows={payouts.map((p) => [when(p.createdAt), arrives(p.arrivalDate), money(p.amountCents), p.status])} />
       </Card>
     </>
   );
