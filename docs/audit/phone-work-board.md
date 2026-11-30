@@ -351,3 +351,13 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   Deep-check column empty again; no open phone code item in any column.
 - **Main session, LIVE 14:08 UTC (Nov 30; 1e67738, dpl_GCbWnuzX1qkuiuwxPkLt5D59vkbk, READY, no runtime errors)**: the 14:05 batch above plus **welcome back keeps a Mutze Shabbos Saturday cart** (57fef9f, found by the main session: the resume list dropped every closed day, so a cart left for a Chanukah / Chol Hamoed Saturday night the phone booked was never offered again; test main-1130-welcome-back-mutze-saturday).
 - **Main session, 16:05 UTC batch** (checked on 563af81: suite 4,696 passed / 0 failed, key 8 6/6, build OK, typecheck OK): **Mutze Shabbos Saturday follows the same-day cut-off** (f48fce6, found by the main session: called on that Saturday night after Shabbos for "tonight", the Saturday notice ran before the cut-off check and booked tonight; now the approved same_day_closed line and the date step again; test main-1130-mutze-saturday-same-day, whole call Dec 12, 2026, 8:30 PM); Admin 6a1da59a (invoice word explanations) + 0d5312fc (Card blocks page shows the limit in force); deep-check 3925edb3 (label scan); decision 74 numbered (PAID / UNPAID badges).
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: item 28.1 (Abraham, 10:45 PM ET: "Please make
+  sure someone is home to receive it." at the end of every booking confirmation text and email of a delivered order)
+  checked on every path that sends one: all go through paymentReceivedNotices / confirmationText (payment-result.ts
+  withSomeoneHome): the pay link and website (sola-notice), pay by phone (Sola PhonePay, both confirm paths; Stripe
+  voice), the Owner's Confirm after the cut-off, and the "text me my confirmation" step (flow.ts confirmationText).
+  New whole simulated call: a card payment on the phone line for a delivered order sends the text and email ending
+  with the line; a pickup order does not (test deep-check-1130e-phonepay-someone-home; fails if the line is taken out).
+  Deep-check column empty again; no open phone code item in any column.
+- **In progress by claude/fervent-babbage-yrohl8 (deep-check column)**: review of the main session's live 57fef9fd (welcome
+  back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21), with simulated calls; no other open phone item.
