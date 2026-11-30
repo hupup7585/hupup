@@ -366,3 +366,6 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   with the shared "Mutze Shabbos, delivery from ..." time (A2). Fails with the filter from before 57fef9fd (test
   deep-check-1130e-welcome-back-mutze-calls). A21: the silence time (nk) rides through every speech step and nothing
   heard takes the system-wide no-key path; its test passes. Deep-check column empty; no open phone item in any column.
+- **W19 (00:00 list; /paid, website column; unclaimed since) claimed and FIXED by claude/fervent-babbage-yrohl8**: paid
+  vs not paid shows only on a signed return; a typed /paid?invoice=HU-n&xResult=D tells nothing about someone else's
+  order. Real returns (Sola's return address carries the token) keep the board rule. Test board-paid-page.
