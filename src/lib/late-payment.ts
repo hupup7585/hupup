@@ -151,10 +151,19 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
   const ids = rows.map((o) => o.id);
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
-  await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, ids));
+  const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
+  // Deep check Nov 30 (06:15 merge): the link's own day is moved only if no other press moved it first (two tabs pressing
+  // the last use at the same moment both counted); then the other days follow
+  const [won] = await db
+    .update(schema.orders)
+    .set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now })
+    .where(and(eq(schema.orders.id, primary.id), eq(schema.orders.holdExpiresAt, primary.holdExpiresAt!)))
+    .returning({ id: schema.orders.id });
+  if (!won) return { ok: false };
+  const others = ids.filter((x) => x !== primary.id);
+  if (others.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, others));
   const plus = new Date(offer.until!.getTime() + offer.minutes * 60_000);
   const until = cap && cap < plus ? cap : plus;
-  const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   await db.insert(schema.auditLog).values({ action: "order.hold_add_minutes", entityType: "order", entityId: String(primary.id), createdAt: now, after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), usesLeft: offer.usesLeft - 1, orders: ids, at: eastern(now) } });
   for (const id of ids.filter((x) => x !== primary.id)) await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(id), after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), at: eastern(now) } });
   return { ok: true, until, usesLeft: offer.usesLeft - 1 };
@@ -175,7 +184,17 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
   const ids = rows.map((o) => o.id);
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const plus = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`;
-  await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, ids));
+  // Deep check Nov 30 (06:15 merge): the same declined notice twice at the same moment adds the minutes once (the first
+  // day is moved only if nobody moved it first)
+  const lead = rows[0];
+  const [won] = await db
+    .update(schema.orders)
+    .set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now })
+    .where(and(eq(schema.orders.id, lead.id), eq(schema.orders.holdExpiresAt, lead.holdExpiresAt!)))
+    .returning({ id: schema.orders.id });
+  if (!won) return;
+  const rest = ids.filter((x) => x !== lead.id);
+  if (rest.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, rest));
   const [after] = await db.select({ until: schema.orders.holdExpiresAt }).from(schema.orders).where(eq(schema.orders.id, ids[0]));
   await logHold(ids, "order.hold_extended", { why: `The card was declined: ${t.decline} more minutes`, until: after?.until?.toISOString() ?? null, solaRef, at: eastern(now) });
   const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
