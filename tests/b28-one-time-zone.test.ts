@@ -23,7 +23,7 @@ describe("B28: one business time zone", () => {
   });
 
   it("no file outside the phone flow reads BUSINESS_TIMEZONE for its own zone any more", () => {
-    const left = files("src").filter((f) => !f.startsWith("src/lib/ivr/") && /process\.env\.BUSINESS_TIMEZONE\s*\|\|/.test(readFileSync(f, "utf8")));
+    const left = files("src").filter((f) => /process\.env\.BUSINESS_TIMEZONE\s*\|\|/.test(readFileSync(f, "utf8")));
     expect(left).toEqual([]);
   });
 });

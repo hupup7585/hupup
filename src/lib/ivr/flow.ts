@@ -4,7 +4,7 @@ import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
-import { addDays, spokenLongDate, todayISO } from "@/lib/dates";
+import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
 import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords } from "@/lib/ivr/balloon-menu";
@@ -2205,7 +2205,7 @@ async function vmaMessages(boxId: number) {
 }
 
 function vmaWhen(d: Date) {
-  const tz = process.env.BUSINESS_TIMEZONE || "America/New_York";
+  const tz = TZ; // B28 (Nov 30, 2026): the one business time zone (src/lib/dates.ts)
   return {
     date: spokenLongDate(d.toLocaleDateString("en-CA", { timeZone: tz })), // "Sunday, November twenty-second"
     time: d.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }),
