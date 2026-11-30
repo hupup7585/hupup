@@ -319,3 +319,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   and by New booking save identical "Mutze Shabbos, delivery from ..." times), A12 (new: balloon, 9, 2 with the 200 set
   off adds the 500 set and the menu never says 200; fails on the old key mapping), A17 / A18 / A20 / A22 (step tests).
   No finding. No words changed.
+- **Deep-check column (claude/fervent-babbage-yrohl8), Nov 30 ~8:30 AM ET**: no open phone item in any column (A11, A31,
+  A36, Z15 done by the Admin / website sessions; note for the main session: **A11 is fixed twice**, optimistic-lovelace
+  and bold-ride: keep one). **In progress by claude/fervent-babbage-yrohl8**: review of the phone code that went live at
+  11:37 UTC (3e8334f2) and no session has checked yet: Z27 f4859902, Z28 + Z29 cdc5ddf2, Z30 f7b1442d, X6 b082909f
+  (flow.ts, session.ts, call-journey.ts, prompts.ts). Each bug found is posted here before it is fixed.
