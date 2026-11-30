@@ -195,3 +195,16 @@ describe("ecstatic-bell V43: a partly paid order keeps its unit (no double booki
     expect((await get(o.id)).status).toBe("PENDING_PAYMENT");
   });
 });
+
+describe("V44: the System status list shows only real sales", () => {
+  it("a voided sale or a refund of one of our invoices is never listed as money received", async () => {
+    const id = await posCardOrder();
+    h.rows = [
+      { ...sale(id, "232.47", "11228000301", "2026-11-29 15:00:00"), xVoid: "1" },
+      { ...sale(id, "232.47", "11228000302", "2026-11-29 15:05:00"), xCommand: "cc:refund" },
+      sale(id, "232.47", "11228000303", "2026-11-29 15:10:00"),
+    ];
+    const refs = (await unrecordedSolaSales({ now: NOW })).filter((u) => u.orderId === id).map((u) => u.refNum);
+    expect(refs).toEqual(["11228000303"]);
+  });
+});
