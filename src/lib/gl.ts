@@ -90,7 +90,8 @@ export async function postJournal(id: number, approver: number | null) {
   if (await isLocked(e.entryDate)) throw new BooksError(`${e.entryDate.slice(0, 7)} is locked. Reopen it (Owner, with a reason) or date the entry in an open month.`);
   // Deep check Nov 30 15:00 C22: an account switched off after the draft was made is checked again before posting
   const lineAccts = await db.select({ active: schema.glAccounts.active }).from(schema.journalLines).innerJoin(schema.glAccounts, eq(schema.glAccounts.id, schema.journalLines.accountId)).where(eq(schema.journalLines.entryId, id));
-  if (lineAccts.some((a) => !a.active)) throw new BooksError("Every line needs an active account from the chart.");
+  // D19 (deep check Nov 30 17:58): a reversal undoes lines already posted, so it may keep an account turned off since
+  if (e.source !== "reversal" && lineAccts.some((a) => !a.active)) throw new BooksError("Every line needs an active account from the chart.");
   const threshold = s.glApprovalThresholdCents === "" ? null : Number(s.glApprovalThresholdCents);
   if (threshold !== null && e.totalCents >= threshold && e.preparedBy === approver) {
     await db.update(schema.journalEntries).set({ status: "pending" }).where(eq(schema.journalEntries.id, id));
