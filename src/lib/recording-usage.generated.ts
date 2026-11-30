@@ -506,6 +506,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "fri_mutze_price": [
   "lib/ivr/flow.ts"
  ],
+ "fri_mutze_price_plain": [
+  "lib/ivr/flow.ts"
+ ],
  "fri_only": [
   "lib/ivr/flow.ts"
  ],

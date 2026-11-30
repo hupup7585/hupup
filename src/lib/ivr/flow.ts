@@ -1981,7 +1981,9 @@ function keptPickup(ctx: Ctx, date: string): string | undefined {
 /** Box 149: "For Friday and Mutze Shabbes, you will be charged for only one and a half days, a total of {price}. ..." */
 async function sayFriMutzePrice(target: VR | Gather, ctx: Ctx, friday: string, priceCents: number) {
   const days = friMutzeDays((await getSettings()) as never);
-  sp(target, ctx, "fri_mutze_price", { price: spokenMoney(Math.round(priceCents * days)), date: spokenDate(friMutzePickup(friday)) });
+  // Abraham, Nov 30, 2026, 12:52 PM ET (final): "one and a half days" only when it is charged as one and a half days
+  // (the default); any other Owner setting plays the plain line with the same total
+  sp(target, ctx, days === 1.5 ? "fri_mutze_price" : "fri_mutze_price_plain", { price: spokenMoney(Math.round(priceCents * days)), date: spokenDate(friMutzePickup(friday)) });
 }
 
 /**
