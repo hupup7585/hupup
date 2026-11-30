@@ -254,6 +254,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/orders.csv/route.ts",
   "lib/orders-csv.ts"
  ],
+ "searchKindsOff": [
+  "app/admin/(app)/search/kinds-actions.ts",
+  "app/admin/(app)/search/page.tsx",
+  "lib/search-kinds.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"

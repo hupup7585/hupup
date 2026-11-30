@@ -105,6 +105,8 @@ export const SETTING_DEFAULTS = {
   payAddButtonOn: true,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
+  /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
+  searchKindsOff: "",
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */

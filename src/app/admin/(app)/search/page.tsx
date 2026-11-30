@@ -25,13 +25,19 @@ const row = "flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm hover:bg-[#
 
 /** Search everything (Abraham, Nov 15, 2026): orders, customers, emails (Owner), voicemails and calls. */
 import { word } from "@/lib/customer-words";
+import { getSettings } from "@/lib/settings";
+import { SEARCH_KINDS, searchKindsOff, withoutOffKinds } from "@/lib/search-kinds";
+import { saveSearchKindsAction } from "./kinds-actions";
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; kindsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and search words in the Owner's words (Settings > Wording)
   const staff = await requireAdmin();
-  const raw = (await searchParams).q;
+  const sp = await searchParams;
+  const raw = sp.q;
   const q = (Array.isArray(raw) ? raw[0] : raw) ?? ""; // extra check HQ9: ?q=a&q=b used to crash the page
-  const r = await searchEverything(q, { owner: staff.role === "owner" });
+  // the kinds the Owner switched off are left out (settings plan, step 4)
+  const off = searchKindsOff((await getSettings()).searchKindsOff);
+  const r = withoutOffKinds(await searchEverything(q, { owner: staff.role === "owner" }), off);
   return (
     <div className="w-full">
       <SearchBar q={q} />
@@ -87,6 +93,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             ))}
           </Section>
         </>
+      )}
+      {staff.role === "owner" && (
+        /* Settings plan step 4 (Owner only): a tick per kind of result */
+        <details className="card mt-6 p-4" data-search-kinds open={sp.kindsSaved === "1" || undefined}>
+          <summary className="cursor-pointer font-bold">Kinds of results{off.size ? ` (${off.size} switched off)` : ""}</summary>
+          <p className="mt-1 text-sm text-muted">Tick the kinds you want to see when you search. An unticked kind is not shown (nothing is deleted).{sp.kindsSaved === "1" && <b className="ml-1 text-navy" data-kinds-saved>Saved.</b>}</p>
+          <form action={saveSearchKindsAction} className="mt-3">
+            <input type="hidden" name="q" value={q} />
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {SEARCH_KINDS.map((k) => (
+                <label key={k} className="flex items-center gap-2">
+                  <input type="checkbox" name="kind" value={k} defaultChecked={!off.has(k)} data-search-kind={k} />
+                  {word(`search.${k}`)}
+                </label>
+              ))}
+            </div>
+            <button className="btn mt-3" type="submit">Save kinds of results</button>
+          </form>
+        </details>
       )}
     </div>
   );
