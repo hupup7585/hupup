@@ -176,4 +176,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   undone as Abraham decided). `src/lib/voicemail.ts` finalizeCallRecordings. Test deep-check-1129-v6-missed-line (call:
   delivery note, then line 8 rings, the caller hangs up): fails on live b2a1e6a, passes; without a note the alert still goes
   out. 17 alert / voicemail files (268 tests) pass; key 8 test 6/6. No words changed. **Main item 26 (delivery_someone_home
-  on the phone) in progress by claude/jolly-newton-nrwhrb.**
+  on the phone) DONE by claude/jolly-newton-nrwhrb**: new slot `delivery_someone_home` (Abraham's exact words; Admin
+  explanation as he gave it; computer voice until Hark uploads), played right after "We will deliver on {date} and pick up
+  on {pickup}." in the after-payment confirmation, only when the order has a delivery address. That line is the phone's
+  only delivery-date confirmation (new bookings and Mutze Shabbes deliveries both pass through it); there is no phone
+  flow for a changed booking. Test board-26-someone-home-call (simulated after-payment calls: delivery = once right after
+  the date; no address = never). Full suite 4,349 passed / 0 failed after regenerating where-used and docs/recording-slots.md.
+  **ready to merge: `claude/jolly-newton-nrwhrb`** (27.1, 26 and everything posted before). Left in Main: 21 (piece texts wait
+  for Abraham's OK), 24 + 28.2 (Mutze time rule and mutze_delivery_lead), 27.3 phone side, 29 payment side.
