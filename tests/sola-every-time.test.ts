@@ -6,13 +6,14 @@ import crypto from "node:crypto";
    paid (and every hit is logged); without the notice, the sweep reads Sola's report (Orders list, Dashboard, the hourly
    job, the card page) and records it as Card (Sola) with its reference, never twice. Sales before 7:15 PM and orders
    1094 / 1097 are only listed in System status (Hark checks them with Abraham), never recorded by the sweep. */
-const h = vi.hoisted(() => ({ rows: [] as Record<string, string>[], reads: 0 }));
+const h = vi.hoisted(() => ({ rows: [] as Record<string, string>[], reads: 0, emails: [] as string[] }));
+vi.mock("@/lib/clock", async (orig) => ({ ...(await orig<typeof import("@/lib/clock")>()), calendarNow: () => new Date("2026-12-01T17:00:00Z") /* a Tuesday noon ET */ }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
+vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendSms: async () => ({ sent: true }), sendEmail: async (_to: string, subject: string) => (h.emails.push(subject), { sent: true }) }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: "owner", name: "Owner" }), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
@@ -123,5 +124,44 @@ describe("Abraham, 7:12 PM: a card sale Sola approved always shows Paid", () => 
     const { recordPaymentAction } = await import("@/app/admin/(app)/orders/actions");
     expect((await recordPaymentAction(id, "232.47", "sola", "11228000200")).ok).toBe(true);
     expect((await unrecordedSolaSales({ now: NOW })).some((u) => u.refNum === "11228000200")).toBe(false);
+  });
+});
+
+describe("Hark, 7:21 PM (order 1096): a partial card payment staff chose is recorded by itself", () => {
+  it("staff hold with delivery and tax ($232.47), Charge card now $200 on purpose: recorded, Awaiting payment, $32.47 due, no underpaid email; the rest confirms it", async () => {
+    process.env.SOLA_PAYMENTSITE_NAME = "hupuptest";
+    const [o] = await db
+      .insert(schema.orders)
+      .values({ status: "ON_HOLD", channel: "POS", eventDate: "2026-12-08", pickupDate: "2026-12-09", deliveryAddress: "12 Forest Road, Monroe", subtotalCents: 20000, deliveryZone: "area", deliveryFeeCents: 1500, taxPercent: "8.125", taxCents: 1747, totalCents: 23247, holdExpiresAt: new Date(Date.now() + 2 * 86_400_000), linkHoldKind: "staff_hold" } as never)
+      .returning();
+    const { chargeCardNowAction } = await import("@/app/admin/(app)/orders/actions");
+    const r = await chargeCardNowAction(o.id, "200.00");
+    expect(r.ok).toBe(true);
+    expect(new URL(r.cardUrl!).searchParams.get("xAmount")).toBe("200.00"); // the amount staff chose
+    expect((await get(o.id)).status).toBe("PENDING_PAYMENT"); // "Card charged by staff from a staff hold"
+    // Sola approves $200; its notice never comes; the sweep (or the card page) records it
+    h.emails.length = 0;
+    h.rows = [sale(o.id, "200.00", "11229462982", "2026-11-29 20:40:00")];
+    expect((await sweepSolaSales("test", { now: NOW })).recorded).toEqual([o.id]);
+    const after = await get(o.id);
+    expect([after.paidCents, after.status, after.paymentMethod, after.solaRefNum]).toEqual([20000, "PENDING_PAYMENT", "sola", "11229462982"]);
+    expect((after.totalCents ?? 0) - after.paidCents).toBe(3247);
+    expect(after.notes ?? "").toContain("$32.47 still due");
+    expect(h.emails.some((s) => /less than|underpaid|short/i.test(s))).toBe(false);
+    // the rest by card: paid in full, confirmed
+    const rest = await chargeCardNowAction(o.id, "32.47");
+    expect(rest.ok).toBe(true);
+    h.rows = [...h.rows, sale(o.id, "32.47", "11229462999", "2026-11-29 20:50:00")];
+    await sweepSolaSales("test", { now: NOW });
+    const done = await get(o.id);
+    expect([done.paidCents, done.status]).toEqual([23247, "CONFIRMED"]);
+  });
+
+  it("a payment link paid short by the customer (not a staff partial) still goes to Needs attention, as before", async () => {
+    const id = await posCardOrder();
+    h.rows = [sale(id, "100.00", "11229000555")];
+    await sweepSolaSales("test", { now: NOW });
+    const o = await get(id);
+    expect([o.paidCents, o.status]).toEqual([10000, "NEEDS_ATTENTION"]);
   });
 });

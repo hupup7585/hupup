@@ -71,7 +71,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
               <tbody>
                 {solaList.map((u) => (
                   <tr key={u.refNum} data-sola-unrecorded-row={u.orderNumber}>
-                    <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">#{u.orderNumber}</Link></td>
+                    <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">Order number {u.orderNumber}</Link></td>
                     <td className="td whitespace-nowrap">{dualDateTime(u.at)}</td>
                     <td className="td">{money(u.cents)}</td>
                     <td className="td font-mono text-xs">{u.refNum}</td>
