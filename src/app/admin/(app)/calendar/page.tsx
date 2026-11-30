@@ -23,17 +23,22 @@ import { orderPath } from "@/lib/order-path";
 import { PAST_DAY_CLASS, monthsTitle, shiftMonthWeeks, shiftWeeks, weekStart } from "@/lib/week-rows";
 
 import { word } from "@/lib/customer-words";
+import { getSettings } from "@/lib/settings";
+import { CALENDAR_SPANS, calendarSpansOn, pickSpan } from "@/lib/calendar-spans";
+import { saveCalendarSpansAction } from "./spans-actions";
 
 export default async function CalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ start?: string; day?: string; span?: string }>;
+  searchParams: Promise<{ start?: string; day?: string; span?: string; spansSaved?: string; spansErr?: string }>;
 }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin();
   const sp = await searchParams;
   const today = todayISO();
-  const span = sp.span === "14" ? 14 : sp.span === "28" ? 28 : sp.span === "35" ? 35 : 7; // 35 = 5 weeks, like a month (Nov 28, 2026)
+  // 35 = 5 weeks, like a month (Nov 28, 2026); only the lengths the Owner left on (settings plan, step 4)
+  const spansOn = calendarSpansOn((await getSettings()).calendarSpansOff);
+  const span: number = pickSpan(sp.span ?? 7, spansOn);
   const dayParam = sp.day && isValidISO(sp.day) ? sp.day : null;
   // Sunday-Shabbes weeks (Abraham); week rows (Nov 28, 2026, 7:43 PM): it always starts on a Sunday, this week first
   const start = weekStart(sp.start && isValidISO(sp.start) ? sp.start : sundayOf(dayParam ?? today));
@@ -71,9 +76,9 @@ export default async function CalendarPage({
           <Link className="btn-ghost" href={q({ start: sundayOf(today), day: today })} data-this-week>{word("calendar.thisWeek")}</Link>
           <Link className="btn-ghost" href={q({ start: shiftWeeks(start, 1) })} title="Next week" aria-label="Next week" data-next-week>›</Link>
           <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, 1) })} title="Next month" aria-label="Next month" data-next-month>»</Link>
-          {[7, 14, 28, 35].map((s) => (
-            <Link key={s} className={`btn-ghost ${s === span ? "!border-navy" : ""}`} href={q({ span: s })}>
-              {s === 7 ? "Week" : s === 14 ? "2 weeks" : s === 28 ? "4 weeks" : "5 weeks"}
+          {CALENDAR_SPANS.filter(([s]) => spansOn.includes(s)).map(([s, label]) => (
+            <Link key={s} className={`btn-ghost ${s === span ? "!border-navy" : ""}`} href={q({ span: s })} data-span={s}>
+              {label}
             </Link>
           ))}
           {/* Search a date (Abraham, Nov 17, 2026): opens that date's week with the day chosen */}
@@ -227,6 +232,24 @@ export default async function CalendarPage({
           );
         })()}
       </div>
+      {staff.role === "owner" && (
+        /* Settings plan step 4 (Owner only): a tick per week length offered on the Calendar */
+        <details className="card mt-6 p-4" data-calendar-spans open={sp.spansSaved === "1" || sp.spansErr === "1" || undefined}>
+          <summary className="cursor-pointer font-bold">Week Lengths</summary>
+          <p className="mt-1 text-sm text-muted">Tick the lengths the Calendar offers (Week, 2 weeks, 4 weeks, 5 weeks). An unticked length is not offered. Keep at least one ticked.{sp.spansSaved === "1" && <b className="ml-1 text-navy" data-spans-saved>Saved.</b>}{sp.spansErr === "1" && <b className="ml-1 text-[#C83A2F]" role="alert">Keep at least one length ticked.</b>}</p>
+          <form action={saveCalendarSpansAction} className="mt-3">
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {CALENDAR_SPANS.map(([s, label]) => (
+                <label key={s} className="flex items-center gap-2">
+                  <input type="checkbox" name="span" value={s} defaultChecked={spansOn.includes(s)} data-span-tick={s} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <button className="btn mt-3" type="submit">Save week lengths</button>
+          </form>
+        </details>
+      )}
     </div>
   );
 }

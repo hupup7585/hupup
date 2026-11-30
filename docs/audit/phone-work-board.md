@@ -124,6 +124,8 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Admin column, later items
 
+- **A34, compliance-doc part (2026-11-30-0600 deep check; unclaimed; the Admin session built U26) DONE by claude/optimistic-lovelace-ss2ioj**: docs/sms-compliance-policy.md now says START restores order texts right away and signs up for promotions (U26), not "START followed by YES"; the sms-reenroll.ts header says the same. Left for Abraham: CLAUDE.md's NEW_EMAIL_LIVE line (his file), the customer-facing SMS Terms (decision 59) and docs/drafts (kept as drafted). Test a34-compliance-doc-start; the START text path tests (sms-enforcement) pass.
+
 - **A11 (2026-11-30-0600 deep check; unclaimed, no column owns src/app/text-alerts) claimed and DONE by claude/optimistic-lovelace-ss2ioj**: the website "Order and Service Notifications" box no longer sends the order-texts confirmation to a number whose order texts are already on (its latest order-texts record is a sign-up), so the form cannot text anyone's number up to 6 times a day. A number that stopped and is let back in still gets it once. No words changed. Whether it is only ever the first time stays decision 68. Test a11-order-texts-signup-once (the real sign-up action 3 times: 1 text; fails before).
 
 - **A31, docs half (2026-11-30-0600 deep check; unclaimed, config-explanations.ts is the Admin file) DONE by claude/optimistic-lovelace-ss2ioj**: the All settings explanation of "Offer: Thursday to Sunday" now says New booking only; the phone does not offer it (a Thursday phone booking is picked up Friday at one day's price) and the website does not either. Staff words only. Whether the phone SHOULD offer it stays Abraham's decision. Tests: a31-thu-sun-explanation (simulated call with the switch on: Friday pickup, $200, no Thursday to Sunday note).
@@ -346,6 +348,41 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
   (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
   **Deep-check column empty; no open phone code item in any column.**
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: A2 follow-up check: every Saturday the phone
+  offers as Mutze Shabbos (Sep 2026 - Dec 2031, regular-weeks switch off and on) gets the shared "Mutze Shabbos, delivery
+  from ..." label from staffMutze, so no phone Mutze booking is saved without its delivery time (phoneMutzeSaturday and
+  staffMutze both need a plain Shabbos and an open Sunday). Kept as test deep-check-1130e-phone-mutze-label-scan.
+  Deep-check column empty again; no open phone code item in any column.
+- **Main session, LIVE 14:08 UTC (Nov 30; 1e67738, dpl_GCbWnuzX1qkuiuwxPkLt5D59vkbk, READY, no runtime errors)**: the 14:05 batch above plus **welcome back keeps a Mutze Shabbos Saturday cart** (57fef9f, found by the main session: the resume list dropped every closed day, so a cart left for a Chanukah / Chol Hamoed Saturday night the phone booked was never offered again; test main-1130-welcome-back-mutze-saturday).
+- **Main session, 16:05 UTC batch** (checked on 563af81: suite 4,696 passed / 0 failed, key 8 6/6, build OK, typecheck OK): **Mutze Shabbos Saturday follows the same-day cut-off** (f48fce6, found by the main session: called on that Saturday night after Shabbos for "tonight", the Saturday notice ran before the cut-off check and booked tonight; now the approved same_day_closed line and the date step again; test main-1130-mutze-saturday-same-day, whole call Dec 12, 2026, 8:30 PM); Admin 6a1da59a (invoice word explanations) + 0d5312fc (Card blocks page shows the limit in force); deep-check 3925edb3 (label scan); decision 74 numbered (PAID / UNPAID badges).
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: item 28.1 (Abraham, 10:45 PM ET: "Please make
+  sure someone is home to receive it." at the end of every booking confirmation text and email of a delivered order)
+  checked on every path that sends one: all go through paymentReceivedNotices / confirmationText (payment-result.ts
+  withSomeoneHome): the pay link and website (sola-notice), pay by phone (Sola PhonePay, both confirm paths; Stripe
+  voice), the Owner's Confirm after the cut-off, and the "text me my confirmation" step (flow.ts confirmationText).
+  New whole simulated call: a card payment on the phone line for a delivered order sends the text and email ending
+  with the line; a pickup order does not (test deep-check-1130e-phonepay-someone-home; fails if the line is taken out).
+  Deep-check column empty again; no open phone code item in any column.
+- **In progress by claude/fervent-babbage-yrohl8 (deep-check column)**: review of the main session's live 57fef9fd (welcome
+  back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21), with simulated calls; no other open phone item.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live 57fef9fd
+  (welcome back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21). New two whole simulated calls: call 1 leaves a
+  Soft Hop for Motzei Shabbos Dec 5, 2026 (Chanukah) and hangs up; call 2 from the same number takes welcome back (1),
+  goes to the cart and checks out: the order is Saturday night, picked up Sunday, the same price, waiting for payment,
+  with the shared "Mutze Shabbos, delivery from ..." time (A2). Fails with the filter from before 57fef9fd (test
+  deep-check-1130e-welcome-back-mutze-calls). A21: the silence time (nk) rides through every speech step and nothing
+  heard takes the system-wide no-key path; its test passes. Deep-check column empty; no open phone item in any column.
+- **W19 (00:00 list; /paid, website column; unclaimed since) claimed and FIXED by claude/fervent-babbage-yrohl8**: paid
+  vs not paid shows only on a signed return; a typed /paid?invoice=HU-n&xResult=D tells nothing about someone else's
+  order. Real returns (Sola's return address carries the token) keep the board rule. Test board-paid-page.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: the real next cut-off, **Fri Dec 4, 2026,
+  Erev Shabbos Chanukah** (candle lighting 4:12 PM, cut-off 3:57 PM, Shabbos ends Sat 5:39 PM, phone reopens 5:41 PM,
+  Monroe). Whole simulated call 28 minutes before candle lighting: a balloon for Tue Dec 8 (Chanukah), payment link by
+  text; opened after the cut-off the link is closed with that week's times, "A Good Shabbos!", no pay button, items held
+  to the end of the hour after Shabbos; payable at Shabbos end and 59 minutes after; expired at 61 minutes. Test
+  deep-check-1130e-chanukah-friday-cutoff-call (2/2).
+- **Main session, LIVE 16:06 UTC (Nov 30; 2e04974, dpl_8K5DqrjVbyeEZv5Bcrucr49CssVq, READY, no runtime errors; suite 4,705 passed / 0 failed, key 8 6/6, build OK)**: the 16:05 batch above plus **Check availability again keeps a Mutze Shabbos Saturday phone booking** (76405b0, found by the main session: the pay link's hold-again step removed the items of every phone booking on a closed day, Saturday night included; test main-1130-holdagain-mutze-saturday), deep-check A28 homepage + W19 /paid + whole-call tests, Admin 0d5312fc + 8b65d6a3 (A34). 200 random-key calls incl. Chanukah Thursday, Motzei Shabbos 8:30 PM and Sunday: no crash, dead end or loop.
+- **Main session, 18:05 UTC batch** (checked on 5a8ebce: suite 4,718 passed / 0 failed, key 8 6/6, build OK, typecheck OK): Admin 2fd9fe6f (delivery texts on Settings > Wording, Not Editable Yet list) + 3c42c1b3 (Calendar week lengths, directory-matches switch, driver button words); deep-check dd2dd78a (Dec 4 Chanukah Friday cut-off whole call). Main column: no open phone code item; the rest waits for Abraham.
 - **B30 (2026-11-30-1158 deep check; phone, `parse.ts`; unclaimed) claimed and FIXED by claude/bold-ride-b340xq**: the
   spoken date forms ("December thirtieth", "the 30th of December", "12/30") now follow the keypad's rule: a month and
   day closer behind than ahead "has already passed" (A17 after New Year; the Nov 20 rule earlier in the year), never

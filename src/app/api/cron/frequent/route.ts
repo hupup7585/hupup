@@ -53,6 +53,12 @@ export async function GET(req: Request) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
       if (out.addressChecks === null) await armWake("address-rechecks", inAnHour());
     }
+    // Order 1098 (Hark for Abraham, Nov 30, 2026): every 5 minutes, approved Sola sales of the last 24 hours are
+    // compared with the references already handled (Sola and our free Cloudflare storage only); the database wakes
+    // only for a new one, which is recorded on its order by its Sola reference (src/lib/sola-watch.ts)
+    // (called directly, not as a job: a run with nothing new must not write a job row and wake the database)
+    const watch = await (await import("@/lib/sola-watch")).solaWatch();
+    if (watch.woke) out.solaWatch = watch;
     if (Object.keys(out).length) return Response.json(out);
     return Response.json({ skipped: "not due: the jobs run every 3 hours, without waking the database in between" });
   }

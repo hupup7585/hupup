@@ -3546,6 +3546,16 @@ const handlers: Record<string, Handler> = {
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    // Main session, Nov 30: the Mutze Shabbos Saturday the phone books follows the same-day cut-off too (called on that
+    // Saturday night after Shabbos: the same line as any day after the cut-off, never a booking for tonight)
+    if (!chk.ok && !sameDayOpen(r.date, calendarNow(), cal as never)) {
+      const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+      if (phoneMutzeSaturday(r.date, cal as never, (iso) => dayInfo(iso, cal).closed)) {
+        await track(ctx.callSid, "date_closed", `Asked for today (${spokenDate(r.date)}) after the same-day cut-off`, { date: r.date, reason: "same-day cut-off" });
+        sp(vr, ctx, "same_day_closed");
+        return back(vr, "date", { p, a });
+      }
+    }
     if (!chk.ok && (await saturdayMutze(ctx, vr, r.date, p, cal))) return vr;
     if (!chk.ok) {
       await track(ctx.callSid, "date_closed", `Asked for ${spokenDate(r.date)}: closed`, { date: r.date, reason: chk.day.reasonEn ?? chk.day.reason ?? null });

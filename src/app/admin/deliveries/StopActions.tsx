@@ -27,7 +27,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_auto]">
         {phone ? (
           <a href={`tel:${phone}`} className="btn-ghost">
-            <Phone className="h-4 w-4" aria-hidden /> Call
+            <Phone className="h-4 w-4" aria-hidden /> {labels?.call ?? "Call"}
           </a>
         ) : (
           <span />
@@ -41,11 +41,11 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels 
             ))}
           </select>
           <button type="button" className="btn-ghost shrink-0" disabled={pending} onClick={() => start(async () => setMsg(await sendTemplateAction(orderId, tpl)))}>
-            <MessageSquareText className="h-4 w-4" aria-hidden /> Send template text
+            <MessageSquareText className="h-4 w-4" aria-hidden /> {labels?.sendTemplate ?? "Send template text"}
           </button>
         </div>
         <label className={`btn-ghost cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`} data-add-photo>
-          <Camera className="h-4 w-4" aria-hidden /> Add photo
+          <Camera className="h-4 w-4" aria-hidden /> {labels?.addPhoto ?? "Add photo"}
           <input
             type="file"
             accept="image/*"
@@ -76,17 +76,17 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels 
         </button>
       )}
       <button type="button" className="btn-dark w-full" disabled={pending || done} onClick={() => start(async () => setMsg(await markDoneAction(orderId, stop)))}>
-        <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? (labels?.delivered ?? "Delivered") : (labels?.picked_up ?? "Picked up")) : stop === "delivery" ? "Mark delivered" : "Mark picked up"}
+        <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? (labels?.delivered ?? "Delivered") : (labels?.picked_up ?? "Picked up")) : stop === "delivery" ? (labels?.markDelivered ?? "Mark delivered") : (labels?.markPickedUp ?? "Mark picked up")}
       </button>
       {problem === null ? (
         <button type="button" className="btn-ghost w-full text-[#b3261e]" data-stage-problem disabled={pending} onClick={() => setProblem("")}>
-          <AlertTriangle className="h-4 w-4" aria-hidden /> Report a problem
+          <AlertTriangle className="h-4 w-4" aria-hidden /> {labels?.reportProblem ?? "Report a problem"}
         </button>
       ) : (
         <div className="space-y-2">
-          <textarea className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder="What happened? For example: no one home, wrong address, item damaged" aria-label="What is the problem" />
+          <textarea className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={labels?.problemHint ?? "What happened? For example: no one home, wrong address, item damaged"} aria-label="What is the problem" />
           <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem); setMsg(r); if (r.ok) setProblem(null); }))}>
-            Send to the office
+            {labels?.sendToOffice ?? "Send to the office"}
           </button>
         </div>
       )}

@@ -5,6 +5,10 @@ import { REENROLL_WINDOW_HOURS, START_CONFIRMATION_SMS, START_CONFIRMATION_VERSI
 import { promoConfirmRequestSms, PROMO_CONFIRM_VERSION, PROMO_CONFIRM_WINDOW_HOURS } from "@/lib/sms-terms-v2";
 
 /**
+ * Since decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET) a texted START signs the number up at once: startKeyword
+ * below, used by sms-inbound.ts. handleStart (no longer called) and the YES step below are the older START -> YES path;
+ * the YES step still answers the promotional YES (requestPromoByCustomer) and START requests opened before U26.
+ *
  * START -> YES re-enrollment (order/service texts only). Every function runs inside the caller's transaction,
  * which has already locked the customer row, so a STOP and a YES for the same number can't interleave.
  *

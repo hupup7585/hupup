@@ -40,6 +40,9 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
     if (worth) await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "customer back from the card page").catch(() => null);
   }
   const group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
+  // W19 (00:00 deep check), fixed Nov 30 06:00 list: whether the order is paid counts only on a signed return (Sola's return
+  // address carries the pay link's token, or Sola's reference matches); a typed /paid?invoice=HU-n&xResult=D for anyone
+  // else's order number no longer tells paid from not paid
   const paidNow = Boolean(group?.paid && group.orders.some((d) => d.order.paidCents > 0));
   const ref = (sp.xRefNum ?? "").trim();
   // Abraham, Nov 30, 2026, 12:44 AM ET: the order shows only on a signed return (the token on the return address, made
@@ -79,7 +82,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
               <h1 className="text-2xl font-black" data-payment-unavailable>{PAYMENT_UNAVAILABLE}</h1>
               <p className="mt-2">{config.hotlineDisplay}</p>
             </>
-          ) : declined && !paidNow ? (
+          ) : declined && !(signed && paidNow) ? (
             <>
               <h1 className="text-2xl font-black">Payment Did Not Go Through</h1>
               <p className="mt-2">Please try the link again, or call us at {config.hotlineDisplay}.</p>

@@ -182,7 +182,7 @@ describe("Delivery stage names on Settings > Wording", () => {
     clearWordsCache();
     await loadWords();
     expect(STAGE_LABEL.out_for_delivery).toBe("On the way");
-    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("labels={{ ...STAGE_LABEL }}");
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("labels={{ ...STAGE_LABEL, ...driverButtonNames() }}");
     const btn = readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8");
     expect(btn).not.toContain("customer-words");
     expect(btn).toContain("labels?.out_for_delivery");
@@ -222,5 +222,18 @@ describe("Bookkeeping tab names on Settings > Wording", () => {
     expect(side).toContain("bookNames?.[tab]");
     for (const f of ["src/app/admin/(app)/layout.tsx", "src/app/admin/tasks/layout.tsx"]) expect(readFileSync(f, "utf8"), f).toContain("bookNames={await sidebarBookNames()}");
     expect(readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8")).toContain("bookTabNames()[tab]");
+  });
+});
+
+describe("Driver screen buttons on Settings > Wording", () => {
+  it("start as before (8 words); the driver buttons (a client screen) get them from the page", async () => {
+    const { word } = await import("@/lib/customer-words");
+    expect(WORD_SECTIONS.driverbuttons.staff).toBe(true);
+    expect(WORD_DEFS.filter((d) => d.section === "driverbuttons")).toHaveLength(8);
+    expect(word("driver.markDelivered")).toBe("Mark delivered");
+    const btn = readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8");
+    for (const k of ["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"]) expect(btn).toContain(`labels?.${k}`);
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("...driverButtonNames()");
+    expect(JSON.stringify((await import("@/lib/settings-not-editable")).NOT_EDITABLE_YET)).not.toContain("Mark delivered");
   });
 });

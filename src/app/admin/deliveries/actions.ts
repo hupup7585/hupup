@@ -8,6 +8,7 @@ import { getOrderWithItems, orderNumber } from "@/lib/orders";
 import { sendOrderText } from "@/lib/notify";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DELIVERY_TEMPLATES, type TemplateKey } from "@/lib/delivery-templates";
+import { deliveryTextBody } from "@/lib/delivery-text-words";
 import { NOT_CURRENT_STOP, isCurrentStop, isCurrentStopFor } from "@/lib/delivery-stops";
 import { hasAnyStop, isMyStop } from "@/lib/drivers";
 import { recordStage, type Stage } from "@/lib/delivery-stages";
@@ -35,7 +36,7 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey): Pro
     phone: textTo,
     email: full.customer.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    body: t.body,
+    body: await deliveryTextBody(key), // the Owner's words (Settings > Wording, Delivery texts to customers)
     mediaUrls: photo ? [deliveryPhotoLink(photo.id)] : [],
     orderId,
     customerId: full.customer.id,

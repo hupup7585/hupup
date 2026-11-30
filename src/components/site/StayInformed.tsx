@@ -54,7 +54,8 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               <input id="stay-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
             </label>
             <input type="hidden" name="source" value="/" />
-            <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute left-[-9999px] h-px w-px opacity-0" />
+            {/* A28: display none (as the catalog form), so browser address autofill never fills it and drops a real sign-up */}
+            <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4">
               <input type="checkbox" name="marketing" className="mt-1 h-6 w-6 shrink-0 accent-hu-deep" />
               <span className="text-base leading-relaxed">
