@@ -49,7 +49,7 @@ describe("approved wording", () => {
   it("bookings menu, welcome back, old cart, item booked, balloons", () => {
     expect(PROMPTS.resume_offer.text).toBe("Welcome back! On your last call you had in your cart {items} for {date}. To check if they are still available, press 1. To start a new order, press 2.");
     expect(PROMPTS.item_not_available.text).toBe("Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2."); // Abraham, Nov 27, 2026, 12:01 AM
-    expect(PROMPTS.cart_empty.text).toBe("Your shopping cart is empty right now. Let's start shopping!");
+    expect(PROMPTS.cart_empty.text).toBe("Your shopping cart is empty right now. Let us start shopping!");
     expect(PROMPTS.box156.text).toBe("The total of your order is {amount}. We are happy to let you know that a discount of {discount} has been applied to your order. Your new total is {newtotal}.");
     expect(PROMPTS.book_r1.text).toBe("To receive our catalog by text or email, press 8.");
     expect(PROMPTS.book_orders_only.text).toBe("The fastest way to place an order is with our easy automated system."); // Nov 25, 2026, 2:02 PM

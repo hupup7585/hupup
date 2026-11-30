@@ -308,15 +308,13 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "cart_add_balls": [],
  "cart_cleared": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "cart_day": [
   "lib/ivr/flow.ts"
  ],
  "cart_empty": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "cart_expired": [],
  "cart_hold_check": [
@@ -493,8 +491,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "field_unclear": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "fri_mutze_check": [
   "lib/ivr/flow.ts"

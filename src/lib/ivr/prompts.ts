@@ -504,7 +504,7 @@ export const PROMPTS = {
   laser_packs: { group: "Cart", label: "Laser guns add-on (only right after an inflatable maze is added)", text: "Would you like to add more laser guns? To add a six-pack laser tag for $75, press 1. To add a four-pack laser tag for $50, press 2." }, // Nov 19, 2026: only after an inflatable maze; then the shared skip line
   added: { group: "Cart", label: "Item added to cart", text: "Woohoo! I added {items} to your cart for {date}. It is saved just for you while we are on the phone.", vars: ["items", "date"] },
   after_add: { group: "Cart", label: "After adding", text: "To keep shopping, press 1. To check out, press 9." },
-  cart_empty: { group: "Cart", label: "Cart is empty (0 in an item list; then the same list again)", text: "Your shopping cart is empty right now. Let's start shopping!" }, // "Let's": Abraham's one approved short form (Nov 22, 2026)
+  cart_empty: { group: "Cart", label: "Cart is empty (0 in an item list; then the same list again)", text: "Your shopping cart is empty right now. Let us start shopping!" }, // Abraham, Nov 30, 2026, 10:19 PM ET: NO short forms in any phone line (the approved words; the recording says them)
   bounce_water_note: { group: "Cart", label: "Before a bounce house is added (Abraham, Phone Menu v3)", text: "Please note, our bounce houses are not for water use." },
   checkout_tax_note: { group: "Cart", label: "Before checkout (Abraham, Phone Menu v3)", text: "Taxes will be calculated after checkout." },
   cart_summary: { group: "Cart", label: "Cart summary", text: "Here is your cart: {items}, for {date}. Your rental total is {total}, plus delivery and sales tax.", vars: ["items", "date", "total"] },
@@ -532,7 +532,7 @@ export const PROMPTS = {
   delivery_charges: { group: "Welcome & main menu", label: "Delivery charges (key 7, after the hours)", text: "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price." },
   voicemail_off: { group: "Voicemail", label: "Voicemail switched off, and the main voicemail too (then the call ends)", text: "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions." }, // Abraham y, Nov 27, 2026, 10:34 AM ET
   clear_cart_confirm: { group: "Cart", label: "Cart key 4: the warning before the cart is cleared", text: "This will remove every item from your cart." }, // Abraham y, Nov 27, 2026, 10:31 AM ET
-  cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let's start shopping." }, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM
+  cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let us start shopping." } /* Nov 30, 10:19 PM ET: no short forms */, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM
   cart_expired: { group: "Cart", label: "Cart timed out", text: "Sorry, your cart timed out. Let us start again." },
 
   // Checkout
@@ -609,7 +609,7 @@ export const PROMPTS = {
   typed_back: { group: "Checkout", label: "Typing: read back", text: "You typed: {value}.", vars: ["value"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
   heard: { group: "Checkout", label: "Read back what we heard", text: "I heard: {value}.", vars: ["value"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
   // ONE shared did-not-catch line (Abraham, Nov 22, 2026): name, address, email, keypad typing, catalog email part
-  field_unclear: { group: "Checkout", label: "Shared: did not catch it (name, address, email, typing, catalog email)", text: "Sorry, I did not catch that. Let's try again." },
+  field_unclear: { group: "Checkout", label: "Shared: did not catch it (name, address, email, typing, catalog email)", text: "Sorry, I did not catch that. Let us try again." } /* Nov 30, 10:19 PM ET: no short forms */,
   email_unclear: { group: "Checkout", label: "Didn't catch the email", text: "Sorry, I could not quite catch that email. Let us try that again." },
   email_skip: { group: "Checkout", label: "Skipping email", text: "No problem, we will skip the email." },
   field_trouble: { group: "Checkout", label: "Having trouble hearing", text: "I am having a little trouble hearing you." },

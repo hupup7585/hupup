@@ -68,7 +68,7 @@ describe("address in steps (preview), the Nov 22, 2026 order", () => {
     expect(ask).toContain("/audio/tone.wav</Play></Gather>");
     expect(redirect(await call("heard", { Digits: "*" }, "f=street"))).toBe("addr-street"); // star: back to the street menu
     expect(redirect(await call("heard", { SpeechResult: "" }, "f=street"))).toBe("ask?f=street&n=1");
-    expect(said(await call("ask", {}, "f=street&n=1"))).toEqual(["Sorry, I did not catch that. Let's try again."]);
+    expect(said(await call("ask", {}, "f=street&n=1"))).toEqual(["Sorry, I did not catch that. Let us try again."]);
     expect(redirect(await call("heard", { SpeechResult: "forest road" }, "f=street"))).toBe("addr-street-rb?m=v");
     expect(said(await call("addr-street-rb", {}, "m=v"))).toEqual(["I heard:", "Forest Road", "If that is correct, press 1. To try again, press 2."]);
     expect(redirect(await call("addr-street-rb-choice", { Digits: "1" }, "m=v"))).toBe("addr-unit-ask");

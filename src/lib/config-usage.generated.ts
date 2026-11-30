@@ -118,6 +118,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts",
   "lib/slot-status.ts"
  ],
+ "recordingValues": [
+  "lib/recording-flags.ts"
+ ],
  "deliveryFeeAreaCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",

@@ -45,6 +45,9 @@ export const SETTING_DEFAULTS = {
    *  starting list), and the slots that need a new recording because one of them changed (filled in automatically) */
   recordingLinks: "",
   recordingFlags: "[]",
+  /** Abraham, Nov 30, 2026, 10:17 PM ET: the value each slot's whole recording was made with ("<slot>|<source>" -> raw
+   *  value). While the setting still equals it, the whole recording plays; filled in automatically */
+  recordingValues: "{}",
   deliveryFeeAreaCents: "1500",
   /** Anywhere else in Orange County (outside every colored area on the map), Owner-editable (Abraham, Nov 17, 2026). */
   deliveryFeeOutsideCents: "2000",
@@ -467,7 +470,7 @@ export async function saveSetting<K extends keyof Settings>(key: K, value: Setti
   clearSettingsCache();
   // A value spoken inside recordings changed (Nov 27, 2026): flag those recordings (after the save, never inside it)
   // (the Hours page flags its own recordings from the customer service hours only: extra check HP5)
-  if (key !== "recordingFlags" && key !== "recordingLinks" && key !== "hoursSchedules" && !sameValue(was, value)) {
+  if (key !== "recordingFlags" && key !== "recordingLinks" && key !== "recordingValues" && key !== "hoursSchedules" && !sameValue(was, value)) {
     const { linkedValueChanged } = await import("@/lib/recording-flags");
     await linkedValueChanged(`setting:${String(key)}`, was ?? (SETTING_DEFAULTS as Record<string, unknown>)[key as string], value, userId ?? null);
   }

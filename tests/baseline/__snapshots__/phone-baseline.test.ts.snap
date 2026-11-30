@@ -118,7 +118,7 @@ exports[`baseline: every phone step as it plays today > box18-choice 1`] = `"<?x
 
 exports[`baseline: every phone step as it plays today > call-recording 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response/>"`;
 
-exports[`baseline: every phone step as it plays today > cart 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Your shopping cart is empty right now. Let's start shopping!</Say><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > cart 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Your shopping cart is empty right now. Let us start shopping!</Say><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > cart-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=cart</Redirect></Response>"`;
 
@@ -142,7 +142,7 @@ exports[`baseline: every phone step as it plays today > catalog-final 1`] = `"<?
 
 exports[`baseline: every phone step as it plays today > catalog-final-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/catalog-final</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > catalog-got 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, I did not catch that. Let's try again.</Say><Redirect method="POST">https://hupup.example/api/voice/catalog-part?part=local</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > catalog-got 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, I did not catch that. Let us try again.</Say><Redirect method="POST">https://hupup.example/api/voice/catalog-part?part=local</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > catalog-got-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/catalog-got?part=local</Redirect></Response>"`;
 
@@ -338,7 +338,7 @@ exports[`baseline: every phone step as it plays today > receipt-email-choice 1`]
 
 exports[`baseline: every phone step as it plays today > record-start 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu?first=1&amp;gr=1</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > remove 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Your shopping cart is empty right now. Let's start shopping!</Say><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > remove 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Your shopping cart is empty right now. Let us start shopping!</Say><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > remove-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=remove</Redirect></Response>"`;
 

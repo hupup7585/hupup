@@ -724,6 +724,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The red banner on the Recording text list and the Admin home page.",
     ifChanged: "Nothing to change by hand.",
   },
+  recordingValues: {
+    what: "For each recording that says a changing value (the payment link minutes, the ocean ball prices and the others), the value the whole recording was made with. While the setting still equals it, the phone plays the whole recording. Filled in automatically.",
+    where: "The phone line and the recording alert on the Recording text list and the Admin home page.",
+    ifChanged: "Nothing to change by hand.",
+  },
   staffHoldMusicOn: {
     what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
     where: "Every transfer to a person on the phone.",
