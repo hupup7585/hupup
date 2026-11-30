@@ -29,6 +29,18 @@ export function paymentResultLabel(o: { paymentResult: string | null; paymentRes
   return `${o.paymentResult === "approved" ? "Paid" : "Declined"} ${at}${o.cardLast4 ? `, card ending ${o.cardLast4}` : ""}`;
 }
 
+/**
+ * Abraham, Nov 30, 2026, 10:38 and 10:45 PM ET (approved, exact words, sentence case): "Please make sure someone is home
+ * to receive it." at the end of the delivery details in every booking confirmation text and email for a delivered
+ * order, never for one without a delivery address. The same sentence as the phone slot delivery_someone_home (one
+ * constant; the main phone session's prompts.ts reads it too).
+ */
+export { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
+async function withSomeoneHome(msg: string, days: { order: { deliveryAddress: string | null } }[]): Promise<string> {
+  const { DELIVERY_SOMEONE_HOME } = await import("@/lib/delivery-someone-home");
+  return days.some((d) => d.order.deliveryAddress?.trim()) && !msg.includes(DELIVERY_SOMEONE_HOME) ? `${msg.trim()} ${DELIVERY_SOMEONE_HOME}` : msg;
+}
+
 /** After a payment (Sola on the website, Stripe on the phone): the customer's confirmation, the owner's alerts. */
 /** The customer's payment confirmation text for an order (the same words as the automatic one), or null. */
 export async function confirmationText(orderId: number): Promise<string | null> {
@@ -40,9 +52,10 @@ export async function confirmationText(orderId: number): Promise<string | null> 
   const { messageText } = await import("@/lib/ivr/prompts");
   // Deep check 06:00 M17 (item 24's missed path, box 148): only the days actually booked, as the automatic text
   const days = payingDays(group.orders, group.primary);
-  return days.length > 1
-    ? messageText("msg_payment_received_days", { number: num, dates: days.map((d) => messageDate(d.order.eventDate)).join(" and ") })
-    : messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
+  const msg = days.length > 1
+    ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => messageDate(d.order.eventDate)).join(" and ") })
+    : await messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
+  return withSomeoneHome(msg, days);
 }
 
 export async function paymentReceivedNotices(orderId: number, cents: number, opts: { skipCustomerEmail?: boolean } = {}) {
@@ -55,10 +68,11 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   if (days.some((d) => d.order.status === "NEEDS_ATTENTION")) return;
   const num = orderNumber(orderId);
   const { messageText } = await import("@/lib/ivr/prompts");
-  const msg =
+  const msg0 =
     days.length > 1
       ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => messageDate(d.order.eventDate)).join(" and ") })
       : await messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
+  const msg = await withSomeoneHome(msg0, days);
   // Order/service text only with order-text consent (checked in sendMessage); the email copy goes out as before.
   // To the order's text number (Nov 25, 2026: a different number chosen on box 148 gets every update)
   const textTo = before.order.textPhone || before.customer?.phone;
