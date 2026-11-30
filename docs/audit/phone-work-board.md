@@ -297,3 +297,10 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   after 12) and 2ec42e89: sound; their 7 payment files pass (44 tests). **bold-ride + this branch merge cleanly**
   (trial merge: typecheck pass, full suite 4,509 passed / 0 failed), so both can go live in one window. Still open from
   the earlier lists: W19 (/paid without a token still shows paid / not paid for a typed order number; no order details).
+- **Deep-check: whole-phone random-key check DONE by claude/jolly-newton-nrwhrb (no finding)**: on this branch (live
+  058b1d5 + the deep-check fixes + the Admin 08:15 batch), 3,200 simulated calls with random keys, no keys, typed dates
+  and spoken names: the 8 week moments of phone-random-keys-fuzz and 8 new holiday moments (new file
+  phone-random-keys-fuzz-holidays: Chanukah Tuesday, Friday and Motzei Shabbes 2026; Erev Pesach after the cut-off;
+  Chol Hamoed Pesach Friday; 10:30 PM after the last day of Pesach and after Yom Kippur; Sukkos Chol Hamoed), 200 each
+  (FUZZ_CALLS=200): no crash (tech_error), dead end or loop. **ready to merge: `claude/jolly-newton-nrwhrb`** (unchanged
+  code; one new test file, skipped in the normal run).
