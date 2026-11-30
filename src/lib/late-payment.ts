@@ -428,7 +428,9 @@ export async function chooseLinkOption(primaryId: number, index: number, product
       .update(schema.orders)
       .set({
         status: "PENDING_PAYMENT",
-        holdExpiresAt: inMinutes(holdMin, now),
+        // Deep check Nov 30 5:58 PM D4: capped like the new order above, so a choice made near the end of the hour
+        // after Shabbos never holds past {end} (Z26 capped only the insert)
+        holdExpiresAt: cap && cap < inMinutes(holdMin, now) ? cap : inMinutes(holdMin, now),
         subtotalCents: sql`COALESCE((SELECT SUM(qty * unit_price_cents) FROM order_items WHERE order_id = ${target.id}), 0)`,
         totalCents: null,
         updatedAt: now,
