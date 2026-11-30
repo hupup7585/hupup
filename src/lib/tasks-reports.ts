@@ -13,6 +13,7 @@ export type TaskReport = (typeof TASK_REPORTS)[number];
 export const TASK_REPORT_LABEL: Record<TaskReport, string> = { tasks: "Tasks", time: "Time logs", projects: "Project profitability" };
 
 export async function buildTaskReport(report: TaskReport, staff: Staff): Promise<Sheet[]> {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const names = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
   const who = (id: number | null) => (id ? names.get(id) ?? `#${id}` : "Owner");
   const money = seesMoney(staff);

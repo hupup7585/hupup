@@ -407,7 +407,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           return (
             <section className="card mb-5 p-5" data-send-invoice>
               <h2 className="mb-1 font-bold">Invoice</h2>
-              <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbes or Yom Tov, it goes out by itself right after.</p>
+              <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbos or Yom Tov, it goes out by itself right after.</p>
               {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-send-invoice-msg>{m}</p>}
               <form action={sendOrderInvoiceAction.bind(null, o.id)}>
                 <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send invoice by email</ConfirmSubmit>
@@ -416,7 +416,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {sends.length > 0 && (
                 <ul className="mt-3 grid gap-1 text-sm" data-invoice-sends>
                   {sends.map((x, n) => (
-                    <li key={n}><DualDate at={x.at} /> · {x.by} · Invoice {x.number} by {x.how} to {x.to}{x.held ? ` (held until after Shabbes or Yom Tov)` : ""}</li>
+                    <li key={n}><DualDate at={x.at} /> · {x.by} · Invoice {x.number} by {x.how} to {x.to}{x.held ? ` (held until after Shabbos or Yom Tov)` : ""}</li>
                   ))}
                 </ul>
               )}

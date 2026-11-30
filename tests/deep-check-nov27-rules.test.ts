@@ -34,7 +34,9 @@ describe("deep check Nov 27: rules", () => {
   it("items 6 and 8: welcome back finds a cart saved before Shabbes; days no longer bookable are left out", () => {
     expect(flow).toContain("async function cartSession(");
     expect(flow).toMatch(/shabbesSaved'\)::timestamptz > now\(\)/);
-    expect(flow).toMatch(/checkEventDate\(r\.date, cal\)\.ok && sameDayOpen\(r\.date, calendarNow\(\), cal as never\)/);
+    // Main session, Nov 30: a Mutze Shabbos Saturday the phone books also comes back (test main-1130-welcome-back-mutze-saturday)
+    expect(flow).toMatch(/const bookable = \(d: string\) => checkEventDate\(d, cal\)\.ok \|\| phoneMutzeSaturday\(/);
+    expect(flow).toMatch(/bookable\(r\.date\) && sameDayOpen\(r\.date, calendarNow\(\), cal as never\)/);
   });
 
   it("item 10, replaced (Abraham, Nov 27, 2026, 10:22 AM ET: the 4th Sunday delivery \"Should not be double\"): the spoken price is the flat delivery, never doubled", () => {

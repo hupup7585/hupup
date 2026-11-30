@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** Printable task reports: Print -> Save as PDF (free, no service). */
 export default async function PrintTasks({ searchParams }: { searchParams: Promise<{ report?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const report = (await searchParams).report as TaskReport;
   if (!TASK_REPORTS.includes(report) || (report === "projects" && staff.role !== "owner")) notFound();

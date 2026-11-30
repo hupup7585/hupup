@@ -264,6 +264,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "posPayChoicesOff": [
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "app/admin/(app)/pos/pay-choices-actions.ts",
+  "lib/pos-pay-choices.ts"
+ ],
+ "staffHoldMaxDays": [
+  "lib/staff-hold.ts"
+ ],
+ "posItemPhotosOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/page.tsx"
+ ],
+ "deliveryPhotoRequired": [
+  "app/admin/deliveries/actions.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"

@@ -15,6 +15,7 @@ import { orderNumber } from "@/lib/order-number";
 const FIELD_LABEL: Record<string, string> = { title: "Title", notes: "Notes", dueDate: "Deadline", dueTime: "Time", priority: "Priority", status: "Status", assignedTo: "Assigned to", orderId: "Booking", projectId: "Project" };
 
 export default async function TaskPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const id = Number((await params).id);
   // Deep check B8: a bad task number is "not found", never a crash

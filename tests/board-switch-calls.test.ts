@@ -157,7 +157,7 @@ describe("Mutze Shabbes price (Owner setting): never changes a phone booking", (
     await saveSetting("mutzePriceCholHamoed" as never, "percent:50" as never);
     const r = await call("mutze-50", ["1", "1", "1", null, "1", "0414", "2", ...CHECK, "1", "1", null]);
     const { o } = await sameEverywhere(r);
-    expect(o.offerNote).toBe("Friday and Mutze Shabbes: one and a half days");
+    expect(o.offerNote).toBe("Friday and Mutze Shabbos: one and a half days");
     await saveSetting("mutzePriceCholHamoed" as never, "percent:100" as never);
     await saveSetting("mutzePriceChanukah" as never, "percent:100" as never);
     vi.setSystemTime(new Date("2027-01-12T17:00:00Z"));

@@ -6,7 +6,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendMessage } from "@/lib/sms";
-import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
+import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, consentState, recordConsent } from "@/lib/sms-consent";
 import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 import { smsSignupNotActive, webConsentCopy } from "@/lib/sms-terms-v2";
 
@@ -120,6 +120,10 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   const copy = webConsentCopy();
   const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked", ip, userAgent, pageUrl };
   let customerId = customer?.id;
+  // Deep check Nov 30 06:00 A11: a number already signed up for order texts (its latest order-texts record is a sign-up)
+  // does not get the order-texts confirmation again, so the form can't be used to text anyone's number over and over.
+  // A number that stopped and signs up again still gets it. (Whether it is only ever the first time: decision 68.)
+  const ordersAlreadyOn = orders && (await consentState(phone)).transactional?.action === "opt_in";
   // Deep check Nov 29 08:58 D14: after STOP then JOIN (promotions back on, order texts still stopped) the order box is
   // refused by the consent rule (only START then YES lifts a STOP): the page says so instead of an error page
   if (orders) {
@@ -146,7 +150,7 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   if (firstName && customerId && !customer?.name) await db.update(schema.customers).set({ name: firstName }).where(eq(schema.customers.id, customerId));
 
   // One confirmation text per program joined (non-promotional).
-  if (orders) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
+  if (orders && !ordersAlreadyOn) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
   // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
   // number ever signs up (website, JOIN or START), kept per number for good
   if (promoNew) {

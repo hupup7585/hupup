@@ -54,6 +54,7 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 /** Bookkeeping (Abraham T): Owner only. */
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requireBooks();
+  await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   const today = todayISO();
@@ -68,7 +69,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
 
   return (
     <div className="w-full" data-bookkeeping>
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{bookTabLabel(tab)}</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{(await import("@/lib/bookkeeping-tab-names")).bookTabNames()[tab] ?? bookTabLabel(tab)}</h1>
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
       <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">

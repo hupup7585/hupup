@@ -1361,8 +1361,12 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // Deep check Nov 27 (item 8): a day that can no longer be booked (closed, or today after the same-day cut-off) is
   // left out, like a day that has passed
   const cal = await getSettings();
+  // Main session, Nov 30: a Mutze Shabbos Saturday the phone books (saturday_mutze_notice) is closed by day but bookable
+  // at night, so its cart comes back like any open day (it was always left out)
+  const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+  const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
   return rows
-    .filter((r) => !r.paid && r.date >= today && checkEventDate(r.date, cal).ok && sameDayOpen(r.date, calendarNow(), cal as never))
+    .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
     .map(({ paid: _p, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -1956,7 +1960,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   }
   await clearSpan(ctx, date);
   await chooseDay(ctx, date);
-  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbos, delivery at ${time}, pickup Sunday` /* written in Admin's call journey: "Shabbos" (A36) */, { date, deliveryAt: at.toISOString() });
   back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
   return true;
 }
@@ -2700,18 +2704,21 @@ const handlers: Record<string, Handler> = {
   "catalog-part"(ctx, vr) {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
+    // Deep check Nov 30 06:00 A21: nk (when the caller first went silent here) rides along, so silence ends the call
+    // after the Admin no-key time like every other screen, instead of asking again without end
+    const nk = ctx.query.get("nk") ?? undefined;
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerCatalogKey"), finishOnKey: "", action: url("catalog-key", { part, add }), method: "POST" });
     sp(g, ctx, part === "domain" ? "catalog_domain" : "catalog_email_local");
     sp(g, ctx, "type_hint"); // Abraham, Nov 24, 2026: every typing step: "To type it with your keypad, press 9."
     vr.play(`${config.baseUrl()}/audio/tone.wav`);
     if (sttActive()) {
       // Speech to text (preview only): record the spoken letters, Google types them up while the soft clip plays
-      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add }), method: "POST" });
+      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add, nk }), method: "POST" });
       // Extra check (phone pass 2, #1): nothing said after the tone: Twilio skips the action for an empty recording and
       // runs the next step, so it goes the same way as an empty recording (catalog-stt-recorded), never a hang-up
-      return back(vr, "catalog-said", { part, add, empty: 1 });
+      return back(vr, "catalog-said", { part, add, empty: 1, nk });
     }
-    const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add }), method: "POST" });
+    const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add, nk }), method: "POST" });
     void s;
     return repeatMenu(vr, ctx, "catalog-part", { part, add });
   },
@@ -2758,14 +2765,15 @@ const handlers: Record<string, Handler> = {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
     const secs = Number(ctx.body.RecordingDuration || 0);
-    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1 });
+    const nk = ctx.query.get("nk") ?? undefined;
+    if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1, nk });
     const [row] = await db
       .insert(schema.spokenAnswers)
       .values({ callSid: ctx.callSid, field: `catalog_${part}`, recordingSid: ctx.body.RecordingSid || null, recordingUrl: ctx.body.RecordingUrl, durationSec: secs })
       .returning({ id: schema.spokenAnswers.id });
     runLater(() => transcribeAnswer(row.id, CATALOG_LETTER_HINTS));
     vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
-    return back(vr, "catalog-stt-check", { part, add, a: row.id, w: 1 });
+    return back(vr, "catalog-stt-check", { part, add, a: row.id, w: 1, nk });
   },
 
   async "catalog-stt-check"(ctx, vr) {
@@ -2773,12 +2781,13 @@ const handlers: Record<string, Handler> = {
     const add = ctx.query.get("add") ?? undefined;
     const a = Number(ctx.query.get("a"));
     const w = Number(ctx.query.get("w") || 1);
+    const nk = ctx.query.get("nk") ?? undefined;
     const row = await callSpokenAnswer(ctx, a);
     if (row && row.status === "pending" && w < STT_MAX_WAITS) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
-      return back(vr, "catalog-stt-check", { part, add, a, w: w + 1 });
+      return back(vr, "catalog-stt-check", { part, add, a, w: w + 1, nk });
     }
-    return back(vr, "catalog-said", { part, add, a: row?.id });
+    return back(vr, "catalog-said", { part, add, a: row?.id, nk });
   },
 
   async "catalog-said"(ctx, vr) {
@@ -2786,7 +2795,8 @@ const handlers: Record<string, Handler> = {
     const keep = ctx.query.get("add") === "1" ? catPart(ctx, part) : "";
     const typedUp = await callSpokenAnswer(ctx, Number(ctx.query.get("a")));
     const said = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");
-    if (!said && !keep) return back(vr, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
+    // A21: nothing heard: the usual no-key path (its line, then the same question; ends after the Admin no-key time)
+    if (!said && !keep) return idleNoKey(vr, ctx, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
     await updateSession(ctx.callSid, { data: { [part === "domain" ? "catDomain" : "catLocal"]: keep + said, catStt: typedUp ? 1 : undefined } }, ctx.session);
     return back(vr, "catalog-got", { part });
   },

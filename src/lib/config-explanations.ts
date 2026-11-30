@@ -58,7 +58,7 @@ function ringFamily(k: string): Record<string, Explanation> {
     },
     [`ringAfterHours${k}`]: {
       what: `Whether ${line} still rings staff phones outside office hours. Off means after-hours callers go straight to voicemail.`,
-      where: `${caller} after the office has closed. On Shabbes and Yom Tov nothing rings, whatever this says.`,
+      where: `${caller} after the office has closed. On Shabbos and Yom Tov nothing rings, whatever this says.`,
       ifChanged: "On: staff phones ring after hours, within the after-hours window below if one is set. Off: after-hours callers hear the closed message and can leave a voicemail.",
     },
     [`ringAfterFrom${k}`]: {
@@ -83,7 +83,7 @@ function ringFamily(k: string): Record<string, Explanation> {
     },
     [`ringErevBefore${k}`]: {
       what: `On Friday and Erev Yom Tov, how many minutes before candle lighting ${line} stops ringing. 0 means no extra limit.`,
-      where: `${caller}, close to Shabbes or Yom Tov.`,
+      where: `${caller}, close to Shabbos or Yom Tov.`,
       ifChanged: "A bigger number stops ringing earlier in the afternoon. For example, 90 stops ringing an hour and a half before candle lighting, if that is earlier than the Friday time above.",
     },
     [`ringAnnounce${k}`]: {
@@ -261,7 +261,7 @@ const OTHER: Record<string, Explanation> = {
   },
   newDeviceAlertOn: {
     what: "Sends the Owner an alert when anyone signs in to Admin from a computer or phone that never signed in before: who, when, the device and about where.",
-    where: "Staff only: an alert email (and text once texting is approved). On Shabbes and Yom Tov it waits until they end.",
+    where: "Staff only: an alert email (and text once texting is approved). On Shabbos and Yom Tov it waits until they end.",
     ifChanged: "Off: no alert; every sign-in is still listed in Staff > Sign-ins and devices.",
   },
   missedCallAlerts: {
@@ -361,22 +361,22 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Customers see the new line on their next payment. Customer words: publishing needs the Owner's \"I approve these exact words\"; Undo puts back the version before.",
   },
   payClosedReopenNotice: {
-    what: "The notice a customer sees on a payment link when Shabbes and Yom Tov are back to back. The link then opens again on the next working day (or the first day of Chol Hamoed) when customer service opens. {day} becomes that day (\"Tuesday, April 13th\") and {time} the time (\"9:00 AM\"). Empty until Abraham approves the words; until then the Shabbes and Yom Tov notice above shows.",
+    what: "The notice a customer sees on a payment link when Shabbos and Yom Tov are back to back. The link then opens again on the next working day (or the first day of Chol Hamoed) when customer service opens. {day} becomes that day (\"Tuesday, April 13th\") and {time} the time (\"9:00 AM\"). Empty until Abraham approves the words; until then the Shabbos and Yom Tov notice above shows.",
     where: "The payment link page, from the cut-off until the link opens again.",
     ifChanged: "Customers read the new words with the day and time filled in.",
   },
   payClosedNotice: {
-    what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
+    what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbos or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",
     ifChanged: "The new words show on the pay page right away. Payment stays closed in that window either way; only the notice changes. Blank: the placeholder shows.",
   },
   payShabbesNotice: {
-    what: "The words a customer sees on a payment link from the Erev Shabbes cut-off until Shabbes ends, with no pay button (Abraham's words, Nov 29, 2026). {start} becomes the time Shabbes ends (Rabbeinu Tam) and {end} one hour later, like \"5:41 PM\". A new line (\\n) starts a new line on the page, as before \"A good Shabbes!\".",
+    what: "The words a customer sees on a payment link from the Erev Shabbos cut-off until Shabbos ends, with no pay button (Abraham's words, Nov 29, 2026). {start} becomes the time Shabbos ends (Rabbeinu Tam) and {end} one hour later, like \"5:41 PM\". A new line (\\n) starts a new line on the page, as before \"A good Shabbos!\".",
     where: "Customers who open a payment link (text or email) from the Friday cut-off until Saturday night.",
-    ifChanged: "The new words show on the pay page right away. The times stay automatic. The link still opens at Shabbes end for one hour either way. Yom Tov keeps its own notice (Payment link: notice on Shabbes and Yom Tov).",
+    ifChanged: "The new words show on the pay page right away. The times stay automatic. The link still opens at Shabbos end for one hour either way. Yom Tov keeps its own notice (Payment link: notice on Shabbos and Yom Tov).",
   },
   seasonalJoinConfirmOn: {
-    what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbes). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",
+    what: "Whether a number that joins the seasonal offers gets the sign-up confirmation text Abraham approved on Nov 27, 2026 (once, right away, also on Shabbos). The wording itself is in Hotline prompts, Texts and emails. It was set in the code (on) until Nov 28, 2026.",
     where: "Customers who join by pressing 1 on Line 8 after paying, by replying JOIN to the catalog text, or by replying YES after the website sign-up box.",
     ifChanged: "Off: they are still signed up exactly the same way, but no confirmation text goes out. On: the text goes out once per number, never a second time.",
   },
@@ -422,8 +422,9 @@ const OTHER: Record<string, Explanation> = {
   },
   offerThuSunOn: {
     what: "Offer: keep the rental Thursday to Sunday for 1.5 times the price, picked up Monday.",
-    where: "Customers booking a Thursday on the phone and in New booking.",
-    ifChanged: "On: the offer is given to qualifying new orders. Offers never combine with each other.",
+    // Deep check Nov 30 06:00 A31: the phone never offers it (a phone booking is always picked up the next day)
+    where: "New booking only: staff tick Thursday to Sunday for a Thursday booking. The phone does not offer it (a phone booking on a Thursday is picked up Friday, one day's price), and the website does not either.",
+    ifChanged: "On: New booking shows the Thursday to Sunday choice and gives the offer to qualifying new orders. Off: no such choice. Offers never combine with each other. The phone does not change either way.",
   },
   offerFourthSundayOn: {
     what: "Offer: rent three Sundays and the fourth Sunday is free (delivery is still charged).",
@@ -508,6 +509,10 @@ const OTHER: Record<string, Explanation> = {
   payAddMaxUses: { what: "How many times a customer can press the \"add more time\" button on one payment link. After that the button goes away. A declined card gives the uses back.", where: "The payment link page.", ifChanged: "Customers can add time more or fewer times." },
   payAddWarnMinutes: { what: "The \"add more time\" button shows when this many minutes or fewer are left on the payment link.", where: "The payment link page.", ifChanged: "The button shows earlier or later." },
   payDeclineMinutes: { what: "When a card is declined on the payment link, this many minutes are added to the hold right away, so the customer does not run out of time while trying again.", where: "Every payment link (Sola's declined notice).", ifChanged: "More or fewer minutes after a decline. 0 adds nothing." },
+  deliveryPhotoRequired: { what: "When on, the driver (or staff) must add a photo of the stop with Add photo before pressing Delivered or Picked up.", where: "The Deliveries screen and the driver screen (staff only). Customers do not see this.", ifChanged: "Off (the default): Delivered and Picked up work without a photo, as today. On: without a photo of that stop the button says to add one first." },
+  posItemPhotosOn: { what: "Shows each item's Catalog photo next to it in New booking's item list, so staff see what it is.", where: "New booking (staff only). The website and the phone do not change.", ifChanged: "On (the default): photos show, and an item without one shows \"No photo in Catalog\". Off: no photos, so the list is shorter and loads faster on a slow phone." },
+  staffHoldMaxDays: { what: "The longest time staff can put an order on hold (New booking's \"Put on hold\", and Extend hold on an order). It is a safety limit, so a typo cannot hold items for years. 90 days at first.", where: "New booking and the order page (staff only). The phone and the website do not change.", ifChanged: "New holds and extensions can be up to the new number of days. Holds already set keep their end time." },
+  posPayChoicesOff: { what: "The payment choices staff cannot use on New booking (cash, check, card, pay on delivery, payment link by text, put on hold). Change them with the ticks in the \"Payment choices\" box at the bottom of New booking (Owner only). At least one stays on.", where: "New booking (staff only). The phone, the website and the payment link page do not change.", ifChanged: "New booking shows only the ticked choices, and a booking with a switched-off choice is refused. Bookings already made are not changed." },
   dashboardCardsOff: { what: "The Dashboard cards that are hidden (my tasks, inbox, texts that did not go out, the number cards, the charts, hotline calls, what callers ask for, upcoming orders). Change them with the ticks in the \"Cards shown\" box at the bottom of the Dashboard (Owner only). Warnings always show.", where: "The Dashboard (Owner only; customers never see it).", ifChanged: "The Dashboard shows only the ticked cards. Nothing is deleted; tick a card again to see it." },
   searchKindsOff: { what: "The kinds of results the Search page leaves out (orders, customers, emails, voicemails, calls). Change them with the ticks in the \"Kinds of results\" box on the Search page (Owner only).", where: "The Search page and the search bar on the dashboard (staff only; customers never see it).", ifChanged: "Searches show only the ticked kinds. Nothing is deleted; tick a kind again to see it." },
   ordersCsvColumnsOff: { what: "The columns left out of the Orders CSV download. Change them with the ticks in the \"CSV columns\" box on the Orders page (Owner only); the Order column always stays.", where: "The Download CSV button on the Orders page (staff only; customers never see it).", ifChanged: "The next CSV download has only the ticked columns. Nothing else changes." },
@@ -687,8 +692,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Used only while the test-only switch is on.",
   },
   calendarEnabled: {
-    what: "Closes the phone ringing and bookings for Shabbes and Yom Tov.",
-    where: "Callers and customers on Shabbes and Yom Tov.",
+    what: "Closes the phone ringing and bookings for Shabbos and Yom Tov.",
+    where: "Callers and customers on Shabbos and Yom Tov.",
     ifChanged: "Protected: cannot be switched off from Admin.",
   },
   calendarLatitude: {
@@ -702,7 +707,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Times move to match the new location.",
   },
   erevShabbosClose: {
-    what: "Erev Shabbes closes at chatzos (halachic midday) or at candle lighting.",
+    what: "Erev Shabbos closes at chatzos (halachic midday) or at candle lighting.",
     where: "Callers and customers on Friday afternoons.",
     ifChanged: "Changes when the phone stops ringing and bookings close on Fridays.",
   },
@@ -763,13 +768,13 @@ const OTHER: Record<string, Explanation> = {
   },
   phoneCutoffMinutes: {
     what: "How many minutes before candle lighting the phone stops taking bookings and payments, even for a caller who is in the middle of a booking.",
-    where: "Every Erev Shabbes and Erev Yom Tov, on the phone line.",
-    ifChanged: "The phone stops bookings and payments earlier or later before Shabbes and Yom Tov.",
+    where: "Every Erev Shabbos and Erev Yom Tov, on the phone line.",
+    ifChanged: "The phone stops bookings and payments earlier or later before Shabbos and Yom Tov.",
   },
   shabbesSaveMinutes: {
-    what: "When the phone stops a booking before Shabbes or Yom Tov, the caller's items stay saved for them until this many minutes after the phone opens again (after Shabbes or Yom Tov ends).",
+    what: "When the phone stops a booking before Shabbos or Yom Tov, the caller's items stay saved for them until this many minutes after the phone opens again (after Shabbos or Yom Tov ends).",
     where: "Callers who were in the middle of a booking at the cut-off.",
-    ifChanged: "Their saved items go back to stock earlier or later after Shabbes or Yom Tov.",
+    ifChanged: "Their saved items go back to stock earlier or later after Shabbos or Yom Tov.",
   },
   candleLightingMinutes: {
     what: "Minutes before sunset for candle lighting.",
@@ -777,8 +782,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Closing moves earlier or later.",
   },
   reopenAfter: {
-    what: "When the business reopens after Shabbes and Yom Tov: minutes after sunset (72 is Rabbeinu Tam), or nightfall.",
-    where: "Callers on Motzei Shabbes and after Yom Tov.",
+    what: "When the business reopens after Shabbos and Yom Tov: minutes after sunset (72 is Rabbeinu Tam), or nightfall.",
+    where: "Callers on Motzei Shabbos and after Yom Tov.",
     ifChanged: "Changes when the phone starts ringing again.",
   },
   closeCholHamoed: { what: "Closes on Chol Hamoed.", where: "Callers and customers during Chol Hamoed.", ifChanged: "Yes: no ringing or deliveries on those days." },
@@ -798,12 +803,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Edited on the Hours page.",
   },
   hoursMonThu: { what: "Office hours Monday to Thursday.", where: "Website hours and live calls.", ifChanged: "The website and the phone follow the new hours." },
-  hoursFridayOpen: { what: "Friday opening time; Friday closing follows the Erev Shabbes rule.", where: "Website hours and live calls.", ifChanged: "Friday opens at the new time." },
+  hoursFridayOpen: { what: "Friday opening time; Friday closing follows the Erev Shabbos rule.", where: "Website hours and live calls.", ifChanged: "Friday opens at the new time." },
   hoursSunday: { what: "Sunday office hours.", where: "Website hours and live calls.", ifChanged: "Sunday follows the new hours." },
-  hoursMotzeiOpen: { what: "Motzei Shabbes opening: for example 2 hours after Shabbes ends.", where: "Website hours and live calls on Saturday night.", ifChanged: "Saturday night opens at the new time." },
-  hoursMotzeiCloseWinter: { what: "Motzei Shabbes closing time in winter.", where: "Saturday night calls in winter.", ifChanged: "Saturday night closes at the new time." },
-  hoursMotzeiCloseSummer: { what: "Motzei Shabbes closing time in summer.", where: "Saturday night calls in summer.", ifChanged: "Saturday night closes at the new time." },
-  hoursMotzeiSeason: { what: "Which Motzei Shabbes closing applies: summer while the clocks are on summer time.", where: "Saturday night calls.", ifChanged: "Switches between the winter and summer closing rule." },
+  hoursMotzeiOpen: { what: "Motzei Shabbos opening: for example 2 hours after Shabbos ends.", where: "Website hours and live calls on Saturday night.", ifChanged: "Saturday night opens at the new time." },
+  hoursMotzeiCloseWinter: { what: "Motzei Shabbos closing time in winter.", where: "Saturday night calls in winter.", ifChanged: "Saturday night closes at the new time." },
+  hoursMotzeiCloseSummer: { what: "Motzei Shabbos closing time in summer.", where: "Saturday night calls in summer.", ifChanged: "Saturday night closes at the new time." },
+  hoursMotzeiSeason: { what: "Which Motzei Shabbos closing applies: summer while the clocks are on summer time.", where: "Saturday night calls.", ifChanged: "Switches between the winter and summer closing rule." },
   hoursCholHamoed: { what: "Office hours on Chol Hamoed.", where: "Website and live calls during Chol Hamoed.", ifChanged: "Chol Hamoed follows the new hours." },
   hoursChanukah: { what: "Office hours on Chanukah.", where: "Website and live calls during Chanukah.", ifChanged: "Chanukah follows the new hours." },
   siteSlogan: {
@@ -988,32 +993,32 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The limit changes right away. The words customers see and hear still say 5, so a new number needs new approved words and new recordings first.",
   },
   staffMutzeEveryWeek: {
-    what: "When on, staff can book a Saturday night (Mutze Shabbes) on New booking every week of the year, not only during Chanukah and Chol Hamoed. Delivery is after Shabbes ends, pickup is Sunday morning, and it costs one day.",
-    where: "Admin New booking only. The phone system and the website do not change: callers get Mutze Shabbes only during Chanukah and Chol Hamoed, as before.",
+    what: "When on, staff can book a Saturday night (Mutze Shabbos) on New booking every week of the year, not only during Chanukah and Chol Hamoed. Delivery is after Shabbos ends, pickup is Sunday morning, and it costs one day.",
+    where: "Admin New booking only. The phone system and the website do not change: callers get Mutze Shabbos only during Chanukah and Chol Hamoed, as before.",
     ifChanged: "Off: a Saturday shows as closed on New booking again. Bookings already made stay as they are.",
   },
   staffMutzeDeliveryAfterMin: {
-    what: "Mutze Shabbes deliveries start this many minutes after zman Rabbeinu Tam in Monroe (72 minutes after sunset), rounded to the nearest 5 minutes. 150 is two and a half hours, as Abraham set: about 8:10 PM on Saturday, December 5, 2026.",
-    where: "Every Mutze Shabbes delivery time: the phone, New booking, the order page, the delivery list and texts.",
-    ifChanged: "New Mutze Shabbes bookings show the new delivery time. Bookings already made keep theirs.",
+    what: "Mutze Shabbos deliveries start this many minutes after zman Rabbeinu Tam in Monroe (72 minutes after sunset), rounded to the nearest 5 minutes. 150 is two and a half hours, as Abraham set: about 8:10 PM on Saturday, December 5, 2026.",
+    where: "Every Mutze Shabbos delivery time: the phone, New booking, the order page, the delivery list and texts.",
+    ifChanged: "New Mutze Shabbos bookings show the new delivery time. Bookings already made keep theirs.",
   },
   mutzePriceChanukah: {
-    what: "The price of a Mutze Shabbes booking (delivered Saturday night after Shabbes, picked up Sunday morning) during Chanukah: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 75 percent makes a $100.00 item $75.00; minus $20.00 makes it $80.00 (never below $0.00).",
-    where: "Every Mutze Shabbes booking in a Chanukah week: New booking, the cart, payment links, invoices, receipts and Bookkeeping, all with one calculation. Friday plus Mutze Shabbes keeps its own days setting.",
-    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs. 100 percent is the full one-day price, as before.",
+    what: "The price of a Mutze Shabbos booking (delivered Saturday night after Shabbos, picked up Sunday morning) during Chanukah: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 75 percent makes a $100.00 item $75.00; minus $20.00 makes it $80.00 (never below $0.00).",
+    where: "Every Mutze Shabbos booking in a Chanukah week: New booking, the cart, payment links, invoices, receipts and Bookkeeping, all with one calculation. Friday plus Mutze Shabbos keeps its own days setting.",
+    ifChanged: "New Mutze Shabbos bookings use the new price. Orders already made keep theirs. 100 percent is the full one-day price, as before.",
   },
   mutzePriceCholHamoed: {
-    what: "The price of a Mutze Shabbes booking during Chol Hamoed: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 50 percent makes a $100.00 item $50.00.",
-    where: "Every Mutze Shabbes booking in a Chol Hamoed week, everywhere it is priced. Friday plus Mutze Shabbes keeps its own days setting.",
-    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+    what: "The price of a Mutze Shabbos booking during Chol Hamoed: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 50 percent makes a $100.00 item $50.00.",
+    where: "Every Mutze Shabbos booking in a Chol Hamoed week, everywhere it is priced. Friday plus Mutze Shabbos keeps its own days setting.",
+    ifChanged: "New Mutze Shabbos bookings use the new price. Orders already made keep theirs.",
   },
   mutzePriceRegular: {
-    what: "The price of a Mutze Shabbes booking on a regular week (not Chanukah or Chol Hamoed): a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: minus $20.00 makes a $100.00 item $80.00.",
-    where: "Mutze Shabbes bookings made by staff on New booking on regular weeks (and the phone, only once its regular-weeks switch is on).",
-    ifChanged: "New Mutze Shabbes bookings use the new price. Orders already made keep theirs.",
+    what: "The price of a Mutze Shabbos booking on a regular week (not Chanukah or Chol Hamoed): a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: minus $20.00 makes a $100.00 item $80.00.",
+    where: "Mutze Shabbos bookings made by staff on New booking on regular weeks (and the phone, only once its regular-weeks switch is on).",
+    ifChanged: "New Mutze Shabbos bookings use the new price. Orders already made keep theirs.",
   },
   phoneMutzeRegularWeeks: {
-    what: "When on, the phone would offer Mutze Shabbes every Saturday night (not on a Yom Tov night), at the regular-weeks Mutze Shabbes price, with the same delivery after Shabbes and Sunday 9:00 AM pickup as Chanukah.",
+    what: "When on, the phone would offer Mutze Shabbos every Saturday night (not on a Yom Tov night), at the regular-weeks Mutze Shabbos price, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah.",
     where: "Callers booking by phone.",
     ifChanged: "Stays off. It cannot be switched on until Abraham approves the phone lines for regular weeks.",
   },
@@ -1061,11 +1066,11 @@ const OTHER: Record<string, Explanation> = {
   holidayPerDayChanukah: { what: "Chanukah rentals are charged one price per booking day, picked up the next morning.", where: "Customers booking during Chanukah.", ifChanged: "Off: normal pricing during Chanukah." },
   holidayPerDayCholHamoed: { what: "Chol Hamoed rentals are charged one price per booking day, picked up the next morning.", where: "Customers booking during Chol Hamoed.", ifChanged: "Off: normal pricing during Chol Hamoed." },
   holidayNoPromos: { what: "No offers or discounts during Chanukah and Chol Hamoed weeks.", where: "Customers booking those weeks.", ifChanged: "Off: offers can apply those weeks." },
-  holidayPickupAfterShabbesMin: { what: "During those weeks, Friday rentals are picked up this many minutes after Shabbes.", where: "Customers with a Friday holiday rental.", ifChanged: "Pickup moves earlier or later." },
-  holidayMutzeDeliveryAfterMin: { what: "Motzei Shabbes deliveries start this many minutes after Shabbes ends.", where: "Customers booking for Saturday night.", ifChanged: "Deliveries start earlier or later." },
+  holidayPickupAfterShabbesMin: { what: "During those weeks, Friday rentals are picked up this many minutes after Shabbos.", where: "Customers with a Friday holiday rental.", ifChanged: "Pickup moves earlier or later." },
+  holidayMutzeDeliveryAfterMin: { what: "Motzei Shabbos deliveries start this many minutes after Shabbos ends.", where: "Customers booking for Saturday night.", ifChanged: "Deliveries start earlier or later." },
   holidaySundayPickup: { what: "The pickup time on Sunday morning for holiday rentals.", where: "Customers with a Saturday night holiday rental.", ifChanged: "Pickup moves to the new time." },
-  holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Motzei Shabbes.", where: "Customers keeping a rental from Friday through Saturday night.", ifChanged: "The price for that booking changes on new orders." },
-  holidayMutzeAloneDays: { what: "How many rental days are charged for Motzei Shabbes alone.", where: "Customers booking only Saturday night.", ifChanged: "The price for that booking changes on new orders." },
+  holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Motzei Shabbos.", where: "Customers keeping a rental from Friday through Saturday night.", ifChanged: "The price for that booking changes on new orders." },
+  holidayMutzeAloneDays: { what: "How many rental days are charged for Motzei Shabbos alone.", where: "Customers booking only Saturday night.", ifChanged: "The price for that booking changes on new orders." },
 };
 
 export const CONFIG_EXPLANATIONS: Record<string, Explanation> = { ...OTHER, ...RING, ...BOOKS, ...TIMERS };

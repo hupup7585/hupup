@@ -34,7 +34,10 @@ async function filesFor(ids: number[]) {
  * Every email opens: received (Inbox, Spam, Snoozed, every folder), Sent, Drafts and Scheduled. Nothing is ever
  * deleted: Trash and Spam only hide an email.
  */
+import { snoozeMenu } from "@/lib/inbox-snooze-menu";
+
 export default async function InboxPage({ searchParams }: { searchParams: Promise<SP> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
   await requireOwner();
   const sp = await searchParams;
   const folder: Folder = isFolder(sp.f) ? sp.f : "inbox";
@@ -181,7 +184,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       files: x.ids.flatMap((i) => files.get(i) ?? []),
     }));
     const words = [filters.q, filters.has, filters.from, filters.subject].filter(Boolean).join(" ").split(/\s+/).filter((w) => w.length > 1);
-    const list = <MailList rows={rows} folder={folder} label={sp.label} back={qs(page)} labels={labels.map((l) => ({ name: l.name, color: l.color }))} highlight={words} />;
+    const list = <MailList rows={rows} folder={folder} label={sp.label} back={qs(page)} labels={labels.map((l) => ({ name: l.name, color: l.color }))} highlight={words} snooze={snoozeMenu()} />;
     if (folder === "catalog") {
       // Catalog requests (Abraham, Nov 20, 2026): the requests, and the catalogs we sent back
       const sentCat = await listSent({ q: filters.q, kind: "catalog" });

@@ -82,7 +82,7 @@ export async function saveMutzePriceAction(fd: FormData) {
     else after[MUTZE_PRICE_KEY[p]] = ruleToSetting(r);
   }
   const phoneOn = fd.get("phoneMutzeRegularWeeks") === "on";
-  if (phoneOn && !PHONE_MUTZE_REGULAR_WORDING_APPROVED) bad.push("Phone offers Mutze Shabbes on regular weeks (it can be turned on only after Abraham approves its phone lines)");
+  if (phoneOn && !PHONE_MUTZE_REGULAR_WORDING_APPROVED) bad.push("Phone offers Mutze Shabbos on regular weeks (it can be turned on only after Abraham approves its phone lines)");
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
   after.phoneMutzeRegularWeeks = phoneOn;
   const cur = s as Record<string, unknown>;
@@ -90,7 +90,7 @@ export async function saveMutzePriceAction(fd: FormData) {
   for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.mutze_price", entityType: "settings", entityId: "mutze_price", before, after });
   revalidatePath("/admin", "layout");
-  redirect(`/admin/offers?${msgQuery("Mutze Shabbes price saved. It applies to new bookings.", "ok")}`);
+  redirect(`/admin/offers?${msgQuery("Mutze Shabbos price saved. It applies to new bookings.", "ok")}`);
 }
 
 /** The Offers page intro line (Abraham, Nov 26, 2026): Owner only, audited; empty = the approved line. */

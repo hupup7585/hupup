@@ -25,7 +25,11 @@ export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
 }
 
 /** Delivery on a free 4th Sunday (Abraham, Nov 17, 2026). */
-export const OFFER_NOTES = { thuSun: "Thursday to Sunday: 1.5 times the rental", fourthSunday: "4th Sunday free", friMutze: "Friday and Mutze Shabbes: one and a half days" } as const;
+export const OFFER_NOTES = { thuSun: "Thursday to Sunday: 1.5 times the rental", fourthSunday: "4th Sunday free", friMutze: "Friday and Mutze Shabbos: one and a half days" } as const;
+/** Deep check 06:00 A36 (written "Shabbos", Abraham, Nov 30, 12:42 AM): orders saved before the change carry the old
+ * spelling, and still count as Friday plus Mutze Shabbos. */
+export const FRI_MUTZE_OLD_NOTE = "Friday and Mutze Shabbes: one and a half days";
+export const isFriMutzeNote = (note: string | null | undefined) => note === OFFER_NOTES.friMutze || note === FRI_MUTZE_OLD_NOTE;
 
 /** Is the free 4th Sunday part of this offer note (alone, or added to a customer discount: "... + 4th Sunday free")? */
 export const hasFourthSunday = (note: string | null | undefined) => Boolean(note && note.split(" + ").includes(OFFER_NOTES.fourthSunday));
@@ -144,7 +148,7 @@ export async function bestOfferFor(
   // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
   // Deep check Nov 29 14:58 V39-5: a Chanukah Friday to Sunday booked before decision 38 (saved as Friday plus Mutze
   // Shabbes) keeps the price it was booked and paid at; refreshing its total no longer adds half a day more
-  const bookedAsFriMutze = o.offerNote === OFFER_NOTES.friMutze && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
+  const bookedAsFriMutze = isFriMutzeNote(o.offerNote) && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
   if (bookedAsFriMutze || isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
     // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): set to 2 or 3 days by the Owner, every item and add-on is charged
