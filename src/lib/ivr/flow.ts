@@ -208,7 +208,10 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
  * `unitCents` null: always a discount (the maze price).
  */
 function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, cents: number, unitCents: number | null) {
-  const full = unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
+  // Deep check Nov 30 (06:15 merge check): a third set is always at half price ("...for half price, only"); on a booking
+  // priced as two full days its price (2 x half) is a whole number of the one-day price, which picked the full-price line
+  const halfPrice = /_third_/.test(key);
+  const full = !halfPrice && unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
   const line = (full && `${key}_full` in PROMPTS ? `${key}_full` : key) as PromptKey;
   const whole = wholeAtPrice(ctx.prompts, key, cents);
   if (whole) {
