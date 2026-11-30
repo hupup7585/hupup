@@ -79,6 +79,7 @@ describe("Title Case on every public page (source check)", () => {
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/<(h[1-6]|button|legend|label|summary|th)\b[^>]*>\s*([^<{}]*[A-Za-z][^<{}]*?)\s*(?=<|\{)/g)) {
         const t = m[2].replace(/\s+/g, " ").trim();
+        if (/=>|\(\)|[;=]/.test(t)) continue; // code, not words (e.g. an onClick inside a button)
         const sentence = t.split(" ").length > 7 || /[.?!:]$/.test(t) && t.split(" ").length > 4;
         if (!sentence && titleCase(t) !== t) bad.push(`${f}: <${m[1]}> "${t}"`);
       }

@@ -78,7 +78,7 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
       const lines = words
         ? words.replace(/\\n/g, "\n").replace(/\{day\}/g, reopenDayWords(reopens)).replace(/\{time\}/g, etTime(reopens)).split(/\n+/).map((l) => l.trim()).filter(Boolean)
         : [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER];
-      return { reason: cut.reason ?? "Yom Tov", lines, reopens, until };
+      return { reason: cut.reason ?? "Yom Tov", lines: lines.map(writtenShabbos), reopens, until }; // written: Shabbos (Abraham, Nov 30, 12:42 AM)
     }
   }
   if (!cut.cut) return null;
