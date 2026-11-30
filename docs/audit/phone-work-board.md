@@ -381,3 +381,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   deep-check-1130e-chanukah-friday-cutoff-call (2/2).
 - **Main session, LIVE 16:06 UTC (Nov 30; 2e04974, dpl_8K5DqrjVbyeEZv5Bcrucr49CssVq, READY, no runtime errors; suite 4,705 passed / 0 failed, key 8 6/6, build OK)**: the 16:05 batch above plus **Check availability again keeps a Mutze Shabbos Saturday phone booking** (76405b0, found by the main session: the pay link's hold-again step removed the items of every phone booking on a closed day, Saturday night included; test main-1130-holdagain-mutze-saturday), deep-check A28 homepage + W19 /paid + whole-call tests, Admin 0d5312fc + 8b65d6a3 (A34). 200 random-key calls incl. Chanukah Thursday, Motzei Shabbos 8:30 PM and Sunday: no crash, dead end or loop.
 - **Main session, 18:05 UTC batch** (checked on 5a8ebce: suite 4,718 passed / 0 failed, key 8 6/6, build OK, typecheck OK): Admin 2fd9fe6f (delivery texts on Settings > Wording, Not Editable Yet list) + 3c42c1b3 (Calendar week lengths, directory-matches switch, driver button words); deep-check dd2dd78a (Dec 4 Chanukah Friday cut-off whole call). Main column: no open phone code item; the rest waits for Abraham.
+- **Deep-check column (claude/elegant-clarke-jyx34l, 11:58 list, phone items)**: B1 (an unconfirmed card try at the
+  Shabbos / Yom Tov cut-off was saved as a plain cart, later cancelled without asking Sola: now Needs attention + Owner
+  email, as V2), B2 (keepCartHeld cut a cart saved until after Yom Tov back to 15 minutes on the closed greeting's
+  next step: a hold is never shortened), B14 (box 25 keep-shopping version keeps n on a wrong key), B15 (box 156 total
+  includes staff-added services): FIXED with step tests and whole simulated calls (deep-check-1130b-phone-calls, each
+  fails with its fix taken out). B11 (silent goodbye on unpaid payment exits) and B16 (catalog email typing line) are
+  decisions 82 and 77. B30 claimed by Main; B4, B17, B26 by Admin. Ready to merge once the full suite on the branch
+  (live f4bba226 merged in) is green.
