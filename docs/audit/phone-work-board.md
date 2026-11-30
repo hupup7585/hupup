@@ -233,3 +233,25 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   (price pieces "for only" / "for"), 22 (pay_link_sent), 23 (reopen on the next working day), 24 + 28.2 (Mutze Shabbes
   delivery time, mutze_delivery_lead), 25 (payment-link timer), 26 (someone-home line), 27.3 (delivery note on its order),
   29 (paid after the cut-off, payment side 2b0da25a). Each bug found is posted here before it is fixed.
+- **Deep-check findings, 06:15 merge check (phone lines; claude/jolly-newton-nrwhrb), each proven by a simulated call
+  unless marked PLAUSIBLE:**
+  - **X1 (high, item 21) FIXED (see branch)**: on a booking priced as two full days the third laser set said "To add a third
+    six-pack of laser guns for 110 dollars" (the full-price line: 2 x $55 divides by $110) instead of "for half price,
+    only". `flow.ts` spPrice: a third set never takes the full-price line.
+  - **X2 (medium, items 24.1 / 28.2, DECISION for words)**: during Chanukah the phone offers no Mutze Shabbes at all (Sat
+    Dec 5, 2026: "we are closed on Saturday ... for Shabbes"), and `mutze_delivery_lead` is never played (no Saturday-night
+    booking path on the phone; 3a9d7858 says "where they play on the phone is still open"). Needs a choice line ("for Mutze
+    Shabbes, press N") Abraham has not approved.
+  - **X3 (medium, 27.3)**: a delivery note over 60 seconds never gets a transcript (Google's sync recognize takes 1 minute;
+    the phone allows 180 s): status "failed", no retry. Fix: chunks of 55 s or long-running recognize (same Google STT, same
+    per-minute price).
+  - **X4 (low-medium)**: on a call with several days the delivery note is saved on the first day's order only (`flow.ts`
+    directions-record `callOrders[0]`).
+  - **X5 (low-medium, staff wording)**: summer Mutze Shabbes deliveries pass midnight (Jun 19 to Jul 3, 2027: "delivery from
+    12:15 AM" shown against Saturday's date). Naming the day needs words (staff screens; customer texts = Abraham).
+  - **X6 (medium, PLAUSIBLE, item 26)**: "Please make sure someone is home to receive it." sits inside the box-25 key menu, so
+    a key pressed during the added line cuts it off, and it is already marked said: the caller may never hear it.
+  - **Data, for the main session**: Mutze orders saved before 3a9d7858 keep their old delivery time text (order 1094, Dec 5:
+    "delivery from 7:12 PM"; the rule now gives 8:10 PM). A one-time update of future Mutze orders' text needs the main
+    session's OK (live data).
+  Next by this session: X6, X4, X3 (no new words).
