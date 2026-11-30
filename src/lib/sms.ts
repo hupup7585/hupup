@@ -716,7 +716,7 @@ const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert"
 const REQUESTED_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "seasonal_join_confirm"]); // + a text the caller asked for with a key set in Admin (Nov 26, 2026)
 
 const BLOCK_REASON: Record<Blocked, string> = {
-  opted_out: "Customer replied STOP. They must text START and reply YES to receive order texts again.",
+  opted_out: "Customer replied STOP. They must text START to receive texts again.",
   no_marketing_consent: "Customer has not opted in to promotional texts.",
   no_transactional_consent: NO_TEXT_CONSENT,
   not_allowed: "This kind of automatic message is not allowed.",

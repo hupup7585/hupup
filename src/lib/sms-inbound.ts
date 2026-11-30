@@ -185,13 +185,10 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         // Deep check 14:58 V32: a STOP phrase from a number already under STOP gets no second confirmation
         if (!exact && !c.smsOptOut) reply = OPT_OUT_CONFIRMATION;
       } else if (keyword === "start") {
-        // START alone enrolls no one: it asks the customer to confirm with YES (order/service texts only).
-        const started = await handleStart(tx, c, from, text);
-        effects.sendStartConfirmation = started.sendConfirmation;
-        // Abraham, Nov 29, 2026, 12:13 AM: after START, ask YES to join promotions (the approved promotional YES
-        // request). A number under STOP gets it after its YES restores order texts (below), one question at a time.
-        // Deep check D6: not while the order-texts YES question is waiting (STOP, JOIN, NOPROMO, START)
-        if (!c.smsOptOut && !c.marketingOptIn && started.reason === "not_opted_out") effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim()}"`)).sendConfirmation;
+        // Decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET, final): START signs the number up right away, order texts and
+        // promotions both, no YES step (as JOIN); the confirmation only the first time the number ever signs up
+        const { startKeyword } = await import("@/lib/sms-reenroll");
+        effects.sendCatalogJoined = (await startKeyword(tx, c, from, text)).joined;
       } else if (keyword === "yes") {
         // YES restores order/service consent only as a reply to an active START confirmation; otherwise nothing.
         // SMS Terms v2: YES also confirms a pending promotional confirmation text (written promotional consent).
