@@ -128,3 +128,6 @@ again), V39-4 (welcome back laser sets), V39-5 (Chanukah 2026 old bookings), V39
 before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head d100288): typecheck pass, full suite 4,178 passed / 0 failed, build pass, key 8 6/6.**
 
 - **V40 DONE by claude/ecstatic-bell-2wqvwk** (no bug; one decision, V40-1; a whole-call test added): deep check of decision 29 (f4bf868, 8fa31f7: every add-on offer says the real price charged; ocean balls second day charged), in the 6:10 PM batch. No open phone code item was left in any column.
+
+- **V32 rest, picture text sent twice (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~7:45 PM ET; no open item was left in any column): a picture text that got no answer from Twilio (timeout, dropped connection: no Twilio error number) was always resent as plain words, so a picture Twilio had in fact taken arrived twice. Now Twilio's log is checked first: taken = its id kept, never resent; not there = the plain words, as before; the log can't be read = not resent, the row says why. A clear refusal (an error number, e.g. 11200) still sends the plain words straight away. `src/lib/sms.ts` `deliver`. Test deep-check-1129-v32-mms-timeout (whole key 8 catalog-by-text calls): 2 fail before, 4 pass after. No words changed.
+
