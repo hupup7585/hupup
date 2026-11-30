@@ -81,3 +81,12 @@ describe("Calendar words on Settings > Wording", () => {
     expect(page).not.toContain("Click a green cell");
   });
 });
+
+describe("Customers list column names on Settings > Wording", () => {
+  it("six column names, the same as before; the Customers list loads and reads them", () => {
+    expect(WORD_DEFS.filter((d) => d.section === "customercols").map((d) => d.text)).toEqual(["Name", "Phone", "Email", "Bookings", "Last event", "Texts"]);
+    const page = readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8");
+    expect(page).toContain("word(`customercols.${c}`)");
+    expect(page).toContain("loadWords()");
+  });
+});

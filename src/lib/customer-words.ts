@@ -30,6 +30,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works." },
   calendar: { title: "Calendar words (staff screens only)", help: "The heading, help line, buttons and color key on the Calendar. Customers never see these. Changing a word changes only the words, never which days or items show." },
+  customercols: { title: "Customers list column names (staff screens only)", help: "The column names at the top of the Customers list. Customers never see these. Changing a name changes only the heading, never what the column shows." },
   orderscols: { title: "Orders list column names (staff screens only)", help: "The column names at the top of the Orders list. Customers never see these. Changing a name changes only the heading, never what the column shows." },
   unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
@@ -125,6 +126,13 @@ export const WORD_DEFS: WordDef[] = [
   W("calendar", "calendar.legendOver", "Color key: grey", "Day is over", "The color key for a day that is over.", "Day is over", 300),
   W("calendar", "calendar.clickHint", "Booking hint", "Click a green cell to book that item for that day.", "The hint at the end of the color key.", "Click a green cell to book that item for that day.", 300),
   W("calendar", "calendar.onHold", "On hold heading", "On hold (reserved, not going out)", "The heading over the orders staff put on hold for the chosen day.", "On hold (reserved, not going out)", 300),
+  // Customers list column names (settings plan, step 4; src/app/admin/(app)/customers/page.tsx)
+  W("customercols", "customercols.name", "Name column", "Name", "The customer's name, a link to their page.", "Name", 40),
+  W("customercols", "customercols.phone", "Phone column", "Phone", "Their phone number.", "Phone", 40),
+  W("customercols", "customercols.email", "Email column", "Email", "Their email address.", "Email", 40),
+  W("customercols", "customercols.bookings", "Bookings column", "Bookings", "How many orders they have.", "Bookings", 40),
+  W("customercols", "customercols.lastEvent", "Last event column", "Last event", "The day of their latest event.", "Last event", 40),
+  W("customercols", "customercols.texts", "Texts column", "Texts", "Whether they replied STOP, or agreed to get promotional texts.", "Texts", 40),
   // Orders list column names (settings plan, step 4; src/app/admin/(app)/orders/page.tsx)
   W("orderscols", "orderscols.number", "Order number column", "Order number", "The order number, a link to the order.", "Order number", 40),
   W("orderscols", "orderscols.customer", "Customer column", "Customer", "The customer's name and phone.", "Customer", 40),
