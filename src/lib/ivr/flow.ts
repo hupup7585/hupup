@@ -4143,7 +4143,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d) {
       sp(vr, ctx, "not_valid"); // # or any other key
-      return back(vr, "cart", { c });
+      return back(vr, "cart", { c, f }); // A20: the "free that date" filter is kept (P21)
     }
     return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
   },
@@ -4918,7 +4918,8 @@ const handlers: Record<string, Handler> = {
     if (d === "1") return back(vr, "addr-price");
     if (d === "*") return back(vr, "addr-street"); // star: one step back
     if (d === "2") {
-      await updateSession(ctx.callSid, { data: { address: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, unitUnverified: undefined } }, ctx.session);
+      // A18: the directory pick's area and address go too (the new address was read back with the old pick's area)
+      await updateSession(ctx.callSid, { data: { address: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, unitUnverified: undefined, dirArea: undefined, dirPick: undefined } }, ctx.session);
       return back(vr, "addr-house"); // the address again, from the house number
     }
     sp(vr, ctx, "not_valid");
@@ -5085,6 +5086,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async "phone-heard"(ctx, vr) {
+    if (String(ctx.body.Digits ?? "").includes("*")) return back(vr, "phone"); // A22: star is one step back (the shared rule)
     const e164 = toE164(ctx.body.Digits);
     if (!e164) {
       sp(vr, ctx, "phone_bad");
