@@ -308,15 +308,13 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "cart_add_balls": [],
  "cart_cleared": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "cart_day": [
   "lib/ivr/flow.ts"
  ],
  "cart_empty": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "cart_expired": [],
  "cart_hold_check": [
@@ -496,8 +494,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "field_unclear": [
-  "lib/ivr/flow.ts",
-  "lib/prompt-versions.ts"
+  "lib/ivr/flow.ts"
  ],
  "fri_mutze_check": [
   "lib/ivr/flow.ts"
@@ -658,49 +655,97 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "lset_maze_second_4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_maze_second_4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_maze_second_6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_maze_second_6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_maze_second_no4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_maze_second_no4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_maze_second_no6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_maze_second_no6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_maze_third_4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_maze_third_4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_maze_third_6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_maze_third_6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_maze_third_no4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_maze_third_no4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_maze_third_no6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_maze_third_no6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_nomaze_second_4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_nomaze_second_4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_nomaze_second_6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_nomaze_second_6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_nomaze_second_no4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_nomaze_second_no4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_nomaze_second_no6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_nomaze_second_no6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_nomaze_third_4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_nomaze_third_4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_nomaze_third_6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_nomaze_third_6_full": [
   "lib/ivr/flow.ts"
  ],
  "lset_nomaze_third_no4": [
   "lib/ivr/flow.ts"
  ],
+ "lset_nomaze_third_no4_full": [
+  "lib/ivr/flow.ts"
+ ],
  "lset_nomaze_third_no6": [
+  "lib/ivr/flow.ts"
+ ],
+ "lset_nomaze_third_no6_full": [
   "lib/ivr/flow.ts"
  ],
  "main_menu": [
@@ -774,14 +819,17 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts"
  ],
+ "ocean_200_full": [],
  "ocean_500": [
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts"
  ],
+ "ocean_500_full": [],
  "ocean_700": [
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts"
  ],
+ "ocean_700_full": [],
  "ocean_balls": [
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/box56.ts",

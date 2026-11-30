@@ -55,7 +55,9 @@ async function more(callSid: string, from: string, r: CallResult, keys: (string 
   return simulateCall({ sid: callSid, from, keys, start: { action: a, query: q ?? "" }, endCall: false, maxSteps: 40 });
 }
 /** The price spoken in the offer line (the line's words around {price}), as cents. */
-function spoken(r: CallResult, key: keyof typeof PROMPTS) {
+function spoken(r: CallResult, key0: keyof typeof PROMPTS, full?: boolean) {
+  // Abraham, Nov 30, 2026, 10:24 PM ET: a price charged in full says "for" (the "<line>_full" line), a discount "for only"
+  const key = (full ? `${key0}_full` : key0) as keyof typeof PROMPTS;
   const [before, after] = PROMPTS[key].text.split("{price}");
   const all = heard(r);
   const i = all.lastIndexOf(before.trim());
@@ -73,7 +75,7 @@ describe("decision 29: the ocean balls price heard is the price charged", () => 
         const from = `+1845559${c.slice(-4)}`;
         const r = await simulateCall({ sid: c, from, keys: ["1", "1", "1", null, "1", "0119", dayKey, "9"], endCall: false, maxSteps: 60 });
         expect(r.problems, transcript(r)).toEqual([]);
-        const price = spoken(r, set);
+        const price = spoken(r, set, factor === 1);
         expect(price, `${set} on a ${label}`).toBe(admin * factor);
         const before = await subtotal(c);
         const r2 = await more(c, from, r, [k]);
@@ -82,9 +84,13 @@ describe("decision 29: the ocean balls price heard is the price charged", () => 
         expect((await subtotal(c)) - before, `${set}: heard ${price}`).toBe(price);
       });
   it("the words are Abraham's lines with the price filled in", () => {
-    expect(PROMPTS.ocean_200.text).toBe("To add 200 balls for {price}, press 1.");
-    expect(PROMPTS.ocean_500.text).toBe("To add 500 balls for {price}, press 2.");
-    expect(PROMPTS.ocean_700.text).toBe("To add 700 balls for {price}, press 3.");
+    // Abraham, Nov 30, 2026, 10:19 and 10:24 PM ET: "for only" when the price is a discount, "for" at the full price
+    expect(PROMPTS.ocean_200.text).toBe("To add 200 balls for only {price}, press 1.");
+    expect(PROMPTS.ocean_500.text).toBe("To add 500 balls for only {price}, press 2.");
+    expect(PROMPTS.ocean_700.text).toBe("To add 700 balls for only {price}, press 3.");
+    expect(PROMPTS.ocean_200_full.text).toBe("To add 200 balls for {price}, press 1.");
+    expect(PROMPTS.ocean_500_full.text).toBe("To add 500 balls for {price}, press 2.");
+    expect(PROMPTS.ocean_700_full.text).toBe("To add 700 balls for {price}, press 3.");
   });
 });
 
@@ -96,7 +102,7 @@ describe("decision 29 / U39: the laser set price heard is the price charged", ()
       const from = `+1845559${c.slice(-4)}`;
       const r = await simulateCall({ sid: c, from, keys: ["1", "2", "3", null, "1", "0201", dayKey], endCall: false, maxSteps: 60 });
       expect(r.problems, transcript(r)).toEqual([]);
-      const second = spoken(r, "lset_nomaze_second_6");
+      const second = spoken(r, "lset_nomaze_second_6", factor === 1);
       expect(second).toBe(11000 * factor);
       let before = await subtotal(c);
       const r2 = await more(c, from, r, ["9"]);

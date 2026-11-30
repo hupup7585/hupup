@@ -43,13 +43,14 @@ describe("payment link rule", () => {
     expect(linkOptionsActive({ VERCEL_ENV: "production" })).toBe(true);
     expect(linkOptionsActive({ VERCEL_ENV: "preview" })).toBe(true);
   });
-  it("Abraham, Nov 17, 2026: held 10 minutes; opened the link: 4 more minutes once (minute 14), then released", async () => {
+  it("Abraham, Nov 30, 2026, 10:34 PM ET (replaces the 4 minutes on opening): opening adds nothing; starting to pay restarts it at 5 minutes", async () => {
     const { mk } = await setup();
     const id = await mk(10);
-    await keepHoldWhileActive([id], at(2)); // opened early: still 14 in all
-    expect((await get(id)).holdExpiresAt!.getTime()).toBe(at(14).getTime());
-    await keepHoldWhileActive([id], at(9)); // opened again: nothing more
-    await holdForCardPage([id], at(11)); // Agree and pay: nothing more either
+    await keepHoldWhileActive([id], at(2)); // opened early: still 10
+    expect((await get(id)).holdExpiresAt!.getTime()).toBe(at(10).getTime());
+    await holdForCardPage([id], at(3)); // Agree and pay with 7 minutes left: never shorter
+    expect((await get(id)).holdExpiresAt!.getTime()).toBe(at(10).getTime());
+    await holdForCardPage([id], at(9)); // Agree and pay with 1 minute left: 5 minutes from now
     expect((await get(id)).holdExpiresAt!.getTime()).toBe(at(14).getTime());
     expect(holdEnded(await get(id), at(13.9))).toBe(false);
     expect(holdEnded(await get(id), at(14))).toBe(true);

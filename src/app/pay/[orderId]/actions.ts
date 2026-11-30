@@ -119,3 +119,15 @@ export async function chooseOptionAction(orderId: number, token: string, index: 
   await chooseLinkOption(orderId, index, productId, date);
   redirect(`/pay/${orderNumber(orderId)}?t=${encodeURIComponent(token)}&held=1`);
 }
+
+/** The "add more time" button (Abraham, Nov 30, 2026, 10:34 PM ET): 3 more minutes, at most 2 times per link. */
+export async function addTimeAction(orderId: number, token: string): Promise<{ ok: boolean; until?: string; usesLeft?: number }> {
+  if (!verifyPayToken(orderId, token) || (await paymentsClosedNow())) return { ok: false };
+  const { addMinutesToHold, payTimer } = await import("@/lib/late-payment");
+  if (!(await payTimer()).buttonOn) return { ok: false };
+  const group = await getPaymentGroup(orderId);
+  if (!group || group.paid) return { ok: false };
+  const ids = [orderId, ...group.orders.map((d) => d.order.id).filter((x) => x !== orderId)];
+  const r = await addMinutesToHold(ids);
+  return r.ok ? { ok: true, until: r.until!.toISOString(), usesLeft: r.usesLeft } : { ok: false };
+}

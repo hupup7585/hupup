@@ -81,7 +81,7 @@ describe("holiday weeks: whole calls", () => {
     ok(r);
     expect(heard(r)).toContain("Sorry, we are closed on Saturday, December twenty-fifth for Shabbes. Let us pick another date.");
     expect(heard(r)).not.toMatch(/You can get it the day before|one and a half days|Mutze Shabbes/);
-    expect(heard(r)).toContain("We just sent you the payment link");
+    expect(heard(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-12-24"));
     expect(o.pickupDate).toBe("2027-12-25"); // the Chanukah Friday rule: picked up Saturday night, one day
   });

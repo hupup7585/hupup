@@ -131,6 +131,8 @@ export const orders = pgTable(
     deliveryDriverId: integer("delivery_driver_id"),
     pickupDriverId: integer("pickup_driver_id"),
     deliveryTime: text("delivery_time"),
+    /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
+    deliveryInfo: text("delivery_info"),
     subtotalCents: integer("subtotal_cents").notNull().default(0),
     /** Delivery zone at checkout: kj ($10) | area ($15). Set when the order is priced. */
     deliveryZone: text("delivery_zone"),

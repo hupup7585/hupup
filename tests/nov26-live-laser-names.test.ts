@@ -119,6 +119,6 @@ describe("laser tag list with the live item names", () => {
     h.session.data = { day: "2027-08-17" };
     const list = await follow("category", {}, `c=${ids.laserCat}`);
     const added = await press(list, "1");
-    expect(said(added).join(" ")).toContain("To add a second six-pack of laser guns for 75 dollars, press 9."); // decision 29: the real price
+    expect(said(added).join(" ")).toContain("To add a second six-pack of laser guns for only 75 dollars, press 9."); // decision 29: the real price
   });
 });

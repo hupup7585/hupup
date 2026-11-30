@@ -415,3 +415,12 @@ export async function sendCertificateFormAction(orderId: number): Promise<Action
   return { ok: r.ok, message: r.message };
 }
 
+
+/** "Delivery info" (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): any office staff member; logged who and when. */
+export async function saveDeliveryInfoAction(orderId: number, text: string): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { saveDeliveryInfo } = await import("@/lib/delivery-info");
+  const r = await saveDeliveryInfo(Number(orderId), String(text ?? ""), { userId: staff.userId ?? null, name: (staff as { name?: string | null }).name ?? null });
+  revalidatePath("/admin", "layout");
+  return r;
+}

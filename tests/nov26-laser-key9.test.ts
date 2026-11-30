@@ -68,12 +68,12 @@ const APPROVED = [
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9.",
   "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9.",
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9.",
-  "To add a second six-pack of laser guns for $75, press 9.",
-  "To add a second four-pack of laser guns for $50, press 9.",
+  "To add a second six-pack of laser guns for only $75, press 9.",
+  "To add a second four-pack of laser guns for only $50, press 9.",
   "To add a third six-pack of laser guns for half price, only $37.50, press 9.",
   "To add a third four-pack of laser guns for half price, only $25, press 9.",
-  "We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9.",
-  "We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9.",
+  "We have no more six-packs to add for that day. To add a four-pack of laser guns for only $50, press 9.",
+  "We have no more four-packs to add for that day. To add a six-pack of laser guns for only $75, press 9.",
   "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9.",
   "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9.",
 ];
@@ -136,7 +136,10 @@ beforeEach(() => {
 describe("the 16 Admin slots", () => {
   it("exact approved texts, editable, Google voice until uploaded; the old lines retired", () => {
     // Decision 29 (Nov 29, 2026): the approved words, the price filled in from the booking ({price})
-    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual(APPROVED.map((t) => t.replace(/\$\d+(?:\.\d\d)?/, "{price}")));
+    // Abraham, Nov 30, 2026, 10:19 and 10:24 PM ET: "for only" + price (a discount); the "_full" line says "for" + price
+    const only = (t: string) => t.replace(/\$\d+(?:\.\d\d)?/, "{price}").replace("for {price}", "for only {price}");
+    expect(KEYS.map((k) => PROMPTS[k].text)).toEqual(APPROVED.map(only));
+    expect(KEYS.map((k) => (PROMPTS as Record<string, { text: string }>)[`${k}_full`].text)).toEqual(APPROVED.map((t) => only(t).replace("for only {price}", "for {price}").replace("for half price, only {price}", "for {price}")));
     for (const k of KEYS) {
       expect(promptArea(PROMPTS[k].group)).toBe("Key 1: Bookings");
       expect("pending" in PROMPTS[k]).toBe(false);

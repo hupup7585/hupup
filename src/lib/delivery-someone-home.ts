@@ -1,2 +1,3 @@
-/** Abraham, Nov 29, 2026, 10:38 / 10:45 PM: one sentence, the same on the phone and in confirmation texts and emails. */
+/** Abraham's exact words (Nov 30, 2026, 10:38 PM ET, approved): the phone slot delivery_someone_home, and the end of
+ *  the delivery details in every booking confirmation text and email for a delivered order (10:45 PM ET). */
 export const DELIVERY_SOMEONE_HOME = "Please make sure someone is home to receive it.";
