@@ -78,7 +78,7 @@ describe("booking each category to the payment link", () => {
     const r = await run("balloon-paylink", [...SOFT_HOP, ...CHECKOUT, "1", "1"]);
     ok(r);
     expect(heard(r)).toContain("Your total is 194 dollars and 63 cents");
-    expect(heard(r)).toContain("We just sent you the payment link");
+    expect(heard(r)).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, `CAfull${n}`));
     expect([o.status, o.totalCents]).toEqual(["PENDING_PAYMENT", 19463]);
   });
@@ -199,7 +199,7 @@ describe("Sola card payment by phone", () => {
     sola(false);
     const r = await run("sola-link", [...PAY, "0205", "1", ...CHECKOUT, "0", "1", "1", null]);
     ok(r);
-    expect(heard(r)).toContain("We just sent you the payment link");
+    expect(heard(r)).toContain("We just sent you your payment link");
   });
   for (const k of ["*", "#", "5"]) {
     it(`key ${k} before the card`, async () => {

@@ -118,7 +118,7 @@ describe("card payment not confirmed: whole calls", () => {
     const { r, sid, heard } = await cardCall("0305", { keysAfter: [null, "1", "1", null, null] });
     clean(r);
     expect(heard, transcript(r)).toContain(LINE);
-    expect(heard).toContain("We just sent you the payment link");
+    expect(heard).toContain("We just sent you your payment link");
     const o = await orderOf(sid);
     expect(o.status).toBe("PENDING_PAYMENT");
     expect(o.paidCents).toBe(0);

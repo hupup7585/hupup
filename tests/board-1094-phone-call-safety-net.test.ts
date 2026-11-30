@@ -55,7 +55,7 @@ describe("order 1094 safety net: a phone booking paid on Sola whose notice never
   it("the hold runs out: the approved sale in Sola's report is recorded instead of releasing; an unpaid call is released", async () => {
     const paid = await call("CA1094paid", "+18455580101", "0119");
     expect(paid.problems, transcript(paid)).toEqual([]);
-    expect(paid.steps.flatMap((s) => s.said).join(" ")).toContain("We just sent you the payment link");
+    expect(paid.steps.flatMap((s) => s.said).join(" ")).toContain("We just sent you your payment link");
     const unpaid = await call("CA1094unpaid", "+18455580102", "0126");
     expect(unpaid.problems, transcript(unpaid)).toEqual([]);
     const a = await order("CA1094paid");

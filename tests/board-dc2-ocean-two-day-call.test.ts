@@ -48,7 +48,7 @@ describe("ocean balls on a two-day booking, through checkout", () => {
     expect(r.problems, transcript(r)).toEqual([]);
     const heard = r.steps.flatMap((s) => s.said).join(" ");
     expect(heard, transcript(r)).toContain("Successfully added to your cart: 200 ocean balls.");
-    expect(heard).toContain("We just sent you the payment link");
+    expect(heard).toContain("We just sent you your payment link");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAocean2"));
     expect(o.status).toBe("PENDING_PAYMENT");
     // two days: delivered Tuesday, picked up Thursday morning; both items on the one booking

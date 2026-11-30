@@ -80,11 +80,13 @@ export function recordingValues(s: { recordingValues?: unknown }): Record<string
   try {
     const raw = s.recordingValues ?? "{}";
     const v = (typeof raw === "string" ? JSON.parse(raw) : raw) as Record<string, string>;
-    return v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+    return v && typeof v === "object" && !Array.isArray(v) ? { ...MADE_WITH_DEFAULTS, ...v } : { ...MADE_WITH_DEFAULTS };
   } catch {
-    return {};
+    return { ...MADE_WITH_DEFAULTS };
   }
 }
+/** Values Abraham named for a whole recording (Nov 30, 2026, 10:25 PM ET: pay_link_sent is the whole recording at 10). */
+export const MADE_WITH_DEFAULTS: Record<string, string> = { "pay_link_sent|setting:phoneLinkHoldMinutes": "10" };
 export const valueKey = (slot: string, source: string) => `${slot}|${source}`;
 
 /** The plain-English flag line for a slot. */
