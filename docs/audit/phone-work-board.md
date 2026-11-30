@@ -167,3 +167,5 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   the days (right). **Fixed here**: the Friday plus Mutze Shabbes branch at 2 or 3 days (Owner setting) still charged the
   rentals only (ocean balls one day, heard $10): now every line, whole-call test. **Decision (V49-2)**: at 2 or 3 days
   box 149 still says "charged for only one and a half days, a total of {price}" (Abraham's approved words; the price is right).
+
+- **V50 DONE by claude/ecstatic-bell-2wqvwk**: checked magical-thompson's item B (525b4d6, one address split for Sola: "City ST ZIP", "City, ST, ZIP", "New York") and its V47 follow-up (2092b86, the newest 50 texts plus the texts sent since the claim): both sound, no finding.
