@@ -23,9 +23,20 @@ export function automaticSender(from: string, headers: Record<string, string | u
 }
 
 /** The words of a subject, as keywords ("Price list?" -> PRICE, LIST, and PRICELIST for the whole). */
-const subjectHas = (subject: string, kw: string) => {
+/**
+ * The reply's word is a whole word of the subject, or neighbouring words written together ("price list" for PRICELIST).
+ * Deep check Nov 30 15:00 C7: never a piece of another word (RENT answered "my current invoice", TENT "attention").
+ */
+export const subjectHas = (subject: string, kw: string) => {
   const words = subject.split(/[^A-Za-z0-9]+/).map(normWord).filter(Boolean);
-  return words.includes(kw) || normWord(subject).includes(kw);
+  for (let i = 0; i < words.length; i++) {
+    let joined = "";
+    for (let j = i; j < words.length && joined.length < kw.length; j++) {
+      joined += words[j];
+      if (joined === kw) return true;
+    }
+  }
+  return false;
 };
 
 /** The reply for this email: a live subject reply whose word is in the subject, else a live "any email" reply. */
