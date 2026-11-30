@@ -560,6 +560,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/ivr/flow.ts",
+  "lib/paid-after-cutoff.ts",
   "lib/payments-closed.ts",
   "lib/stripe-pay-voice.ts"
  ],

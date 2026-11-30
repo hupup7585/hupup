@@ -99,7 +99,11 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid while payments are closed for Shabbes / Yom Tov (the card page opened
   // before the cut-off): recorded, then flagged for the Owner (Needs attention, items held, email after Shabbes); no
   // "you are all set" message to the customer until the Owner confirms
-  const lateFlag = fresh && updated.some((u) => !("duplicate" in u && u.duplicate)) ? await (await import("@/lib/paid-after-cutoff")).flagIfPaidAfterCutoff(paidDays, cents, fields).catch((e) => (console.error("[sola webhook] paid after cut-off", (e as Error).message), false)) : false;
+  const lateCheck = fresh && updated.some((u) => !("duplicate" in u && u.duplicate)) ? (await import("@/lib/paid-after-cutoff")).flagIfPaidAfterCutoff(paidDays, cents, fields) : Promise.resolve(false);
+  const lateFlag = await lateCheck.catch((e: Error) => {
+    console.error("[sola webhook] paid after cut-off check failed", e.message);
+    return false;
+  });
   // The "paid" notice only when the booking is now confirmed (Audit C1: never for less than the total)
   // Hark's backend list 2 (Nov 26, 2026): money on an order that was already paid in full sends the customer nothing
   // (the Owner is emailed to refund it)
