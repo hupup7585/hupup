@@ -16,3 +16,12 @@ describe("Z20: promotions counted by the year they go out", () => {
     // (in 2026 it is the year start that matters: Jan 1 2026 <= any time, so 2026 queries are unchanged)
   });
 });
+
+describe("deep check Nov 30 11:58 B31: and never in the year before too", () => {
+  it("held from Dec 31, 2027 to Jan 1, 2028: not in 2027's count", async () => {
+    const phone = "+18455550931";
+    await db.insert(schema.messages).values({ direction: "out", kind: "marketing", contactPhone: phone, toNumber: phone, body: "promo", status: "held", createdAt: new Date("2028-01-01T02:30:00Z"), sendAfter: new Date("2028-01-01T14:00:00Z") } as never);
+    expect(await promosThisYear(phone, new Date("2027-12-31T17:00:00Z"))).toBe(0);
+    expect(await promosThisYear(phone, new Date("2028-01-01T17:00:00Z"))).toBe(1);
+  });
+});
