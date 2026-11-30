@@ -1167,6 +1167,28 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
 }
 
+/**
+ * Deep check Nov 30 11:58 B35: after card tries that were all clearly declined, the booking's unpaid days go back to the
+ * caller's cart (Hold, no payment group), so hanging up releases them like any cart and welcome back offers them on the
+ * call back. Never when a try on them could not be confirmed (a charge may have gone through: they stay Payment pending).
+ */
+async function declinedBackToCart(ctx: Ctx, orderId: number): Promise<boolean> {
+  const group = await getPaymentGroup(orderId);
+  const days = (group?.orders ?? []).map((d) => d.order).filter((x) => x.status === "PENDING_PAYMENT" && x.paidCents === 0);
+  if (!days.length) return false;
+  if ((await unconfirmedTryOrders(days.map((x) => x.id))).size) return false;
+  const moved = await db
+    .update(orders)
+    .set({ status: "HOLD", paymentGroupId: null, updatedAt: new Date() })
+    .where(and(inArray(orders.id, days.map((x) => x.id)), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
+    .returning({ id: orders.id });
+  if (!moved.length) return false;
+  const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...moved.map((x) => x.id)])];
+  await updateSession(ctx.callSid, { data: { dayOrderIds: ids } }, ctx.session);
+  await track(ctx.callSid, "step", `Card tries all declined: ${moved.length} rental day(s) back to the cart (welcome back offers them on the call back)`).catch(() => undefined);
+  return true;
+}
+
 /** Orders (of these) with a card try by phone in the last 48 hours that could not be confirmed (as the pay link's re-check). */
 async function unconfirmedTryOrders(orderIds: number[]): Promise<Set<number>> {
   if (!orderIds.length) return new Set();
@@ -5874,12 +5896,16 @@ const handlers: Record<string, Handler> = {
       // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
       // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
       const maybeCharged = ctx.query.get("u") === "1";
+      // Deep check Nov 30 11:58 B35: every try clearly declined: the order goes back to the caller's cart, as when a caller
+      // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
+      // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
+      const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
       if (!asked)
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
             ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
-            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`,
         );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
@@ -5889,6 +5915,7 @@ const handlers: Record<string, Handler> = {
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
       // No key after the menu twice: the call ends with the same line as the sixth try
+      if (ctx.query.get("u") !== "1") await declinedBackToCart(ctx, o); // B35, as above
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
