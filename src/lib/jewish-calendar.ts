@@ -249,7 +249,8 @@ export function dayInfo(iso: string, s: CalendarSettings = calendarDefaults()): 
     const isShabbos = weekday(tomorrow) === 6 && !kinds(tomorrow).kinds.has("yomtov");
     const mode = isShabbos ? s.erevShabbosClose : s.erevYomTovClose;
     closesAt = mode === "candles" ? new Date(z.sunset().getTime() - candleMinutes(s.candleLightingMinutes) * 60_000) : z.chatzot();
-    closesAtLabel = `${isShabbos ? "Erev Shabbes" : "Erev Yom Tov"}: closes at ${mode === "candles" ? "candle lighting" : "chatzos"} (${fmt(closesAt)})`;
+    // written on Admin screens: "Shabbos" (capitals guide; "Shabbes" only in phone recordings)
+    closesAtLabel = `${isShabbos ? "Erev Shabbos" : "Erev Yom Tov"}: closes at ${mode === "candles" ? "candle lighting" : "chatzos"} (${fmt(closesAt)})`;
   }
   if (today.closed && shabbosOrYomTov(iso) && !fullClosed(tomorrow, s).closed) {
     reopensAt = reopenTime(z, s.reopenAfter);

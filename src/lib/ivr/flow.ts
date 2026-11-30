@@ -2262,7 +2262,10 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
     const grouped = payBreakdownText(payBreakdown(all), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), `${details}\n\n${grouped}`)).sent;
+    // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
+    // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
+    const { writtenShabbos } = await import("@/lib/written-shabbos");
+    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`))).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {

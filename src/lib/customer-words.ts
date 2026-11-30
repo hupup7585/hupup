@@ -90,7 +90,7 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.credits", "Credits", "Credits", "Credit notes taken off.", "Credits -$20.00"),
   W("invoice", "invoice.balanceDue", "Total due", "Total due", "What is still left to pay, after the payments (Abraham, Nov 29, 2026: \"Total due\").", "Total due: $67.53"),
   // Receipt and payment lines (src/lib/pay-breakdown.ts, src/lib/second-day.ts)
-  W("receipt", "receipt.secondDay", "One and a half days: the half day", "Second day (50% off)", "The extra half day of a one-and-a-half-day booking (Thursday to Sunday, a closed day, Friday plus Mutze Shabbes), on its own line with its amount.", "Second day (50% off) $100.00"),
+  W("receipt", "receipt.secondDay", "One and a half days: the half day", "Second day (50% off)", "The extra half day of a one-and-a-half-day booking (Thursday to Sunday, a closed day, Friday plus Mutze Shabbos), on its own line with its amount.", "Second day (50% off) $100.00"),
   W("receipt", "receipt.delivery", "Delivery", "Delivery", "The delivery charge line.", "Delivery $20.00"),
   W("receipt", "receipt.salesTax", "Sales tax", "Sales tax ({percent}%)", "The sales tax line. {percent} is the tax rate.", "Sales tax (8.125%) $17.47"),
   W("receipt", "receipt.discount", "Discount heading", "Discount", "The heading above money off.", "Discount"),
@@ -189,7 +189,7 @@ export const WORD_DEFS: WordDef[] = [
   W("status", "status.DELIVERED", "Delivered", "Delivered", "The items were delivered to the customer.", "Delivered", 40),
   W("status", "status.PICKED_UP", "Picked up", "Picked up", "The items were picked up after the event.", "Picked up", 40),
   W("status", "status.CANCELLED", "Cancelled", "Cancelled", "The order was cancelled.", "Cancelled", 40),
-  W("status", "status.NEEDS_ATTENTION", "Needs staff", "Needs staff attention", "Something needs a person to look at it (for example, paid after the Shabbes cut-off).", "Needs staff attention", 40),
+  W("status", "status.NEEDS_ATTENTION", "Needs staff", "Needs staff attention", "Something needs a person to look at it (for example, paid after the Shabbos cut-off).", "Needs staff attention", 40),
   W("status", "status.ON_HOLD", "On hold", "On hold", "Staff put the order on hold.", "On hold", 40),
   W("status", "status.HOLD_EXPIRED", "Hold ended", "Hold expired", "The hold time ended before the customer paid, so the items went back into stock.", "Hold expired", 40),
   // Calendar words (settings plan, step 4; src/app/admin/(app)/calendar/page.tsx)
