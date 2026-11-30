@@ -109,6 +109,9 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
       const fields: Record<string, string> = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: t.invoice ?? "", xAuthAmount: (t.amountCents / 100).toFixed(2), xRefNum: t.refNum };
       if (t.last4) fields.xMaskedCardNumber = `xxxxxxxxxxxx${t.last4}`;
       if (t.at && !Number.isNaN(t.at.getTime())) fields.hupBookDate = t.at.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // deep check Nov 30 W: the day it was charged
+      // Deep check Nov 30 (06:15 merge, decision 14): the sale's own time, Eastern, as Sola's report gives it, so "paid after the
+      // Shabbes / Yom Tov cut-off" is decided by when the card was charged, never by when this check found the sale
+      if (t.at && !Number.isNaN(t.at.getTime())) fields.xEnteredDate = t.at.toLocaleString("sv-SE", { timeZone: "America/New_York" });
       const r = await processSolaNotice(fields);
       const text = await r.text();
       await db.insert(schema.auditLog).values({ action: "payment.sola_report_recorded", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, result: text } });
