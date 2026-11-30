@@ -218,3 +218,13 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   29's payment side in progress; 21 waits for Abraham's OK on the piece texts. The deep-check session can take 29's
   payment side (Sola notice after the cut-off -> NEEDS_ATTENTION "paid_after_cutoff", hold kept, Owner email after
   havdalah) if the main session posts it here.
+- **Item 34, phone side (Main column, unclaimed): claimed and DONE by claude/jolly-newton-nrwhrb** (Nov 30 ~7:20 AM ET):
+  what the phone does only on Saturday night for customer service is ringing in Saturday night's hours (the "items saved
+  until one hour after Shabbes, Saturday night" cut-off line is the Shabbes lock rule, not customer service, and a Yom Tov
+  version needs new words; left as it is). The ringing follows `hours-schedule.ts`, so the Admin session's b4285f17 covers
+  it with no phone code change. Proof, test board-34-yomtov-night-calls (simulated calls to customer service, Saturday night
+  8-11 PM set in Admin): after Pesach (Thu Apr 29, 2027) and after Yom Kippur (Mon Oct 11, 2027) 10:30 PM rings exactly as
+  Saturday night May 1; 11:30 PM, one minute before Yom Tov ends and between the 7th and 8th day go to voicemail; with
+  Saturday night closed (default) the Yom Tov night is closed while a normal Thursday keeps its own 7:30-10 PM. 3 of 4
+  fail without b4285f17. Branch now contains optimistic-lovelace 51e64d41 (the 08:15 batch, merged clean). Full suite
+  **4,438 passed / 0 failed**, typecheck and build pass, key 8 test 6/6. **ready to merge: `claude/jolly-newton-nrwhrb`.**
