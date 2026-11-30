@@ -40,9 +40,9 @@ describe("website Phase W9: labels and footer headings in Admin", () => {
   });
   it("the footer shows the Admin headings in Title Case, and the starting words when none are given (the error page)", () => {
     const own = renderToStaticMarkup(createElement(SiteFooterView as never, { c, termsLink: false, headings: { explore: "browse the site", rentals: "Rentals", contact: "Contact" } }));
-    expect(own).toContain(">Browse the Site</h3>");
+    expect(own).toContain(">Browse the Site</h2>");
     const plain = renderToStaticMarkup(createElement(SiteFooterView as never, { c, termsLink: false }));
-    for (const h of ["Explore", "Rentals", "Contact"]) expect(plain).toContain(`>${h}</h3>`);
+    for (const h of ["Explore", "Rentals", "Contact"]) expect(plain).toContain(`>${h}</h2>`);
   });
   it("the home page reads the labels from Admin", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");

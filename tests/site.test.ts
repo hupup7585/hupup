@@ -401,7 +401,7 @@ describe("Middletown: served, but not shown on the public website (Abraham)", ()
 describe("footer contact block (Abraham)", () => {
   it("holds contact info only: no service area or hours lines", () => {
     const footer = readFileSync("src/components/site/SiteFooterView.tsx", "utf8");
-    const contact = footer.slice(footer.indexOf(">{titleCase(headings.contact)}</h3>"), footer.indexOf("border-t border-white/15")) // website W9: heading from Admin;
+    const contact = footer.slice(footer.indexOf(">{titleCase(headings.contact)}</h2>"), footer.indexOf("border-t border-white/15")) // website W9: heading from Admin;
     expect(contact).toContain("tel:");
     expect(contact).toContain("mailto:");
     expect(contact).not.toMatch(/Main area|nearby|officeHours|See all hours|automated phone/);

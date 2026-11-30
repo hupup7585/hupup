@@ -115,7 +115,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
       </p>
 
       {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
-      <p className="text-sm text-hu-deep/60" data-sms-grey-line>
+      <p className="text-sm text-hu-deep/75" data-sms-grey-line>
         {SMS_GREY_LINE}
       </p>
 
