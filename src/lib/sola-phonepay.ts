@@ -207,10 +207,14 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
   }));
 }
 
-/** A card sale that still stands: not voided, not a refund, void, credit or adjustment (no kind given: a sale, as before). */
+/**
+ * A card sale that still stands: not voided, not a refund, void, credit or adjustment (no kind given: a sale, as before).
+ * Deep check Nov 30 17:58 D7: an authorization only (cc:authonly) moves no money, so it is never a payment; the capture
+ * that follows it does move the money and still counts.
+ */
 export function isSaleTxn(t: Pick<SolaTxn, "command" | "voided" | "amountCents">): boolean {
   if (t.voided || t.amountCents <= 0) return false;
-  return !t.command || !/refund|void|credit|adjust|save|returned/i.test(t.command);
+  return !t.command || !/refund|void|credit|adjust|save|returned|auth/i.test(t.command);
 }
 
 /**
