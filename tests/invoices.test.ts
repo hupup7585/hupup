@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* Customer billing (Bookkeeping spec step 2). In-memory database with the real migrations. */
@@ -12,6 +12,14 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { addEntry, openInvoices } from "@/lib/books";
 import { createDoc, displayStatus, docDetail, docFromBooking, issueDoc, quoteToInvoice, setManualStatus, statement } from "@/lib/invoices";
+
+// Deep check Nov 30 W (time bomb, failed from Dec 2): the invoices below are dated Nov 2026 and their status ("Sent",
+// not yet "Overdue") is read against today, so the clock is pinned to Nov 20, 2026
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T17:00:00Z"));
+});
+afterAll(() => vi.useRealTimers());
 
 describe("invoices, quotes and credit notes", () => {
   it("numbers each type in order; totals = lines - discount + tax; drafts aren't owed until issued", async () => {
