@@ -355,6 +355,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers booking an address farther out in Orange County.",
     ifChanged: "New orders use the new fee; orders already placed keep theirs.",
   },
+  payClosedReopenNotice: {
+    what: "The notice a customer sees on a payment link when Shabbes and Yom Tov are back to back. The link then opens again on the next working day (or the first day of Chol Hamoed) when customer service opens. {day} becomes that day (\"Tuesday, April 13th\") and {time} the time (\"9:00 AM\"). Empty until Abraham approves the words; until then the Shabbes and Yom Tov notice above shows.",
+    where: "The payment link page, from the cut-off until the link opens again.",
+    ifChanged: "Customers read the new words with the day and time filled in.",
+  },
   payClosedNotice: {
     what: "The notice a customer sees instead of the card form when they open a payment link from 15 minutes before candle lighting on Erev Shabbes or Erev Yom Tov until the phone opens again after (the same times as the phone). It starts as a short placeholder, \"Payments are closed at this time.\", which is waiting for Abraham's own words.",
     where: "Customers who open a payment link (text or email) during that time, on the review-and-pay page.",

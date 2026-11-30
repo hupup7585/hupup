@@ -369,7 +369,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "holidayMutzeDeliveryAfterMin": [
   "app/admin/(app)/offers/actions.ts",
-  "app/admin/(app)/offers/page.tsx",
   "lib/holiday-rentals.ts"
  ],
  "holidaySundayPickup": [
@@ -1062,6 +1061,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
  ],
+ "payClosedReopenNotice": [
+  "lib/payments-closed.ts"
+ ],
  "payShabbesNotice": [
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
@@ -1086,6 +1088,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms.ts"
  ],
  "staffMutzeDeliveryAfterMin": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
   "lib/staff-mutze.ts"
  ],
  "mutzePriceChanukah": [
