@@ -40,7 +40,9 @@ export async function availabilityFor(date: string, thuSun = false) {
   const s = await getSettings();
   const mutze = checkEventDate(date, s).ok ? null : staffMutze(date, s as never);
   const thursday = new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
-  const pickup = thuSun && thursday && Boolean(s.offerThuSunOn) ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
+  // Deep check Nov 30 W: as the quote and the booking (S14), no Thursday to Sunday in Chanukah / Chol Hamoed weeks
+  const thuSunOk = thuSun && thursday && Boolean(s.offerThuSunOn) && !(await import("@/lib/holiday-rentals")).noPromosOn(date, s as never);
+  const pickup = thuSunOk ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
   const usage = await getUsage(date, pickup);
   applyLaserPools(usage, await laserPoolInfo()); // shared laser gun packs (Nov 24, 2026)
   return Object.fromEntries(prods.map((p) => [p.id, bookableQty(p.quantity, usage, p.id, date, pickup)]));

@@ -249,8 +249,10 @@ export default function PosForm(props: {
                 Mutze Shabbes (after Shabbes): {check.mutze.deliveryLabel.replace("Mutze Shabbes, d", "D")}. Pickup {check.mutze.pickupLabel}. One day&apos;s price.
               </div>
             )}
-            {check.ok && !(thuSun && isThursday) && <div className="mt-1">Pickup: <DualDate yi iso={check.pickup} /></div>}
-            {check.ok && props.offerThuSun && isThursday && (
+            {/* Deep check Nov 30 W: no Thursday to Sunday in Chanukah and Chol Hamoed weeks (no offers those weeks; the tick
+                was ignored by the booking anyway) */}
+            {check.ok && !(thuSun && isThursday && !check.day.holidayWeek) && <div className="mt-1">Pickup: <DualDate yi iso={check.pickup} /></div>}
+            {check.ok && props.offerThuSun && isThursday && !check.day.holidayWeek && (
               <label className="mt-2 flex items-center gap-2 font-semibold" data-thu-sun>
                 <input type="checkbox" checked={thuSun} onChange={(e) => setThuSun(e.target.checked)} /> Thursday to Sunday offer: pickup Monday, 1.5 times the rental
               </label>
