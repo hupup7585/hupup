@@ -25,6 +25,7 @@ const row = "flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm hover:bg-[#
 
 /** Search everything (Abraham, Nov 15, 2026): orders, customers, emails (Owner), voicemails and calls. */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin();
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw) ?? ""; // extra check HQ9: ?q=a&q=b used to crash the page

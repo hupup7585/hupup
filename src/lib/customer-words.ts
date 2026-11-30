@@ -28,6 +28,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
+  status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -99,6 +100,16 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
+  // Order status names on the staff screens (settings plan, step 4; src/components/StatusBadge.tsx)
+  W("status", "status.HOLD", "On hold during a call", "On hold · in call", "An order the phone is holding while the customer is still on the call.", "On hold · in call", 40),
+  W("status", "status.PENDING_PAYMENT", "Waiting for payment", "Awaiting payment", "The order is saved and the payment link was sent, but it is not paid yet.", "Awaiting payment", 40),
+  W("status", "status.CONFIRMED", "Confirmed", "Confirmed", "The order is paid (or approved) and booked.", "Confirmed", 40),
+  W("status", "status.DELIVERED", "Delivered", "Delivered", "The items were delivered to the customer.", "Delivered", 40),
+  W("status", "status.PICKED_UP", "Picked up", "Picked up", "The items were picked up after the event.", "Picked up", 40),
+  W("status", "status.CANCELLED", "Cancelled", "Cancelled", "The order was cancelled.", "Cancelled", 40),
+  W("status", "status.NEEDS_ATTENTION", "Needs staff", "Needs staff attention", "Something needs a person to look at it (for example, paid after the Shabbes cut-off).", "Needs staff attention", 40),
+  W("status", "status.ON_HOLD", "On hold", "On hold", "Staff put the order on hold.", "On hold", 40),
+  W("status", "status.HOLD_EXPIRED", "Hold ended", "Hold expired", "The hold time ended before the customer paid, so the items went back into stock.", "Hold expired", 40),
   W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
   W(
     "taxexempt",

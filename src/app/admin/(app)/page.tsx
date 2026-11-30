@@ -42,6 +42,7 @@ function delta(cur: number, prev: number) {
 }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireOwner(); // Owner only (finances, catalog, hotline prompts)
   await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
   const sp = await searchParams;

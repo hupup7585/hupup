@@ -27,6 +27,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<{ start?: string; day?: string; span?: string }>;
 }) {
+  await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin();
   const sp = await searchParams;
   const today = todayISO();

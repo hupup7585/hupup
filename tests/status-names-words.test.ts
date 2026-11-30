@@ -1,0 +1,45 @@
+import { describe, expect, it, vi } from "vitest";
+
+/* Settings plan, step 4 (staff screen words): the order status names (Awaiting payment, Confirmed, On hold...) are on
+   Settings > Wording, "Order status names"; the badge, the orders filter and the order history use the Owner's names. */
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { clearWordsCache, loadWords, WORD_DEFS, WORD_KEY, WORD_SECTIONS } from "@/lib/customer-words";
+import { STATUS_LABEL, StatusBadge, statusName } from "@/components/StatusBadge";
+import { STATUS_LABEL as HISTORY_LABEL } from "@/lib/status-history";
+import { saveSetting } from "@/lib/settings";
+
+describe("order status names on Settings > Wording", () => {
+  it("every status has a word with a plain explanation; the names start as before", () => {
+    const ids = WORD_DEFS.filter((d) => d.section === "status").map((d) => d.id);
+    expect(ids).toHaveLength(9);
+    expect(WORD_SECTIONS.status.title).toBe("Order status names (staff screens only)");
+    expect(WORD_DEFS.filter((d) => d.section === "status").every((d) => d.explain.length > 10)).toBe(true);
+    expect(STATUS_LABEL.PENDING_PAYMENT).toBe("Awaiting payment");
+    expect(STATUS_LABEL.HOLD).toBe("On hold · in call");
+    expect(Object.keys(STATUS_LABEL)).toContain("CONFIRMED");
+    expect(statusName("SOMETHING_NEW")).toBe("SOMETHING_NEW");
+  });
+
+  it("a changed name shows on the badge, the orders filter and the order history", async () => {
+    await saveSetting(WORD_KEY("status.PENDING_PAYMENT") as never, "Pending payment" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(STATUS_LABEL.PENDING_PAYMENT).toBe("Pending payment");
+    expect(HISTORY_LABEL.PENDING_PAYMENT).toBe("Pending payment");
+    expect(renderToStaticMarkup(StatusBadge({ status: "PENDING_PAYMENT" }))).toContain("Pending payment");
+    expect(STATUS_LABEL.CONFIRMED).toBe("Confirmed");
+  });
+
+  it("every page that shows a status name loads the Owner's words first", () => {
+    for (const p of ["orders/[id]", "orders", "calls", "customers/[id]", "search", "", "calendar"]) {
+      expect(readFileSync(`src/app/admin/(app)/${p ? `${p}/` : ""}page.tsx`, "utf8"), p).toContain("loadWords()");
+    }
+  });
+});
