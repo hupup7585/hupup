@@ -123,7 +123,7 @@ describe("add-ons and offers", () => {
   it("laser maze, then key 9 for a second six-pack, then key 9 for a third (half price)", async () => {
     const r = await run("laser-sets", ["1", "2", "1", "0125", "1", "9", "9", "0", null]);
     ok(r);
-    expect(heard(r)).toContain("To add a second six-pack of laser guns for 75 dollars, press 9."); // decision 29
+    expect(heard(r)).toContain("To add a second six-pack of laser guns for only 75 dollars, press 9."); // decision 29
   });
   it("six laser guns without the maze, key 9 for a second set", async () => ok(await run("laser-nomaze", ["1", "2", "3", "0125", "1", "9", "0", null])));
   it("paddle boat: a second one (key 1)", async () => ok(await run("paddle-second", ["1", "3", "1", "0125", "1", "1", "0", null])));
@@ -323,7 +323,7 @@ describe("more paths: sub-menus, ringing staff, cart keys, offers through checko
   it("box 18 next day too + 200 ocean balls through checkout: the caller hears $15 for the balls and pays exactly $15 (decision 29, Abraham Nov 29, 2026, 3:48 PM)", async () => {
     const r = await run("nextday-ocean", ["1", "1", "1", null, "1", "0222", "2", "9", "1", null, ...CHECKOUT, "1", "1"]);
     ok(r);
-    expect(heard(r)).toContain("To add 200 balls for 15 dollars, press 1.");
+    expect(heard(r)).toContain("To add 200 balls for only 15 dollars, press 1.");
     expect(heard(r)).toContain("Your total is");
     const { db, schema } = await import("@/lib/db");
     const { desc, eq } = await import("drizzle-orm");

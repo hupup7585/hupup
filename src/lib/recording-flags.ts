@@ -322,6 +322,9 @@ export async function syncTextFlags(userId: number | null = null): Promise<numbe
     const c = confirmed.get(r.key);
     const said = rec.wording ?? (c?.confirmedText && c.confirmedAt && c.confirmedAt.getTime() <= rec.at.getTime() ? c.confirmedText : null);
     if (!said) continue; // the words it says are not known: not guessed
+    // a price line's whole recording plays while the price is the one it says (Abraham, Nov 30, 2026, 10:17 PM ET): no
+    // alert for its new words; a different price is listed by the price link (linkedValueChanged)
+    if ((PROMPTS as Record<string, { vars?: string[] }>)[r.key]?.vars?.includes("price") && /\$\d/.test(said)) continue;
     const here = byKey.get(r.key);
     // a line ending with "Bye for now!" plays its own words from "<line>#lead" and then the shared "Bye for now!"
     // (main phone session, Nov 29, 2026): its whole-line recording no longer plays, so its lead is to record

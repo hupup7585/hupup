@@ -36,6 +36,26 @@ export const SHARED_PIECES: { key: string; group: string; label: string; text: s
 ];
 /** A line's own piece that plays a shared piece instead (the slot is listed once, under the shared key). */
 export const PIECE_ALIAS: Record<string, string> = {
+  // Abraham, Nov 30, 2026, 10:24 PM ET: a full-price line shares its last piece ("press 9.") with the "only" line
+  "ocean_200_full#2": "ocean_200#2",
+  "ocean_500_full#2": "ocean_500#2",
+  "ocean_700_full#2": "ocean_700#2",
+  "lset_nomaze_second_6_full#2": "lset_nomaze_second_6#2",
+  "lset_nomaze_second_4_full#2": "lset_nomaze_second_4#2",
+  "lset_nomaze_third_6_full#2": "lset_nomaze_third_6#2",
+  "lset_nomaze_third_4_full#2": "lset_nomaze_third_4#2",
+  "lset_nomaze_second_no6_full#2": "lset_nomaze_second_no6#2",
+  "lset_nomaze_second_no4_full#2": "lset_nomaze_second_no4#2",
+  "lset_nomaze_third_no6_full#2": "lset_nomaze_third_no6#2",
+  "lset_nomaze_third_no4_full#2": "lset_nomaze_third_no4#2",
+  "lset_maze_second_6_full#2": "lset_maze_second_6#2",
+  "lset_maze_second_4_full#2": "lset_maze_second_4#2",
+  "lset_maze_third_6_full#2": "lset_maze_third_6#2",
+  "lset_maze_third_4_full#2": "lset_maze_third_4#2",
+  "lset_maze_second_no6_full#2": "lset_maze_second_no6#2",
+  "lset_maze_second_no4_full#2": "lset_maze_second_no4#2",
+  "lset_maze_third_no6_full#2": "lset_maze_third_no6#2",
+  "lset_maze_third_no4_full#2": "lset_maze_third_no4#2",
   // Shabbes cut-off (Abraham y, Nov 27, 2026, 10:33 AM ET): its two pieces are the slots shabbes_cutoff_part1 and part2
   "shabbes_cutoff_saved#1": "shabbes_cutoff_part1",
   "shabbes_cutoff_saved#2": "shabbes_cutoff_part2",
@@ -471,9 +491,12 @@ export const PROMPTS = {
   // Ocean balls v2 (Abraham, Nov 25, 2026, 14:08-14:12): once per call after the first jumping balloon, 9 opens the
   // amounts menu; the cart offers it while a balloon is in the cart. Each line its own slot.
   ocean_offer: { group: "Cart", label: "Ocean balls: offer after the first jumping balloon of the call", text: "To add ocean balls, press 9." },
-  ocean_200: { group: "Cart", label: "Ocean balls menu: 200 balls", text: "To add 200 balls for {price}, press 1.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
-  ocean_500: { group: "Cart", label: "Ocean balls menu: 500 balls", text: "To add 500 balls for {price}, press 2.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
-  ocean_700: { group: "Cart", label: "Ocean balls menu: 700 balls", text: "To add 700 balls for {price}, press 3.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
+  ocean_200: { group: "Cart", label: "Ocean balls menu: 200 balls", text: "To add 200 balls for only {price}, press 1.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
+  ocean_200_full: { group: "Cart", label: "Ocean balls menu: 200 balls (charged its full price: no \"only\")", text: "To add 200 balls for {price}, press 1.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  ocean_500: { group: "Cart", label: "Ocean balls menu: 500 balls", text: "To add 500 balls for only {price}, press 2.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
+  ocean_500_full: { group: "Cart", label: "Ocean balls menu: 500 balls (charged its full price: no \"only\")", text: "To add 500 balls for {price}, press 2.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  ocean_700: { group: "Cart", label: "Ocean balls menu: 700 balls", text: "To add 700 balls for only {price}, press 3.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
+  ocean_700_full: { group: "Cart", label: "Ocean balls menu: 700 balls (charged its full price: no \"only\")", text: "To add 700 balls for {price}, press 3.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   cart_ocean: { group: "Cart", label: "Cart: add ocean balls (while a jumping balloon is in the cart)", text: "To add ocean balls, press 9." },
   ocean_balls: { group: "Cart", label: "Ocean balls (after every jumping balloon)", text: "Would you like to add ocean balls? To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3." }, // then the shared skip line (Nov 19, 2026)
   // The one shared skip recording (Abraham, Nov 19, 2026): after every add-on offer with a skip
@@ -485,22 +508,38 @@ export const PROMPTS = {
   laser_second_set: { group: "Cart", label: "Box 25b: after the first extra gun set (key 1 = one more of the same)", text: "To add a second one, press 1." },
   laser_third_set: { group: "Cart", label: "Box 25b: after the second extra gun set, the third at half price (the price is said between the two pieces)", text: "To add a third gun set for half price, only {price}, press 1.", vars: ["price"] },
   // Key 9 "add another laser set" (Abraham, Nov 26, 2026, approved word for word): right after any laser set is added
-  lset_nomaze_second_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 1. Without maze: second six-pack", text: "To add a second six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_nomaze_second_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 2. Without maze: second four-pack", text: "To add a second four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_second_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 1. Without maze: second six-pack", text: "To add a second six-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_second_6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 1. Without maze: second six-pack (charged its full price: no \"only\")", text: "To add a second six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_nomaze_second_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 2. Without maze: second four-pack", text: "To add a second four-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_second_4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 2. Without maze: second four-pack (charged its full price: no \"only\")", text: "To add a second four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_nomaze_third_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 3. Without maze: third six-pack, half price", text: "To add a third six-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_third_6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 3. Without maze: third six-pack, half price (charged its full price: no \"only\")", text: "To add a third six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_nomaze_third_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 4. Without maze: third four-pack, half price", text: "To add a third four-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_nomaze_second_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_nomaze_second_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_third_4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 4. Without maze: third four-pack, half price (charged its full price: no \"only\")", text: "To add a third four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_nomaze_second_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_second_no6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead (charged its full price: no \"only\")", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_nomaze_second_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_second_no4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead (charged its full price: no \"only\")", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_nomaze_third_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_third_no6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price (charged its full price: no \"only\")", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_nomaze_third_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_maze_second_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 9. With maze: second six-pack", text: "To add a second six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_maze_second_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 10. With maze: second four-pack", text: "To add a second four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_nomaze_third_no4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price (charged its full price: no \"only\")", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_maze_second_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 9. With maze: second six-pack", text: "To add a second six-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_second_6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 9. With maze: second six-pack (charged its full price: no \"only\")", text: "To add a second six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_maze_second_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 10. With maze: second four-pack", text: "To add a second four-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_second_4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 10. With maze: second four-pack (charged its full price: no \"only\")", text: "To add a second four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_maze_third_6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 11. With maze: third six-pack, half price", text: "To add a third six-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_third_6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 11. With maze: third six-pack, half price (charged its full price: no \"only\")", text: "To add a third six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_maze_third_4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 12. With maze: third four-pack, half price", text: "To add a third four-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_maze_second_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
-  lset_maze_second_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_third_4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 12. With maze: third four-pack, half price (charged its full price: no \"only\")", text: "To add a third four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_maze_second_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_second_no6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead (charged its full price: no \"only\")", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
+  lset_maze_second_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_second_no4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead (charged its full price: no \"only\")", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_maze_third_no6: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_third_no6_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price (charged its full price: no \"only\")", text: "We have no more six-packs to add for that day. To add a four-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   lset_maze_third_no4: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only {price}, press 9.", vars: ["price"] }, // decision 29 / U39: the real price (Nov 29, 2026)
+  lset_maze_third_no4_full: { group: "Laser tag extra sets (key 9)", label: "Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price (charged its full price: no \"only\")", text: "We have no more four-packs to add for that day. To add a six-pack of laser guns for {price}, press 9.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   laser_packs: { group: "Cart", label: "Laser guns add-on (only right after an inflatable maze is added)", text: "Would you like to add more laser guns? To add a six-pack laser tag for $75, press 1. To add a four-pack laser tag for $50, press 2." }, // Nov 19, 2026: only after an inflatable maze; then the shared skip line
   added: { group: "Cart", label: "Item added to cart", text: "Woohoo! I added {items} to your cart for {date}. It is saved just for you while we are on the phone.", vars: ["items", "date"] },
   after_add: { group: "Cart", label: "After adding", text: "To keep shopping, press 1. To check out, press 9." },
@@ -998,7 +1037,7 @@ export const PROMPT_AREAS: Record<string, string> = {
 export const promptArea = (group: string) => PROMPT_AREAS[group] ?? "Other";
 
 export type PromptKey = keyof typeof PROMPTS;
-export type PromptOverride = { text: string | null; audioUrl: string | null; recordingId?: number | null; approvedAt?: Date | null; googleRecordingId?: number | null; lineSet?: string | null };
+export type PromptOverride = { /** the words its uploaded recording says (Nov 30, 2026: price lines) */ recordedWords?: string | null; text: string | null; audioUrl: string | null; recordingId?: number | null; approvedAt?: Date | null; googleRecordingId?: number | null; lineSet?: string | null };
 
 /**
  * The fingerprint of a combined recording's lines (Hark's review 2, item 1): each line in order with its approved
@@ -1032,7 +1071,7 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // the line with "Use this one". Anything else (another slot's file, an unfinished upload) is ignored here.
     const inUse = rows0.map((r) => r.recordingId).filter((x): x is number => Boolean(x));
     const recs = inUse.length
-      ? await db.select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, complete: schema.promptRecordings.complete, source: schema.promptRecordings.source }).from(schema.promptRecordings).where(inArray(schema.promptRecordings.id, inUse))
+      ? await db.select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, complete: schema.promptRecordings.complete, source: schema.promptRecordings.source, wording: schema.promptRecordings.wording, at: schema.promptRecordings.createdAt }).from(schema.promptRecordings).where(inArray(schema.promptRecordings.id, inUse))
       : [];
     const okRec = new Map(recs.map((r) => [r.id, r]));
     // Extra check HP1 (Nov 27, 2026): an upload made on a line's earlier line (the old laser instructions for laser
@@ -1045,8 +1084,17 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       return good ? r : { ...r, recordingId: null };
     });
     const out: PromptOverrides = {};
+    // Abraham, Nov 30, 2026, 10:17 PM ET: the words a price line's whole recording says (saved with the upload; for an
+    // older upload, the text Abraham confirmed before it was recorded), so it keeps playing while the price is the same
+    const priceRows = rows.filter((r) => r.recordingId && r.key in PROMPTS && (PROMPTS[r.key as PromptKey] as PromptDef).vars?.includes("price"));
+    const confirmed = priceRows.length ? new Map((await db.select().from(schema.recordingSlots)).map((c) => [c.key, c])) : new Map();
+    const saidBy = (r: (typeof rows)[number]) => {
+      const rec = okRec.get(r.recordingId!);
+      const c = confirmed.get(r.key);
+      return rec?.wording ?? (c?.confirmedText && c.confirmedAt && rec && c.confirmedAt.getTime() <= rec.at.getTime() ? c.confirmedText : null);
+    };
     for (const r of rows) {
-      if (r.key in PROMPTS) out[r.key as PromptKey] = { text: r.text, audioUrl: r.audioUrl, recordingId: r.recordingId, approvedAt: r.approvedAt, lineSet: r.lineSet ?? null };
+      if (r.key in PROMPTS) out[r.key as PromptKey] = { text: r.text, audioUrl: r.audioUrl, recordingId: r.recordingId, approvedAt: r.approvedAt, lineSet: r.lineSet ?? null, ...(priceRows.includes(r) ? { recordedWords: saidBy(r) } : {}) };
     }
     // Google voice recordings made when a wording was approved: played instead of the live voice, but only while the
     // wording is still exactly the one recorded (an edit falls back to the live voice until it's recorded again)
@@ -1307,6 +1355,22 @@ export function promptWaiting(overrides: PromptOverrides, key: PromptKey): boole
 /** A text or email wording from Hotline prompts (Admin edits included), filled in. */
 export async function messageText(key: PromptKey, vars?: Record<string, string | number>) {
   return promptText(await loadPromptOverrides(), key, vars);
+}
+
+/** The price a recording's words say ("... for $10, press 1." -> 1000 cents), or null. */
+export function recordedPriceCents(words: string | null | undefined): number | null {
+  const m = /\$(\d+)(?:\.(\d\d))?/.exec(String(words ?? ""));
+  return m ? Number(m[1]) * 100 + Number(m[2] ?? 0) : null;
+}
+/**
+ * A price line's whole uploaded recording, while the price now is the price it was recorded with (Abraham, Nov 30,
+ * 2026, 10:17 PM ET: "As long as it is not changed, use the default recording."); else null (the pieces play).
+ */
+export function wholeAtPrice(overrides: PromptOverrides, key: PromptKey, cents: number): string | null {
+  const o = overrides[key];
+  if (!o?.recordingId) return null;
+  const at = recordedPriceCents(o.recordedWords);
+  return at !== null && at === cents ? promptRecordingLink(o.recordingId) : null;
 }
 
 /** Recorded audio for a prompt: Abraham's upload (Phone Recordings) if one is chosen, else none (the live Google voice). */

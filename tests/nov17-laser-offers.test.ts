@@ -151,7 +151,7 @@ describe("phone: laser guns add-on only after a maze (Abraham, Nov 24, 2026 revi
     h.session.orderId = null;
     h.session.data = {};
     expect(redirect(await call("add", {}, `p=${maze6}&d=${day}&q=1`))).toBe(`added-menu?z=${day}%3A6`);
-    expect(said(await call("added-menu", {}, `z=${day}:6`))[1]).toBe("To add a second six-pack of laser guns for 75 dollars, press 9.");
+    expect(said(await call("added-menu", {}, `z=${day}:6`))[1]).toBe("To add a second six-pack of laser guns for only 75 dollars, press 9.");
     expect(redirect(await call("packs", {}, `d=${day}`))).toBe(`added-menu?z=${day}%3A6`); // the old step goes on to box 25
   });
   it("the add-on price holds only while the maze is in the cart: without the maze the six-pack is the regular 6 guns price", async () => {

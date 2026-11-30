@@ -52,7 +52,7 @@ describe("item added: book another day", () => {
   it("the line is there, after keep shopping", async () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.another_day.text).toBe("To book another day, press 2.");
-    expect(PROMPTS.ocean_700.text).toBe("To add 700 balls for {price}, press 3."); // decision 29 (Nov 29, 2026): the real price filled in
+    expect(PROMPTS.ocean_700.text).toBe("To add 700 balls for only {price}, press 3."); // decision 29 (Nov 29, 2026): the real price filled in
     expect(PROMPTS.skip_pound.text).toBe("To skip, press pound."); // one shared skip line (Nov 19, 2026)
   });
 });

@@ -49,7 +49,7 @@ describe("the approved lines, word for word, each its own slot; the old ones ret
   it("texts", () => {
     expect(PROMPTS.ocean_offer.text).toBe(OFFER);
     expect(PROMPTS.cart_ocean.text).toBe(OFFER);
-    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(["To add 200 balls for {price}, press 1.", "To add 500 balls for {price}, press 2.", "To add 700 balls for {price}, press 3."]); // decision 29 (Nov 29, 2026): the real price, from Admin
+    expect([PROMPTS.ocean_200.text, PROMPTS.ocean_500.text, PROMPTS.ocean_700.text]).toEqual(["To add 200 balls for only {price}, press 1.", "To add 500 balls for only {price}, press 2.", "To add 700 balls for only {price}, press 3."]); // decision 29 (Nov 29, 2026): the real price, from Admin
     expect(RETIRED_PROMPTS.has("ocean_balls")).toBe(true);
     expect(RETIRED_PROMPTS.has("cart_add_balls")).toBe(true);
   });

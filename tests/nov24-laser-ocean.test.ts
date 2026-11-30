@@ -71,7 +71,7 @@ describe("2 (revised). additional packs only with a maze; the offer repeats afte
     h.session.orderId = null;
     h.session.data = {};
     expect(redirect(await call("add", {}, `p=${maze6}&d=${day2}&q=1`))).toBe(`added-menu?z=${day2}%3A6`);
-    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a second six-pack of laser guns for 75 dollars, press 9.");
+    expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a second six-pack of laser guns for only 75 dollars, press 9.");
     expect(redirect(await call("after-add", { Digits: "9" }, `z=${day2}:6`))).toBe(`add?p=${ids.pack6}&d=${day2}&q=1`);
     await call("add", {}, `p=${ids.pack6}&d=${day2}&q=1`);
     expect(said(await call("added-menu", {}, `z=${day2}:6`))[1]).toBe("To add a third six-pack of laser guns for half price, only 37 dollars and 50 cents, press 9.");
