@@ -313,3 +313,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   holiday moment on this branch (live 3e8334f2 + the 06:00 fixes A1-A32), then simulated calls for the phone fixes in it
   (A2 Mutze time, A12 ocean keys, A17 New Year date, A18 address again, A20 cart filter, A22 star). Each bug found is
   posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), ready to merge**: phone random-key check of this branch
+  (live 3e8334f2 + the 06:00 fixes): seeds 31415 and 27182, 60 calls at each of the 15 week and holiday moments
+  (1,800 calls): no crash, dead end or loop. Whole simulated calls for the phone fixes: A2 (Motzei Shabbos Dec 5 by phone
+  and by New booking save identical "Mutze Shabbos, delivery from ..." times), A12 (new: balloon, 9, 2 with the 200 set
+  off adds the 500 set and the menu never says 200; fails on the old key mapping), A17 / A18 / A20 / A22 (step tests).
+  No finding. No words changed.
