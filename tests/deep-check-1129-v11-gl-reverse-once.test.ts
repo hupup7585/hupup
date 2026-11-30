@@ -34,4 +34,14 @@ describe("V11 a journal entry is reversed once", () => {
     const tb = await trialBalance("2026-11-30");
     expect(tb.lines).toEqual([]); // the sale and its one reversal cancel out
   });
+
+  it("deep check Nov 30 03:00 Z23: two Reverse clicks at the same moment make one reversal", async () => {
+    const cash = (await db.insert(schema.glAccounts).values({ code: "1010", name: "Checking 2", type: "asset" }).returning())[0];
+    const income = (await db.insert(schema.glAccounts).values({ code: "4010", name: "Rental income 2", type: "income" }).returning())[0];
+    const sale = await createJournal({ entryDate: "2026-11-05", memo: "Sale 2", lines: [{ accountId: cash.id, debitCents: 10000, creditCents: 0 }, { accountId: income.id, debitCents: 0, creditCents: 10000 }], preparedBy: 2 });
+    await postJournal(sale.id, 1);
+    await Promise.allSettled([reverseJournal(sale.id, "twice", 1, "2026-11-06"), reverseJournal(sale.id, "twice", 1, "2026-11-06")]);
+    const rev = (await db.select().from(schema.journalEntries).where(eq(schema.journalEntries.reversesId, sale.id)));
+    expect(rev).toHaveLength(1);
+  });
 });
