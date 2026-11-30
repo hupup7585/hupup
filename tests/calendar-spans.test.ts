@@ -55,3 +55,13 @@ describe("Calendar: week lengths", () => {
     expect(page).toContain('staff.role === "owner" && (');
   });
 });
+
+describe("Customers: directory matches switch", () => {
+  it("on at first, on All settings with a plain explanation; the list follows it", async () => {
+    const { configDefs } = await import("@/lib/config-registry");
+    expect((await getSettings()).customersDirectoryMatchesOn).toBe(true);
+    expect(configDefs().find((d) => d.key === "customersDirectoryMatchesOn")).toMatchObject({ mode: "edit", type: "bool" });
+    expect(readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8")).toContain("const dirRows = digits && owner && dirOn");
+    expect(JSON.stringify((await import("@/lib/settings-not-editable")).NOT_EDITABLE_YET)).not.toContain("directory suggestions");
+  });
+});
