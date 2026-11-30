@@ -142,6 +142,14 @@ export const orders = pgTable(
     /** Sales tax rate used (percent, e.g. "8.125") and amount, on items + delivery */
     taxPercent: text("tax_percent"),
     taxCents: integer("tax_cents").notNull().default(0),
+    /** Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): a school or organization with a New York exempt
+     *  certificate (ST-119.1) or a government purchase order: no sales tax; no delivery until the certificate file
+     *  is attached (exemptFileId, in book_files). exemptNumber: the 6-digit exempt organization number (EX-######). */
+    taxExempt: boolean("tax_exempt").notNull().default(false),
+    exemptNumber: text("exempt_number"),
+    exemptFileId: integer("exempt_file_id"),
+    /** When the blank ST-119.1 was last sent to the customer (sent once by itself, again with the button) */
+    exemptFormSentAt: timestamp("exempt_form_sent_at", { withTimezone: true }),
     /** Items + delivery + tax: what the payment link charges. Null for orders priced before this existed. */
     totalCents: integer("total_cents"),
     paidCents: integer("paid_cents").notNull().default(0),

@@ -38,6 +38,13 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (!ORDER_STATUSES.includes(status)) return { ok: false, message: "Unknown status" };
   // Staff hold (Nov 26, 2026): put on hold, change or release only with the hold's own buttons (they need an end time)
   if (status === "ON_HOLD" || status === "HOLD_EXPIRED") return { ok: false, message: "Use Put on hold (with how long) or Release the hold instead." };
+  // Tax exempt (Abraham, Nov 26, 2026, 9:57 PM): never delivered until the certificate file is attached
+  if (status === "DELIVERED") {
+    const [o] = await db.select({ taxExempt: schema.orders.taxExempt, exemptFileId: schema.orders.exemptFileId }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    const { deliveryBlock } = await import("@/lib/tax-exempt");
+    const block = deliveryBlock(o);
+    if (block) return { ok: false, message: block };
+  }
   const why = reason.trim().slice(0, 300);
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
@@ -351,4 +358,32 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
   const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
   if (o.paidCents !== before) revalidatePath("/admin", "layout");
   return { paid: o.paidCents > before || due <= 0, paidCents: o.paidCents, dueCents: Math.max(0, due), status: o.status };
+}
+
+/* Tax exempt on a saved order (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 and 5:37 PM). Owner and Secretary. */
+export async function setTaxExemptAction(orderId: number, on: boolean, exemptNumber: string): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { setTaxExempt } = await import("@/lib/tax-exempt");
+  const r = await setTaxExempt(orderId, Boolean(on), exemptNumber, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function uploadExemptFileAction(form: FormData): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const orderId = Number(form.get("orderId"));
+  const file = form.get("file");
+  if (!orderId || !(file instanceof File) || !file.size) return { ok: false, message: "Choose the certificate file first (PDF or photo)." };
+  const { attachExemptFile } = await import("@/lib/tax-exempt");
+  const r = await attachExemptFile(orderId, { name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, staff.userId ?? null);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+export async function sendCertificateFormAction(orderId: number): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  const { sendCertificateForm } = await import("@/lib/tax-exempt");
+  const r = await sendCertificateForm(orderId, staff.userId ?? null, "button");
+  revalidatePath("/admin", "layout");
+  return { ok: r.ok, message: r.message };
 }

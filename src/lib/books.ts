@@ -252,7 +252,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         orderId,
         ref: ref ?? null,
         county: countyFor(o.deliveryAddress),
-        taxExempt: o.taxCents === 0 && o.subtotalCents > 0,
+        taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0), // tax exempt order (Nov 29, 2026)
         source: "auto",
         // deep check Nov 29 T7: a payment recorded on the booking's invoice keeps the invoice, check number and note
         ...(extra.invoiceId ? { invoiceId: extra.invoiceId } : {}),
@@ -569,8 +569,8 @@ export async function recordAutoMoneyOut(input: { kind: "refund" | "processor_fe
     // sales), in the order's county, the same as the payment it gives back
     let orderTax: { taxExempt?: boolean; county?: string } = {};
     if (input.kind === "refund" && input.orderId) {
-      const [o] = await db.select({ taxCents: schema.orders.taxCents, subtotalCents: schema.orders.subtotalCents, deliveryAddress: schema.orders.deliveryAddress }).from(schema.orders).where(eq(schema.orders.id, input.orderId));
-      if (o) orderTax = { taxExempt: o.taxCents === 0 && o.subtotalCents > 0, county: countyFor(o.deliveryAddress) };
+      const [o] = await db.select({ taxCents: schema.orders.taxCents, subtotalCents: schema.orders.subtotalCents, deliveryAddress: schema.orders.deliveryAddress, taxExempt: schema.orders.taxExempt }).from(schema.orders).where(eq(schema.orders.id, input.orderId));
+      if (o) orderTax = { taxExempt: o.taxExempt || (o.taxCents === 0 && o.subtotalCents > 0), county: countyFor(o.deliveryAddress) };
     }
     await addEntry(
       { entryDate: await firstOpenDate(date), kind: input.kind, category: input.category, amountCents: input.amountCents, ...(input.taxCents ? { taxCents: input.taxCents } : {}), ...orderTax, method: input.method, orderId: input.orderId ?? null, ref: input.ref, notes: input.notes ?? null, source: "auto" },
