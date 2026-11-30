@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { orderNumber } from "@/lib/order-number";
 
@@ -64,17 +64,36 @@ export async function repriceTax(orderId: number) {
   await db.update(schema.orders).set({ taxPercent: rate, taxCents: w.taxCents, totalCents: w.totalCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
 }
 
-/** Tick or untick Tax exempt (and the number). Prices the order again. Logged. */
+/**
+ * Every day of the booking (deep check 14:58 V46): a booking for several days is one order per day (a payment group);
+ * tax exempt, its number and its certificate go on every day, so no day stays taxed or blocked for delivery.
+ */
+export async function bookingDays(orderId: number): Promise<number[]> {
+  const [o] = await db.select({ id: schema.orders.id, gid: schema.orders.paymentGroupId }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return [];
+  if (!o.gid) return [o.id];
+  const days = await db.select({ id: schema.orders.id, status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.paymentGroupId, o.gid));
+  const ids = days.filter((d) => d.status !== "CANCELLED" || d.id === orderId).map((d) => d.id);
+  return ids.includes(orderId) ? ids : [orderId, ...ids];
+}
+
+/** Tick or untick Tax exempt (and the number) on every day of the booking. Prices each day again. Logged. */
 export async function setTaxExempt(orderId: number, on: boolean, numberRaw: string | null | undefined, userId: number | null): Promise<{ ok: boolean; message: string }> {
   const number = normalizeExemptNumber(numberRaw);
   if (number === false) return { ok: false, message: `Not saved. ${NUMBER_PROBLEM}` };
   const [before] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!before) return { ok: false, message: "Order not found." };
   if (before.status === "CANCELLED") return { ok: false, message: "This order is cancelled." };
-  await db.update(schema.orders).set({ taxExempt: on, exemptNumber: number, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
-  if (before.taxExempt !== on) await repriceTax(orderId);
+  const days = await bookingDays(orderId);
+  for (const id of days) {
+    const [d] = await db.select({ taxExempt: schema.orders.taxExempt }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
+    await db.update(schema.orders).set({ taxExempt: on, exemptNumber: number, updatedAt: new Date() }).where(eq(schema.orders.id, id));
+    if (d && d.taxExempt !== on) await repriceTax(id);
+  }
+  // the certificate of the booking counts for every day of it
+  if (on && before.exemptFileId) await db.update(schema.orders).set({ exemptFileId: before.exemptFileId }).where(inArray(schema.orders.id, days));
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-  await audit(userId, orderId, "order.tax_exempt", { taxExempt: on, exemptNumber: number, taxBefore: before.taxCents, taxAfter: after.taxCents, totalBefore: before.totalCents, totalAfter: after.totalCents });
+  await audit(userId, orderId, "order.tax_exempt", { taxExempt: on, exemptNumber: number, taxBefore: before.taxCents, taxAfter: after.taxCents, totalBefore: before.totalCents, totalAfter: after.totalCents, days });
   if (on) await sendFormIfNeeded(orderId, userId);
   const paidNote = after.paidCents > (after.totalCents ?? Infinity) ? " The order is now paid more than its total: refund the difference." : "";
   return { ok: true, message: (on ? "Saved: tax exempt, no sales tax." : "Saved: sales tax is charged again.") + paidNote };
@@ -90,8 +109,9 @@ export async function attachExemptFile(orderId: number, file: { name: string; ty
   const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
   const [f] = await db.insert(schema.bookFiles).values({ name: file.name.slice(0, 200), contentType: type, sizeBytes: file.bytes.length, data: file.bytes, createdBy: userId }).returning({ id: schema.bookFiles.id });
-  await db.update(schema.orders).set({ exemptFileId: f.id, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
-  await audit(userId, orderId, "order.tax_exempt_file", { fileId: f.id, name: file.name, bytes: file.bytes.length });
+  const days = await bookingDays(orderId);
+  await db.update(schema.orders).set({ exemptFileId: f.id, updatedAt: new Date() }).where(inArray(schema.orders.id, days)); // every day (V46)
+  await audit(userId, orderId, "order.tax_exempt_file", { fileId: f.id, name: file.name, bytes: file.bytes.length, days });
   return { ok: true, message: "Certificate attached. The order can go out for delivery." };
 }
 
@@ -152,6 +172,12 @@ export async function sendFormIfNeeded(orderId: number, userId: number | null) {
   try {
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
     if (!o || !o.taxExempt || o.exemptFileId || o.exemptFormSentAt || o.status === "CANCELLED") return null;
+    // once per booking (V46): not again for its other days
+    const days = await bookingDays(orderId);
+    if (days.length > 1) {
+      const sent = await db.select({ id: schema.orders.id }).from(schema.orders).where(and(inArray(schema.orders.id, days), sql`${schema.orders.exemptFormSentAt} IS NOT NULL`)).limit(1);
+      if (sent.length) return null;
+    }
     // claim it first, so two saves at the same moment send it once
     const [claimed] = await db
       .update(schema.orders)
