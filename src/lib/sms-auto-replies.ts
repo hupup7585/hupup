@@ -90,6 +90,26 @@ export async function handleAutoReply(input: { from: string; text: string; custo
   }
   // 12:33 AM: a repeat inside the window is ignored and logged
   const win = await repeatWindowMs(r);
+  // Deep check Nov 30 03:00 Z19: the same keyword twice at the same moment (two webhooks at once) passed the check below
+  // twice and both were answered (a catalog auto-reply sent the whole catalog twice): one claim per number and reply
+  // (a short marker row, taken over after a minute if a run stopped), held until the reply is written down
+  const lockKey = `lock:auto-reply:${input.from}:${r.id}`;
+  if (win > 0) {
+    const got = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${lockKey}, '"locked"'::jsonb, now())
+      ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '60 seconds' RETURNING key`);
+    if (!got.rows.length) {
+      await logLine(input, r, `ignored - repeat within ${windowWords(win)}`, "auto_reply_ignored");
+      return "ignored";
+    }
+  }
+  try {
+    return await answer(input, r, win, now);
+  } finally {
+    if (win > 0) await db.execute(sql`DELETE FROM app_settings WHERE key = ${lockKey}`).catch(() => undefined);
+  }
+}
+
+async function answer(input: { from: string; text: string; customerId: number | null; inboundId?: number | null }, r: AutoReply, win: number, now: Date): Promise<"sent" | "ignored" | null> {
   if (win > 0) {
     const [last] = await db
       .select({ id: schema.messages.id })
@@ -118,7 +138,9 @@ export async function handleAutoReply(input: { from: string; text: string; custo
       const { MMS_MAX_TOTAL_BYTES } = await import("@/lib/message-files");
       const mms = /^(image\/(jpeg|png|gif)|application\/pdf)$/.test(f.contentType) && f.sizeBytes <= MMS_MAX_TOTAL_BYTES;
       if (mms) mediaUrls.push(messageFileLink(f.id));
-      else body = `${body}${body ? " " : ""}${messageFileLink(f.id)}`; // a file MMS cannot carry: its link
+      // a file MMS cannot carry: its link. Deep check Nov 30 03:00 Z12: 30 days (the 24-hour MMS link answered
+      // "Forbidden" when the customer opened the text the next day)
+      else body = `${body}${body ? " " : ""}${messageFileLink(f.id, Date.now(), 30 * 86_400)}`;
     }
   }
   if (!body && !mediaUrls.length) return null;

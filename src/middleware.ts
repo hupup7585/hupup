@@ -8,6 +8,8 @@ export function middleware(req: NextRequest) {
   if (pathname.startsWith("/api/admin/sola/") && req.headers.get("x-admin-api-key")) return NextResponse.next();
   if (!req.cookies.get("hup_admin")) {
     if (pathname.startsWith("/api/admin")) return new NextResponse("Unauthorized", { status: 401 });
+    // Abraham, Nov 30, 2026, 12:46 AM ET: the sample pages are the Owner's only; signed out they are simply not found
+    if (pathname.startsWith("/admin/mockups")) return NextResponse.rewrite(new URL("/admin/mockups-not-found", req.url));
     const url = req.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";

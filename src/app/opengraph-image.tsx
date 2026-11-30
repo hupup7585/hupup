@@ -12,8 +12,8 @@ export default function OgImage() {
         <div style={{ display: "flex", fontSize: 44, fontWeight: 800 }}>
           Hup Up <span style={{ background: theme.yellow, padding: "0 12px", marginLeft: 12, borderRadius: 10 }}>Attractions</span>
         </div>
-        <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, marginTop: 36, maxWidth: 1000 }}>BRINGING SOMETHING SPECIAL TO EVERY OCCASION</div>
-        <div style={{ fontSize: 36, marginTop: 36, fontWeight: 700 }}>Call to book (845) 777-7585</div>
+        <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, marginTop: 36, maxWidth: 1000 }}>Bringing Something Special to Every Occasion</div>
+        <div style={{ fontSize: 36, marginTop: 36, fontWeight: 700 }}>Call to Book (845) 777-7585</div>
       </div>
     ),
     size,

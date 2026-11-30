@@ -12,6 +12,8 @@ vi.mock("@/lib/delivery-areas", async (orig) => ({
 }));
 import { db, schema } from "@/lib/db";
 import { chooseLinkOption, removedWithOptions } from "@/lib/late-payment";
+// loaded here so its own database import is the in-memory one (Z26: the link option now checks the Shabbes hour)
+import "@/lib/payments-closed";
 
 // Deep check Nov 28, 2026 S6: "Choose this option" on the payment link tapped twice (double tap, back button, second tab)
 describe("deep check Nov 28 S6: pay link option chosen twice", () => {

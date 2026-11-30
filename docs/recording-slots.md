@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1158 slots, plus one per rental name (on the Admin page). Hark records a slot in Achird only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1215 slots, plus one per rental name (on the Admin page). Hark records a slot in Achird only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -13,7 +13,8 @@
 | whole_text_which | Whole menu: Which number to text (plays instead of its separate lines once a recording is chosen) | To text it to the number you are calling from, press 1. To enter a different number, press 2. To go back, press star. |
 | whole_catalog_ending | Whole menu: Catalog sent: ending menu (plays instead of its separate lines once a recording is chosen) | Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5. To go back, press star. |
 | whole_box108a_ask | Whole menu: Box 108a: save the email (plays instead of its separate lines once a recording is chosen) | To save this email address with your phone number, press 1. To skip, press pound. To go back, press star. |
-| whole_catalog_emailed | Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen) | We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family. To go to the main menu, press star. Thank you for calling Hup Up Attractions! Bye for now! |
+| whole_catalog_emailed#lead | Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen), its words before "Bye for now!" | We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder. To go back to the main menu, press star. Thank you for calling Hup Up Attractions! |
+| whole_catalog_emailed | Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder. To go back to the main menu, press star. Thank you for calling Hup Up Attractions! Bye for now! |
 | whole_cart_key | Whole menu: Shared ending: shopping cart (0) and go back (star), after item lists and offers (plays instead of its separate lines once a recording is chosen) | To go to your shopping cart, press 0. To go back, press star. |
 | whole_book_r2 | Whole menu: Box 12a: the categories menu (plays instead of its separate lines once a recording is chosen) | For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. To go to your shopping cart, press 0. To go back, press star. |
 | whole_product_options | Whole menu: An item's menu (plays instead of its separate lines once a recording is chosen) | To hear more about it, press 1. To add it to your cart, press 2. To go to your shopping cart, press 0. To go back, press star. |
@@ -68,6 +69,9 @@ Thank you for choosing Hup Up Attractions! |
 | menu_empty | No rentals set up yet | We are getting our rentals ready right now. Please call back soon! |
 | delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
+| yomtov_cutoff_saved#1 | Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK, piece 1 | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, |
+| yomtov_cutoff_saved#2 | Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK, piece 2 | night, at |
+| yomtov_cutoff_saved#3 | Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK, piece 3 | . Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov. |
 | shabbes_cutoff_part1 | Shabbes cut-off, part 1 (before the time) | Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at |
 | shabbes_cutoff_part2 | Shabbes cut-off, part 2 (after the time; ends the call) | Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes. |
 | closed_shabbos_greeting#1 | Whole hotline on Shabbes: closed greeting (approved Nov 16), piece 1 | Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on |
@@ -185,6 +189,7 @@ Thank you for choosing Hup Up Attractions! |
 | nearest_date#1 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 1 | The |
 | nearest_date#2 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 2 | is available on |
 | nearest_date#3 | Item taken, key 2: the nearest available date (NOT APPROVED yet), piece 3 | . To book it for that date, press 1. Otherwise, please pick another date. |
+| saturday_mutze_notice#1 | Saturday picked, Mutze Shabbes offered: we deliver Saturday night (one recording; the time is spoken after it; then the someone-home line), piece 1 | We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at |
 
 ## Key 2: Instructions
 
@@ -222,7 +227,8 @@ Thank you for choosing Hup Up Attractions! |
 | idle_warning | Inside a booking: 9 minutes with no key (Abraham) | Are you still there? Please press any key to continue. Otherwise, this call will end in one minute. |
 | no_input | Old no-key line (replaced by the no-choice line, Nov 22, 2026) | Sorry, I did not catch that. No problem, let us try that again. |
 | no_choice | No key pressed (every key menu, after 5 seconds; then the same screen) | We did not get your choice. Please try again. |
-| no_input_final | Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking) | It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now! |
+| no_input_final#lead | Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking), its words before "Bye for now!" | It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. |
+| no_input_final | Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now! |
 | tech_error | Technical problem | Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that! |
 | went_wrong | Something went wrong, back to menu | Sorry, something went wrong. Let us head back to the main menu. |
 
@@ -300,7 +306,7 @@ Thank you for choosing Hup Up Attractions! |
 | type_email_symbols | Typing: email symbols | For a dot, press 1 once. For the at sign, press 1 twice. |
 | typed_back#1 | Typing: read back, piece 1 | You typed: |
 | heard#1 | Read back what we heard, piece 1 | I heard: |
-| field_unclear | Shared: did not catch it (name, address, email, typing, catalog email) | Sorry, I did not catch that. Let's try again. |
+| field_unclear | Shared: did not catch it (name, address, email, typing, catalog email) | Sorry, I did not catch that. Let us try again. |
 | email_unclear | Didn't catch the email | Sorry, I could not quite catch that email. Let us try that again. |
 | email_skip | Skipping email | No problem, we will skip the email. |
 | field_trouble | Having trouble hearing | I am having a little trouble hearing you. |
@@ -314,7 +320,9 @@ Thank you for choosing Hup Up Attractions! |
 | link_sent#1 | Payment link texted (Abraham, Nov 13, 2026), piece 1 | We just texted you a secure payment link. Your party rentals are saved for |
 | link_sent#2 | Payment link texted (Abraham, Nov 13, 2026), piece 2 | minutes while you pay. After that, they go back into stock, and you will need to book them again. |
 | link_failed | Couldn't text the link | We could not send the text, so someone from our team will call you back shortly to finish up. |
-| goodbye_order_days | Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026) | We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
+| goodbye_order_days#lead | Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026), its words before "Bye for now!" | We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, |
+| goodbye_order_days | Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
+| goodbye_order#lead | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), its words before "Bye for now!" | We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, |
 | goodbye_order#1 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 1 | We will deliver on |
 | goodbye_order#2 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 2 | and pick up on |
 | goodbye_order#3 | Old goodbye after ordering (no longer played after payment, Nov 26, 2026), piece 3 | . Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now! |
@@ -322,8 +330,11 @@ Thank you for choosing Hup Up Attractions! |
 | cart_hold_released | Box 30: no key, the items are released (then the two goodbye pieces) | The items in your cart will now be released. You can call us back at any time. |
 | goodbye_thanks_calling | Goodbye before payment, piece 1 (a cut of the main-menu greeting) | Thank you for calling Hup Up Attractions |
 | goodbye_bye_for_now | Goodbye before payment, piece 2 | Bye for now! |
+| delivery_someone_home | Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only) | Please make sure someone is home to receive it. |
+| mutze_delivery_lead#1 | Mutze Shabbes delivery time (then the someone-home line), piece 1 | For Mutze Shabbes, we will deliver your rental on Saturday night, starting about two and a half hours after the zman, at |
 | disconnect_check | Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends) | It sounds like we got disconnected. To continue, press any key. |
-| disconnect_goodbye | After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls) | We look forward serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now! |
+| disconnect_goodbye#lead | After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls), its words before "Bye for now!" | We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! |
+| disconnect_goodbye | After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now! |
 | lookup_hall | Lookup screen 1: key 4 hall line (not on the menu yet) | To find an address for a hall, press 4. |
 | same_day_notice_open | Same-day notice - open | Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please call our customer service after the order was placed, and we will do our best to help you. |
 | same_day_notice_after | Same-day notice - after hours | Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please leave a message for customer service after the order was placed, and we will do our best to help you. |
@@ -387,9 +398,15 @@ Thank you for choosing Hup Up Attractions! |
 | Slot | Line | Exact text |
 |---|---|---|
 | ocean_offer | Ocean balls: offer after the first jumping balloon of the call | To add ocean balls, press 9. |
-| ocean_200 | Ocean balls menu: 200 balls | To add 200 balls for $10, press 1. |
-| ocean_500 | Ocean balls menu: 500 balls | To add 500 balls for $15, press 2. |
-| ocean_700 | Ocean balls menu: 700 balls | To add 700 balls for $20, press 3. |
+| ocean_200#1 | Ocean balls menu: 200 balls, piece 1 | To add 200 balls for only |
+| ocean_200#2 | Ocean balls menu: 200 balls, piece 2 | press 1. |
+| ocean_200_full#1 | Ocean balls menu: 200 balls (charged its full price: no "only"), piece 1 | To add 200 balls for |
+| ocean_500#1 | Ocean balls menu: 500 balls, piece 1 | To add 500 balls for only |
+| ocean_500#2 | Ocean balls menu: 500 balls, piece 2 | press 2. |
+| ocean_500_full#1 | Ocean balls menu: 500 balls (charged its full price: no "only"), piece 1 | To add 500 balls for |
+| ocean_700#1 | Ocean balls menu: 700 balls, piece 1 | To add 700 balls for only |
+| ocean_700#2 | Ocean balls menu: 700 balls, piece 2 | press 3. |
+| ocean_700_full#1 | Ocean balls menu: 700 balls (charged its full price: no "only"), piece 1 | To add 700 balls for |
 | cart_ocean | Cart: add ocean balls (while a jumping balloon is in the cart) | To add ocean balls, press 9. |
 | ocean_balls | Ocean balls (after every jumping balloon) | Would you like to add ocean balls? To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3. |
 | skip_pound | Shared: skip (after ocean balls, laser guns, delivery directions, promo texts) | To skip, press pound. |
@@ -402,7 +419,7 @@ Thank you for choosing Hup Up Attractions! |
 | added#2 | Item added to cart, piece 2 | to your cart for |
 | added#3 | Item added to cart, piece 3 | . It is saved just for you while we are on the phone. |
 | after_add | After adding | To keep shopping, press 1. To check out, press 9. |
-| cart_empty | Cart is empty (0 in an item list; then the same list again) | Your shopping cart is empty right now. Let's start shopping! |
+| cart_empty | Cart is empty (0 in an item list; then the same list again) | Your shopping cart is empty right now. Let us start shopping! |
 | checkout_tax_note | Before checkout (Abraham, Phone Menu v3) | Taxes will be calculated after checkout. |
 | cart_summary#1 | Cart summary, piece 1 | Here is your cart: |
 | cart_summary#2 | Cart summary, piece 2 | for |
@@ -428,7 +445,7 @@ Thank you for choosing Hup Up Attractions! |
 | removed#2 | Item removed, piece 2 | for |
 | cart_updated | Item removed: the updated cart (then the cart from its date line) | Here is your updated cart. |
 | clear_cart_confirm | Cart key 4: the warning before the cart is cleared | This will remove every item from your cart. |
-| cart_cleared | Cart emptied (cart key 4: the cart was just cleared) | Your cart has been cleared. It is now empty. Let's start shopping. |
+| cart_cleared | Cart emptied (cart key 4: the cart was just cleared) | Your cart has been cleared. It is now empty. Let us start shopping. |
 | cart_expired | Cart timed out | Sorry, your cart timed out. Let us start again. |
 | piece:one_item | Cart - one item | one, item |
 
@@ -436,22 +453,54 @@ Thank you for choosing Hup Up Attractions! |
 
 | Slot | Line | Exact text |
 |---|---|---|
-| lset_nomaze_second_6 | Box 25 laser offer 1. Without maze: second six-pack | To add a second six-pack of laser guns for $110, press 9. |
-| lset_nomaze_second_4 | Box 25 laser offer 2. Without maze: second four-pack | To add a second four-pack of laser guns for $75, press 9. |
-| lset_nomaze_third_6 | Box 25 laser offer 3. Without maze: third six-pack, half price | To add a third six-pack of laser guns for half price, only $55, press 9. |
-| lset_nomaze_third_4 | Box 25 laser offer 4. Without maze: third four-pack, half price | To add a third four-pack of laser guns for half price, only $37.50, press 9. |
-| lset_nomaze_second_no6 | Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead | We have no more six-packs to add for that day. To add a four-pack of laser guns for $75, press 9. |
-| lset_nomaze_second_no4 | Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead | We have no more four-packs to add for that day. To add a six-pack of laser guns for $110, press 9. |
-| lset_nomaze_third_no6 | Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $37.50, press 9. |
-| lset_nomaze_third_no4 | Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $55, press 9. |
-| lset_maze_second_6 | Box 25 laser offer 9. With maze: second six-pack | To add a second six-pack of laser guns for $75, press 9. |
-| lset_maze_second_4 | Box 25 laser offer 10. With maze: second four-pack | To add a second four-pack of laser guns for $50, press 9. |
-| lset_maze_third_6 | Box 25 laser offer 11. With maze: third six-pack, half price | To add a third six-pack of laser guns for half price, only $37.50, press 9. |
-| lset_maze_third_4 | Box 25 laser offer 12. With maze: third four-pack, half price | To add a third four-pack of laser guns for half price, only $25, press 9. |
-| lset_maze_second_no6 | Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead | We have no more six-packs to add for that day. To add a four-pack of laser guns for $50, press 9. |
-| lset_maze_second_no4 | Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead | We have no more four-packs to add for that day. To add a six-pack of laser guns for $75, press 9. |
-| lset_maze_third_no6 | Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only $25, press 9. |
-| lset_maze_third_no4 | Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only $37.50, press 9. |
+| lset_nomaze_second_6#1 | Box 25 laser offer 1. Without maze: second six-pack, piece 1 | To add a second six-pack of laser guns for only |
+| lset_nomaze_second_6#2 | Box 25 laser offer 1. Without maze: second six-pack, piece 2 | press 9. |
+| lset_nomaze_second_6_full#1 | Box 25 laser offer 1. Without maze: second six-pack (charged its full price: no "only"), piece 1 | To add a second six-pack of laser guns for |
+| lset_nomaze_second_4#1 | Box 25 laser offer 2. Without maze: second four-pack, piece 1 | To add a second four-pack of laser guns for only |
+| lset_nomaze_second_4#2 | Box 25 laser offer 2. Without maze: second four-pack, piece 2 | press 9. |
+| lset_nomaze_second_4_full#1 | Box 25 laser offer 2. Without maze: second four-pack (charged its full price: no "only"), piece 1 | To add a second four-pack of laser guns for |
+| lset_nomaze_third_6#1 | Box 25 laser offer 3. Without maze: third six-pack, half price, piece 1 | To add a third six-pack of laser guns for half price, only |
+| lset_nomaze_third_6#2 | Box 25 laser offer 3. Without maze: third six-pack, half price, piece 2 | press 9. |
+| lset_nomaze_third_6_full#1 | Box 25 laser offer 3. Without maze: third six-pack, half price (charged its full price: no "only"), piece 1 | To add a third six-pack of laser guns for |
+| lset_nomaze_third_4#1 | Box 25 laser offer 4. Without maze: third four-pack, half price, piece 1 | To add a third four-pack of laser guns for half price, only |
+| lset_nomaze_third_4#2 | Box 25 laser offer 4. Without maze: third four-pack, half price, piece 2 | press 9. |
+| lset_nomaze_third_4_full#1 | Box 25 laser offer 4. Without maze: third four-pack, half price (charged its full price: no "only"), piece 1 | To add a third four-pack of laser guns for |
+| lset_nomaze_second_no6#1 | Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead, piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for only |
+| lset_nomaze_second_no6#2 | Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead, piece 2 | press 9. |
+| lset_nomaze_second_no6_full#1 | Box 25 laser offer 5. Without maze, second set: six-packs sold out, a four-pack instead (charged its full price: no "only"), piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for |
+| lset_nomaze_second_no4#1 | Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead, piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for only |
+| lset_nomaze_second_no4#2 | Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead, piece 2 | press 9. |
+| lset_nomaze_second_no4_full#1 | Box 25 laser offer 6. Without maze, second set: four-packs sold out, a six-pack instead (charged its full price: no "only"), piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for |
+| lset_nomaze_third_no6#1 | Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price, piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only |
+| lset_nomaze_third_no6#2 | Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price, piece 2 | press 9. |
+| lset_nomaze_third_no6_full#1 | Box 25 laser offer 7. Without maze, third set: six-packs sold out, a four-pack at half price (charged its full price: no "only"), piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for |
+| lset_nomaze_third_no4#1 | Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price, piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only |
+| lset_nomaze_third_no4#2 | Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price, piece 2 | press 9. |
+| lset_nomaze_third_no4_full#1 | Box 25 laser offer 8. Without maze, third set: four-packs sold out, a six-pack at half price (charged its full price: no "only"), piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for |
+| lset_maze_second_6#1 | Box 25 laser offer 9. With maze: second six-pack, piece 1 | To add a second six-pack of laser guns for only |
+| lset_maze_second_6#2 | Box 25 laser offer 9. With maze: second six-pack, piece 2 | press 9. |
+| lset_maze_second_6_full#1 | Box 25 laser offer 9. With maze: second six-pack (charged its full price: no "only"), piece 1 | To add a second six-pack of laser guns for |
+| lset_maze_second_4#1 | Box 25 laser offer 10. With maze: second four-pack, piece 1 | To add a second four-pack of laser guns for only |
+| lset_maze_second_4#2 | Box 25 laser offer 10. With maze: second four-pack, piece 2 | press 9. |
+| lset_maze_second_4_full#1 | Box 25 laser offer 10. With maze: second four-pack (charged its full price: no "only"), piece 1 | To add a second four-pack of laser guns for |
+| lset_maze_third_6#1 | Box 25 laser offer 11. With maze: third six-pack, half price, piece 1 | To add a third six-pack of laser guns for half price, only |
+| lset_maze_third_6#2 | Box 25 laser offer 11. With maze: third six-pack, half price, piece 2 | press 9. |
+| lset_maze_third_6_full#1 | Box 25 laser offer 11. With maze: third six-pack, half price (charged its full price: no "only"), piece 1 | To add a third six-pack of laser guns for |
+| lset_maze_third_4#1 | Box 25 laser offer 12. With maze: third four-pack, half price, piece 1 | To add a third four-pack of laser guns for half price, only |
+| lset_maze_third_4#2 | Box 25 laser offer 12. With maze: third four-pack, half price, piece 2 | press 9. |
+| lset_maze_third_4_full#1 | Box 25 laser offer 12. With maze: third four-pack, half price (charged its full price: no "only"), piece 1 | To add a third four-pack of laser guns for |
+| lset_maze_second_no6#1 | Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead, piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for only |
+| lset_maze_second_no6#2 | Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead, piece 2 | press 9. |
+| lset_maze_second_no6_full#1 | Box 25 laser offer 13. With maze, second set: six-packs sold out, a four-pack instead (charged its full price: no "only"), piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for |
+| lset_maze_second_no4#1 | Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead, piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for only |
+| lset_maze_second_no4#2 | Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead, piece 2 | press 9. |
+| lset_maze_second_no4_full#1 | Box 25 laser offer 14. With maze, second set: four-packs sold out, a six-pack instead (charged its full price: no "only"), piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for |
+| lset_maze_third_no6#1 | Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price, piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for half price, only |
+| lset_maze_third_no6#2 | Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price, piece 2 | press 9. |
+| lset_maze_third_no6_full#1 | Box 25 laser offer 15. With maze, third set: six-packs sold out, a four-pack at half price (charged its full price: no "only"), piece 1 | We have no more six-packs to add for that day. To add a four-pack of laser guns for |
+| lset_maze_third_no4#1 | Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price, piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for half price, only |
+| lset_maze_third_no4#2 | Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price, piece 2 | press 9. |
+| lset_maze_third_no4_full#1 | Box 25 laser offer 16. With maze, third set: four-packs sold out, a six-pack at half price (charged its full price: no "only"), piece 1 | We have no more four-packs to add for that day. To add a six-pack of laser guns for |
 
 ## Pay by card (Sola PhonePay)
 
@@ -462,7 +511,7 @@ Thank you for choosing Hup Up Attractions! |
 | phonepay_link_option | Before the card: get a payment link by text instead | To pay by card now, please stay on the line. To get a secure payment link by text instead, press 0. |
 | pay_card_line | Box 140: card line (no key: the hold line, then the payment line; 0: a payment link) | If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0. |
 | pay_link_how | Box 141: payment link by text or email | To receive the payment link by text, press 1. To receive by email, press 2. |
-| pay_link_sent | Box 146: payment link sent | Done! We just sent you the payment link. To keep your booking, please complete your payment within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions! |
+| pay_link_sent | Box 146: payment link sent | Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions! |
 | pay_hold_secure | Box 56: connecting to the secure payment line | We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. Once your payment has been processed, please remain on the line to receive your booking confirmation. |
 | phonepay_back | Back from the payment line | Thank you. Let us finish your order. |
 | phonepay_paid | Payment found | Your payment was received. You are all set! |
@@ -590,8 +639,10 @@ To delete and re-record, press 3. |
 | vm_closed | Greeting when the office is closed (every box except key 9; same hours as the website and key 7) | Thank you for calling Hup Up Attractions. Our office is closed right now. Please leave a message after the tone and we will get back to you as soon as possible. When you are finished, you may hang up or press the pound key. |
 | vm_sent | Message sent (after pressing 1) | Thank you! Your message has been sent. We will get back to you as soon as possible. Goodbye! |
 | voicemail_prompt | Before the beep (no longer played; replaced by the Greeting) | Please leave your name, phone number, and a short message after the beep. Press pound when you are done. |
-| voicemail_thanks | After the message (no longer played; replaced by Message sent) | Thanks! We got your message and will call you back soon. Bye for now! |
-| voicemail_none | Caller didn't leave a message | We did not get a message. Please call back anytime. Bye for now! |
+| voicemail_thanks#lead | After the message (no longer played; replaced by Message sent), its words before "Bye for now!" | Thanks! We got your message and will call you back soon. |
+| voicemail_thanks | After the message (no longer played; replaced by Message sent) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | Thanks! We got your message and will call you back soon. Bye for now! |
+| voicemail_none#lead | Caller didn't leave a message, its words before "Bye for now!" | We did not get a message. Please call back anytime. |
+| voicemail_none | Caller didn't leave a message ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | We did not get a message. Please call back anytime. Bye for now! |
 
 ## Text message consent
 
@@ -650,7 +701,7 @@ To delete and re-record, press 3. |
 | catalog_text_which | Text: which number | We will text it to the number you are calling from. To use this number, press 1. To enter a different number, press 2. |
 | catalog_text_enter | Text: enter a number | Please enter the 10-digit phone number, then press pound. |
 | catalog_text_heard#1 | Text: read the number back, piece 1 | I have |
-| catalog_texted | Text: done | Done! We just texted you our catalog. Thank you for calling Hup Up Attractions! |
+| catalog_texted | Text: done, piece 1 (then the shared star line and goodbye) | We have just sent our catalog to your phone by text message! Please take a look to explore a wide variety of attractions and endless fun for your entire family. |
 | catalog_text_not_yet | Text: the text could not be sent (email instead) | Sorry, we cannot send it by text just yet. Let us send it by email instead. |
 | catalog_email_info | Email: send us an empty email (plays once the info@ auto-reply is on) | You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you. |
 | catalog_email_local | Email step 1: the first part | Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound. |
@@ -662,9 +713,11 @@ To delete and re-record, press 3. |
 | catalog_final#1 | Email: final check, piece 1 | Your email address is |
 | box108a_ask | Box 108a: save the email with the phone number | To save this email address with your phone number, press 1. To skip, press pound. |
 | box108a_saved | Box 108a after key 1: saved | Thank you. Your email address has been saved. |
-| catalog_emailed | Email: done | We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family. |
+| catalog_emailed | Email: done, piece 1 (then the shared star line and goodbye) | We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder. |
+| catalog_back_to_menu | Shared: after the catalog was emailed or texted, star for the main menu | To go back to the main menu, press star. |
 | catalog_main_star | Email: done, star for the main menu | To go to the main menu, press star. |
-| catalog_bye | Email: done, goodbye | Thank you for calling Hup Up Attractions! Bye for now! |
+| catalog_bye#lead | Email: done, goodbye, its words before "Bye for now!" | Thank you for calling Hup Up Attractions! |
+| catalog_bye | Email: done, goodbye ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | Thank you for calling Hup Up Attractions! Bye for now! |
 
 ## Texts to the caller (every flow)
 
@@ -1327,3 +1380,12 @@ hupupattractions.com |
 | town:central_valley_new_york | Town - Central Valley New York | Central Valley New York |
 | town:harriman_new_york | Town - Harriman New York | Harriman New York |
 | town:blooming_grove | Town - Blooming Grove | Blooming Grove |
+
+## Laser tag sets
+
+| Slot | Line | Exact text |
+|---|---|---|
+| set_of_6_laser_guns | Laser tag - set of 6 laser guns | set of 6 laser guns |
+| set_of_4_laser_guns | Laser tag - set of 4 laser guns | set of 4 laser guns |
+| sets_of_6_laser_guns | Laser tag - sets of 6 laser guns | sets of 6 laser guns |
+| sets_of_4_laser_guns | Laser tag - sets of 4 laser guns | sets of 4 laser guns |

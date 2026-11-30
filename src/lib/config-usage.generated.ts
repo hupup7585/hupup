@@ -1100,6 +1100,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
  ],
+ "paidConfirmedLine": [
+  "app/paid/page.tsx"
+ ],
  "payClosedReopenNotice": [
   "lib/payments-closed.ts"
  ],
@@ -1116,6 +1119,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
+  "lib/offers.ts",
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [

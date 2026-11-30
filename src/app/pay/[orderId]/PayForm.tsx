@@ -50,7 +50,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
         </p>
       )}
       <button className="hu-btn w-full disabled:opacity-50" disabled={!agreed || pending}>
-        {pending ? "One moment…" : "Continue to secure payment"}
+        {pending ? "One Moment…" : "Continue to Secure Payment"}
       </button>
       <p className="text-sm text-hu-deep/70">You will pay on our payment provider&rsquo;s secure page.</p>
     </form>

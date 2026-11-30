@@ -76,7 +76,7 @@ describe("Q41: a link closed by Shabbes and Yom Tov back to back reopens on the 
   it("a plain Shabbes keeps Abraham's Shabbes words and its one hour after Shabbes (Sat Dec 5, 2026)", async () => {
     const c = await paymentsClosed(new Date("2026-12-05T15:00:00Z"));
     expect(c!.reason).toBe("Shabbes");
-    expect(c!.lines[0]).toContain("this link will open again right after Shabbes");
+    expect(c!.lines[0]).toContain("this link will open again right after Shabbos");
     expect(closedRun(new Date("2026-12-05T15:00:00Z")).backToBack).toBe(false);
   });
 

@@ -41,7 +41,8 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   const { toE164 } = await import("@/lib/phone");
   const digits = String(form.get("phone") ?? "").replace(/\D/g, "");
   const phone = digits.length === 10 || (digits.length === 11 && digits.startsWith("1")) ? toE164(digits) : null;
-  if (!phone) return { ok: false, message: CATALOG_FORM_DRAFT.badPhone };
+  // Deep check Nov 30 03:00 Z31: a real North American number (area code and exchange never start with 0 or 1)
+  if (!phone || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone)) return { ok: false, message: CATALOG_FORM_DRAFT.badPhone };
   // Plan A (Abraham, Nov 27, 2026, 1:52 AM): nothing is sent unless the consent box was ticked
   const { CATALOG_TEXT_CONSENT, CATALOG_TEXT_CONSENT_VERSION, CATALOG_TEXT_DRAFT } = await import("@/lib/catalog-request-copy");
   const draftOk = process.env.VERCEL_ENV !== "production"; // unapproved lines show on preview only

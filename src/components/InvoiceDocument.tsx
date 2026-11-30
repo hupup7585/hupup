@@ -1,6 +1,7 @@
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { type DocKind, type docDetail } from "@/lib/invoices";
+import { titleCase } from "@/lib/title-case";
 import { word } from "@/lib/customer-words";
 
 /** The title by kind, in the Owner's words (Settings > Wording, Nov 28, 2026). */
@@ -53,7 +54,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
       <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            {h1 ? <h1 className="text-2xl font-black uppercase tracking-wide">{title}</h1> : <div className="text-2xl font-black uppercase tracking-wide">{title}</div>}
+            {h1 ? <h1 className="text-2xl font-black tracking-wide">{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide">{titleCase(title)}</div>}
             {doc.kind === "invoice" ? (
               <span className={`rounded px-2 py-0.5 text-sm font-black text-white ${paid ? "bg-[#13895C]" : "bg-[#C83A2F]"}`} data-invoice-badge={paid ? "paid" : "unpaid"}>{word(paid ? "invoice.badgePaid" : "invoice.badgeUnpaid")}</span>
             ) : (
@@ -69,7 +70,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         </div>
       </section>
       <section className="mb-6 text-sm leading-6">
-        <div className="text-xs font-bold uppercase tracking-wider text-muted">{word("invoice.billTo")}</div>
+        <div className="text-xs font-bold tracking-wider text-muted">{titleCase(word("invoice.billTo"))}</div>
         <div className="font-bold">{doc.customerName}</div>
         {doc.billingAddress && <div>{doc.billingAddress}</div>}
         {doc.customerEmail && <div>{doc.customerEmail}</div>}
@@ -77,7 +78,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         {doc.taxExempt && <div className="mt-1 font-semibold">{word("invoice.taxExempt")}{doc.exemptCertNo ? `, certificate ${doc.exemptCertNo}` : ""}</div>}
       </section>
       <table className="mb-6 w-full text-sm">
-        <thead><tr className="border-b-2 border-navy text-left uppercase"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
+        <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
         <tbody>
           {d.lines.length ? items.map((l) => (
             <tr key={l.id} className="border-b border-line" data-invoice-line={l.lineKind ?? "line"}>

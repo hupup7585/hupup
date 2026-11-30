@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
@@ -21,7 +21,12 @@ import { db, schema } from "@/lib/db";
 import { createBookingAction } from "@/app/admin/(app)/pos/actions";
 
 let castle = 0;
+// Deep check Nov 30 03:00 Z32 (W25 rest): the clock is pinned, so the Dec 15, 2026 booking is never "in the past"
+// (from Dec 16 it failed and blocked every merge)
+afterAll(() => vi.useRealTimers());
 beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T17:00:00Z"));
   const [c] = await db.insert(schema.categories).values({ name: "Jumping Balloons", ivrDigit: 1, sortOrder: 1, active: true }).returning();
   castle = (await db.insert(schema.products).values({ categoryId: c.id, name: "Royal Castle", priceCents: 20000, quantity: 5, active: true }).returning())[0].id;
 });

@@ -40,7 +40,8 @@ describe("grouped admin menu", () => {
     expect(isActive("/admin/orders/12", "/admin/orders")).toBe(true);
     const s = readFileSync("src/components/Sidebar.tsx", "utf8");
     // Section titles look like "Dashboard" (same size, weight, color), in capital letters, no wide spacing
-    expect(s).toContain("px-3 py-2.5 text-[15px] font-semibold uppercase text-white/75");
+    expect(s).toContain("px-3 py-2.5 text-[15px] font-semibold text-white/75"); // capitals guide (Nov 30, 2026): no uppercase styling, the titles in Title Case
+    expect(s).toContain("{titleCase(g.title!)}");
     expect(s).not.toContain("tracking-[0.14em] text-sky");
     expect(s).toContain('data-nav-group={g.title} className="mt-4"');
     expect(s).toContain("aria-expanded={openNow}");

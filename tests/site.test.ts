@@ -7,14 +7,14 @@ import { Castle, Crosshair, PartyPopper, Sailboat } from "lucide-react";
 
 describe("website copy and brand", () => {
   it("uses Abram's exact slogan and copy", () => {
-    expect(SLOGAN).toBe("BRINGING SOMETHING SPECIAL TO EVERY OCCASION");
+    expect(SLOGAN).toBe("Bringing Something Special to Every Occasion"); // Abraham, Nov 30, 2026, 12:52 AM ET (approved exact)
     expect(INTRO).toBe(
       "Make your next event unforgettable with our exciting rentals! Affordable and suitable for any party, gathering, celebration & occasion, or just because.",
     );
-    expect(FINAL_CTA_TITLE).toBe("READY TO MAKE YOUR EVENT SPECIAL?");
+    expect(FINAL_CTA_TITLE).toBe("Ready to Make Your Event Special?"); // capitals guide (Nov 30, 2026)
     expect(FINAL_CTA_TEXT).toBe("Contact Hup Up Attractions today to explore our rental options and reserve your attraction.");
     expect(WHY).toHaveLength(6);
-    expect(STEPS.map((s) => s[1])).toEqual(["EXPLORE", "CALL", "CONFIRM"]);
+    expect(STEPS.map((s) => s[1])).toEqual(["Explore", "Call", "Confirm"]); // capitals guide (Nov 30, 2026)
   });
   it("main titles have no hyphens, slashes or dots", () => {
     for (const t of [SLOGAN, FINAL_CTA_TITLE, "Our Rentals", "Why Choose Hup Up Attractions", "How It Works", "Service Area", "Contact Us"]) {
@@ -410,7 +410,7 @@ describe("footer contact block (Abraham)", () => {
 
 describe("mock-up review pages (Abraham)", () => {
   it("are noindex and not in the sitemap, and the live pages never use the mock-up header", () => {
-    expect(readFileSync("src/app/mockups/layout.tsx", "utf8")).toMatch(/index: false/);
+    expect(readFileSync("src/app/admin/mockups/layout.tsx", "utf8")).toMatch(/index: false/);
     expect(readFileSync("src/app/sitemap.ts", "utf8")).not.toContain("mockups");
 
   });
@@ -419,7 +419,7 @@ describe("mock-up review pages (Abraham)", () => {
 describe("Service Area in the hero card style (Abraham, live on the home page)", () => {
   it("has even edges plus the hero card's solid navy shadow, 3 towns per row on desktop, 2 on phone", () => {
     expect(readFileSync("src/app/page.tsx", "utf8")).toContain("<ServiceAreaC c={c} />");
-    expect(readFileSync("src/app/mockups/service-area/page.tsx", "utf8")).toContain("<ServiceAreaC");
+    expect(readFileSync("src/app/admin/mockups/service-area/page.tsx", "utf8")).toContain("<ServiceAreaC");
     const c = readFileSync("src/components/site/ServiceAreaC.tsx", "utf8");
     // Even border on every side, plus the hero card's solid navy offset shadow (no soft or blurred shadow)
     expect(c).toContain('const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8"');
@@ -431,9 +431,10 @@ describe("Service Area in the hero card style (Abraham, live on the home page)",
 });
 
 describe("hero subtitle (Abraham)", () => {
-  it("keeps the dictated wording, uppercase, first sentence on one line on desktop", async () => {
+  it("keeps the dictated wording in sentence case (capitals guide: no uppercase styling), first sentence on one line on desktop", async () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toMatch(/data-hero-subtitle className="[^"]*\buppercase\b/);
+    expect(page).toMatch(/data-hero-subtitle className="[^"]*"/);
+    expect(page).not.toMatch(/data-hero-subtitle className="[^"]*\buppercase\b/);
     expect(page).toContain('<span className="xl:block xl:whitespace-nowrap">{INTRO_FIRST}</span> {keepName(INTRO_REST)}');
     const { INTRO } = await import("@/lib/site-copy");
     expect(INTRO).toBe("Make your next event unforgettable with our exciting rentals! Affordable and suitable for any party, gathering, celebration & occasion, or just because.");
@@ -476,19 +477,19 @@ describe("SEO rule (Abraham)", () => {
 });
 
 describe("hero buttons (Abraham)", () => {
-  it("CALL NOW TO BOOK has the same navy trim as EXPLORE OUR RENTALS", () => {
+  it("Call Now to Book has the same navy trim as Explore Our Rentals", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain('label="CALL NOW TO BOOK" className="!min-h-14 border-2 border-hu-deep');
+    expect(page).toContain('label="Call Now to Book" className="!min-h-14 border-2 border-hu-deep');
     expect(readFileSync("src/app/globals.css", "utf8")).toMatch(/\.hu-btn-outline \{\s*@apply[^;]*border-2 border-hu-deep/);
   });
 });
 
 describe("logo mock-up (Abraham)", () => {
   it("shows every placement on light blue #8CCBFF, is noindex, and the real pages are unchanged", () => {
-    const m = readFileSync("src/app/mockups/logo/page.tsx", "utf8");
+    const m = readFileSync("src/app/admin/mockups/logo/page.tsx", "utf8");
     expect(m).toContain('const LOGO_TILE = "inline-flex items-center justify-center rounded-2xl bg-[#8CCBFF]"');
     for (const part of ["Header", "Footer", "favicon", "Section break", "Final call to book"]) expect(m).toContain(part);
-    expect(readFileSync("src/app/mockups/layout.tsx", "utf8")).toMatch(/index: false/);
+    expect(readFileSync("src/app/admin/mockups/layout.tsx", "utf8")).toMatch(/index: false/);
     for (const f of ["src/app/page.tsx", "src/components/site/SiteHeader.tsx", "src/components/site/SiteFooterView.tsx"]) expect(readFileSync(f, "utf8")).not.toContain("8CCBFF");
   });
 });
@@ -529,7 +530,7 @@ describe("website Hours (Abraham's simple list)", () => {
     expect(keepTimesTogether("Winter: 2 hours after Shabbes - 11:00 PM")).toBe("Winter: 2 hours after Shabbes\u00A0-\u00A011:00\u00A0PM");
     for (const l of WEBSITE_HOURS) expect(keepTimesTogether(l).replace(/\u00A0/g, " ")).toBe(l);
     expect(hours).toContain("keepTimesTogether(line.slice(i + 2))");
-    expect(hours).toContain("{w.hoursNote}");
+    expect(hours).toContain("{titleCase(w.hoursNote)}");
     // Abraham: left column centered against the card; the 24/7 box is white with a thin navy border and navy text, not yellow
     expect(hours).toMatch(/data-hours-grid className="[^"]*md:items-center/);
     const note = hours.match(/data-hours-note className="([^"]*)"/)![1];
@@ -544,10 +545,10 @@ describe("website Hours (Abraham's simple list)", () => {
 });
 
 describe("text alerts promotional box (Abraham approved)", () => {
-  it("'And much more' is the title on top, 'STAY INFORMED' directly under it; consent text unchanged", async () => {
+  it("'And Much More' is the title on top, 'Stay Informed' directly under it; consent text unchanged", async () => {
     const c = await import("@/lib/sms-consent-copy");
-    expect(c.PROMO_TITLE).toBe("And much more");
-    expect(c.PROMO_HEADING).toBe("STAY INFORMED");
+    expect(c.PROMO_TITLE).toBe("And Much More");
+    expect(c.PROMO_HEADING).toBe("Stay Informed"); // capitals guide (Nov 30, 2026)
     expect(c.PROMO_BENEFITS).toEqual(["New item notices", "Promos and special offers", "Our catalog before each season"]);
     expect(c.PROMO_BENEFITS_NOTE).toBe("All in our occasional promotional texts. Message frequency varies.");
     const f = readFileSync("src/app/text-alerts/SignUpForm.tsx", "utf8");
@@ -596,7 +597,7 @@ describe("Google optimization fixes (no wording changes)", () => {
     expect(page).not.toMatch(/<dl|<dt|<dd/);
     expect(page).toContain("<ul data-contact-list");
     const parts = readFileSync("src/components/site/parts.tsx", "utf8");
-    expect(parts).toContain("tracking-[0.18em] text-hu-deep`}>{keepName(kicker)}");
+    expect(parts).toContain("tracking-[0.18em] text-hu-deep`}>{keepName(titleCase(kicker))}");
     expect(parts).toContain("width={91}") // plain sharp img (1x/2x/3x) with fixed size: no layout shift;
     for (const [f, c] of [["src/app/page.tsx", "/"], ["src/app/text-alerts/page.tsx", "/text-alerts"], ["src/app/privacy/page.tsx", "/privacy"], ["src/app/terms/page.tsx", "/terms"], ["src/app/sms-terms/page.tsx", "/sms-terms"]]) {
       expect(readFileSync(f, "utf8"), f).toContain(`alternates: { canonical: "${c}" }`);

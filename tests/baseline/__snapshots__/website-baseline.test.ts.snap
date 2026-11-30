@@ -3,7 +3,7 @@
 exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on the website 1`] = `
 {
   "catalog": {
-    "CATALOG_EMAIL_BUTTON": "Email me the catalog",
+    "CATALOG_EMAIL_BUTTON": "Email Me the Catalog",
     "CATALOG_FORM_DRAFT": {
       "again": "We already sent the catalog to this email today. Please check your inbox.",
       "bad": "Please enter a valid email address.",
@@ -15,7 +15,7 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
       "textAgain": "We already texted the catalog to this number today.",
       "textSent": "Sent! Please check your texts.",
     },
-    "CATALOG_TEXT_BUTTON": "Text me the catalog",
+    "CATALOG_TEXT_BUTTON": "Text Me the Catalog",
     "CATALOG_TEXT_CONSENT": "Yes, text the Hup Up Attractions catalog to this number.",
     "CATALOG_TEXT_CONSENT_VERSION": "catalog-web-2026-11-27",
     "CATALOG_TEXT_DRAFT": {
@@ -25,6 +25,7 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
     "CATALOG_TEXT_FINE_PRINT": "Message and data rates may apply.",
   },
   "consent": {
+    "ALREADY_PROMO_LINE": "This phone number is already signed up for our text offers.",
     "OPT_OUT_KEYWORDS": [
       "STOP",
       "UNSUBSCRIBE",
@@ -41,10 +42,10 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
     ],
     "PROMO_BENEFITS_NOTE": "All in our occasional promotional texts. Message frequency varies.",
     "PROMO_ENDING_V2": "Reply NOPROMO to stop promos, STOP to stop all texts.",
-    "PROMO_HEADING": "STAY INFORMED",
+    "PROMO_HEADING": "Stay Informed",
     "PROMO_OPENING": "Hup Up Attractions: Reply STOP to opt out.",
     "PROMO_PREFIX_V2": "Hup Up Attractions:",
-    "PROMO_TITLE": "And much more",
+    "PROMO_TITLE": "And Much More",
     "PROVIDER_DISCLOSURE": "Customer phone numbers and messaging consent information may be processed by service providers, such as messaging and technology providers, solely as necessary to deliver and operate the requested messaging program. Customer information will not be shared with third parties for their own marketing purposes.",
     "STAFF_CONSENT_VERSION": "staff-2026-11-05",
     "STAFF_DISCLOSURE": {
@@ -53,6 +54,13 @@ exports[`website baseline (W1) > catalog card, consent boxes, SMS words shown on
     },
     "START_CONFIRMATION_SMS": "Hup Up Attractions: To receive order and service texts again (reservations, orders, payments, deliveries, pickups), reply YES. Msg frequency varies. Msg & data rates may apply. Reply HELP for help. Promotional texts require a separate sign-up.",
     "START_CONFIRMATION_VERSION": "start-confirm-2026-11-05",
+    "WEBSITE_PROMO_SIGNED_UP_SMS": "Hup Up Attractions:
+
+You are now signed up for our text offers!
+
+You will stay informed about our latest deals and new attractions, you will never miss any offer!
+
+Up to 5 offers a year, Message and data rates may apply. Reply HELP for help or STOP to cancel. You can see our SMS Terms by visiting hupupattractions.com/sms-terms",
     "WEB_CONSENT_MARKETING": "I agree to receive promotional text messages from Hup Up Attractions and authorize Hup Up Attractions to share my phone number with service providers only as necessary to deliver these messages. Consent is not a condition of purchase. Message and data rates may apply. Message frequency varies. Reply STOP to opt out or HELP for help.",
     "WEB_CONSENT_TRANSACTIONAL": "I agree to receive transactional text messages from Hup Up Attractions regarding my reservations, orders, payments, deliveries, pickups, and customer service, and authorize Hup Up Attractions to share my phone number with service providers only as necessary to deliver these messages. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help.",
     "WEB_CONSENT_VERSION": "web-2026-11-05",
@@ -107,7 +115,7 @@ exports[`website baseline (W1) > every public page's title, description and cano
     "canonical": undefined,
     "description": null,
     "openGraph": undefined,
-    "title": "Review and pay | Hup Up Attractions",
+    "title": "Review and Pay | Hup Up Attractions",
   },
   "/privacy": {
     "canonical": "/privacy",
@@ -163,7 +171,7 @@ exports[`website baseline (W1) > home page words (site-copy) 1`] = `
   "DELIVERY_FEE_NOTE": "Delivery available. Call for pricing.",
   "DELIVERY_FEE_SHORT": "Delivery fee applies, call for pricing.",
   "FINAL_CTA_TEXT": "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.",
-  "FINAL_CTA_TITLE": "READY TO MAKE YOUR EVENT SPECIAL?",
+  "FINAL_CTA_TITLE": "Ready to Make Your Event Special?",
   "HOW_IT_WORKS_DELIVERY": "We deliver our rentals right to your door.",
   "INTRO": "Make your next event unforgettable with our exciting rentals! Affordable and suitable for any party, gathering, celebration & occasion, or just because.",
   "SERVICE_AREA": {
@@ -184,21 +192,21 @@ exports[`website baseline (W1) > home page words (site-copy) 1`] = `
   },
   "SERVICE_AREA_DELIVERY_NOTE": "Delivery available for an additional fee.",
   "SERVICE_AREA_MAP_URL": "https://www.google.com/maps/search/?api=1&query=Kiryas%20Joel%2C%20NY",
-  "SLOGAN": "BRINGING SOMETHING SPECIAL TO EVERY OCCASION",
+  "SLOGAN": "Bringing Something Special to Every Occasion",
   "STEPS": [
     [
-      "STEP 1",
-      "EXPLORE",
+      "Step 1",
+      "Explore",
       "Browse our rental categories.",
     ],
     [
-      "STEP 2",
-      "CALL",
+      "Step 2",
+      "Call",
       "Call us to discuss rental options, availability, and pricing.",
     ],
     [
-      "STEP 3",
-      "CONFIRM",
+      "Step 3",
+      "Confirm",
       "Complete your reservation over the phone with our team.",
     ],
   ],
@@ -229,12 +237,13 @@ exports[`website baseline (W1) > home page words (site-copy) 1`] = `
 exports[`website baseline (W1) > pay link, error page and unsubscribe words 1`] = `
 {
   "error": {
-    "ERROR_PAGE_BUTTON": "Back to homepage",
-    "ERROR_PAGE_HEADING": "We apologize, this page is temporarily unavailable.",
-    "ERROR_PAGE_LINE_BEFORE_PHONE": "Please try again in a few minutes. For immediate assistance, please call us at",
+    "ERROR_PAGE_BUTTON": "Back to Homepage",
+    "ERROR_PAGE_HEADING": "We Apologize, This Page Is Temporarily Unavailable.",
+    "ERROR_PAGE_LINE_AFTER_PHONE": "Our friendly customer service representatives will assist you with all your needs.",
+    "ERROR_PAGE_LINE_BEFORE_PHONE": "Please try again in a few minutes. For reservations or any questions, please call us at",
     "ERROR_PAGE_PHONE": "(845) 777-7585",
     "ERROR_PAGE_PHONE_TEL": "+18457777585",
-    "ERROR_PAGE_TEXT": "We apologize, this page is temporarily unavailable. Please try again in a few minutes. For immediate assistance, please call us at (845) 777-7585.",
+    "ERROR_PAGE_TEXT": "We Apologize, This Page Is Temporarily Unavailable. Please try again in a few minutes. For reservations or any questions, please call us at (845) 777-7585. Our friendly customer service representatives will assist you with all your needs.",
   },
   "label": {
     "PAY_AGREE_LABEL": "I agree to the Terms and Conditions",
@@ -271,7 +280,7 @@ exports[`website baseline (W1) > pay link, error page and unsubscribe words 1`] 
     "bad": "This link is not valid.",
     "button": "Unsubscribe",
     "done": "You are unsubscribed from Hup Up Attractions promotional emails.",
-    "title": "Unsubscribe from promotional emails",
+    "title": "Unsubscribe from Promotional Emails",
   },
 }
 `;

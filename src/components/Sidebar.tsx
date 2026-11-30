@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
 import { BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
+import { titleCase } from "@/lib/title-case";
 import type { Role } from "@/lib/db/schema";
 
 const O: Role[] = ["owner"];
@@ -220,7 +221,7 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/hupup-logo-h96@1x.png" srcSet="/brand/hupup-logo-h96@1x.png 1x, /brand/hupup-logo-h96@2x.png 2x, /brand/hupup-logo-h96@3x.png 3x" width={91} height={96} alt="Hup Up Attractions" className="mx-auto h-24 w-auto" />
           </div>
-          <div className="mt-3 w-full text-center text-xs font-semibold uppercase tracking-[0.16em] text-sky">Staff portal</div>
+          <div className="mt-3 w-full text-center text-xs font-semibold tracking-[0.16em] text-sky">Staff Portal</div>
           {name && <div className="mt-2 w-full text-center text-sm font-bold text-white">{name}</div>}
           <div className="w-full text-center text-xs capitalize text-white/70">{role}</div>
         </div>
@@ -236,9 +237,9 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
                   onClick={() => toggle(g.title!, openNow)}
                   aria-expanded={openNow}
                   aria-controls={id}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-semibold uppercase text-white/75 transition hover:bg-white/5 hover:text-white"
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-semibold text-white/75 transition hover:bg-white/5 hover:text-white"
                 >
-                  {g.title}
+                  {titleCase(g.title!)}
                   <ChevronDown className={`h-3.5 w-3.5 transition ${openNow ? "" : "-rotate-90"}`} aria-hidden />
                 </button>
                 {openNow && (

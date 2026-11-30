@@ -102,6 +102,20 @@ export async function reverseJournal(id: number, reason: string, userId: number 
   if (!reason.trim()) throw new BooksError("Say why it's being reversed.");
   const [e] = await db.select().from(schema.journalEntries).where(eq(schema.journalEntries.id, id));
   if (!e || e.status !== "posted") throw new BooksError("Only a posted entry can be reversed.");
+  // Deep check Nov 30 03:00 Z23: two Reverse clicks at the same moment both passed the check below (V11 covered one
+  // click after another): one claim per entry (a short marker row, taken over after a minute if a run stopped)
+  const lockKey = `lock:gl-reverse:${id}`;
+  const got = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${lockKey}, '"locked"'::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '60 seconds' RETURNING key`);
+  if (!got.rows.length) throw new BooksError("This entry is being reversed right now. Check it again in a moment.");
+  try {
+    return await reverseClaimed(id, reason, userId, date);
+  } finally {
+    await db.execute(sql`DELETE FROM app_settings WHERE key = ${lockKey}`).catch(() => undefined);
+  }
+}
+
+async function reverseClaimed(id: number, reason: string, userId: number | null, date: string) {
   // Deep check Nov 29 14:58 V11: a reversal already waiting for approval (or posted) is the one reversal: pressing
   // Reverse again made a second one, and with both approved the entry was reversed twice
   const [open] = await db

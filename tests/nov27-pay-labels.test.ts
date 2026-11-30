@@ -59,14 +59,14 @@ describe("pay page labels", () => {
   it("4th-Sunday offer + one day already paid + a partial payment: all three headings, and the lines add up to Total due", async () => {
     const html = await page();
     expect(html).toContain(">Discount</h2>");
-    expect(html).toContain(">Already paid</h2>");
-    expect(html).toContain(">Partial payment</h2>");
+    expect(html).toContain(">Already Paid</h2>");
+    expect(html).toContain(">Partial Payment</h2>");
     expect(html).toContain("Offer: 4th Sunday free, minus $150.00");
     expect(html).toContain("Paid so far: $10.00");
     expect(html).toMatch(/data-pay-already-paid[^>]*><span>Sunday, December 13: 1 × Castle<\/span><span[^>]*>Already paid<\/span>/);
     // add up: every charge line, minus the discount and the partial payment = Total due (the paid day is not counted)
     const charges = [...html.matchAll(/data-pay-line[^>]*><span>.*?<\/span><span>(\$[\d.,]+)<\/span>/g)].map((m) => cents(m[1]));
-    const total = cents(html.match(/<span>Total due<\/span><span>(\$[\d.,]+)<\/span>/)![1]);
+    const total = cents(html.match(/<span>Total Due<\/span><span>(\$[\d.,]+)<\/span>/)![1]);
     expect(charges.reduce((a, b) => a + b, 0) - 15000 - 1000).toBe(total);
     expect(total).toBe(2163 - 1000 + 21625);
     expect(html).not.toMatch(/data-pay-day[^]*December 13[^]*data-pay-group="discount"/); // the paid day has no charge lines
@@ -78,9 +78,9 @@ describe("pay page labels", () => {
     h.orders = [mixed()[2]];
     const html = await page();
     expect(html).not.toContain(">Discount</h2>");
-    expect(html).not.toContain(">Already paid</h2>");
-    expect(html).not.toContain(">Partial payment</h2>");
-    expect(html).toContain("Total due</span><span>$216.25");
+    expect(html).not.toContain(">Already Paid</h2>");
+    expect(html).not.toContain(">Partial Payment</h2>");
+    expect(html).toContain("Total Due</span><span>$216.25");
     expect(html).toContain(PICKUP_9AM_SENTENCE);
   });
 
@@ -90,7 +90,7 @@ describe("pay page labels", () => {
     expect(time).toMatch(/^\d{1,2}:\d{2} PM$/);
     h.orders = [day(7, { eventDate: "2026-12-11", pickupDate: "2026-12-12", subtotalCents: 15000, totalCents: 15000 }, [{ qty: 1, name: "Castle", unitPriceCents: 15000 }])];
     const html = await page();
-    expect(html).toContain(`Please have the rental outside your door on Mutze Shabbes ${time}.`);
+    expect(html).toContain(`Please have the rental outside your door on Mutze Shabbos ${time}.`);
     expect(html).not.toContain("by 9:00 AM.");
     // the time follows the Admin setting (Offers: Friday pickup minutes after Shabbes ends)
     const later = mutzePickupTime("2026-12-12", { ...(s as object), holidayPickupAfterShabbesMin: "90" } as never)!;

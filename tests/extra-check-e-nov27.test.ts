@@ -10,6 +10,12 @@ vi.mock("@/lib/db", async () => {
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": h.ip, "user-agent": "UA", referer: "https://hupupattractions.com/" }),
 }));
+// Decision 17 (Nov 29, 2026, 10:53 PM ET): a website promotions sign-up sends its confirmation text straight away (no
+// YES request), so the texts are counted where they are sent
+vi.mock("@/lib/sms", async (orig) => ({
+  ...(await orig<typeof import("@/lib/sms")>()),
+  sendMessage: async (m: { to: string }) => (h.texts.push(m.to), { ok: true, status: "sent" }),
+}));
 vi.mock("@/lib/sms-reenroll", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms-reenroll")>()),
   requestPromoByCustomer: async (phone: string) => (h.texts.push(phone), { sent: true, reason: "sent" }),

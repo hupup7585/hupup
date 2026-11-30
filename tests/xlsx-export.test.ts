@@ -68,7 +68,7 @@ describe("report access", () => {
     expect(route).toContain("reportFor(");
     const real = ["src/app/admin/(app)/orders/page.tsx", "src/app/admin/(app)/page.tsx", "src/app/admin/(app)/calls/page.tsx", "src/app/admin/deliveries/page.tsx", "src/app/admin/(app)/customers/page.tsx"].map((f) => readFileSync(f, "utf8")).join("\n");
     expect(real).not.toContain("ExportButtons");
-    const mock = readFileSync("src/app/mockups/admin-export/page.tsx", "utf8");
+    const mock = readFileSync("src/app/admin/mockups/admin-export/page.tsx", "utf8");
     for (const label of ["Bookings", "Customers", "Dashboard report", "Payments", "Call log", "Deliveries and pickups"]) expect(mock).toContain(`<Buttons label="${label}" />`);
     expect(mock).toContain("Open in Google Sheets");
   });

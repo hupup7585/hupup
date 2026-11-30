@@ -27,8 +27,8 @@ const page = async (q: Record<string, string>) => renderToStaticMarkup(await Pai
 describe("/paid after a late approval", () => {
   it("an earlier try's 'not approved' result still shows the thank-you when the order is paid; no pay button", async () => {
     const html = await page({ invoice: `HU-${orderNumber(id)}`, xResult: "D", xRefNum: "SOLA-EARLIER" });
-    expect(html).toContain("Thank you!");
-    expect(html).not.toContain("Payment did not go through");
+    expect(html).toContain("Thank You!");
+    expect(html).not.toContain("Payment Did Not Go Through");
     expect(html).not.toMatch(/<button|Pay now|\/pay\//);
     expect(html).not.toContain("data-paid-lines"); // the reference doesn't match: nothing about the order shown
   });
@@ -41,6 +41,6 @@ describe("/paid after a late approval", () => {
   });
   it("a real decline on an unpaid order still says it did not go through", async () => {
     const [u] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-02-01", pickupDate: "2027-02-02", subtotalCents: 5000, totalCents: 5000 } as never).returning();
-    expect(await page({ invoice: `HU-${orderNumber(u.id)}`, xResult: "D" })).toContain("Payment did not go through");
+    expect(await page({ invoice: `HU-${orderNumber(u.id)}`, xResult: "D" })).toContain("Payment Did Not Go Through");
   });
 });

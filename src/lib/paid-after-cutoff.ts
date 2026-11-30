@@ -89,14 +89,16 @@ export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fie
   const { config } = await import("@/lib/config");
   const to = config.adminEmail();
   const num = orderNumber(flag[0].id);
-  const subject = `Hup Up Attractions: paid after the ${closed.reason} cut-off, order #${num}, please review`;
-  const body = [
+  // Deep check Nov 30 03:00 Z15: written text says "Shabbos" (Abraham, Nov 30, 12:42 AM ET)
+  const { writtenShabbos } = await import("@/lib/written-shabbos");
+  const subject = writtenShabbos(`Hup Up Attractions: paid after the ${closed.reason} cut-off, order #${num}, please review`);
+  const body = writtenShabbos([
     `A customer paid after our ${closed.reason} closing time. Please review before confirming.`,
     "",
     `Order #${num}: $${(cents / 100).toFixed(2)} paid ${eastern(paidAt)}${ref ? ` (Sola reference ${ref})` : ""}.`,
     "The payment is recorded and the items stay held until you confirm or cancel the order in Admin.",
     `${config.baseUrl()}/admin/orders/${flag[0].id}`,
-  ].join("\n");
+  ].join("\n"));
   // from the cut-off (before candle lighting) until the phone opens again: held, then sent by itself
   const { bookingCutoff } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");

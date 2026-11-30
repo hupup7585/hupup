@@ -16,7 +16,7 @@ import ErrorPage from "@/app/error";
 import GlobalError from "@/app/global-error";
 import NotFound from "@/app/not-found";
 
-const EXACT = "We apologize, this page is temporarily unavailable. Please try again in a few minutes. For immediate assistance, please call us at (845) 777-7585.";
+const EXACT = "We Apologize, This Page Is Temporarily Unavailable. Please try again in a few minutes. For reservations or any questions, please call us at (845) 777-7585. Our friendly customer service representatives will assist you with all your needs."; // Abraham, Nov 29, 2026, 4:22 PM ET (heading in Title Case, 4:21 PM)
 const visible = (html: string) => html.replace(/<\/(h1|p|div|section|li|nav|header)>/g, " ").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const forcedServerError = Object.assign(new Error('relation "orders" does not exist at db.query (pg)'), { digest: "1234567890" });
 
@@ -35,9 +35,9 @@ describe("website error page", () => {
     expect(html).toContain("<footer");
     expect(html).toMatch(/data-error-card[^>]*>|class="[^"]*bg-white[^"]*"[^>]*data-error-card/);
     expect(html).toMatch(/<a href="tel:\+18457777585"[^>]*data-error-phone[^>]*>\(845\) 777-7585<\/a>/);
-    expect(ERROR_PAGE_BUTTON).toBe("Back to homepage");
+    expect(ERROR_PAGE_BUTTON).toBe("Back to Homepage");
     expect(html.match(/data-error-home/g)).toHaveLength(1);
-    expect(html).toMatch(/<a href="\/"[^>]*data-error-home[^>]*>Back to homepage<\/a>/);
+    expect(html).toMatch(/<a href="\/"[^>]*data-error-home[^>]*>Back to Homepage<\/a>/);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("<button"); // one button only (no Try again)
   });

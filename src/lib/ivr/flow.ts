@@ -160,6 +160,16 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { da
     SOMEONE_HOME.set(ctx.prompts, true);
   }
 }
+/**
+ * Deep check Nov 30, X6: the someone-home line inside a key menu could be cut off by a key (and still count as said).
+ * The first time in a call, the added line and the someone-home line play before the keys start (nothing cuts them
+ * off); later added lines stay inside the menu as before. True = the added line was said here.
+ */
+function addedBeforeKeys(vr: VR, ctx: Ctx, a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
+  if (!a || ctx.session?.data?.someoneHomeSaid || SOMEONE_HOME.has(ctx.prompts) || promptWaiting(ctx.prompts, "delivery_someone_home")) return false;
+  sp(vr, ctx, "box25_added", addedVars(a));
+  return true;
+}
 function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
@@ -3176,11 +3186,12 @@ const handlers: Record<string, Handler> = {
     const d = ctx.query.get("d") ?? undefined;
     const n = ctx.query.get("n") ?? undefined;
     const o = ctx.query.get("o") ?? undefined;
+    const a = n ? null : ctx.session?.data.lastAdded;
+    const said = addedBeforeKeys(vr, ctx, a);
     const g = keypad(vr, url("resume-added-choice", { d, n, o }));
     if (n) sp(g, ctx, "box25_keep"); // the added line already played (Batch 3 item 4)
     else {
-      const a = ctx.session?.data.lastAdded;
-      if (a) sp(g, ctx, "box25_added", addedVars(a));
+      if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // the first balloon of the call (Nov 25, 2026, 14:08)
       sp(g, ctx, "box25_keep");
     }
@@ -3903,18 +3914,20 @@ const handlers: Record<string, Handler> = {
         if (sets >= 3) return back(vr, "added-menu"); // after the third set: no more offers
         // "Laser tag: every third set half price" off (Abraham, Nov 25, 2026, 4:03 PM): no third-set line
         if (sets >= 2 && !(await laserThirdSetHalfOn(db))) return back(vr, "added-menu");
-        const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOffer") });
         const a = ctx.session?.data.lastAdded;
-        if (a) sp(g, ctx, "box25_added", addedVars(a));
+        const said = addedBeforeKeys(vr, ctx, a);
+        const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOffer") });
+        if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
         else spPrice(g, ctx, "laser_third_set", await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id), (await getProduct(p.id))?.priceCents ?? null); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
     }
-    const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
     const a = ctx.session?.data.lastAdded;
-    if (a) sp(g, ctx, "box25_added", addedVars(a));
+    const said = addedBeforeKeys(vr, ctx, a);
+    const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
+    if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
     sp(g, ctx, kind === "laser" ? "second_laser" : "second_paddle");
     sp(g, ctx, "stay_on_line");
     return back(vr, "added-menu", { n: 1 }); // no key: on to the keep-shopping line
@@ -3950,12 +3963,13 @@ const handlers: Record<string, Handler> = {
     const o = ctx.query.get("o") ?? undefined; // the first balloon's date: the ocean balls offer (Nov 25, 2026, 14:08)
     const z = ctx.query.get("z") ?? undefined; // a laser set's date and size: the key 9 offer (Nov 26, 2026)
     const offer = z ? await laserSetOffer(ctx, z.split(":")[0], Number(z.split(":")[1]) === 4 ? 4 : 6) : null;
+    const a = n ? null : ctx.session?.data.lastAdded;
+    const said = addedBeforeKeys(vr, ctx, a);
     const g = keypad(vr, url("after-add", { n, o, z: offer ? z : undefined }));
     // Box 25 (Abraham, Nov 22, 2026): every item; n = the added line already played with the second-one offer
     if (n) sp(g, ctx, "box25_keep");
     else {
-      const a = ctx.session?.data.lastAdded;
-      if (a) sp(g, ctx, "box25_added", addedVars(a));
+      if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
       if (offer) spPrice(g, ctx, offer.key, offer.priceCents, offer.unitCents); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
@@ -6873,6 +6887,19 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     await handler({ ...ctx, session: null }, vr);
     return vr.toString();
   }
+  // Deep check Nov 30 03:00 Z29: Twilio's background callbacks (a recording file ready, live speech words, a
+  // transcription) only do their own work: never a caller step in the journey, the Shabbes cut-off, or a hold renewal
+  {
+    const { BACKGROUND_CALLBACKS } = await import("@/lib/call-journey");
+    if (BACKGROUND_CALLBACKS.has(ctx.action)) {
+      try {
+        await handler({ ...ctx, session: await getSession(ctx.callSid) }, vr);
+      } catch (e) {
+        console.error("IVR callback error", ctx.action, e);
+      }
+      return vr.toString();
+    }
+  }
   const session = ctx.action === "incoming" ? null : await getSession(ctx.callSid);
   if (!session && ctx.action !== "incoming") await ensureSession(ctx.callSid, ctx.from);
   // Caller journey (Abraham S): this menu or question, with the key pressed or the words said
@@ -6950,6 +6977,19 @@ function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: 
   return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 
+/** Z27: did the message step (Twilio's Record) make a recording on this call? Null when Twilio can't be asked. */
+async function messageRecordingOnCall(callSid: string): Promise<boolean> {
+  try {
+    const { getTwilio } = await import("@/lib/twilio-client");
+    const tw = getTwilio();
+    if (!tw) return false;
+    const list = await tw.recordings.list({ callSid, limit: 20 });
+    return list.some((r) => String(r.source) === "RecordVerb" && Number(r.duration ?? 0) !== 0);
+  } catch {
+    return false;
+  }
+}
+
 export async function handleCallStatus(callSid: string, status: string) {
   const ended = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
   if (!ended) return;
@@ -6986,7 +7026,13 @@ export async function handleCallStatus(callSid: string, status: string) {
   if (!feedbackBox && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
     // Deep check Nov 29 08:58 D11: a caller with items in the cart who reached voicemail (outcome stays "carted") too
     const how = s.outcome === "voicemail" || last?.step === "voicemail" || s.data?.vmReached ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
-    if (how) {
+    // Deep check Nov 30 03:00 Z27: a caller who hangs up while recording: Twilio's note that the call ended can arrive
+    // before the recording's own callback, so no message is saved yet. Twilio is asked (a free look-up): a recording
+    // made by the message step on this call means a message is coming with its own voicemail alert, so no missed-call
+    // alert too. Twilio can't be asked: as before.
+    if (how === "voicemail_no_message" && (await messageRecordingOnCall(callSid))) {
+      await track(callSid, "step", "Hung up while leaving a message: the voicemail alert follows (no missed-call alert)").catch(() => undefined);
+    } else if (how) {
       await updateSession(callSid, { data: { missedAlerted: true } }, s);
       await alertMissedCall({ callSid, from: s.fromNumber, at: new Date(), how, data: s.data }).catch((e) => console.error("missed-call alert failed", e));
     }

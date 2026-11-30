@@ -131,9 +131,9 @@ async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }, all:
 }
 
 /** Is the "add 3 minutes" button offered now? (1 minute or less left, uses left, Abraham's OK of its words.) */
-export async function addMinutesOffer(orderIds: number[], now = new Date()): Promise<{ show: boolean; usesLeft: number; until: Date | null; minutes: number }> {
+export async function addMinutesOffer(orderIds: number[], now = new Date(), read?: Awaited<ReturnType<typeof heldNow>>): Promise<{ show: boolean; usesLeft: number; until: Date | null; minutes: number }> {
   const t = await payTimer();
-  const rows = await heldNow(orderIds, now);
+  const rows = read ?? (await heldNow(orderIds, now));
   const end = rows.length ? new Date(Math.min(...rows.map((o) => o.holdExpiresAt!.getTime()))) : null;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary, rows.map((o) => o.id)))) : 0;
@@ -145,27 +145,32 @@ export async function addMinutesOffer(orderIds: number[], now = new Date()): Pro
 
 /** The customer pressed "add 3 minutes": 3 more minutes on every held day of the link, while uses are left. */
 export async function addMinutesToHold(orderIds: number[], now = new Date()): Promise<{ ok: boolean; until?: Date; usesLeft?: number }> {
-  const offer = await addMinutesOffer(orderIds, now);
-  if (!offer.show) return { ok: false };
+  // Deep check Nov 30 03:00 Z5: the offer and the move read the same rows, and the move and its "used" row are one
+  // statement, so a press that passed the check before another press finished can never add 3 more minutes: either it
+  // sees the hold end it read (nobody moved it) or it adds nothing
   const rows = await heldNow(orderIds, now);
+  const offer = await addMinutesOffer(orderIds, now, rows);
+  if (!offer.show) return { ok: false };
   const ids = rows.map((o) => o.id);
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
-  // Deep check Nov 30 (06:15 merge): the link's own day is moved only if no other press moved it first (two tabs pressing
-  // the last use at the same moment both counted); then the other days follow
-  const [won] = await db
-    .update(schema.orders)
-    .set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now })
-    .where(and(eq(schema.orders.id, primary.id), eq(schema.orders.holdExpiresAt, primary.holdExpiresAt!)))
-    .returning({ id: schema.orders.id });
-  if (!won) return { ok: false };
-  const others = ids.filter((x) => x !== primary.id);
-  if (others.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, others));
   const plus = new Date(offer.until!.getTime() + offer.minutes * 60_000);
   const until = cap && cap < plus ? cap : plus;
-  await db.insert(schema.auditLog).values({ action: "order.hold_add_minutes", entityType: "order", entityId: String(primary.id), createdAt: now, after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), usesLeft: offer.usesLeft - 1, orders: ids, at: eastern(now) } });
-  for (const id of ids.filter((x) => x !== primary.id)) await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(id), after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), at: eastern(now) } });
+  const after = { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), usesLeft: offer.usesLeft - 1, orders: ids, at: eastern(now) };
+  const won = await db.execute(sql`
+    WITH moved AS (
+      UPDATE orders SET hold_expires_at = ${cap ? sql`LEAST(${added}, ${cap})` : added}, updated_at = ${now}
+      WHERE id = ${primary.id} AND hold_expires_at = ${primary.holdExpiresAt!}
+      RETURNING id
+    )
+    INSERT INTO audit_log (action, entity_type, entity_id, created_at, after)
+    SELECT 'order.hold_add_minutes', 'order', ${String(primary.id)}, ${now}, ${JSON.stringify(after)}::jsonb FROM moved
+    RETURNING id`);
+  if (!won.rows.length) return { ok: false };
+  const others = ids.filter((x) => x !== primary.id);
+  if (others.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, others));
+  for (const id of others) await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(id), after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), at: eastern(now) } });
   return { ok: true, until, usesLeft: offer.usesLeft - 1 };
 }
 
@@ -187,18 +192,25 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
   // Deep check Nov 30 (06:15 merge): the same declined notice twice at the same moment adds the minutes once (the first
   // day is moved only if nobody moved it first)
   const lead = rows[0];
-  const [won] = await db
-    .update(schema.orders)
-    .set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now })
-    .where(and(eq(schema.orders.id, lead.id), eq(schema.orders.holdExpiresAt, lead.holdExpiresAt!)))
-    .returning({ id: schema.orders.id });
-  if (!won) return;
+  const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
+  // Deep check Nov 30 03:00 Z6: the move, the once-per-reference check and the reset row are one statement, so a second
+  // copy of the same declined notice (at the same moment or a little later) never adds the minutes again
+  const reset = { why: `The card was declined: the customer can add ${t.add} minutes again, up to ${t.maxUses} times`, solaRef, at: eastern(now) };
+  const won = await db.execute(sql`
+    WITH moved AS (
+      UPDATE orders SET hold_expires_at = ${cap ? sql`LEAST(${plus}, ${cap})` : plus}, updated_at = ${now}
+      WHERE id = ${lead.id} AND hold_expires_at = ${lead.holdExpiresAt!}
+        ${solaRef ? sql`AND NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND after->>'solaRef' = ${solaRef})` : sql``}
+      RETURNING id
+    )
+    INSERT INTO audit_log (action, entity_type, entity_id, created_at, after)
+    SELECT 'order.hold_add_reset', 'order', ${String(primary)}, ${now}, ${JSON.stringify(reset)}::jsonb FROM moved
+    RETURNING id`);
+  if (!won.rows.length) return;
   const rest = ids.filter((x) => x !== lead.id);
   if (rest.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, rest));
   const [after] = await db.select({ until: schema.orders.holdExpiresAt }).from(schema.orders).where(eq(schema.orders.id, ids[0]));
   await logHold(ids, "order.hold_extended", { why: `The card was declined: ${t.decline} more minutes`, until: after?.until?.toISOString() ?? null, solaRef, at: eastern(now) });
-  const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
-  await db.insert(schema.auditLog).values({ action: "order.hold_add_reset", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The card was declined: the customer can add ${t.add} minutes again, up to ${t.maxUses} times`, solaRef, at: eastern(now) } });
 }
 
 /**
@@ -219,6 +231,9 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   const { cancelledByStaff } = await import("@/lib/orders");
   const staffCancelled = new Set<number>();
   for (const id of orderIds) if (await cancelledByStaff(id)) staffCancelled.add(id);
+  // Deep check Nov 30 03:00 Z26: never held past the hour after Shabbes / Yom Tov ({end}), like the other timer steps (Y2)
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const capped = (d: Date) => (cap && cap < d ? cap : d);
   return db.transaction(async (tx) => {
     const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds));
     const ended = rows.filter((o) => holdEnded(o, now) && !staffCancelled.has(o.id));
@@ -233,7 +248,7 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
     for (const o of ended) {
       // the order counts again first, so its items are checked together, one after another (Hark's website list A1:
       // two items sharing the maze or a laser pool can't both pass when only one is free)
-      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(holdFor[linkHoldKindOf(o)], now) }).where(eq(schema.orders.id, o.id));
+      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: capped(inMinutes(holdFor[linkHoldKindOf(o)], now)) }).where(eq(schema.orders.id, o.id));
       // Hark's website list A3: a day that has passed, or a phone booking on a day we are closed, is never held again
       // Extra check HT2 (Nov 27, 2026): and a phone booking for today after the same-day cut-off (3:30 PM, chatzos on
       // Friday and Erev Yom Tov, both in Admin), like the phone itself and the options list
@@ -355,6 +370,8 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   if (await cancelledByStaff(primaryId)) return false;
   // Hark's website list A3: never a day that has passed
   if (date < todayISO(now)) return false;
+  // Deep check Nov 30 03:00 Z26: the new day's hold never runs past the hour after Shabbes / Yom Tov ({end}) either
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now);
   const ok = await db.transaction(async (tx) => {
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
     await lockStock(tx, [productId]); // K2: with the laser pools too
@@ -389,7 +406,7 @@ export async function chooseLinkOption(primaryId: number, index: number, product
       if (!primary.paymentGroupId) await tx.update(schema.orders).set({ paymentGroupId: gid }).where(eq(schema.orders.id, primary.id));
       const [created] = await tx
         .insert(schema.orders)
-        .values({ status: "PENDING_PAYMENT", channel: primary.channel, eventDate: date, pickupDate: pickup, customerId: primary.customerId, deliveryAddress: primary.deliveryAddress, paymentGroupId: gid, holdExpiresAt: inMinutes(holdMin, now), callSid: primary.callSid })
+        .values({ status: "PENDING_PAYMENT", channel: primary.channel, eventDate: date, pickupDate: pickup, customerId: primary.customerId, deliveryAddress: primary.deliveryAddress, paymentGroupId: gid, holdExpiresAt: cap && cap < inMinutes(holdMin, now) ? cap : inMinutes(holdMin, now), callSid: primary.callSid })
         .returning();
       target = created;
     }
