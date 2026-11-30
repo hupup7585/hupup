@@ -228,3 +228,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   Saturday night closed (default) the Yom Tov night is closed while a normal Thursday keeps its own 7:30-10 PM. 3 of 4
   fail without b4285f17. Branch now contains optimistic-lovelace 51e64d41 (the 08:15 batch, merged clean). Full suite
   **4,438 passed / 0 failed**, typecheck and build pass, key 8 test 6/6. **ready to merge: `claude/jolly-newton-nrwhrb`.**
+- **Deep-check column: check of the phone / payment code from the 06:15 UTC merge (058b1d5) and the 08:15 batch
+  (items 21-29) in progress by claude/jolly-newton-nrwhrb** (no open item left in any column): simulated calls for items 21
+  (price pieces "for only" / "for"), 22 (pay_link_sent), 23 (reopen on the next working day), 24 + 28.2 (Mutze Shabbes
+  delivery time, mutze_delivery_lead), 25 (payment-link timer), 26 (someone-home line), 27.3 (delivery note on its order),
+  29 (paid after the cut-off, payment side 2b0da25a). Each bug found is posted here before it is fixed.
