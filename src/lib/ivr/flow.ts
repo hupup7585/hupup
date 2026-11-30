@@ -2043,13 +2043,15 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
  * Box 156: the Owner's customer discount on this booking ("ten percent" / "twenty five dollars"), and the total before
  * it (rentals without the discount, with their own delivery and tax). Null when there is no customer discount.
  */
-export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
+// Deep check Nov 30 11:58 B15: extraCents = a day's staff-added services and their tax, which "your new total" includes,
+// so "the total of your order" before the discount includes them too
+export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
   const used = days.filter((d) => d.discountCents > 0 && /^Customer discount: /.test(d.note ?? ""));
   if (!used.length) return null;
   const note = used[0].note ?? "";
   const pct = note.match(/(\d+(?:\.\d+)?)% off/);
   const spoken = pct ? `${pct[1]} percent` : spokenMoney(used.reduce((t, d) => t + d.discountCents, 0));
-  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents, 0);
+  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents + (d.extraCents ?? 0), 0);
   return { spoken, beforeCents };
 }
 
@@ -4051,7 +4053,9 @@ const handlers: Record<string, Handler> = {
     }
     if (d) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "added-menu", { o, z });
+      // Deep check Nov 30 11:58 B14: the same menu again (the keep-shopping-only version keeps n, as the no-key path
+      // does), never "Successfully added to your cart" when nothing was added
+      return back(vr, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z });
     }
     return noInput(vr, ctx, "added-menu", { n: ctx.query.get("n") ?? undefined, o, z }); // Batch 3 item 10
   },
@@ -5350,7 +5354,7 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals);
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents })), settings);
+    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
     if (disc) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
     // Pay by card through Sola PhonePay (Abraham, Nov 14, 2026), the main phone payment. Off until he switches it on in
