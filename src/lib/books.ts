@@ -235,11 +235,28 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // already booked), so payments that together pay the order book exactly its tax, delivery and services; rounding
     // each payment on its own booked a cent too much or too little (two payments of $51.01: 768 cents tax for 767)
     const before = Math.max(0, Math.min(prior, total));
-    const part = (x: number) => (total > 0 ? Math.round((x * (before + toTotal)) / total) - Math.round((x * before) / total) : 0);
-    const deliveryCents = part(o.deliveryFeeCents);
-    const taxCents = part(o.taxCents);
+    // Deep check Nov 30 11:58 B41: the share is worked out on the order's figures as they are now, less what earlier
+    // payments of this order already booked (net of refunds): a service added or Tax exempt ticked after a payment no
+    // longer books the new payment's parts from a total that changed (a $100 fee with no tax booked $4.24 of tax).
+    // Once the order is paid in full, each part is exactly the order's.
+    const booked = (
+      await db.execute(sql`SELECT
+          coalesce(sum(CASE WHEN kind = 'refund' THEN -tax_cents ELSE tax_cents END), 0)::int AS tax,
+          coalesce(sum(CASE WHEN kind = 'refund' THEN 0 ELSE delivery_cents END), 0)::int AS delivery,
+          coalesce(sum(CASE WHEN kind = 'refund' THEN 0 ELSE services_cents END), 0)::int AS services
+        FROM book_entries WHERE order_id = ${orderId} AND ((kind = 'income' AND source = 'auto') OR kind = 'refund' OR (kind = 'income' AND corrects_id IN (SELECT id FROM book_entries WHERE order_id = ${orderId} AND kind = 'income' AND source = 'auto')))`)
+    ).rows[0] as { tax: number; delivery: number; services: number } | undefined;
+    let room = toTotal;
+    const part = (x: number, already: number) => {
+      const target = total > 0 ? Math.round((x * (before + toTotal)) / total) : 0;
+      const p = Math.max(0, Math.min(room, target - Number(already ?? 0)));
+      room -= p;
+      return p;
+    };
+    const taxCents = part(o.taxCents, booked?.tax ?? 0);
+    const deliveryCents = part(o.deliveryFeeCents, booked?.delivery ?? 0);
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
-    const servicesCents = part(o.servicesCents);
+    const servicesCents = part(o.servicesCents, booked?.services ?? 0);
     const rentalCents = toTotal - deliveryCents - taxCents - servicesCents;
     const tipCents = overpayment ? 0 : cents - toTotal;
     await addEntry(
