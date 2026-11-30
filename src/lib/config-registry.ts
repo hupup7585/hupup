@@ -78,7 +78,7 @@ const EXACT: Record<string, Spec> = {
   staffHoldMusicOn: { mode: "edit", label: "Hold music while staff are rung", group: "Phone: ringing", type: "bool" },
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
   staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbes bookings by staff every week", group: "Bookings", type: "bool" },
-  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbes by staff: delivery minutes after Shabbes ends", group: "Bookings", type: "int", min: 0, max: 360 },
+  staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbes delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
   sensitiveSwitchGuard: { mode: "edit", label: "Safety check before turning on recording, Google voice, card payments or Stripe", group: "Sign-in", type: "bool" },
   callRecording: lock("Waits for the Owner's approval of the recording notice; switched only on Phone settings, never from this list.", "Phone: ringing", { label: "Call recording", page: "/admin/phone/settings" }),
   smsHelpText: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply words (not in use)", wording: true }),

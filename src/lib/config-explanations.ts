@@ -956,8 +956,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Off: a Saturday shows as closed on New booking again. Bookings already made stay as they are.",
   },
   staffMutzeDeliveryAfterMin: {
-    what: "For a Mutze Shabbes booking made by staff: how many minutes after Shabbes ends (nightfall in Monroe) the delivery starts. 150 is two and a half hours.",
-    where: "Admin New booking: the delivery time shown and saved on a Mutze Shabbes booking.",
+    what: "Mutze Shabbes deliveries start this many minutes after zman Rabbeinu Tam in Monroe (72 minutes after sunset), rounded to the nearest 5 minutes. 150 is two and a half hours, as Abraham set: about 8:10 PM on Saturday, December 5, 2026.",
+    where: "Every Mutze Shabbes delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbes bookings show the new delivery time. Bookings already made keep theirs.",
   },
   mutzePriceChanukah: {

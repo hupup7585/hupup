@@ -18,7 +18,7 @@ vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/n
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { calendarFor, checkDateFor, createBookingAction } from "@/app/admin/(app)/pos/actions";
-import { shabbesEndsAt, staffMutze } from "@/lib/staff-mutze";
+import { rabbeinuTamAt, shabbesEndsAt, staffMutze } from "@/lib/staff-mutze";
 import { checkEventDate } from "@/lib/jewish-calendar";
 import { holidayWeek } from "@/lib/holiday-rentals";
 import { getSettings, saveSetting, clearSettingsCache, SETTING_DEFAULTS } from "@/lib/settings";
@@ -37,13 +37,16 @@ describe("Mutze Shabbes by staff, every week", () => {
     expect(SETTING_DEFAULTS.staffMutzeEveryWeek).toBe(true);
     expect(readFileSync("src/lib/config-explanations.ts", "utf8")).toContain("staffMutzeEveryWeek: {");
   });
-  it("a regular Saturday: delivery 2 and a half hours after Shabbes ends, pickup Sunday 9:00 AM", async () => {
+  it("a regular Saturday: delivery 2 and a half hours after Rabbeinu Tam (rounded to 5 minutes), pickup Sunday 9:00 AM", async () => {
     expect(holidayWeek(SAT)).toBeNull();
     const m = staffMutze(SAT, (await getSettings()) as never);
     expect(m.ok).toBe(true);
     if (!m.ok) return;
     expect(m.pickupDate).toBe("2027-01-10");
-    expect(m.deliveryAt.getTime() - shabbesEndsAt(SAT, (await getSettings()) as never).getTime()).toBe(150 * 60_000);
+    // Abraham, Nov 29, 2026, 10:29 PM: Rabbeinu Tam + 150 minutes, rounded to the nearest 5 minutes
+    const rt = rabbeinuTamAt(SAT, (await getSettings()) as never).getTime();
+    expect(Math.abs(m.deliveryAt.getTime() - (rt + 150 * 60_000))).toBeLessThanOrEqual(150_000);
+    expect(m.deliveryAt.getTime() % (5 * 60_000)).toBe(0);
     expect(m.pickupLabel).toBe("Sunday 9:00 AM");
     expect(m.days).toBe(1);
   });

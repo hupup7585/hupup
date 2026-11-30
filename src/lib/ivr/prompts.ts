@@ -1,3 +1,4 @@
+import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
 import { promptRecordingLink } from "@/lib/signed-link";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -665,6 +666,12 @@ export const PROMPTS = {
   cart_hold_released: { group: "Checkout", label: "Box 30: no key, the items are released (then the two goodbye pieces)", text: "The items in your cart will now be released. You can call us back at any time." },
   goodbye_thanks_calling: { group: "Checkout", label: "Goodbye before payment, piece 1 (a cut of the main-menu greeting)", text: "Thank you for calling Hup Up Attractions" },
   goodbye_bye_for_now: { group: "Checkout", label: "Goodbye before payment, piece 2", text: "Bye for now!" },
+  // Abraham, Nov 29, 2026, 10:38 PM (final): plays after the delivery date and time on delivery bookings only (never
+  // pickup-only). The same words as the confirmation texts and emails (delivery-someone-home.ts). Hark records it.
+  delivery_someone_home: { group: "Checkout", label: "Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only)", text: DELIVERY_SOMEONE_HOME },
+  // Abraham, Nov 29, 2026, 10:45 PM (approved): the Mutze Shabbes delivery line; {time} = Rabbeinu Tam + the Admin
+  // minutes (150 to start), rounded to 5 minutes (staff-mutze.ts mutzeDeliveryAt), then delivery_someone_home
+  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "For Mutze Shabbes, we will deliver your rental on Saturday night, starting about two and a half hours after the zman, at {time}.", vars: ["time"] },
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
   promo_ask: { group: "Promo texts by phone (keys only)", label: "Step 1: after the order", text: "To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1." },
