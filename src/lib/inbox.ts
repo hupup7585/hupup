@@ -175,6 +175,12 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
   // (envelope) sender and it is a different address, no catalog is sent to the From line (the email is still kept).
   if (catalogReplyAllowed(email.fromAddress, envelopeFrom)) await handleCatalogEmail(email.fromAddress, email.subject).catch((e) => console.error("catalog check failed", e));
   else console.warn("[inbound email] catalog auto-reply skipped: the From line does not match the real sender");
+  // The Owner's own email automatic replies (Admin > Automatic Replies, Nov 30, 2026); the same real-sender rule
+  if (catalogReplyAllowed(email.fromAddress, envelopeFrom)) {
+    const headers = Object.fromEntries((mail.headers ?? []).map((h: { key: string; value: string }) => [h.key.toLowerCase(), h.value]));
+    const { handleEmailAutoReply } = await import("@/lib/email-auto-replies");
+    await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now }).catch((e) => console.error("email auto-reply failed", e));
+  }
   return email;
 }
 
