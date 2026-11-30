@@ -90,3 +90,11 @@ describe("Customers list column names on Settings > Wording", () => {
     expect(page).toContain("loadWords()");
   });
 });
+
+describe("the staff-only sections on Settings > Wording", () => {
+  it("are marked staff only, so the page says staff (not customers) see the change", () => {
+    for (const k of ["status", "unitstatus", "orderscols", "calendar", "customercols"]) expect(WORD_SECTIONS[k].staff, k).toBe(true);
+    for (const k of ["invoice", "receipt", "paylink", "taxexempt"]) expect(WORD_SECTIONS[k].staff, k).toBeFalsy();
+    expect(readFileSync("src/app/admin/(app)/owner-settings/words/page.tsx", "utf8")).toContain('WORD_SECTIONS[section].staff ? "staff" : "customers"');
+  });
+});

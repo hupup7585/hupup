@@ -24,15 +24,16 @@ const W = (section: string, id: string, label: string, text: string, explain: st
   ...(max ? { max } : {}),
 });
 
-export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
+/** `staff`: a section only staff see (step 4 of the settings plan); the page then says "staff see them". */
+export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?: boolean }> = {
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
-  status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works." },
-  calendar: { title: "Calendar words (staff screens only)", help: "The heading, help line, buttons and color key on the Calendar. Customers never see these. Changing a word changes only the words, never which days or items show." },
-  customercols: { title: "Customers list column names (staff screens only)", help: "The column names at the top of the Customers list. Customers never see these. Changing a name changes only the heading, never what the column shows." },
-  orderscols: { title: "Orders list column names (staff screens only)", help: "The column names at the top of the Orders list. Customers never see these. Changing a name changes only the heading, never what the column shows." },
-  unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name." },
+  status: { title: "Order status names (staff screens only)", help: "The names staff see for an order's status: on the orders list and its filter, on each order and its history, on the dashboard, calendar, calls, customers and search. Customers never see these. Changing a name changes only the words, never how the order works.", staff: true },
+  calendar: { title: "Calendar words (staff screens only)", help: "The heading, help line, buttons and color key on the Calendar. Customers never see these. Changing a word changes only the words, never which days or items show.", staff: true },
+  customercols: { title: "Customers list column names (staff screens only)", help: "The column names at the top of the Customers list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
+  orderscols: { title: "Orders list column names (staff screens only)", help: "The column names at the top of the Orders list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
+  unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name.", staff: true },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
