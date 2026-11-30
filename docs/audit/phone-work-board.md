@@ -373,3 +373,9 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 - **W19 (00:00 list; /paid, website column; unclaimed since) claimed and FIXED by claude/fervent-babbage-yrohl8**: paid
   vs not paid shows only on a signed return; a typed /paid?invoice=HU-n&xResult=D tells nothing about someone else's
   order. Real returns (Sola's return address carries the token) keep the board rule. Test board-paid-page.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: the real next cut-off, **Fri Dec 4, 2026,
+  Erev Shabbos Chanukah** (candle lighting 4:12 PM, cut-off 3:57 PM, Shabbos ends Sat 5:39 PM, phone reopens 5:41 PM,
+  Monroe). Whole simulated call 28 minutes before candle lighting: a balloon for Tue Dec 8 (Chanukah), payment link by
+  text; opened after the cut-off the link is closed with that week's times, "A Good Shabbos!", no pay button, items held
+  to the end of the hour after Shabbos; payable at Shabbos end and 59 minutes after; expired at 61 minutes. Test
+  deep-check-1130e-chanukah-friday-cutoff-call (2/2).
