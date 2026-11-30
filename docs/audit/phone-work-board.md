@@ -255,3 +255,25 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
     "delivery from 7:12 PM"; the rule now gives 8:10 PM). A one-time update of future Mutze orders' text needs the main
     session's OK (live data).
   Next by this session: X6, X4, X3 (no new words).
+- **Deep-check findings, 06:15 merge check (payments; claude/jolly-newton-nrwhrb), each proven by a failing test:**
+  - X3 FIXED (4fe30c74): a delivery note over a minute gets its transcript (pieces of 55 s). X4 FIXED: a note on a
+    several-day call shows on every day's order and delivery list.
+  - **Y1 (high, decision 14) FIXED**: the Sola safety net / sweep / `/paid` decided "paid after the cut-off" by when it FOUND
+    the sale (no `xEnteredDate` passed): a sale 3 min before the Friday cut-off found 10 min after was flagged (no
+    confirmation to the customer); one 2 min after the cut-off found Saturday night was CONFIRMED with no flag.
+  - **Y2 (high, item 13 vs item 25)**: the new timer stretches the one hour after Shabbes past {end}: "Agree and pay" 1 min
+    before {end} -> {end}+4, add-3 at 40 s before -> {end}+3, a decline 2 min before -> {end}+5 (`late-payment.ts`
+    holdForCardPage / addMinutesToHold / holdAfterDecline). Same for item 23's reopen hour. Fix: cap at the window's end.
+    Abraham's two rules meet here ("restarts with 5 minutes" vs "for one hour, until {end}"); this branch caps at {end} (as
+    item 13 decided for the old +4), and it is on Abraham's list to confirm.
+  - **Y3 (medium, decision 14)**: after the Owner presses Confirm the customer never gets the booking confirmation (the paid
+    notice is held "until the Owner confirms" and never sent); on a booking for several days Confirm handles one day only.
+  - **Y4 (medium-low, item 25)**: on a several-day link a decline does not give the add-3 presses back (reset logged on
+    another day than the one counted).
+  - **Y5 (low)**: two "add 3 minutes" presses or two copies of a decline notice at the same moment both count (no lock).
+  - **Y6 (low-medium, older)**: Admin phone hold of 100+ minutes: the spoken minutes stay "ten" (`recording-flags.ts`
+    spokenForms only 1-99).
+  - Report only: at hold minutes 1 the pieces say "within the next one minutes" (a singular needs Abraham's words);
+    questions for Main: PhonePay tries that finish after the cut-off are not flagged (decision 14 names the card page);
+    a decline during Shabbes still adds 5 minutes; Yom Kippur on Shabbes (Sep 30, 2028) counts as back to back.
+  Next by this session: Y3, Y2, Y4, Y5, Y6.
