@@ -255,7 +255,7 @@ Nothing was changed until you decide.
 46. **Check by hand: Chanukah 2026 bookings already saved for Friday to Sunday (Dec 4 or Dec 11).** Bookings made before
     decision 38 keep their one-and-a-half-day price (V39-5). Please look in Admin for any such booking and confirm its
     price is what you want.
-47. **Ocean balls on a two-full-day closed-day booking (V40-1).** On a Chanukah or Chol Hamoed closed-day booking priced
+47. **ANSWERED (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day prices)." Built by the main session (offers.ts; test decision-47-two-full-days).** ~~Ocean balls on a two-full-day closed-day booking (V40-1).~~ On a Chanukah or Chol Hamoed closed-day booking priced
     as two full days, the second day counts the rentals only, so ocean balls are charged for one day. On a one-and-a-half
     day booking (for example Friday plus Mutze Shabbes) the ocean balls now charge their second day too. The price the
     phone says always matches the cart. Should ocean balls also be charged a second day on two-full-day bookings?
