@@ -328,7 +328,9 @@ export function classifyTry(
   let mine = txns
     // Extra check HS1: never a charge from before this call's previous try ended (that try already handled it: a wrong
     // amount it voided is not voided again, with a false "could NOT be voided" email)
-    .filter((t) => t.approved && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
+    // Deep check Nov 30 W (V39-2 rest): only a card sale that still stands; a refund or voided sale in the window is never
+    // the caller's payment (it marked the order Paid with no money) and never a "wrong amount" to void (a refund cancelled)
+    .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   // The customer's phone in Sola's Invoice field: only charges with that phone are this caller's
   const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
@@ -695,7 +697,7 @@ export function pickWindowMatch(
   // calling number in Sola's Invoice field wins; and while another caller is paying by phone at the same time, a charge
   // without the calling number is not certain (it could be that customer's payment, who would then be told "did not go
   // through" and pay twice)
-  let inWindow = txns.filter((t) => t.approved && t.refNum && !alreadyUsed.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
+  let inWindow = txns.filter((t) => t.approved && isSaleTxn(t) /* deep check Nov 30 W */ && t.refNum && !alreadyUsed.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 60_000) && t.at <= new Date(want.to.getTime() + 120_000));
   const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
   const inv = (t: SolaTxn) => (t.invoice ?? "").replace(/\D/g, "").slice(-10);
   if (phone && inWindow.some((t) => inv(t) === phone)) inWindow = inWindow.filter((t) => inv(t) === phone);

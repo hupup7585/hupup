@@ -83,11 +83,11 @@ describe("decision 38: Chanukah, Friday to Sunday", () => {
 
 describe("decision 38: whole simulated calls", () => {
   const book = (mmdd: string, sid: string) => simulateCall({ sid, from: `+1845558${sid.slice(-4)}`, keys: ["1", "1", "1", null, "1", mmdd], endCall: false, maxSteps: 40 });
-  it("Chanukah Shabbes (Dec 25, 2027): closed for Shabbes, pick another date; no Friday to Sunday offer and no price", async () => {
+  it("Chanukah Shabbes (Dec 25, 2027): no Friday to Sunday offer and no price; the Saturday is Mutze Shabbes (Abraham, Nov 30, 2026, 1:04 AM)", async () => {
     const r = await book("1225", "CA381225");
     expect(r.problems, transcript(r)).toEqual([]);
     const heard = r.steps.flatMap((s) => s.said).join(" ");
-    expect(heard, transcript(r)).toContain("Sorry, we are closed on Saturday, December twenty-fifth for Shabbes. Let us pick another date.");
+    expect(heard, transcript(r)).toContain("We are closed on Shabbes. We will deliver your rental on Mutze Shabbes");
     expect(heard).not.toMatch(/You can get it the day before|keep it until Sunday|one and a half days/);
     expect(r.steps.some((s) => s.action === "closed-offer")).toBe(false);
   });

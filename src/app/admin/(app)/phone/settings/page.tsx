@@ -98,7 +98,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         {ap && <p className={`mb-3 rounded-xl p-3 text-sm font-semibold ${ap.startsWith("Saved") ? "bg-mint/15 text-[#13895C]" : "bg-[#FFE6E4] text-[#C83A2F]"}`} role="status">{ap}</p>}
         <form action={saveAfterPayAction} className="grid gap-3 text-sm">
           <div className="flex items-start gap-2">
-            <Segmented name="paidPromoSkipOptedIn" defaultOn={Boolean(settings.paidPromoSkipOptedIn)} ariaLabel="Skip the offers question (Line 8) for callers who already get" />
+            <Segmented name="paidPromoSkipOptedIn" defaultOn={Boolean(settings.paidPromoSkipOptedIn)} ariaLabel="Skip the offers question (Line 8)" />
             <span>Skip the offers question (Line 8) for callers who already get promotional texts. Now: {settings.paidPromoSkipOptedIn ? "on" : "off"}.</span>
           </div>
           <label className="grid gap-1">

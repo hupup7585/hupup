@@ -12,8 +12,14 @@ export const SEASONAL_JOIN_CONFIRM_TEXT =
   "Hup Up Attractions: You have joined our seasonal offers. You will never miss a deal, special, or new rentals, with up to 5 messages a year. Message and data rates may apply. Reply STOP to stop, or HELP for help.";
 export const SEASONAL_JOIN_CONFIRM_EVENT = "seasonal_join_confirm";
 
+/** Abraham, Nov 30, 2026, 12:31 AM ET: the confirmation goes out only the FIRST time a number ever signs up; kept
+ *  for good per number (a setting row per number, never cleared; the sent texts are a second check). */
+const sentKey = (phone: string) => `sent:seasonal-confirm:${phone}`;
+
 /** Did this number already get the sign-up confirmation (one that was not blocked or failed)? */
 export async function gotSeasonalJoinConfirm(phone: string): Promise<boolean> {
+  const marked = await db.execute(sql`SELECT 1 FROM app_settings WHERE key = ${sentKey(phone)} LIMIT 1`);
+  if (marked.rows.length) return true;
   const [m] = await db
     .select({ id: schema.messages.id })
     .from(schema.messages)
@@ -60,6 +66,7 @@ export async function sendSeasonalJoinConfirm(phone: string, o: { customerId?: n
     if (await gotSeasonalJoinConfirm(phone)) return false;
     const { sendMessage } = await import("@/lib/sms");
     const r = await sendMessage({ to: phone, body: await seasonalJoinConfirmText(), kind: "system", event: SEASONAL_JOIN_CONFIRM_EVENT, customerId: o.customerId ?? null, callSid: o.callSid ?? null });
+    if (r.sent) await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${sentKey(phone)}, to_jsonb(${new Date().toISOString()}::text), now()) ON CONFLICT (key) DO NOTHING`);
     return r.sent;
   } finally {
     await db.execute(sql`DELETE FROM app_settings WHERE key = ${k}`).catch(() => undefined);

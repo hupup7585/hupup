@@ -173,6 +173,28 @@ export async function holdRefusedLinkForShabbes(orderIds: number[], until: Date,
 const SHABBES_REFUSED = "pay.link_refused_shabbes";
 
 /**
+ * Deep check Nov 30 (06:15 merge, item 13 with item 25): while a link refused for Shabbes / Yom Tov is in its hour after
+ * reopening, that hour's end ({end} in Abraham's words "for one hour, until {end}"). The payment-link timer (start paying,
+ * add minutes, a decline) never holds past it. Null when no such hour covers now.
+ */
+export async function refusedWindowEnd(orderIds: number[], now = new Date()): Promise<Date | null> {
+  if (!orderIds.length) return null;
+  const { db, schema } = await import("@/lib/db");
+  const { and, eq, inArray } = await import("drizzle-orm");
+  const rows = await db
+    .select({ after: schema.auditLog.after })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, SHABBES_REFUSED), inArray(schema.auditLog.entityId, orderIds.map(String))));
+  let end: Date | null = null;
+  for (const r of rows) {
+    const u = new Date(String((r.after as { until?: string } | null)?.until ?? ""));
+    if (Number.isNaN(u.getTime()) || now >= u || now.getTime() < u.getTime() - 60 * 60_000) continue;
+    if (!end || u < end) end = u;
+  }
+  return end;
+}
+
+/**
  * Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the one hour after Shabbes ends, a link refused for Shabbes may be
  * paid like every other Shabbes link (same reopen rule, same words), also a Friday booking whose hold had already
  * ended: each such day is brought back only while its items are still free (claimIfStillFree, locked, the whole order

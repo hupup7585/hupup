@@ -170,7 +170,7 @@ export default async function VoicemailPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex items-center gap-2 font-semibold">
-              <Segmented name="transcribe" defaultOn={box.transcribe} ariaLabel="Transcribe messages to text (costs extra on Twilio; please ask before" /> Transcribe messages to text (costs extra on Twilio; please ask before turning it on)
+              <Segmented name="transcribe" defaultOn={box.transcribe} ariaLabel="Transcribe messages to text (costs extra on Twilio)" /> Transcribe messages to text (costs extra on Twilio; please ask before turning it on)
             </div>
             <label className="block">
               <span className="label">Longest message (seconds)</span>
@@ -193,14 +193,14 @@ export default async function VoicemailPage() {
           <fieldset className="grid gap-2" data-owner-alerts>
             <legend className="label">Other alerts to the same addresses</legend>
             <div className="flex items-start gap-2 font-semibold">
-              <Segmented name="missedCallAlerts" defaultOn={Boolean(alertSettings.missedCallAlerts)} ariaLabel="Missed calls The caller reached voicemail and hung up without a" />
+              <Segmented name="missedCallAlerts" defaultOn={Boolean(alertSettings.missedCallAlerts)} ariaLabel="Missed calls" />
               <span>
                 Missed calls
                 <span className="block text-sm font-normal text-muted">The caller reached voicemail and hung up without a message, or hung up while the phone was ringing. One alert per call.</span>
               </span>
             </div>
             <div className="flex items-start gap-2 font-semibold">
-              <Segmented name="incomingTextEmail" defaultOn={Boolean(alertSettings.incomingTextEmail)} ariaLabel="Email a copy of every text to (845) 415-7585 The sender's number and" />
+              <Segmented name="incomingTextEmail" defaultOn={Boolean(alertSettings.incomingTextEmail)} ariaLabel="Email a copy of every text to (845) 415-7585" />
               <span>
                 Email a copy of every text to (845) 415-7585
                 <span className="block text-sm font-normal text-muted">The sender&rsquo;s number and the full text, with a link to any photo.</span>
@@ -208,7 +208,7 @@ export default async function VoicemailPage() {
             </div>
           </fieldset>
           <div className="flex items-start gap-2 font-semibold" data-voicemail-mms>
-            <Segmented name="voicemailMms" defaultOn={Boolean(alertSettings.voicemailMms)} ariaLabel="Attach the recording (MP3) to the text alert A text with a recording" />
+            <Segmented name="voicemailMms" defaultOn={Boolean(alertSettings.voicemailMms)} ariaLabel="Attach the recording (MP3) to the text alert" />
             <span>
               Attach the recording (MP3) to the text alert
               <span className="block text-sm font-normal text-muted">A text with a recording is a picture/audio message (MMS), which costs more per message than a plain text. Sends once Twilio texting is approved. Long recordings go as a link only.</span>

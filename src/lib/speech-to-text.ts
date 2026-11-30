@@ -40,6 +40,45 @@ export async function recognize(audio: Buffer, hints: string[], fetcher: typeof 
   return (j.results ?? []).map((r) => r.alternatives?.[0]?.transcript ?? "").join(" ").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Deep check Nov 30 (X3): Google's synchronous recognize takes at most 1 minute of audio (longer is refused), while a
+ * delivery note may run to the Admin limit (3 minutes to start). A WAV is cut into whole pieces of at most `maxSec`
+ * seconds, each a complete WAV of its own (same format); anything that is not a plain WAV is returned as it is.
+ */
+export function wavPieces(wav: Buffer, maxSec = 55): Buffer[] {
+  if (wav.length < 44 || wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") return [wav];
+  let fmt: Buffer | null = null;
+  let data: Buffer | null = null;
+  for (let at = 12; at + 8 <= wav.length; ) {
+    const id = wav.toString("ascii", at, at + 4);
+    const size = wav.readUInt32LE(at + 4);
+    const body = wav.subarray(at + 8, Math.min(wav.length, at + 8 + size));
+    if (id === "fmt ") fmt = body;
+    if (id === "data") data = body;
+    at += 8 + size + (size % 2);
+  }
+  if (!fmt || !data || fmt.length < 16) return [wav];
+  const byteRate = fmt.readUInt32LE(8);
+  const blockAlign = fmt.readUInt16LE(12) || 1;
+  const step = Math.max(blockAlign, Math.floor((byteRate * maxSec) / blockAlign) * blockAlign);
+  if (!byteRate || data.length <= step) return [wav];
+  const out: Buffer[] = [];
+  for (let i = 0; i < data.length; i += step) {
+    const part = data.subarray(i, Math.min(data.length, i + step));
+    const head = Buffer.alloc(20 + fmt.length + 8);
+    head.write("RIFF", 0, "ascii");
+    head.writeUInt32LE(head.length - 8 + part.length, 4);
+    head.write("WAVE", 8, "ascii");
+    head.write("fmt ", 12, "ascii");
+    head.writeUInt32LE(fmt.length, 16);
+    fmt.copy(head, 20);
+    head.write("data", 20 + fmt.length, "ascii");
+    head.writeUInt32LE(part.length, 24 + fmt.length);
+    out.push(Buffer.concat([head, part]));
+  }
+  return out;
+}
+
 /** The recording from Twilio (WAV), with the account's credentials. Only api.twilio.com is ever fetched. */
 export async function fetchRecordingWav(recordingUrl: string, fetcher: typeof fetch = fetch): Promise<Buffer | null> {
   const sid = process.env.TWILIO_ACCOUNT_SID;
@@ -90,7 +129,10 @@ export async function transcribeDeliveryNote(recordingSid: string, fetcher?: typ
       if (!wav) await new Promise((r) => setTimeout(r, 400));
     }
     if (!wav) throw new Error("recording not available");
-    const text = await recognize(wav, [], fetcher);
+    // X3: a note over a minute is typed up in pieces of at most 55 seconds, joined in order
+    const parts: string[] = [];
+    for (const piece of wavPieces(wav)) parts.push(await recognize(piece, [], fetcher));
+    const text = parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
     await db.update(schema.voicemails).set({ transcription: text || null, transcriptionStatus: text ? "completed" : "failed" }).where(eq(schema.voicemails.id, row.id));
   } catch {
     await db.update(schema.voicemails).set({ transcriptionStatus: "failed" }).where(eq(schema.voicemails.id, row.id));

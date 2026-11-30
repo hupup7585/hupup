@@ -1,5 +1,6 @@
 "use server";
 
+import { easternInput } from "@/lib/eastern-input";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
@@ -149,15 +150,6 @@ export async function discardDraftRowAction(id: number) {
   const { discardDraft } = await import("@/lib/inbox-folders");
   await discardDraft(id);
   revalidatePath("/admin", "layout");
-}
-
-/** A date and time typed in the Eastern time zone ("2026-11-20T09:30") to a moment; null when empty or not valid. */
-function easternInput(v: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return null;
-  const guess = new Date(`${v}:00Z`);
-  const local = new Date(guess.toLocaleString("en-US", { timeZone: "America/New_York" }));
-  const utc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
-  return new Date(guess.getTime() - (local.getTime() - utc.getTime()));
 }
 
 /** Manage labels: rename or change the color (every email keeps the label under its new name). */

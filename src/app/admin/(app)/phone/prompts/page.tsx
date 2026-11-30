@@ -102,6 +102,24 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         {waiting > 0 && <> · <b className="text-coral-dark">{waiting} waiting for approval</b></>}
         . Words in {"{braces}"} change on each call (names, emails, dates, totals) and always use the live Google voice.
       </p>
+      {/* Board item 34 Admin side (Nov 30, 2026): every line waiting for the Owner's OK, with its words, at the top */}
+      {waiting > 0 && !term && (
+        <section className="card mb-5 border-l-4 border-coral p-4" data-waiting-approval>
+          <h2 className="font-bold">Waiting for your approval</h2>
+          <p className="mb-2 text-sm text-muted">These lines never play on the phone until you approve them. Words in {"{braces}"} are filled in on each call.</p>
+          <ul className="grid gap-2 text-sm">
+            {lines
+              .filter((l) => l.draft || l.st.status === "Waiting for approval")
+              .map((l) => (
+                <li key={l.key} data-waiting-line={l.key}>
+                  <Link className="font-semibold text-navy underline" href={`/admin/phone/prompts?q=${encodeURIComponent(l.key)}`}>{l.def.label}</Link>
+                  {(l.def.vars ?? []).length > 0 && <span className="text-muted"> · changing parts {(l.def.vars ?? []).map((v) => `{${v}}`).join(" ")}</span>}
+                  <span className="block whitespace-pre-wrap">&ldquo;{l.draft?.text ?? l.live}&rdquo;</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
       {!ttsReady && (
         <p className="card mb-5 border-l-4 border-sun p-4 text-sm">
           <b>Google voice recordings: Not active yet.</b> Play buttons and new recordings on approval need Google Text-to-Speech (a Google Cloud billing account and

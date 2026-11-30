@@ -98,7 +98,9 @@ export function mutzeAdjustment(lines: { qty: number; unitPriceCents: number }[]
  * it on."). Off (the starting value, and it stays off): the phone keeps its own rule. It can be switched on only once
  * Abraham approves the spoken lines for regular weeks (PHONE_MUTZE_REGULAR_WORDING_APPROVED below).
  */
-export const PHONE_MUTZE_REGULAR_WORDING_APPROVED = false;
+// Hark for Abraham, Nov 30, 2026, 1:00-1:04 AM ET: the phone line is final (saturday_mutze_notice, then
+// delivery_someone_home); the switch stays Off on the Offers page so Abraham can change it himself
+export const PHONE_MUTZE_REGULAR_WORDING_APPROVED = true;
 export const phoneMutzeRegularOn = (s: { phoneMutzeRegularWeeks?: unknown }) => PHONE_MUTZE_REGULAR_WORDING_APPROVED && (s.phoneMutzeRegularWeeks === true || s.phoneMutzeRegularWeeks === "true");
 
 /** May the phone offer this Saturday night as Mutze Shabbes on a regular week? Never a Yom Tov night. */
@@ -108,3 +110,18 @@ export function phoneMutzeRegularWeek(saturday: string, s: { phoneMutzeRegularWe
   if (k.has("yomtov") || kinds(addDays(saturday, 1)).kinds.has("yomtov")) return false;
   return phoneMutzeRegularOn(s);
 }
+
+/**
+ * Hark for Abraham, Nov 30, 2026, 12:58 AM ET (final flow): the caller picks a Saturday and Mutze Shabbes is offered
+ * for that Saturday: Chanukah and Chol Hamoed weeks (Abraham, 1:00 AM, final: only those for now), plus regular weeks
+ * only when "Phone offers Mutze Shabbes on regular weeks" is On (it stays Off; he can change it). Then the phone books Saturday night (pickup Sunday) instead of the closed message. A plain
+ * Shabbes only (no Yom Tov that Saturday or Sunday), with Sunday open for the pickup.
+ */
+export function phoneMutzeSaturday(saturday: string, s: { phoneMutzeRegularWeeks?: unknown }, sundayClosed: (iso: string) => boolean): boolean {
+  if (new Date(`${saturday}T12:00:00Z`).getUTCDay() !== 6) return false;
+  const k = kinds(saturday).kinds;
+  if (!k.has("shabbos") || k.has("yomtov") || kinds(addDays(saturday, 1)).kinds.has("yomtov")) return false;
+  if (sundayClosed(addDays(saturday, 1))) return false;
+  return Boolean(holidayWeek(saturday)) || phoneMutzeRegularWeek(saturday, s);
+}
+

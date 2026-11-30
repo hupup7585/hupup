@@ -176,14 +176,14 @@ describe("the Owner's form (Offers page)", () => {
     expect(decodeURIComponent(h.redirects.at(-1)!)).toMatch(/Not saved: Chanukah/);
     expect((await saved()).mutzePriceChanukah).toBe("percent:75");
   });
-  it("phone regular weeks: OFF stays off; ON is refused until the phone lines are approved", async () => {
+  it("phone regular weeks (lines approved Nov 30, 2026, 1:03 AM ET): Off by default; the Owner can turn it On and Off", async () => {
     const { saveMutzePriceAction } = await import("@/app/admin/(app)/offers/actions");
-    await expect(saveMutzePriceAction(form({ phoneMutzeRegularWeeks: "on" }))).rejects.toThrow("NEXT_REDIRECT");
-    expect(decodeURIComponent(h.redirects.at(-1)!)).toMatch(/only after Abraham approves its phone lines/);
-    expect((await saved()).phoneMutzeRegularWeeks).toBe(false);
-    // even if the saved value were on, the phone does not offer it until the lines are approved
-    expect(phoneMutzeRegularWeek(REGULAR, { phoneMutzeRegularWeeks: true })).toBe(false);
     expect(phoneMutzeRegularWeek(REGULAR, { phoneMutzeRegularWeeks: false })).toBe(false);
+    await expect(saveMutzePriceAction(form({ phoneMutzeRegularWeeks: "on" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect((await saved()).phoneMutzeRegularWeeks).toBe(true);
+    expect(phoneMutzeRegularWeek(REGULAR, { phoneMutzeRegularWeeks: true })).toBe(true);
+    await expect(saveMutzePriceAction(form({}))).rejects.toThrow("NEXT_REDIRECT");
+    expect((await saved()).phoneMutzeRegularWeeks).toBe(false);
   });
 });
 

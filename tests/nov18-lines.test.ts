@@ -26,7 +26,8 @@ describe("approved lines", () => {
     for (const p of Object.entries(PROMPTS)) if (p[0] !== "book_back" && p[0] !== "back_to_menu" && p[0] !== "box153" && p[0] !== "box34_menu" /* box 34: approved with its own star line (Nov 21, 2026) */ && !p[0].startsWith("whole_") /* whole-menu recordings hold the star line on purpose (Nov 26, 2026) */) expect(p[1].text, p[0]).not.toContain("To go back, press star.");
     const all = Object.values(PROMPTS).map((p) => p.text).join("\n");
     expect(all).not.toContain("For the main menu, press star.");
-    expect(all).not.toContain("To go back to the main menu, press star.");
+    // Abraham, Nov 30, 2026, 12:29 AM ET: the catalog endings' own shared star line (and the whole catalog-emailed menu)
+    expect(Object.entries(PROMPTS).filter(([k, d]) => d.text.includes("To go back to the main menu, press star.")).map(([k]) => k).sort()).toEqual(["catalog_back_to_menu", "whole_catalog_emailed"]);
   });
 });
 

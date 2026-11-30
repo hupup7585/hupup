@@ -23,7 +23,7 @@ vi.mock("@/lib/owner-alerts", async (orig) => ({
   emailIncomingText: async (m: { body: string }) => void h.emails.push(m.body),
 }));
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { handleInboundSms } from "@/lib/sms-inbound";
 
@@ -59,12 +59,18 @@ describe("Twilio answers these words; the app sends nothing (and still does its 
       expect(c.smsOptOut).toBe(true);
       expect((await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, p))).some((x) => x.action === "opt_out")).toBe(true);
     });
+  // Decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET): START signs up for promotions at once; the app's one text is the
+  // sign-up confirmation, and only the first time the number ever signs up (12:31 AM ET)
   for (const w of ["START", "UNSTOP"])
-    it(`${w}: no app reply (Twilio sends the approved "reply YES" text once)`, async () => {
+    it(`${w}: signed up at once; one app text, the sign-up confirmation (first sign-up ever), no YES question`, async () => {
       const p = fresh();
       await withOrderTexts(p);
       await text(p, "STOP");
-      expect(await repliesTo(p, w)).toBe(0);
+      expect(await repliesTo(p, w)).toBe(1);
+      const out = await db.select().from(schema.messages).where(and(eq(schema.messages.toNumber, p), eq(schema.messages.direction, "out")));
+      expect(out.map((m) => m.event)).not.toContain("promo_confirm_request");
+      await text(p, "STOP");
+      expect(await repliesTo(p, w)).toBe(0); // signed up before: no second confirmation
     });
   for (const w of ["HELP", "INFO"])
     it(`${w}: no app reply; Abraham gets an email copy`, async () => {
@@ -77,12 +83,12 @@ describe("Twilio answers these words; the app sends nothing (and still does its 
 });
 
 describe("only the app answers these; exactly one reply", () => {
-  it("YES after START: the order-texts confirmation, then the promotional YES question (Abraham, Nov 29, 2026; Twilio is quiet on YES)", async () => {
+  it("YES after START: nothing more (U26: START already signed up; no question was asked)", async () => {
     const p = fresh();
     await withOrderTexts(p);
     await text(p, "STOP");
     await text(p, "START");
-    expect(await repliesTo(p, "YES")).toBe(2);
+    expect(await repliesTo(p, "YES")).toBe(0);
   });
   it("Stop texting me (a clear request to stop all texts): one opt-out confirmation", async () => {
     const p = fresh();

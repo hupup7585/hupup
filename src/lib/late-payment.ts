@@ -10,6 +10,7 @@ import { ensurePriced } from "@/lib/order-pricing";
 import { config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
 import { orderPath } from "@/lib/order-path";
+import * as customerWords from "@/lib/customer-words";
 
 /*
  * Payment links and late payments (Abraham, Nov 13, 2026).
@@ -72,8 +73,10 @@ export async function linkExpired(days: { order: HoldFields & { id: number }; it
  * payAddWarnMinutes 1 or less is left), payDeclineMinutes 5. A decline also gives the add-3 uses back. Every change of
  * the end time is logged on the order. An ended hold is never brought back by any of these.
  */
-/** The button's words: Hark's proposal, NOT approved yet (on Abraham's list); shown only once payAddButtonOn is on. */
-export const ADD_TIME_WORDS = (min: number) => `Need more time? Add ${min} minutes`;
+/** The button's words (Abraham, Nov 30, 2026, 12:19 AM ET, approved; editable on Settings > Wording). */
+export const ADD_TIME_WORDS = (min: number) => cw().word("paylink.addTimeButton", { minutes: min });
+// the Wording page's words (loaded by the page with loadWords(); the original words otherwise)
+const cw = () => customerWords;
 export async function payTimer() {
   const s = (await getSettings()) as Record<string, unknown>;
   const n = (k: string, d: number, lo: number, hi: number) => {
@@ -102,7 +105,9 @@ export async function keepHoldWhileActive(orderIds: number[], now = new Date()) 
 export async function holdForCardPage(orderIds: number[], now = new Date()) {
   const t = await payTimer();
   const rows = await heldNow(orderIds, now);
-  const until = inMinutes(t.start, now);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const start = inMinutes(t.start, now);
+  const until = cap && cap < start ? cap : start; // never past the hour after Shabbes / Yom Tov
   const longer = rows.filter((o) => o.holdExpiresAt! < until);
   for (const o of rows) if (!o.linkOpenedAt) await db.update(schema.orders).set({ linkOpenedAt: now }).where(eq(schema.orders.id, o.id));
   if (!longer.length) return;
@@ -111,8 +116,11 @@ export async function holdForCardPage(orderIds: number[], now = new Date()) {
 }
 
 /** How many times the add-minutes button was used on this link since it was opened or since the last decline. */
-async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }): Promise<number> {
-  const rows = await db.execute(sql`SELECT action, created_at FROM audit_log WHERE entity_type = 'order' AND entity_id = ${String(primary.id)} AND action IN ('order.hold_add_minutes', 'order.hold_add_reset') ORDER BY created_at, id`);
+async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }, all: number[] = [primary.id]): Promise<number> {
+  // Deep check Nov 30 (06:15 merge): every day of the link, so a decline logged on another day of a booking for several
+  // days still gives the presses back (Abraham, 10:39 PM ET)
+  const ids = [...new Set([primary.id, ...all])].map(String);
+  const rows = await db.execute(sql`SELECT action, created_at FROM audit_log WHERE entity_type = 'order' AND entity_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) AND action IN ('order.hold_add_minutes', 'order.hold_add_reset') ORDER BY created_at, id`);
   let used = 0;
   for (const r of rows.rows as { action: string; created_at: string | Date }[]) {
     const at = new Date(r.created_at);
@@ -128,8 +136,10 @@ export async function addMinutesOffer(orderIds: number[], now = new Date()): Pro
   const rows = await heldNow(orderIds, now);
   const end = rows.length ? new Date(Math.min(...rows.map((o) => o.holdExpiresAt!.getTime()))) : null;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
-  const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary))) : 0;
-  const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0);
+  const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary, rows.map((o) => o.id)))) : 0;
+  // never past the hour after Shabbes / Yom Tov ({end}): the button is not offered when the hold already ends there
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0 && !(cap && end >= cap));
   return { show, usesLeft, until: end, minutes: t.add };
 }
 
@@ -139,9 +149,21 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
   if (!offer.show) return { ok: false };
   const rows = await heldNow(orderIds, now);
   const ids = rows.map((o) => o.id);
-  await db.update(schema.orders).set({ holdExpiresAt: sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`, updatedAt: now }).where(inArray(schema.orders.id, ids));
-  const until = new Date(offer.until!.getTime() + offer.minutes * 60_000);
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
+  // Deep check Nov 30 (06:15 merge): the link's own day is moved only if no other press moved it first (two tabs pressing
+  // the last use at the same moment both counted); then the other days follow
+  const [won] = await db
+    .update(schema.orders)
+    .set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now })
+    .where(and(eq(schema.orders.id, primary.id), eq(schema.orders.holdExpiresAt, primary.holdExpiresAt!)))
+    .returning({ id: schema.orders.id });
+  if (!won) return { ok: false };
+  const others = ids.filter((x) => x !== primary.id);
+  if (others.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${added}, ${cap})` : added, updatedAt: now }).where(inArray(schema.orders.id, others));
+  const plus = new Date(offer.until!.getTime() + offer.minutes * 60_000);
+  const until = cap && cap < plus ? cap : plus;
   await db.insert(schema.auditLog).values({ action: "order.hold_add_minutes", entityType: "order", entityId: String(primary.id), createdAt: now, after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), usesLeft: offer.usesLeft - 1, orders: ids, at: eastern(now) } });
   for (const id of ids.filter((x) => x !== primary.id)) await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(id), after: { why: `The customer added ${offer.minutes} minutes`, until: until.toISOString(), at: eastern(now) } });
   return { ok: true, until, usesLeft: offer.usesLeft - 1 };
@@ -160,7 +182,19 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
     if (seen.rows.length) return;
   }
   const ids = rows.map((o) => o.id);
-  await db.update(schema.orders).set({ holdExpiresAt: sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`, updatedAt: now }).where(inArray(schema.orders.id, ids));
+  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const plus = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`;
+  // Deep check Nov 30 (06:15 merge): the same declined notice twice at the same moment adds the minutes once (the first
+  // day is moved only if nobody moved it first)
+  const lead = rows[0];
+  const [won] = await db
+    .update(schema.orders)
+    .set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now })
+    .where(and(eq(schema.orders.id, lead.id), eq(schema.orders.holdExpiresAt, lead.holdExpiresAt!)))
+    .returning({ id: schema.orders.id });
+  if (!won) return;
+  const rest = ids.filter((x) => x !== lead.id);
+  if (rest.length) await db.update(schema.orders).set({ holdExpiresAt: cap ? sql`LEAST(${plus}, ${cap})` : plus, updatedAt: now }).where(inArray(schema.orders.id, rest));
   const [after] = await db.select({ until: schema.orders.holdExpiresAt }).from(schema.orders).where(eq(schema.orders.id, ids[0]));
   await logHold(ids, "order.hold_extended", { why: `The card was declined: ${t.decline} more minutes`, until: after?.until?.toISOString() ?? null, solaRef, at: eastern(now) });
   const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
@@ -264,7 +298,8 @@ export const LINK_TEXT = {
   // Abraham's wording, Nov 18, 2026 (approved; replaces the Nov 13 note): 10 minutes from the text, plus 4 once opened
   // Abraham, Nov 26, 2026, 14:04 ("Go ahead, fix it"): the same approved words with this link's own hold minutes
   // (phone-sent links: the phone hold, 10; staff and Admin links: the Admin hold, 25), never a fixed number
-  cardNote: (min: number) => `This link holds your booking for ${min} minutes. Once you open it, you get 4 more minutes to pay.`,
+  // Abraham, Nov 30, 2026, 12:19 AM ET: "Once you open it, you get 4 more minutes to pay." -> his approved words
+  cardNote: (min: number, startMin = 5) => `This link holds your booking for ${min} minutes. ${cw().word("paylink.startPaying", { minutes: startMin })}`,
 };
 
 /** Which hold this order's payment link has: the one that sent it, else by how it was booked. */

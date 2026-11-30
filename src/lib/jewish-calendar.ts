@@ -216,6 +216,14 @@ function reopenTime(z: ReturnType<typeof zmanim>, reopenAfter: string): Date {
   return nightfall && chosen.getTime() < nightfall.getTime() ? nightfall : chosen;
 }
 
+/**
+ * When a Shabbes or Yom Tov day ends (the reopen rule of Admin's calendar), whether or not the next day is open
+ * (dayInfo's reopensAt is empty when the next day is closed too). Not Shabbes or Yom Tov: null.
+ */
+export function shabbesEndsAt(iso: string, s: CalendarSettings = calendarDefaults()): Date | null {
+  return shabbosOrYomTov(iso) ? reopenTime(zmanim(iso, s), s.reopenAfter) : null;
+}
+
 /** Candle lighting, minutes before sunset: 10 to 60 from Admin; anything else uses 18 (the earlier, safer close). */
 export function candleMinutes(v: string | number | undefined): number {
   const n = Number(v);
@@ -333,8 +341,10 @@ export function bookingLock(at: Date = new Date(), s: CalendarSettings = calenda
     while (shabbosOrYomTov(addDaysISO(last, 1))) last = addDaysISO(last, 1);
     const z = zmanim(last, s);
     const opens = reopenTime(z, s.reopenAfter);
-    // Hark for Abraham, Nov 19, 2026: after Shabbes the hotline stays closed until 2 minutes after Rabbeinu Tam
-    return opens && weekday(last) === 6 ? new Date(opens.getTime() + SHABBES_EXTRA_MINUTES * 60_000) : opens;
+    // Hark for Abraham, Nov 19, 2026: after Shabbes the hotline stays closed until 2 minutes after Rabbeinu Tam.
+    // Item 34 (Nov 30, 2026, 12:53 AM ET): the night a weekday Yom Tov ends is treated exactly like Saturday night,
+    // so every run (Shabbes or Yom Tov) reopens 2 minutes after its reopen time.
+    return opens ? new Date(opens.getTime() + SHABBES_EXTRA_MINUTES * 60_000) : opens;
   };
   if (shabbosOrYomTov(iso)) {
     const opensAt = reopenFrom(iso);

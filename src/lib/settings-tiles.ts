@@ -34,7 +34,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
     ],
   },
   { title: "Payment link", help: "The words on the payment link page while payments are closed for Shabbes and Yom Tov, with this week's times.", links: [["/admin/owner-settings/payment-link", "Payment link words"]] },
-  { title: "Texts and emails", help: "Order texts, emails and promo limits.", links: [["/admin/config?q=Texts", "Texts and emails settings"], ["/admin/campaigns", "Campaigns"]] },
+  { title: "Texts and emails", help: "Order texts, emails and promo limits.", links: [["/admin/config?q=Texts", "Texts and emails settings"], ["/admin/owner-settings/text-replies", "Text auto-replies"], ["/admin/campaigns", "Campaigns"]] },
   { title: "Shabbes and hours", help: "Opening hours of every line, Shabbes and Yom Tov closing, holidays.", links: [["/admin/hours", "Hours"], ["/admin/holidays", "Business hours & holidays"]] },
   { title: "Staff and logins", help: "Staff members and their roles, API keys, the staff screens.", links: [["/admin/staff", "Staff"], ["/admin/keys", "API keys"], ["/admin/design", "Staff screens (preview)"]] },
   { title: "Bookkeeping settings", help: "Sola and Stripe fees, invoices by email, live refunds.", links: [[bookTabHref("settings"), "Bookkeeping settings"]] },

@@ -201,6 +201,12 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
     const sat = sch.days["6"];
     return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
   }
+  // Abraham, Nov 30, 2026, 12:53 AM ET (final): the evening after a weekday Yom Tov ends is exactly like Saturday night
+  // after Shabbos: Saturday night's hours and rule (open only once Yom Tov, and any second day or Shabbes, is over)
+  if (isShabbosOrYomTov(iso) && !(own && !own.open)) {
+    const sat = sch.days["6"];
+    return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
+  }
   // Shabbes, Yom Tov: closed until it is over by the clock (deep check T14 / U6, Nov 29, 2026): once a weekday Yom Tov
   // ends (and no second day or Shabbes follows), that evening's own hours apply, like Saturday night above. Before, the
   // whole date stayed closed, so customer service's 7:30-10 PM after Yom Tov went to voicemail.

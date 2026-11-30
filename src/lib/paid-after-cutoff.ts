@@ -28,12 +28,92 @@ export async function reviewPaidAfterCutoff(orderId: number, choice: "confirm" |
   if (!o) return { ok: false, message: "Order not found." };
   const { latestAttentionReason } = await import("@/lib/status-history");
   if (o.status !== "NEEDS_ATTENTION" || !isPaidAfterCutoff(await latestAttentionReason(orderId))) return { ok: false, message: "This order is not waiting for the Owner's review any more." };
-  const { setOrderStatus } = await import("@/lib/orders");
+  const { setOrderStatus, getPaymentGroup } = await import("@/lib/orders");
+  // Deep check Nov 30 (06:15 merge): the payment covers every day of the booking, so every day still flagged for this
+  // review is confirmed or cancelled together (one day was left in Needs attention)
+  const group = await getPaymentGroup(orderId);
+  const days: typeof o[] = [];
+  for (const d of group?.orders ?? []) {
+    if (d.order.id === orderId) continue;
+    if (d.order.status === "NEEDS_ATTENTION" && isPaidAfterCutoff(await latestAttentionReason(d.order.id))) days.push(d.order);
+  }
+  days.unshift(o);
+  for (const d of days) {
+    if (choice === "confirm") await setOrderStatus(d.id, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: confirmed by the Owner", userId });
+    else await setOrderStatus(d.id, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
+  }
+  // The customer's "payment received" text / email was held until the Owner confirms (decision 14): it goes out now, once,
+  // with the approved words, as for every other paid booking
   if (choice === "confirm") {
-    await setOrderStatus(orderId, "CONFIRMED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: confirmed by the Owner", userId });
-  } else {
-    await setOrderStatus(orderId, "CANCELLED", { holdExpiresAt: null }, { reason: "Paid after the Shabbes / Yom Tov cut-off: cancelled by the Owner (refund the payment in Sola)", userId });
+    const { paymentReceivedNotices } = await import("@/lib/payment-result");
+    await paymentReceivedNotices(group?.primary.order.id ?? orderId, days.reduce((n, d) => n + d.paidCents, 0)).catch((e) => console.error("[paid after cut-off] notice", (e as Error).message));
   }
   await db.insert(schema.auditLog).values({ userId, action: choice === "confirm" ? "order.paid_after_cutoff_confirmed" : "order.paid_after_cutoff_cancelled", entityType: "order", entityId: String(orderId), after: { paidCents: o.paidCents, at: eastern() } });
   return { ok: true, message: choice === "confirm" ? "Confirmed. The booking goes ahead." : "Cancelled. The items are free again. The payment is still recorded: refund it in Sola." };
+}
+
+/** When Sola says the card was charged (its entered date, Eastern), else null. */
+async function solaTime(fields: Record<string, string>): Promise<Date | null> {
+  const raw = String(fields.xEnteredDate ?? fields.xDate ?? "").trim();
+  if (!raw) return null;
+  const { easternToDate } = await import("@/lib/sola-phonepay");
+  return easternToDate(raw);
+}
+
+/**
+ * Decision 14, the payment side (Nov 30, 2026, 10:47 PM ET): a Sola payment that came in while payments are closed for
+ * Shabbes or Yom Tov (the card page was opened before the cut-off; after it, a link refuses to open the card page) is
+ * recorded as usual by the caller, never lost. Here every paid day is set to Needs attention with the reason
+ * "paid_after_cutoff" (the items stay held; Needs attention always counts in stock), each step is logged (Eastern), and
+ * the Owner is emailed once Shabbes / Yom Tov is over (a scheduled send, never during). Returns true when flagged, so
+ * the customer gets no "you are all set" message until the Owner confirms.
+ */
+export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fields: Record<string, string>, now = new Date()): Promise<boolean> {
+  if (!dayIds.length) return false;
+  const t = await solaTime(fields);
+  const paidAt = t && !Number.isNaN(t.getTime()) ? t : now;
+  const { paymentsClosed } = await import("@/lib/payments-closed");
+  const closed = await paymentsClosed(paidAt);
+  if (!closed) return false;
+  const { inArray } = await import("drizzle-orm");
+  const rows = await db.select().from(schema.orders).where(inArray(schema.orders.id, dayIds));
+  const flag = rows.filter((o) => o.paidCents > 0 && o.status !== "CANCELLED");
+  if (!flag.length) return false;
+  const { setOrderStatus, orderNumber } = await import("@/lib/orders");
+  const ref = fields.xRefNum || null;
+  for (const o of flag) {
+    await setOrderStatus(o.id, "NEEDS_ATTENTION", {}, { reason: PAID_AFTER_CUTOFF_REASON });
+    await db.insert(schema.auditLog).values({ action: "order.paid_after_cutoff", entityType: "order", entityId: String(o.id), after: { why: `Paid after the ${closed.reason} cut-off: flagged for the Owner's review`, cents, solaRef: ref, paidAt: eastern(paidAt), at: eastern(now) } });
+  }
+  // the Owner's email, after Shabbes / Yom Tov (the Inbox's scheduled send, as held invoices)
+  const { config } = await import("@/lib/config");
+  const to = config.adminEmail();
+  const num = orderNumber(flag[0].id);
+  const subject = `Hup Up Attractions: paid after the ${closed.reason} cut-off, order #${num}, please review`;
+  const body = [
+    `A customer paid after our ${closed.reason} closing time. Please review before confirming.`,
+    "",
+    `Order #${num}: $${(cents / 100).toFixed(2)} paid ${eastern(paidAt)}${ref ? ` (Sola reference ${ref})` : ""}.`,
+    "The payment is recorded and the items stay held until you confirm or cancel the order in Admin.",
+    `${config.baseUrl()}/admin/orders/${flag[0].id}`,
+  ].join("\n");
+  // from the cut-off (before candle lighting) until the phone opens again: held, then sent by itself
+  const { bookingCutoff } = await import("@/lib/jewish-calendar");
+  const { getSettings } = await import("@/lib/settings");
+  const st = await getSettings();
+  const cut = bookingCutoff(now, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  const lock = { locked: cut.cut, opensAt: cut.opensAt };
+  if (to) {
+    if (lock.locked) {
+      const sendAt = lock.opensAt ?? new Date(now.getTime() + 25 * 3_600_000);
+      await db.insert(schema.inboxDrafts).values({ toAddress: to, subject, body, userId: null, sendAt });
+      await (await import("@/lib/wake-flags")).armWake("held-texts", sendAt, { earliest: true }).catch(() => undefined);
+      await db.insert(schema.auditLog).values({ action: "order.paid_after_cutoff_email", entityType: "order", entityId: String(flag[0].id), after: { held: true, sendAt: eastern(sendAt), at: eastern(now) } });
+    } else {
+      const { sendEmail } = await import("@/lib/notify");
+      await sendEmail(to, subject, body).catch(() => null);
+      await db.insert(schema.auditLog).values({ action: "order.paid_after_cutoff_email", entityType: "order", entityId: String(flag[0].id), after: { held: false, at: eastern(now) } });
+    }
+  }
+  return true;
 }

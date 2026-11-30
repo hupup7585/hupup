@@ -828,11 +828,13 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
-export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null) {
+export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string } = {}) {
+  // Deep check Nov 30 W: a sale found later (Sola sweep, safety net) is booked on the New York day it was charged
+  const book = opts.bookDate ? { bookDate: opts.bookDate } : {};
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
   if (group.orders.length === 1) {
-    const one = await markPaid(orderId, cents, method, ref);
+    const one = await markPaid(orderId, cents, method, ref, book);
     return one ? [one] : [];
   }
   // duplicate webhook (deep check Nov 27 #7: unless the first try stopped halfway; markPaid finishes it then)
@@ -849,7 +851,7 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     const shareOf = new Map<number, number>();
     for (const x of carrying) shareOf.set(x.order.id, Math.max(0, x.order.paidCents - (await earlierOn(x.order.id))));
     for (const x of carrying) if (!primaryDone(x) && (shareOf.get(x.order.id) ?? 0) > 0) {
-      const u = await markPaid(x.order.id, shareOf.get(x.order.id)!, method, ref);
+      const u = await markPaid(x.order.id, shareOf.get(x.order.id)!, method, ref, book);
       if (u) out.push(u);
     }
     // Extra check Pay2: the first try stopped before every day got its share (the first day finished, a later day not):
@@ -861,7 +863,7 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
     for (let i = 0; i < waiting.length && rest > 0; i++) {
       const pay = i === waiting.length - 1 ? rest : Math.min(rest, dueOf(waiting[i].order));
       rest -= pay;
-      const u = await markPaid(waiting[i].order.id, pay, method, ref);
+      const u = await markPaid(waiting[i].order.id, pay, method, ref, book);
       if (u) out.push(u);
     }
     return out;
@@ -877,7 +879,7 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
       .where(and(eq(schema.auditLog.action, "order.staff_card_started"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), sql`(${schema.auditLog.after}->>'cents')::int = ${cents}`, sql`${schema.auditLog.createdAt} > now() - interval '24 hours'`))
       .limit(1);
     if (started) {
-      const one = await markPaid(orderId, cents, method, ref);
+      const one = await markPaid(orderId, cents, method, ref, book);
       return one ? [one] : [];
     }
   }
@@ -911,7 +913,7 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
       if (o.status === "PENDING_PAYMENT" || o.status === "HOLD") short.push(o.id);
       continue;
     }
-    const u = await markPaid(o.id, pay, method, ref);
+    const u = await markPaid(o.id, pay, method, ref, book);
     if (u) out.push(u);
   }
   if (short.length) {

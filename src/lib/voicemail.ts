@@ -106,7 +106,12 @@ export async function saveDeliveryInstructions(input: { orderId: number | null; 
 export async function deliveryInstructionsFor(orderId: number, staff?: { role: string } | null) {
   // M64: never a message from the Owner's personal box for anyone else (Box 34 messages are in their own box anyway)
   const { visibleBoxSql } = await import("@/lib/vm-privacy");
-  return db.select().from(schema.voicemails).where(and(eq(schema.voicemails.orderId, orderId), isNull(schema.voicemails.deletedAt), visibleBoxSql(schema.voicemails.boxId, staff ?? null))).orderBy(desc(schema.voicemails.createdAt));
+  // Deep check Nov 30 (X4): a note recorded on a call that booked several days is saved on the first day's order; every
+  // other day booked on that call shows it too (delivery-instructions box only, never another voicemail of that call)
+  const [o] = await db.select({ callSid: schema.orders.callSid }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  const box = o?.callSid ? await deliveryInstructionsBox() : null;
+  const mine = box && o?.callSid ? or(eq(schema.voicemails.orderId, orderId), and(eq(schema.voicemails.callSid, o.callSid), eq(schema.voicemails.boxId, box.id))) : eq(schema.voicemails.orderId, orderId);
+  return db.select().from(schema.voicemails).where(and(mine, isNull(schema.voicemails.deletedAt), visibleBoxSql(schema.voicemails.boxId, staff ?? null))).orderBy(desc(schema.voicemails.createdAt));
 }
 
 /** Note on the alert when the caller pressed # and then hung up without pressing 1 (Abraham, word for word). */

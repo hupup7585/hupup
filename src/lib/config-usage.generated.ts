@@ -249,6 +249,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "phoneExtraBalloonsOn": [],
+ "smsRepeatDays": [
+  "lib/sms-auto-replies.ts"
+ ],
+ "smsCatalogRepeatDays": [
+  "lib/sms-auto-replies.ts"
+ ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx"
@@ -560,6 +566,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/ivr/flow.ts",
+  "lib/paid-after-cutoff.ts",
   "lib/payments-closed.ts",
   "lib/stripe-pay-voice.ts"
  ],

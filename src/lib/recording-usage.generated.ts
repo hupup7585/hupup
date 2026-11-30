@@ -343,6 +343,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cart_updated": [
   "lib/ivr/flow.ts"
  ],
+ "catalog_back_to_menu": [
+  "lib/ivr/flow.ts"
+ ],
  "catalog_bye": [
   "lib/ivr/flow.ts"
  ],
@@ -771,7 +774,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "msg_catalog_text": [
   "lib/catalog-send.ts",
   "lib/ivr/flow.ts",
-  "lib/prompt-status.ts"
+  "lib/prompt-status.ts",
+  "lib/sms-auto-replies.ts"
  ],
  "msg_first_text_footer": [
   "lib/sms.ts"
@@ -1045,6 +1049,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts",
   "lib/same-day-notice.ts"
+ ],
+ "saturday_mutze_notice": [
+  "lib/ivr/flow.ts"
  ],
  "second_laser": [
   "lib/ivr/flow.ts"
@@ -1582,5 +1589,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
   "lib/recording-library.ts"
+ ],
+ "yomtov_cutoff_saved": [
+  "lib/ivr/flow.ts"
  ]
 };

@@ -208,7 +208,10 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
  * `unitCents` null: always a discount (the maze price).
  */
 function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, cents: number, unitCents: number | null) {
-  const full = unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
+  // Deep check Nov 30 (06:15 merge check): a third set is always at half price ("...for half price, only"); on a booking
+  // priced as two full days its price (2 x half) is a whole number of the one-day price, which picked the full-price line
+  const halfPrice = /_third_/.test(key);
+  const full = !halfPrice && unitCents !== null && unitCents > 0 && cents > 0 && cents % unitCents === 0;
   const line = (full && `${key}_full` in PROMPTS ? `${key}_full` : key) as PromptKey;
   const whole = wholeAtPrice(ctx.prompts, key, cents);
   if (whole) {
@@ -1011,9 +1014,9 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
     // not counted here. Yom Tov: its own end time plus one hour.
     const opensRaw = cut.opensAt ?? now;
-    // the 2 minutes are added only when the phone opens on a Saturday night (Shabbes straight into Yom Tov: none, HT5)
-    const opensOnSaturday = new Date(`${localISO(opensRaw)}T12:00:00Z`).getUTCDay() === 6;
-    const opens = cut.reason === "Yom Tov" || !opensOnSaturday ? opensRaw : new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+    // the phone opens 2 minutes after the reopen time after every Shabbes and Yom Tov (item 34, Nov 30, 2026: a weekday
+    // Yom Tov night is treated like Saturday night); those 2 minutes are not counted in the hour
+    const opens = new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
     const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
     await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
@@ -1022,6 +1025,14 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     // Extra check HT5 (happy-dirac, Nov 27, 2026): the Shabbes line only when the phone really opens Saturday night;
     // when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the right day and time plays
     const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
+    // Item 34: the night a weekday Yom Tov ends: the Yom Tov line (it waits for Abraham's OK; until then the closed message)
+    if (cut.reason === "Yom Tov" && !opensSaturday && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
+      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+      const day = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+      sp(vr, ctx, "yomtov_cutoff_saved", { day, time });
+      vr.hangup();
+      return vr;
+    }
     if (cut.reason !== "Yom Tov" && opensSaturday) {
       // Abraham y, Nov 27, 2026, 10:33 AM ET: slot shabbes_cutoff_part1, the time spoken like the other times ("6:41 PM"),
       // slot shabbes_cutoff_part2. Its last words are the goodbye: no other goodbye after it.
@@ -1904,6 +1915,31 @@ async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
   return back(vr, "qty", { p: productId, d: day });
 }
 
+/**
+ * A Saturday picked when Mutze Shabbes is offered for it (Hark for Abraham, Nov 30, 2026, 12:58 AM ET; one recording,
+ * final 1:04 AM): instead of the closed message, saturday_mutze_notice with the delivery clock time (Rabbeinu Tam + the
+ * Admin minutes, 150 to start, rounded to 5), then delivery_someone_home (phone bookings are always delivered); no key. The booking goes on
+ * with that Saturday night as the date (picked up Sunday; priced by the Mutze Shabbes price setting, offers.ts) and the
+ * usual next step: the item's quantity, or the categories when no item is chosen yet. False = today's behavior.
+ */
+async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefined, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
+  if (!phoneMutzeSaturday(date, cal as never, (iso) => dayInfo(iso, cal).closed)) return false;
+  const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
+  const at = mutzeDeliveryAt(date, cal as never);
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  sp(vr, ctx, "saturday_mutze_notice", { time });
+  if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    spLine(vr, ctx, "delivery_someone_home");
+    SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call
+  }
+  await clearSpan(ctx, date);
+  await chooseDay(ctx, date);
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
+  return true;
+}
+
 /** This day becomes the one being shopped for on the call; an order already held for the same rental is reused. */
 async function chooseDay(ctx: Ctx, date: string) {
   const sameDay = await dayOrder(ctx, date);
@@ -2094,7 +2130,10 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
     sp(vr, ctx, "catalog_text_not_yet");
     return back(vr, "catalog-email", { p: "cat" });
   }
-  sp(vr, ctx, "catalog_texted");
+  // Abraham, Nov 30, 2026, 12:29 AM ET: the same ending as the email path (piece 1, the shared star line, "Thank you for
+  // calling Hup Up Attractions!", the shared "Bye for now!"); star = the main menu, no key = the call ends
+  const g = keypad(vr, url("catalog-done"));
+  menuRun(g, ctx, "catalog_texted", ["catalog_texted", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
   vr.hangup();
   return vr;
 }
@@ -2869,7 +2908,9 @@ const handlers: Record<string, Handler> = {
     }
     // Box 109 (Abraham, Nov 22, 2026): star = the main menu; no key = the call ends
     const g = keypad(vr, url("catalog-done"));
-    menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_main_star", "pause", "catalog_bye"]);
+    // Abraham, Nov 30, 2026, 12:29 AM ET: piece 1, the shared star line, "Thank you for calling Hup Up Attractions!" and
+    // the shared "Bye for now!" (catalog_bye plays its lead, then goodbye_bye_for_now)
+    menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
     vr.hangup();
     return vr;
   },
@@ -3181,7 +3222,7 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
     if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: live.x ?? undefined, missed: "closed", vmReached: true, ringLine: "4" /* deep check Nov 30 W (V6 rest): the missed-call alert names customer service */ } }, ctx.session);
     return vmRecord(vr, live.box, live.x);
   },
 
@@ -3473,6 +3514,7 @@ const handlers: Record<string, Handler> = {
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    if (!chk.ok && (await saturdayMutze(ctx, vr, r.date, p, cal))) return vr;
     if (!chk.ok) {
       await track(ctx.callSid, "date_closed", `Asked for ${spokenDate(r.date)}: closed`, { date: r.date, reason: chk.day.reasonEn ?? chk.day.reason ?? null });
       // Abraham, Nov 20, 2026: the day before and the day after both open, and the item known: get it the day before
@@ -3542,7 +3584,9 @@ const handlers: Record<string, Handler> = {
     // No date (an old or broken link, Hark's review M9): ask for the date again instead of "something went wrong"
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return back(vr, "date", { p });
     // Box 150 (Abraham, Nov 18, 2026): a Friday in Chanukah or Chol Hamoed can be kept for Mutze Shabbes
-    if (friMutzeOffered(date, (await getSettings()) as never)) {
+    // Deep check Nov 30 W: never offered with its Sunday pickup on a day the Owner closed (Business hours & holidays)
+    const fmSettings = (await getSettings()) as never;
+    if (friMutzeOffered(date, fmSettings) && !dayInfo(friMutzePickup(date), fmSettings).closed) {
       const g = keypad(vr, url("date-confirm", { p, d: date, f: 1, a: ctx.query.get("a") ?? undefined }));
       sp(g, ctx, "fri_mutze_check", { date: spokenDate(date) });
       backLine(g, ctx);
@@ -6737,6 +6781,8 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     case "ring":
       return back(vr, "ring", { k: (RING_KEYS as readonly string[]).includes(a.ext) ? a.ext : "0" });
     case "voicemail":
+      // Deep check Nov 30 W (V6 rest): a missed-call alert from this box names its line, as a ringing key does
+      if ((RING_KEYS as readonly string[]).includes(a.box)) await updateSession(ctx.callSid, { data: { ringLine: a.box } }, ctx.session);
       return back(vr, "voicemail", { x: a.box });
     case "play":
       for (const ref of a.lines) playRef(vr, ctx, ref);
@@ -6796,9 +6842,12 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
     const err = new twilio.twiml.VoiceResponse();
-    sp(err, { prompts: {} }, "tech_error");
-    sp(err, { prompts: {} }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
-    sp(err, { prompts: {} }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
+    // Deep check Nov 30 W (decision 45 rest): the recordings are used when they can still be read (they played in the
+    // computer voice, the shared "Bye for now!" too); nothing read = the computer voice, as before
+    const prompts = await loadPromptOverrides().catch(() => ({}) as PromptOverrides);
+    sp(err, { prompts }, "tech_error");
+    sp(err, { prompts }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, { prompts }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
     err.hangup();
     return err.toString();
   }

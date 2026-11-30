@@ -221,12 +221,17 @@ async function firstTextEnding(): Promise<string> {
     return FIRST_TEXT_STOP_HELP;
   }
 }
-/** True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). */
+/**
+ * True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). Deep check
+ * Nov 30 W-F2: a STOP / NOPROMO confirmation saved as "replied" (sent by Twilio as the webhook reply, f538e11) does not
+ * count either, nor the "ignored" lines a text auto-reply leaves in the customer's texts when it does not answer (never
+ * sent), so the number's first real text still ends with the STOP / HELP line (Abraham's Nov 27 rule).
+ */
 export async function neverTexted(phone: string): Promise<boolean> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.messages)
-    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled')`));
+    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'replied', 'ignored')`));
   return (r?.n ?? 0) === 0;
 }
 
@@ -282,6 +287,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   catalog_reply: { afterStop: false }, // texting CATALOG: the reply with the catalog (Nov 18, 2026: was refused as an order text)
   join_invite: { afterStop: false }, // JOIN invitation: once per customer, separate text, only while JOIN_INVITE_ON (off until Abraham picks the wording)
   menu_key_request: { afterStop: false }, // a key set in Admin (Nov 26, 2026): the caller asked for this text with a key; never after STOP
+  auto_reply: { afterStop: false }, // Nov 30, 2026: the Owner's text auto-reply to a keyword the customer texted ("auto_reply:<id>"); never after STOP
 };
 
 export type Customer = typeof schema.customers.$inferSelect;
@@ -318,7 +324,7 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   // with the same phone could let a text through to a number that replied STOP)
   const stopped = async () => Boolean(customer?.smsOptOut) || (await numberOptedOut(to, input.exec));
   if (kind === "system") {
-    const rule = input.event ? SYSTEM_EVENTS[input.event] : undefined;
+    const rule = input.event ? (SYSTEM_EVENTS[input.event] ?? SYSTEM_EVENTS[input.event.split(":")[0]]) : undefined;
     if (!rule) return "not_allowed";
     if (!rule.afterStop && (await stopped())) return "opted_out";
     return null;
@@ -472,7 +478,12 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
           return { sent: false, messageId, error: "Picture text result unknown" };
         }
         if (found) {
-          if (messageId) await db.update(schema.messages).set({ twilioSid: found.sid, status: found.status || "sent" }).where(eq(schema.messages.id, messageId));
+          // Deep check Nov 30 W: the N1 rule here too: a status Twilio's notice already wrote (delivered...) is kept
+          if (messageId)
+            await db
+              .update(schema.messages)
+              .set({ twilioSid: found.sid, status: sql`CASE WHEN ${schema.messages.status} IS NULL OR ${schema.messages.status} IN ('submitting', 'sending', 'queued', 'accepted') THEN ${found.status || "sent"} ELSE ${schema.messages.status} END` })
+              .where(eq(schema.messages.id, messageId));
           return { sent: true, sid: found.sid, messageId };
         }
       }
@@ -716,7 +727,7 @@ const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert"
 const REQUESTED_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "seasonal_join_confirm"]); // + a text the caller asked for with a key set in Admin (Nov 26, 2026)
 
 const BLOCK_REASON: Record<Blocked, string> = {
-  opted_out: "Customer replied STOP. They must text START and reply YES to receive order texts again.",
+  opted_out: "Customer replied STOP. They must text START to receive texts again.",
   no_marketing_consent: "Customer has not opted in to promotional texts.",
   no_transactional_consent: NO_TEXT_CONSENT,
   not_allowed: "This kind of automatic message is not allowed.",

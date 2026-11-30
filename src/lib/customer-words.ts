@@ -27,6 +27,7 @@ const W = (section: string, id: string, label: string, text: string, explain: st
 export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
+  paylink: { title: "Payment link page", help: "The lines about time on the payment link page (Abraham's approved words, Nov 30, 2026, 12:19 AM ET). {minutes} is filled in from the payment-link timer settings." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -63,6 +64,9 @@ export const WORD_DEFS: WordDef[] = [
   W("receipt", "receipt.partial", "Partial payment heading", "Partial payment", "Shown when part of the order was paid before.", "Partial payment"),
   W("receipt", "receipt.paidSoFar", "Paid so far", "Paid so far", "How much was paid before this payment.", "Paid so far: $50.00"),
   W("receipt", "receipt.totalDue", "Total due", "Total due", "What is left to pay now.", "Total due $234.38"),
+  // Payment link timer (Abraham, Nov 30, 2026, 12:19 AM ET: approved words; {minutes} from Admin, 5 and 3 to start)
+  W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
+  W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
   W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
   W(

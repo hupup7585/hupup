@@ -105,7 +105,7 @@ export const MENU_COMBOS: Record<string, readonly string[]> = {
   "catalog_emailed": [
     "catalog_emailed",
     "pause",
-    "catalog_main_star",
+    "catalog_back_to_menu",
     "pause",
     "catalog_bye"
   ],
@@ -230,7 +230,7 @@ export const PROMPTS = {
   whole_text_which: { group: "Whole menus (one recording each)", label: "Whole menu: Which number to text (plays instead of its separate lines once a recording is chosen)", text: "To text it to the number you are calling from, press 1. To enter a different number, press 2. To go back, press star." },
   whole_catalog_ending: { group: "Whole menus (one recording each)", label: "Whole menu: Catalog sent: ending menu (plays instead of its separate lines once a recording is chosen)", text: "Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5. To go back, press star." },
   whole_box108a_ask: { group: "Whole menus (one recording each)", label: "Whole menu: Box 108a: save the email (plays instead of its separate lines once a recording is chosen)", text: "To save this email address with your phone number, press 1. To skip, press pound. To go back, press star." },
-  whole_catalog_emailed: { group: "Whole menus (one recording each)", label: "Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen)", text: "We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family. To go to the main menu, press star. Thank you for calling Hup Up Attractions! Bye for now!" },
+  whole_catalog_emailed: { group: "Whole menus (one recording each)", label: "Whole menu: Box 109: catalog emailed, ending (plays instead of its separate lines once a recording is chosen)", text: "We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder. To go back to the main menu, press star. Thank you for calling Hup Up Attractions! Bye for now!" },
   whole_cart_key: { group: "Whole menus (one recording each)", label: "Whole menu: Shared ending: shopping cart (0) and go back (star), after item lists and offers (plays instead of its separate lines once a recording is chosen)", text: "To go to your shopping cart, press 0. To go back, press star." },
   whole_book_r2: { group: "Whole menus (one recording each)", label: "Whole menu: Box 12a: the categories menu (plays instead of its separate lines once a recording is chosen)", text: "For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3. To go to your shopping cart, press 0. To go back, press star." },
   whole_product_options: { group: "Whole menus (one recording each)", label: "Whole menu: An item's menu (plays instead of its separate lines once a recording is chosen)", text: "To hear more about it, press 1. To add it to your cart, press 2. To go to your shopping cart, press 0. To go back, press star." },
@@ -710,6 +710,10 @@ export const PROMPTS = {
   delivery_someone_home: { group: "Checkout", label: "Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only)", text: DELIVERY_SOMEONE_HOME },
   // Abraham, Nov 29, 2026, 10:45 PM (approved): the Mutze Shabbes delivery line; {time} = Rabbeinu Tam + the Admin
   // minutes (150 to start), rounded to 5 minutes (staff-mutze.ts mutzeDeliveryAt), then delivery_someone_home
+  // Hark for Abraham, Nov 30, 2026, 1:04 AM ET (final, one recording): a Saturday picked when Mutze Shabbes is offered
+  // for it (Chanukah, Chol Hamoed; regular weeks only with the Offers switch On): this line with the delivery clock
+  // time, then delivery_someone_home; no key
+  saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Saturday night (one recording; the time is spoken after it; then the someone-home line)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
   mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "For Mutze Shabbes, we will deliver your rental on Saturday night, starting about two and a half hours after the zman, at {time}.", vars: ["time"] },
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
@@ -734,6 +738,10 @@ export const PROMPTS = {
   // Abraham y, Nov 27, 2026, 10:33 AM ET: the exact words; two recording slots (shabbes_cutoff_part1, part2) with the time
   // between them, spoken like the other times. The full line below is the computer-voice fallback.
   shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (part 1, the time, part 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at {time}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.", vars: ["time"] },
+  // Item 34 (Hark for Abraham, Nov 30, 2026, 12:53 AM ET): the night a weekday Yom Tov ends works like Saturday night,
+  // with "Yom Tov" in place of "Shabbes". Built from that rule; "{day} night" (the weekday) goes beyond a word swap, so
+  // the line WAITS for Abraham's OK in Hotline prompts. Until he approves it, the cut-off plays today's closed message.
+  yomtov_cutoff_saved: { group: "Welcome & main menu", label: "Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, {day} night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["day", "time"], pending: true },
   shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, Saturday night, at" },
   shabbes_cutoff_part2: { group: "Welcome & main menu", label: "Shabbes cut-off, part 2 (after the time; ends the call)", text: "Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes." },
   closed_shabbos_greeting: { group: "Welcome & main menu", label: "Whole hotline on Shabbes: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "time"] },
@@ -933,7 +941,7 @@ export const PROMPTS = {
   catalog_text_which: { group: "Catalog (key 8)", label: "Text: which number", text: "We will text it to the number you are calling from. To use this number, press 1. To enter a different number, press 2." },
   catalog_text_enter: { group: "Catalog (key 8)", label: "Text: enter a number", text: "Please enter the 10-digit phone number, then press pound." },
   catalog_text_heard: { group: "Catalog (key 8)", label: "Text: read the number back", text: "I have {number}.", vars: ["number"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
-  catalog_texted: { group: "Catalog (key 8)", label: "Text: done", text: "Done! We just texted you our catalog. Thank you for calling Hup Up Attractions!" },
+  catalog_texted: { group: "Catalog (key 8)", label: "Text: done, piece 1 (then the shared star line and goodbye)", text: "We have just sent our catalog to your phone by text message! Please take a look to explore a wide variety of attractions and endless fun for your entire family." }, // Abraham, Nov 30, 2026, 12:29 AM ET (approved)
   catalog_text_not_yet: { group: "Catalog (key 8)", label: "Text: the text could not be sent (email instead)", text: "Sorry, we cannot send it by text just yet. Let us send it by email instead." },
   catalog_email_info: { group: "Catalog (key 8)", label: "Email: send us an empty email (plays once the info@ auto-reply is on)", text: "You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you." },
   catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
@@ -948,7 +956,8 @@ export const PROMPTS = {
   // Box 108a (Abraham, Nov 25, 2026, Batch 2): after the final check, before the catalog is sent
   box108a_ask: { group: "Catalog (key 8)", label: "Box 108a: save the email with the phone number", text: "To save this email address with your phone number, press 1. To skip, press pound." },
   box108a_saved: { group: "Catalog (key 8)", label: "Box 108a after key 1: saved", text: "Thank you. Your email address has been saved." },
-  catalog_emailed: { group: "Catalog (key 8)", label: "Email: done", text: "We just emailed you our catalog! Check your inbox for a variety of attractions and endless fun for your entire family." },
+  catalog_emailed: { group: "Catalog (key 8)", label: "Email: done, piece 1 (then the shared star line and goodbye)", text: "We have just emailed you our catalog! Please check your inbox to explore a wide variety of attractions and endless fun for your entire family. If you do not see it, kindly check your spam or junk folder." }, // Abraham, Nov 30, 2026, 12:29 AM ET (approved)
+  catalog_back_to_menu: { group: "Catalog (key 8)", label: "Shared: after the catalog was emailed or texted, star for the main menu", text: "To go back to the main menu, press star." }, // Abraham, Nov 30, 2026, 12:29 AM ET (approved)
   catalog_main_star: { group: "Catalog (key 8)", label: "Email: done, star for the main menu", text: "To go to the main menu, press star." },
   catalog_bye: { group: "Catalog (key 8)", label: "Email: done, goodbye", text: "Thank you for calling Hup Up Attractions! Bye for now!" },
   vm9_greeting: {
@@ -1015,7 +1024,7 @@ export const PROMPTS = {
 
 /** Old lines no longer played anywhere (kept so nothing is lost; shown as "Not used"). */
 // Hark's audit items 12 and 14 (Nov 24, 2026): lines no step plays any more were still shown as Live
-export const RETIRED_PROMPTS = new Set<string>(["book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "second_laser", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help"]);
+export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "second_laser", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help"]);
 
 /** The extension (or part of the call) each group of lines belongs to, for the Admin filter. New groups fall into "Other". */
 export const PROMPT_AREAS: Record<string, string> = {
@@ -1398,7 +1407,9 @@ export function promptAudio(overrides: PromptOverrides, key: PromptKey): string 
  * uploaded recording plays as is (Hark, Nov 29, 2026).
  */
 export const BYE_FOR_NOW_KEY = "goodbye_bye_for_now" as const;
-export const BYE_FULL_RECORDINGS: readonly string[] = ["disconnect_goodbye", "no_input_final", "catalog_texted"];
+// catalog_texted left the list on Nov 30, 2026 (12:29 AM ET): its new words are piece 1 only; the shared star line,
+// "Thank you for calling Hup Up Attractions!" and "Bye for now!" follow as their own pieces
+export const BYE_FULL_RECORDINGS: readonly string[] = ["disconnect_goodbye", "no_input_final"];
 const BYE_END = /\s*bye for now!\s*$/i;
 /** The words before "Bye for now!" when the text ends with it, else null. */
 export function byeLead(text: string): string | null {
