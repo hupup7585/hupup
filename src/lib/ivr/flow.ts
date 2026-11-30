@@ -1904,6 +1904,31 @@ async function sameDayItem(ctx: Ctx, vr: VR, productId: number, day: string) {
   return back(vr, "qty", { p: productId, d: day });
 }
 
+/**
+ * A Saturday picked when Mutze Shabbes is offered for it (Hark for Abraham, Nov 30, 2026, 12:58 AM ET): instead of the
+ * closed message, slot saturday_mutze_notice with the delivery clock time (Rabbeinu Tam + the Admin minutes, 150 to
+ * start, rounded to 5), then delivery_someone_home (phone bookings are always delivered); no key. The booking goes on
+ * with that Saturday night as the date (picked up Sunday; priced by the Mutze Shabbes price setting, offers.ts) and the
+ * usual next step: the item's quantity, or the categories when no item is chosen yet. False = today's behavior.
+ */
+async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefined, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { phoneMutzeSaturday, saturdayMutzeLive } = await import("@/lib/mutze-price");
+  if (!saturdayMutzeLive() || !phoneMutzeSaturday(date, cal as never, (iso) => dayInfo(iso, cal).closed)) return false;
+  const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
+  const at = mutzeDeliveryAt(date, cal as never);
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  sp(vr, ctx, "saturday_mutze_notice", { time });
+  if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    spLine(vr, ctx, "delivery_someone_home");
+    SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call
+  }
+  await clearSpan(ctx, date);
+  await chooseDay(ctx, date);
+  await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbes, delivery at ${time}, pickup Sunday`, { date, deliveryAt: at.toISOString() });
+  back(vr, p ? "qty" : "cats", p ? { p, d: date } : {});
+  return true;
+}
+
 /** This day becomes the one being shopped for on the call; an order already held for the same rental is reused. */
 async function chooseDay(ctx: Ctx, date: string) {
   const sameDay = await dayOrder(ctx, date);
@@ -3473,6 +3498,7 @@ const handlers: Record<string, Handler> = {
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    if (!chk.ok && (await saturdayMutze(ctx, vr, r.date, p, cal))) return vr;
     if (!chk.ok) {
       await track(ctx.callSid, "date_closed", `Asked for ${spokenDate(r.date)}: closed`, { date: r.date, reason: chk.day.reasonEn ?? chk.day.reason ?? null });
       // Abraham, Nov 20, 2026: the day before and the day after both open, and the item known: get it the day before

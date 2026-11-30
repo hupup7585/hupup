@@ -108,3 +108,22 @@ export function phoneMutzeRegularWeek(saturday: string, s: { phoneMutzeRegularWe
   if (k.has("yomtov") || kinds(addDays(saturday, 1)).kinds.has("yomtov")) return false;
   return phoneMutzeRegularOn(s);
 }
+
+/**
+ * Hark for Abraham, Nov 30, 2026, 12:58 AM ET (final flow): the caller picks a Saturday and Mutze Shabbes is offered
+ * for that Saturday: Chanukah and Chol Hamoed weeks, plus regular weeks only when "Phone offers Mutze Shabbes on
+ * regular weeks" is On. Then the phone books Saturday night (pickup Sunday) instead of the closed message. A plain
+ * Shabbes only (no Yom Tov that Saturday or Sunday), with Sunday open for the pickup.
+ */
+export function phoneMutzeSaturday(saturday: string, s: { phoneMutzeRegularWeeks?: unknown }, sundayClosed: (iso: string) => boolean): boolean {
+  if (new Date(`${saturday}T12:00:00Z`).getUTCDay() !== 6) return false;
+  const k = kinds(saturday).kinds;
+  if (!k.has("shabbos") || k.has("yomtov") || kinds(addDays(saturday, 1)).kinds.has("yomtov")) return false;
+  if (sundayClosed(addDays(saturday, 1))) return false;
+  return Boolean(holidayWeek(saturday)) || phoneMutzeRegularWeek(saturday, s);
+}
+
+/** The saturday_mutze_notice words wait for Abraham's OK: until then the live line keeps today's closed message, and
+ *  preview (and tests) run the new flow so he can hear it. Set to true once he approves the words. */
+export const SATURDAY_MUTZE_WORDING_APPROVED = false;
+export const saturdayMutzeLive = (env: Record<string, string | undefined> = process.env) => SATURDAY_MUTZE_WORDING_APPROVED || env.VERCEL_ENV !== "production";
