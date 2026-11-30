@@ -6977,6 +6977,19 @@ function ringingLast(step: string | null | undefined, data: { callerLeftQueue?: 
   return step === "ring" || step === "staff-hold" || (step === "staff-queue-exit" && Boolean(data?.callerLeftQueue)) || (step === "operator-done" && !data?.staffTalked);
 }
 
+/** Z27: did the message step (Twilio's Record) make a recording on this call? Null when Twilio can't be asked. */
+async function messageRecordingOnCall(callSid: string): Promise<boolean> {
+  try {
+    const { getTwilio } = await import("@/lib/twilio-client");
+    const tw = getTwilio();
+    if (!tw) return false;
+    const list = await tw.recordings.list({ callSid, limit: 20 });
+    return list.some((r) => String(r.source) === "RecordVerb" && Number(r.duration ?? 0) !== 0);
+  } catch {
+    return false;
+  }
+}
+
 export async function handleCallStatus(callSid: string, status: string) {
   const ended = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
   if (!ended) return;
@@ -7013,7 +7026,13 @@ export async function handleCallStatus(callSid: string, status: string) {
   if (!feedbackBox && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
     // Deep check Nov 29 08:58 D11: a caller with items in the cart who reached voicemail (outcome stays "carted") too
     const how = s.outcome === "voicemail" || last?.step === "voicemail" || s.data?.vmReached ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
-    if (how) {
+    // Deep check Nov 30 03:00 Z27: a caller who hangs up while recording: Twilio's note that the call ended can arrive
+    // before the recording's own callback, so no message is saved yet. Twilio is asked (a free look-up): a recording
+    // made by the message step on this call means a message is coming with its own voicemail alert, so no missed-call
+    // alert too. Twilio can't be asked: as before.
+    if (how === "voicemail_no_message" && (await messageRecordingOnCall(callSid))) {
+      await track(callSid, "step", "Hung up while leaving a message: the voicemail alert follows (no missed-call alert)").catch(() => undefined);
+    } else if (how) {
       await updateSession(callSid, { data: { missedAlerted: true } }, s);
       await alertMissedCall({ callSid, from: s.fromNumber, at: new Date(), how, data: s.data }).catch((e) => console.error("missed-call alert failed", e));
     }
