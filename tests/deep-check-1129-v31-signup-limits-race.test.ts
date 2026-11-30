@@ -15,7 +15,7 @@ vi.mock("@/lib/db", async () => {
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": h.ip, "user-agent": "UA" }) }));
 vi.mock("@/lib/sms", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms")>()),
-  sendMessage: async (m: { to: string }) => (await h.tick(), h.texts.push(m.to), { ok: true, status: "sent" }),
+  sendMessage: async (m: { to: string }) => (await h.tick(), h.texts.push(m.to), { ok: true, status: "sent", sent: true }),
 }));
 
 import { signUpForTexts } from "@/app/text-alerts/actions";

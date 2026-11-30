@@ -17,6 +17,12 @@ live site until Abraham approves it word for word.
 | W8 | Sample pages | Nov 30, 12:46 AM: behind the Owner sign-in at /admin/mockups; not found for anyone else; noindex. |
 | W9 | Capitals | Nov 30, 12:50-12:52 AM: `docs/style-guide-capitals.md` and its automated check. |
 
+- **B8 (deep check Nov 30 11:58; it listed it as decision 75)**: built with approved words only, so no new words are
+  needed: after signing up, "A confirmation text is on its way. You may reply STOP at any time to unsubscribe." shows
+  only when a text really went out (or waits for quiet hours or Shabbos). When none goes out (a repeat sign-up, a
+  number signing up for promotions again after STOP, a refused or failed send) the page shows only "Thank you, you are
+  now signed up." Abraham may still give a different line for that case (decision 75).
+
 ## Open (waiting for Abraham)
 
 | # | What | Where it stands |

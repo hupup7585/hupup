@@ -150,7 +150,11 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
   if (firstName && customerId && !customer?.name) await db.update(schema.customers).set({ name: firstName }).where(eq(schema.customers.id, customerId));
 
   // One confirmation text per program joined (non-promotional).
-  if (orders && !ordersAlreadyOn) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
+  // B8 (deep check Nov 30 11:58): "A confirmation text is on its way" shows only when a text really went out or is
+  // waiting to go out (held for quiet hours or Shabbos), never after a refused or failed send
+  let textSent = false;
+  const went = (r: { sent: boolean; held?: boolean }) => void (textSent ||= r.sent || Boolean(r.held));
+  if (orders && !ordersAlreadyOn) went(await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId }));
   // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
   // number ever signs up (website, JOIN or START), kept per number for good
   if (promoNew) {
@@ -158,7 +162,8 @@ async function finishSignUp(form: FormData, x: { phone: string; ip: string | nul
     if (!(await gotSeasonalJoinConfirm(phone))) {
       const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
       if (r.sent) await markSeasonalConfirmSent(phone);
+      went(r);
     }
   }
-  return { ok: true, orders, promo: promoNew, alreadyPromo, textSent: (orders && !ordersAlreadyOn) || promoNew }; // A11: the page leaves out "a confirmation text is on its way" when no text went out
+  return { ok: true, orders, promo: promoNew, alreadyPromo, textSent }; // A11, B8: the page leaves out "a confirmation text is on its way" when no text went out
 }
