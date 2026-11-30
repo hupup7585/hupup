@@ -6763,6 +6763,7 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
     const err = new twilio.twiml.VoiceResponse();
     sp(err, { prompts: {} }, "tech_error");
     sp(err, { prompts: {} }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, { prompts: {} }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
     err.hangup();
     return err.toString();
   }
@@ -6843,6 +6844,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     const err = new twilio.twiml.VoiceResponse();
     sp(err, ctx, "tech_error");
     sp(err, ctx, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, ctx, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!" recording
     err.hangup();
     return err.toString();
   }

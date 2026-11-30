@@ -12,6 +12,7 @@ import { PROMPTS } from "@/lib/ivr/prompts";
 import { setVmPinAction, setBoxPasswordAction, deleteVoicemailAction, purgeVoicemailAction, restoreVoicemailAction, saveBoxAction, setHeardAction, setUrgentAction } from "./actions";
 import { dualDateTime } from "@/lib/dual-date";
 import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, VM_LOCK_MINUTES, recentVmAccess, vmLockedUntil, vmPinSet } from "@/lib/vm-access";
+import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Voicemail · Hup Up Attractions", robots: { index: false } };
 
@@ -158,9 +159,9 @@ export default async function VoicemailPage() {
         <form action={saveBoxAction} className="card mt-8 grid gap-4 p-5">
           <h2 className="text-lg font-black">Voicemail settings</h2>
           <input type="hidden" name="id" value={box.id} />
-          <label className="flex items-center gap-2 font-semibold">
-            <input type="checkbox" name="enabled" defaultChecked={box.enabled} /> Voicemail on (callers can leave a message)
-          </label>
+          <div className="flex items-center gap-2 font-semibold">
+            <Segmented name="enabled" defaultOn={box.enabled} ariaLabel="Voicemail on (callers can leave a message)" /> Voicemail on (callers can leave a message)
+          </div>
           <div className="block" data-vm-greeting>
             <span className="label">Greeting (every box, approved by Abraham)</span>
             <p className="rounded-lg bg-bg p-3 text-sm">&ldquo;{PROMPTS.vm_greeting.text}&rdquo;</p>
@@ -168,9 +169,9 @@ export default async function VoicemailPage() {
             <input type="hidden" name="greetingText" value={box.greetingText ?? ""} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" name="transcribe" defaultChecked={box.transcribe} /> Transcribe messages to text (costs extra on Twilio; please ask before turning it on)
-            </label>
+            <div className="flex items-center gap-2 font-semibold">
+              <Segmented name="transcribe" defaultOn={box.transcribe} ariaLabel="Transcribe messages to text (costs extra on Twilio; please ask before" /> Transcribe messages to text (costs extra on Twilio; please ask before turning it on)
+            </div>
             <label className="block">
               <span className="label">Longest message (seconds)</span>
               <input name="maxLengthSec" type="number" min={10} max={600} defaultValue={box.maxLengthSec} className="input" />
@@ -191,28 +192,28 @@ export default async function VoicemailPage() {
           </label>
           <fieldset className="grid gap-2" data-owner-alerts>
             <legend className="label">Other alerts to the same addresses</legend>
-            <label className="flex items-start gap-2 font-semibold">
-              <input type="checkbox" name="missedCallAlerts" defaultChecked={Boolean(alertSettings.missedCallAlerts)} className="mt-1" />
+            <div className="flex items-start gap-2 font-semibold">
+              <Segmented name="missedCallAlerts" defaultOn={Boolean(alertSettings.missedCallAlerts)} ariaLabel="Missed calls The caller reached voicemail and hung up without a" />
               <span>
                 Missed calls
                 <span className="block text-sm font-normal text-muted">The caller reached voicemail and hung up without a message, or hung up while the phone was ringing. One alert per call.</span>
               </span>
-            </label>
-            <label className="flex items-start gap-2 font-semibold">
-              <input type="checkbox" name="incomingTextEmail" defaultChecked={Boolean(alertSettings.incomingTextEmail)} className="mt-1" />
+            </div>
+            <div className="flex items-start gap-2 font-semibold">
+              <Segmented name="incomingTextEmail" defaultOn={Boolean(alertSettings.incomingTextEmail)} ariaLabel="Email a copy of every text to (845) 415-7585 The sender's number and" />
               <span>
                 Email a copy of every text to (845) 415-7585
                 <span className="block text-sm font-normal text-muted">The sender&rsquo;s number and the full text, with a link to any photo.</span>
               </span>
-            </label>
+            </div>
           </fieldset>
-          <label className="flex items-start gap-2 font-semibold" data-voicemail-mms>
-            <input type="checkbox" name="voicemailMms" defaultChecked={Boolean(alertSettings.voicemailMms)} className="mt-1" />
+          <div className="flex items-start gap-2 font-semibold" data-voicemail-mms>
+            <Segmented name="voicemailMms" defaultOn={Boolean(alertSettings.voicemailMms)} ariaLabel="Attach the recording (MP3) to the text alert A text with a recording" />
             <span>
               Attach the recording (MP3) to the text alert
               <span className="block text-sm font-normal text-muted">A text with a recording is a picture/audio message (MMS), which costs more per message than a plain text. Sends once Twilio texting is approved. Long recordings go as a link only.</span>
             </span>
-          </label>
+          </div>
           <button className="btn-dark w-fit">Save voicemail settings</button>
         </form>
       )}

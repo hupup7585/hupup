@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { saveCatalogEmailAction } from "./actions";
+import Segmented from "@/components/Segmented";
 
 /**
  * Catalog name, "attach automatically" and the catalog email's wording (Abraham, Nov 17, 2026). The same subject and
@@ -15,9 +16,9 @@ export default function CatalogEmailForm({ name, auto, subject, body }: { name: 
         <span className="label">Catalog name (added to the email subject)</span>
         <input name="name" defaultValue={name} maxLength={80} className="input max-w-md" placeholder="e.g. Chanukah Catalog 2026" />
       </label>
-      <label className="flex items-center gap-2 font-semibold">
-        <input type="checkbox" name="auto" defaultChecked={auto} /> Attach the catalog PDF automatically to every catalog email
-      </label>
+      <div className="flex items-center gap-2 font-semibold">
+        <Segmented name="auto" defaultOn={auto} ariaLabel="Attach the catalog PDF automatically to every catalog email" /> Attach the catalog PDF automatically to every catalog email
+      </div>
       <label className="block">
         <span className="label">Email subject</span>
         <input name="subject" defaultValue={subject} maxLength={200} className="input" data-catalog-email-subject />

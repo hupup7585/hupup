@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveRoutingAction } from "./routing-actions";
 import { RING_KEY_DEFAULT_NAMES, staffAnnouncement, type RingKey } from "@/lib/ivr/routing";
+import Segmented from "@/components/Segmented";
 
 /** One main-menu key's ring list: numbers, order or all at once, and the press-1 accept step. */
 export default function RoutingForm({
@@ -43,10 +44,10 @@ export default function RoutingForm({
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 font-semibold">
-          <input type="checkbox" name="afterHours" defaultChecked={Boolean(initial.afterHours)} />
+        <div className="flex items-center gap-2 font-semibold">
+          <Segmented name="afterHours" defaultOn={Boolean(initial.afterHours)} ariaLabel="Ring after the office closes too" />
           Ring after the office closes too
-        </label>
+        </div>
       </div>
       <fieldset className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-4" data-after-hours-window>
         <legend className="px-1 text-sm font-semibold">After-hours ringing times, Eastern time (only when the box above is ticked)</legend>
@@ -91,9 +92,9 @@ export default function RoutingForm({
         <label className="flex items-center gap-2 font-semibold"><input type="radio" name="mode" value="sequential" defaultChecked={initial.mode !== "simultaneous"} /> One after another (in this order)</label>
         <label className="flex items-center gap-2 font-semibold"><input type="radio" name="mode" value="simultaneous" defaultChecked={initial.mode === "simultaneous"} /> All at the same time (first to accept)</label>
       </fieldset>
-      <label className="flex items-center gap-2 font-semibold">
-        <input type="checkbox" name="accept" defaultChecked={initial.accept} /> Person answering must press 1 to accept (so a personal voicemail never takes the call). If they press 2 or don&rsquo;t answer, the next number rings, then this extension&rsquo;s voicemail.
-      </label>
+      <div className="flex items-center gap-2 font-semibold">
+        <Segmented name="accept" defaultOn={initial.accept} ariaLabel="Person answering must press 1 to accept (so a personal voicemail" /> Person answering must press 1 to accept (so a personal voicemail never takes the call). If they press 2 or don&rsquo;t answer, the next number rings, then this extension&rsquo;s voicemail.
+      </div>
       <div className="flex items-center gap-3">
         <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save"}</button>
         {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}

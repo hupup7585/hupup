@@ -4,7 +4,7 @@ import { categoryKind, isMazeRole, laserRole, parseItemTypes } from "@/lib/item-
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
-import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, directorySuggestAction, type DirectoryHit } from "./actions";
+import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
 import type { BookingQuote } from "@/lib/order-pricing";
 import DualDate, { HebrewDay } from "@/components/DualDate";
 import { englishDate } from "@/lib/dual-date";
@@ -14,6 +14,8 @@ import { itemDisplayName } from "@/lib/item-name";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
 import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
+import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
+import type { BillingInput } from "@/lib/billing-address";
 import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPLAIN } from "@/lib/tax-exempt-words";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
@@ -55,8 +57,21 @@ export default function PosForm(props: {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
   const [exempt, setExempt] = useState({ on: false, number: "" });
   const [exemptFile, setExemptFile] = useState<{ name: string; type: string; base64: string } | null>(null);
+  // The card's billing address (Abraham, Nov 29, 2026, 8:43 PM) and the customer's saved home address
+  const [billing, setBilling] = useState<BillingInput | null>(null);
+  const [homeAddress, setHomeAddress] = useState<string | null>(null);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   const [form, setForm] = useState({ name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(() => {
+      savedAddressAction(form.phone).then((a) => live && setHomeAddress(a)).catch(() => live && setHomeAddress(null));
+    }, 400);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [form.phone]);
   const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">("link");
   // Put on hold (Abraham, Nov 26, 2026, 11:19 PM): for how long, or until an exact date and time (Eastern)
   const [hold, setHold] = useState({ mode: "length" as "length" | "exact", amount: "", unit: "hours", date: "", time: "" });
@@ -176,7 +191,7 @@ export default function PosForm(props: {
   const submit = () =>
     start(async () => {
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null });
+      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -184,6 +199,7 @@ export default function PosForm(props: {
         setAmountTyped(false);
         setSms({ transactional: false, marketing: false });
         setExempt({ on: false, number: "" });
+        setBilling(null);
         setExemptFile(null);
       }
     });
@@ -460,6 +476,7 @@ export default function PosForm(props: {
             </div>
           </div>
           {linkBlocked && <p className="rounded-lg bg-[#ffe6e4] p-2 text-xs font-bold text-[#b3261e]" data-pos-link-blocked>No booking until the address can be priced.</p>}
+          {payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} />}
           {payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
         <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (props.askTerms !== false && !form.termsVia)} onClick={submit}>

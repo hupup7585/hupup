@@ -13,6 +13,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
+import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -106,7 +107,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <input type="hidden" name="key" value={d.key} />
                         <input type="hidden" name="type" value={d.type} />
                         {d.type === "bool" ? (
-                          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="value" defaultChecked={Boolean(draft ? unwrap(draft.value) : live[d.key])} /> On</label>
+                          <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel="On" /> On</div>
                         ) : d.type === "choice" ? (
                           <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c}>{c}</option>)}</select>
                         ) : d.type === "list" || d.type === "text" ? (

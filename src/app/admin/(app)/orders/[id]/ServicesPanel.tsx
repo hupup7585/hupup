@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addServiceAction, removeServiceAction, updateServiceAction, type ServiceResult } from "./services-actions";
+import Segmented from "@/components/Segmented";
 
 type Service = { id: number; name: string; amountCents: number; note: string | null; showNoteOnReceipt: boolean; taxable: boolean; locked: boolean };
 type Help = Record<"name" | "amount" | "note" | "showNoteOnReceipt" | "taxable" | "box", { what: string; where: string; ifChanged: string; askAccountant?: boolean }>;
@@ -39,15 +40,15 @@ function Fields({ help, s }: { help: Help; s?: Service }) {
         <Hint h={help.note} />
       </label>
       <div className="text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="showNoteOnReceipt" defaultChecked={s?.showNoteOnReceipt ?? false} /> Show the note on the receipt
-        </label>
+        <div className="flex items-center gap-2">
+          <Segmented name="showNoteOnReceipt" defaultOn={s?.showNoteOnReceipt ?? false} ariaLabel="Show the note on the receipt" /> Show the note on the receipt
+        </div>
         <Hint h={help.showNoteOnReceipt} />
       </div>
       <div className="text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="taxable" defaultChecked={s?.taxable ?? true} /> Taxable
-        </label>
+        <div className="flex items-center gap-2">
+          <Segmented name="taxable" defaultOn={s?.taxable ?? true} ariaLabel="Taxable" /> Taxable
+        </div>
         <Hint h={help.taxable} />
       </div>
     </div>

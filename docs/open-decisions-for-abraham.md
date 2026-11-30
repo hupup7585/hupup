@@ -249,13 +249,13 @@ Nothing was changed until you decide.
     (Box 34) and the call later ends unanswered, no missed-call alert goes out, because the recording counts as a
     message. Should a recorded delivery note still count as a message (no alert), or should the missed-call alert go out
     as well?
-45. **The technical-error goodbye (V39-9).** The line played after a technical error ends without the shared "Bye for
+45. **ANSWERED (Abraham, Nov 29, 2026, 10:14 PM): YES, built by the main session (shared "Bye for now!" after "Thank you for calling Hup Up Attractions"; test decision-45-tech-error-bye).** ~~The technical-error goodbye (V39-9).~~ The line played after a technical error ends without the shared "Bye for
     now!" recording. Should it end with the shared "Bye for now!" like every other goodbye (new words for that line), or
     stay as it is?
 46. **Check by hand: Chanukah 2026 bookings already saved for Friday to Sunday (Dec 4 or Dec 11).** Bookings made before
     decision 38 keep their one-and-a-half-day price (V39-5). Please look in Admin for any such booking and confirm its
     price is what you want.
-47. **Ocean balls on a two-full-day closed-day booking (V40-1).** On a Chanukah or Chol Hamoed closed-day booking priced
+47. **ANSWERED (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day prices)." Built by the main session (offers.ts; test decision-47-two-full-days).** ~~Ocean balls on a two-full-day closed-day booking (V40-1).~~ On a Chanukah or Chol Hamoed closed-day booking priced
     as two full days, the second day counts the rentals only, so ocean balls are charged for one day. On a one-and-a-half
     day booking (for example Friday plus Mutze Shabbes) the ocean balls now charge their second day too. The price the
     phone says always matches the cart. Should ocean balls also be charged a second day on two-full-day bookings?
@@ -282,3 +282,9 @@ Nothing was changed until you decide.
     option b: (a) our page asks, with your words for the labels (for example "Billing street", "City", "State", "ZIP")
     and for the error line; (b) when the box is unchecked, nothing is sent and Sola's own card page asks for the billing
     address, so no new words are needed on our page.
+53. **The billing box on the live payment link (05:58 check of the /pay box).** The box "Billing address is the same as
+    the delivery address" is on the review-and-pay page, but that page shows only once the Terms and Conditions are
+    live (they are still marked draft). Until then a customer's link goes straight to Sola's card page, with the
+    delivery address already filled in as the billing address (they can change it there). Choose: (a) leave it like that
+    until the Terms go live; (b) show your box before Sola's page now (your words only, no new text); or (c) send no
+    billing address on that straight path, so Sola's page asks for it.

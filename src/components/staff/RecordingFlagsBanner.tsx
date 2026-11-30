@@ -1,69 +1,117 @@
-import Link from "next/link";
 import { getSettings } from "@/lib/settings";
 import { recordingFlags, type RecordingFlag } from "@/lib/recording-flags";
 import { splitParts } from "@/lib/recording-flag-play";
 import RecordingAlertChoice from "@/components/staff/RecordingAlertChoice";
 
 /**
- * "We need to change the following recordings:" (Abraham, Nov 29, 2026, 3:40 PM, a system-wide rule; first built Nov
- * 27 as the red "needs a new recording" banner). Every recording slot whose words an Admin setting, price or text made
- * wrong: its slot name, its plain-English name, the words the recording says and the words it should say now. Shown
- * right after saving (Dashboard, every settings page that shows it) and kept on Hotline prompts and the Recording text
- * list until the new recording is uploaded. `choices`: the Owner's A / B choice per slot (on the recordings pages).
+ * "We need to change the following recording(s):" (Abraham, Nov 29, 2026, 3:40 PM; simple English, 8:10 PM: short,
+ * clear, professional; no slot codes, box numbers, "#1", "..." or "Why:" in the main view). Each line:
+ *   heading: the line's plain name
+ *   Now says / Should say (a changing value shows as {price}, {minutes}...)
+ *   Record N pieces: each piece's words (the value plays by itself between them)
+ *   Until recorded: what callers hear meanwhile
+ *   Details (small gray): the slot codes
+ * Shown on every Admin page for the Owner until each new recording is uploaded.
  */
+
+/** "Box 146: payment link sent" -> "Payment link sent"; "Whole menu: Box 12a: the categories menu (plays ...)" -> "The categories menu (whole menu)". */
+export function plainName(label: string | null | undefined, fallback: string) {
+  let t = String(label ?? "").trim() || fallback;
+  const whole = /^Whole menu:\s*/i.test(t);
+  t = t.replace(/^Whole menu:\s*/i, "");
+  t = t.replace(/\s*\((plays|every|Abraham|Nov|Hark)[^)]*\)\s*$/i, "");
+  t = t.replace(/^Box\s+\w+(\s+[a-z ]+\d+)?\s*[.:]\s*/i, "");
+  t = t.replace(/\s+/g, " ").trim();
+  if (!t) t = fallback;
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  return whole ? `${t} (whole menu)` : t;
+}
+
+export type AlertView = { slot: string; name: string; nowSays: string | null; shouldSay: string | null; pieces: string[]; valueBetween: string | null; until: string; codes: string[]; choice: "A" | "B"; clipMade: boolean; canChoose: boolean };
+
+/** What the alert shows for one line (kept separate so it can be tested). */
+export function alertView(slot: string, fs: RecordingFlag[], pieceTexts: Map<string, string>): AlertView {
+  const f = fs[fs.length - 1];
+  const textChanged = f.source === "text:changed";
+  const keys = textChanged ? (f.pieces ?? [slot]) : [slot];
+  const wholeLine = keys.length === 1 && keys[0] === slot;
+  const pieces = wholeLine ? [] : keys.map((k) => pieceTexts.get(k) ?? k);
+  const shouldSay = f.shouldSay ?? f.newWords ?? null;
+  const blank = /\{([a-z]+)\}/i.exec(shouldSay ?? "")?.[1]?.toLowerCase();
+  const valueBetween = blank && pieces.length > 1 ? (blank === "price" ? "the price" : blank === "date" ? "the date" : blank === "item" ? "the item" : "the number") : null;
+  const choice = f.choice ?? "A";
+  const until = textChanged
+    ? f.playable === false
+      ? "The computer voice says the parts that are not recorded yet."
+      : "The computer voice says the new words."
+    : choice === "B"
+      ? "The recorded pieces play, and the number fills in by itself."
+      : "The computer voice says the new words.";
+  const split = !textChanged ? (splitParts(slot, f.oldWords, f.newWords, f.source, f.toRaw ?? f.to) ?? []).flatMap((p) => ("key" in p ? [p.key] : [])) : [];
+  return {
+    slot,
+    name: plainName(f.slotLabel, slot),
+    nowSays: f.oldWords ?? null,
+    shouldSay,
+    pieces,
+    valueBetween,
+    until,
+    codes: [...new Set([slot, ...keys, ...split])],
+    choice,
+    clipMade: Boolean(f.clipId),
+    canChoose: !textChanged && Boolean(f.newWords),
+  };
+}
+
 export default async function RecordingFlagsBanner({ choices = false }: { choices?: boolean }) {
-  // lines whose words changed in the system itself are checked too (at most every 10 minutes)
   await (await import("@/lib/recording-flags")).syncTextFlagsSoon();
   const all = recordingFlags((await getSettings()) as never);
   if (!all.length) return null;
-  // one row per slot (a slot two settings changed shows once, with each change)
   const bySlot = new Map<string, RecordingFlag[]>();
   for (const f of all) bySlot.set(f.slot, [...(bySlot.get(f.slot) ?? []), f]);
-  const slots = [...bySlot.entries()];
+  const { currentSlots } = await import("@/lib/slot-status");
+  const pieceTexts = new Map((await currentSlots()).map((s) => [s.key, s.text]));
+  const views = [...bySlot.entries()].map(([slot, fs]) => alertView(slot, fs, pieceTexts));
   return (
-    <div role="alert" className="mb-4 rounded-xl border-2 border-[#b3261e] bg-[#ffe6e4] p-4 text-[#b3261e]" data-recording-flags>
-      <p className="font-black" data-recording-alert-heading>{slots.length === 1 ? "We need to change the following recording:" : "We need to change the following recordings:"}</p>
-      <ul className="mt-2 space-y-3">
-        {slots.map(([slot, fs]) => {
-          const f = fs[fs.length - 1];
-          const pieces = (splitParts(slot, f.oldWords, f.newWords, f.source, f.toRaw ?? f.to) ?? []).flatMap((p) => ("key" in p ? [p.key] : []));
-          return (
-            <li key={slot} className="text-sm" data-recording-alert={slot}>
-              <div>
-                <span className="font-mono font-bold">{slot}</span>
-                {f.slotLabel && <span className="font-semibold"> ({f.slotLabel})</span>}
-              </div>
-              <div className="text-[#3a1210]">
-                {fs.map((x) =>
-                  x.source === "text:changed" ? (
-                    <span key={x.source} className="block">Why: the words of this line changed in the system, so the recording on the line says the old words.</span>
-                  ) : (
-                    <span key={x.source} className="block">Why: the setting &ldquo;{x.label}&rdquo; changed from {x.from} to {x.to}.</span>
-                  ),
-                )}
-                {f.source === "text:changed" && f.pieces && (f.pieces.length > 1 || f.pieces[0] !== slot) && (
-                  <span className="block"><b>To record:</b> {f.pieces.join(", ")}</span>
-                )}
-                <span className="block">
-                  <b>Old words:</b> {f.oldWords ? <>&ldquo;{f.oldWords}&rdquo;</> : "not known"}
-                </span>
-                <span className="block">
-                  <b>New words:</b> {f.newWords ? <>&ldquo;{f.newWords}&rdquo;</> : "the system could not work them out (the old value is not in the words); please record this line again with the new value"}
-                </span>
-              </div>
-              {f.source === "text:changed" ? (
-                <p className="mt-1 text-xs text-[#3a1210]">{f.playable === false ? "Callers already hear the new words (the new pieces, in the computer voice until they are recorded); the old recording no longer plays." : "Until the new recording is uploaded, callers hear the new words in the computer voice instead of the old recording."}</p>
-              ) : (
-                choices && f.newWords && <RecordingAlertChoice slot={slot} choice={f.choice ?? "A"} clipMade={Boolean(f.clipId)} splitPieces={pieces} />
+    <div role="alert" className="mb-4 rounded-xl border-2 border-[#b3261e] bg-[#ffe6e4] p-4 text-[#3a1210]" data-recording-flags>
+      <p className="font-black text-[#b3261e]" data-recording-alert-heading>{views.length === 1 ? "We need to change the following recording:" : "We need to change the following recordings:"}</p>
+      <ul className="mt-3 space-y-4">
+        {views.map((v) => (
+          <li key={v.slot} className="rounded-lg bg-white/60 p-3 text-sm" data-recording-alert={v.slot}>
+            <p className="font-bold">{v.name}</p>
+            <dl className="mt-1 space-y-1">
+              {v.nowSays && (
+                <div><dt className="inline font-semibold">Now says: </dt><dd className="inline">&ldquo;{v.nowSays}&rdquo;</dd></div>
               )}
-            </li>
-          );
-        })}
+              {v.shouldSay && (
+                <div><dt className="inline font-semibold">Should say: </dt><dd className="inline">&ldquo;{v.shouldSay}&rdquo;</dd></div>
+              )}
+              <div>
+                <dt className="inline font-semibold">{v.pieces.length ? `Record ${v.pieces.length} piece${v.pieces.length > 1 ? "s" : ""}: ` : "Record: "}</dt>
+                <dd className="inline">
+                  {v.pieces.length ? (
+                    <>
+                      {v.pieces.map((p, i) => (
+                        <span key={i}>{i ? "  " : ""}{i + 1}) &ldquo;{p}&rdquo;</span>
+                      ))}
+                      {v.valueBetween && <span className="text-muted"> ({v.valueBetween} plays by itself between them)</span>}
+                    </>
+                  ) : (
+                    "the whole line, with the new words."
+                  )}
+                </dd>
+              </div>
+              <div><dt className="inline font-semibold">Until recorded: </dt><dd className="inline">{v.until}</dd></div>
+            </dl>
+            {choices && v.canChoose && <RecordingAlertChoice slot={v.slot} choice={v.choice} clipMade={v.clipMade} splitPieces={v.codes.filter((c) => c !== v.slot)} />}
+            <details className="mt-1 text-xs text-muted">
+              <summary className="cursor-pointer">Details</summary>
+              Slot{v.codes.length > 1 ? "s" : ""}: {v.codes.join(", ")}
+            </details>
+          </li>
+        ))}
       </ul>
-      <p className="mt-2 text-sm">
-        When a new recording is uploaded for a line, its alert clears by itself and the new recording plays.{" "}
-        {!choices && <Link href="/admin/phone/prompts/slots" className="font-bold underline">Open the Recording text list to choose what callers hear meanwhile</Link>}
-      </p>
+      <p className="mt-3 text-xs">When the new recording is uploaded, it plays and this note goes away.</p>
     </div>
   );
 }

@@ -446,6 +446,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts"
  ],
  "achirdWholeLine": [
+  "app/admin/(app)/phone/prompts/slots/VoiceSwitches.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/feature-switches.ts",
