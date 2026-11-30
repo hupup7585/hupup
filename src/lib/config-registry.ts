@@ -177,6 +177,18 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteStayKicker: "Stay Informed (home page): small label above the title",
   siteStayTitle: "Stay Informed (home page): title",
   siteStayIntro: "Stay Informed (home page): line under the title",
+  siteHeroSticker: "Hero: yellow sticker above the slogan",
+  siteRentalsKicker: "Our Rentals: small label above the title",
+  siteRentalsTitle: "Our Rentals: title",
+  siteWhyTitle: "Why Choose: title",
+  siteHowKicker: "How It Works: small label above the title",
+  siteHowTitle: "How It Works: title",
+  siteAreaKicker: "Service Area: small label above the title",
+  siteAreaTitle: "Service Area: title",
+  siteHoursKicker: "Our Hours: small label above the title",
+  siteHoursTitle: "Our Hours: title",
+  siteContactKicker: "Contact Us: small label above the title",
+  siteContactTitle: "Contact Us: title",
 };
 for (const k of SITE_WORD_KEYS)
   EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };

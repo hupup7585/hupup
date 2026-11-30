@@ -33,6 +33,19 @@ export const SITE_WORD_DEFAULTS = {
   siteStayKicker: "Never miss a deal",
   siteStayTitle: "Stay Informed",
   siteStayIntro: "Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.",
+  // Website Phase W7 (Nov 30, 2026): the home page section titles, the small labels above them and the hero sticker
+  siteHeroSticker: "Reservations by Phone",
+  siteRentalsKicker: "What we rent",
+  siteRentalsTitle: "Our Rentals",
+  siteWhyTitle: "Why Choose Hup Up Attractions",
+  siteHowKicker: "Booking is easy",
+  siteHowTitle: "How It Works",
+  siteAreaKicker: "Right to your door",
+  siteAreaTitle: "Service Area",
+  siteHoursKicker: "When to reach us",
+  siteHoursTitle: "Our Hours",
+  siteContactKicker: "Get in touch",
+  siteContactTitle: "Contact Us",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -61,6 +74,18 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteStayKicker: 40,
   siteStayTitle: 60,
   siteStayIntro: 200,
+  siteHeroSticker: 40,
+  siteRentalsKicker: 40,
+  siteRentalsTitle: 60,
+  siteWhyTitle: 60,
+  siteHowKicker: 40,
+  siteHowTitle: 60,
+  siteAreaKicker: 40,
+  siteAreaTitle: 60,
+  siteHoursKicker: 40,
+  siteHoursTitle: 60,
+  siteContactKicker: 40,
+  siteContactTitle: 60,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -99,6 +124,8 @@ export type SiteWords = {
   stayKicker: string;
   stayTitle: string;
   stayIntro: string;
+  /** Website Phase W7: the home page section titles, the small labels above them and the hero sticker. */
+  sections: { heroSticker: string; rentalsKicker: string; rentalsTitle: string; whyTitle: string; howKicker: string; howTitle: string; areaKicker: string; areaTitle: string; hoursKicker: string; hoursTitle: string; contactKicker: string; contactTitle: string };
 };
 
 /** The words the website shows now: each published value, or its starting value when none is set or it is not valid. */
@@ -129,5 +156,19 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     stayKicker: get("siteStayKicker"),
     stayTitle: get("siteStayTitle"),
     stayIntro: get("siteStayIntro"),
+    sections: {
+      heroSticker: get("siteHeroSticker"),
+      rentalsKicker: get("siteRentalsKicker"),
+      rentalsTitle: get("siteRentalsTitle"),
+      whyTitle: get("siteWhyTitle"),
+      howKicker: get("siteHowKicker"),
+      howTitle: get("siteHowTitle"),
+      areaKicker: get("siteAreaKicker"),
+      areaTitle: get("siteAreaTitle"),
+      hoursKicker: get("siteHoursKicker"),
+      hoursTitle: get("siteHoursTitle"),
+      contactKicker: get("siteContactKicker"),
+      contactTitle: get("siteContactTitle"),
+    },
   };
 }
