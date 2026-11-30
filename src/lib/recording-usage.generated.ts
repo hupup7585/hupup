@@ -1117,6 +1117,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "street_pick_item": [
   "lib/ivr/flow.ts"
  ],
+ "taken_choose_press1": [],
+ "taken_choose_press2": [],
  "taken_day_after": [
   "lib/ivr/flow.ts"
  ],
@@ -1126,16 +1128,24 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "taken_day_before": [
   "lib/ivr/flow.ts"
  ],
+ "taken_larger_after": [
+  "lib/ivr/flow.ts"
+ ],
+ "taken_larger_only": [
+  "lib/ivr/flow.ts"
+ ],
  "taken_nearest_after": [
   "lib/ivr/flow.ts"
  ],
  "taken_nearest_before": [
   "lib/ivr/flow.ts"
  ],
- "taken_size_down": [
+ "taken_no_larger": [
   "lib/ivr/flow.ts"
  ],
- "taken_size_up": [
+ "taken_size_down": [],
+ "taken_size_up": [],
+ "taken_smaller": [
   "lib/ivr/flow.ts"
  ],
  "tech_error": [

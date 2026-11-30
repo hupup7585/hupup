@@ -37,6 +37,10 @@ export const SHARED_PIECES: { key: string; group: string; label: string; text: s
 ];
 /** A line's own piece that plays a shared piece instead (the slot is listed once, under the shared key). */
 export const PIECE_ALIAS: Record<string, string> = {
+  // Abraham, Nov 30, 2026, 1:19 PM ET: the item-taken lines end with one of two shared recordings
+  "taken_smaller#2": "taken_choose_press1",
+  "taken_larger_only#2": "taken_choose_press1",
+  "taken_larger_after#2": "taken_choose_press2",
   // Abraham, Nov 30, 2026, 12:52 PM ET: box 149's plain line shares box 149's last two pieces (the pickup date and time)
   "fri_mutze_price_plain#2": "fri_mutze_price#2",
   "fri_mutze_price_plain#3": "fri_mutze_price#3",
@@ -468,8 +472,17 @@ export const PROMPTS = {
   // Key 2 on item taken: NOT APPROVED yet (draft for Abraham), on preview only; the live line goes to the date prompt
   // Item taken, nearest options (Abraham, Nov 25, 2026, 8:08 PM). Waiting for his OK on the wording: until then the
   // live voice says this exact text (the feature works now); recordings go in these slots
-  taken_size_down: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 1: the next size down", text: "For the next size down, the {item}, press 1.", vars: ["item"] },
-  taken_size_up: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 1: the next size up", text: "For the next size up, the {item}, press 2.", vars: ["item"] },
+  taken_size_down: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 1: the next size down (replaced Nov 30, 2026)", text: "For the next size down, the {item}, press 1.", vars: ["item"] },
+  taken_size_up: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 1: the next size up (replaced Nov 30, 2026)", text: "For the next size up, the {item}, press 2.", vars: ["item"] },
+  // Abraham, Nov 30, 2026, 1:19 PM ET (final, approved; Hark recorded the pieces): item taken, key 1, for every item in
+  // every category (no word "size"). Both free: smaller = 1, larger = 2. Only the larger: it is key 1. Only the smaller: 1,
+  // then "A larger option is not available for your date." The "To choose it, press 1 / 2." endings are their own slots.
+  taken_smaller: { group: "Booking by item (key 1)", label: "Item taken, key 1: the smaller option free that date (press 1)", text: "The smaller option we have available for your date is the {item}. To choose it, press 1.", vars: ["item"] },
+  taken_larger_after: { group: "Booking by item (key 1)", label: "Item taken, key 1: the larger option, after the smaller one (press 2)", text: "The larger option is the {item}. To choose it, press 2.", vars: ["item"] },
+  taken_larger_only: { group: "Booking by item (key 1)", label: "Item taken, key 1: only the larger option is free (press 1)", text: "A smaller option is not available for your date. The larger option is the {item}. To choose it, press 1.", vars: ["item"] },
+  taken_no_larger: { group: "Booking by item (key 1)", label: "Item taken, key 1: no larger option free (after the smaller option)", text: "A larger option is not available for your date." },
+  taken_choose_press1: { group: "Booking by item (key 1)", label: "Item taken, key 1: shared ending \"To choose it, press 1.\"", text: ". To choose it, press 1." },
+  taken_choose_press2: { group: "Booking by item (key 1)", label: "Item taken, key 1: shared ending \"To choose it, press 2.\"", text: ". To choose it, press 2." },
   taken_day_before: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: the day before", text: "The {item} is available on {date}, the day before. To choose that day, press 1.", vars: ["item", "date"] },
   taken_day_after: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: also the day after", text: "It is also available on {date}, the day after. To choose that day, press 2.", vars: ["date"] },
   taken_day_after_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: only the day after", text: "The {item} is available on {date}, the day after. To choose that day, press 2.", vars: ["item", "date"] },
@@ -1030,7 +1043,7 @@ export const PROMPTS = {
 
 /** Old lines no longer played anywhere (kept so nothing is lost; shown as "Not used"). */
 // Hark's audit items 12 and 14 (Nov 24, 2026): lines no step plays any more were still shown as Live
-export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "second_laser", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help"]);
+export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "second_laser", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up"]);
 
 /** The extension (or part of the call) each group of lines belongs to, for the Admin filter. New groups fall into "Other". */
 export const PROMPT_AREAS: Record<string, string> = {

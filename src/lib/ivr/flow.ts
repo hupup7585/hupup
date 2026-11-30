@@ -3736,9 +3736,19 @@ const handlers: Record<string, Handler> = {
       await chooseDay(ctx, date);
       return back(vr, "category", { c: p.categoryId, f: date });
     }
-    const g = keypad(vr, url("taken-size-choice", { p: p.id, d: date, dn: dn?.id, up: up?.id }));
-    if (dn) heldLine(g, ctx, "taken_size_down", { item: dn.name });
-    if (up) heldLine(g, ctx, "taken_size_up", { item: up.name });
+    // Abraham, Nov 30, 2026, 1:19 PM ET (final): both free = smaller on 1, larger on 2; only the larger = it is key 1;
+    // only the smaller = 1, then "A larger option is not available for your date."
+    const k1 = dn ?? up!;
+    const k2 = dn && up ? up : undefined;
+    const g = keypad(vr, url("taken-size-choice", { p: p.id, d: date, k1: k1.id, k2: k2?.id }));
+    if (dn && up) {
+      sp(g, ctx, "taken_smaller", { item: dn.name });
+      sp(g, ctx, "taken_larger_after", { item: up.name });
+    } else if (up) sp(g, ctx, "taken_larger_only", { item: up.name });
+    else {
+      sp(g, ctx, "taken_smaller", { item: dn!.name });
+      sp(g, ctx, "taken_no_larger");
+    }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
     return bookNoInput(vr, ctx, "taken-size", { p: p.id, d: date });
   },
@@ -3746,7 +3756,7 @@ const handlers: Record<string, Handler> = {
   async "taken-size-choice"(ctx, vr) {
     const p = ctx.query.get("p")!;
     const date = ctx.query.get("d")!;
-    const pick = ({ "1": ctx.query.get("dn"), "2": ctx.query.get("up") } as Record<string, string | null>)[ctx.body.Digits ?? ""];
+    const pick = ({ "1": ctx.query.get("k1"), "2": ctx.query.get("k2") } as Record<string, string | null>)[ctx.body.Digits ?? ""];
     if (pick) {
       await chooseDay(ctx, date);
       return back(vr, "qty", { p: pick, d: date });
