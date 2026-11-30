@@ -33,7 +33,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
       )}
 
       <Steps steps={["This page is for the accountant's double-entry books. Most daily work is done on the other Bookkeeping pages.", "First the Owner fills in Ledger setup and the Chart of accounts from the accountant.", "A journal entry needs lines where the debits equal the credits. It is saved as a draft and posts once approved.", "Trial balance checks that everything adds up; press an account code to see its full history."]} />
-      <Card title="Ledger setup" note={owner ? "Owner only. Enter these from the accountant; nothing is filled in for you." : "Set by the Owner from the accountant."}>
+      <Card title="Ledger Setup" note={owner ? "Owner only. Enter these from the accountant; nothing is filled in for you." : "Set by the Owner from the accountant."}>
         <form action={G.saveGlSetupAction} className="space-y-3">
           <Grid>
             <Field label="Fiscal year starts">
@@ -68,7 +68,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
         </form>
       </Card>
 
-      <Card title="Chart of accounts" note="Codes, names and types from the accountant. Accounts are never deleted; turn one off instead.">
+      <Card title="Chart of Accounts" note="Codes, names and types from the accountant. Accounts are never deleted; turn one off instead.">
         <form action={G.saveAccountAction} className="mb-4 flex flex-wrap items-end gap-2">
           <Field label="Code"><input name="code" className="input w-28" required /></Field>
           <Field label="Name"><input name="name" className="input w-56" required /></Field>
@@ -109,7 +109,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
         />
       </Card>
 
-      <Card title="New journal entry" note="Debits must equal credits. Saved as a draft; it posts once approved (and only after the accountant setup).">
+      <Card title="New Journal Entry" note="Debits must equal credits. Saved as a draft; it posts once approved (and only after the accountant setup).">
         <form action={G.createJournalAction} className="space-y-3">
           <Grid>
             <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
@@ -140,7 +140,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
         </form>
       </Card>
 
-      <Card title="Journal entries">
+      <Card title="Journal Entries">
         <Table
           head={["Entry number", "Date", "Memo (why)", "Lines", "Amount", "Status", "Change"]}
           empty="No journal entries yet."

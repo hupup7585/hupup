@@ -126,7 +126,7 @@ export default async function VoicemailPage() {
 
       {access && (
         <section className="card mt-8 p-5" data-vm-access>
-          <h2 className="text-lg font-black">Voicemail by phone (staff)</h2>
+          <h2 className="text-lg font-black">Voicemail by Phone (Staff)</h2>
           <p className="mt-1 text-sm text-muted">
             Call the hotline, press 9 for the general voicemail, and while the greeting plays press star 7 4. Calling from your own phone saved in Admin opens your box; from another phone, enter your box number and press pound. Then your box password and pound (the default password until you change it). 3 wrong tries lock the box for {VM_LOCK_MINUTES} minutes and the Owner is emailed. From the main menu, press 8 for the shared boxes (general voicemail and the extensions).
             {!CALL_OUT_LIVE_APPROVED && <b> Calling back is off until you approve the price.</b>}
@@ -139,7 +139,7 @@ export default async function VoicemailPage() {
               ))}
             </tbody>
           </table>
-          <h3 className="mt-5 font-bold">Every action by phone</h3>
+          <h3 className="mt-5 font-bold">Every Action by Phone</h3>
           {actions.length ? (
             <table className="mt-2 w-full text-sm" data-vm-actions>
               <thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Box</th><th className="th">What</th></tr></thead>
@@ -157,13 +157,13 @@ export default async function VoicemailPage() {
 
       {staff.role === "owner" && (
         <form action={saveBoxAction} className="card mt-8 grid gap-4 p-5">
-          <h2 className="text-lg font-black">Voicemail settings</h2>
+          <h2 className="text-lg font-black">Voicemail Settings</h2>
           <input type="hidden" name="id" value={box.id} />
           <div className="flex items-center gap-2 font-semibold">
             <Segmented name="enabled" defaultOn={box.enabled} ariaLabel="Voicemail on (callers can leave a message)" /> Voicemail on (callers can leave a message)
           </div>
           <div className="block" data-vm-greeting>
-            <span className="label">Greeting (every box, approved by Abraham)</span>
+            <span className="label">Greeting (Every Box, Approved by Abraham)</span>
             <p className="rounded-lg bg-bg p-3 text-sm">&ldquo;{PROMPTS.vm_greeting.text}&rdquo;</p>
             <p className="mt-1 text-xs text-muted">After the caller presses #: &ldquo;{PROMPTS.vm_options.text.replace(/\n/g, " ")}&rdquo; Pressing 1: &ldquo;{PROMPTS.vm_sent.text}&rdquo; Each extension (2, 4, 5, 6, 8) has its own box with these alert settings copied from here when it is first used.</p>
             <input type="hidden" name="greetingText" value={box.greetingText ?? ""} />
@@ -173,12 +173,12 @@ export default async function VoicemailPage() {
               <Segmented name="transcribe" defaultOn={box.transcribe} ariaLabel="Transcribe messages to text (costs extra on Twilio)" /> Transcribe messages to text (costs extra on Twilio; please ask before turning it on)
             </div>
             <label className="block">
-              <span className="label">Longest message (seconds)</span>
+              <span className="label">Longest Message (Seconds)</span>
               <input name="maxLengthSec" type="number" min={10} max={600} defaultValue={box.maxLengthSec} className="input" />
             </label>
           </div>
           <label className="block">
-            <span className="label">Text a new-message alert to (one number per line)</span>
+            <span className="label">Text a New-Message Alert to (One Number per Line)</span>
             {!textingActive() && (
               <span data-not-active="voicemail-text" className="mb-1 block rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm text-[#5C4600]">
                 <b>{TEXT_ALERTS_NOT_ACTIVE}.</b> Until then every voicemail goes by email with the recording attached. Text alerts start by themselves once texting is approved.
@@ -187,11 +187,11 @@ export default async function VoicemailPage() {
             <textarea name="notifySms" defaultValue={box.notifySms.map((p) => formatPhone(p)).join("\n")} rows={2} className="input" />
           </label>
           <label className="block">
-            <span className="label">Email a new-message alert to (one email per line)</span>
+            <span className="label">Email a New-Message Alert to (One Email per Line)</span>
             <textarea name="notifyEmail" defaultValue={box.notifyEmail.join("\n")} rows={2} className="input" />
           </label>
           <fieldset className="grid gap-2" data-owner-alerts>
-            <legend className="label">Other alerts to the same addresses</legend>
+            <legend className="label">Other Alerts to the Same Addresses</legend>
             <div className="flex items-start gap-2 font-semibold">
               <Segmented name="missedCallAlerts" defaultOn={Boolean(alertSettings.missedCallAlerts)} ariaLabel="Missed calls" />
               <span>

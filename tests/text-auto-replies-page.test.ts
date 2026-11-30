@@ -36,7 +36,7 @@ describe("Automatic Replies page", () => {
     expect(html).toContain("Waiting for Owner Approval");
     expect(html).toContain("Do Not Send Again to the Same Number For");
     expect(html).toContain("Do Not Send Again to the Same Address For");
-    expect(html).toContain("Only Answer if the Customer Already Texted");
+    expect(html).toContain("Only Answer If the Customer Already Texted");
     expect(html).toContain("Words in the Subject");
     expect(html).toContain("Only while we are closed");
     expect(html).toContain('data-built-in="catalog-email"');

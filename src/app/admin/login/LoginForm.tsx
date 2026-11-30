@@ -108,7 +108,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
           >
             {msg && <p className="text-sm text-muted">{msg}</p>}
             <label className="block">
-              <span className="label">6-digit code</span>
+              <span className="label">6-Digit Code</span>
               <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="input text-center text-2xl tracking-[0.4em]" placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
             </label>
             {devCode && <p className="rounded-lg bg-sun/40 p-2 text-sm">Dev mode code: <b>{devCode}</b></p>}

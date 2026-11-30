@@ -51,7 +51,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
 
       {owner && (
         <div className="card p-5" data-join-invite>
-          <h2 className="mb-1 text-lg font-extrabold">JOIN invitation</h2>
+          <h2 className="mb-1 text-lg font-extrabold">JOIN Invitation</h2>
           <p className="mb-2 text-sm">
             <b>{JOIN_INVITE_ON ? "On" : "Off"}</b>
             {JOIN_INVITE_ON ? "" : ": waiting for Abraham to choose the exact wording."} One separate text per customer (never inside an order text), to customers with order-text consent who aren&rsquo;t on promos. A JOIN reply only sends the confirmation text; YES within 24 hours signs up.
@@ -129,14 +129,14 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
 
       {owner && (
         <div className="card p-5">
-          <h2 className="mb-1 text-lg font-extrabold">Write a campaign</h2>
+          <h2 className="mb-1 text-lg font-extrabold">Write a Campaign</h2>
           <p className="mb-3 text-sm text-muted">Write only the offer. The required start and ending are added for you, up to {PROMO_MAX_CHARS.toLocaleString("en-US")} characters in all. Add up to two pictures (catalog photos or your own); the preview shows exactly what customers get. After you approve it, you or the Secretary can send it.</p>
           <CampaignComposer products={catalog} eligibleCount={eligible.length} baseUrl={config.baseUrl()} fromNumber={smsNumberDisplay()} />
         </div>
       )}
 
       <div className="card p-5">
-        <h2 className="mb-3 text-lg font-extrabold">Who signed up for promos</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Who Signed up for Promos</h2>
         {signups.length === 0 ? (
           <p className="text-muted">No one has signed up for promo texts yet. Sign-ups come from the website, the phone line, and text replies; each one is confirmed by the customer.</p>
         ) : (

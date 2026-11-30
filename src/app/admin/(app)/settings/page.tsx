@@ -25,7 +25,7 @@ export default async function SettingsPage() {
   const settings = await getSettings();
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">General settings</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">General Settings</h1>
       <p className="mb-5 text-muted">What&rsquo;s connected and working. The full list of what&rsquo;s waiting on an outside step is on <a className="underline" href="/admin/status">System status</a>.</p>
       <NotActive k="sms" />
       <NotActive k="payments" />
@@ -49,23 +49,23 @@ export default async function SettingsPage() {
         </ul>
       </details>
       <section className="card mb-6 p-5" id="email-signature">
-        <h2 className="mb-3 text-lg font-extrabold">Email signature</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Email Signature</h2>
         <EmailSignatureForm initial={settings.emailSignature} fallback={EMAIL_SIGNATURE_DEFAULT} />
       </section>
       <section className="card mb-6 p-5" id="name-speed">
-        <h2 className="mb-3 text-lg font-extrabold">Speed for spoken names</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Speed for Spoken Names</h2>
         <NameSpeedForm rate={String(settings.nameSpeakingRate)} />
       </section>
       <section className="card mb-6 p-5" id="link-holds">
-        <h2 className="mb-3 text-lg font-extrabold">How long a payment link holds the rentals</h2>
+        <h2 className="mb-3 text-lg font-extrabold">How Long a Payment Link Holds the Rentals</h2>
         <LinkHoldForm phone={String(settings.phoneLinkHoldMinutes)} admin={String(settings.adminLinkHoldMinutes)} />
       </section>
       <section className="card mb-6 p-5" id="mailing-address">
-        <h2 className="mb-3 text-lg font-extrabold">Mailing address for promotional emails</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Mailing Address for Promotional Emails</h2>
         <MailingAddressForm initial={String(settings.emailMailingAddress ?? "")} />
       </section>
       <section className="card mb-6 p-5" id="tax">
-        <h2 className="mb-3 text-lg font-extrabold">Sales tax</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Sales Tax</h2>
         <SalesTaxForm initial={settings.salesTaxPercent} />
       </section>
       <p className="text-sm text-muted">

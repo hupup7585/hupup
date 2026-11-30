@@ -91,7 +91,7 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
   return (
     <div className="grid gap-4" data-campaign-composer>
       <label className="block" htmlFor="campaign-name">
-        <span className="label">Name (only staff see this)</span>
+        <span className="label">Name (Only Staff See This)</span>
         <input id="campaign-name" value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Summer 2027" />
       </label>
       <label className="block" htmlFor="campaign-body">
@@ -152,7 +152,7 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
       </div>
 
       <div data-promo-preview>
-        <span className="label">Preview: exactly what customers get</span>
+        <span className="label">Preview: Exactly What Customers Get</span>
         <div className="mx-auto max-w-sm rounded-[1.5rem] border border-line bg-bg p-3">
           <div className="mb-1 text-center text-xs text-muted">From {fromNumber}</div>
           <div className="rounded-2xl bg-white p-2 shadow-sm">

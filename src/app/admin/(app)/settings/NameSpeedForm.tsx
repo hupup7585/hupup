@@ -9,7 +9,7 @@ export default function NameSpeedForm({ rate }: { rate: string }) {
   return (
     <form action={action} className="grid gap-2" data-name-speed-form>
       <label className="block max-w-xs">
-        <span className="label">Speed for spoken names</span>
+        <span className="label">Speed for Spoken Names</span>
         <input name="rate" type="number" step="0.05" min={0.5} max={2} defaultValue={rate} className="input" />
       </label>
       <span className="text-xs text-muted">How fast the phone says a family&rsquo;s name (for example in the address lookup). 1.0 is normal speed; 1.1 is 10 percent faster (recommended). Only names use this speed.</span>

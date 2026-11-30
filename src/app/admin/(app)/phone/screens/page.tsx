@@ -52,7 +52,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
   for (const id of Object.keys(SCREENS).sort()) areas.set(screenArea(id), [...(areas.get(screenArea(id)) ?? []), id]);
   return (
     <div className="w-full" data-phone-screens>
-      <h1 className="text-2xl font-black sm:text-3xl">Phone screens</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Phone Screens</h1>
       <p className="mb-5 mt-1 text-muted">
         Every phone screen, by extension. Open one to see its lines in play order, add or turn off lines, use its combined recording, and set what each key does. Every change is saved as a draft first; callers hear it only after you publish.
       </p>
@@ -81,7 +81,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       ))}
 
       <section className="card mb-5 p-5" data-building-blocks>
-        <h2 className="mb-3 text-lg font-black">Building blocks (everything already built)</h2>
+        <h2 className="mb-3 text-lg font-black">Building Blocks (Everything Already Built)</h2>
         <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {BLOCKS.map(([name, what]) => (
             <div key={name}>
@@ -93,7 +93,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       </section>
 
       <section className="card mb-5 p-5" data-changing-parts>
-        <h2 className="mb-1 text-lg font-black">Changing parts and their recordings</h2>
+        <h2 className="mb-1 text-lg font-black">Changing Parts and Their Recordings</h2>
         <p className="mb-3 text-sm text-muted">What the phone fills in each call, and the recordings it uses. Open a group to pick or replace its recordings.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {PARTS.map(([name, what, re]) => {

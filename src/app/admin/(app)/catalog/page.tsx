@@ -16,10 +16,10 @@ function CategoryForm({ c }: { c?: Category }) {
     <form action={saveCategoryAction} className="grid gap-3 sm:grid-cols-6">
       {c && <input type="hidden" name="id" value={c.id} />}
       <div className="sm:col-span-3"><label className="label">Name *</label><input name="name" defaultValue={c?.name} className="input" required /></div>
-      <div><label className="label">Phone key</label><input name="ivrDigit" type="number" min={1} max={8} defaultValue={c?.ivrDigit ?? ""} className="input" placeholder="1-8" /></div>
+      <div><label className="label">Phone Key</label><input name="ivrDigit" type="number" min={1} max={8} defaultValue={c?.ivrDigit ?? ""} className="input" placeholder="1-8" /></div>
       <div><label className="label">Sort</label><input name="sortOrder" type="number" defaultValue={c?.sortOrder ?? 0} className="input" /></div>
-      <div className="sm:col-span-3"><label className="label">Spoken on phone as</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
-      <div className="sm:col-span-6"><label className="label">Description (landing page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
+      <div className="sm:col-span-3"><label className="label">Spoken on Phone As</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
+      <div className="sm:col-span-6"><label className="label">Description (Landing Page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
       <div className="flex items-center gap-2 font-semibold sm:col-span-4"><Segmented name="active" defaultOn={c?.active ?? true} ariaLabel="Active (shown on website & phone)" /> Active (shown on website & phone)</div>
       <button className="btn-dark sm:col-span-2">{c ? "Save category" : "Add category"}</button>
     </form>
@@ -31,7 +31,7 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
       {p && <input type="hidden" name="id" value={p.id} />}
       <div className="sm:col-span-3">
-        <label className="label">Item name *</label>
+        <label className="label">Item Name *</label>
         <input name="name" defaultValue={p?.name} className="input" required />
         {/* S22 (Nov 29, 2026): the phone's jumping balloons menu finds each balloon by its name */}
         {p && balloonEntry(p.name) && (
@@ -47,17 +47,17 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
-      <div className="sm:col-span-2"><label className="label">Price per rental ($) *</label><input name="price" defaultValue={p ? (p.priceCents / 100).toFixed(2) : ""} className="input" inputMode="decimal" required /></div>
-      <div className="sm:col-span-2"><label className="label">Units owned *</label><input name="quantity" type="number" min={0} defaultValue={p?.quantity ?? 1} className="input" required /></div>
-      <div className="sm:col-span-2"><label className="label">Phone menu order</label><input name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} className="input" /></div>
+      <div className="sm:col-span-2"><label className="label">Price per Rental ($) *</label><input name="price" defaultValue={p ? (p.priceCents / 100).toFixed(2) : ""} className="input" inputMode="decimal" required /></div>
+      <div className="sm:col-span-2"><label className="label">Units Owned *</label><input name="quantity" type="number" min={0} defaultValue={p?.quantity ?? 1} className="input" required /></div>
+      <div className="sm:col-span-2"><label className="label">Phone Menu Order</label><input name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-2" data-size-order>
-        <label className="label" htmlFor={`size-${p?.id ?? "new"}`}>Size order (1 = smallest)</label>
+        <label className="label" htmlFor={`size-${p?.id ?? "new"}`}>Size Order (1 = Smallest)</label>
         <input id={`size-${p?.id ?? "new"}`} name="sizeOrder" type="number" min={1} max={99} defaultValue={p?.sizeOrder ?? ""} className="input" placeholder="Leave empty if not a size" />
         <span className="mt-1 block text-xs text-muted">When this item is booked, the phone line offers the next size up or down in the same category.</span>
       </div>
       <div className="sm:col-span-4"><label className="label">Description</label><input name="description" defaultValue={p?.description} className="input" /></div>
       <div className="sm:col-span-2" data-dimensions><label className="label">Dimensions</label><input name="dimensions" defaultValue={p?.dimensions} className="input" placeholder="e.g. 15 by 15 feet" maxLength={120} /></div>
-      <div className="sm:col-span-6"><label className="label">What the phone voice says for “hear description”</label><textarea name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
+      <div className="sm:col-span-6"><label className="label">What the Phone Voice Says for “Hear Description”</label><textarea name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
       <div className="sm:col-span-4 text-sm text-muted">{p ? "Photo: use Upload photo above this form." : "Add the item first, then upload its photo."}</div>
       <div className="flex items-end gap-4 pb-2 sm:col-span-2">
         <div className="flex items-center gap-2 font-semibold"><Segmented name="active" defaultOn={p?.active ?? true} ariaLabel="Active" /> Active</div>
@@ -179,7 +179,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       )}
 
       <section className="card p-5">
-        <h2 className="mb-3 text-xl font-black">+ Add a new category</h2>
+        <h2 className="mb-3 text-xl font-black">+ Add a New Category</h2>
         <CategoryForm />
       </section>
     </div>

@@ -50,10 +50,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full space-y-6">
       <PageHeader title="Staff" subtitle="Accounts are deactivated, never deleted. Deactivating signs the person out everywhere." />
-      <Section title="Your sign-in username">
+      <Section title="Your Sign-in Username">
         <OwnerUsernameForm initial={settings.ownerUsername} />
       </Section>
-      <Section title="Add a staff member">
+      <Section title="Add a Staff Member">
         <AddStaffForm />
       </Section>
       <Section title={`Accounts (${users.length})`}>
@@ -79,7 +79,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       </Section>
       {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
       <DevicesSection />
-      <Section title="What each role can do">
+      <Section title="What Each Role Can Do">
         <table className="w-full text-sm" data-staff-permissions>
           <thead>
             <tr><th className="th">Area</th><th className="th">{n.owner}</th><th className="th">{n.secretary}</th><th className="th">{n.delivery}</th></tr>

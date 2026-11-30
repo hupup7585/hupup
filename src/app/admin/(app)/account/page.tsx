@@ -19,12 +19,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const [u] = me.userId ? await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, me.userId)).limit(1) : [];
   return (
     <div className="w-full" data-account>
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">My account</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">My Account</h1>
       <p className="mb-5 text-muted">
         {me.name} · <span className="capitalize">{me.role}</span> · {formatPhone(me.phone)}{u?.username ? ` · username ${u.username}` : ""}
       </p>
       <section className="card mb-5 p-5" data-signin-way>
-        <h2 className="mb-1 text-lg font-bold">My preferred sign-in way</h2>
+        <h2 className="mb-1 text-lg font-bold">My Preferred Sign-in Way</h2>
         <p className="mb-3 text-sm text-muted">The sign-in page on this device opens on this choice. You can always pick another one there.</p>
         <form action={setSignInWayAction} className="flex flex-wrap items-center gap-2">
           <select name="way" defaultValue={way} className="input w-56" aria-label="Preferred sign-in way">
@@ -46,7 +46,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <PasswordForm hasPassword={Boolean(u?.passwordHash)} />
       </section>
       <section className="card mt-5 p-5" id="devices" data-devices>
-        <h2 className="mb-1 text-lg font-bold">Signed-in devices</h2>
+        <h2 className="mb-1 text-lg font-bold">Signed-in Devices</h2>
         <p className="mb-3 text-sm text-muted">
           You are signed in on {sessions.length} {sessions.length === 1 ? "device" : "devices"}. Tick &ldquo;Keep me signed in on this device for 30 days&rdquo; when you sign in on your own phone or computer; other devices sign out after 12 hours.
         </p>

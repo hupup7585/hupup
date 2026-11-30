@@ -121,7 +121,7 @@ describe("Sola notices are written down (order 1094)", () => {
   it("Admin > System status lists the notices, a refused one with its reason", async () => {
     const { default: StatusPage } = await import("@/app/admin/(app)/status/page");
     const html = renderToStaticMarkup(await StatusPage({}));
-    expect(html).toContain("Sola payment notices");
+    expect(html).toContain("Sola Payment Notices");
     expect(html).toContain("11228112601");
     expect(html).toContain("Refused (401): no ck-signature header");
   });

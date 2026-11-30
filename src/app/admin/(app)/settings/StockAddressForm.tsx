@@ -9,7 +9,7 @@ export default function StockAddressForm({ initial }: { initial: string }) {
   return (
     <form action={action} className="grid gap-3">
       <label className="block">
-        <span className="label">Stock / warehouse address</span>
+        <span className="label">Stock / Warehouse Address</span>
         <input name="stockAddress" defaultValue={initial} className="input" placeholder="Street, town, NY ZIP" autoComplete="off" />
         <span className="mt-1 block text-xs text-muted">The Delivery screen uses it as the start of the day&rsquo;s run and the &ldquo;back to stock&rdquo; stop. Leave empty to start routes from the driver&rsquo;s location.</span>
       </label>
