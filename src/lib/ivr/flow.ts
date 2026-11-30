@@ -5236,15 +5236,18 @@ const handlers: Record<string, Handler> = {
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
-    // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbes delivery
-    // time "every place"): a Saturday-night day booked on the phone keeps the delivery time the caller heard (Rabbeinu
-    // Tam + the Admin minutes), in the same words New booking saves, so the order page and delivery list show it
+    // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery
+    // time "every place"): a Saturday-night day booked on the phone keeps the delivery time the caller heard. The label
+    // comes from the one place New booking takes it (staffMutze's deliveryLabel, written "Shabbos", Abraham Nov 30,
+    // 12:42 AM), so the order page and delivery list show the same words for both; the phone already offered this
+    // Saturday (phoneMutzeSaturday), so the staff switch for regular weeks does not apply here
     const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
-    const { mutzeDeliveryAt } = await import("@/lib/staff-mutze");
-    const mutzeTime = (date: string) =>
-      phoneMutzeSaturday(date, settings as never, (iso) => dayInfo(iso, settings).closed)
-        ? `Mutze Shabbes, delivery from ${mutzeDeliveryAt(date, settings as never).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}`
-        : null;
+    const { staffMutze } = await import("@/lib/staff-mutze");
+    const mutzeTime = (date: string) => {
+      if (!phoneMutzeSaturday(date, settings as never, (iso) => dayInfo(iso, settings).closed)) return null;
+      const m = staffMutze(date, { ...(settings as object), staffMutzeEveryWeek: true } as never);
+      return m.ok ? m.deliveryLabel : null;
+    };
     for (const { o, t } of perDay) {
       const mt = mutzeTime(o.order.eventDate);
       await db

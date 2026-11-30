@@ -210,7 +210,7 @@ export async function createBookingAction(input: {
     holdExpiresAt: holdEnd ?? (input.payment === "link" || input.payment === "card" ? minutesFromNow(holdMin) /* New booking link (Abraham, Nov 13, 2026: 25 minutes) */ : null),
     customer: { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null },
     deliveryTime: input.deliveryTime || (mutze?.ok ? mutze.deliveryLabel : null),
-    notes: mutze?.ok ? [`Mutze Shabbes: ${mutze.deliveryLabel.replace("Mutze Shabbes, d", "D")}; pickup ${mutze.pickupLabel}.`, input.notes].filter(Boolean).join(" ") : input.notes || null,
+    notes: mutze?.ok ? [`Mutze Shabbos: ${mutze.deliveryLabel.replace("Mutze Shabbos, d", "D")}; pickup ${mutze.pickupLabel}.`, input.notes].filter(Boolean).join(" ") : input.notes || null,
     paymentMethod: null,
     paidCents: 0, // recorded just below with markPaid (Bookkeeping, full or short)
   });
