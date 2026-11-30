@@ -124,9 +124,9 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
             ["hoursSunday", "Sunday", "11:30-19:00"],
             ["hoursCholHamoed", "Chol Hamoed", "10:30-22:30"],
             ["hoursChanukah", "Chanukkah (Friday of Chanukkah still closes at chatzos)", "10:30-22:30"],
-            ["hoursMotzeiOpen", "Motzei Shabbos opens (\"tzeis+120\" = 2 hours after Shabbos ends)", "tzeis+120"],
-            ["hoursMotzeiCloseWinter", "Motzei Shabbos closes (winter)", "23:00"],
-            ["hoursMotzeiCloseSummer", "Motzei Shabbos closes (summer, 00:00 = midnight)", "00:00"],
+            ["hoursMotzeiOpen", "Mutze Shabbos opens (\"tzeis+120\" = 2 hours after Shabbos ends)", "tzeis+120"],
+            ["hoursMotzeiCloseWinter", "Mutze Shabbos closes (winter)", "23:00"],
+            ["hoursMotzeiCloseSummer", "Mutze Shabbos closes (summer, 00:00 = midnight)", "00:00"],
           ] as const
         ).map(([k, label, ph]) => (
           <label key={k} className="block">
@@ -135,7 +135,7 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           </label>
         ))}
         <label className="block">
-          <span className="label">Motzei Shabbos summer hours apply</span>
+          <span className="label">Mutze Shabbos summer hours apply</span>
           <select className="input" value={v.hoursMotzeiSeason} onChange={(e) => set("hoursMotzeiSeason", e.target.value)}>
             <option value="dst">While daylight saving time is in effect</option>
             <option value="summer">Always (summer hours)</option>

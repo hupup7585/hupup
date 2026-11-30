@@ -91,7 +91,7 @@ export const calendarRules: Record<string, Rule> = {
   hoursFridayOpen: rules.time,
   hoursMotzeiCloseWinter: rules.time,
   hoursMotzeiCloseSummer: rules.time,
-  hoursMotzeiOpen: (v) => (/^(tzeis(\+\d{1,3})?|([01]?\d|2[0-3]):[0-5]\d)$/.test(v.trim()) ? null : 'Motzei Shabbes opening: "tzeis+120" (2 hours after Shabbes), "tzeis", or a time like 20:00.'),
+  hoursMotzeiOpen: (v) => (/^(tzeis(\+\d{1,3})?|([01]?\d|2[0-3]):[0-5]\d)$/.test(v.trim()) ? null : 'Mutze Shabbos opening: "tzeis+120" (2 hours after Shabbos), "tzeis", or a time like 20:00.'),
   hoursMotzeiSeason: rules.oneOf(["dst", "winter", "summer"]),
 };
 

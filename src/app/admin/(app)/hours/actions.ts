@@ -26,7 +26,7 @@ export async function saveScheduleAction(fd: FormData) {
   const data = loadHours(await getSettings());
   const line = String(fd.get("line") ?? "");
   const group = String(fd.get("group") ?? "");
-  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night"];
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
   const days = {} as Schedule["days"];
   // Friday closing by season (Abraham, Nov 26, 2026; every department at 14:04): a Friday may end at "Season closing".
   // Every line, the website and office hours too (Abraham, Nov 26, 2026): the website shows the time in effect, not new words

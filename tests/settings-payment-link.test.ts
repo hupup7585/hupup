@@ -55,6 +55,6 @@ describe("Settings > Payment link", () => {
     // the preview uses the page's own rule: Saturday noon is inside Shabbes, with the reopening times filled in
     const c = await paymentsClosed(new Date("2027-01-23T17:00:00Z"));
     expect(c?.reason).toBe("Shabbes");
-    expect(c!.lines.join(" ")).toMatch(/Saturday night at \d{1,2}:\d{2} PM.*until \d{1,2}:\d{2} PM/);
+    expect(c!.lines.join(" ")).toMatch(/Mutze Shabbos at \d{1,2}:\d{2} PM.*until \d{1,2}:\d{2} PM/);
   });
 });

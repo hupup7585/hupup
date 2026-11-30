@@ -40,7 +40,7 @@ describe("the payment link over Shabbes", () => {
       const c = await paymentsClosed(min(candles, -10)); // after the 15-minute cut-off, before candle lighting
       expect(c?.reason).toBe("Shabbes");
       expect(c!.lines).toEqual([
-        `Our payments are closed for Shabbos, this link will open again right after Shabbos, on Saturday night at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}. Please make sure to finish your payment then, and your order will be all set.`,
+        `Our payments are closed for Shabbos, this link will open again right after Shabbos, on Mutze Shabbos at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}. Please make sure to finish your payment then, and your order will be all set.`,
         "A good Shabbos!",
       ]);
       expect(c!.reopens!.getTime()).toBe(end.getTime());
@@ -95,7 +95,7 @@ describe("the payment link over Shabbes", () => {
     const candles = erevCandleLighting("2029-05-18")!; // Friday
     const c = await paymentsClosed(min(candles, -10));
     expect(c?.lines).toEqual(["Payments are closed at this time."]);
-    expect(c!.lines.join(" ")).not.toMatch(/Saturday night/);
+    expect(c!.lines.join(" ")).not.toMatch(/Mutze Shabbos at/);
     const lockEnd = bookingLock(min(candles, 1)).opensAt!; // Monday night, after Shavuos
     expect(new Date(lockEnd.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay()).toBe(1);
     expect(await paymentsClosed(min(lockEnd, -1))).not.toBeNull(); // still closed a minute before Yom Tov ends

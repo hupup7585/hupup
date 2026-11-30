@@ -260,7 +260,7 @@ function grouped(sch: Schedule, words: (d: Day) => string, names: string[], dash
 
 /** A schedule in one line, e.g. "Sunday-Thursday 11 AM-2 PM and 7:30 PM-10 PM; Friday 11 AM-Chatzos". */
 export function scheduleWords(sch: Schedule): string {
-  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night"];
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
   return grouped(sch, (d) => (d.closed ? "" : winWords(d.windows)), names, "-")
     .map(([day, w]) => `${day} ${w}`)
     .join("; ");
@@ -268,7 +268,7 @@ export function scheduleWords(sch: Schedule): string {
 
 /** Website / office hours as "Day: hours" lines (the website Hours card and main menu key 7). */
 export function officeLines(sch: Schedule, at: Date = new Date()): string[] {
-  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday night"];
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
   // A season Friday (Abraham, Nov 26, 2026: the office closes Friday with customer service) shows the time in effect
   // now, e.g. "3:00 PM" in winter, so the website never shows new words
   const end = (to: string) => (to.trim().toLowerCase() === "season" ? (seasonClose(sch, at) ?? to) : to);
