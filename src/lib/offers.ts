@@ -137,7 +137,14 @@ export async function bestOfferFor(
   customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
 ): Promise<{ discountCents: number; note: string | null }> {
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026): no promos, discounts or offers those weeks
-  const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun } = await import("@/lib/holiday-rentals");
+  const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun, thuSunBlocked } = await import("@/lib/holiday-rentals");
+  // A14: the whole Thursday to Sunday and the Monday pickup are checked against the full calendar settings
+  const thuSunStops = async (thu: string) => {
+    // never a second settings read here: this runs inside the booking's transaction (it waited on itself)
+    const cal = { ...(await import("@/lib/settings")).SETTING_DEFAULTS, ...Object.fromEntries(Object.entries(s as object).filter(([, v]) => v !== undefined)) } as never;
+    const { dayInfo } = await import("@/lib/jewish-calendar");
+    return thuSunBlocked(thu, cal, (iso) => dayInfo(iso, cal).closed);
+  };
   // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
   // Deep check Nov 29 14:58 V39-5: a Chanukah Friday to Sunday booked before decision 38 (saved as Friday plus Mutze
   // Shabbes) keeps the price it was booked and paid at; refreshing its total no longer adds half a day more
@@ -171,7 +178,7 @@ export async function bestOfferFor(
   }
   if (noPromosOn(o.eventDate, s as never)) return { discountCents: 0, note: null };
   // Thursday to Sunday is its own price (1.5 times), never combined with the others (a customer discount included)
-  if (on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
+  if (on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
   const options: { discountCents: number; note: string }[] = [];
   // Laser tag's third set at half price never stacks with a customer discount or the 4th Sunday (Abraham, Nov 26,
   // 2026): those are worked out on the full catalog prices, and only a bigger saving than the half price replaces it

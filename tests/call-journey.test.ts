@@ -14,6 +14,7 @@ import { db, schema } from "@/lib/db";
 import { handleCallStatus, handleVoice } from "@/lib/ivr/flow";
 import { callJourney, journeyStats, redactDigits } from "@/lib/call-journey";
 import { addDays, todayISO } from "@/lib/dates";
+import { checkEventDate } from "@/lib/jewish-calendar";
 
 const SID = "CAjourney1";
 const call = (action: string, body: Record<string, string> = {}, q: Record<string, string> = {}) =>
@@ -34,7 +35,7 @@ function workday() {
   for (let i = 3; i < 20; i++) {
     const d = addDays(todayISO(), i);
     const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
-    if (wd >= 0 && wd <= 4) return d;
+    if (wd >= 0 && wd <= 4 && checkEventDate(d).ok) return d; // A7: never a weekday Yom Tov (Pesach Apr 22, 2027)
   }
   throw new Error("no day");
 }

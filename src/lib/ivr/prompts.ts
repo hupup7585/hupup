@@ -1141,7 +1141,23 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     try {
       const raw = fl?.value ?? "[]";
       const v = (typeof raw === "string" ? JSON.parse(raw) : raw) as (FlagForPlay & { toRaw?: string; oldWords?: string | null })[];
-      flags = Array.isArray(v) ? v.map((f) => ({ ...f, to: f.toRaw ?? f.to, recorded: f.oldWords ?? null })) : [];
+      // Deep check Nov 30 06:00 A1 (Y6 / Z33 rest): a flag saved before c4637400 with a hold of 100+ minutes has no new
+      // words (the old number forms stopped at 99), so the whole old "ten minutes" recording kept playing, and saving
+      // the same value again changes nothing. The new words are made here from the recorded words, only the number
+      // changed (Abraham's approved sentence), as a new save does.
+      const rf = Array.isArray(v) && v.some((f) => !f.newWords && f.source?.startsWith("setting:")) ? await import("@/lib/recording-flags") : null;
+      flags = Array.isArray(v)
+        ? v.map((f) => {
+            const to = f.toRaw ?? f.to;
+            let newWords = f.newWords;
+            if (!newWords && rf && f.source?.startsWith("setting:")) {
+              const said = f.oldWords ?? (out[f.slot as PromptKey]?.text?.trim() || (PROMPTS as Record<string, { text: string }>)[f.slot]?.text) ?? null;
+              const fromRaw = (f as { fromRaw?: string }).fromRaw ?? rf.MADE_WITH_DEFAULTS[rf.valueKey(f.slot, f.source)] ?? "";
+              newWords = rf.wordsWithValue(said, f.source, fromRaw, String(to ?? ""));
+            }
+            return { ...f, to, newWords, recorded: f.oldWords ?? null };
+          })
+        : [];
     } catch {
       flags = [];
     }

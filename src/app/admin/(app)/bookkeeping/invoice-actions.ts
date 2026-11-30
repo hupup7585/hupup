@@ -4,7 +4,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { BooksError, parseMoney, requireBooks } from "@/lib/books";
-import { createDoc, docFromBooking, issueDoc, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
+import { createDoc, docFromBooking, issueDoc, makeOnce, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
 import { todayISO } from "@/lib/dates";
 
 /** Customer billing actions (Bookkeeping spec 3). Every change is in the audit log. */
@@ -75,7 +75,9 @@ export async function createDocAction(f: FormData) {
 export async function fromBookingAction(f: FormData) {
   return run(async (userId) => {
     const kind = s(f, "kind") === "quote" ? "quote" : "invoice";
-    const doc = await docFromBooking(orderIdFromParam(s(f, "orderId")), kind, userId, Number(s(f, "termsDays") || 0));
+    const orderId = orderIdFromParam(s(f, "orderId"));
+    // A24: pressed twice made two drafts from the same booking
+    const doc = await makeOnce(`from-booking:${orderId}:${kind}`, 15, userId, () => docFromBooking(orderId, kind, userId, Number(s(f, "termsDays") || 0)));
     return { msg: `${doc.number} drafted from booking number ${s(f, "orderId")}. Check it, then issue it.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
   });
 }

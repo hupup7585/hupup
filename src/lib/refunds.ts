@@ -75,22 +75,42 @@ export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> 
     return pay ? { ...pay, leftCents: refundable(o) } : null;
   };
   if (o.paymentGroupId) return old();
-  const rows = (
+  const all = (
     await exec.execute(
-      sql`SELECT ref, amount_cents AS cents FROM book_entries WHERE order_id = ${o.id} AND kind = 'income' AND source = 'auto' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%' ORDER BY id`,
+      sql`SELECT kind, ref, amount_cents AS cents FROM book_entries WHERE order_id = ${o.id} AND source = 'auto' AND ((kind = 'income' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%') OR kind = 'refund') ORDER BY id`,
     )
-  ).rows as { ref: string; cents: number }[];
+  ).rows as { kind: string; ref: string; cents: number }[];
+  const rows = all.filter((r) => r.kind === "income");
   if (!rows.length) return old();
   // Deep check Nov 29 08:58 D8 (T10 completed): refunds already given are taken from the latest card payments first (the
   // order in which Admin refunds them), so the next refund goes to the latest charge that still has money on it, for at
-  // most what is left on that charge (deposit $50 + balance $100, $100 refunded: the next one goes to the deposit)
-  let given = o.refundedCents;
+  // most what is left on that charge (deposit $50 + balance $100, $100 refunded: the next one goes to the deposit).
+  // Deep check Nov 30 06:00 A16: each refund in the books counts against the charges made BEFORE it (a $200 charge
+  // refunded in full, then a new $200 charge: the next refund goes to the new charge; before, the refund was taken from
+  // the new charge and Admin sent the refund to the old, already refunded one). Refunds not in the books (e.g. made in
+  // Stripe's dashboard before Admin saw them) are taken from the latest charges, as before.
+  const left = rows.map((r) => ({ ref: r.ref, left: Number(r.cents) }));
+  let seen = 0;
+  let booked = 0;
+  for (const e of all) {
+    if (e.kind === "income") {
+      seen++;
+      continue;
+    }
+    let amount = Number(e.cents);
+    booked += amount;
+    for (let i = seen - 1; i >= 0 && amount > 0; i--) {
+      const used = Math.min(amount, left[i].left);
+      left[i].left -= used;
+      amount -= used;
+    }
+  }
+  let given = Math.max(0, o.refundedCents - booked);
   let pick: { ref: string; left: number } | null = null;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const cents = Number(rows[i].cents);
-    const used = Math.min(given, cents);
+  for (let i = left.length - 1; i >= 0; i--) {
+    const used = Math.min(given, left[i].left);
     given -= used;
-    if (!pick && cents - used > 0) pick = { ref: rows[i].ref, left: cents - used };
+    if (!pick && left[i].left - used > 0) pick = { ref: left[i].ref, left: left[i].left - used };
   }
   if (!pick) return { provider: /^(pi|ch|py)_/.test(rows[rows.length - 1].ref) ? "stripe" : "sola", ref: rows[rows.length - 1].ref, leftCents: 0 };
   const provider: Provider = /^(pi|ch|py)_/.test(pick.ref) ? "stripe" : "sola";

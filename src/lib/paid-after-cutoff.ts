@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /*
@@ -28,6 +28,16 @@ export async function reviewPaidAfterCutoff(orderId: number, choice: "confirm" |
   if (!o) return { ok: false, message: "Order not found." };
   const { latestAttentionReason } = await import("@/lib/status-history");
   if (o.status !== "NEEDS_ATTENTION" || !isPaidAfterCutoff(await latestAttentionReason(orderId))) return { ok: false, message: "This order is not waiting for the Owner's review any more." };
+  // Deep check Nov 30 06:00 A5: Confirm pressed twice (a double click, two tabs) passed the check above twice and sent the
+  // customer the payment-received text and email twice. The review is claimed once, under the order's row lock.
+  const claimed = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
+    const done = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.paid_after_cutoff_review_claim' AND entity_type = 'order' AND entity_id = ${String(orderId)} AND created_at > now() - interval '2 minutes' LIMIT 1`);
+    if (done.rows.length) return false;
+    await tx.insert(schema.auditLog).values({ userId, action: "order.paid_after_cutoff_review_claim", entityType: "order", entityId: String(orderId), after: { choice } });
+    return true;
+  });
+  if (!claimed) return { ok: false, message: "This order is not waiting for the Owner's review any more." };
   const { setOrderStatus, getPaymentGroup } = await import("@/lib/orders");
   // Deep check Nov 30 (06:15 merge): the payment covers every day of the booking, so every day still flagged for this
   // review is confirmed or cancelled together (one day was left in Needs attention)
