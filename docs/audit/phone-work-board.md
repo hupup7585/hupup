@@ -128,3 +128,5 @@ again), V39-4 (welcome back laser sets), V39-5 (Chanukah 2026 old bookings), V39
 before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head d100288): typecheck pass, full suite 4,178 passed / 0 failed, build pass, key 8 6/6.**
 
 - **V40 DONE by claude/ecstatic-bell-2wqvwk** (no bug; one decision, V40-1; a whole-call test added): deep check of decision 29 (f4bf868, 8fa31f7: every add-on offer says the real price charged; ocean balls second day charged), in the 6:10 PM batch. No open phone code item was left in any column.
+
+- **V41 in progress by claude/ecstatic-bell-2wqvwk**: check of the combined code on live 2312a9d where the 14:58 (V) and 08:58 (D) fixes touched the same functions (voidUnclearAfterPaid V26+D30, cs-closed-key V7+D11, hours-schedule V4+D12, releaseExpired V13/V39-6, refunds V16+D8, invoice-send V18+D7, catalog/text-alerts V1+D-list).
