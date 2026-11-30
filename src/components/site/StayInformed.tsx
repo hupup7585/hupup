@@ -71,7 +71,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               </p>
             ) : (
               <button type="submit" disabled={pending || Boolean(disabledReason)} className="hu-btn disabled:opacity-60">
-                {pending ? "Signing up..." : "Sign Me Up"}
+                {pending ? "Signing Up..." : "Sign Me Up"}
               </button>
             )}
           </form>
