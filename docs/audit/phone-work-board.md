@@ -159,4 +159,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 - **V48 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj a4575cf**: the billing address is checked (line 321) before the staff hold and Payment pending changes (323 on); with the sola-every-time test-clock fix, billing-address-boxes, charge-card-now, charge-card-now-multiday, sola-every-time, tax-exempt and the V39-1 group test pass there (6 files, 52 tests).
 
-- **V49 in progress by claude/ecstatic-bell-2wqvwk** (main session asked): decision 47 (every item and add-on two full days on a two-full-day booking): check every other place that computes or says that price (closed-day offer line, read-backs, cart, website quote and checkout, New booking preview, receipt / invoice lines, the Sola amount), with tests.
+- **V49 DONE by claude/ecstatic-bell-2wqvwk** (main session asked; was in progress): decision 47 (every item and add-on two full days on a two-full-day booking): check every other place that computes or says that price (closed-day offer line, read-backs, cart, website quote and checkout, New booking preview, receipt / invoice lines, the Sola amount), with tests.
+
+- **V49 result**: every other place that says or charges a two-full-day price reads the one offer (bestOfferFor): the phone's
+  add-on prices (decision 29), cart and read-backs, website quote and checkout, New booking preview, invoice / pay page line
+  ("Closed day: 2 days", one line), the Sola amount; the closed-day offer line and box 18 multiply the item's own price by
+  the days (right). **Fixed here**: the Friday plus Mutze Shabbes branch at 2 or 3 days (Owner setting) still charged the
+  rentals only (ocean balls one day, heard $10): now every line, whole-call test. **Decision (V49-2)**: at 2 or 3 days
+  box 149 still says "charged for only one and a half days, a total of {price}" (Abraham's approved words; the price is right).
