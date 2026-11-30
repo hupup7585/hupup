@@ -379,3 +379,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   text; opened after the cut-off the link is closed with that week's times, "A Good Shabbos!", no pay button, items held
   to the end of the hour after Shabbos; payable at Shabbos end and 59 minutes after; expired at 61 minutes. Test
   deep-check-1130e-chanukah-friday-cutoff-call (2/2).
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live f48fce6
+  (Saturday night after Shabbos, a caller asking for tonight gets same_day_closed, never a booking) and 76405b0 (Check
+  availability again keeps a phone Mutze Shabbos Saturday booking's items, its same-day cut-off still applies). The
+  remaining closed-day checks (openDayNear, itemFreeOn: the nearest-date suggestions) leave Saturday night out, which is
+  the safe choice (offering it there would need the Mutze notice). Their tests and the Mutze phone tests pass.
