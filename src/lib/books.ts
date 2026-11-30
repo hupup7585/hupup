@@ -368,10 +368,19 @@ export async function openInvoices(asOf?: string) {
   const inv = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.status, "open"))).filter((i) => i.kind === "invoice" && i.manualStatus !== "written_off" && (!asOf || i.issueDate <= asOf));
   const paid = await invoicePaidCents(inv.map((i) => i.id), asOf);
   const credits = await creditsFor(inv.map((i) => i.id), asOf);
+  // Deep check Nov 30 11:58 B43: an invoice made from a booking is owed only what the booking still costs: nothing once
+  // the booking is cancelled (its refund already lowered "received", so a cancelled and refunded booking showed its
+  // whole total as owed in money owed to you, the balance sheet and the overdue reminders), and never more than the
+  // booking's total now (Tax exempt ticked, an item taken off)
+  const orderIds = [...new Set(inv.map((i) => i.orderId).filter((x): x is number => x != null))];
+  const ords = orderIds.length ? await db.select({ id: schema.orders.id, status: schema.orders.status, total: schema.orders.totalCents, sub: schema.orders.subtotalCents }).from(schema.orders).where(inArray(schema.orders.id, orderIds)) : [];
+  const byId = new Map(ords.map((o) => [o.id, o]));
   return inv.map((i) => {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
-    return { ...i, paidCents: p, creditCents: c, balanceCents: i.amountCents - p - c };
+    const o = i.orderId != null ? byId.get(i.orderId) : undefined;
+    const owed = !o ? i.amountCents : o.status === "CANCELLED" ? Math.min(i.amountCents, p + c) : Math.min(i.amountCents, o.total ?? o.sub);
+    return { ...i, paidCents: p, creditCents: c, balanceCents: owed - p - c };
   });
 }
 
