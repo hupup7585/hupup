@@ -133,4 +133,4 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 - **V42 DONE by claude/ecstatic-bell-2wqvwk** (5acc2e8, rest of V32): address-problem texts held over Shabbes are claimed before sending (two overlapping job runs texted twice, or wrote back a stale copy erasing the sent mark). Test fails before, passes after; 9 address-check files pass.
 
-- **V43 in progress by claude/ecstatic-bell-2wqvwk**: check of the Admin session's order 1096 payment fix (optimistic-lovelace 8e50485, not merged yet).
+- **V43 DONE (finding, for the Admin session; HOLD 8e50485 until fixed)**: with the order 1096 fix a staff partial card payment stays Payment pending; a later Charge card now for the rest sets a ~25 min hold; unpaid, that hold ends, the release job skips it (money on it) and stock stops counting it, so a deposit-paid booking can be double booked. Proven on that branch; sent to its session and the main session with a fix (count Payment pending with money on it as holding its items).
