@@ -4,6 +4,7 @@
  * the billing street, city, state and ZIP. Neither checked: the billing address must be typed before the card page
  * opens. Shared by the browser screens and the server (no database here).
  */
+import { splitUsAddress } from "@/lib/address-split";
 export const BILLING_SAME_AS_DELIVERY = "Billing address is the same as the delivery address";
 export const BILLING_SAME_AS_HOME = "Billing address is the same as the home address";
 /** Staff only (Admin) */
@@ -13,15 +14,10 @@ export type BillingChoice = "delivery" | "home" | "typed";
 export type BillingFields = { street?: string; city?: string; state?: string; zip?: string };
 export type BillingInput = { choice: BillingChoice } & BillingFields;
 
-/** "99 Nowhere Lane, Unit 2, Monroe, NY 10950" -> street, city, state, zip (anything unclear stays in the street). */
+/** "99 Nowhere Lane, Unit 2, Monroe, NY 10950" -> street, city, state, zip (anything unclear stays in the street); the
+ *  same parser as the payment link prefill (src/lib/address-split.ts). */
 export function splitBillingAddress(address: string | null | undefined): BillingFields {
-  const a = (address ?? "").replace(/\s+/g, " ").trim();
-  if (!a) return {};
-  const parts = a.split(",").map((p) => p.trim()).filter(Boolean);
-  const m = /^([A-Za-z]{2}|New York)\s+(\d{5})(?:-\d{4})?$/.exec(parts.at(-1) ?? "");
-  if (m && parts.length >= 3) return { street: parts.slice(0, -2).join(", "), city: parts.at(-2), state: m[1].length === 2 ? m[1].toUpperCase() : "NY", zip: m[2] };
-  const zip = a.match(/\b(\d{5})\b(?!.*\d{5})/)?.[1];
-  return { street: a, ...(zip ? { zip } : {}) };
+  return splitUsAddress(address);
 }
 
 /** A typed billing address: street, city, state (2 letters) and a 5-digit ZIP. Null = fine, else what is missing. */

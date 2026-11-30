@@ -1,3 +1,4 @@
+import { splitUsAddress } from "@/lib/address-split";
 /**
  * Payment link prefill (Abraham, Nov 26, 2026, 13:25 ET): when the secure card page opens, everything the customer
  * already gave is filled in from the order (name, phone, email, delivery address, the items and the delivery and pickup
@@ -38,16 +39,10 @@ export function splitName(name: string | null | undefined): { firstName?: string
   return parts.length === 1 ? { firstName: parts[0] } : { firstName: parts.slice(0, -1).join(" "), lastName: parts.at(-1) };
 }
 
-/** "99 Nowhere Lane, Unit 2, Monroe, NY 10950" -> street, city, state, zip (anything unclear stays in the street). */
+/** "99 Nowhere Lane, Unit 2, Monroe, NY 10950" -> street, city, state, zip (anything unclear stays in the street). One
+ *  parser with the card's billing address (src/lib/address-split.ts): also "Monroe NY 10950" and "Monroe, NY, 10950". */
 export function splitAddress(address: string | null | undefined): { street?: string; city?: string; state?: string; zip?: string } {
-  const a = (address ?? "").replace(/\s+/g, " ").trim();
-  if (!a) return {};
-  const parts = a.split(",").map((x) => x.trim()).filter(Boolean);
-  const tail = parts.at(-1) ?? "";
-  const m = tail.match(/^([A-Za-z]{2})\s+(\d{5})(?:-\d{4})?$/) ?? tail.match(/^(New York)\s+(\d{5})$/i);
-  if (m && parts.length >= 3) return { street: parts.slice(0, -2).join(", "), city: parts.at(-2), state: m[1].length === 2 ? m[1].toUpperCase() : "NY", zip: m[2] };
-  const zip = a.match(/\b(\d{5})\b(?!.*\d{5})/)?.[1];
-  return { street: a, ...(zip ? { zip } : {}) };
+  return splitUsAddress(address);
 }
 
 const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
