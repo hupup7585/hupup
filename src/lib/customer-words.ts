@@ -31,6 +31,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   booktabs: { title: "Bookkeeping tab names (staff screens only)", help: "The names of the Bookkeeping pages, in the side menu and as each page's big title. Customers never see these. Changing a name changes only the words, never what the page shows.", staff: true },
   outcomes: { title: "Call outcome names (staff screens only)", help: "How each phone call ended, as shown on the Call log, a customer's page and Search. Customers never see these. Changing a name changes only the words.", staff: true },
+  driverbuttons: { title: "Driver screen buttons (staff screens only)", help: "The buttons on each stop of the Deliveries and driver screen. Customers never see these. Changing a word changes only the button's name, never what it does.", staff: true },
   stages: { title: "Delivery stage names (staff screens only)", help: "The names of each stop's stage on the Deliveries screen and the driver screen. Customers never see these. Changing a name changes only the words, never what the buttons do.", staff: true },
   roles: { title: "Staff role names (staff screens only)", help: "The names of the three staff roles on the Staff page. Customers never see these. Changing a name changes only the words, never what each role can do.", staff: true },
   tasks: { title: "Task words (staff screens only)", help: "The task status and priority names on Tasks, on each task, on the My tasks card and in the task downloads. Customers never see these. Changing a name changes only the words, never how a task works.", staff: true },
@@ -138,6 +139,15 @@ export const WORD_DEFS: WordDef[] = [
   W("outcomes", "outcome.dropped", "Hung up \u00b7 hold released (outcome)", "Hung up \u00b7 hold released", "The caller hung up with items in the cart; the items went back into stock.", "Hung up \u00b7 hold released", 60),
   W("outcomes", "outcome.forwarded", "Transferred to you (outcome)", "Transferred to you", "The call was passed to a staff phone.", "Transferred to you", 60),
   W("outcomes", "outcome.voicemail", "Left a voicemail (outcome)", "Left a voicemail", "The caller left a voicemail.", "Left a voicemail", 60),
+  // Driver screen buttons (settings plan, step 5; src/app/admin/deliveries/StopActions.tsx)
+  W("driverbuttons", "driver.call", "Call button", "Call", "Phones the customer.", "Call", 100),
+  W("driverbuttons", "driver.sendTemplate", "Send text button", "Send template text", "Sends the delivery text picked in the list.", "Send template text", 100),
+  W("driverbuttons", "driver.addPhoto", "Add photo button", "Add photo", "Takes or picks a photo of the stop.", "Add photo", 100),
+  W("driverbuttons", "driver.markDelivered", "Mark delivered button", "Mark delivered", "Marks the delivery done.", "Mark delivered", 100),
+  W("driverbuttons", "driver.markPickedUp", "Mark picked up button", "Mark picked up", "Marks the pickup done.", "Mark picked up", 100),
+  W("driverbuttons", "driver.reportProblem", "Report a problem button", "Report a problem", "Opens the box to tell the office what went wrong.", "Report a problem", 100),
+  W("driverbuttons", "driver.problemHint", "Problem box hint", "What happened? For example: no one home, wrong address, item damaged", "The grey hint inside the problem box.", "What happened? For example: no one home, wrong address, item damaged", 100),
+  W("driverbuttons", "driver.sendToOffice", "Send to the office button", "Send to the office", "Sends the problem to the office (they get an email).", "Send to the office", 100),
   // Delivery stage names (settings plan, step 5; src/lib/delivery-stages.ts)
   W("stages", "stage.booked", "Booked", "Booked", "The stop is booked; the driver has not left yet.", "Booked", 40),
   W("stages", "stage.out_for_delivery", "Out for delivery", "Out for delivery", "The driver is on the way to deliver.", "Out for delivery", 40),
