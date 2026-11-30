@@ -208,4 +208,8 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   058b1d55 the main session's copies are kept: 27.1 identical; 26 as live (right after the added line, never after
   payment, Hark 12:11 AM), this branch's after-payment version reverted. W14 = V49 (ecstatic-bell, live): live's
   offers.ts kept; this branch's W14 test passes on it. **ready to merge: `claude/jolly-newton-nrwhrb`** (contains live
-  058b1d55; the W list and the time-bomb fixes).
+  058b1d55; the W list and the time-bomb fixes). On the merged result: typecheck pass, full suite **4,418 passed / 0
+  failed**, build pass, key 8 test 6/6. No open phone item is unclaimed: the main session has 23, 24 + 28.2, 26, 27.3 and
+  29's payment side in progress; 21 waits for Abraham's OK on the piece texts. The deep-check session can take 29's
+  payment side (Sola notice after the cut-off -> NEEDS_ATTENTION "paid_after_cutoff", hold kept, Owner email after
+  havdalah) if the main session posts it here.
