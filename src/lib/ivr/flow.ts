@@ -1305,14 +1305,38 @@ export function addedVars(a: { name: string; qty: number; date: string; date2?: 
  * Box 18's second day (Abraham, Nov 22, 2026): the next day, only when it is open and the item is free through its
  * pickup; "{price} more" = half the one-day price (the full one-day price on Chanukah and Chol Hamoed).
  */
-async function secondDay(p: { id: number; quantity: number; priceCents: number }, date: string) {
+async function secondDay(p: { id: number; quantity: number; priceCents: number; categoryId?: number }, date: string, ctx?: Ctx) {
   const cal = await getSettings();
   const next = addDays(date, 1);
   if (dayInfo(next, cal).closed) return null;
+  // Deep check Nov 30 11:58 B40: never past the last date the phone books (entering that date is refused)
+  if (next > lastPhoneDate(todayISO())) return null;
   const after = pickupDateFor(next, cal as never);
   if ((await checkBookable(p.id, p.quantity, date, db, after)) <= 0) return null;
   const days = perDayRules(date, cal as never) || perDayRules(next, cal as never) ? 2 : 1.5;
+  // Deep check Nov 30 11:58 B36 / B37: two days are their own price, never with an offer (Abraham, Nov 20, 2026), so for
+  // a caller whose one day gets the free 4th Sunday or their customer discount, "{price} more" was far less than the
+  // real difference. Key 2 is not offered then (box 18 plays as when the next day cannot be added); the price said is
+  // always the price charged.
+  if (ctx && (await oneDayHasOffer(ctx, p, date, cal))) return null;
   return { next, after, days, moreCents: Math.round(p.priceCents * (days - 1)) };
+}
+
+/** B36 / B37: would this caller's one-day booking of the item get the 4th Sunday or their customer discount? */
+async function oneDayHasOffer(ctx: Ctx, p: { id: number; priceCents: number; categoryId?: number }, date: string, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { noPromosOn } = await import("@/lib/holiday-rentals");
+  if (noPromosOn(date, cal as never)) return false;
+  const phone = callerPhoneOf(ctx);
+  if (!phone) return false;
+  const { discountForPhone, discountCents } = await import("@/lib/customer-discounts");
+  const cd = await discountForPhone(db, phone, todayISO());
+  if (cd && discountCents(cd, p.priceCents) > 0) return true;
+  if (!(cal.offerFourthSundayOn === true || (cal.offerFourthSundayOn as unknown) === "true")) return false; // as offers.ts on()
+  const [cust] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  if (!cust) return false;
+  const [cat] = p.categoryId ? await db.select({ name: categories.name }).from(categories).where(eq(categories.id, p.categoryId)) : [];
+  const { fourthSundayDiscount } = await import("@/lib/offers");
+  return (await fourthSundayDiscount(db, { id: 0, customerId: cust.id, eventDate: date }, [{ id: 0, productId: p.id, qty: 1, unitPriceCents: p.priceCents, category: cat?.name ?? "" }])) > 0;
 }
 
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
@@ -3690,7 +3714,7 @@ const handlers: Record<string, Handler> = {
     // Box 18 (Abraham, Nov 22, 2026): the item is known: book it, add the next day too, or another date
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
-      const two = await secondDay(prod, date);
+      const two = await secondDay(prod, date, ctx);
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0 }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
@@ -3716,7 +3740,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "qty", { p, d: date });
     }
     const prod = d === "2" && ctx.query.get("t") === "1" ? await getProduct(Number(p)) : null;
-    const two = prod ? await secondDay(prod, date) : null;
+    const two = prod ? await secondDay(prod, date, ctx) : null;
     if (!two) {
       if (d) sp(vr, ctx, "not_valid");
       return back(vr, "date-ask", { p, d: date });
