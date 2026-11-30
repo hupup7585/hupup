@@ -155,20 +155,18 @@ async function sayName(target: VR | Gather, text: string) {
 const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
 function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   spLine(target, ctx, key, vars, opts);
-  if (key === "box25_added" && !ctx.session?.data?.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
-    spLine(target, ctx, "delivery_someone_home");
-    SOMEONE_HOME.set(ctx.prompts, true);
-  }
+  // Abraham, Nov 30, 2026, 12:56 PM ET (final): the someone-home line no longer plays after the added line; it plays
+  // once, at the end of a paid delivery call (the goodbye step)
 }
 /**
  * Deep check Nov 30, X6: the someone-home line inside a key menu could be cut off by a key (and still count as said).
  * The first time in a call, the added line and the someone-home line play before the keys start (nothing cuts them
  * off); later added lines stay inside the menu as before. True = the added line was said here.
  */
-function addedBeforeKeys(vr: VR, ctx: Ctx, a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
-  if (!a || ctx.session?.data?.someoneHomeSaid || SOMEONE_HOME.has(ctx.prompts) || promptWaiting(ctx.prompts, "delivery_someone_home")) return false;
-  sp(vr, ctx, "box25_added", addedVars(a));
-  return true;
+function addedBeforeKeys(_vr: VR, _ctx: Ctx, _a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
+  // Abraham, Nov 30, 2026, 12:56 PM ET: the someone-home line moved to the end of a paid call, so nothing has to play
+  // before the keys any more; the added line stays inside its menu as before X6
+  return false;
 }
 function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
@@ -1954,10 +1952,7 @@ async function saturdayMutze(ctx: Ctx, vr: VR, date: string, p: string | undefin
   const at = mutzeDeliveryAt(date, cal as never);
   const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
   sp(vr, ctx, "saturday_mutze_notice", { time });
-  if (!ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
-    spLine(vr, ctx, "delivery_someone_home");
-    SOMEONE_HOME.set(ctx.prompts, true); // item 26: once per call
-  }
+  // Abraham, Nov 30, 2026, 12:56 PM ET: no someone-home line here; it plays once at the end of the paid call
   await clearSpan(ctx, date);
   await chooseDay(ctx, date);
   await track(ctx.callSid, "step", `Saturday ${spokenDate(date)}: Mutze Shabbos, delivery at ${time}, pickup Sunday` /* written in Admin's call journey: "Shabbos" (A36) */, { date, deliveryAt: at.toISOString() });
@@ -6086,6 +6081,12 @@ const handlers: Record<string, Handler> = {
     const id = ctx.session?.data.placedOrderId;
     // After a paid order, Line 7 ends the call (Abraham, Nov 26, 2026, 09:45 ET); goodbye_order no longer plays
     const group = id ? await getPaymentGroup(id) : null;
+    // Abraham, Nov 30, 2026, 12:56 PM ET (final): "Please make sure someone is home to receive it." plays once, here,
+    // after a real payment and before the goodbye, for a delivery booking only (never a pickup), never twice in a call
+    if (group?.paid && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+      spLine(vr, ctx, "delivery_someone_home");
+      SOMEONE_HOME.set(ctx.prompts, true);
+    }
     if (group?.paid) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
     vr.hangup();
     return vr;

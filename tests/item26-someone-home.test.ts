@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
- * Item 26 (Abraham, Nov 29, 2026, 10:38 PM; Hark, 12:11 AM ET, final): "Please make sure someone is home to receive it."
- * plays ONCE per call, right after the booking flow confirms the delivery date (the added line), never again after
- * payment. Whole simulated calls on the in-memory database.
+ * "Please make sure someone is home to receive it." (Abraham, Nov 30, 2026, 12:56 PM ET, final; replaces item 26): it
+ * no longer plays after the delivery date is confirmed. It plays ONCE, at the end of the call: after the card payment
+ * is approved and the order confirmation with the dates, right before the last line ("... Thank you for calling Hup Up
+ * Attractions! Bye for now!"). Delivery bookings only, never twice in a call. Whole simulated calls and call steps on
+ * the in-memory database.
  */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -27,51 +29,53 @@ beforeAll(async () => {
   await seedPhoneCatalog();
 });
 
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { ensureSession, updateSession } from "@/lib/ivr/session";
+import { handleVoice } from "@/lib/ivr/flow";
+
 const HOME = PROMPTS.delivery_someone_home.text;
+const LAST = PROMPTS.disconnect_goodbye.text;
 const lines = (r: CallResult) => r.steps.flatMap((s) => s.said);
 const count = (r: CallResult) => lines(r).filter((l) => l.includes(HOME)).length;
+const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1].replace(/&apos;/g, "'").replace(/&amp;/g, "&"));
+let n = 0;
+/** A paid (or unpaid) booking placed on this call, then the goodbye step. */
+async function goodbyeFor(opts: { paid: boolean; address: string | null; heard?: boolean }) {
+  const sid = `CA26g${++n}`;
+  await ensureSession(sid, `+1845555${String(2700 + n)}`);
+  const [o] = await db.insert(schema.orders).values({ status: opts.paid ? "CONFIRMED" : "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-01-19", pickupDate: "2027-01-20", deliveryAddress: opts.address, subtotalCents: 20000, totalCents: 20000, paidCents: opts.paid ? 20000 : 0, callSid: sid } as never).returning();
+  await updateSession(sid, { orderId: o.id, data: { placedOrderId: o.id, ...(opts.heard ? { someoneHomeSaid: true } : {}) } as never });
+  const xml = String(await handleVoice({ action: "goodbye", query: new URLSearchParams(), body: { CallSid: sid }, callSid: sid, from: `+1845555${String(2700 + n)}` }));
+  const l = said(xml.replace(/&apos;/g, "'"));
+  return { sid, lines: l.length ? [...(l[0] === HOME ? [HOME] : []), l.filter((x) => x !== HOME).join(" ")].filter(Boolean) : [] };
+}
 
-describe("item 26: someone-home line once per call, after the added line", () => {
-  it("one balloon booked for Tuesday Jan 19, 2027: the added line, then the someone-home line, once", async () => {
+describe("someone-home line: once, at the end of a paid delivery call (Abraham, Nov 30, 2026, 12:56 PM)", () => {
+  it("the booking call no longer plays it after the delivery date is confirmed (the added line)", async () => {
     const r = await simulateCall({ sid: "CA26one", from: "+18455552601", keys: ["1", "1", "1", null, "1", "0119", "1"], endCall: false, maxSteps: 60 });
     expect(r.problems, transcript(r)).toEqual([]);
-    const all = lines(r);
-    const added = all.findIndex((l) => /^Successfully added to your cart:/.test(l));
-    expect(added, transcript(r)).toBeGreaterThan(-1);
-    expect(all[added + 1], transcript(r)).toBe(HOME);
-    expect(count(r)).toBe(1);
+    expect(lines(r).some((l) => /^Successfully added to your cart:/.test(l)), transcript(r)).toBe(true);
+    expect(count(r), transcript(r)).toBe(0);
   });
-  it("a second item on the same call: the someone-home line is not said again", async () => {
-    const sid = "CA26two";
-    const from = "+18455552602";
-    const r = await simulateCall({ sid, from, keys: ["1", "1", "1", null, "1", "0119", "1"], endCall: false, maxSteps: 60 });
-    expect(count(r)).toBe(1);
-    const last = [...r.steps].reverse().find((s) => /<Gather[^>]*action="([^"]+)"/.test(s.xml))!;
-    const action = /<Gather[^>]*action="([^"]+)"/.exec(last.xml)![1].replace(/&amp;/g, "&").replace(/^.*\/api\/voice\//, "");
-    const [a, q] = action.split("?");
-    // keep shopping: another balloon for the same day
-    const r2 = await simulateCall({ sid, from, keys: ["1", "1", "2", null, "1"], start: { action: a, query: q ?? "" }, endCall: false, maxSteps: 60 });
-    expect(lines(r2).some((l) => /^Successfully added to your cart:/.test(l)), transcript(r2)).toBe(true);
-    expect(count(r2), transcript(r2)).toBe(0);
+  it("paid delivery booking: the goodbye plays it once, right before the last line", async () => {
+    const { sid, lines: l } = await goodbyeFor({ paid: true, address: "12 Forest Road, Monroe" });
+    expect(l).toEqual([HOME, LAST]);
+    const [s] = await db.select().from(schema.callSessions).where(eq(schema.callSessions.callSid, sid));
+    expect((s.data as { someoneHomeSaid?: boolean }).someoneHomeSaid).toBe(true); // never twice in the call
+  });
+  it("already said in this call: not again", async () => {
+    expect((await goodbyeFor({ paid: true, address: "12 Forest Road, Monroe", heard: true })).lines).toEqual([LAST]);
+  });
+  it("a pickup booking (no delivery address): not played", async () => {
+    expect((await goodbyeFor({ paid: true, address: null })).lines).toEqual([LAST]);
+  });
+  it("not paid: no someone-home line and no paid goodbye (as before)", async () => {
+    expect((await goodbyeFor({ paid: false, address: "12 Forest Road, Monroe" })).lines).toEqual([]);
   });
   it("the words are Abraham's, the same sentence as the texts and emails", async () => {
     const { DELIVERY_SOMEONE_HOME } = await import("@/lib/delivery-someone-home");
     expect(HOME).toBe("Please make sure someone is home to receive it.");
     expect(HOME).toBe(DELIVERY_SOMEONE_HOME);
-  });
-
-  it("deep check X6: the first time, the added line and the someone-home line play before the keys (a key cannot cut them off); later added lines stay inside the key menu", async () => {
-    const r = await simulateCall({ sid: "CA26x6", from: "+18455552606", keys: ["1", "1", "1", null, "1", "0119", "1"], endCall: false, maxSteps: 60 });
-    expect(r.problems, transcript(r)).toEqual([]);
-    const step = r.steps.find((s) => s.said.some((l) => l.includes(HOME)))!;
-    expect(step, transcript(r)).toBeTruthy();
-    const xml = step.xml.replace(/&apos;/g, "'");
-    const gather = xml.indexOf("<Gather");
-    expect(gather).toBeGreaterThan(-1);
-    expect(xml.indexOf(HOME)).toBeGreaterThan(-1);
-    expect(xml.indexOf(HOME)).toBeLessThan(gather); // outside the key menu
-    expect(xml.indexOf("Successfully added to your cart:")).toBeLessThan(xml.indexOf(HOME)); // right after the added line
-    // the keys menu itself still follows on the same screen
-    expect(xml.slice(gather)).toContain("press");
   });
 });
