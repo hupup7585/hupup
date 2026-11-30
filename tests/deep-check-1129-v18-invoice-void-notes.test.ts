@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /* Deep check Sun Nov 29, 2026, 2:58 PM, V18 (U14 rest): Send invoice voids the old invoice when the order changed; that
-   void wrote "VOID: ..." over the invoice's notes (Bookkeeping's own Void keeps them since U14). Now the notes stay. */
+   void wrote "Void: ..." over the invoice's notes (Bookkeeping's own Void keeps them since U14). Now the notes stay. */
 const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string; body: string }[] }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 
 describe("V18 Send invoice's automatic void keeps the notes", () => {
-  it("the order changed: the old invoice is void with 'VOID: ...' and its earlier notes under it", async () => {
+  it("the order changed: the old invoice is void with 'Void: ...' and its earlier notes under it", async () => {
     const a = await sendOrderInvoice(orderId, null, TUESDAY);
     await db.update(schema.bookInvoices).set({ notes: "Customer asked for net 15." }).where(eq(schema.bookInvoices.id, a.invoiceId));
     await db.update(schema.orders).set({ totalCents: 25000, subtotalCents: 23000 }).where(eq(schema.orders.id, orderId));
@@ -37,6 +37,6 @@ describe("V18 Send invoice's automatic void keeps the notes", () => {
     expect(b.invoiceId).not.toBe(a.invoiceId);
     const [old] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, a.invoiceId));
     expect(old.status).toBe("void");
-    expect(old.notes).toBe("VOID: Replaced by a newer invoice: the order changed\nCustomer asked for net 15.");
+    expect(old.notes).toBe("Void: Replaced by a newer invoice: the order changed\nCustomer asked for net 15.");
   });
 });
