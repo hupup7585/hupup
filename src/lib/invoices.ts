@@ -8,6 +8,7 @@ import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
 import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
 import { loadWords, word } from "@/lib/customer-words";
+import { formatMoney as money } from "@/lib/money";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -285,7 +286,24 @@ export async function listDocs(kind?: DocKind) {
 export async function issueDoc(id: number, userId: number | null) {
   const [d] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!d || d.status !== "draft") throw new BooksError("Only a draft can be issued.");
-  await db.update(schema.bookInvoices).set({ status: "open", sentAt: new Date() }).where(eq(schema.bookInvoices.id, id));
+  if (d.kind === "credit_note") {
+    // Deep check Nov 30 11:58 B4: drafts are not counted when a credit note is made, so two drafts could each pass and
+    // together credit more than the invoice. Issuing checks again, under a lock on that invoice (two at once: one waits).
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`credit-note-issue:${d.relatedInvoiceId}`}))`);
+      const [inv] = d.relatedInvoiceId ? await tx.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, d.relatedInvoiceId)) : [];
+      if (!inv || inv.kind !== "invoice" || inv.status !== "open") throw new BooksError("Credit notes apply to an issued invoice.");
+      const r = await tx.execute(sql`SELECT coalesce(sum(amount_cents), 0)::int AS cents FROM book_invoices WHERE kind = 'credit_note' AND status = 'open' AND related_invoice_id = ${inv.id}`);
+      const credited = Number((r.rows[0] as { cents: number } | undefined)?.cents ?? 0);
+      if (credited + d.amountCents > inv.amountCents) {
+        throw new BooksError(`This credit note would credit more than the invoice total: ${money(credited)} is already credited on ${inv.number ?? "the invoice"} of ${money(inv.amountCents)}. Lower this credit note, or cancel it.`);
+      }
+      const [done] = await tx.update(schema.bookInvoices).set({ status: "open", sentAt: new Date() }).where(and(eq(schema.bookInvoices.id, id), eq(schema.bookInvoices.status, "draft"))).returning({ id: schema.bookInvoices.id });
+      if (!done) throw new BooksError("Only a draft can be issued.");
+    });
+  } else {
+    await db.update(schema.bookInvoices).set({ status: "open", sentAt: new Date() }).where(eq(schema.bookInvoices.id, id));
+  }
   await bookAudit(userId, "invoice_issued", "book_invoice", id, { number: d.number });
 }
 

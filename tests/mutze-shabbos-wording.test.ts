@@ -16,8 +16,12 @@ import { db, schema } from "@/lib/db";
 import { PROMPTS, RERECORD_FROM, loadPromptOverrides } from "@/lib/ivr/prompts";
 
 const BAD = /saturday night|\bmotzei\b|\bmotzaei\b/i;
-/** Known left for Hark (the words would read as nonsense if replaced): file -> text. */
-const LEFT_FOR_HARK: Record<string, string> = { "src/lib/staff-mutze.ts": "Mutze Shabbos is a Saturday night." };
+/* Hark deep check, Nov 30, 1:55 PM ET: the scan only saw words after a quote or ">", so JSX text on its own line
+   (Offers page: "delivered Saturday night after Shabbos") was missed. Now every line outside a comment is scanned,
+   including JSX text lines, with the other spellings (Saturday evening, Sat night, Motzi, Motza'ei, Moitzei). Names in
+   code (hoursMotzeiOpen, motzei_open) have no word edge around the word, so they never match. Nothing is left on
+   purpose. */
+const SCAN = /saturday (night|evening)|\bsat\.? night|\bmotz[a-z]*\b|\bmoitz[a-z]*\b|\bmotza.ei\b/i;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -25,22 +29,29 @@ function files(dir: string): string[] {
     return statSync(p).isDirectory() ? files(p) : /\.(ts|tsx)$/.test(f) && !f.endsWith(".generated.ts") ? [p] : [];
   });
 }
-/** The text of a source file without its comments (strings and JSX text stay). */
-const noComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => (/^\s*\/\//.test(l) ? "" : l.replace(/\s\/\/\s.*$/, ""))).join("\n");
+/** The lines of a source file without its comments (block, JSX and line comments); strings and JSX text stay. */
+export const noComments = (src: string) =>
+  src
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, (m) => m.replace(/[^\n]/g, ""))
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ""))
+    .split("\n")
+    .map((l) => (/^\s*\/\//.test(l) ? "" : l.replace(/(^|[^:])\/\/\s.*$/, "$1")));
+/** Every visible-text line with the old words, as "file:line: text". */
+export const oldWordLines = (f: string, src: string) =>
+  noComments(src).flatMap((l, i) => (SCAN.test(l) ? [`${f}:${i + 1}: ${l.trim().slice(0, 140)}`] : []));
 
 describe("Mutze Shabbos everywhere (Abraham, Nov 30, 2026, 1:00 PM)", () => {
   it("no text on the website, pay page, texts, emails, Admin or the phone says 'Saturday night' or 'Motzei'", () => {
-    const hits: string[] = [];
-    for (const f of [...files("src/app"), ...files("src/lib"), ...files("src/components")]) {
-      for (const line of noComments(readFileSync(f, "utf8")).split("\n")) {
-        // only inside a string or JSX text, never a name like hoursMotzeiOpen
-        const m = /["'`>][^"'`<]*?(saturday night|\bmotzei\b|\bmotzaei\b)[^"'`<]*/i.exec(line);
-        if (!m) continue;
-        if (LEFT_FOR_HARK[f] && line.includes(LEFT_FOR_HARK[f])) continue;
-        hits.push(`${f}: ${m[0].trim().slice(0, 120)}`);
-      }
-    }
+    const hits = [...files("src/app"), ...files("src/lib"), ...files("src/components")].flatMap((f) => oldWordLines(f, readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
+  });
+  it("the scan sees JSX text on its own line (the line it missed), strings and error messages, never comments or names", () => {
+    const jsx = `<p className="x">\n  A Mutze Shabbos booking is delivered Saturday night after Shabbos.\n</p>`;
+    expect(oldWordLines("a.tsx", jsx)).toHaveLength(1);
+    expect(oldWordLines("b.ts", `return { ok: false, reason: "Mutze Shabbos is a Saturday night." };`)).toHaveLength(1);
+    expect(oldWordLines("c.ts", `const t = "Motzei Shabbos at {time}";`)).toHaveLength(1);
+    expect(oldWordLines("d.ts", `// Saturday night note\n/* Motzei */\nconst hoursMotzeiOpen = 1; const motzei_open = 2;`)).toEqual([]);
+    expect(oldWordLines("e.tsx", `{/* Saturday night */}<b>Mutze Shabbos</b>`)).toEqual([]);
   });
   it("phone lines: written labels say Mutze Shabbos, spoken words say Mutze Shabbes", () => {
     for (const [k, p] of Object.entries(PROMPTS)) {

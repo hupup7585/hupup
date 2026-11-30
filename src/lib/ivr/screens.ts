@@ -323,8 +323,10 @@ export const SCREENS: Record<string, ScreenInfo> = {
   "taken-size": {
     "choice": "taken-size-choice",
     "lines": [
-      "taken_size_down",
-      "taken_size_up",
+      "taken_smaller",
+      "taken_larger_after",
+      "taken_larger_only",
+      "taken_no_larger",
       "cart_key",
       "book_back"
     ],

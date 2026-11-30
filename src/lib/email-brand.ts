@@ -67,7 +67,7 @@ export function withoutThanks(signature: string): string {
 }
 
 /** The email in both forms: HTML (logo header, message, signature) and plain text (message, then the signature). */
-export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null }): { html: string; text: string } {
+export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null }): { html: string; text: string } {
   // No "Thanks!" on any email (Abraham, Nov 18, 2026), also when an older saved signature still starts with it
   const signature = withoutThanks((opts.signature ?? "").trim() || EMAIL_SIGNATURE_DEFAULT);
   const body = text.trim();
@@ -81,12 +81,12 @@ export function brandedEmail(text: string, opts: { baseUrl: string; signature?: 
   const buttonHtml = btn
     ? `<tr><td class="hu-pad" align="center" style="padding:6px 32px 28px 32px;text-align:center"><table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td align="center" bgcolor="${SKY}" style="border-radius:12px;background:${SKY}"><a href="${esc(btn.url)}" target="_blank" style="display:inline-block;padding:14px 34px;font-family:${FONT};font-size:17px;font-weight:700;color:${NAVY};text-decoration:none;border-radius:12px">${esc(btn.label)}</a></td></tr></table></td></tr>`
     : "";
-  const plain = `${body}${btn ? `\n\n${btn.label}: ${btn.url}` : ""}\n\n--\n${signature}\n${promoText}`;
+  const plain = `${body}${opts.card ? `\n\n${opts.card.text}` : ""}${btn ? `\n\n${btn.label}: ${btn.url}` : ""}\n\n--\n${signature}\n${promoText}`;
   // Formatted in Compose (Nov 19, 2026): the cleaned formatting is used as it is; otherwise the typed text
   const bodyHtml = opts.bodyHtml ? `<div style="margin:0 0 18px 0">${opts.bodyHtml}</div>` : esc(body)
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 18px 0">${p.replace(/\n/g, "<br>").replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" style="color:${NAVY}">$1</a>`)}</p>`)
-    .join("");
+    .join("") + (opts.card ? `<div style="margin:0 0 18px 0">${opts.card.html}</div>` : "");
   const logo = `${opts.baseUrl.replace(/\/$/, "")}${EMAIL_LOGO_PATH}`;
   // On a phone: the card goes full width, 20 px padding, the logo about 110 px, the name beside it (wrapping cleanly)
   const phoneCss = `@media only screen and (max-width:600px){.hu-outer{padding:0!important}.hu-card{border-radius:0!important;box-shadow:none!important}.hu-pad{padding-left:20px!important;padding-right:20px!important}.hu-logo{width:110px!important;height:auto!important}.hu-logo-cell{width:110px!important}.hu-name{font-size:19px!important;padding-left:14px!important}}`;

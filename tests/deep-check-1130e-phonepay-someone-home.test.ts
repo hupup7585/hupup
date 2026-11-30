@@ -26,7 +26,8 @@ vi.mock("@/lib/ivr/session", () => ({
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
 vi.mock("@/lib/notify", () => ({
   sendSms: async (to: string, body: string) => (h.texts.push({ to, body }), { sent: true }),
-  sendEmail: async (to: string, subject: string, text: string) => (h.emails.push(subject), h.mails.push({ to, text }), { sent: true }),
+  // Nov 30, 12:56 PM: the key facts (ending with the someone-home line) are the email's summary card, after the sentence
+  sendEmail: async (to: string, subject: string, text: string, _a?: unknown, o?: { card?: { text: string } | null }) => (h.emails.push(subject), h.mails.push({ to, text: o?.card ? `${text}\n\n${o.card.text}` : text }), { sent: true }),
 }));
 vi.mock("@/lib/sola-phonepay", async (orig) => {
   const real = await orig<typeof import("@/lib/sola-phonepay")>();
