@@ -1,4 +1,4 @@
-import { dayInfo, type CalendarSettings } from "@/lib/jewish-calendar";
+import { dayInfo, shabbesEndsAt, type CalendarSettings } from "@/lib/jewish-calendar";
 import { messageDate } from "@/lib/dual-date";
 import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
 import { word } from "@/lib/customer-words";
@@ -126,7 +126,9 @@ export function payBreakdown(orders: BreakdownDay[], o: { paidNowCents?: number 
 
 /** The Mutze Shabbes pickup time ("8:45 PM"): Shabbes ends (the calendar's reopen time) + the Admin pickup minutes. */
 export function mutzePickupTime(saturday: string, s: CalendarSettings & HolidaySettings): string | null {
-  const ends = dayInfo(saturday, s).reopensAt;
+  // Deep check Nov 30 W: Shabbes's own end even when the Owner closed the Sunday after (the sentence said 9:00 AM,
+  // on Shabbes itself)
+  const ends = dayInfo(saturday, s).reopensAt ?? shabbesEndsAt(saturday, s);
   if (!ends) return null;
   const at = new Date(ends.getTime() + pickupAfterShabbesMin(s) * 60_000);
   return at.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });

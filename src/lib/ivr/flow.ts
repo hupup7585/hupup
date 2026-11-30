@@ -3511,7 +3511,9 @@ const handlers: Record<string, Handler> = {
     // No date (an old or broken link, Hark's review M9): ask for the date again instead of "something went wrong"
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return back(vr, "date", { p });
     // Box 150 (Abraham, Nov 18, 2026): a Friday in Chanukah or Chol Hamoed can be kept for Mutze Shabbes
-    if (friMutzeOffered(date, (await getSettings()) as never)) {
+    // Deep check Nov 30 W: never offered with its Sunday pickup on a day the Owner closed (Business hours & holidays)
+    const fmSettings = (await getSettings()) as never;
+    if (friMutzeOffered(date, fmSettings) && !dayInfo(friMutzePickup(date), fmSettings).closed) {
       const g = keypad(vr, url("date-confirm", { p, d: date, f: 1, a: ctx.query.get("a") ?? undefined }));
       sp(g, ctx, "fri_mutze_check", { date: spokenDate(date) });
       backLine(g, ctx);

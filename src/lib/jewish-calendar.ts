@@ -216,6 +216,14 @@ function reopenTime(z: ReturnType<typeof zmanim>, reopenAfter: string): Date {
   return nightfall && chosen.getTime() < nightfall.getTime() ? nightfall : chosen;
 }
 
+/**
+ * When a Shabbes or Yom Tov day ends (the reopen rule of Admin's calendar), whether or not the next day is open
+ * (dayInfo's reopensAt is empty when the next day is closed too). Not Shabbes or Yom Tov: null.
+ */
+export function shabbesEndsAt(iso: string, s: CalendarSettings = calendarDefaults()): Date | null {
+  return shabbosOrYomTov(iso) ? reopenTime(zmanim(iso, s), s.reopenAfter) : null;
+}
+
 /** Candle lighting, minutes before sunset: 10 to 60 from Admin; anything else uses 18 (the earlier, safer close). */
 export function candleMinutes(v: string | number | undefined): number {
   const n = Number(v);
