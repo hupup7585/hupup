@@ -103,3 +103,31 @@ describe("B1: a card try that could not be confirmed, then the Shabbos cut-off",
     expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].status).toBe("NEEDS_ATTENTION");
   });
 });
+
+describe("B33: the Shabbos cut-off during welcome back", () => {
+  it("whole calls: old items not yet added are saved with the rest, and offered again after Shabbos", async () => {
+    const s = (await getSettings()) as never;
+    const from = "+18455550833";
+    at(new Date("2026-12-17T16:00:00Z")); // Thursday 11 AM
+    // call 1: a Soft Hop for Dec 28 and a Sunlight Spot for Dec 31, then the caller hangs up with the cart
+    const one = await simulateCall({ sid: "CAb33a", from, keys: ["1", "1", "1", null, "1", "1228", "1", "2", "1231", "1", "1", "2", "1"], before: () => at(new Date(Date.now() + 8000)) });
+    expect(one.problems, transcript(one)).toEqual([]);
+    const candles = erevCandleLighting("2026-12-18", s)!;
+    at(new Date(candles.getTime() - 17 * 60_000));
+    // call 2: welcome back, add the first old item; the cut-off starts before the second is added
+    const two = await simulateCall({ sid: "CAb33b", from, keys: ["1", "1", "0"], before: (a) => at(a.startsWith("resume-added-choice") ? new Date(candles.getTime() - 14 * 60_000) : new Date(Date.now() + 8000)) });
+    expect(two.problems, transcript(two)).toEqual([]);
+    expect(two.steps.some((x) => x.said.join(" ").includes("save your items")), transcript(two)).toBe(true);
+    const until = new Date(bookingLock(candles, s).opensAt!.getTime() - 2 * 60_000 + 60 * 60_000).getTime();
+    const held = (await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAb33b"))).concat(await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAb33a")));
+    const live = held.filter((o) => o.status === "HOLD");
+    expect(live.map((o) => o.eventDate).sort(), transcript(two)).toEqual(["2026-12-28", "2026-12-31"]);
+    expect(live.every((o) => o.holdExpiresAt!.getTime() === until), transcript(two)).toBe(true);
+    // Saturday night after Shabbos: welcome back offers both
+    at(new Date(until - 50 * 60_000));
+    const three = await simulateCall({ sid: "CAb33c", from, keys: ["1"], before: () => at(new Date(Date.now() + 8000)) });
+    const offer = three.steps.map((x) => x.said.join(" ")).join(" ");
+    expect(offer, transcript(three)).toContain("Soft Hop");
+    expect(offer, transcript(three)).toContain("Sunlight");
+  });
+});

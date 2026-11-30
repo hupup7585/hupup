@@ -1012,6 +1012,13 @@ async function phoneCutoff() {
 async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> {
   const { st, cut } = await phoneCutoff();
   if (!cut.cut) return null;
+  // Deep check Nov 30 11:58 B33: on welcome back, the old items still held but not yet added (resumeLines "free") were
+  // left out, so hanging up released them although the caller was told the items are saved. They go into the cart
+  // first (as leaving the old-cart screens with a key does, Hark's bug 4), so all are saved together.
+  if (ctx.session?.data.resumeLines?.some((l) => l.state === "free" && l.holdId)) {
+    await addRemainingResume(ctx);
+    ctx = { ...ctx, session: await getSession(ctx.callSid) };
+  }
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   const now = new Date();
   const held = ids.length
