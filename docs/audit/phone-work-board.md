@@ -140,6 +140,20 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
 
 - **V42 DONE by claude/ecstatic-bell-2wqvwk** (5acc2e8, rest of V32): address-problem texts held over Shabbes are claimed before sending (two overlapping job runs texted twice, or wrote back a stale copy erasing the sent mark). Test fails before, passes after; 9 address-check files pass.
 
+- **V43 DONE (finding, for the Admin session; HOLD 8e50485 until fixed)**: with the order 1096 fix a staff partial card payment stays Payment pending; a later Charge card now for the rest sets a ~25 min hold; unpaid, that hold ends, the release job skips it (money on it) and stock stops counting it, so a deposit-paid booking can be double booked. Proven on that branch; sent to its session and the main session with a fix (count Payment pending with money on it as holding its items).
+
+- **V44 DONE (finding, for the Admin session)**: 26e8b01 (Sola sweep, in the 02:10 batch): the System status list of "Sola sales not on their order" counts voided sales and refunds too (no V39-2 isSaleTxn); the sweep itself is safe. Fix posted: add isSaleTxn to unrecordedSales. The rest of the sweep checked and sound.
+
+- **V45 DONE by claude/ecstatic-bell-2wqvwk**: af3f1e4 (Charge card now on a multi-day booking: an ended link hold released while another day is paid) checked: sound (the release never cancels a day with money on it; its 5 multi-day tests cover the cases). No finding.
+
+- **V43 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 03e2145** (by the 14:58 session): stock counts Payment pending with money on it whatever its hold time (availability.ts is the only stock rule), and Charge card now sets no end time on a partly paid order; its test covers the probe scenario (unit still taken, never released); 5 files, 48 tests pass there. 8e50485 may go live with 03e2145. V44 (sweep list) still open on that branch.
+
+- **V44 VERIFIED FIXED** (optimistic-lovelace b2bd4fa).
+- **V46 DONE (finding, for the Admin session)**: tax-exempt orders (ba8abc5): ticking Tax exempt (and attaching the certificate) changes only the one day shown; on a booking for several days (payment group) the other days stay taxed in the group link, invoice and Total due, and stay blocked for delivery. Fix posted: apply to every day of the group. The rest of the tax-exempt pricing checked and sound.
+
+- **V46 VERIFIED FIXED on claude/optimistic-lovelace-ss2ioj 6663546**: tax exempt, its number and certificate on every day of the booking (each repriced), the form once per booking; a taxed card page paid after Tax exempt gets a refund note and an Owner email. tax-exempt (13) and 7 payment / invoice / books files pass there (8 files, 77 tests).
 - **V43 in progress by claude/ecstatic-bell-2wqvwk**: check of the Admin session's order 1096 payment fix (optimistic-lovelace 8e50485, not merged yet).
 - **V31, /text-alerts sign-up limits counted before saving (14:58 deep check), claimed and FIXED by the main session** (Nov 29, ~8:30 PM ET; no open phone item left in any column): many sign-ups at the same moment all passed the 20-a-day-per-address and 6-boxes-per-number limits (each sends a text). The count and a "pending" row (its boxes count until it is finished) are now taken under a lock on the number and the address, as the catalog boxes (V1). Same limits, same words. `src/app/text-alerts/actions.ts`. Test deep-check-1129-v31-signup-limits: 30 at once from one address, 30 passed before, 20 after.
 
+
+- **V47 DONE by claude/ecstatic-bell-2wqvwk** (check of the live V32 text fixes): d983d88 looked in Twilio's log with a date-sent filter, so a picture text still queued after a timeout was sent twice; fixed (newest texts, matched by created time), whole-call test fails before. f538e11 / 5124194 (STOP replies) checked: sound.

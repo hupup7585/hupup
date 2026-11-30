@@ -524,8 +524,12 @@ async function sentByTwilio(to: string, body: string, since: Date): Promise<{ si
   const client = getTwilio();
   if (!client || !to) return null; // no Twilio here: nothing could have gone out through it
   try {
-    const list = await client.messages.list({ to, dateSentAfter: new Date(since.getTime() - 60_000), limit: 50 });
-    const hit = list.find((x) => (x.body ?? "").trim() === body.trim());
+    // Deep check Nov 29 14:58 V47: Twilio fills in "date sent" only once a message has gone out; a picture text still
+    // queued when our side timed out (picture texts often take seconds) was not found by that filter and was sent a second
+    // time. The newest texts to the number are read, and matched by when Twilio created them.
+    const from = since.getTime() - 60_000;
+    const list = await client.messages.list({ to, limit: 50 });
+    const hit = list.find((x) => (x.body ?? "").trim() === body.trim() && (!x.dateCreated || new Date(x.dateCreated).getTime() >= from));
     return hit ? { sid: hit.sid, status: hit.status ?? null } : null;
   } catch {
     return "unknown";
