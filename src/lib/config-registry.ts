@@ -79,6 +79,8 @@ const EXACT: Record<string, Spec> = {
   seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
   staffPromoMode: { mode: "edit", label: "Staff promo sign-up box: Preview mark", group: "Texts and promotions", type: "choice", choices: ["owner_preview", "live"] },
   posPayChoicesOff: page("/admin/pos", "Orders", { label: "New booking: payment choices switched off", type: "text" }),
+  customersDirectoryMatchesOn: { mode: "edit", label: "Customers: show directory matches", group: "Bookings", type: "bool" },
+  calendarSpansOff: page("/admin/calendar", "Orders", { label: "Calendar: week lengths switched off", type: "text" }),
   dashboardCardsOff: page("/admin/", "Orders", { label: "Dashboard: cards switched off", type: "text" }),
   searchKindsOff: page("/admin/search", "Orders", { label: "Search: kinds of results switched off", type: "text" }),
   ordersCsvColumnsOff: page("/admin/orders", "Orders", { label: "Orders CSV: columns switched off", type: "text" }),

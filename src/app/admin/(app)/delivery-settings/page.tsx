@@ -12,8 +12,11 @@ import Segmented from "@/components/Segmented";
 const usd = (c: number | string) => `$${(Number(c) / 100).toFixed(2)}`;
 
 /** Deliveries → Delivery settings: delivery area, fees, stock address and the approved delivery texts. Owner only. */
+import { word } from "@/lib/customer-words";
+
 export default async function DeliverySettingsPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string }> }) {
   await requireOwner();
+  await (await import("@/lib/customer-words")).loadWords(); // the delivery texts in the Owner's words (Settings > Wording)
   const settings = await getSettings();
   const sp0 = await searchParams;
   const m = trustedMsg(sp0.m, sp0.ms);
@@ -141,12 +144,12 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
 
       <section className="card mb-6 p-5" id="templates">
         <h2 className="mb-1 text-lg font-extrabold">Delivery texts (templates)</h2>
-        <p className="mb-3 text-sm text-muted">Your approved wording. Drivers pick one of these; they can&rsquo;t type their own. Ask Claude to change the wording.</p>
+        <p className="mb-3 text-sm text-muted">Your approved wording. Drivers pick one of these; they can&rsquo;t type their own. Change the words on <a href="/admin/owner-settings/words?section=deliverytexts" className="font-semibold text-navy underline">Settings &gt; Wording, Delivery texts to customers</a>.</p>
         <ul className="grid gap-3">
           {Object.entries(DELIVERY_TEMPLATES).map(([k, t]) => (
             <li key={k} className="rounded-lg border border-line p-3">
               <div className="font-bold">{t.label}</div>
-              <div className="text-sm text-muted">{t.body}</div>
+              <div className="text-sm text-muted">{word(`deliverytext.${k}`)}</div>
             </li>
           ))}
         </ul>
