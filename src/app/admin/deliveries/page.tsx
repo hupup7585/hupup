@@ -28,6 +28,10 @@ export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { i
  * Delivery day timeline. Delivery staff see stops (customer, phone, address, items, notes) but no prices.
  * Delivery stops are paid orders out that day; pickup stops are orders coming back that day.
  */
+import { word } from "@/lib/customer-words";
+/** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
+const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
+
 export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
@@ -223,7 +227,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
-                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL }} />
+                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} />
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
                     return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} /> : null;

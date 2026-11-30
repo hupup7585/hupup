@@ -31,6 +31,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   booktabs: { title: "Bookkeeping tab names (staff screens only)", help: "The names of the Bookkeeping pages, in the side menu and as each page's big title. Customers never see these. Changing a name changes only the words, never what the page shows.", staff: true },
   outcomes: { title: "Call outcome names (staff screens only)", help: "How each phone call ended, as shown on the Call log, a customer's page and Search. Customers never see these. Changing a name changes only the words.", staff: true },
+  driverbuttons: { title: "Driver screen buttons (staff screens only)", help: "The buttons on each stop of the Deliveries and driver screen. Customers never see these. Changing a word changes only the button's name, never what it does.", staff: true },
   stages: { title: "Delivery stage names (staff screens only)", help: "The names of each stop's stage on the Deliveries screen and the driver screen. Customers never see these. Changing a name changes only the words, never what the buttons do.", staff: true },
   roles: { title: "Staff role names (staff screens only)", help: "The names of the three staff roles on the Staff page. Customers never see these. Changing a name changes only the words, never what each role can do.", staff: true },
   tasks: { title: "Task words (staff screens only)", help: "The task status and priority names on Tasks, on each task, on the My tasks card and in the task downloads. Customers never see these. Changing a name changes only the words, never how a task works.", staff: true },
@@ -42,6 +43,7 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   customercols: { title: "Customers list column names (staff screens only)", help: "The column names at the top of the Customers list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
   orderscols: { title: "Orders list column names (staff screens only)", help: "The column names at the top of the Orders list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
   unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name.", staff: true },
+  deliverytexts: { title: "Delivery texts to customers", help: "The four texts a driver (or staff) can send a customer from Deliveries: on the way, delivered, delay and pickup reminder (Abraham's approved words, Round 7). Drivers pick one; they can never type their own. They go only to customers who agreed to order texts, with the stop's newest photo when there is one." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -137,6 +139,15 @@ export const WORD_DEFS: WordDef[] = [
   W("outcomes", "outcome.dropped", "Hung up \u00b7 hold released (outcome)", "Hung up \u00b7 hold released", "The caller hung up with items in the cart; the items went back into stock.", "Hung up \u00b7 hold released", 60),
   W("outcomes", "outcome.forwarded", "Transferred to you (outcome)", "Transferred to you", "The call was passed to a staff phone.", "Transferred to you", 60),
   W("outcomes", "outcome.voicemail", "Left a voicemail (outcome)", "Left a voicemail", "The caller left a voicemail.", "Left a voicemail", 60),
+  // Driver screen buttons (settings plan, step 5; src/app/admin/deliveries/StopActions.tsx)
+  W("driverbuttons", "driver.call", "Call button", "Call", "Phones the customer.", "Call", 100),
+  W("driverbuttons", "driver.sendTemplate", "Send text button", "Send template text", "Sends the delivery text picked in the list.", "Send template text", 100),
+  W("driverbuttons", "driver.addPhoto", "Add photo button", "Add photo", "Takes or picks a photo of the stop.", "Add photo", 100),
+  W("driverbuttons", "driver.markDelivered", "Mark delivered button", "Mark delivered", "Marks the delivery done.", "Mark delivered", 100),
+  W("driverbuttons", "driver.markPickedUp", "Mark picked up button", "Mark picked up", "Marks the pickup done.", "Mark picked up", 100),
+  W("driverbuttons", "driver.reportProblem", "Report a problem button", "Report a problem", "Opens the box to tell the office what went wrong.", "Report a problem", 100),
+  W("driverbuttons", "driver.problemHint", "Problem box hint", "What happened? For example: no one home, wrong address, item damaged", "The grey hint inside the problem box.", "What happened? For example: no one home, wrong address, item damaged", 100),
+  W("driverbuttons", "driver.sendToOffice", "Send to the office button", "Send to the office", "Sends the problem to the office (they get an email).", "Send to the office", 100),
   // Delivery stage names (settings plan, step 5; src/lib/delivery-stages.ts)
   W("stages", "stage.booked", "Booked", "Booked", "The stop is booked; the driver has not left yet.", "Booked", 40),
   W("stages", "stage.out_for_delivery", "Out for delivery", "Out for delivery", "The driver is on the way to deliver.", "Out for delivery", 40),
@@ -226,6 +237,11 @@ export const WORD_DEFS: WordDef[] = [
   W("unitstatus", "unitstatus.damaged", "Damaged", "Damaged", "The unit is damaged and cannot be booked.", "Damaged", 40),
   W("unitstatus", "unitstatus.missing", "Missing", "Missing", "The unit cannot be found and cannot be booked.", "Missing", 40),
   W("unitstatus", "unitstatus.unavailable", "Not available", "Unavailable", "The unit is out of service for another reason and cannot be booked.", "Unavailable", 40),
+  // Delivery texts to customers (Abraham's approved words, Round 7; src/lib/delivery-templates.ts), editable here
+  W("deliverytexts", "deliverytext.on_the_way", "Driver on the way", "Hello, this is Hup Up Attractions. Your delivery driver is on the way with your rental order. Thank you!", "Sent when the driver leaves for the delivery.", "Hello, this is Hup Up Attractions. Your delivery driver is on the way with your rental order. Thank you!", 320),
+  W("deliverytexts", "deliverytext.delivered", "Delivery completed", "Hello, your Hup Up Attractions delivery has been completed. Your rental items have been delivered. Thank you for choosing Hup Up Attractions!", "Sent after the items are delivered.", "Hello, your Hup Up Attractions delivery has been completed. Your rental items have been delivered. Thank you for choosing Hup Up Attractions!", 320),
+  W("deliverytexts", "deliverytext.delay", "Delivery delay", "Hello, this is Hup Up Attractions. Your delivery is experiencing a delay. We will update you as soon as possible. Thank you for your patience.", "Sent when the delivery is running late.", "Hello, this is Hup Up Attractions. Your delivery is experiencing a delay. We will update you as soon as possible. Thank you for your patience.", 320),
+  W("deliverytexts", "deliverytext.pickup_reminder", "Pickup reminder", "Hello, this is Hup Up Attractions. This is a reminder that your rental pickup is scheduled. Thank you!", "Sent before the pickup.", "Hello, this is Hup Up Attractions. This is a reminder that your rental pickup is scheduled. Thank you!", 320),
   W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
   W(
     "taxexempt",

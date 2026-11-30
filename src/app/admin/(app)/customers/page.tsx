@@ -39,7 +39,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       ORDER BY ${digits ? sql`${phoneRankSql(sql`x.matched_phone`, digits)}, ` : sql``}x.created_at DESC LIMIT 300`)
   ).rows as Row[];
   // The same number in the directory list (Owner): shown with the household, so it is clear what matched
-  const dirRows = digits && owner
+  // Settings plan step 4: the Owner's switch "Customers: show directory matches" (on at first)
+  const dirOn = String((await (await import("@/lib/settings")).getSettings()).customersDirectoryMatchesOn) !== "false";
+  const dirRows = digits && owner && dirOn
     ? ((await db.execute(sql`SELECT id, last_name, first_name, house, street, unit, phone FROM directory_entries WHERE ${phoneMatchSql(sql`phone`, digits)} ORDER BY ${phoneRankSql(sql`phone`, digits)}, last_name LIMIT 10`)).rows as { id: number; last_name: string; first_name: string; house: string; street: string; unit: string | null; phone: string }[])
     : [];
   return (
