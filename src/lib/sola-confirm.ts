@@ -169,8 +169,13 @@ export async function settleBeforeRelease(orderIds: number[], source: string, de
   let lastError = "";
   for (const id of orderIds) {
     const r = await confirmFromSola(id, { source, txns, env, now });
-    if (r.result === "recorded" || r.result === "already_paid") recorded.push(id);
-    else if (r.result === "unavailable") (unavailable.push(id), (lastError = r.error ?? lastError));
+    if (r.result === "recorded" || r.result === "already_paid") {
+      // A sale found for ANOTHER day of the same booking (Charge card now on day 2, V39-1) pays that day, not this one:
+      // this day is settled only when money is on it now; otherwise its hold ends as usual (it was kept a whole run)
+      const [o] = await db.select({ paid: schema.orders.paidCents }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
+      if ((o?.paid ?? 0) > 0) recorded.push(id);
+      else release.push(id);
+    } else if (r.result === "unavailable") (unavailable.push(id), (lastError = r.error ?? lastError));
     else release.push(id);
   }
   if (!unavailable.length) return { release, recorded, kept: [] };
