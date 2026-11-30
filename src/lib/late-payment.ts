@@ -116,8 +116,11 @@ export async function holdForCardPage(orderIds: number[], now = new Date()) {
 }
 
 /** How many times the add-minutes button was used on this link since it was opened or since the last decline. */
-async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }): Promise<number> {
-  const rows = await db.execute(sql`SELECT action, created_at FROM audit_log WHERE entity_type = 'order' AND entity_id = ${String(primary.id)} AND action IN ('order.hold_add_minutes', 'order.hold_add_reset') ORDER BY created_at, id`);
+async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }, all: number[] = [primary.id]): Promise<number> {
+  // Deep check Nov 30 (06:15 merge): every day of the link, so a decline logged on another day of a booking for several
+  // days still gives the presses back (Abraham, 10:39 PM ET)
+  const ids = [...new Set([primary.id, ...all])].map(String);
+  const rows = await db.execute(sql`SELECT action, created_at FROM audit_log WHERE entity_type = 'order' AND entity_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) AND action IN ('order.hold_add_minutes', 'order.hold_add_reset') ORDER BY created_at, id`);
   let used = 0;
   for (const r of rows.rows as { action: string; created_at: string | Date }[]) {
     const at = new Date(r.created_at);
@@ -133,7 +136,7 @@ export async function addMinutesOffer(orderIds: number[], now = new Date()): Pro
   const rows = await heldNow(orderIds, now);
   const end = rows.length ? new Date(Math.min(...rows.map((o) => o.holdExpiresAt!.getTime()))) : null;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
-  const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary))) : 0;
+  const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary, rows.map((o) => o.id)))) : 0;
   // never past the hour after Shabbes / Yom Tov ({end}): the button is not offered when the hold already ends there
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0 && !(cap && end >= cap));
