@@ -1,6 +1,7 @@
 "use client";
 
 import { categoryKind, isMazeRole, laserRole, parseItemTypes } from "@/lib/item-types";
+import { POS_PAY_CHOICES } from "@/lib/pos-pay-choices";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
@@ -34,6 +35,10 @@ const phoneShown = (e164: string | null) => {
 export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 
 export default function PosForm(props: {
+  /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
+  payChoicesOff?: string[];
+  /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
+  showPhotos?: boolean;
   today: string;
   initialDate: string;
   initialProduct: number | null;
@@ -78,7 +83,8 @@ export default function PosForm(props: {
       window.clearTimeout(t);
     };
   }, [form.phone]);
-  const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">("link");
+  const payChoices = POS_PAY_CHOICES.filter(([k]) => !(props.payChoicesOff ?? []).includes(k));
+  const [payment, setPayment] = useState<"link" | "card" | "cash" | "check" | "later" | "hold">(payChoices.some(([k]) => k === "link") ? "link" : payChoices[0][0]);
   // Put on hold (Abraham, Nov 26, 2026, 11:19 PM): for how long, or until an exact date and time (Eastern)
   const [hold, setHold] = useState({ mode: "length" as "length" | "exact", amount: "", unit: "hours", date: "", time: "" });
   const [result, setResult] = useState<PosResult | null>(null);
@@ -279,7 +285,7 @@ export default function PosForm(props: {
                     <Fragment key={p.id}>
                     <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
                       {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
-                      {props.photos?.[p.id] ? (
+                      {props.showPhotos === false ? null : props.photos?.[p.id] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
                       ) : (
@@ -432,14 +438,7 @@ export default function PosForm(props: {
         <h2 className="pt-2 font-bold">Payment</h2>
         <div className="grid grid-cols-2 gap-2">
           {/* Abraham, Nov 24, 2026: Cash and Check, then card and Pay on delivery, then the payment link on one long line */}
-          {([
-            ["cash", "Cash"],
-            ["check", "Check"],
-            ["card", "Credit or debit card"],
-            ["later", "Pay on delivery"],
-            ["link", "Send payment link by text"],
-            ["hold", "Put on hold"],
-          ] as const).map(([v, l]) => (
+          {payChoices.map(([v, l]) => (
             <button key={v} type="button" onClick={() => setPayment(v)} className={`btn-ghost text-sm ${v === "link" || v === "hold" ? "col-span-2" : ""} ${payment === v ? "!border-navy !bg-bg" : ""}`} data-pay-option={v}>
               {l}
             </button>

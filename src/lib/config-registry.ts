@@ -52,6 +52,8 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
+  staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   smsCatalogRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the catalog again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },
@@ -75,6 +77,7 @@ const EXACT: Record<string, Spec> = {
   payShabbesNotice: { mode: "edit", label: "Payment link: notice on Shabbos", group: "Texts and emails", type: "text", wording: true, rule: (v) => (v.trim().length > 600 ? "Keep the notice to 600 characters or fewer." : /[<>]|https?:/i.test(v) ? "Use plain words (no links or < > signs)." : !v.includes("{start}") || !v.includes("{end}") ? "Keep {start} and {end} in the words: they become the times the link opens and closes." : null) },
   seasonalJoinConfirmOn: { mode: "edit", label: "Seasonal offers: sign-up confirmation text", group: "Texts and promotions", type: "bool" },
   staffPromoMode: { mode: "edit", label: "Staff promo sign-up box: Preview mark", group: "Texts and promotions", type: "choice", choices: ["owner_preview", "live"] },
+  posPayChoicesOff: page("/admin/pos", "Orders", { label: "New booking: payment choices switched off", type: "text" }),
   dashboardCardsOff: page("/admin/", "Orders", { label: "Dashboard: cards switched off", type: "text" }),
   searchKindsOff: page("/admin/search", "Orders", { label: "Search: kinds of results switched off", type: "text" }),
   ordersCsvColumnsOff: page("/admin/orders", "Orders", { label: "Orders CSV: columns switched off", type: "text" }),

@@ -157,6 +157,14 @@ export async function createBookingAction(input: {
   const phone = input.phone ? toE164(input.phone) : null;
   if (input.phone && !phone) return { ok: false, message: "Phone number doesn't look right." };
   if (input.payment === "link" && !phone) return { ok: false, message: "A phone number is needed to text a payment link." };
+  // a payment choice the Owner switched off on New booking cannot be used (settings plan, step 4)
+  {
+    const { POS_PAY_CHOICES, posPayChoicesOff } = await import("@/lib/pos-pay-choices");
+    if (posPayChoicesOff((await getSettings()).posPayChoicesOff).includes(input.payment)) {
+      const name = POS_PAY_CHOICES.find(([k]) => k === input.payment)?.[1] ?? input.payment;
+      return { ok: false, message: `${name} is switched off for New booking. Choose another payment, or ask the Owner to switch it on.` };
+    }
+  }
 
   // Deliveries bug 1 (Nov 24, 2026, order 1068): delivery always applies, so no booking with an address that can't be
   // priced (no town or zip, outside every zone), whatever the payment
