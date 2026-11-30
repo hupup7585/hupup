@@ -76,6 +76,14 @@ export async function fromBookingAction(f: FormData) {
   return run(async (userId) => {
     const kind = s(f, "kind") === "quote" ? "quote" : "invoice";
     const orderId = orderIdFromParam(s(f, "orderId"));
+    // Deep check Nov 30 17:58 D20: a booking already invoiced (not voided) is not invoiced again here: both invoices
+    // would count the booking's payments and an unpaid booking would be owed twice in "Customers owe"
+    if (kind === "invoice") {
+      const { db, schema } = await import("@/lib/db");
+      const { and, eq, ne } = await import("drizzle-orm");
+      const [has] = await db.select({ number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.orderId, orderId), eq(schema.bookInvoices.kind, "invoice"), ne(schema.bookInvoices.status, "void"))).limit(1);
+      if (has) throw new BooksError(`Booking number ${s(f, "orderId")} already has invoice ${has.number ?? "(draft)"}. Open it, or void it first.`);
+    }
     // A24: pressed twice made two drafts from the same booking
     const doc = await makeOnce(`from-booking:${orderId}:${kind}`, 15, userId, () => docFromBooking(orderId, kind, userId, Number(s(f, "termsDays") || 0)));
     return { msg: `${doc.number} drafted from booking number ${s(f, "orderId")}. Check it, then issue it.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
