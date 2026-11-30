@@ -363,3 +363,13 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   Deep-check column empty again; no open phone code item in any column.
 - **In progress by claude/fervent-babbage-yrohl8 (deep-check column)**: review of the main session's live 57fef9fd (welcome
   back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21), with simulated calls; no other open phone item.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column), no finding**: review of the main session's live 57fef9fd
+  (welcome back keeps a Mutze Shabbos Saturday cart) and 846a095e (A21). New two whole simulated calls: call 1 leaves a
+  Soft Hop for Motzei Shabbos Dec 5, 2026 (Chanukah) and hangs up; call 2 from the same number takes welcome back (1),
+  goes to the cart and checks out: the order is Saturday night, picked up Sunday, the same price, waiting for payment,
+  with the shared "Mutze Shabbos, delivery from ..." time (A2). Fails with the filter from before 57fef9fd (test
+  deep-check-1130e-welcome-back-mutze-calls). A21: the silence time (nk) rides through every speech step and nothing
+  heard takes the system-wide no-key path; its test passes. Deep-check column empty; no open phone item in any column.
+- **W19 (00:00 list; /paid, website column; unclaimed since) claimed and FIXED by claude/fervent-babbage-yrohl8**: paid
+  vs not paid shows only on a signed return; a typed /paid?invoice=HU-n&xResult=D tells nothing about someone else's
+  order. Real returns (Sola's return address carries the token) keep the board rule. Test board-paid-page.

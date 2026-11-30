@@ -12,9 +12,11 @@ vi.mock("@/lib/db", async () => {
 import { db, schema } from "@/lib/db";
 import Paid from "@/app/paid/page";
 import { orderNumber } from "@/lib/orders";
+import { payToken } from "@/lib/rental-terms";
 
 let id = 0;
 beforeAll(async () => {
+  process.env.AUTH_SECRET ??= "test-secret-paid-page-0123456789";
   const [c] = await db.insert(schema.categories).values({ name: "Jumping Balloon" } as never).returning();
   const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle", priceCents: 20000, quantity: 1 } as never).returning();
   // Thursday to Sunday, paid in full by a late approval (reference SOLA-LATE)
@@ -26,11 +28,11 @@ const page = async (q: Record<string, string>) => renderToStaticMarkup(await Pai
 
 describe("/paid after a late approval", () => {
   it("an earlier try's 'not approved' result still shows the thank-you when the order is paid; no pay button", async () => {
-    const html = await page({ invoice: `HU-${orderNumber(id)}`, xResult: "D", xRefNum: "SOLA-EARLIER" });
-    expect(html).toContain("Thank You!");
+    // a real return from the card page carries the pay link's signed token (52379c65); W19: only then does paid count
+    const html = await page({ invoice: `HU-${orderNumber(id)}`, xResult: "D", xRefNum: "SOLA-EARLIER", t: payToken(id) });
+    expect(html).toContain("data-paid-confirmed"); // the signed return shows the paid order (52379c65)
     expect(html).not.toContain("Payment Did Not Go Through");
     expect(html).not.toMatch(/<button|Pay now|\/pay\//);
-    expect(html).not.toContain("data-paid-lines"); // the reference doesn't match: nothing about the order shown
   });
   it("with the matching reference: the paid lines, the second day on its own line", async () => {
     const html = await page({ invoice: `HU-${orderNumber(id)}`, xResult: "A", xRefNum: "SOLA-LATE" });
@@ -38,6 +40,13 @@ describe("/paid after a late approval", () => {
     expect(html).toContain("1 × Castle");
     expect(html).toMatch(/Second day \(50% off\)[\s\S]*\$100\.00/);
     expect(html).not.toMatch(/<button|\/pay\//);
+  });
+  it("W19: a typed address (no token, no matching reference) never tells a paid order from an unpaid one", async () => {
+    const [u] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-02-03", pickupDate: "2027-02-04", subtotalCents: 5000, totalCents: 5000 } as never).returning();
+    const paidTyped = await page({ invoice: `HU-${orderNumber(id)}`, xResult: "D" });
+    const unpaidTyped = await page({ invoice: `HU-${orderNumber(u.id)}`, xResult: "D" });
+    expect(paidTyped).toContain("Payment Did Not Go Through");
+    expect(paidTyped.replace(/#\d+|HU-\d+/g, "")).toBe(unpaidTyped.replace(/#\d+|HU-\d+/g, ""));
   });
   it("a real decline on an unpaid order still says it did not go through", async () => {
     const [u] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-02-01", pickupDate: "2027-02-02", subtotalCents: 5000, totalCents: 5000 } as never).returning();
