@@ -95,6 +95,10 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
     and inside the longer welcome-back sentence the set phrase has no recording (only a whole value matches its slot).
     Fix in `flow.ts` resume and `spoken-words.ts`; no new words (decision 36's approved phrases and slots).
 
+- **B (address splitter) in progress by claude/magical-thompson-0qdmwj** (for the ~06:10 window; main session asked):
+  `pay-prefill.ts` `splitAddress` and `billing-address.ts` `splitBillingAddress` accept "City ST ZIP" and "..., ST, ZIP"
+  (e.g. "12 Forest Rd, Monroe NY 10950" put everything in the street, no city or state, on Sola's page).
+
 ## Admin column, later items
 
 - **Board item 15 (Abraham's 8:41 PM check 1): "Still the computer voice on a booking call" DONE on claude/optimistic-lovelace-ss2ioj**: Admin > Hotline prompts > Recording text list shows at the top every piece the booking path needs with no recording on the line (box 154 pieces, the balloon list clips, every active item's name clip, the number, price and date clips, the box 18 pieces, "Successfully added to your cart", the laser and paddle lines), with the count and a link to each slot; "on the line" uses the phone's own rule (a finished upload for that slot, put on the line; PIECE_ALIAS followed). Test board-15-computer-voice-list: every slot recorded except three: the list shows exactly those three, and whole balloon, laser and paddle booking calls say exactly those in the computer voice and nothing else.
