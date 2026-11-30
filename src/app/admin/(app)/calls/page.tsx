@@ -66,14 +66,8 @@ function Timeline({ events, start, owner, catalog }: { events: JourneyEvent[]; s
   );
 }
 
-const OUTCOME: Record<string, [string, string]> = {
-  browsing: ["Browsed only", "bg-bg text-muted"],
-  carted: ["In cart (live)", "bg-[#E5F3FF] text-[#1170C0]"],
-  checked_out: ["Checked out", "bg-[#E3F8EF] text-[#13895C]"],
-  dropped: ["Hung up · hold released", "bg-[#FFE6E4] text-[#C83A2F]"],
-  forwarded: ["Transferred to you", "bg-[#FFF4D6] text-[#A87800]"],
-  voicemail: ["Left a voicemail", "bg-[#F1E8FF] text-[#6B3FB8]"],
-};
+
+import { CALL_OUTCOME_CLASS, callOutcomeName } from "@/lib/call-outcomes";
 
 export const metadata = { title: "Call log · Hup Up Attractions", robots: { index: false } };
 
@@ -113,7 +107,8 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           </thead>
           <tbody>
             {calls.map((c) => {
-              const [label, cls] = OUTCOME[c.outcome] ?? [c.outcome, "bg-bg"];
+              const label = callOutcomeName(c.outcome);
+              const cls = CALL_OUTCOME_CLASS[c.outcome] ?? "bg-bg";
               const dur = c.ended_at ? Math.round((new Date(c.ended_at).getTime() - new Date(c.started_at).getTime()) / 1000) : null;
               const ev = journeys.get(c.call_sid) ?? [];
               return [

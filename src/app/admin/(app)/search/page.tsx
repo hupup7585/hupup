@@ -29,6 +29,8 @@ import { getSettings } from "@/lib/settings";
 import { SEARCH_KINDS, searchKindsOff, withoutOffKinds } from "@/lib/search-kinds";
 import { saveSearchKindsAction } from "./kinds-actions";
 
+import { callOutcomeName } from "@/lib/call-outcomes";
+
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; kindsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and search words in the Owner's words (Settings > Wording)
   const staff = await requireAdmin();
@@ -87,7 +89,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             {r.calls.map((c) => (
               <li key={c.callSid}><Link href="/admin/calls" className={row}>
                 <span className="w-48 shrink-0 font-bold">{c.fromNumber ? formatPhone(c.fromNumber) : "Withheld number"}</span>
-                <span className="min-w-0 flex-1 truncate text-muted">{c.outcome.replace(/_/g, " ")}</span>
+                <span className="min-w-0 flex-1 truncate text-muted">{callOutcomeName(c.outcome)}</span>
                 <span className="shrink-0 text-xs text-muted">{inboxWhen(c.startedAt)}</span>
               </Link></li>
             ))}

@@ -188,3 +188,21 @@ describe("Delivery stage names on Settings > Wording", () => {
     expect(btn).toContain("labels?.out_for_delivery");
   });
 });
+
+describe("Call outcome names on Settings > Wording", () => {
+  it("start as before; a changed name shows on the Call log, a customer's page and Search", async () => {
+    const { callOutcomeName } = await import("@/lib/call-outcomes");
+    expect(WORD_SECTIONS.outcomes.staff).toBe(true);
+    expect(callOutcomeName("dropped")).toBe("Hung up · hold released");
+    expect(callOutcomeName("some_new_thing")).toBe("some new thing");
+    await saveSetting(WORD_KEY("outcome.browsing") as never, "Just listened" as never, null, "test");
+    clearWordsCache();
+    await loadWords();
+    expect(callOutcomeName("browsing")).toBe("Just listened");
+    for (const f of ["src/app/admin/(app)/calls/page.tsx", "src/app/admin/(app)/customers/[id]/page.tsx", "src/app/admin/(app)/search/page.tsx"]) {
+      const s = readFileSync(f, "utf8");
+      expect(s, f).toContain("callOutcomeName(");
+      expect(s, f).toContain("loadWords()");
+    }
+  });
+});
