@@ -22,10 +22,22 @@ export function automaticSender(from: string, headers: Record<string, string | u
   return from.toLowerCase().endsWith("@hupupattractions.com");
 }
 
-/** The words of a subject, as keywords ("Price list?" -> PRICE, LIST, and PRICELIST for the whole). */
-const subjectHas = (subject: string, kw: string) => {
+/**
+ * Does the subject contain this word as a whole word (any capitals)? Deep check Nov 30 15:00 C7: a word inside another
+ * word never counts (RENT is not in "current", BOOK is not in "Facebook"). A keyword of two words typed together
+ * ("PRICELIST") matches the same words next to each other ("price list").
+ */
+export const subjectHas = (subject: string, kw: string) => {
   const words = subject.split(/[^A-Za-z0-9]+/).map(normWord).filter(Boolean);
-  return words.includes(kw) || normWord(subject).includes(kw);
+  if (words.includes(kw)) return true;
+  for (let i = 0; i < words.length; i++) {
+    let joined = "";
+    for (let j = i; j < words.length && joined.length < kw.length; j++) {
+      joined += words[j];
+      if (j > i && joined === kw) return true;
+    }
+  }
+  return false;
 };
 
 /** The reply for this email: a live subject reply whose word is in the subject, else a live "any email" reply. */

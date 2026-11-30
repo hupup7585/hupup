@@ -27,8 +27,8 @@ import { catalogReplyAllowed, fileEmail } from "@/lib/inbox";
 process.env.ADMIN_EMAIL = "owner@example.com";
 process.env.AUTH_SECRET = "test-secret";
 let n = 0;
-const raw = (from: string, subject: string) =>
-  Buffer.from([`From: Customer <${from}>`, "To: info@hupupattractions.com", `Subject: ${subject}`, `Message-ID: <t${++n}@example.com>`, "MIME-Version: 1.0", "Content-Type: text/plain", "", "", ""].join("\r\n"));
+const raw = (from: string, subject: string, top: string[] = []) =>
+  Buffer.from([...top, `From: Customer <${from}>`, "To: info@hupupattractions.com", `Subject: ${subject}`, `Message-ID: <t${++n}@example.com>`, "MIME-Version: 1.0", "Content-Type: text/plain", "", "", ""].join("\r\n"));
 const repliesTo = (to: string) => h.out.filter((m) => m.to === to && m.to !== "owner@example.com").length;
 
 describe("info@ Catalog automatic reply", () => {
@@ -39,13 +39,22 @@ describe("info@ Catalog automatic reply", () => {
     expect(repliesTo("sara@example.org")).toBe(1); // once per sender per day, as before
   });
 
-  it("a sender whose server uses its own return address still gets it; another person's address does not", async () => {
-    await fileEmail(raw("dov@school.org", "Catalog"), null, new Date(), "bounces+123@mail.school.org");
+  it("a sender whose server uses its own return address gets it when Cloudflare says the From domain passed; a made-up return address does not (C8)", async () => {
+    const pass = (domain: string) => [`ARC-Authentication-Results: i=1; mx.cloudflare.net; dkim=pass header.d=${domain} header.s=s1; dmarc=pass header.from=${domain}; spf=pass smtp.mailfrom=mail.${domain}`];
+    await fileEmail(raw("dov@school.org", "Catalog", pass("school.org")), null, new Date(), "bounces+123@mail.school.org");
     expect(repliesTo("dov@school.org")).toBe(1);
-    await fileEmail(raw("leah@shul.org", "Catalog"), null, new Date(), "SRS0=ab12=X7=shul.org=leah@forwarder.net");
-    expect(repliesTo("leah@shul.org")).toBe(1);
+    // the same return address with no passing stamp: refused (anyone can write a return address on that domain)
+    await fileEmail(raw("leah@shul.org", "Catalog"), null, new Date(), "bounces@shul.org");
+    expect(repliesTo("leah@shul.org")).toBe(0);
+    // a forwarder's SRS address naming the victim is never enough on its own
+    expect(catalogReplyAllowed("victim@example.com", "SRS0=ab12=X7=example.com=victim@attacker.net")).toBe(false);
     expect(catalogReplyAllowed("victim@example.com", "spammer@bad.example")).toBe(false);
-    expect(catalogReplyAllowed("victim@gmail.com", "spammer@gmail.com")).toBe(false); // shared mail service
+    expect(catalogReplyAllowed("victim@ymail.com", "spammer@ymail.com")).toBe(false);
+    // a fake stamp written lower in the email by the sender is not trusted: only the topmost one counts
+    const fakeLower = [{ key: "arc-authentication-results", value: "i=1; mx.cloudflare.net; dkim=fail header.d=attacker.net" }, { key: "authentication-results", value: "mx.cloudflare.net; dkim=pass header.d=example.com" }];
+    expect(catalogReplyAllowed("victim@example.com", "x@attacker.net", fakeLower)).toBe(false);
+    // a look-alike domain never passes for the real one
+    expect(catalogReplyAllowed("sara@example.org", "x@mail.example.org.evil.com", [{ key: "arc-authentication-results", value: "i=1; mx.cloudflare.net; dkim=pass header.d=example.org.evil.com" }])).toBe(false);
   });
 
   it("a reply cut off midway does not block the sender for the rest of the day", async () => {

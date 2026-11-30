@@ -23,11 +23,22 @@ describe("B17: Admin headings and labels in Title Case", () => {
         ...[...s.matchAll(/<(?:Section|PageHeader|Card)\b[^>]*\btitle="([^"{]+)"/g)].map((m) => m[1]),
       ];
       for (const raw of found) {
-        const t = raw.trim();
+        // the text as shown on screen (HTML entities read as their character; titleCase does not know entities: C6)
+        const t = raw.trim().replace(/&amp;/g, "&").replace(/&rsquo;/g, "\u2019");
         if (isLabel(t) && titleCase(t) !== t) wrong.push(`${f}: "${t}" -> "${titleCase(t)}"`);
       }
     }
     expect(wrong).toEqual([]);
+  });
+  it("C6 (15:00 deep check): no broken HTML entity (&Amp;) and a heading followed by a value is in Title Case too", () => {
+    const bad: string[] = [];
+    for (const f of files("src")) {
+      const s = readFileSync(f, "utf8");
+      for (const m of s.matchAll(/&(Amp|Rsquo|Lsquo|Ldquo|Rdquo|Nbsp|Apos|Quot|Lt|Gt|Mdash|Ndash|Hellip);/g)) bad.push(`${f}: ${m[0]}`);
+      if (f.startsWith("src/app/admin")) for (const m of s.matchAll(/<h1\b[^>]*>([^<{]+)\{/g)) if (isLabel(m[1].trim()) && titleCase(m[1].trim()) !== m[1].trim()) bad.push(`${f}: "${m[1].trim()}"`);
+    }
+    expect(bad).toEqual([]);
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Order Number {orderNumber(o.id)}</h1>");
   });
   it("email addresses keep their small letters", () => {
     expect(readFileSync("src/app/admin/(app)/owner-settings/auto-replies/page.tsx", "utf8")).toContain("(info@hupupattractions.com)");

@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { recentCalls } from "@/lib/admin-queries";
@@ -78,7 +79,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const calls = await recentCalls(100, q);
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
-  const tz = process.env.BUSINESS_TIMEZONE || "America/New_York";
+  const tz = BUSINESS_TZ;
   const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, (v as { label: string }).label]));
   return (
     <div className="w-full">

@@ -35,7 +35,8 @@ export type CalendarSettings = Pick<
   | "calendarOverrides"
 >;
 
-export const TIME_ZONE = "America/New_York";
+import { TZ } from "@/lib/dates";
+export const TIME_ZONE = TZ; // one business time zone for dates and zmanim (B28)
 const yes = (v: string) => v.trim().toLowerCase() === "yes";
 
 export function calendarDefaults(): CalendarSettings {

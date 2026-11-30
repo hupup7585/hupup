@@ -1,3 +1,4 @@
+import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ import { payState } from "@/lib/pay-label";
 
 export const dynamic = "force-dynamic";
 
-const TZ = process.env.BUSINESS_TIMEZONE || "America/New_York";
+const TZ = BUSINESS_TZ;
 const when = (d: Date | string) => dualDateTime(d);
 
 type Event = { at: Date; kind: string; text: string; href?: string };
