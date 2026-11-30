@@ -415,3 +415,7 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   {day}, for only {price} more" is offered only when that price is what is charged (not to a caller whose one day gets
   the free 4th Sunday or a customer discount; never past the last bookable date); whole calls. B38 / B39 = decisions 86 /
   87, B36 / B37 rule = decision 85. Deep-check column empty again.
+- **Deep-check column (claude/elegant-clarke-jyx34l), round 2 money paths, FIXED**: B41 / B42 (be93a7ac: Books parts
+  after a total change; tax refunded after Tax exempt), B43 (d420105a: a cancelled, refunded booking's invoice no longer
+  owed), B44 (8e2a6aa1: a payment after a full refund is not "refund it"). Decision 88 (does a refund reopen Admin's
+  balance due). Not phone files; posted for the record.
