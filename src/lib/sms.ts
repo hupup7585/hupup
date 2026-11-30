@@ -224,13 +224,14 @@ async function firstTextEnding(): Promise<string> {
 /**
  * True when no text from us has ever gone out to this number (blocked, failed and canceled ones do not count). Deep check
  * Nov 30 W-F2: a STOP / NOPROMO confirmation saved as "replied" (sent by Twilio as the webhook reply, f538e11) does not
- * count either, so the number's first real text still ends with the STOP / HELP line (Abraham's Nov 27 rule).
+ * count either, nor the "ignored" lines a text auto-reply leaves in the customer's texts when it does not answer (never
+ * sent), so the number's first real text still ends with the STOP / HELP line (Abraham's Nov 27 rule).
  */
 export async function neverTexted(phone: string): Promise<boolean> {
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.messages)
-    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'replied')`));
+    .where(and(eq(schema.messages.contactPhone, phone), eq(schema.messages.direction, "out"), sql`${schema.messages.status} not in ('blocked', 'failed', 'undelivered', 'canceled', 'replied', 'ignored')`));
   return (r?.n ?? 0) === 0;
 }
 
