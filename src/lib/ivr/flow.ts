@@ -160,6 +160,16 @@ function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { da
     SOMEONE_HOME.set(ctx.prompts, true);
   }
 }
+/**
+ * Deep check Nov 30, X6: the someone-home line inside a key menu could be cut off by a key (and still count as said).
+ * The first time in a call, the added line and the someone-home line play before the keys start (nothing cuts them
+ * off); later added lines stay inside the menu as before. True = the added line was said here.
+ */
+function addedBeforeKeys(vr: VR, ctx: Ctx, a: Parameters<typeof addedVars>[0] | null | undefined): boolean {
+  if (!a || ctx.session?.data?.someoneHomeSaid || SOMEONE_HOME.has(ctx.prompts) || promptWaiting(ctx.prompts, "delivery_someone_home")) return false;
+  sp(vr, ctx, "box25_added", addedVars(a));
+  return true;
+}
 function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
@@ -3176,11 +3186,12 @@ const handlers: Record<string, Handler> = {
     const d = ctx.query.get("d") ?? undefined;
     const n = ctx.query.get("n") ?? undefined;
     const o = ctx.query.get("o") ?? undefined;
+    const a = n ? null : ctx.session?.data.lastAdded;
+    const said = addedBeforeKeys(vr, ctx, a);
     const g = keypad(vr, url("resume-added-choice", { d, n, o }));
     if (n) sp(g, ctx, "box25_keep"); // the added line already played (Batch 3 item 4)
     else {
-      const a = ctx.session?.data.lastAdded;
-      if (a) sp(g, ctx, "box25_added", addedVars(a));
+      if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // the first balloon of the call (Nov 25, 2026, 14:08)
       sp(g, ctx, "box25_keep");
     }
@@ -3903,18 +3914,20 @@ const handlers: Record<string, Handler> = {
         if (sets >= 3) return back(vr, "added-menu"); // after the third set: no more offers
         // "Laser tag: every third set half price" off (Abraham, Nov 25, 2026, 4:03 PM): no third-set line
         if (sets >= 2 && !(await laserThirdSetHalfOn(db))) return back(vr, "added-menu");
-        const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOffer") });
         const a = ctx.session?.data.lastAdded;
-        if (a) sp(g, ctx, "box25_added", addedVars(a));
+        const said = addedBeforeKeys(vr, ctx, a);
+        const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOffer") });
+        if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
         if (sets <= 1) sp(g, ctx, "laser_second_set");
         else spPrice(g, ctx, "laser_third_set", await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id), (await getProduct(p.id))?.priceCents ?? null); // decision 29: the real price
         sp(g, ctx, "stay_on_line");
         return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
       }
     }
-    const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
     const a = ctx.session?.data.lastAdded;
-    if (a) sp(g, ctx, "box25_added", addedVars(a));
+    const said = addedBeforeKeys(vr, ctx, a);
+    const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
+    if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
     sp(g, ctx, kind === "laser" ? "second_laser" : "second_paddle");
     sp(g, ctx, "stay_on_line");
     return back(vr, "added-menu", { n: 1 }); // no key: on to the keep-shopping line
@@ -3950,12 +3963,13 @@ const handlers: Record<string, Handler> = {
     const o = ctx.query.get("o") ?? undefined; // the first balloon's date: the ocean balls offer (Nov 25, 2026, 14:08)
     const z = ctx.query.get("z") ?? undefined; // a laser set's date and size: the key 9 offer (Nov 26, 2026)
     const offer = z ? await laserSetOffer(ctx, z.split(":")[0], Number(z.split(":")[1]) === 4 ? 4 : 6) : null;
+    const a = n ? null : ctx.session?.data.lastAdded;
+    const said = addedBeforeKeys(vr, ctx, a);
     const g = keypad(vr, url("after-add", { n, o, z: offer ? z : undefined }));
     // Box 25 (Abraham, Nov 22, 2026): every item; n = the added line already played with the second-one offer
     if (n) sp(g, ctx, "box25_keep");
     else {
-      const a = ctx.session?.data.lastAdded;
-      if (a) sp(g, ctx, "box25_added", addedVars(a));
+      if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
       if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
       if (offer) spPrice(g, ctx, offer.key, offer.priceCents, offer.unitCents); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");

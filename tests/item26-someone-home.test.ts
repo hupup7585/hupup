@@ -59,4 +59,19 @@ describe("item 26: someone-home line once per call, after the added line", () =>
     expect(HOME).toBe("Please make sure someone is home to receive it.");
     expect(HOME).toBe(DELIVERY_SOMEONE_HOME);
   });
+
+  it("deep check X6: the first time, the added line and the someone-home line play before the keys (a key cannot cut them off); later added lines stay inside the key menu", async () => {
+    const r = await simulateCall({ sid: "CA26x6", from: "+18455552606", keys: ["1", "1", "1", null, "1", "0119", "1"], endCall: false, maxSteps: 60 });
+    expect(r.problems, transcript(r)).toEqual([]);
+    const step = r.steps.find((s) => s.said.some((l) => l.includes(HOME)))!;
+    expect(step, transcript(r)).toBeTruthy();
+    const xml = step.xml.replace(/&apos;/g, "'");
+    const gather = xml.indexOf("<Gather");
+    expect(gather).toBeGreaterThan(-1);
+    expect(xml.indexOf(HOME)).toBeGreaterThan(-1);
+    expect(xml.indexOf(HOME)).toBeLessThan(gather); // outside the key menu
+    expect(xml.indexOf("Successfully added to your cart:")).toBeLessThan(xml.indexOf(HOME)); // right after the added line
+    // the keys menu itself still follows on the same screen
+    expect(xml.slice(gather)).toContain("press");
+  });
 });
