@@ -3,32 +3,39 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { signUpsDisabledReason } from "@/app/text-alerts/actions";
-import { CATALOG_FORM_DRAFT, catalogEmailedToday, catalogCardOn, claimCatalogSend, finishCatalogClaim, requestIp, validCatalogEmail } from "@/lib/catalog-request";
+import { catalogEmailedToday, catalogCardOn, claimCatalogSend, finishCatalogClaim, requestIp, validCatalogEmail } from "@/lib/catalog-request";
+
+/** Website Phase W8 (Nov 30, 2026): the card's messages are Admin settings (starting as today's words). */
+async function catalogWords() {
+  const { getSettings } = await import("@/lib/settings");
+  const { siteWordsFrom } = await import("@/lib/site-words");
+  return siteWordsFrom(await getSettings()).catalog;
+}
 
 /** "Email me the catalog" on the website: the real catalog email (PDF attached), once per address per day. */
 export async function requestCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
-  if (!(await catalogCardOn())) return { ok: false, message: CATALOG_FORM_DRAFT.failed };
-  if (String(form.get("website") ?? "")) return { ok: true, message: CATALOG_FORM_DRAFT.sent }; // a robot filled the hidden box
+  if (!(await catalogCardOn())) return { ok: false, message: (await catalogWords()).failed };
+  if (String(form.get("website") ?? "")) return { ok: true, message: (await catalogWords()).sent }; // a robot filled the hidden box
   // Deep check C3: the preview site shares the live database: nothing is sent or recorded from it
   const previewOff = await signUpsDisabledReason();
   if (previewOff) return { ok: false, message: previewOff };
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!validCatalogEmail(email)) return { ok: false, message: CATALOG_FORM_DRAFT.bad };
-  if (await catalogEmailedToday(email)) return { ok: true, message: CATALOG_FORM_DRAFT.again };
+  if (!validCatalogEmail(email)) return { ok: false, message: (await catalogWords()).badEmail };
+  if (await catalogEmailedToday(email)) return { ok: true, message: (await catalogWords()).again };
   // One internet address: at most 10 catalog sends a day (robots), with the usual "could not send" line
   // Deep check Nov 29 14:58 V1: the limit and the once-a-day check are claimed under a lock before sending
   const req = await requestIp();
   const claim = await claimCatalogSend({ kind: "email", entityId: email, ip: req.ip, userAgent: req.userAgent });
-  if ("refused" in claim && claim.refused === "again") return { ok: true, message: CATALOG_FORM_DRAFT.again };
+  if ("refused" in claim && claim.refused === "again") return { ok: true, message: (await catalogWords()).again };
   if ("refused" in claim) {
     await db.insert(schema.auditLog).values({ action: "catalog.website_limit", entityType: "email", entityId: email, ip: req.ip, after: { reason: "ip_daily_limit" } });
-    return { ok: false, message: CATALOG_FORM_DRAFT.failed };
+    return { ok: false, message: (await catalogWords()).failed };
   }
   const { sendCatalogEmail, recordCatalogRequest } = await import("@/lib/catalog-send");
   const r = await sendCatalogEmail(email).catch(() => ({ sent: false }));
   await finishCatalogClaim(claim.id, { sent: r.sent });
   await recordCatalogRequest({ callerPhone: null, channel: "email", to: email, sent: r.sent, source: "email" }).catch(() => null);
-  return r.sent ? { ok: true, message: CATALOG_FORM_DRAFT.sent } : { ok: false, message: CATALOG_FORM_DRAFT.failed };
+  return r.sent ? { ok: true, message: (await catalogWords()).sent } : { ok: false, message: (await catalogWords()).failed };
 }
 
 /**
@@ -36,16 +43,16 @@ export async function requestCatalogAction(_prev: { ok: boolean; message: string
  * (the first text, then each photo), once per number per day, never after STOP; from the hotline number only.
  */
 export async function textCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
-  if (!(await catalogCardOn())) return { ok: false, message: CATALOG_FORM_DRAFT.failed };
-  if (String(form.get("website") ?? "")) return { ok: true, message: CATALOG_FORM_DRAFT.textSent };
+  if (!(await catalogCardOn())) return { ok: false, message: (await catalogWords()).failed };
+  if (String(form.get("website") ?? "")) return { ok: true, message: (await catalogWords()).textSent };
   const { toE164 } = await import("@/lib/phone");
   const digits = String(form.get("phone") ?? "").replace(/\D/g, "");
   const phone = digits.length === 10 || (digits.length === 11 && digits.startsWith("1")) ? toE164(digits) : null;
-  if (!phone) return { ok: false, message: CATALOG_FORM_DRAFT.badPhone };
+  if (!phone) return { ok: false, message: (await catalogWords()).badPhone };
   // Plan A (Abraham, Nov 27, 2026, 1:52 AM): nothing is sent unless the consent box was ticked
   const { CATALOG_TEXT_CONSENT, CATALOG_TEXT_CONSENT_VERSION, CATALOG_TEXT_DRAFT } = await import("@/lib/catalog-request-copy");
   const draftOk = process.env.VERCEL_ENV !== "production"; // unapproved lines show on preview only
-  if (String(form.get("consent") ?? "") !== "yes") return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.noConsent : CATALOG_FORM_DRAFT.failed };
+  if (String(form.get("consent") ?? "") !== "yes") return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.noConsent : (await catalogWords()).failed };
   const { replyToCatalogText } = await import("@/lib/catalog-send");
   const { sendMessage } = await import("@/lib/sms");
   const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
@@ -55,12 +62,12 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   if (c?.smsOptOut || stopped) {
     // Deep check Nov 29 S39: the preview site shares the live database and writes nothing to it, this note included
     if (!(await signUpsDisabledReason())) await db.insert(schema.auditLog).values({ action: "catalog.website_text_request", entityType: "phone", entityId: phone, after: { replied: false, reason: "opted_out" } });
-    return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.stopped : CATALOG_FORM_DRAFT.failed };
+    return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.stopped : (await catalogWords()).failed };
   }
   // Extra check E7 (Nov 27, 2026): a number that already got the catalog today gets the "already sent" line before any
   // new consent record is written (the send itself is also checked under a lock)
   const { catalogTextedToday } = await import("@/lib/catalog-send");
-  if (await catalogTextedToday(phone)) return { ok: true, message: CATALOG_FORM_DRAFT.textAgain };
+  if (await catalogTextedToday(phone)) return { ok: true, message: (await catalogWords()).textAgain };
   // Deep check C3: the preview site shares the live database: its draft lines above still show for review, but no
   // consent record is written and no text is sent from it
   const previewOff = await signUpsDisabledReason();
@@ -71,7 +78,7 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   const claim = await claimCatalogSend({ kind: "text", entityId: phone, ip: req.ip, userAgent: req.userAgent });
   if ("refused" in claim) {
     await db.insert(schema.auditLog).values({ action: "catalog.website_limit", entityType: "phone", entityId: phone, ip: req.ip, after: { reason: "ip_daily_limit" } });
-    return { ok: false, message: CATALOG_FORM_DRAFT.failed };
+    return { ok: false, message: (await catalogWords()).failed };
   }
   // The consent record: number, time, page, the exact box wording and the IP
   await db.insert(schema.smsConsents).values({
@@ -93,8 +100,8 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
     send: (to, body, media) => sendMessage({ to, body, ...(media?.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_reply", customerId: c?.id }),
   }).catch(() => ({ replied: false, reason: "send_failed" as const }));
   await finishCatalogClaim(claim.id, r as unknown as Record<string, unknown>);
-  if (r.replied) return { ok: true, message: CATALOG_FORM_DRAFT.textSent };
-  if (r.reason === "already_today") return { ok: true, message: CATALOG_FORM_DRAFT.textAgain };
-  return { ok: false, message: CATALOG_FORM_DRAFT.failed };
+  if (r.replied) return { ok: true, message: (await catalogWords()).textSent };
+  if (r.reason === "already_today") return { ok: true, message: (await catalogWords()).textAgain };
+  return { ok: false, message: (await catalogWords()).failed };
 }
 

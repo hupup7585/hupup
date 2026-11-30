@@ -167,7 +167,7 @@ export default async function Home() {
                   </a>
                   {CATALOG_LINE.after}
                 </p>
-                <CatalogRequest />
+                <CatalogRequest words={c.words.catalog} />
               </div>
             ) : (
               <p data-catalog-line className="mt-8 text-lg leading-relaxed text-hu-deep/85">

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { requestCatalogAction, textCatalogAction } from "@/app/catalog-actions";
+import { titleCase } from "@/lib/title-case";
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON, CATALOG_TEXT_CONSENT, CATALOG_TEXT_FINE_PRINT } from "@/lib/catalog-request-copy";
 
 /* Balanced look (Abraham, Nov 18, 2026): between the first and the formal version. White inputs with a light-blue border,
@@ -10,8 +11,11 @@ import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON, CATALOG_
 const INPUT = "h-11 w-full min-w-0 rounded-xl border border-[#9FCFF7] bg-white px-4 text-[17px] text-hu-deep outline-none placeholder:text-[#B8C2CF] focus:border-hu-deep focus:ring-1 focus:ring-hu-deep sm:h-12 sm:w-auto sm:flex-1";
 const BUTTON = "h-11 w-full shrink-0 whitespace-nowrap rounded-xl px-5 text-base font-bold text-hu-deep transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hu-deep disabled:opacity-60 sm:h-12 sm:w-60 sm:text-[17px]";
 
+/** Website Phase W8 (Nov 30, 2026): the buttons and box hints come from Admin; these are the starting words. */
+const CATALOG_WORDS_DEFAULT = { email: CATALOG_EMAIL_BUTTON, text: CATALOG_TEXT_BUTTON, emailHint: CATALOG_FORM_DRAFT.placeholder, phoneHint: CATALOG_FORM_DRAFT.phonePlaceholder };
+
 /** The "Email me the catalog" box (Abraham, Nov 18, 2026). The text-CATALOG line was removed (Abraham, Nov 24, 2026). */
-export default function CatalogRequest() {
+export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT }: { words?: { email: string; text: string; emailHint: string; phoneHint: string } }) {
   const [state, action, pending] = useActionState(requestCatalogAction, null);
   const [tState, tAction, tPending] = useActionState(textCatalogAction, null);
   // Plan A (Abraham, Nov 27, 2026): the box starts unticked; the text button stays off until it is ticked
@@ -20,11 +24,11 @@ export default function CatalogRequest() {
     <div className="mt-2" data-catalog-request>
       <form action={action} className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3" data-catalog-email-form>
         <label className="sr-only" htmlFor="catalog-email">Email Address</label>
-        <input id="catalog-email" name="email" type="email" required autoComplete="email" placeholder={CATALOG_FORM_DRAFT.placeholder} className={INPUT} />
+        <input id="catalog-email" name="email" type="email" required autoComplete="email" placeholder={words.emailHint} className={INPUT} />
         {/* left empty by people; robots fill it */}
         <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         <button disabled={pending} className={`${BUTTON} bg-[#8CCBFF] hover:bg-[#74BEF9]`}>
-          {CATALOG_EMAIL_BUTTON}
+          {titleCase(words.email)}
         </button>
       </form>
       {state?.message && (
@@ -36,10 +40,10 @@ export default function CatalogRequest() {
       <form action={tAction} className="mt-3" data-catalog-text-form>
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
           <label className="sr-only" htmlFor="catalog-phone">Cell Phone Number</label>
-          <input id="catalog-phone" name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder={CATALOG_FORM_DRAFT.phonePlaceholder} className={INPUT} />
+          <input id="catalog-phone" name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder={words.phoneHint} className={INPUT} />
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <button disabled={tPending || !agreed} className={`${BUTTON} bg-[#8CCBFF] hover:bg-[#74BEF9]`} data-catalog-text-button>
-            {CATALOG_TEXT_BUTTON}
+            {titleCase(words.text)}
           </button>
         </div>
         <label className="mt-2 flex items-start gap-2 text-[15px] text-hu-deep" data-catalog-consent>
