@@ -272,8 +272,35 @@ export async function setManualStatus(id: number, status: (typeof MANUAL_STATUSE
   await bookAudit(userId, "invoice_status_set", "book_invoice", id, { before: d.manualStatus, after: status, reason });
 }
 
+/**
+ * Deep check Nov 30 06:00 A24: a button pressed twice (Turn into an invoice, Invoice from a booking) made two documents.
+ * The first press claims `key` for `seconds`; a second press in that time is refused. `make` runs once; if it fails
+ * the claim is let go, so a retry works.
+ */
+export async function makeOnce<T>(key: string, seconds: number, userId: number | null, make: () => Promise<T>): Promise<T> {
+  const claim = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.make_claim' AND entity_id = ${key} AND created_at > now() - make_interval(secs => ${seconds}) LIMIT 1`);
+    if (recent.rows.length) return null;
+    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.make_claim", entityType: "book", entityId: key, after: {} }).returning({ id: schema.auditLog.id });
+    return row;
+  });
+  if (!claim) throw new BooksError("This was just done (the button was pressed twice). Refresh the page to see it.");
+  try {
+    return await make();
+  } catch (e) {
+    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id));
+    throw e;
+  }
+}
+
 /** Turn a sent quote into a draft invoice (same lines and amounts); the quote shows Accepted. */
 export async function quoteToInvoice(id: number, userId: number | null) {
+  const [done] = await db.select({ inv: schema.bookInvoices.relatedInvoiceId }).from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
+  if (done?.inv) throw new BooksError("This quote already became an invoice.");
+  return makeOnce(`quote-to-invoice:${id}`, 120, userId, () => quoteToInvoiceOnce(id, userId));
+}
+async function quoteToInvoiceOnce(id: number, userId: number | null) {
   const q = await docDetail(id);
   if (!q || q.doc.kind !== "quote" || q.doc.status !== "open") throw new BooksError("Only a sent quote can become an invoice.");
   if (q.doc.relatedInvoiceId) throw new BooksError("This quote already became an invoice.");
