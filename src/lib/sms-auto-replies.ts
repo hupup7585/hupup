@@ -118,7 +118,9 @@ export async function handleAutoReply(input: { from: string; text: string; custo
       const { MMS_MAX_TOTAL_BYTES } = await import("@/lib/message-files");
       const mms = /^(image\/(jpeg|png|gif)|application\/pdf)$/.test(f.contentType) && f.sizeBytes <= MMS_MAX_TOTAL_BYTES;
       if (mms) mediaUrls.push(messageFileLink(f.id));
-      else body = `${body}${body ? " " : ""}${messageFileLink(f.id)}`; // a file MMS cannot carry: its link
+      // a file MMS cannot carry: its link. Deep check Nov 30 03:00 Z12: 30 days (the 24-hour MMS link answered
+      // "Forbidden" when the customer opened the text the next day)
+      else body = `${body}${body ? " " : ""}${messageFileLink(f.id, Date.now(), 30 * 86_400)}`;
     }
   }
   if (!body && !mediaUrls.length) return null;
