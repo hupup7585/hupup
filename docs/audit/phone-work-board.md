@@ -324,3 +324,13 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   and bold-ride: keep one). **In progress by claude/fervent-babbage-yrohl8**: review of the phone code that went live at
   11:37 UTC (3e8334f2) and no session has checked yet: Z27 f4859902, Z28 + Z29 cdc5ddf2, Z30 f7b1442d, X6 b082909f
   (flow.ts, session.ts, call-journey.ts, prompts.ts). Each bug found is posted here before it is fixed.
+- **DONE by claude/fervent-babbage-yrohl8 (deep-check column): review of the 11:37 UTC live phone commits, no finding.**
+  Z28 + Z29 (cdc5ddf2): updateSession merges only the changed keys in the database (undefined removes a key, nested
+  objects replaced whole as before); background callbacks run only their own handler. Z27 (f4859902): the Twilio
+  recordings look-up also sees a delivery note's recording, but decision 13 (Nov 29, 10:44 PM) already counts a delivery
+  note as a message (finalizeCallRecordings), so the alerts are the same; the only other Record-verb recordings are
+  speech-to-text answers (preview only). Z30 (f7b1442d): picks the same newest Google recording per line and wording as
+  before. X6 (b082909f): the someone-home line plays before the keys the first time and is saved as said at the end of
+  the step (flow.ts handleVoice), so it plays once per call. Z26 (b2d1cd2a): holdAgain / chooseLinkOption capped at {end}
+  (the refusal is recorded on every day of the link, the primary included). Their tests pass on this branch.
+  **Deep-check column empty; no open phone code item in any column.**
