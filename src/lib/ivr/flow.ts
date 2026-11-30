@@ -1747,13 +1747,31 @@ async function isLaserItem(p: { id?: number; name: string; categoryId: number })
 /** The first rental day in the cart with a jumping balloon and no ocean balls yet, or null. */
 /** The date of a jumping balloon in the cart (the first one), with or without balls already (Nov 25, 2026, 14:08). */
 async function cartBalloonDay(ctx: Ctx): Promise<string | null> {
+  return (await cartBalloonOrder(ctx))?.date ?? null;
+}
+/** The first booking in the cart with a jumping balloon: its date and its own order (deep check 5:58 PM D8). */
+async function cartBalloonOrder(ctx: Ctx): Promise<{ date: string; orderId: number } | null> {
   for (const o of await callOrders(ctx)) {
     for (const i of o.items) {
       const [p] = await db.select({ categoryId: products.categoryId }).from(products).where(eq(products.id, i.productId));
-      if (p && (await isBounceHouse(p.categoryId))) return o.order.eventDate;
+      if (p && (await isBounceHouse(p.categoryId))) return { date: o.order.eventDate, orderId: o.order.id };
     }
   }
   return null;
+}
+
+/**
+ * Deep check Nov 30 5:58 PM D8: the booking the ocean balls go on. From the cart (key 9) it is the balloon's own
+ * booking (o = its order), never "this call's booking for that date" by the last span chosen, which put the balls on
+ * another item's booking for the same date (a Mon-Tue balloon, then a plain Monday item). Otherwise as before.
+ */
+async function oceanDay(ctx: Ctx, date: string) {
+  const o = Number(ctx.query.get("o") || 0);
+  if (o) {
+    const mine = (await callOrders(ctx)).find((x) => x.order.id === o && x.order.eventDate === date);
+    if (mine) return mine;
+  }
+  return dayOrder(ctx, date);
 }
 
 /** The extra gun packs (1 = six-pack, 2 = four-pack) and whether each still has one for this rental. */
@@ -4220,11 +4238,12 @@ const handlers: Record<string, Handler> = {
   async ocean(ctx, vr) {
     const d = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
-    const g = keypad(vr, url("ocean-choice", { d, n }));
+    const oq = ctx.query.get("o") ?? undefined;
+    const g = keypad(vr, url("ocean-choice", { d, n, o: oq }));
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
     const sets = await oceanBallSlots();
-    const day = d ? await dayOrder(ctx, d).catch(() => null) : null;
+    const day = d ? await oceanDay(ctx, d).catch(() => null) : null;
     const { addOnChargeCents } = await import("@/lib/orders");
     const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
     for (let i = 0; i < keys.length; i++) {
@@ -4236,27 +4255,28 @@ const handlers: Record<string, Handler> = {
       spPrice(g, ctx, keys[i], cents, await admin());
     }
     backLine(g, ctx);
-    return noInput(vr, ctx, "ocean", { d, n }); // the system-wide no-key rule
+    return noInput(vr, ctx, "ocean", { d, n, o: oq }); // the system-wide no-key rule
   },
 
   async "ocean-choice"(ctx, vr) {
     const date = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
+    const oq = ctx.query.get("o") ?? undefined;
     const next = () => (n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart") : back(vr, "added-menu", { n: 1 }));
     const k = ctx.body.Digits ?? "";
     // star: one step back, to the screen that offered the balls
     if (k === "*") return n === "cart" ? back(vr, "cart") : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
     if (k === "0") return back(vr, "cart");
-    if (!k) return noInput(vr, ctx, "ocean", { d: date, n });
+    if (!k) return noInput(vr, ctx, "ocean", { d: date, n, o: oq });
     const sets = await oceanBallSlots();
     const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {
       sp(vr, ctx, "not_valid"); // pound too: there is no skip line any more
-      return back(vr, "ocean", { d: date, n });
+      return back(vr, "ocean", { d: date, n, o: oq });
     }
     // On the same day's order as the balloon, so it is on the order and in the payment total
-    const day = await dayOrder(ctx, date); // the same rental as the item it goes with (audit H1)
-    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: keptPickup(ctx, date) });
+    const day = await oceanDay(ctx, date); // the balloon's own booking (D8), else the same rental (audit H1)
+    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: day?.order.pickupDate ?? keptPickup(ctx, date) });
     if (r.ok) {
       await track(ctx.callSid, "item_added", `Added ${pick.name} for ${spokenDate(date)}`, { item: pick.name, productId: pick.id, qty: 1, date, orderId: r.orderId });
       const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), r.orderId])];
@@ -4307,8 +4327,8 @@ const handlers: Record<string, Handler> = {
     if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
     if (d === "3") return back(vr, "remove"); // remove an item (box 29b)
     if (d === "9") {
-      const day = await cartBalloonDay(ctx);
-      if (day) return back(vr, "ocean", { d: day, n: "cart" }); // the amounts, then back to the cart
+      const bal = await cartBalloonOrder(ctx);
+      if (bal) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId) }); // the amounts, then back to the cart (D8: on the balloon's own booking)
     }
     if (d === "4") {
       // refresh the cart and start over (box 29)

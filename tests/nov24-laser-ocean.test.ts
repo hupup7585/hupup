@@ -164,7 +164,7 @@ describe("4. ocean balls from the cart (Nov 25, 2026, 14:08: key 9, live)", () =
     h.session.orderId = null;
     h.session.data = { oceanOffered: true };
     await call("add", {}, `p=${balloon}&d=${day}&q=1`);
-    expect(redirect(await call("cart-choice", { Digits: "9" }))).toBe(`ocean?d=${day}&n=cart`);
+    expect(redirect(await call("cart-choice", { Digits: "9" }))).toMatch(new RegExp(`^ocean\\?d=${day}&n=cart&o=\\d+$`)); // D8: the balloon's own booking
     expect(redirect(await call("ocean-choice", { Digits: "*" }, `d=${day}&n=cart`))).toBe("cart");
     expect(said(await call("cart")).join(" ")).toContain("To add ocean balls, press 9.");
   });

@@ -94,7 +94,7 @@ describe("the cart", () => {
   it("a balloon in the cart: the line plays (also after balls were added); 9 = the menu, then back to the cart", async () => {
     await call("add", {}, `p=${balloon}&d=${DAY}&q=1`);
     expect(said(await call("cart"))).toContain(OFFER);
-    expect(redirect(await call("cart-choice", { Digits: "9" }))).toBe(`ocean?d=${DAY}&n=cart`);
+    expect(redirect(await call("cart-choice", { Digits: "9" }))).toMatch(new RegExp(`^ocean\\?d=${DAY}&n=cart&o=\\d+$`)); // D8: the balloon's own booking
     expect(redirect(await call("ocean-choice", { Digits: "1" }, `d=${DAY}&n=cart`))).toBe("cart");
     expect(said(await call("cart"))).toContain(OFFER); // still offered after balls were added
     expect(redirect(await call("ocean-choice", { Digits: "*" }, `d=${DAY}&n=cart`))).toBe("cart");
@@ -105,5 +105,25 @@ describe("the cart", () => {
     const nine = await call("cart-choice", { Digits: "9" });
     expect(said(nine)).toEqual(["Sorry, that is not a valid selection."]);
     expect(redirect(nine)).toBe("cart");
+  });
+});
+
+describe("D8 (5:58 PM deep check): balls from the cart go on the balloon's own booking", () => {
+  it("a balloon kept Mon-Tue, then a plain Monday item: the balls land on the balloon's booking, never the other", async () => {
+    const MON = "2026-12-21";
+    const [a] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: MON, pickupDate: "2026-12-23", spanDays: "1.5", subtotalCents: 0, holdExpiresAt: new Date(Date.now() + 600_000), callSid: "CAoc2" } as never).returning();
+    await db.insert(schema.orderItems).values({ orderId: a.id, productId: balloon, qty: 1, unitPriceCents: 10000 });
+    const [b] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: MON, pickupDate: "2026-12-22", subtotalCents: 0, holdExpiresAt: new Date(Date.now() + 600_000), callSid: "CAoc2" } as never).returning();
+    await db.insert(schema.orderItems).values({ orderId: b.id, productId: laser, qty: 1, unitPriceCents: 6000 });
+    h.session.data = { dayOrderIds: [a.id, b.id] }; // the last item (plain Monday) left no span for that date
+    const to = redirect(await call("cart-choice", { Digits: "9" }))!;
+    expect(to).toBe(`ocean?d=${MON}&n=cart&o=${a.id}`);
+    const q = to.split("?")[1];
+    expect(redirect(await call("ocean-choice", { Digits: "1" }, q))).toBe("cart");
+    const { eq } = await import("drizzle-orm");
+    const onA = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, a.id));
+    const onB = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, b.id));
+    expect(onA.map((i) => i.productId)).toContain((await db.select().from(schema.products)).find((p) => /200/.test(p.name))!.id);
+    expect(onB.map((i) => i.productId)).toEqual([laser]);
   });
 });
