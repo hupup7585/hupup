@@ -13,6 +13,7 @@ import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
 import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
 import PayMusicWarning from "@/components/PayMusicWarning";
 import { orderPath } from "@/lib/order-path";
+import Segmented from "@/components/Segmented";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sola PhonePay · Hup Up Attractions", robots: { index: false } };
@@ -61,14 +62,14 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           </select>
           <span className="mt-1 block text-xs text-muted">Only you can change this. The staff POS and the website always use Sola.</span>
         </label>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="on" defaultChecked={s.solaPhonePayOn} className="mt-1" />
+        <div className="flex items-start gap-2">
+          <Segmented name="on" defaultOn={s.solaPhonePayOn} ariaLabel="Turn on phone payments by card" />
           <span><b>Turn on phone payments by card.</b> <span className="text-sm text-muted">When off, every caller gets the secure payment link, as today.</span></span>
-        </label>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="ownerOnly" defaultChecked={s.solaPhonePayOwnerOnly} className="mt-1" />
+        </div>
+        <div className="flex items-start gap-2">
+          <Segmented name="ownerOnly" defaultOn={s.solaPhonePayOwnerOnly} ariaLabel="Only test calls from the numbers below" />
           <span><b>Only test calls</b> from the numbers below. <span className="text-sm text-muted">Untick this to offer it to every caller, after your test payment and once the 5 phone lines are approved.</span></span>
-        </label>
+        </div>
         <label className="block" data-payment-test-numbers>
           <span className="label">Payment test numbers</span>
           <textarea name="testNumbers" rows={3} defaultValue={s.paymentTestNumbers.split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} className="input font-mono" />
@@ -90,13 +91,13 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           </label>
         </div>
         <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2" data-sola-listen>
-          <label className="flex items-start gap-2 sm:col-span-2">
-            <input type="checkbox" name="listenOn" defaultChecked={s.solaListenOn} className="mt-1" />
+          <div className="flex items-start gap-2 sm:col-span-2">
+            <Segmented name="listenOn" defaultOn={s.solaListenOn} ariaLabel="Sola hang-up helper" />
             <span>
               <b>Sola hang-up helper.</b>{" "}
               <span className="text-sm text-muted">The sound of the call to Sola goes to our free Cloudflare helper (about 1 cent per payment call, Twilio). Once Sola&rsquo;s record shows approved or declined, it hangs up about half a second after Sola stops talking. Nothing is recorded or kept; it only listens for when Sola is talking. Turn on after the real test call. When off, or if the helper does not answer, the seconds above are used.</span>
             </span>
-          </label>
+          </div>
           <label className="block">
             <span className="label">Silence check, in seconds</span>
             <input name="silenceSeconds" type="number" min={5} max={120} defaultValue={String(s.phonePaySilenceSeconds)} className="input" />

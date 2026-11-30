@@ -7,6 +7,7 @@ import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
 import { PROMO_CENTS, deliveryPromoActive, priceFor, savedAreas, zoneFee } from "@/lib/delivery-areas";
 import { checkAddressAction, reloadMapAction, saveAddressCheckAction, saveAreasAction, saveFlatDeliveryAction, saveLocalStreetsAction, saveZonePricesAction } from "./area-actions";
 import { flatPrices } from "@/lib/delivery-flat";
+import Segmented from "@/components/Segmented";
 
 const usd = (c: number | string) => `$${(Number(c) / 100).toFixed(2)}`;
 
@@ -47,11 +48,11 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
               {row("Laser tag", "deliveryLaserKjCents", "deliveryLaserOutCents")}
               {row("Paddle boats (first boat)", "deliveryPaddleKjCents", "deliveryPaddleOutCents")}
               <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="deliveryExtraBoatOn" defaultChecked={p.extraBoat > 0 || settings.deliveryExtraBoatOn !== false} /> Add an amount for each extra paddle boat (on by default)</label>
+                <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraBoatOn" defaultOn={p.extraBoat > 0 || settings.deliveryExtraBoatOn !== false} ariaLabel="Add an amount for each extra paddle boat (on by default)" /> Add an amount for each extra paddle boat (on by default)</div>
                 <label className="block"><span className="label">Each extra boat ($)</span><input name="deliveryExtraBoatCents" defaultValue={money("deliveryExtraBoatCents")} inputMode="decimal" className="input" /></label>
               </div>
               <div className="grid gap-2 sm:grid-cols-[auto_10rem] sm:items-end">
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="deliveryExtraItemOn" defaultChecked={Boolean(settings.deliveryExtraItemOn)} /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</label>
+                <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraItemOn" defaultOn={Boolean(settings.deliveryExtraItemOn)} ariaLabel="Add $5 for each extra item: every item after the first adds this" /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</div>
                 <label className="block"><span className="label">Each extra item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
               </div>
               <button className="btn-dark w-fit">Save delivery prices</button>
@@ -72,7 +73,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
             <label className="block"><span className="label">Anywhere else in Orange County ($)</span><input name="outside" defaultValue={(Number(settings.deliveryFeeOutsideCents) / 100).toFixed(2)} inputMode="decimal" className="input" /></label>
           </div>
           <h3 className="mt-2 font-bold">Free delivery promo</h3>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="promoOn" defaultChecked={Boolean(settings.deliveryPromoOn)} /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</label>
+          <div className="flex items-center gap-2 text-sm"><Segmented name="promoOn" defaultOn={Boolean(settings.deliveryPromoOn)} ariaLabel="On: Kiryas Joel delivery free, nearby towns . Anywhere else in Orange" /> On: Kiryas Joel delivery free, nearby towns {usd(PROMO_CENTS.area)}. Anywhere else in Orange County stays {usd(zoneFee("outside", { ...settings, deliveryPromoOn: false }))}.</div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="label">Starts (blank = right away)</span><input type="date" name="promoStart" defaultValue={settings.deliveryPromoStart} className="input" /></label>
             <label className="block"><span className="label">Ends (blank = until you turn it off)</span><input type="date" name="promoEnd" defaultValue={settings.deliveryPromoEnd} className="input" /></label>
@@ -124,8 +125,8 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
           Every delivery address is placed on the map to find its zone. {process.env.GOOGLE_MAPS_API_KEY ? "Google Maps is tried first." : "Google Maps is not set up (no key), so backup 1 is tried first."} If a service fails, takes too long (about 4 to 5 seconds) or finds nothing, the next one is asked. Both backups are free and need no card. If all of them fail, the customer is not stopped: the price comes from the town they gave (the town lists below), the order is marked red &ldquo;Address not confirmed yet&rdquo;, and the address is checked again automatically. You get one text per order per problem (still not confirmed after the first hour, the address does not exist, or the house is in a different zone than the customer paid for). Nothing is charged, refunded or cancelled by itself.
         </p>
         <form action={saveAddressCheckAction} className="grid gap-3 sm:grid-cols-2">
-          <label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" name="geoBackupCensusOn" defaultChecked={settings.geoBackupCensusOn !== false} className="mt-1" /> <span><b>Backup 1: US Census Bureau.</b> The government&rsquo;s free address service. Gives the spot on the map and the county.</span></label>
-          <label className="flex items-start gap-2 sm:col-span-2"><input type="checkbox" name="geoBackupOsmOn" defaultChecked={settings.geoBackupOsmOn !== false} className="mt-1" /> <span><b>Backup 2: OpenStreetMap.</b> Free world map. At most one lookup a second, so it is only asked when the others fail.</span></label>
+          <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="geoBackupCensusOn" defaultOn={settings.geoBackupCensusOn !== false} ariaLabel="Backup 1: US Census Bureau" /> <span><b>Backup 1: US Census Bureau.</b> The government&rsquo;s free address service. Gives the spot on the map and the county.</span></div>
+          <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="geoBackupOsmOn" defaultOn={settings.geoBackupOsmOn !== false} ariaLabel="Backup 2: OpenStreetMap" /> <span><b>Backup 2: OpenStreetMap.</b> Free world map. At most one lookup a second, so it is only asked when the others fail.</span></div>
           <label className="block"><span className="label">Re-check every (minutes) at first</span><input name="addressRecheckEarlyMinutes" type="number" min={5} max={120} defaultValue={String(settings.addressRecheckEarlyMinutes)} className="input" /></label>
           <label className="block"><span className="label">For the first (minutes)</span><input name="addressRecheckEarlyForMinutes" type="number" min={0} max={1440} defaultValue={String(settings.addressRecheckEarlyForMinutes)} className="input" /></label>
           <label className="block"><span className="label">Then re-check every (minutes)</span><input name="addressRecheckLaterMinutes" type="number" min={15} max={1440} defaultValue={String(settings.addressRecheckLaterMinutes)} className="input" /></label>
