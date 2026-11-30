@@ -53,7 +53,10 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   const full = group.primary;
   // The link rule (preview until Abraham approves the wording): an ended hold can't be paid
   // Deep check Nov 27 #3: a day staff cancelled does not make the link expired, and does not stop paying for the others
-  if (linkRulesActive() && (await linkExpired(group.orders))) return { error: LINK_TEXT.expiredTitle + "." };
+  if (linkRulesActive() && (await linkExpired(group.orders))) {
+    await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
+    return { error: LINK_TEXT.expiredTitle + "." };
+  }
   if (!group.orders.some((d) => d.order.status === "PENDING_PAYMENT")) return { error: "This order is not waiting for payment. Please call us." };
   const due = group.due;
   if (due <= 0) return { error: "Nothing left to pay." };

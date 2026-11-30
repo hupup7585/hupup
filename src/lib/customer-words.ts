@@ -27,7 +27,7 @@ const W = (section: string, id: string, label: string, text: string, explain: st
 export const WORD_SECTIONS: Record<string, { title: string; help: string }> = {
   invoice: { title: "Invoices and quotes", help: "The words printed on an invoice, quote or credit note, in Admin and on the customer's invoice page." },
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
-  paylink: { title: "Payment link page", help: "The lines about time on the payment link page (Abraham's approved words, Nov 30, 2026, 12:19 AM ET). {minutes} is filled in from the payment-link timer settings." },
+  paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -84,6 +84,17 @@ export const WORD_DEFS: WordDef[] = [
   W("receipt", "receipt.partial", "Partial payment heading", "Partial payment", "Shown when part of the order was paid before.", "Partial payment"),
   W("receipt", "receipt.paidSoFar", "Paid so far", "Paid so far", "How much was paid before this payment.", "Paid so far: $50.00"),
   W("receipt", "receipt.totalDue", "Total due", "Total due", "What is left to pay now.", "Total due $234.38"),
+  // The payment link page (Abraham's approved words, Nov 13 / Nov 18, 2026), editable here (settings plan, step 2)
+  W("paylink", "paylink.holdNote", "How long the link holds", "This link holds your booking for {minutes} minutes.", "Under the order on the payment link page. {minutes} is this link's hold: the phone's (10) for a link sent by the phone, the Admin hold (25) for one sent by staff.", "This link holds your booking for 10 minutes."),
+  W("paylink", "paylink.expiredTitle", "Expired: title", "This payment link has expired", "The heading when the link's hold has ended.", "This payment link has expired"),
+  W("paylink", "paylink.expiredBodyOne", "Expired: text (one item)", "Your item was back into stock so other customers could book. Tap below to check if it's still free for your date.", "Under the heading when the order has one item.", "Your item was back into stock so other customers could book..."),
+  W("paylink", "paylink.expiredBodyMany", "Expired: text (several items)", "Your items were back into stock so other customers could book. Tap below to check if they are still free for your date.", "Under the heading when the order has several items.", "Your items were back into stock so other customers could book..."),
+  W("paylink", "paylink.checkButton", "Expired: button", "Check availability again", "The button that holds the items again when they are still free.", "Check availability again"),
+  W("paylink", "paylink.heldAgain", "Held again", "It's still available! We are holding it for you for the next {minutes} minutes.", "After the button, when the items are free again. {minutes} is this link's hold.", "It's still available! We are holding it for you for the next 10 minutes."),
+  W("paylink", "paylink.goneOne", "Taken: one item", "This item is no longer available for your date.", "When someone else booked the item meanwhile.", "This item is no longer available for your date."),
+  W("paylink", "paylink.goneMany", "Taken: several items", "These items are no longer available for your date.", "When someone else booked the items meanwhile.", "These items are no longer available for your date."),
+  W("paylink", "paylink.goneCall", "Taken: call us", "Please call us at (845) 777-7585, to choose another option or another day.", "Under the taken items.", "Please call us at (845) 777-7585, to choose another option or another day."),
+  W("paylink", "paylink.optionsIntro", "Nearest options", "Here are the nearest options that are free for you right now. Tap one to hold it for you:", "Above the nearest free options for a taken item.", "Here are the nearest options that are free for you right now..."),
   // Payment link timer (Abraham, Nov 30, 2026, 12:19 AM ET: approved words; {minutes} from Admin, 5 and 3 to start)
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
