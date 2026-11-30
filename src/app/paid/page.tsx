@@ -67,8 +67,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   }
   // Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET: the key facts in a calm summary card (label and value rows, values
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
-  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never) : null;
   const { getSettings } = await import("@/lib/settings");
+  const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
   const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (

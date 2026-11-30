@@ -10,6 +10,8 @@ import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import { messageDate } from "@/lib/dual-date";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
+import { mutzePickupTime } from "@/lib/pay-breakdown";
+import { staffMutze } from "@/lib/staff-mutze";
 
 type Day = {
   order: { id: number; eventDate: string; pickupDate: string; deliveryTime: string | null; deliveryAddress: string | null; paidCents: number; totalCents: number | null; subtotalCents: number; status: string };
@@ -23,14 +25,28 @@ export type PaidSummary = { number: string; days: PaidSummaryDay[]; paidCents: n
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 /** The key facts of a paid order (its live days only). */
-export function paidSummary(number: string, days: Day[]): PaidSummary {
+const isSaturday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() === 6;
+
+/**
+ * The key facts of a paid order (its live days only). With the settings (`s`), a day picked up on a Saturday (Friday
+ * rentals on Chanukah and Chol Hamoed) says the Mutze Shabbos pickup time, as the pickup sentence does, never 9:00 AM
+ * on Shabbos; a Saturday-night booking with no saved time says the Mutze Shabbos delivery time the phone and New
+ * booking save (deep check Nov 30 15:00 C2).
+ */
+export function paidSummary(number: string, days: Day[], s?: Record<string, unknown>): PaidSummary {
   const live = days.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0));
+  const mutzeDelivery = (iso: string) => {
+    if (!s || !isSaturday(iso)) return null;
+    const m = staffMutze(iso, { ...s, staffMutzeEveryWeek: true } as never);
+    return m.ok ? m.deliveryLabel : null;
+  };
+  const pickupAt = (iso: string) => (s && isSaturday(iso) ? mutzePickupTime(iso, s as never) : null) ?? PICKUP_BY;
   const out = live.map((d) => ({
     eventDate: d.order.eventDate,
     pickupDate: d.order.pickupDate,
     // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
-    deliveryTime: d.order.deliveryTime?.trim() || DELIVERY_WINDOW,
-    pickupTime: PICKUP_BY,
+    deliveryTime: d.order.deliveryTime?.trim() || mutzeDelivery(d.order.eventDate) || DELIVERY_WINDOW,
+    pickupTime: pickupAt(d.order.pickupDate),
     address: d.order.deliveryAddress?.trim() || null,
     items: [...d.items.map((i) => (i.qty > 1 ? `${i.qty} × ${writtenShabbos(i.name)}` : writtenShabbos(i.name))), ...(d.services ?? []).map((s) => writtenShabbos(s.name))],
   }));
