@@ -94,7 +94,7 @@ export default async function WordsPage({ searchParams }: { searchParams: Promis
           })}
         </div>
         <aside className="xl:sticky xl:top-4 xl:self-start" data-words-preview>
-          <h2 className="mb-2 font-bold">Preview: a sample invoice in these words</h2>
+          <h2 className="mb-2 font-bold">Preview: A Sample Invoice in These Words</h2>
           <div className="origin-top-left scale-[0.85]"><InvoiceDocument d={sample} /></div>
         </aside>
       </div>

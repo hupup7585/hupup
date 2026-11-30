@@ -165,6 +165,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
   "lib/offers.ts"
  ],
  "catalogTextPicture1": [

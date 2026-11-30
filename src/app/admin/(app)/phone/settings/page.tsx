@@ -25,7 +25,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const settings = await getSettings();
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone settings</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
       <p className="mb-5 text-muted">Who rings for each main-menu key, how long each phone rings, call recording and caller blocking.</p>
       {(() => {
         const fwd = toE164(config.forwardPhone());
@@ -41,7 +41,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         const pay = phonePayStatus();
         return (
           <section className="card mb-5 p-5" data-phone-pay-status>
-            <h2 className="text-lg font-extrabold">Phone payments by Stripe (backup only)</h2>
+            <h2 className="text-lg font-extrabold">Phone Payments by Stripe (Backup Only)</h2>
             {/* Phone audit 7 (Nov 24, 2026): the live choice for card payments on the phone is Sola PhonePay */}
             <p className="mt-1 text-sm text-muted">The live choice for card payments on the phone is <a className="underline" href="/admin/phone/phonepay">Sola PhonePay</a>. Stripe is kept as a backup for Owner test calls only.</p>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -79,17 +79,17 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             );
           })}
           <div>
-            <h3 className="mb-2 font-extrabold">Key 9: Feedback and comments (voicemail only)</h3>
+            <h3 className="mb-2 font-extrabold">Key 9: Feedback and Comments (Voicemail Only)</h3>
             <FeedbackNameForm initial={settings.ringName9} />
           </div>
         </div>
       </section>
       <section className="card mb-6 p-5" id="texting">
-        <h2 className="mb-3 text-lg font-extrabold">Customer texts</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Customer Texts</h2>
         <TextingForm everyone={!settings.smsTestOnly} testNumbers={String(settings.smsTestNumbers ?? "").split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} forwardOn={Boolean(settings.smsForwardEnabled)} forwardPhone={settings.smsForwardPhone ? formatPhone(settings.smsForwardPhone) : ""} />
       </section>
       <section className="card mb-6 p-5" id="after-payment" data-after-payment>
-        <h2 className="mb-1 text-lg font-extrabold">After payment and the disconnect check</h2>
+        <h2 className="mb-1 text-lg font-extrabold">After Payment and the Disconnect Check</h2>
         <p className="mb-3 text-sm text-muted">
           After a card payment the caller hears Lines 1 to 5, then the offers question (Line 8), then the goodbye (Line 7), and the call ends. A caller with
           items in the cart who presses nothing for the minutes below hears &ldquo;It sounds like we got disconnected. To continue, press any key.&rdquo; Any key
@@ -113,12 +113,12 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
       </section>
       <section className="card mb-6 p-5" id="recording">
-        <h2 className="mb-3 text-lg font-extrabold">Call recording</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Call Recording</h2>
         <RecordingForm on={settings.callRecording} notice={PROMPTS.recording_notice.text} guard={settings.sensitiveSwitchGuard} />
       </section>
 
       <section className="card mb-6 p-5" id="blocking">
-        <h2 className="mb-3 text-lg font-extrabold">Caller blocking</h2>
+        <h2 className="mb-3 text-lg font-extrabold">Caller Blocking</h2>
         <BlockingForm initial={settings.blockedCallers} />
       </section>
       <details className="card p-5" data-developer-notes>

@@ -112,7 +112,7 @@ describe("Abraham, 7:12 PM: a card sale Sola approved always shows Paid", () => 
     // System status shows the list on request
     const { default: StatusPage } = await import("@/app/admin/(app)/status/page");
     const html = renderToStaticMarkup(await StatusPage({ searchParams: Promise.resolve({ sola: "1" }) }));
-    expect(html).toContain("Sola sales not on their order");
+    expect(html).toContain("Sola Sales Not on Their Order");
     expect(html).toContain("11228112506");
     expect(html).toContain("Being recorded by hand (Hark)");
     expect(html).toContain("Check with Abraham, then record it");

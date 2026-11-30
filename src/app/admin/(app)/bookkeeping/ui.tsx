@@ -24,7 +24,7 @@ export function Grid({ children }: { children: React.ReactNode }) {
 export function Steps({ steps }: { steps: string[] }) {
   return (
     <section className="card mb-5 border-l-4 border-navy p-5" data-book-steps>
-      <h2 className="mb-2 text-base font-bold">How to use this page</h2>
+      <h2 className="mb-2 text-base font-bold">How to Use This Page</h2>
       <ol className="grid list-decimal gap-x-8 gap-y-1 pl-5 text-sm md:grid-cols-2 2xl:grid-cols-3">
         {steps.map((s) => <li key={s}>{s}</li>)}
       </ol>

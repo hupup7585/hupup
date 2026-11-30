@@ -20,13 +20,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const list = recordingLibrary().filter((e) => (!kind || e.kind === kind) && (!q || `${e.key} ${e.label} ${e.text} ${e.screens.join(" ")}`.toLowerCase().includes(q)));
   return (
     <div className="w-full" data-recording-library>
-      <h1 className="text-2xl font-black sm:text-3xl">Recording library</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Recording Library</h1>
       <p className="mb-4 mt-1 text-muted">
         Every line the phone can say, how it is recorded, which screens play it, and whether anything plays it now. To upload or change a recording, or change a line&rsquo;s
         words, use Hotline prompts (the Edit link); new words still need your approval before callers hear them. Old recordings are never deleted.
       </p>
       <section className="card mb-5 p-5" data-library-counts>
-        <h2 className="mb-2 text-lg font-black">The counts add up</h2>
+        <h2 className="mb-2 text-lg font-black">The Counts Add Up</h2>
         <p className="text-sm text-muted">
           {r.lines} lines are in the code. Hotline prompts has {r.adminSlots} recording slots: {r.lineSlots} belong to these lines (whole lines and their pieces), and {r.otherSlots} are
           the shared number, word, letter, zip code and rental type clips. Slots in Admin that belong to no line: {r.notInLibrary.length === 0 ? "none" : r.notInLibrary.join(", ")}.

@@ -303,7 +303,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             const fieldName: Record<string, string> = { name: "Name", address: "Address", email: "Email", catalog_local: "Catalog email (before the @)", catalog_domain: "Catalog email (after the @)" };
             return (
               <div className="card p-5" data-spoken-answers>
-                <h2 className="mb-1 font-bold">Spoken answers</h2>
+                <h2 className="mb-1 font-bold">Spoken Answers</h2>
                 <p className="mb-3 text-xs text-muted">What the caller said, typed up by speech to text (preview test only).</p>
                 <ul className="space-y-3">
                   {spoken.map((a) => (
@@ -334,7 +334,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             if (!hist.length) return null;
             return (
               <div className="card p-5" data-status-history>
-                <h2 className="mb-3 font-bold">Status history</h2>
+                <h2 className="mb-3 font-bold">Status History</h2>
                 <ol className="space-y-2 text-sm">
                   {hist.map(({ h, who }) => (
                     <li key={h.id}>
@@ -359,7 +359,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             if (!msgs.length) return null;
             return (
               <div className="card p-5" data-delivery-instructions>
-                <h2 className="mb-1 font-bold">Delivery instructions</h2>
+                <h2 className="mb-1 font-bold">Delivery Instructions</h2>
                 <p className="mb-2 text-sm text-muted">Recorded by the caller on the phone. Also in the Delivery instructions voicemail box.</p>
                 <ul className="space-y-3">
                   {msgs.map((m) => (

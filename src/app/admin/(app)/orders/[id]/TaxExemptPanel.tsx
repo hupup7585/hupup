@@ -19,7 +19,7 @@ export default function TaxExemptPanel(props: { orderId: number; taxExempt: bool
   return (
     <div className="card p-5" data-tax-exempt-panel>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="font-bold">Tax exempt</h2>
+        <h2 className="font-bold">Tax Exempt</h2>
         {missing && <span className="rounded bg-[#C83A2F] px-2 py-0.5 text-xs font-bold text-white" data-certificate-missing>{CERTIFICATE_MISSING}</span>}
       </div>
       <label className="flex items-start gap-2 text-sm font-semibold">
@@ -31,7 +31,7 @@ export default function TaxExemptPanel(props: { orderId: number; taxExempt: bool
       </label>
       {on && (
         <label className="mt-2 block">
-          <span className="label">Exempt organization number (6 digits)</span>
+          <span className="label">Exempt Organization Number (6 Digits)</span>
           <input className="input" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="EX-123456" />
         </label>
       )}

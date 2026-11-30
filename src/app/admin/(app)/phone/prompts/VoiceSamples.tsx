@@ -12,7 +12,7 @@ export default function VoiceSamples(props: { text: string; samples: Sample[]; t
   const missing = props.samples.filter((s) => !s.src).length;
   return (
     <section id="voice-samples" className="card mb-5 scroll-mt-20 p-5" data-voice-samples>
-      <h2 className="text-lg font-bold">Voice samples</h2>
+      <h2 className="text-lg font-bold">Voice Samples</h2>
       <p className="mt-1 text-sm text-muted">
         Listening only. The phone line keeps its current voice (<b className="text-navy">{props.liveVoice}</b>) until you pick one. Each sample reads:
       </p>

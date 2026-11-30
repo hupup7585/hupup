@@ -122,6 +122,10 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 
 ## Admin column, later items
 
+- **B17 (2026-11-30-1158 deep check; Admin column) FIXED by claude/optimistic-lovelace-ss2ioj**: about 300 Admin page titles, card titles and field labels put in Title Case with the shared titleCase() (capitals only, never a word; sentences and help text stay sentence case; email addresses stay small). Test b17-admin-title-case keeps new ones in Title Case; 10 test files updated for the new capitals only. Note for whoever owns src/lib/title-case.ts: it capitalizes an address after "(" ("(Info@...)"), so text with "@" is skipped here. No phone path.
+
+- **B26 (2026-11-30-1158 deep check; Admin column) FIXED by claude/optimistic-lovelace-ss2ioj**: `methodsList` (an exported server action with no sign-in, no caller) removed; bank import keeps two identical real lines (counted, not a yes/no "seen"), and the same file imported again still adds nothing. Test b26-books-import-methods (fails before). Books only, no phone path.
+
 - **B4 (2026-11-30-1158 deep check, medium, Bookkeeping; unclaimed) claimed and FIXED by claude/optimistic-lovelace-ss2ioj**: issuing a credit note checks again that all issued credits stay within the invoice total, under a lock on that invoice (two drafts issued at once: one goes through); refused with a plain reason, the draft stays a draft. Test b4-credit-notes-issue (2 of 3 fail before). Books only, no phone path.
 
 - **A34, compliance-doc part (2026-11-30-0600 deep check; unclaimed; the Admin session built U26) DONE by claude/optimistic-lovelace-ss2ioj**: docs/sms-compliance-policy.md now says START restores order texts right away and signs up for promotions (U26), not "START followed by YES"; the sms-reenroll.ts header says the same. Left for Abraham: CLAUDE.md's NEW_EMAIL_LIVE line (his file), the customer-facing SMS Terms (decision 59) and docs/drafts (kept as drafted). Test a34-compliance-doc-start; the START text path tests (sms-enforcement) pass.
@@ -406,3 +410,12 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   4,682 passed / 9 failed at each, and the same 9 fail with the faked clock set to now (fake-timer side effects in
   custom-charge-order, jobs-backup, nov23-welcome-back, refunds, stripe-ops, units; all pass on the real clock). No test
   will block a merge on those days. Temporary config removed; nothing committed.
+- **Deep-check column, B35 FIXED (408baf78, claude/elegant-clarke-jyx34l)**: every card try declined -> the unpaid days
+  go back to the cart, so the call back the caller is told to make offers them (welcome back) instead of "not available"
+  (their own payment hold); unconfirmed tries keep Payment pending (whole calls, fails before). A second whole-call hunt
+  (laser sets / packs / mazes / ocean balls / paddle boats, cart editing and stock, pay by phone, main-menu keys day and
+  night, *74 lock) found nothing else. Deep-check column empty again.
+- **Deep-check column, B36 / B37 / B40 FIXED (2032ae9b, claude/elegant-clarke-jyx34l)**: box 18's "add it also for
+  {day}, for only {price} more" is offered only when that price is what is charged (not to a caller whose one day gets
+  the free 4th Sunday or a customer discount; never past the last bookable date); whole calls. B38 / B39 = decisions 86 /
+  87, B36 / B37 rule = decision 85. Deep-check column empty again.

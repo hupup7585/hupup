@@ -23,7 +23,7 @@ export default function RoutingForm({
       <input type="hidden" name="ringKey" value={ringKey} />
       <p className="rounded-lg bg-bg p-3 text-sm font-semibold" data-route-summary>{summary}</p>
       <label className="block">
-        <span className="label">Extension name (staff hear it when they answer)</span>
+        <span className="label">Extension Name (Staff Hear It When They Answer)</span>
         <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="input" placeholder={RING_KEY_DEFAULT_NAMES[ringKey]} />
       </label>
       <label className="block">
@@ -35,7 +35,7 @@ export default function RoutingForm({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="label">Times to ring the list before voicemail</span>
+          <span className="label">Times to Ring the List Before Voicemail</span>
           <select name="attempts" defaultValue={initial.attempts || "3"} className="input">
             {["1", "2", "3", "4", "5"].map((n) => (
               <option key={n} value={n}>
@@ -60,15 +60,15 @@ export default function RoutingForm({
           <input type="time" name="afterTo" defaultValue={initial.afterTo ?? ""} className="input" />
         </label>
         <label className="block">
-          <span className="label">Friday and Erev Yom Tov until (winter)</span>
+          <span className="label">Friday and Erev Yom Tov Until (Winter)</span>
           <input type="time" name="erevTo" defaultValue={initial.erevTo ?? ""} className="input" />
         </label>
         <label className="block">
-          <span className="label">Friday and Erev Yom Tov until (summer)</span>
+          <span className="label">Friday and Erev Yom Tov Until (Summer)</span>
           <input type="time" name="erevToSummer" defaultValue={initial.erevToSummer ?? ""} className="input" />
         </label>
         <label className="block">
-          <span className="label">Stop this many minutes before candle lighting</span>
+          <span className="label">Stop This Many Minutes Before Candle Lighting</span>
           <input type="number" name="erevBefore" min={0} max={240} defaultValue={initial.erevBefore ?? "0"} className="input" />
         </label>
         <p className="text-xs text-muted sm:col-span-4">

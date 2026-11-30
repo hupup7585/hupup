@@ -29,7 +29,7 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
 
   const shell = (children: React.ReactNode) => (
     <div className="w-full">
-      <h1 className="text-2xl font-black sm:text-3xl">API keys</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">API Keys</h1>
       {/* Draft help line for Abraham's OK */}
       <p className="mb-4 mt-1 text-muted" data-keys-help>
         This page holds the passwords our website uses to talk to other services, like payments, phone and email. Only the Owner may open it. Keys are never shown in full.
@@ -44,14 +44,14 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
   if (!hasPw)
     return shell(
       <div className="card space-y-4 p-5" data-keys-setup>
-        <h2 className="text-lg font-black">Set the page password</h2>
+        <h2 className="text-lg font-black">Set the Page Password</h2>
         <p className="text-sm">This password is only for this page, not your Admin sign-in. First we email you a code.</p>
         <form action={setupCodeAction}><button className="btn-ghost">Email me a code</button></form>
         {step === "setup" && (
           <form action={setPasswordAction} className="grid gap-3 sm:max-w-sm">
-            <label className="block"><span className="label">Code from the email</span><input name="code" inputMode="numeric" maxLength={6} required className="input" autoComplete="one-time-code" /></label>
-            <label className="block"><span className="label">Page password (at least 12 characters)</span><input name="pw" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
-            <label className="block"><span className="label">Same password again</span><input name="pw2" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
+            <label className="block"><span className="label">Code From the Email</span><input name="code" inputMode="numeric" maxLength={6} required className="input" autoComplete="one-time-code" /></label>
+            <label className="block"><span className="label">Page Password (At Least 12 Characters)</span><input name="pw" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
+            <label className="block"><span className="label">Same Password Again</span><input name="pw2" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
             <button className="btn-dark">Save password and open</button>
           </form>
         )}
@@ -63,12 +63,12 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
       <div className="card p-5 sm:max-w-md" data-keys-unlock>
         {step === "code" ? (
           <form action={codeAction} className="grid gap-3">
-            <label className="block"><span className="label">6-digit code from the email</span><input name="code" inputMode="numeric" maxLength={6} required autoFocus className="input text-center text-2xl tracking-[0.4em]" autoComplete="one-time-code" /></label>
+            <label className="block"><span className="label">6-Digit Code From the Email</span><input name="code" inputMode="numeric" maxLength={6} required autoFocus className="input text-center text-2xl tracking-[0.4em]" autoComplete="one-time-code" /></label>
             <button className="btn-dark">Open</button>
           </form>
         ) : (
           <form action={passwordAction} className="grid gap-3">
-            <label className="block"><span className="label">Page password</span><input name="pw" type="password" required autoFocus className="input" autoComplete="current-password" /></label>
+            <label className="block"><span className="label">Page Password</span><input name="pw" type="password" required autoFocus className="input" autoComplete="current-password" /></label>
             <button className="btn-dark">Continue</button>
             <p className="text-xs text-muted">Then we email you a 6-digit code. The page locks after {UNLOCK_MINUTES} minutes with no activity.</p>
           </form>
@@ -119,12 +119,12 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
       </div>
 
       <form action={saveKeyAction} className="card mt-5 grid gap-3 p-5 sm:grid-cols-2" data-key-form autoComplete="off">
-        <h2 className="text-lg font-black sm:col-span-2">Add or replace a key</h2>
-        <label className="block"><span className="label">Name (as in Vercel)</span><input name="name" required className="input font-mono" placeholder="STRIPE_READ_KEY" /></label>
+        <h2 className="text-lg font-black sm:col-span-2">Add or Replace a Key</h2>
+        <label className="block"><span className="label">Name (As in Vercel)</span><input name="name" required className="input font-mono" placeholder="STRIPE_READ_KEY" /></label>
         <label className="block"><span className="label">Service</span><input name="service" required className="input" placeholder="Stripe" /></label>
-        <label className="block sm:col-span-2"><span className="label">What it is for</span><input name="purpose" className="input" placeholder="Stripe fees and payouts in Bookkeeping" /></label>
+        <label className="block sm:col-span-2"><span className="label">What It Is For</span><input name="purpose" className="input" placeholder="Stripe fees and payouts in Bookkeeping" /></label>
         <label className="block"><span className="label">Mode</span><select name="mode" className="input" defaultValue="test"><option value="test">Test</option><option value="live">Live</option></select></label>
-        <label className="block"><span className="label">Key (paste it; it is never shown again)</span><input name="value" type="password" required className="input font-mono" autoComplete="off" /></label>
+        <label className="block"><span className="label">Key (Paste It; It Is Never Shown Again)</span><input name="value" type="password" required className="input font-mono" autoComplete="off" /></label>
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="confirm" /> Yes, save this key. If the name already exists, the old key is replaced.</label>
         <button className="btn-dark sm:col-span-2 sm:w-fit">Save key</button>
       </form>
@@ -136,7 +136,7 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
       )}
       {!inVercel && <p className="mt-4 text-xs text-muted">The Vercel connection isn&rsquo;t set up yet, so keys are saved here and not sent to the live system.</p>}
 
-      <h2 className="mb-2 mt-8 text-lg font-black">Access log</h2>
+      <h2 className="mb-2 mt-8 text-lg font-black">Access Log</h2>
       <div className="card overflow-x-auto" data-keys-log>
         <table className="w-full text-sm">
           <thead><tr><th className="th">When</th><th className="th">What</th><th className="th">Key</th><th className="th">IP</th><th className="th">Device</th></tr></thead>

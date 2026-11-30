@@ -29,7 +29,7 @@ export default async function RecordingsListPage() {
   return (
     <div className="w-full" data-recordings-list>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All phone screens</Link></p>
-      <h1 className="text-2xl font-black sm:text-3xl">Every recording</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">Every Recording</h1>
       <p className="mb-5 mt-1 text-muted">Every recording already made, by extension, with its exact name and the exact words it says. To use one on a screen, open the screen in Phone screens and pick it from the list.</p>
       {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([area, list]) => (
         <section key={area} className="card mb-5 p-5">

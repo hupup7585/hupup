@@ -180,6 +180,12 @@ describe("card payment on the phone line", () => {
     expect(x).toContain("<Hangup/>");
     expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(true);
     expect(x).not.toMatch(/payment link/i);
+    // deep check Nov 30 11:58 B35: every try declined: the order went back to the cart (welcome back offers it on the
+    // call back); put back to Payment pending for the next tests, which use the same order
+    const { eq } = await import("drizzle-orm");
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
+    expect(o.status).toBe("HOLD");
+    await db.update(schema.orders).set({ status: "PENDING_PAYMENT", paymentGroupId: o.paymentGroupId }).where(eq(schema.orders.id, orderId));
   });
 
   it("09:00 P13: when the last try could not be confirmed, the caller hears the same line but the Owner email says a charge may have gone through", async () => {

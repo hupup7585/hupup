@@ -17,7 +17,7 @@ export async function DevicesSection() {
   const active = report.filter((r) => !r.signedOutAt && r.expiresAt > now);
   return (
     <div id="devices" className="space-y-6" data-devices-section>
-      <Section title="Sign-in settings">
+      <Section title="Sign-in Settings">
         <form action={saveLoginSettingsAction} className="space-y-2 text-sm" data-login-settings>
           <p className="text-muted">
             &quot;Keep this device signed in&quot; is a box on the sign-in screen. Ticked, that computer or phone stays signed in until it is
@@ -70,7 +70,7 @@ export async function DevicesSection() {
         </ul>
       </Section>
 
-      <Section title="Sign-in report">
+      <Section title="Sign-in Report">
         <p className="mb-2 text-sm text-muted">Every sign-in, newest first (Eastern time). About where comes from the internet address, so it is only roughly right.</p>
         <table className="w-full text-sm" data-sign-in-report>
           <thead>

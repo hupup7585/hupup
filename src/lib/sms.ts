@@ -112,6 +112,11 @@ export function marketingBody(body: string, v2 = smsTermsV2Active()): string {
 export const marketingBodyV2 = promoTextV2;
 
 /** Start of the current calendar year in New York. */
+function nextYearStart(now = new Date()): Date {
+  const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
+  return new Date(Date.UTC(y + 1, 0, 1, 5, 0, 0)); // Jan 1 00:00 New York (EST)
+}
+
 function yearStart(now = new Date()): Date {
   const y = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(now));
   // Jan 1 00:00 New York is 05:00 UTC (EST)
@@ -142,6 +147,9 @@ export async function promosThisYear(phone: string, now = new Date(), exec: Pick
         // Deep check Nov 30 03:00 Z20: a promotion counts in the year it goes out (a text held on Dec 31 and sent Jan 1
         // counts for the new year), not the year it was written
         sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) >= ${yearStart(now)}`,
+        // Deep check Nov 30 11:58 B31: and before next year starts (a text held from Dec 31 to Jan 1 counts for the new
+        // year only, never in this year's count too)
+        sql`coalesce(${schema.messages.sendAfter}, ${schema.messages.createdAt}) < ${nextYearStart(now)}`,
         // Extra check J4: a promotion that never reached the customer (failed, e.g. a picture text resent as plain text) doesn't count
         sql`${schema.messages.status} not in ('blocked', 'canceled', 'failed', 'undelivered')`,
       ),

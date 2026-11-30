@@ -1169,6 +1169,28 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   return back(vr, "date", { p, a: left.length && !p ? 1 : undefined });
 }
 
+/**
+ * Deep check Nov 30 11:58 B35: after card tries that were all clearly declined, the booking's unpaid days go back to the
+ * caller's cart (Hold, no payment group), so hanging up releases them like any cart and welcome back offers them on the
+ * call back. Never when a try on them could not be confirmed (a charge may have gone through: they stay Payment pending).
+ */
+async function declinedBackToCart(ctx: Ctx, orderId: number): Promise<boolean> {
+  const group = await getPaymentGroup(orderId);
+  const days = (group?.orders ?? []).map((d) => d.order).filter((x) => x.status === "PENDING_PAYMENT" && x.paidCents === 0);
+  if (!days.length) return false;
+  if ((await unconfirmedTryOrders(days.map((x) => x.id))).size) return false;
+  const moved = await db
+    .update(orders)
+    .set({ status: "HOLD", paymentGroupId: null, updatedAt: new Date() })
+    .where(and(inArray(orders.id, days.map((x) => x.id)), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
+    .returning({ id: orders.id });
+  if (!moved.length) return false;
+  const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...moved.map((x) => x.id)])];
+  await updateSession(ctx.callSid, { data: { dayOrderIds: ids } }, ctx.session);
+  await track(ctx.callSid, "step", `Card tries all declined: ${moved.length} rental day(s) back to the cart (welcome back offers them on the call back)`).catch(() => undefined);
+  return true;
+}
+
 /** Orders (of these) with a card try by phone in the last 48 hours that could not be confirmed (as the pay link's re-check). */
 async function unconfirmedTryOrders(orderIds: number[]): Promise<Set<number>> {
   if (!orderIds.length) return new Set();
@@ -1287,14 +1309,38 @@ export function addedVars(a: { name: string; qty: number; date: string; date2?: 
  * Box 18's second day (Abraham, Nov 22, 2026): the next day, only when it is open and the item is free through its
  * pickup; "{price} more" = half the one-day price (the full one-day price on Chanukah and Chol Hamoed).
  */
-async function secondDay(p: { id: number; quantity: number; priceCents: number }, date: string) {
+async function secondDay(p: { id: number; quantity: number; priceCents: number; categoryId?: number }, date: string, ctx?: Ctx) {
   const cal = await getSettings();
   const next = addDays(date, 1);
   if (dayInfo(next, cal).closed) return null;
+  // Deep check Nov 30 11:58 B40: never past the last date the phone books (entering that date is refused)
+  if (next > lastPhoneDate(todayISO())) return null;
   const after = pickupDateFor(next, cal as never);
   if ((await checkBookable(p.id, p.quantity, date, db, after)) <= 0) return null;
   const days = perDayRules(date, cal as never) || perDayRules(next, cal as never) ? 2 : 1.5;
+  // Deep check Nov 30 11:58 B36 / B37: two days are their own price, never with an offer (Abraham, Nov 20, 2026), so for
+  // a caller whose one day gets the free 4th Sunday or their customer discount, "{price} more" was far less than the
+  // real difference. Key 2 is not offered then (box 18 plays as when the next day cannot be added); the price said is
+  // always the price charged.
+  if (ctx && (await oneDayHasOffer(ctx, p, date, cal))) return null;
   return { next, after, days, moreCents: Math.round(p.priceCents * (days - 1)) };
+}
+
+/** B36 / B37: would this caller's one-day booking of the item get the 4th Sunday or their customer discount? */
+async function oneDayHasOffer(ctx: Ctx, p: { id: number; priceCents: number; categoryId?: number }, date: string, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+  const { noPromosOn } = await import("@/lib/holiday-rentals");
+  if (noPromosOn(date, cal as never)) return false;
+  const phone = callerPhoneOf(ctx);
+  if (!phone) return false;
+  const { discountForPhone, discountCents } = await import("@/lib/customer-discounts");
+  const cd = await discountForPhone(db, phone, todayISO());
+  if (cd && discountCents(cd, p.priceCents) > 0) return true;
+  if (!(cal.offerFourthSundayOn === true || (cal.offerFourthSundayOn as unknown) === "true")) return false; // as offers.ts on()
+  const [cust] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  if (!cust) return false;
+  const [cat] = p.categoryId ? await db.select({ name: categories.name }).from(categories).where(eq(categories.id, p.categoryId)) : [];
+  const { fourthSundayDiscount } = await import("@/lib/offers");
+  return (await fourthSundayDiscount(db, { id: 0, customerId: cust.id, eventDate: date }, [{ id: 0, productId: p.id, qty: 1, unitPriceCents: p.priceCents, category: cat?.name ?? "" }])) > 0;
 }
 
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
@@ -3685,7 +3731,7 @@ const handlers: Record<string, Handler> = {
     // Box 18 (Abraham, Nov 22, 2026): the item is known: book it, add the next day too, or another date
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
-      const two = await secondDay(prod, date);
+      const two = await secondDay(prod, date, ctx);
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0 }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
@@ -3711,7 +3757,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "qty", { p, d: date });
     }
     const prod = d === "2" && ctx.query.get("t") === "1" ? await getProduct(Number(p)) : null;
-    const two = prod ? await secondDay(prod, date) : null;
+    const two = prod ? await secondDay(prod, date, ctx) : null;
     if (!two) {
       if (d) sp(vr, ctx, "not_valid");
       return back(vr, "date-ask", { p, d: date });
@@ -5896,12 +5942,16 @@ const handlers: Record<string, Handler> = {
       // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
       // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
       const maybeCharged = ctx.query.get("u") === "1";
+      // Deep check Nov 30 11:58 B35: every try clearly declined: the order goes back to the caller's cart, as when a caller
+      // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
+      // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
+      const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
       if (!asked)
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
             ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
-            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. The order is still Payment pending.`,
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`,
         );
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
@@ -5911,6 +5961,7 @@ const handlers: Record<string, Handler> = {
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
       // No key after the menu twice: the call ends with the same line as the sixth try
+      if (ctx.query.get("u") !== "1") await declinedBackToCart(ctx, o); // B35, as above
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;

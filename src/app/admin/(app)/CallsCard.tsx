@@ -42,7 +42,7 @@ export default function CallsCard({ a, periodLabel }: { a: CallAnalytics; period
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div>
-          <h3 className="mb-2 text-sm font-bold text-muted">Last 14 days</h3>
+          <h3 className="mb-2 text-sm font-bold text-muted">Last 14 Days</h3>
           <div className="flex h-28 items-end gap-1 border-b border-line">
             {bars.map((d) => (
               <div key={d.day} className="flex h-full flex-1 items-end" title={`${d.day}: ${d.calls} call${d.calls === 1 ? "" : "s"}`}>
@@ -60,7 +60,7 @@ export default function CallsCard({ a, periodLabel }: { a: CallAnalytics; period
           </div>
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-bold text-muted">What happened</h3>
+          <h3 className="mb-2 text-sm font-bold text-muted">What Happened</h3>
           <ul className="space-y-1.5 text-sm">
             {outcomes.map(([label, n, color]) => (
               <li key={label} className="flex items-center gap-2">
@@ -72,7 +72,7 @@ export default function CallsCard({ a, periodLabel }: { a: CallAnalytics; period
           </ul>
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-bold text-muted">Main menu choices</h3>
+          <h3 className="mb-2 text-sm font-bold text-muted">Main Menu Choices</h3>
           {Object.keys(a.keys).length === 0 ? (
             <p className="text-sm text-muted">No menu choices recorded yet. Counting started Nov 8, 2026.</p>
           ) : (

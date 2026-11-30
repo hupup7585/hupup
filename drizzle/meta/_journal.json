@@ -792,6 +792,13 @@
       "when": 1795870500000,
       "tag": "0112_invoice_line_detail",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1795880000000,
+      "tag": "0113_auto_replies_email",
+      "breakpoints": true
     }
   ]
 }

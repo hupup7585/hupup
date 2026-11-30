@@ -16,7 +16,7 @@ vi.mock("@/lib/db", async () => {
 import { and, eq, like } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { handleInboundSms } from "@/lib/sms-inbound";
-import { checkAutoReply, handleAutoReply, saveAutoReply, type AutoReplyInput } from "@/lib/sms-auto-replies";
+import { checkAutoReply, handleAutoReply, saveAutoReply, setAutoReplyOn, type AutoReplyInput } from "@/lib/sms-auto-replies";
 import { saveSetting } from "@/lib/settings";
 
 let n = 0;
@@ -29,6 +29,8 @@ const base: AutoReplyInput = { keywords: "", reply: "", enabled: true, isCatalog
 const add = async (x: Partial<AutoReplyInput>) => {
   const r = await saveAutoReply(null, { ...base, ...x }, null, "Owner");
   expect(r, r.message).toMatchObject({ ok: true });
+  // Nov 30, 12:47 PM: new words wait Off for the Owner's approval; switching On approves them (as the Owner does)
+  if (x.enabled !== false) await setAutoReplyOn(r.id!, true, null, "Owner");
   return r.id!;
 };
 const DAY = 86400_000;
@@ -56,7 +58,7 @@ describe("12:33 / 12:34 AM: keyword replies, a file, repeats ignored", () => {
     expect(await handleAutoReply({ from: p, text: "HOURS", customerId: null, now: new Date(Date.now() + 20 * DAY) })).toBe("ignored");
     expect(await handleAutoReply({ from: p, text: "HOURS", customerId: null, now: new Date(Date.now() + 31 * DAY) })).toBe("sent");
     // the Owner changes this reply's window to 2 hours: a repeat 3 hours later is sent
-    await saveAutoReply(id, { ...base, keywords: "HOURS", reply: "We are open Sunday to Thursday.", repeatAmount: 2, repeatUnit: "hours" }, null, "Owner");
+    await saveAutoReply(id, { ...base, keywords: "HOURS", reply: "We are open Sunday to Thursday.", repeatAmount: 2, repeatUnit: "hours" }, null, "Owner"); // same words: stays approved and On
     const q = phone();
     await text(q, "hours");
     expect(await handleAutoReply({ from: q, text: "hours", customerId: null, now: new Date(Date.now() + 1 * 3600_000) })).toBe("ignored");
