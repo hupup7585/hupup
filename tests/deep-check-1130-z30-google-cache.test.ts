@@ -27,6 +27,6 @@ describe("Z30: Google voice recordings", () => {
   });
   it("a line without a Google recording has none", async () => {
     const o = await loadPromptOverrides();
-    expect(o.star?.googleRecordingId).toBeUndefined();
+    expect(o.went_wrong?.googleRecordingId).toBeUndefined();
   });
 });
