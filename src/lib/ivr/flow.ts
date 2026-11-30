@@ -6704,6 +6704,8 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     case "ring":
       return back(vr, "ring", { k: (RING_KEYS as readonly string[]).includes(a.ext) ? a.ext : "0" });
     case "voicemail":
+      // Deep check Nov 30 W (V6 rest): a missed-call alert from this box names its line, as a ringing key does
+      if ((RING_KEYS as readonly string[]).includes(a.box)) await updateSession(ctx.callSid, { data: { ringLine: a.box } }, ctx.session);
       return back(vr, "voicemail", { x: a.box });
     case "play":
       for (const ref of a.lines) playRef(vr, ctx, ref);
