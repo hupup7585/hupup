@@ -44,6 +44,26 @@ afterEach(() => {
   h.emailOk = true;
 });
 
+describe("item 57: the typed phone number", () => {
+  it("11 digits starting with 1 are taken; 0000000000 and numbers starting 0 or 1 are not", async () => {
+    const { tenDigitNumber } = await import("@/lib/phone-promo");
+    expect(tenDigitNumber("18455550199")).toBe("+18455550199");
+    expect(tenDigitNumber("8455550199#")).toBe("+18455550199");
+    expect(tenDigitNumber("0000000000")).toBeNull();
+    expect(tenDigitNumber("1455550199")).toBeNull();
+    expect(tenDigitNumber("8451550199")).toBeNull();
+    expect(tenDigitNumber("845555019")).toBeNull();
+  });
+  it("a simulated call: '1 845 ...' is read back; three wrong numbers go one step back, never the same question forever", async () => {
+    h.session.data = {};
+    expect(redirect(await call("tx-heard", { Digits: "18455550199" }, "p=cat"))).toBe("tx-heard-again?p=cat");
+    expect(h.session.data.catPhone).toBe("+18455550199");
+    expect(redirect(await call("tx-heard", { Digits: "0000000000" }, "p=cat"))).toBe("tx-enter?p=cat&t=1");
+    expect(redirect(await call("tx-heard", { Digits: "123" }, "p=cat&t=1"))).toBe("tx-enter?p=cat&t=2");
+    expect(redirect(await call("tx-heard", { Digits: "123" }, "p=cat&t=2"))).toBe("tx-which?p=cat");
+  });
+});
+
 describe("item 55: a spoken email keeps its dots and at symbol", () => {
   it("spokenLetters: 'john.smith@gmail.com' stays whole; spelled letters still lose speech periods", async () => {
     const { spokenLetters } = await import("@/lib/ivr/catalog-keys");

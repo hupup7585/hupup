@@ -28,10 +28,15 @@ export function phonePromoOn(callerFrom: string | null | undefined, mode: PhoneP
   return Boolean(caller && caller === owner);
 }
 
-/** Step 3: exactly 10 digits (a US mobile number). Anything else is "didn't work". */
+/**
+ * Step 3: a US number, 10 digits (or 11 starting with 1). Anything else is "didn't work". Hotline A item 57 (Dec 2026):
+ * "1 845 ..." was refused, and "0000000000" was taken; the area code and the exchange never start with 0 or 1.
+ */
 export function tenDigitNumber(digits: string | null | undefined): string | null {
-  const d = (digits ?? "").replace(/[^0-9]/g, "");
-  if (d.length !== 10 || (digits ?? "").replace(/[#\s]/g, "").length !== 10) return null;
+  const raw = (digits ?? "").replace(/[#\s]/g, "");
+  if (/[^0-9]/.test(raw)) return null;
+  const d = raw.length === 11 && raw.startsWith("1") ? raw.slice(1) : raw;
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) return null;
   return `+1${d}`;
 }
 

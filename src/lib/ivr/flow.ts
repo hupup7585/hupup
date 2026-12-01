@@ -907,6 +907,9 @@ async function addressTryFailed(ctx: Ctx, vr: VR, why: string): Promise<VR | nul
   return directoryLookupOn() ? back(vr, "addr-lookup") : back(vr, "addr-house");
 }
 
+/** Typed phone numbers that are not valid before the caller goes one step back (Hotline A item 57). */
+export const TYPED_NUMBER_TRIES = 3;
+
 /** Customer service, as bookings key 0: its line rings in its own hours; otherwise the customer service closed steps. */
 async function toCustomerService(vr: VR) {
   return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
@@ -2929,9 +2932,10 @@ const handlers: Record<string, Handler> = {
   "tx-enter"(ctx, vr) {
     const p = txPurpose(ctx);
     const o = ctx.query.get("o") ?? undefined;
-    const g = keypad(vr, url("tx-heard", { p, o }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" });
+    const t = ctx.query.get("t") ?? undefined; // item 57: wrong numbers so far
+    const g = keypad(vr, url("tx-heard", { p, o, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" });
     sp(g, ctx, "text_enter");
-    return repeatMenu(vr, ctx, "tx-enter", { p, o });
+    return repeatMenu(vr, ctx, "tx-enter", { p, o, t });
   },
 
   async "tx-heard"(ctx, vr) {
@@ -2942,7 +2946,11 @@ const handlers: Record<string, Handler> = {
     const e164 = tenDigitNumber(digits);
     if (!e164) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "tx-enter", { p, o });
+      // Hotline A item 57: three numbers that are not valid go one step back (this number, another, or email), never
+      // the same question without end
+      const t = Number(ctx.query.get("t") || 0) + 1;
+      if (t >= TYPED_NUMBER_TRIES) return back(vr, "tx-which", { p, o });
+      return back(vr, "tx-enter", { p, o, t });
     }
     await updateSession(ctx.callSid, { data: { catPhone: e164 } }, ctx.session);
     return back(vr, "tx-heard-again", { p, o });
