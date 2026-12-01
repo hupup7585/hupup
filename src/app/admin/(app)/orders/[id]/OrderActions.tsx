@@ -7,6 +7,9 @@ import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
 import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
 import type { BillingInput } from "@/lib/billing-address";
+import RefundQuestion from "@/components/staff/RefundQuestion";
+import { refundOfferAction } from "./cancel-refund-actions";
+import type { RefundOffer } from "@/lib/cancel-refund-words";
 
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
   { status: "CONFIRMED", label: "Confirmed", cls: "btn-ghost" },
@@ -31,7 +34,10 @@ export default function OrderActions(props: {
   paidCents?: number;
   /** The customer's saved home address (the billing box "... the home address") */
   homeAddress?: string | null;
+  /** Owner, or a Secretary the Owner allowed to refund: a cancel asks to refund the card money (Nov 30, 2026, 10:05 PM ET) */
+  canRefund?: boolean;
 }) {
+  const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
   const [billing, setBilling] = useState<BillingInput | null>(null);
@@ -65,6 +71,11 @@ export default function OrderActions(props: {
                 run(async () => {
                   const r = await updateStatusAction(props.orderId, n.status, reason);
                   if (r.ok) setReason("");
+                  // Decision (Abraham, Nov 30, 2026, 10:05 PM ET): right after the cancel, the Owner is asked to refund the card money
+                  if (r.ok && n.status === "CANCELLED" && props.canRefund) {
+                    const offer = await refundOfferAction(props.orderId);
+                    if (offer && offer.cards.length) setRefundAsk(offer);
+                  }
                   return r;
                 });
               }}
@@ -73,6 +84,7 @@ export default function OrderActions(props: {
             </button>
           ))}
         </div>
+        {refundAsk && <RefundQuestion offer={refundAsk} mode="cancel" />}
       </div>
 
       <div className="card p-5">
@@ -116,6 +128,7 @@ export default function OrderActions(props: {
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="check">Check</option>
+            <option value="zelle">Zelle</option>
             <option value="sola">Card (Sola)</option>
             <option value="other">Other</option>
           </select>

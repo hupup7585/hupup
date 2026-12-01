@@ -81,9 +81,10 @@ describe("Admin", () => {
   it("Abraham's confirm question", () => {
     expect(refundQuestion(2500, "1234")).toBe("Refund $25.00 to card ending 1234? This cannot be undone.");
   });
-  it("Owner only: the Refund box is shown only to the Owner; refunds need the Owner on the server too", () => {
-    // deep check Nov 29 T10: shown for the Owner when a card payment can be refunded (cardRefundTarget), not by the last way of paying
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('staff.role === "owner" && o.paidCents > 0 && (await (async () => {');
+  it("the Refund box only for those who may refund (Owner, a Secretary the Owner allowed); checked on the server too", () => {
+    // deep check Nov 29 T10, then refund anytime (Hark for Abraham, Nov 30, 2026, 10:50 PM): every order with money on it,
+    // shown to the Owner and a Secretary the Owner allowed (canRefund), never Delivery
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('{o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {');
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("cardRefundTarget(o)");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/stripe-actions.ts", "utf8")).toMatch(/export async function refundAction[\s\S]*?await requireOwner\(\)/);
     expect(readFileSync("src/app/admin/(app)/orders/[id]/RefundPanel.tsx", "utf8")).toContain("? This cannot be undone.");

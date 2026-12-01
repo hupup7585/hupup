@@ -1,72 +1,103 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { refundAction } from "./stripe-actions";
+import { refundPaymentAction } from "./stripe-actions";
 import { REFUND_BALANCE_LABEL, REFUND_BALANCE_MODES, type RefundBalanceMode } from "@/lib/balance-due";
 
 type Refund = { id: number; when: string; amount: string; by: string; balance: string; result: string; refundId: string | null; error: string | null };
+type Payment = { key: string; kind: "card" | "cash" | "check"; provider: "stripe" | "sola" | null; last4: string | null; leftCents: number; label: string };
 
 /**
- * Refund from Admin (Owner only): full or part, then Abraham's question with Confirm and Cancel. Stripe phone
- * payments and Sola website payments. Each refund is its own dated entry.
+ * REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET). On every order with money on it, in any
+ * status: pick the payment, type the amount (never filled in) and the reason, then a confirm screen with the order
+ * number, the amount and the card ending (or Cash / Check) before anything is sent. A card payment is refunded through
+ * Sola or Stripe to that card; cash and check are recorded. Owner, and a Secretary the Owner allowed.
  */
-export default function RefundPanel(props: { orderId: number; provider: "Stripe" | "Sola"; leftCents: number; last4: string | null; status: string | null; ready: boolean; notReadyReason: string | null; refunds: Refund[]; staysBooked?: boolean }) {
-  const [part, setPart] = useState("");
-  const [ask, setAsk] = useState<{ kind: "full" | "part"; cents: number } | null>(null);
+export default function RefundPanel(props: { orderId: number; orderNo: string; payments: Payment[]; status: string | null; ready: boolean; notReadyReason: string | null; refunds: Refund[]; staysBooked?: boolean }) {
+  const [key, setKey] = useState(props.payments.length === 1 ? props.payments[0].key : "");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [ask, setAsk] = useState<{ cents: number; pay: Payment } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   // Decision 88 / D17 (Abraham, Nov 30, 2026, 9:14 PM ET): on a booking that stays booked, the refund is final (the
   // default, as before) or added back to the balance due, so Charge card now collects it again
   const [mode, setMode] = useState<RefundBalanceMode>("final");
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-  const partCents = Math.round(Number(part.replace(/[$,\s]/g, "")) * 100);
-  const question = ask ? `Refund ${money(ask.cents)} to ${props.last4 ? `card ending ${props.last4}` : "the card on file"}? This cannot be undone.` : "";
+  const cents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
+  const pay = props.payments.find((p) => p.key === key) ?? null;
+  const cardBlocked = (p: Payment | null) => Boolean(p && p.kind === "card" && !props.ready);
+  const next = () => {
+    if (!pay) return setMsg({ ok: false, message: "Choose the payment to refund." });
+    if (!(cents >= 1) || !Number.isFinite(cents)) return setMsg({ ok: false, message: "Enter the amount to refund (at least $0.01)." });
+    if (cents > pay.leftCents) return setMsg({ ok: false, message: `At most ${money(pay.leftCents)} can be refunded on this payment.` });
+    if (!reason.trim()) return setMsg({ ok: false, message: "Write the reason for the refund." });
+    setMsg(null);
+    setAsk({ cents, pay });
+  };
+  const to = (p: Payment) => (p.kind === "card" ? `to the card ending ${p.last4 ?? "(not known)"} (${p.provider === "stripe" ? "Stripe" : "Sola"})` : `in ${p.kind}`);
   return (
     <div className="card p-5" data-refund-panel>
-      <h2 className="mb-1 font-bold">Refund ({props.provider})</h2>
+      <h2 className="mb-1 font-bold">Refund</h2>
       {props.status && <p className="mb-2 text-sm font-bold text-coral-dark">{props.status}</p>}
-      {props.leftCents > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <button className="btn-ghost !py-1.5 text-sm" disabled={pending || !props.ready} onClick={() => setAsk({ kind: "full", cents: props.leftCents })}>
-            Refund Full ({money(props.leftCents)})
-          </button>
-          <input className="input w-28 !py-1.5 text-sm" inputMode="decimal" placeholder="Amount" value={part} onChange={(e) => setPart(e.target.value)} aria-label="Partial refund amount" />
-          <button
-            className="btn-ghost !py-1.5 text-sm"
-            disabled={pending || !props.ready || !(partCents > 0)}
-            onClick={() => (partCents > props.leftCents ? setMsg({ ok: false, message: `At most ${money(props.leftCents)} can be refunded on this order.` }) : setAsk({ kind: "part", cents: partCents }))}
-          >
-            Refund Part
+      {props.payments.length ? (
+        <div className="space-y-2">
+          <fieldset className="space-y-1" data-refund-payments>
+            <legend className="label">Payment to Refund</legend>
+            {props.payments.map((p) => (
+              <label key={p.key} className="flex items-start gap-2 text-sm">
+                <input type="radio" name="refund-payment" checked={key === p.key} onChange={() => setKey(p.key)} disabled={pending} />
+                <span>
+                  {p.label} · up to {money(p.leftCents)}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="block">
+            <span className="label">Amount to Refund</span>
+            <input className="input w-36 !py-1.5 text-sm" inputMode="decimal" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount to refund" data-refund-amount />
+          </label>
+          <label className="block">
+            <span className="label">Reason</span>
+            <input className="input !py-1.5 text-sm" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason for the refund" data-refund-reason />
+          </label>
+          {props.staysBooked && (
+            <div role="radiogroup" aria-label="Balance Due" className="flex flex-wrap gap-4 text-sm" data-refund-balance-mode>
+              {REFUND_BALANCE_MODES.map((m) => (
+                <label key={m} className="flex items-center gap-1.5">
+                  <input type="radio" name="refundBalanceMode" value={m} checked={mode === m} disabled={pending} onChange={() => setMode(m)} />
+                  {REFUND_BALANCE_LABEL[m]}
+                </label>
+              ))}
+            </div>
+          )}
+          <button className="btn-ghost !py-1.5 text-sm" disabled={pending || cardBlocked(pay)} onClick={next} data-refund-next>
+            Refund
           </button>
         </div>
       ) : (
         <p className="text-sm text-muted">Nothing left to refund.</p>
       )}
-      {props.leftCents > 0 && props.staysBooked && (
-        <div role="radiogroup" aria-label="Balance Due" className="mt-2 flex flex-wrap gap-4 text-sm" data-refund-balance-mode>
-          {REFUND_BALANCE_MODES.map((m) => (
-            <label key={m} className="flex items-center gap-1.5">
-              <input type="radio" name="refundBalanceMode" value={m} checked={mode === m} disabled={pending} onChange={() => setMode(m)} />
-              {REFUND_BALANCE_LABEL[m]}
-            </label>
-          ))}
-        </div>
-      )}
-      {!props.ready && props.notReadyReason && <p className="mt-2 text-sm"><b>Not active yet:</b> {props.notReadyReason}</p>}
+      {cardBlocked(pay) && props.notReadyReason && <p className="mt-2 text-sm"><b>Not active yet:</b> {props.notReadyReason}</p>}
       {ask && (
         <div role="alertdialog" aria-label="Confirm refund" className="mt-3 rounded-lg border-2 border-coral bg-[#FDF1EF] p-3" data-refund-confirm>
-          <p className="font-bold">{question}</p>
+          <p className="text-sm">Order number {props.orderNo}</p>
+          <p className="font-bold">
+            Refund {money(ask.cents)} {to(ask.pay)}? This cannot be undone.
+          </p>
+          <p className="text-sm">Reason: {reason.trim()}</p>
           <div className="mt-2 flex gap-2">
             <button
               className="btn-dark !py-1.5 text-sm"
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const r = await refundAction(props.orderId, ask.kind, ask.kind === "part" ? (ask.cents / 100).toFixed(2) : "", props.staysBooked ? mode : "final");
+                  const r = await refundPaymentAction(props.orderId, ask.pay.key, (ask.cents / 100).toFixed(2), reason, props.staysBooked ? mode : "final");
                   setMsg(r);
                   setAsk(null);
                   if (r.ok) {
-                    setPart("");
+                    setAmount("");
+                    setReason("");
                     setMode("final");
                   }
                 })

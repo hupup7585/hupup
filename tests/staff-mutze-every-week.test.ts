@@ -81,7 +81,7 @@ describe("Mutze Shabbes by staff, every week", () => {
     clock.now = new Date("2027-01-09T19:00:00Z"); // 2 PM on Shabbes
     const r = await createBookingAction({ ...base, date: "2027-01-16", items: { [castle]: 1 }, payment: "later" });
     expect(r.ok).toBe(false);
-    expect(r.message).toMatch(/closed on Shabbes/);
+    expect(r.message).toMatch(/closed on Shabbos/); // written "Shabbos" on Admin screens (Z15)
     clock.now = new Date("2027-01-06T17:00:00Z");
   });
   it("switched off: a Saturday is closed on New booking again", async () => {

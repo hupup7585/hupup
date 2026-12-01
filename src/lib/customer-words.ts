@@ -212,6 +212,16 @@ export const WORD_DEFS: WordDef[] = [
   W("newbooking", "newbooking.pay_link", "Payment choice: link", "Send payment link by text", "The payment link button.", "Send payment link by text", 120),
   W("newbooking", "newbooking.pay_hold", "Payment choice: hold", "Put on hold", "The put-on-hold button.", "Put on hold", 120),
   W("newbooking", "newbooking.bookButton", "Book button", "Book it", "The big button that saves the booking.", "Book it", 120),
+  // The smaller lines inside the form (settings plan "Not editable yet", Dec 1, 2026)
+  W("newbooking", "newbooking.taxExempt", "Tax exempt box", "Tax Exempt", "The tax exempt check box.", "Tax Exempt", 120),
+  W("newbooking", "newbooking.taxExemptExplain", "Tax exempt explanation", "Check this for a school or organization with a New York tax exempt certificate. No sales tax will be charged.", "The small line under the tax exempt box.", "Check this for a school or organization with a New York tax exempt certificate. No sales tax will be charged.", 300),
+  W("newbooking", "newbooking.exemptNumber", "Exempt number label", "Exempt Organization Number (6 Digits)", "Above the exempt number box.", "Exempt Organization Number (6 Digits)", 120),
+  W("newbooking", "newbooking.exemptFile", "Certificate label", "Certificate (PDF or Photo)", "Above the certificate file box.", "Certificate (PDF or Photo)", 120),
+  W("newbooking", "newbooking.holdLength", "Hold: for how long", "For How Long", "The first hold choice (a length of time).", "For How Long", 120),
+  W("newbooking", "newbooking.holdExact", "Hold: until a date", "Until a Date and Time", "The second hold choice (an exact end).", "Until a Date and Time", 120),
+  W("newbooking", "newbooking.billingDelivery", "Billing: same as delivery", "Billing address is the same as the delivery address", "The card billing box for the delivery address.", "Billing address is the same as the delivery address", 160),
+  W("newbooking", "newbooking.billingHome", "Billing: same as home", "Billing address is the same as the home address", "The card billing box for the customer's home address.", "Billing address is the same as the home address", 160),
+  W("newbooking", "newbooking.billingExplain", "Billing explanation", "Check a box to use that address as the card's billing address. Leave both empty to type a different billing address.", "The small line under the billing boxes.", "Check a box to use that address as the card's billing address. Leave both empty to type a different billing address.", 300),
   // Order status names on the staff screens (settings plan, step 4; src/components/StatusBadge.tsx)
   W("status", "status.HOLD", "On hold during a call", "On hold · in call", "An order the phone is holding while the customer is still on the call.", "On hold · in call", 40),
   W("status", "status.PENDING_PAYMENT", "Waiting for payment", "Awaiting payment", "The order is saved and the payment link was sent, but it is not paid yet.", "Awaiting payment", 40),
@@ -250,6 +260,7 @@ export const WORD_DEFS: WordDef[] = [
   W("orderscols", "orderscols.total", "Total column", "Total", "The order total.", "Total", 40),
   W("orderscols", "orderscols.paid", "Paid column", "Paid", "How much is paid so far.", "Paid", 40),
   W("orderscols", "orderscols.status", "Status column", "Status", "The order's status (the names are under Order status names).", "Status", 40),
+  W("orderscols", "orderscols.placedBy", "Placed By column", "Placed By", "Who placed the order: Website, Phone Line, or the staff member signed in to Admin (Nov 30, 2026).", "Placed By", 40),
   // Equipment unit status names (settings plan, step 4; src/lib/units.ts)
   W("unitstatus", "unitstatus.available", "Available", "Available", "The unit is ready and can be booked.", "Available", 40),
   W("unitstatus", "unitstatus.maintenance", "In maintenance", "Under maintenance", "The unit is being fixed or cleaned and cannot be booked.", "Under maintenance", 40),

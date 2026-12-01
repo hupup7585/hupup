@@ -205,8 +205,10 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       }
       if (claimed.length && group) {
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
-        const counted = await markGroupPaid(orderId, cents, "stripe", null);
-        await recordPaymentResult(ids, "approved", last4, code);
+        // Hark for Abraham, Nov 30, 2026, 10:23 PM: the Stripe payment id is saved as the payment's reference (Books and the
+        // order's payment list), so staff never type it; a repeated result is never counted twice (claimed above)
+        const counted = await markGroupPaid(orderId, cents, "stripe", code);
+        await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
         // Deep check 09:00 P32: money on an order already paid in full (paid by the link while the caller was in the
         // keypad payment) is an overpayment: the Owner is emailed to refund it and the customer gets no second "paid"
         // notice or receipt (as on the Sola paths)

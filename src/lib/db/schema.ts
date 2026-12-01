@@ -105,7 +105,8 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const CHANNELS = ["PHONE", "POS"] as const;
+/** PHONE: the hotline. POS: made by staff in Admin. WEB: the website's own booking (Placed By, Nov 30, 2026). */
+export const CHANNELS = ["PHONE", "POS", "WEB"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 export const orders = pgTable(
@@ -124,6 +125,13 @@ export const orders = pgTable(
     unitNotVerified: boolean("unit_not_verified").notNull().default(false),
     /** The number this order's texts go to (Nov 25, 2026); null = the customer's phone */
     textPhone: text("text_phone"),
+    /**
+     * Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the staff member signed in to Admin who made the order, saved when
+     * it is made and never edited (null id with role "owner" = the Owner's own sign-in, which has no staff row).
+     */
+    createdByStaffId: integer("created_by_staff_id"),
+    createdByRole: text("created_by_role"),
+    createdByName: text("created_by_name"),
     /** Driver for the delivery and for the pickup (Abraham, Nov 12, 2026); a Delivery login sees only its own stops. */
     /** Items taken out of an expired payment link because someone else booked them (Abraham, Nov 13, 2026); the
      *  customer is offered the nearest options for each. Kept on the order the link opens. */
@@ -237,6 +245,22 @@ export const orderServices = pgTable(
   },
   (t) => [index("order_services_order_idx").on(t.orderId)],
 );
+
+/**
+ * The Services list (Abraham, Nov 30, 2026, 10:38 PM ET): services the Owner can add to any order (Delivery, Setup...),
+ * each with its price, taxable yes or no, and on or off. Adding one to an order copies its name, price and tax choice
+ * onto the order (order_services), so a later price change never changes an order already made.
+ */
+export const serviceCatalog = pgTable("service_catalog", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  taxable: boolean("taxable").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export type CallData = {
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */

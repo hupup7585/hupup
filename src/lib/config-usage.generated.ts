@@ -153,6 +153,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/edit-actions.ts",
   "app/admin/(app)/pos/page.tsx",
   "lib/feature-switches.ts",
   "lib/offers.ts"
@@ -283,6 +284,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/staff-hold.ts"
  ],
  "posItemPhotosOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/page.tsx"
+ ],
+ "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx"
  ],
@@ -1111,7 +1116,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "paidConfirmedLine": [
-  "app/paid/page.tsx"
+  "app/paid/page.tsx",
+  "app/pay/[orderId]/page.tsx"
  ],
  "payClosedReopenNotice": [
   "lib/payments-closed.ts"
