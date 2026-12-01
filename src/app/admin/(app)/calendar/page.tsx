@@ -87,7 +87,8 @@ export default async function CalendarPage({
             <input type="date" name="day" defaultValue={dayParam ?? ""} className="input !w-auto !py-1.5" aria-label="Search a date" required />
             <button className="btn-ghost">Go</button>
           </form>
-          <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New Booking</Link>
+          <Link className="btn-ghost" href={`/admin/bookings-by-date?date=${selected}`} data-day-bookings-link>Bookings by Date</Link>
+          {selected >= today && <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New Booking</Link>}
         </div>
       </div>
 
@@ -100,7 +101,8 @@ export default async function CalendarPage({
               </th>
               {days.map((d) => (
                 <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
-                  <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
+                  {/* Bookings by Date (Abraham, Dec 1, 2026, 4:36 PM ET): a past day opens that day's bookings (view only; it can't be booked) */}
+                  <Link href={d < today ? `/admin/bookings-by-date?date=${d}` : q({ day: d })} data-past-day-link={d < today || undefined} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
                     {d === today && <span className="block text-[10px] font-black">{word("calendar.today")}</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
