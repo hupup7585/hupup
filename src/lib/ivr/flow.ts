@@ -7084,6 +7084,17 @@ const handlers: Record<string, Handler> = {
     return back(vr, "vm-options");
   },
 
+  /** Hotline A item 23: an Admin "Forward the call" key's call ended. Talked: the call ends; busy, no answer or failed:
+   *  back to the screen the key was pressed on, so the call never just ends. */
+  "forward-done"(ctx, vr) {
+    if (ctx.body.DialCallStatus === "completed") {
+      vr.hangup();
+      return vr;
+    }
+    const { fwdFrom, ...rest } = Object.fromEntries(ctx.query.entries());
+    return back(vr, fwdFrom && fwdFrom in handlers && fwdFrom !== "forward-done" ? fwdFrom : "menu", rest);
+  },
+
   /** Older link: the message was saved when the recording finished. */
   async "voicemail-done"(ctx, vr) {
     vr.hangup();
@@ -7215,7 +7226,9 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     case "forward": {
       const n = toE164(a.phone);
       if (!n) return back(vr, screen, here);
-      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from) }, n);
+      // Hotline A item 23: busy or no answer used to end the call (the Dial had no next step); now the caller comes
+      // back to the same screen (its own lines play again)
+      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen }), method: "POST" }, n);
       return vr;
     }
     case "item": {
