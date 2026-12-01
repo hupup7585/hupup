@@ -3958,7 +3958,8 @@ const handlers: Record<string, Handler> = {
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "book");
     const cal = await getSettings();
-    const [dn, up] = await Promise.all([nearestSize(p, date, -1, cal), nearestSize(p, date, 1, cal)]);
+    const kept = keptPickup(ctx, date); // Hotline A item 41: checked over every day the rental is out, as adding it is
+    const [dn, up] = await Promise.all([nearestSize(p, date, -1, cal, kept), nearestSize(p, date, 1, cal, kept)]);
     if (!dn && !up) {
       await chooseDay(ctx, date);
       return back(vr, "category", { c: p.categoryId, f: date });

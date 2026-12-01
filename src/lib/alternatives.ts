@@ -14,7 +14,7 @@ import { getSettings } from "@/lib/settings";
 type Cal = Awaited<ReturnType<typeof getSettings>>;
 type P = { id: number; quantity: number; categoryId: number; sizeOrder: number | null };
 
-/** Active items of a category in menu order (the phone offers up to 9: keypad 1-9). */
+/** Active items of a category in menu order (the phone offers them all; 10 and up are two-key choices). */
 export async function categoryProducts(categoryId: number) {
   return db
     .select()
@@ -23,23 +23,26 @@ export async function categoryProducts(categoryId: number) {
     .orderBy(asc(schema.products.sortOrder), asc(schema.products.id));
 }
 
-export async function itemFreeOn(p: { id: number; quantity: number }, date: string, cal: Cal): Promise<boolean> {
+export async function itemFreeOn(p: { id: number; quantity: number }, date: string, cal: Cal, pickupDate?: string): Promise<boolean> {
   if (date < todayISO()) return false;
   if (!checkEventDate(date, cal).ok) return false;
   // Same-day cut-off (Abraham, Nov 27, 2026, 12:19 AM): today is never offered after it
   const now = calendarNow();
   if (date === localISO(now) && !sameDayOpen(date, now, cal as never)) return false;
-  return (await checkBookable(p.id, p.quantity, date)) > 0;
+  // Hotline A item 41: a rental kept past its own day ("next day too", Friday + Mutze Shabbes) is checked over every
+  // day it is out, as adding it checks (otherwise an option free on the first day only is offered again and again)
+  return (await checkBookable(p.id, p.quantity, date, undefined, pickupDate)) > 0;
 }
 
 /** Next size up (+1) or down (-1) in the same category that's free that day; null if none. */
-export async function nearestSize(p: P, date: string, dir: 1 | -1, cal: Cal) {
+export async function nearestSize(p: P, date: string, dir: 1 | -1, cal: Cal, pickupDate?: string) {
   if (p.sizeOrder == null) return null;
+  // Hotline A item 39: every item of the category (the phone takes two-key choices 10-12 since Nov 17, 2026), never only
+  // the first 9
   const sizes = (await categoryProducts(p.categoryId))
-    .slice(0, 9)
     .filter((x) => x.id !== p.id && x.sizeOrder != null && (dir > 0 ? x.sizeOrder! > p.sizeOrder! : x.sizeOrder! < p.sizeOrder!))
     .sort((a, b) => dir * (a.sizeOrder! - b.sizeOrder!));
-  for (const x of sizes) if (await itemFreeOn(x, date, cal)) return x;
+  for (const x of sizes) if (await itemFreeOn(x, date, cal, pickupDate)) return x;
   return null;
 }
 
