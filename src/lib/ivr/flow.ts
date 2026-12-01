@@ -4449,19 +4449,23 @@ const handlers: Record<string, Handler> = {
     const L = listOf(ctx); // HU8
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(ctx.query.get("i")));
     if (!l) return back(vr, "cart", L);
-    const g = keypad(vr, url("remove-qty-choice", { i: l.itemId, ...L }), { numDigits: 2, timeout: T(vr, "timerTwoDigit") });
+    // HU7 (remove screens): the usual no-key wait before the first key (it was the 2-second two-digit timer); only a
+    // first key that can start a two-digit amount waits for a second one (remove-qty-choice, the jumping-balloon way)
+    const g = keypad(vr, url("remove-qty-choice", { i: l.itemId, ...L }));
     sp(g, ctx, "remove_qty", { qty: l.qty, item: countedName(l.qty, l.name) }); // decision 36
     menuRun(g, ctx, "remove_enter", ["remove_enter", "star"]);
     return noInput(vr, ctx, "remove-qty", { i: l.itemId, ...L });
   },
 
   async "remove-qty-choice"(ctx, vr) {
-    const d = (ctx.body.Digits ?? "").replace(/#/g, "");
+    const k = ctx.query.get("k"); // HU7: the first key of a two-digit amount
+    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "").replace(/#/g, "");
     const i = ctx.query.get("i") ?? "";
     const L = listOf(ctx); // HU8
     if (d.includes("*")) return back(vr, "remove", L);
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(i));
     if (!l) return back(vr, "cart", L);
+    if (!k && l.qty > 9 && waitSecondDigit(vr, d, l.qty, (x) => url("remove-qty-choice", { i, k: x, ...L }))) return vr;
     if (!d) return noInput(vr, ctx, "remove-qty", { i, ...L });
     const n = Number(d);
     if (!/^\d+$/.test(d) || n < 1 || n > l.qty) {
