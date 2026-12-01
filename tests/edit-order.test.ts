@@ -366,3 +366,18 @@ describe("Deep audit (Dec 1, 2026): an edit while a payment link is open", () =>
     expect(same.message).toBe(`Saved order number ${orderNumber(r.orderId)}.`);
   });
 });
+
+describe("Deep audit (Dec 1, 2026): the Edit Order page's total counts the order's services", () => {
+  it("items quote + services + their tax = the order's real total (to the cent)", async () => {
+    const { addService } = await import("@/lib/order-services");
+    const { quoteAction } = await import("@/app/admin/(app)/pos/actions");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-02");
+    await addService(id, { name: "Setup", amount: "50.00", taxable: true }, null);
+    const o = await get(id);
+    const p = (await editPrefill(id))!;
+    expect([p.servicesCents, p.servicesTaxCents]).toEqual([5000, o.servicesTaxCents]);
+    const q = (await quoteAction({ date: p.date, items: p.items, phone: p.form.phone, address: p.form.address, thuSun: false }))!;
+    expect(Math.abs(q.totalCents! + p.servicesCents + p.servicesTaxCents - o.totalCents!)).toBeLessThanOrEqual(1);
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("quote.totalCents + (svc ? svc.cents + svc.tax : 0)");
+  });
+});

@@ -162,7 +162,10 @@ export default function PosForm(props: {
       window.clearTimeout(t);
     };
   }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on]);
-  const fullTotal = quote?.totalCents ?? null;
+  // Edit order (deep audit, Dec 1, 2026): the order's services (Setup, Delivery...) and their tax count in the total shown,
+  // so it is the order's real total next to what was already paid
+  const svc = edit && edit.servicesCents > 0 ? { cents: edit.servicesCents, tax: edit.servicesTaxCents } : null;
+  const fullTotal = quote?.totalCents != null ? quote.totalCents + (svc ? svc.cents + svc.tax : 0) : null;
 
   // Deep check 09:00 P27: an amount staff typed (a deposit) is never overwritten when the quote comes back; choosing
   // another payment method fills in the total again
@@ -539,7 +542,8 @@ export default function PosForm(props: {
             <div className="flex justify-between"><span className="text-muted">{quote.offerNote}</span><span className="font-semibold">{quote.offerCents > 0 ? `−${money(quote.offerCents)}` : `+${money(-quote.offerCents)}`}</span></div>
           )}
           <div className="flex justify-between"><span className="text-muted">Delivery</span><span className="font-semibold" data-pos-delivery>{quote?.deliveryCents != null ? money(quote.deliveryCents) : "—"}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents) : "—"}</span></div>
+          {svc && <div className="flex justify-between" data-pos-services><span className="text-muted">Services</span><span className="font-semibold">{money(svc.cents)}</span></div>}
+          <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents + (svc?.tax ?? 0)) : "—"}</span></div>
           <div className="flex items-start justify-between gap-3 pt-1">
             <span className="pt-1.5 text-base text-muted">Total</span>
             <div className="text-right">

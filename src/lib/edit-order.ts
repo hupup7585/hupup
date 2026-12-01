@@ -31,6 +31,9 @@ export type EditPrefill = {
   cardLast4: string | null;
   /** a delivered or picked-up order: items can only be added */
   addOnly: boolean;
+  /** deep audit (Dec 1, 2026): the order's services and their share of the tax, so the page's total is the order's */
+  servicesCents: number;
+  servicesTaxCents: number;
 };
 
 /** The order as New booking's first page shows it, ready to change. */
@@ -53,6 +56,8 @@ export async function editPrefill(orderId: number): Promise<EditPrefill | null> 
     paidCents: o.paidCents,
     cardLast4: o.cardLast4,
     addOnly: addOnly(o.status),
+    servicesCents: o.servicesCents ?? 0,
+    servicesTaxCents: o.servicesTaxCents ?? 0,
   };
 }
 
