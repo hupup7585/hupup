@@ -54,6 +54,7 @@ const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
+  posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
   staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   smsCatalogRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the catalog again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },

@@ -5,7 +5,6 @@
 export const NOT_EDITABLE_YET: { area: string; what: string; why?: string }[] = [
   { area: "Call log", what: "The phone menu names on each call's journey (for example \"Key 1, Extension 3\").", why: "Waiting for your OK on the menu names list first." },
   { area: "Voicemail, Campaigns, Compliance", what: "The words on these pages and their limits.", why: "The voicemail password limits (3 wrong tries, then locked 15 minutes) stay fixed on purpose: they stop someone guessing a password." },
-  { area: "New booking", what: "The size of the \"still free\" number next to each item, and the smaller lines inside the form (tax exempt, hold length, billing address).", why: "Its main labels, buttons, payment choices, item photos and the longest hold are already on Settings." },
   { area: "Staff", what: "A switch for each card on the staff screens." },
   { area: "Website", what: "The lines you dictated exactly (the hero subtitle, the slogan and section copy).", why: "Locked on purpose so nobody changes them by mistake; your question 1 on the settings plan asks if you want them unlocked." },
 ];

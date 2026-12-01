@@ -45,6 +45,8 @@ export default function PosForm(props: {
   payChoicesOff?: string[];
   /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
   showPhotos?: boolean;
+  /** The size of the "N available" number (the Owner's setting posAvailableSize; large as before). */
+  availableSize?: "large" | "medium" | "small";
   today: string;
   initialDate: string;
   initialProduct: number | null;
@@ -334,7 +336,7 @@ export default function PosForm(props: {
                         <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
                         <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
                         {/* How many are still free for this day, in big letters, red at 0 */}
-                        <div className={`text-xl font-black leading-tight sm:text-2xl ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free}>
+                        <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
                         </div>
                       </div>
@@ -447,18 +449,18 @@ export default function PosForm(props: {
           <label className="flex items-start gap-2 text-sm font-semibold">
             <input type="checkbox" className="mt-1" checked={exempt.on} onChange={(e) => setExempt({ ...exempt, on: e.target.checked })} />
             <span>
-              Tax exempt
-              <span className="block text-xs font-normal text-muted">{TAX_EXEMPT_EXPLAIN}</span>
+              {w("taxExempt", "Tax exempt")}
+              <span className="block text-xs font-normal text-muted">{w("taxExemptExplain", TAX_EXEMPT_EXPLAIN)}</span>
             </span>
           </label>
           {exempt.on && (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="block">
-                <span className="label">Exempt Organization Number (6 Digits)</span>
+                <span className="label">{w("exemptNumber", "Exempt Organization Number (6 Digits)")}</span>
                 <input className="input" value={exempt.number} onChange={(e) => setExempt({ ...exempt, number: e.target.value })} placeholder="EX-123456" />
               </label>
               <label className="block">
-                <span className="label">Certificate (PDF or Photo)</span>
+                <span className="label">{w("exemptFile", "Certificate (PDF or Photo)")}</span>
                 <input
                   className="input"
                   type="file"
@@ -508,8 +510,8 @@ export default function PosForm(props: {
           <div className="space-y-2 rounded-lg bg-bg p-3 text-sm" data-pos-hold>
             <p className="text-xs text-muted">{props.holdExplain}</p>
             <div className="flex gap-3">
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> For how long</label>
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> Until a date and time</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> {w("holdLength", "For how long")}</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> {w("holdExact", "Until a date and time")}</label>
             </div>
             {hold.mode === "length" ? (
               <div className="flex gap-2">
@@ -548,7 +550,7 @@ export default function PosForm(props: {
           </div>
           {linkBlocked && <p className="rounded-lg bg-[#ffe6e4] p-2 text-xs font-bold text-[#b3261e]" data-pos-link-blocked>No booking until the address can be priced.</p>}
           {edit && editPaidLine(edit)}
-          {!edit && payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} />}
+          {!edit && payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} words={{ delivery: w("billingDelivery", ""), home: w("billingHome", ""), explain: w("billingExplain", "") }} />}
           {!edit && payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
         <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (!edit && props.askTerms !== false && !form.termsVia)} onClick={submit} data-pos-submit>

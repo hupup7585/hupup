@@ -11,7 +11,7 @@ import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
 import { loadWords, word } from "@/lib/customer-words";
 /** The New booking words passed to the form (Settings > Wording, New booking words). */
-const NEW_BOOKING_WORDS = ["dateLabel", "customerHeading", "name", "phone", "email", "address", "notes", "termsLabel", "paymentHeading", "amountReceived", "pay_cash", "pay_check", "pay_card", "pay_later", "pay_link", "pay_hold", "bookButton"];
+const NEW_BOOKING_WORDS = ["dateLabel", "customerHeading", "name", "phone", "email", "address", "notes", "termsLabel", "paymentHeading", "amountReceived", "pay_cash", "pay_check", "pay_card", "pay_later", "pay_link", "pay_hold", "bookButton", "taxExempt", "taxExemptExplain", "exemptNumber", "exemptFile", "holdLength", "holdExact", "billingDelivery", "billingHome", "billingExplain"];
 import { POS_PAY_CHOICES, posPayChoicesOff } from "@/lib/pos-pay-choices";
 import { trustedMsg } from "@/lib/url-message";
 import { savePosPayChoicesAction } from "./pay-choices-actions";
@@ -62,6 +62,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
         showPhotos={settings.posItemPhotosOn !== false && String(settings.posItemPhotosOn) !== "false"}
+        availableSize={(["large", "medium", "small"] as const).find((v) => v === String((settings as { posAvailableSize?: unknown }).posAvailableSize)) ?? "large"}
         today={todayISO()}
         initialDate={sp.date && isValidISO(sp.date) ? sp.date : ""}
         initialProduct={sp.product ? Number(sp.product) : null}
