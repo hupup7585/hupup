@@ -37,6 +37,7 @@ export type EditResult = {
  * holds (the save checks it exactly, inside one locked transaction).
  */
 export async function availabilityForEdit(orderId: number, date: string, thuSun = false): Promise<Record<string, number>> {
+  await requireAdmin();
   const base = await availabilityFor(date, thuSun);
   if (!isDbId(orderId) || !isValidISO(date)) return base;
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
