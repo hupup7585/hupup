@@ -44,6 +44,35 @@ afterEach(() => {
   h.emailOk = true;
 });
 
+describe("item 58: the no-pictures alert once an hour, never the same catalog twice, and a spoken result", () => {
+  it("no catalog pictures: two key 8 text requests within the hour alert the Owner once", async () => {
+    for (const sid of ["CAcat58a", "CAcat58b"]) {
+      h.session.callSid = sid;
+      h.session.data = { catPhone: "+18455550133" };
+      expect(redirect(await call("tx-confirm", { Digits: "1" }, "p=cat"))).toBe("catalog-email?p=cat");
+    }
+    h.session.callSid = "CAhotAcat";
+    expect(h.emails.filter((e) => e.subject === "Catalog failed to send")).toHaveLength(1);
+  });
+  it("the catalog email asked for twice on one call goes out once; the second time plays the same 'sent' ending", async () => {
+    h.session.data = { catLocal: "dina", catDomain: "gmail.com" };
+    await call("catalog-send");
+    await call("catalog-send");
+    expect(h.emails.filter((e) => e.to === "dina@gmail.com")).toHaveLength(1);
+  });
+  it("the receipt by email: the caller hears whether it went out; a failure tells the Owner to send it", async () => {
+    const { db, schema } = await import("@/lib/db");
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-03-02", pickupDate: "2027-03-03", subtotalCents: 10000, totalCents: 10000, paidCents: 10000 }).returning();
+    h.session.data = { catLocal: "rivky", catDomain: "gmail.com", emailFor: "receipt", payOrder: o.id };
+    expect(said(await call("catalog-final-choice", { Digits: "1" }))).toEqual([PROMPTS.receipt_emailed.text]);
+    h.emailOk = false;
+    h.session.data = { catLocal: "rivky", catDomain: "gmail.com", emailFor: "receipt", payOrder: o.id };
+    expect(said(await call("catalog-final-choice", { Digits: "1" }))).toEqual([PROMPTS.receipt_email_failed.text]);
+    expect(h.emails.some((e) => /please send it by hand/.test(e.subject))).toBe(true);
+    for (const k of ["receipt_emailed", "receipt_email_failed", "confirmation_texted", "confirmation_text_failed"] as const) expect(PROMPTS[k]).toMatchObject({ pending: true });
+  });
+});
+
 describe("item 56: the failure lines say what really happens", () => {
   afterEach(() => void delete process.env.VERCEL_ENV);
   it("catalog email failed, live line (new line still waiting): 'head back to the main menu' and it really goes to the main menu", async () => {

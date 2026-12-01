@@ -2412,10 +2412,16 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
     sp(vr, ctx, "consent_stopped");
     return back(vr, "catalog-email", { p: "cat" });
   }
+  // Hotline A item 58: the same catalog is never texted twice on one call (a repeated step or the caller coming back to
+  // it): the claim is saved before sending, and a second request plays the same "sent" ending without sending again
+  const again = ctx.session?.data.catTextSentTo === to;
+  if (!again) await updateSession(ctx.callSid, { data: { catTextSentTo: to } }, ctx.session);
   // Two messages when the Owner has set the pictures: picture 1 with the words, then picture 2 alone (Nov 17, 2026)
   const { sendCatalogMessages } = await import("@/lib/catalog-send");
-  const r = await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }));
-  await logCatalogRequest(ctx, "text", to, r.sent, r.reason);
+  const r = again ? { sent: true } : await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }));
+  // item 58: the "no catalog pictures" alert at most once an hour on the phone too (sendCatalogMessages says when)
+  if (!again) await logCatalogRequest(ctx, "text", to, r.sent, "reason" in r ? r.reason : undefined, "quiet" in r ? r.quiet : undefined);
+  if (!r.sent) await updateSession(ctx.callSid, { data: { catTextSentTo: undefined } }, ctx.session);
   if (!r.sent) {
     sp(vr, ctx, "catalog_text_not_yet");
     return back(vr, "catalog-email", { p: "cat" });
@@ -2429,9 +2435,9 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
 }
 
 /** Every catalog request on the caller's contact (channel, date with year); a failed send alerts Abraham. */
-async function logCatalogRequest(ctx: Ctx, channel: "text" | "email", to: string, sent: boolean, reason?: string) {
+async function logCatalogRequest(ctx: Ctx, channel: "text" | "email", to: string, sent: boolean, reason?: string, quiet?: boolean) {
   await track(ctx.callSid, "step", sent ? `Catalog sent by ${channel}` : `Catalog ${channel} failed${reason ? `: ${reason}` : ""}`, { channel, to, sent });
-  await recordCatalogRequest({ callerPhone: toE164(ctx.from), channel, to, sent, source: "phone", reason });
+  await recordCatalogRequest({ callerPhone: toE164(ctx.from), channel, to, sent, source: "phone", reason, quiet });
 }
 
 /** Does this line ring now (office hours, after-hours switch, key 6 hours, Shabbes and Yom Tov)? */
@@ -2525,6 +2531,17 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   return sent;
 }
 
+/** Hotline A item 58: a receipt or confirmation the caller asked for could not go out; the Owner sends it. */
+async function alertOwnerToSend(ctx: Ctx, orderId: number, what: string) {
+  const to = config.adminEmail();
+  if (!to) return;
+  await sendEmail(
+    to,
+    `Hup Up Attractions: please send it by hand, order #${orderNumber(orderId)}`,
+    `On a phone call, ${what}. The caller was told someone from our team will send it.\n\nCaller: ${ctx.session?.fromNumber ?? ctx.from ?? "unknown"}\n${config.baseUrl()}${orderPath(orderId)}`,
+  ).catch(() => null);
+}
+
 /**
  * Hark's 2nd phone check, A6: the caller was promised a call back, so the Owner is told right away (order and number).
  * Hotline A item 56: also when the call has no order to send (orderId null) or nothing is left to pay.
@@ -2612,6 +2629,10 @@ async function txSend(ctx: Ctx, vr: VR, p: "cat" | "pay" | "conf" | "promo", to:
       const body = await confirmationText(o);
       const r = body ? await sendMessage({ to, body, kind: "transactional", event: "confirmation_resend", orderId: o, callSid: ctx.callSid }) : null;
       await track(ctx.callSid, "step", `Box 148: the order's text number is now ${to}${r?.sent ? "; confirmation texted" : ""}${joined ? " (signed up for this order's texts)" : ""}`, { to });
+      // Hotline A item 58: the caller hears whether the confirmation went out (lines waiting for Abraham's OK: preview
+      // only for now); a failure tells the Owner, who sends it
+      spPreviewDraft(vr, ctx, r?.sent ? "confirmation_texted" : "confirmation_text_failed");
+      if (!r?.sent) await alertOwnerToSend(ctx, o, `the order confirmation could not be texted to ${to}`);
       // "Both" (line 5 sub-menu, key 3): the receipt by email next; else on to Line 8
       return both ? back(vr, "catalog-email", { p: "rcpt", o }) : back(vr, "promo-consent");
     }
@@ -3212,6 +3233,10 @@ const handlers: Record<string, Handler> = {
         const paidCents = group.orders.reduce((t, x) => t + (x.order.paidCents ?? 0), 0);
         const r = await sendPhoneReceipt(email, { orderId: o, paidAt: group.primary.order.paymentResultAt ?? new Date(), amountCents: paidCents, last4: group.primary.order.cardLast4 ?? null, name: c?.name }).catch(() => ({ sent: false }));
         await track(ctx.callSid, "step", `Box 35: receipt ${r.sent ? "emailed" : "could not be emailed"} to ${email}`, { field: "email", value: email });
+        // Hotline A item 58: the caller hears whether it went out (lines waiting for Abraham's OK: preview only for now);
+        // a failure tells the Owner, who sends it
+        spPreviewDraft(vr, ctx, r.sent ? "receipt_emailed" : "receipt_email_failed");
+        if (!r.sent) await alertOwnerToSend(ctx, o, `the receipt could not be emailed to ${email}`);
       }
       return back(vr, "promo-consent");
     }
@@ -3257,8 +3282,12 @@ const handlers: Record<string, Handler> = {
   async "catalog-send"(ctx, vr) {
     const email = catalogEmailOf(ctx);
     if (!email) return back(vr, "catalog-email");
-    const r = await sendCatalogEmail(email);
-    await logCatalogRequest(ctx, "email", email, r.sent);
+    // Hotline A item 58: the same catalog email is never sent twice on one call (claimed before sending)
+    const again = ctx.session?.data.catEmailSentTo === email;
+    if (!again) await updateSession(ctx.callSid, { data: { catEmailSentTo: email } }, ctx.session);
+    const r = again ? { sent: true } : await sendCatalogEmail(email);
+    if (!again) await logCatalogRequest(ctx, "email", email, r.sent);
+    if (!r.sent) await updateSession(ctx.callSid, { data: { catEmailSentTo: undefined } }, ctx.session);
     if (!r.sent) {
       // Hotline A item 56: went_wrong says "Let us head back to the main menu", so it now goes there. Once Abraham
       // approves catalog_email_failed, that line plays and the catalog choices come again (text instead, audit L8)

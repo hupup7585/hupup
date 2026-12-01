@@ -372,6 +372,9 @@ export type CallData = {
   kt?: { text: string; key?: string; n?: number; star?: boolean };
   /** Key 8 catalog: the number to text, the two parts of the email, and keys typed so far */
   catPhone?: string;
+  /** Hotline A item 58: the number / email this call's catalog already went to (never sent twice on one call) */
+  catTextSentTo?: string;
+  catEmailSentTo?: string;
   /** Shared text steps (boxes 142 to 144): what the number is for, and the order whose payment link it gets */
   txFor?: "cat" | "pay";
   /** Delivery address in steps (Abraham, Nov 17, 2026) */

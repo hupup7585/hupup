@@ -444,6 +444,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "confirm_ending": [
   "lib/ivr/flow.ts"
  ],
+ "confirmation_text_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "confirmation_texted": [
+  "lib/ivr/flow.ts"
+ ],
  "consent_marketing": [
   "lib/ivr/flow.ts"
  ],
@@ -1036,6 +1042,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "promo_which": [
+  "lib/ivr/flow.ts"
+ ],
+ "receipt_email_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "receipt_emailed": [
   "lib/ivr/flow.ts"
  ],
  "recording_notice": [
