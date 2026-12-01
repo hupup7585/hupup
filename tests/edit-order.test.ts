@@ -322,3 +322,15 @@ describe("Admin deep audit (Dec 1, 2026): a paid booking waiting for the added i
   });
 });
 
+
+describe("Admin deep audit (Dec 1, 2026): a day of a booking over several days keeps its date", () => {
+  it("moving the date is refused (nothing changes); changing its items still works", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-10-05");
+    await db.update(schema.orders).set({ paymentGroupId: id }).where(eq(schema.orders.id, id));
+    const moved = await editOrderAction(id, await input(id, { date: "2027-10-12" }));
+    expect(moved).toMatchObject({ ok: false });
+    expect(moved.message).toMatch(/booked together with other days/);
+    expect((await get(id)).eventDate).toBe("2027-10-05");
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 2 } }))).ok).toBe(true);
+  });
+});

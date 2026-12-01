@@ -91,6 +91,9 @@ export async function editOrderAction(
     input = { ...input, date: o.eventDate, name: cBefore?.name || input.name, phone: formatPhoneOrEmpty(o.textPhone || cBefore?.phone || null), email: cBefore?.email ?? "", address: o.deliveryAddress ?? "", thuSun: false };
   }
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
+  // Admin deep audit (Dec 1, 2026): a day of a booking over several days (one payment group, one delivery charge) keeps
+  // its date here; moving it could land on another day of the same booking. Its items can still be changed.
+  if (o.paymentGroupId && input.date !== o.eventDate) return { ok: false, message: "Not saved. This day is booked together with other days (one payment), so its date can't be moved here. Its items can still be changed." };
   if (input.date < todayISO() && input.date !== o.eventDate) return { ok: false, message: "That date is in the past." };
   const dateCheck = onlyAdd ? { ok: true, message: null } : checkEventDate(input.date, s);
   const mutze = dateCheck.ok ? null : staffMutze(input.date, s as never);
