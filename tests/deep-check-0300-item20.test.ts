@@ -45,6 +45,7 @@ describe("staff voicemail access PIN", () => {
 describe("a voicemail box's password", () => {
   it("the third lockout of the box within a day locks it for 24 hours; setting its password unlocks", async () => {
     const [box] = await db.insert(schema.voicemailBoxes).values({ name: "Leah", boxNumber: "702" }).returning();
+    await setBoxPin(box.id, "1234"); // Hotline A item 13: no default password; the Owner set one in Admin
     const lockOnce = async (min: number) => {
       for (const p of ["1", "2", "3"]) await checkBoxPin((await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, box.id)))[0], p, at(min));
       return (await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, box.id)))[0].lockedUntil!;

@@ -11,3 +11,15 @@ describe("no contractions in spoken wording", () => {
     expect(readFileSync("src/app/admin/(app)/phone/prompts/actions.ts", "utf8")).toContain("if (def && !def.message && hasContraction(text)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };");
   });
 });
+
+/* Hotline Deep Check A item 60 (Dec 2026): a possessive "'s" is not a contraction, so the approved laser tag
+   instructions part 2 ("the other player's vest") can be saved in Admin; "it's", "that's" and the like still are. */
+describe("item 60: possessive 's is allowed, contraction 's is not", () => {
+  it("the approved laser tag instructions part 2 passes", async () => {
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    expect(PROMPTS.instr_laser_2.text).toContain("player's");
+    expect(hasContraction(PROMPTS.instr_laser_2.text)).toBe(false);
+  });
+  it.each(["the other player's vest", "Abraham's line", "the child’s shoes"])("%s passes", (t) => expect(hasContraction(t)).toBe(false));
+  it.each(["it's ready", "that’s all", "there's more", "here's how", "what's next", "he's home"])("%s is refused", (t) => expect(hasContraction(t)).toBe(true));
+});

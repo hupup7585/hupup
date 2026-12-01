@@ -146,7 +146,8 @@ describe("the 16 Admin slots", () => {
       expect("pending" in PROMPTS[k]).toBe(false);
       expect((PROMPTS[k] as { vars?: string[] }).vars).toEqual(["price"]); // decision 29: the real price
     }
-    for (const k of ["laser_second_set", "second_laser", "laser_third_set", "laser_packs"]) expect(RETIRED_PROMPTS.has(k)).toBe(true);
+    for (const k of ["laser_second_set", "laser_third_set", "laser_packs"]) expect(RETIRED_PROMPTS.has(k)).toBe(true);
+    expect(RETIRED_PROMPTS.has("second_laser")).toBe(false); // Hotline Deep Check A item 60: still played (a set whose name gives no size)
   });
 });
 

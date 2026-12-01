@@ -219,6 +219,7 @@ export const SHORT_STEP: Record<string, string> = {
   "staff-leg-accept": "Staff member answered",
   "staff-leg-status": "Staff ringing ended",
   "staff-queue-exit": "Left the waiting line",
+  "forward-done": "Forwarded call ended",
   music: "Waiting music",
   "voicemail-offer": "Voicemail offered",
   voicemail: "Voicemail",

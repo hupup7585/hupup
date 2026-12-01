@@ -80,7 +80,7 @@ describe("address in steps (preview), the Nov 22, 2026 order", () => {
     expect(redirect(await call("addr-check"))).toBe("addr-readback");
     expect(h.session.data.address).toBe("12 Forest Road, Monroe, NY 10950"); // the postal town (the Kiryas Joel idea was withdrawn)
     expect(said(await call("addr-readback"))).toEqual(["Here is the address you entered.", "twelve", "Forest Road", "Monroe New York", "one zero nine five zero", "If that is correct, press 1. To try again, press 2.", "To go back, press star."]); // the shared Confirm ending (Hark audit 10)
-    expect(redirect(await call("addr-readback-choice", { Digits: "*" }))).toBe("addr-street"); // Nov 25, 2026: one step back
+    expect(redirect(await call("addr-readback-choice", { Digits: "*" }))).toBe("addr-unit-ask"); // one step back: the unit question this call just answered (Hotline Deep Check A star list, Dec 2026; it skipped to the street)
     expect(redirect(await call("addr-readback-choice", { Digits: "1" }))).toBe("addr-price");
     const price = await call("addr-price");
     expect(said(price)).toEqual(["Your delivery address has been saved, delivery to Monroe New York is 10 dollars."]); // Menu 2, one line (Nov 24, 2026)
@@ -103,7 +103,8 @@ describe("address in steps (preview), the Nov 22, 2026 order", () => {
     Object.assign(h.session.data, { street: "Main Street", house: "5", unit: undefined, zip: "10001" });
     expect(townForZip("10001")).toBeNull();
     expect(redirect(await call("addr-check"))).toBe("addr-outside");
-    expect(said(await call("addr-outside"))).toEqual([PROMPTS.addr_outside.text, "To go back, press star."]); // approved Nov 22, 2026
+    // approved Nov 22, 2026; Hotline A item 52: the approved customer service line (bookings recording 3a) after it
+    expect(said(await call("addr-outside"))).toEqual([PROMPTS.addr_outside.text, PROMPTS.book_r3a.text, "To go back, press star."]);
     expect(redirect(await call("addr-outside-choice", { Digits: "*" }))).toBe("addr-zip");
     expect(redirect(await call("addr-outside-choice", { Digits: "1" }))).toBe("addr-zip-enter");
     Object.assign(h.session.data, { street: "Nowhere Lane", house: "9", zip: "10950" });

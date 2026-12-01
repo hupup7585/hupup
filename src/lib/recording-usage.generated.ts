@@ -242,6 +242,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/menu-order.ts"
  ],
  "book_r3a": [
+  "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
   "lib/ivr/menu-order.ts"
  ],
@@ -352,6 +353,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "catalog_domain": [
   "lib/ivr/flow.ts"
  ],
+ "catalog_email_failed": [
+  "lib/ivr/flow.ts"
+ ],
  "catalog_email_info": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
@@ -438,6 +442,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "confirm_ending": [
+  "lib/ivr/flow.ts"
+ ],
+ "confirmation_text_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "confirmation_texted": [
   "lib/ivr/flow.ts"
  ],
  "consent_marketing": [
@@ -616,6 +626,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "link_emailed": [],
  "link_emailed_consented": [],
  "link_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "link_failed_email": [
   "lib/ivr/flow.ts"
  ],
  "link_sent": [],
@@ -822,7 +835,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "not_valid": [
   "lib/ivr/flow.ts",
-  "lib/ivr/vmail.ts"
+  "lib/ivr/vmail.ts",
+  "lib/stripe-pay-voice.ts"
  ],
  "ocean_200": [
   "lib/ivr/flow.ts",
@@ -857,6 +871,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "only_some_left": [],
  "operator_unavailable": [],
  "paddle_open": [
+  "lib/ivr/flow.ts"
+ ],
+ "paid_not_booked": [
   "lib/ivr/flow.ts"
  ],
  "paid_promo_offer": [
@@ -1032,6 +1049,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "promo_which": [
   "lib/ivr/flow.ts"
  ],
+ "receipt_email_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "receipt_emailed": [
+  "lib/ivr/flow.ts"
+ ],
  "recording_notice": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
@@ -1139,6 +1162,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "taken_nearest_before": [
+  "lib/ivr/flow.ts"
+ ],
+ "taken_no_dates": [
   "lib/ivr/flow.ts"
  ],
  "taken_no_larger": [
@@ -1441,6 +1467,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "voicemail_prompt": [],
  "voicemail_thanks": [],
  "went_wrong": [
+  "lib/ivr/flow.ts"
+ ],
+ "went_wrong_try": [
   "lib/ivr/flow.ts"
  ],
  "whole_addr_house": [
