@@ -323,3 +323,47 @@ describe("deep check S45 re-opened (Dec 1, 2026): the hold is released (3-hourly
     expect((await order(o1)).status).toBe("CANCELLED");
   });
 });
+
+describe("S45 gap (Hark's hand-off): held only when truly held again", () => {
+  it("a released order whose lines are gone is 'claimed back' without being Payment pending: counted taken, the goodbye, never 'reserved'", async () => {
+    const sid = "CAs45-gap-nolines";
+    const o = await pendingOrder("2027-07-19", sid);
+    await db.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o));
+    await db.update(schema.orders).set({ status: "CANCELLED", notes: "Expired hold released. ", holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o));
+    const { renewPaymentHold } = await import("@/lib/ivr/flow");
+    expect(await renewPaymentHold([o], 10)).toEqual([o]);
+    const xml = await caller(sid, FROM)("pay-unconfirmed", {}, `o=${o}&nr=1`);
+    expect(said(xml)).not.toContain("Your items have been reserved");
+    expect(redirect(xml)).toBe("goodbye");
+  });
+  it("the 3-hourly run releases the order between the read and the renewal: counted taken, the hold is not set on a cancelled order", async () => {
+    const o = await pendingOrder("2027-07-20", "CAs45-gap-race");
+    const { renewPaymentHold } = await import("@/lib/ivr/flow");
+    const orig = db.update.bind(db);
+    let fired = false;
+    const spy = vi.spyOn(db, "update").mockImplementation(((t: typeof schema.orders) => {
+      if (t === schema.orders && !fired) {
+        fired = true;
+        spy.mockRestore();
+        // the release lands first (as releaseExpired writes it), then the renewal runs
+        return {
+          set: (v: never) => ({
+            where: (c: never) =>
+              orig(schema.orders)
+                .set({ status: "CANCELLED", notes: "Expired hold released. " })
+                .where(eq(schema.orders.id, o))
+                .then(() => orig(schema.orders).set(v).where(c)),
+          }),
+        };
+      }
+      return orig(t);
+    }) as never);
+    try {
+      expect(await renewPaymentHold([o], 10)).toEqual([o]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(fired).toBe(true);
+    expect((await order(o)).status).toBe("CANCELLED");
+  });
+});
