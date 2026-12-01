@@ -81,6 +81,10 @@ describe("Box 34 with setup: the price said is the price put on the order", () =
       expect(redirect(await call("directions-choice", { Digits: "2" }, "s=1"))).toBe("directions-setup");
       const lines = await setupLines(o);
       expect(lines.map((l) => [l.amountCents, l.taxable])).toEqual([[cents, true]]);
+      // Payments aa2bfcc4: the line and the history say the customer chose it on the phone
+      expect(lines[0].note).toBe("Chosen by the customer on the phone");
+      const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, o));
+      expect(hist.some((x) => /by the customer on the phone/.test(x.reason ?? ""))).toBe(true);
       const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, o));
       expect(order.servicesCents).toBe(cents); // in the order's totals (taxed with the rentals, as the pay page)
       expect(order.deliveryAddress).toBe(address);

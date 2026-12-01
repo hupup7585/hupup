@@ -2791,13 +2791,14 @@ async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
   return true;
 }
 
-/** The call's days (held or not) that carry a Setup line the caller chose (the pay page's own note, not yet paid). */
+/** The call's days (held or not) that carry a Setup line the customer chose (on the phone or the pay page, not yet paid). */
 async function phoneSetupDays(ctx: Ctx): Promise<number[]> {
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   if (!ids.length) return [];
-  const { SETUP_NOTE } = await import("@/lib/setup-addon");
-  const rows = await db.select({ orderId: schema.orderServices.orderId }).from(schema.orderServices).where(and(inArray(schema.orderServices.orderId, ids), eq(schema.orderServices.note, SETUP_NOTE), isNull(schema.orderServices.lockedAt)));
-  return [...new Set(rows.map((r) => r.orderId))];
+  // Payments aa2bfcc4: a Setup line the customer chose on the phone or the pay page (isCustomerSetupNote); staff lines never
+  const { isCustomerSetupNote } = await import("@/lib/setup-addon");
+  const rows = await db.select({ orderId: schema.orderServices.orderId, note: schema.orderServices.note }).from(schema.orderServices).where(and(inArray(schema.orderServices.orderId, ids), isNull(schema.orderServices.lockedAt)));
+  return [...new Set(rows.filter((r) => isCustomerSetupNote(r.note)).map((r) => r.orderId))];
 }
 
 /**
@@ -2810,8 +2811,8 @@ async function placePhoneSetup(ctx: Ctx, firstId: number) {
   const address = ctx.session?.data.address;
   if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, firstId), eq(orders.status, "HOLD")));
   const { applySetupChoice } = await import("@/lib/setup-addon");
-  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false);
-  await applySetupChoice(firstId, true);
+  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false, "phone");
+  await applySetupChoice(firstId, true, "phone"); // the history says "by the customer on the phone" (Payments aa2bfcc4)
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -5116,7 +5117,7 @@ const handlers: Record<string, Handler> = {
       if (setup) await placePhoneSetup(ctx, setup.orderId);
       else {
         const { applySetupChoice } = await import("@/lib/setup-addon");
-        for (const id of await phoneSetupDays(ctx)) await applySetupChoice(id, false);
+        for (const id of await phoneSetupDays(ctx)) await applySetupChoice(id, false, "phone");
       }
     }
     const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
