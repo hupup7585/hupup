@@ -40,7 +40,7 @@ export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 
 export default function PosForm(props: {
   /** Setup (Abraham, Dec 1, 2026): the Owner's Setup service name and price ("Setup $50.00"); null = not offered. */
-  setup?: { label: string } | null;
+  setup?: { name: string; firstCents: number; additionalCents: number | null } | null;
   /** New booking's words in the Owner's words (Settings > Wording, New booking words), from the page. */
   words?: Record<string, string>;
   /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
@@ -544,7 +544,8 @@ export default function PosForm(props: {
           {props.setup && (
             <label className="flex cursor-pointer items-center gap-2 py-1" data-pos-setup>
               <input type="checkbox" checked={setupOn} onChange={(e) => setSetupOn(e.target.checked)} className="h-4 w-4 accent-navy" />
-              <span className="font-semibold">{props.setup.label}</span>
+              {/* first item + each additional item (Abraham, Dec 1, 2026, 3:49 PM ET), for the items chosen now */}
+              <span className="font-semibold">{props.setup.name} {money(props.setup.firstCents + Math.max(0, Object.values(qty).reduce((n, v) => n + (Number(v) || 0), 0) - 1) * (props.setup.additionalCents ?? 0))}</span>
             </label>
           )}
           {quote?.setup && (

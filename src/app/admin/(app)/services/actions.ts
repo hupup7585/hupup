@@ -20,12 +20,12 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<CatalogRes
   return { ok: true, message: done };
 }
 
-export async function addCatalogServiceAction(form: { name: string; price: string; taxable: boolean }): Promise<CatalogResult> {
+export async function addCatalogServiceAction(form: { name: string; price: string; taxable: boolean; additional?: string }): Promise<CatalogResult> {
   const me = await requireOwner();
   return run(() => addCatalogService(form, me.userId ?? null), "Service added to the list.");
 }
 
-export async function updateCatalogServiceAction(id: number, form: { name: string; price: string; taxable: boolean; active: boolean }): Promise<CatalogResult> {
+export async function updateCatalogServiceAction(id: number, form: { name: string; price: string; taxable: boolean; active: boolean; additional?: string }): Promise<CatalogResult> {
   const me = await requireOwner();
   return run(() => updateCatalogService(id, form, me.userId ?? null), form.active ? "Saved." : "Saved. It is turned off: it no longer shows in Add Service.");
 }

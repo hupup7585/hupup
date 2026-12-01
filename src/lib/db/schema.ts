@@ -255,6 +255,9 @@ export const serviceCatalog = pgTable("service_catalog", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   priceCents: integer("price_cents").notNull(),
+  /** Each additional item's price (Abraham, Dec 1, 2026, 3:49 PM ET: Setup "$90 for first and $35 for additional");
+   *  null = no extra charge for more items */
+  additionalPriceCents: integer("additional_price_cents"),
   taxable: boolean("taxable").notNull().default(true),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
