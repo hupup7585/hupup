@@ -130,14 +130,15 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 }
 
 /** Code audit M6: the ways staff can record a payment by hand (the list on the order page) */
-const RECORD_METHODS = ["cash", "check", "sola", "other"] as const;
+// Zelle added (Abraham, Nov 30, 2026, 10:35 PM ET: "Record (cash, check, Zelle, Other)")
+const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
-  if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, card (Sola) or other." };
+  if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, Zelle, card (Sola) or other." };
   // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
   // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
   // Sola), so the notice is recognised as the same payment.
@@ -176,6 +177,14 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
   // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
   // (an order on hold becomes waiting for payment just below; an ended hold gets its own message)
+  // Add items (Abraham, Nov 30, 2026, 10:35 PM ET): items added to a booked order that was already paid leave a balance
+  // due; a link for that difference moves it to waiting for payment with no end time (as any partly paid booking, deep
+  // check V43: it keeps its items), so the payment page takes the difference and paying it confirms the order again
+  if (full.order.status === "CONFIRMED" && full.order.paidCents > 0) {
+    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: null }, { reason: "Payment link sent for the balance due (items added)", userId: session.userId ?? null });
+    full.order.status = "PENDING_PAYMENT";
+    full.order.holdExpiresAt = null;
+  }
   if (full.order.status !== "PENDING_PAYMENT" && full.order.status !== "ON_HOLD" && full.order.status !== "HOLD_EXPIRED") return { ok: false, message: "No link sent. The payment page only takes payment for an order waiting for payment, and this order is not. Record the payment when it comes in (Record payment)." };
   const link = payPageLink(orderId); // review-and-pay page: Terms box, then Sola
   // Staff hold (Nov 26, 2026): an order on hold becomes a payment-link order that keeps the hold's time (the later of
@@ -199,7 +208,10 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     // 25 minutes) and stays a staff-hold link, so a days-long hold is never cut to 25 minutes and still ends as Hold expired
     const linkEnd = minutesFromNow(await linkHoldMinutes("admin")); /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */
     const fromStaffHold = full.order.linkHoldKind === "staff_hold" && full.order.holdExpiresAt && full.order.holdExpiresAt > linkEnd;
-    await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
+    // Add items (Nov 30, 10:35 PM ET), as Charge card now (deep check V43): a booking already partly paid keeps its items
+    // with no end time, never a link hold that runs out and lets them go
+    if (full.order.paidCents > 0) await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: null });
+    else await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
   }
   // Deep check Nov 29 08:58 D15: a booking over several days (one payment group) is paid on one page for every day: each
   // other waiting day's hold is renewed the same way (an ended one only when still free), and the text gives the whole

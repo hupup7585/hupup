@@ -75,7 +75,10 @@ describe("two backup map services", () => {
     const { f } = services("fail", "fail", "fail");
     const q = await deliveryQuote("12 Unknown Lane, Kiryas Joel, NY 10950", S, f, "2026-11-20");
     expect(q).toMatchObject({ ok: true, kind: "local", feeCents: 1000, unconfirmed: true, source: "town" });
-    expect(await deliveryQuote("5 Unknown Lane, Monroe, NY 10950", S, f, "2026-11-20")).toMatchObject({ ok: true, kind: "area", feeCents: 1500, unconfirmed: true });
+    // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): "Monroe" / 10950 alone never gives the higher price (Kiryas Joel's
+    // mail says Monroe, NY 10950 too): the Kiryas Joel price, marked for staff to check; a real nearby town stays $15
+    expect(await deliveryQuote("5 Unknown Lane, Monroe, NY 10950", S, f, "2026-11-20")).toMatchObject({ ok: true, kind: "local", feeCents: 1000, unconfirmed: true, needsCheck: true });
+    expect(await deliveryQuote("5 Unknown Lane, Chester, NY 10918", S, f, "2026-11-20")).toMatchObject({ ok: true, kind: "area", feeCents: 1500, unconfirmed: true });
     expect(await deliveryQuote("5 Unknown Lane, Goshen, NY 10924", S, f, "2026-11-20")).toMatchObject({ ok: true, kind: "outside", unconfirmed: true });
     expect(await db.select().from(schema.geocodeCache).where(eq(schema.geocodeCache.address, "12 unknown lane, kiryas joel, ny 10950"))).toEqual([]);
   });
@@ -129,9 +132,10 @@ describe("re-check and Owner text", () => {
     await runAddressChecks({ fetcher: f, now: at(300), send });
     await runAddressChecks({ fetcher: f, now: at(360), send });
     expect(sent).toHaveLength(3);
-    expect(sent[2].body).toMatch(/^Hup Up order problem: Address is in nearby towns zone, customer paid for Kiryas Joel\. Order /);
+    // order 1102 (Nov 30, 2026, 10:47 PM ET): the text and the mark give the right delivery price for staff
+    expect(sent[2].body).toMatch(/^Hup Up order problem: Address is in nearby towns zone, customer paid for Kiryas Joel; delivery should be \$\d+\.\d\d \(charged \$10\.00\)\. Order /);
     const { addressMarks } = await import("@/lib/address-checks");
-    expect((await addressMarks([orderId])).get(orderId)).toBe("Address is in nearby towns zone, customer paid for Kiryas Joel");
+    expect((await addressMarks([orderId])).get(orderId)).toMatch(/^Address is in nearby towns zone, customer paid for Kiryas Joel; delivery should be \$\d+\.\d\d \(charged \$10\.00\)$/);
     const [ord] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
     expect(ord.status).toBe("CONFIRMED");
     expect(ord.deliveryFeeCents).toBe(1000);

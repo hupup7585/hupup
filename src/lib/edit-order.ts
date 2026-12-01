@@ -1,0 +1,86 @@
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { addDays } from "@/lib/dates";
+import { balanceDueCents } from "@/lib/balance-due";
+import { formatPhone } from "@/lib/phone";
+
+/**
+ * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): "By every order on the right side ... we should be able to edit the
+ * order and it should open the first page ... And it should only charge the card the amount of the things the person
+ * added." Owner and Secretary, on any order that is not Cancelled.
+ * Add items (Abraham, Nov 30, 2026, 10:35 PM ET): items can be added to an order of any status except Cancelled; a
+ * Delivered or Picked-up order can only get more items (its date, its items' quantities and the customer stay as they
+ * are), everything else can be changed as before.
+ */
+export const EDIT_BLOCKED_STATUSES = ["CANCELLED"] as const;
+export const ADD_ONLY_STATUSES = ["DELIVERED", "PICKED_UP"] as const;
+export const canEditOrder = (role: string, status: string) => (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status);
+export const addOnly = (status: string) => (ADD_ONLY_STATUSES as readonly string[]).includes(status);
+
+export type EditPrefill = {
+  orderId: number;
+  date: string;
+  thuSun: boolean;
+  items: Record<string, number>;
+  form: { name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string };
+  taxExempt: boolean;
+  totalCents: number | null;
+  paidCents: number;
+  cardLast4: string | null;
+  /** a delivered or picked-up order: items can only be added */
+  addOnly: boolean;
+};
+
+/** The order as New booking's first page shows it, ready to change. */
+export async function editPrefill(orderId: number): Promise<EditPrefill | null> {
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return null;
+  const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+  const items: Record<string, number> = {};
+  for (const l of lines) items[l.productId] = (items[l.productId] ?? 0) + l.qty; // laser lines are one per set
+  const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
+  const thursday = new Date(`${o.eventDate}T12:00:00Z`).getUTCDay() === 4;
+  return {
+    orderId: o.id,
+    date: o.eventDate,
+    thuSun: thursday && o.pickupDate === addDays(o.eventDate, 4),
+    items,
+    form: { name: c?.name ?? "", phone: (o.textPhone || c?.phone) ? formatPhone((o.textPhone || c?.phone)!) : "", email: c?.email ?? "", address: o.deliveryAddress ?? "", deliveryTime: o.deliveryTime ?? "", notes: o.notes ?? "" },
+    taxExempt: o.taxExempt,
+    totalCents: o.totalCents,
+    paidCents: o.paidCents,
+    cardLast4: o.cardLast4,
+    addOnly: addOnly(o.status),
+  };
+}
+
+/**
+ * The money after an edit. Never charged or refunded by itself:
+ * - chargeCents: what is still due (the added items, with their delivery and tax change); with money already paid, only
+ *   the difference is asked for, never the whole total again.
+ * - refundCents: money kept above the new total (an item taken off); staff are asked before anything is refunded.
+ */
+export function editMoney(o: { totalCents: number | null; subtotalCents: number; paidCents: number; refundedCents: number; refundDueAgainCents?: number | null }): { chargeCents: number; refundCents: number } {
+  const total = o.totalCents ?? o.subtotalCents;
+  return { chargeCents: Math.max(0, balanceDueCents(o)), refundCents: Math.max(0, o.paidCents - o.refundedCents - total) };
+}
+
+/** What changed, in plain words, for the order's history and the audit log. */
+export function describeEdit(
+  before: { date: string; pickup: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; notes: string; totalCents: number | null },
+  after: typeof before,
+  names: Record<string, string>,
+): string[] {
+  const out: string[] = [];
+  const money = (c: number | null) => (c === null ? "no price yet" : `$${(c / 100).toFixed(2)}`);
+  if (before.date !== after.date) out.push(`date ${before.date} → ${after.date}`);
+  if (before.pickup !== after.pickup) out.push(`pickup ${before.pickup} → ${after.pickup}`);
+  for (const id of new Set([...Object.keys(before.items), ...Object.keys(after.items)])) {
+    const a = before.items[id] ?? 0;
+    const b = after.items[id] ?? 0;
+    if (a !== b) out.push(`${names[id] ?? `item ${id}`} ${a} → ${b}`);
+  }
+  for (const k of ["name", "phone", "email", "address", "notes"] as const) if (before[k].trim() !== after[k].trim()) out.push(k === "notes" ? "notes changed" : `${k} "${before[k]}" → "${after[k]}"`);
+  if (before.totalCents !== after.totalCents) out.push(`total ${money(before.totalCents)} → ${money(after.totalCents)}`);
+  return out;
+}

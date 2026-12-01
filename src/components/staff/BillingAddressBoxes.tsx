@@ -7,7 +7,7 @@ import { BILLING_EXPLAIN, BILLING_SAME_AS_DELIVERY, BILLING_SAME_AS_HOME, splitB
  * at a time; each shows its address in small text and is hidden when that address is missing. Checked: that address
  * fills the billing fields. Neither: the billing address is typed. Unchecking clears it.
  */
-export default function BillingAddressBoxes(props: { deliveryAddress: string | null; homeAddress: string | null; value: BillingInput | null; onChange: (v: BillingInput | null) => void }) {
+export default function BillingAddressBoxes(props: { deliveryAddress: string | null; homeAddress: string | null; value: BillingInput | null; onChange: (v: BillingInput | null) => void; /** New booking: the Owner's words (Settings > Wording) */ words?: { delivery?: string; home?: string; explain?: string } }) {
   const v = props.value;
   const choice = v?.choice ?? null;
   const pick = (c: "delivery" | "home", checked: boolean) => {
@@ -29,9 +29,9 @@ export default function BillingAddressBoxes(props: { deliveryAddress: string | n
     ) : null;
   return (
     <div className="space-y-2 rounded-lg border border-line p-3" data-billing-boxes>
-      {box("delivery", BILLING_SAME_AS_DELIVERY, props.deliveryAddress)}
-      {box("home", BILLING_SAME_AS_HOME, props.homeAddress)}
-      <p className="text-xs text-muted">{BILLING_EXPLAIN}</p>
+      {box("delivery", props.words?.delivery || BILLING_SAME_AS_DELIVERY, props.deliveryAddress)}
+      {box("home", props.words?.home || BILLING_SAME_AS_HOME, props.homeAddress)}
+      <p className="text-xs text-muted">{props.words?.explain || BILLING_EXPLAIN}</p>
       <div className="grid gap-2 sm:grid-cols-[2fr_1fr_4rem_5.5rem]" data-billing-fields>
         <input className="input" placeholder="Billing street" aria-label="Billing street" value={v?.street ?? ""} onChange={set("street")} readOnly={!typed} />
         <input className="input" placeholder="City" aria-label="Billing city" value={v?.city ?? ""} onChange={set("city")} readOnly={!typed} />

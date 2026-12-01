@@ -312,7 +312,7 @@ export async function reloadDeliveryMap(fetcher: typeof fetch = fetch): Promise<
 
 /* ---- The quote ---- */
 
-/* ---- The street list (Hark, Nov 15, 2026): only to check spelling, never to set a price ---- */
+/* ---- The street list (Hark, Nov 15, 2026): spelling hints; since order 1102 (Nov 30, 2026) also the price when no map service can place the house (fallbackQuote) ---- */
 
 const SUFFIX: Record<string, string> = { rd: "road", dr: "drive", st: "street", ct: "court", blvd: "boulevard", ln: "lane", pl: "place", pkwy: "parkway", ave: "avenue", av: "avenue", tpke: "turnpike", rte: "route", hwy: "highway", cir: "circle", ter: "terrace", e: "east", w: "west", n: "north", s: "south" };
 /** "12 Forest Rd., Apt 3, Monroe" -> "forest road" */
@@ -366,11 +366,18 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   // The house decides (Abraham, Nov 15, 2026): its spot on the map. Main service, then the two free backups (Nov 27, 2026)
   const on = (v: unknown) => v !== false && v !== "false";
   const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn) };
-  const at = await geocode(address, fetcher, opts);
+  let at = await geocode(address, fetcher, opts);
   if (!at) {
-    // Every map service failed (Abraham, Nov 27, 2026): the customer is not blocked. The price comes from the town they
-    // gave (Delivery settings town lists); the order is marked "Address not confirmed yet" and checked again later.
-    const t = townQuote(address, s, now);
+    // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): no map service answered, so the town gave the price. First one
+    // more try, fresh, without the unit ("unit 103" can stop a lookup); found = remembered for the address as typed too
+    const bare = withoutUnit(address);
+    at = await geocode(bare, fetcher, { ...opts, fresh: true });
+    if (at && bare !== address) await rememberHit(address, at).catch(() => undefined);
+  }
+  if (!at) {
+    // Every map service failed (Abraham, Nov 27, 2026): the customer is not blocked. The price comes from the street
+    // list, then the town they gave (Delivery settings); the order is marked and checked again later (fallbackQuote)
+    const t = fallbackQuote(address, s, now);
     return t ?? { ok: false, reason: "not_found" };
   }
   const a = areaAt(at.lng, at.lat, areas);
@@ -380,6 +387,52 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
     if (county && county !== ORANGE_COUNTY_NY) return { ok: false, reason: "outside" };
   }
   return { ok: true, zone: a ? a.name : "Anywhere else in Orange County", feeCents: priceFor(a, s, now), kind: zoneKind(a), source: at.source };
+}
+
+/** "20 Austra Parkway, unit 103, Monroe, NY 10950" -> "20 Austra Parkway, Monroe, NY 10950" (for one more map try). */
+export function withoutUnit(address: string): string {
+  return address
+    .replace(/\b(apt|apartment|unit|suite|ste|fl|floor)\.?\s*#?\s*[a-z0-9-]+\b/gi, "")
+    .replace(/#\s*[a-z0-9-]+\b/gi, "")
+    .replace(/\s*,\s*(,\s*)+/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+,/g, ",")
+    .replace(/^[\s,]+|[\s,]+$/g, "")
+    .trim();
+}
+
+async function rememberHit(address: string, hit: GeoHit) {
+  await db
+    .insert(schema.geocodeCache)
+    .values({ address: normalizeAddress(address), lat: hit.lat, lng: hit.lng, source: hit.source })
+    .onConflictDoUpdate({ target: schema.geocodeCache.address, set: { lat: hit.lat, lng: hit.lng, source: hit.source } });
+}
+
+/** The street is on Delivery settings' "Kiryas Joel $10 streets" list (the same spelling rules as the spelling hint). */
+export function onLocalStreet(address: string, list: string | undefined): boolean {
+  const typed = streetOf(address);
+  return Boolean(typed) && String(list ?? "").split("\n").map((x) => x.trim()).filter(Boolean).some((n) => streetOf(`0 ${n}`) === typed);
+}
+
+/** The ZIP and town name Kiryas Joel shares with the nearby town of Monroe: on their own they never decide the price. */
+const SHARED_TOWN = /\b(monroe|10950)\b/i;
+
+/**
+ * The price when no map service could place the house (order 1102, Abraham, Nov 30, 2026, 10:47 PM ET):
+ * 1. a street on the Kiryas Joel street list (Austra Parkway...) in Kiryas Joel, Monroe or 10950 (or no town): Kiryas Joel;
+ * 2. "Monroe" or 10950 alone (Kiryas Joel's mail also says Monroe, NY 10950): never the higher price by that word; the
+ *    Kiryas Joel price, and the order is marked "Delivery price needs checking" for staff (needsCheck);
+ * 3. otherwise the town lists as before.
+ * Every one of these is "not confirmed": the address is checked again automatically.
+ */
+export function fallbackQuote(address: string, s: ZonePrices & { zoneKjPlaces: string; zoneAreaPlaces: string; zoneCountyPlaces?: string; localStreets?: string }, now: Date | string = new Date()): (DeliveryQuote & { needsCheck?: boolean }) | null {
+  const t = townQuote(address, s, now);
+  const kjTown = t?.ok && t.kind === "local";
+  const shared = SHARED_TOWN.test(address) && !kjTown && (!t || (t.ok && t.kind === "area"));
+  const local = (source: string, needsCheck: boolean) => ({ ok: true as const, zone: "Kiryas Joel", feeCents: zoneFee("local", s, now), kind: "local" as const, source, unconfirmed: true, ...(needsCheck ? { needsCheck: true } : {}) });
+  if (onLocalStreet(address, s.localStreets) && (kjTown || shared || !t)) return local("streets", false);
+  if (shared) return local("town", true);
+  return t;
 }
 
 /** The town lists in Delivery settings: Kiryas Joel zone, nearby towns, the rest of Orange County. Null = no town matched. */

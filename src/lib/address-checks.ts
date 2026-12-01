@@ -60,12 +60,15 @@ export async function noteAddressCheck(orderId: number, now = new Date()): Promi
       if (row && norm(row.address) !== norm(o.deliveryAddress)) await db.update(schema.addressChecks).set({ status: "confirmed", source: hit.source, problem: null, problemKind: null, updatedAt: now }).where(eq(schema.addressChecks.orderId, orderId));
       return;
     }
-    const { townQuote } = await import("@/lib/delivery-areas");
-    const t = townQuote(o.deliveryAddress, s as never);
+    // Order 1102 (Nov 30, 2026, 10:47 PM ET): the same street-list-then-town price as the booking (fallbackQuote); a price
+    // from "Monroe" / 10950 alone is marked "Delivery price needs checking" for staff (still checked again by itself)
+    const { fallbackQuote } = await import("@/lib/delivery-areas");
+    const t = fallbackQuote(o.deliveryAddress, s as never);
     const paidKind = t && t.ok ? t.kind ?? null : null;
-    await db.update(schema.orders).set({ addressSource: "town" }).where(eq(schema.orders.id, orderId));
+    const needsCheck = Boolean(t && t.ok && (t as { needsCheck?: boolean }).needsCheck);
+    await db.update(schema.orders).set({ addressSource: t && t.ok && t.source === "streets" ? "streets" : "town" }).where(eq(schema.orders.id, orderId));
     if (row && norm(row.address) === norm(o.deliveryAddress) && row.status !== "confirmed") return; // already being checked
-    const values = { address: o.deliveryAddress, status: "unconfirmed", problemKind: null, problem: null, source: "town", paidKind, paidZone: o.deliveryZone, tries: 0, firstAt: now, lastAt: null, nextAt: nextCheckAt(now, now, s), updatedAt: now };
+    const values = { address: o.deliveryAddress, status: needsCheck ? "problem" : "unconfirmed", problemKind: needsCheck ? "price_check" : null, problem: needsCheck ? PRICE_CHECK : null, source: "town", paidKind, paidZone: o.deliveryZone, tries: 0, firstAt: now, lastAt: null, nextAt: nextCheckAt(now, now, s), updatedAt: now };
     if (row) await db.update(schema.addressChecks).set(values).where(eq(schema.addressChecks.orderId, orderId));
     else await db.insert(schema.addressChecks).values({ orderId, ...values, alerts: [] }).onConflictDoNothing();
     await armRechecks(values.nextAt);
@@ -73,6 +76,9 @@ export async function noteAddressCheck(orderId: number, now = new Date()): Promi
     console.error("[address check] note failed", orderId, (e as Error).message);
   }
 }
+
+/** Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): the mark when only "Monroe" / 10950 gave the price. */
+export const PRICE_CHECK = "Delivery price needs checking";
 
 /** Plain words for staff (order page, delivery list, driver screen). */
 export function markText(r: Pick<CheckRow, "status" | "problem">): string | null {
@@ -183,7 +189,9 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
       return;
     }
     const real = q.ok ? (q.kind ? KIND_NAME[q.kind] : q.zone) : "outside Orange County (outside our delivery area)";
-    const problem = `Address is in ${real}, customer paid for ${paid}`;
+    // Order 1102 (Nov 30, 2026, 10:47 PM ET): the right delivery price for where the house really is, for staff (the
+    // order itself is never repriced, charged or refunded by the check)
+    const problem = `Address is in ${real}, customer paid for ${paid}${q.ok ? `; delivery should be ${fmtMoney(q.feeCents)} (charged ${fmtMoney(o.deliveryFeeCents)})` : ""}`;
     const key = `zone:${q.ok ? q.kind : "outside_county"}`;
     patch = { ...patch, status: "problem", problemKind: "zone", problem, source: look.found.source, alerts: await alertOnce(row, o, key, problem, deps) };
   } else if (look.allAnswered) {

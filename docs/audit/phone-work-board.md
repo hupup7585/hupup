@@ -440,3 +440,11 @@ before; V13 also a whole simulated call. **Final on 0b21674 (contains batch head
   Chol Hamoed Pesach Friday; 10:30 PM after the last day of Pesach and after Yom Kippur; Sukkos Chol Hamoed), 200 each
   (FUZZ_CALLS=200): no crash (tech_error), dead end or loop. **ready to merge: `claude/jolly-newton-nrwhrb`** (unchanged
   code; one new test file, skipped in the normal run).
+
+**Deep check 9:00 PM (Nov 30), claude/youthful-fermat-ppe64m, ready to merge (Dec 1, ~5:20 AM UTC)**: list
+`docs/audit/2026-11-30-2100-deep-check.md` (E1-E19). D8, D16 verified on live; B17, D20, D22 NOT FIXED and now fixed
+(E5, E8, E1 / E2). Phone column files touched: flow.ts (E13 / E14 ocean sets left, E16 card queue leave), routing.ts
+(E12 Friday after-hours end; key 8 test 6/6, key 8 and its staff list unchanged), screens.ts / menu-editor.ts (E17),
+payment-result.ts (E15), voicemail.ts (E9). Others: order-pricing / late-payment / payments-closed / orders actions
+(E1 / E2), directory-address-query (E3), books (E4), keep-form-submit + 3 website forms (E6 / E7), invoices (E8), sms
+(E10), campaigns (E11), ~100 Admin files capitals only (E5). Final: typecheck OK, 4,950 passed / 0 failed, build OK.
