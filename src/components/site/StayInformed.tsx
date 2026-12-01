@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { signUpForTexts, type SignUpState } from "@/app/text-alerts/actions";
 import ConsentText from "@/components/ConsentText";
 import { SectionTitle } from "@/components/site/parts";
@@ -36,7 +37,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
             )}
           </div>
         ) : (
-          <form action={action} className="mt-6 space-y-4" noValidate>
+          <form action={action} onSubmit={keepFormSubmit(action)} className="mt-6 space-y-4" noValidate>
             {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
             {state.stopped && (
               <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">

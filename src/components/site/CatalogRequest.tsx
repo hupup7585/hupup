@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { requestCatalogAction, textCatalogAction } from "@/app/catalog-actions";
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON, CATALOG_TEXT_CONSENT, CATALOG_TEXT_FINE_PRINT } from "@/lib/catalog-request-copy";
 
@@ -18,7 +19,7 @@ export default function CatalogRequest() {
   const [agreed, setAgreed] = useState(false);
   return (
     <div className="mt-2" data-catalog-request>
-      <form action={action} className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3" data-catalog-email-form>
+      <form action={action} onSubmit={keepFormSubmit(action)} className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3" data-catalog-email-form>
         <label className="sr-only" htmlFor="catalog-email">Email Address</label>
         <input id="catalog-email" name="email" type="email" required autoComplete="email" placeholder={CATALOG_FORM_DRAFT.placeholder} className={INPUT} />
         {/* left empty by people; robots fill it */}
@@ -33,7 +34,7 @@ export default function CatalogRequest() {
         </p>
       )}
       {/* Text me the catalog (Abraham, Nov 18, 2026) */}
-      <form action={tAction} className="mt-3" data-catalog-text-form>
+      <form action={tAction} onSubmit={keepFormSubmit(tAction)} className="mt-3" data-catalog-text-form>
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
           <label className="sr-only" htmlFor="catalog-phone">Cell Phone Number</label>
           <input id="catalog-phone" name="phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder={CATALOG_FORM_DRAFT.phonePlaceholder} className={INPUT} />
