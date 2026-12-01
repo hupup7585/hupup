@@ -6008,7 +6008,7 @@ const handlers: Record<string, Handler> = {
       } catch {
         // Hotline A item 12: the pause failed, so no card entry (card tones are never recorded); the payment link menu
         // instead, as the keypad path does (it ended the call)
-        await track(ctx.callSid, "step", "Card payment by phone not started: the call recording could not be paused; payment link instead").catch(() => undefined);
+        await track(ctx.callSid, "step", "Card payment not started: the call recording could not be paused; payment link instead").catch(() => undefined);
         return back(vr, "paylink", { o });
       }
     }
