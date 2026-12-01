@@ -15,8 +15,13 @@ const MAP: Record<OrderStatus, [string, string]> = {
   HOLD_EXPIRED: ["Hold expired", "badge-muted"],
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
+/**
+ * Hark for Abraham, Nov 30, 2026, 10:21 PM ET: an order waiting for payment that already has money on it shows
+ * "Partly paid" (pass paidCents), never "Awaiting payment"; a paid order is Confirmed.
+ */
+export function StatusBadge({ status, paidCents }: { status: OrderStatus; paidCents?: number | null }) {
   const [, cls] = MAP[status] ?? [status, ""];
+  if (status === "PENDING_PAYMENT" && (paidCents ?? 0) > 0) return <span className={`badge ${cls}`} data-partly-paid>Partly paid</span>;
   return <span className={`badge ${cls}`}>{statusName(status)}</span>;
 }
 

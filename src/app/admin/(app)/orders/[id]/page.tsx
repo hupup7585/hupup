@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { StatusBadge } from "@/components/StatusBadge";
 import OrderActions from "./OrderActions";
+import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ConsentPanel from "./ConsentPanel";
@@ -66,7 +67,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} /><CertificateMissing o={o as never} />
+        <StatusBadge status={o.status} paidCents={o.paidCents} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {/* Address check with two backups (Abraham, Nov 27, 2026): red while the house is not confirmed on the map */}
@@ -194,6 +195,24 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </div>
               )}
               {(await (async () => {
+                // Hark for Abraham, Nov 30, 2026, 10:23 PM: every payment on the order, saved by itself for a card payment
+                // (Ref #, way, card, time, where from), the same as one staff recorded by hand
+                const pays = await (await import("@/lib/order-payments")).orderPayments(o.id);
+                if (!pays.length) return null;
+                return (
+                  <div className="mt-2 text-left" data-order-payments>
+                    <div className="text-xs font-bold text-muted">Payments</div>
+                    <ul className="text-xs">
+                      {pays.map((p, n) => (
+                        <li key={n} data-order-payment>
+                          {inboxWhen(p.at)} · {formatMoney(p.cents)} · {p.way}{p.card ? ` (${p.card})` : ""}{p.ref ? ` · Ref # ${p.ref}` : ""} · {p.source}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })())}
+              {(await (async () => {
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
                 if (!tries.length) return null;
@@ -209,6 +228,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 );
               })())}
               {refundStatus(o) && <div className="text-sm font-bold text-coral-dark" data-refund-status>{refundStatus(o)}: {formatMoney(o.refundedCents)}</div>}
+              {/* Decision (Abraham, Nov 30, 2026, 10:05 PM ET): a cancelled order shows the money kept, "Paid $X, not refunded" */}
+              {o.status === "CANCELLED" && o.paidCents > o.refundedCents && (await (await import("@/lib/cancel-refund")).notRefundedLines(o.id)).map((l) => (
+                <div key={l} className="text-sm font-bold text-coral-dark" data-not-refunded>{l}</div>
+              ))}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
             </div>
@@ -462,6 +485,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           canChargeCard={staff.role === "owner" || staff.role === "secretary"}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
+          isOwner={staff.role === "owner"}
         />
       </div>
     </div>
