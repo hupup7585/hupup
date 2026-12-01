@@ -263,6 +263,8 @@ export const serviceCatalog = pgTable("service_catalog", {
 });
 
 export type CallData = {
+  /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */
+  quote?: { a: string; d: string; q: { ok: boolean; [k: string]: unknown } };
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */
   stripeHandoffs?: number;
   /** Product being added (between date & quantity prompts) */

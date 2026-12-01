@@ -32,7 +32,7 @@ import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings } from "@/lib/settings";
 import { totalsWithFee } from "@/lib/pricing";
-import { deliveryQuote } from "@/lib/delivery-areas";
+import { deliveryQuote, fallbackQuote, type DeliveryQuote } from "@/lib/delivery-areas";
 import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
@@ -2086,6 +2086,29 @@ export function hoursForSpeech(s: Parameters<typeof websiteHoursLines>[0]): stri
 /** The caller ID staff see on a forwarded call: the caller's own number, or the hotline when blocked or unknown. */
 export function staffCallerId(from: string | null | undefined, env: Record<string, string | undefined> = process.env): string | undefined {
   return toE164(from) ?? env.TWILIO_PHONE_NUMBER ?? undefined;
+}
+
+/** Hotline A item 4: the longest the phone waits for the delivery quote (Twilio waits 15 s for each step). */
+export const QUOTE_DEADLINE_MS = 8_000;
+
+/**
+ * Hotline A item 4 (Dec 1, 2026): the delivery quote for the call. The map services and their backups could take about
+ * 27 seconds, and the same lookup ran up to 3 times per checkout (the fallback result was never saved). Now: one
+ * overall limit (QUOTE_DEADLINE_MS; past it, the same fallback as when every map service fails: the street list, then
+ * the town), and the result is kept on the call for this address and day, so the next step never looks it up again.
+ */
+async function callQuote(ctx: Ctx, address: string, settings: Awaited<ReturnType<typeof getSettings>>, day: Date | string = new Date()): Promise<DeliveryQuote> {
+  const d = typeof day === "string" ? day : localISO(day);
+  const saved = ctx.session?.data.quote;
+  if (saved && saved.a === address && saved.d === d) return saved.q as unknown as DeliveryQuote;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<DeliveryQuote>((resolve) => {
+    timer = setTimeout(() => resolve(fallbackQuote(address, settings, day) ?? { ok: false, reason: "not_found" }), QUOTE_DEADLINE_MS);
+  });
+  const q = await Promise.race([deliveryQuote(address, settings, fetch, day), late]).finally(() => clearTimeout(timer));
+  // a quote that found a price is kept; "not found" is not (the caller may try the same address again)
+  if (q.ok) await updateSession(ctx.callSid, { data: { quote: { a: address, d, q: q as unknown as { ok: boolean } } } }, ctx.session);
+  return q;
 }
 
 /** An unpaid order the clock released (releaseExpired: CANCELLED, "Expired hold released"), not one staff cancelled. */
@@ -5302,7 +5325,7 @@ const handlers: Record<string, Handler> = {
     if (!town) return outsideArea(ctx, vr);
     const address = `${data.house} ${data.street}${data.unit ? `, ${data.unit}` : ""}, ${town}, NY ${zip}`;
     const firstDay = (await callOrders(ctx))[0]?.order.eventDate;
-    const quote = await deliveryQuote(address, await getSettings(), fetch, firstDay ?? new Date());
+    const quote = await callQuote(ctx, address, await getSettings(), firstDay ?? new Date());
     if (!quote.ok && quote.reason === "not_found") {
       // Street not found (Abraham, Nov 24, 2026): the house number, unit and zip are kept; only the street is asked again
       await updateSession(ctx.callSid, { data: { street: undefined, town: undefined, address: undefined, dirArea: undefined, dirPick: undefined } }, ctx.session);
@@ -5395,7 +5418,7 @@ const handlers: Record<string, Handler> = {
     if (!d.address || !d.town) return back(vr, "addr-house");
     const settings = await getSettings();
     const first = (await callOrders(ctx))[0]?.order;
-    const quote = await deliveryQuote(d.address, settings, fetch, first?.eventDate ?? new Date());
+    const quote = await callQuote(ctx, d.address, settings, first?.eventDate ?? new Date());
     if (quote.ok) {
       // Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET): one flat charge per booking (src/lib/delivery-flat.ts).
       // No extra items: the one-price line with the whole charge. The 2-item and 3+-item lines ("for the second item",
@@ -5432,7 +5455,7 @@ const handlers: Record<string, Handler> = {
     if (!yes) return back(vr, "ask", { f });
     const heard = ctx.session?.data.heard;
     if (!heard) return back(vr, "ask", { f });
-    const quote = f === "address" ? await deliveryQuote(heard, await getSettings()) : null;
+    const quote = f === "address" ? await callQuote(ctx, heard, await getSettings()) : null;
     if (quote && !quote.ok && quote.reason === "not_found") {
       // The house could not be found on the map (Abraham, Nov 15, 2026): ask for the address again
       await updateSession(ctx.callSid, { data: { heard: undefined } }, ctx.session);
@@ -5669,7 +5692,7 @@ const handlers: Record<string, Handler> = {
     const settings = await getSettings();
     // Delivery fee by the price map (Abraham, Nov 15, 2026); no price = never guessed
     // Code audit L11 (Nov 24, 2026): the fee is checked for the first delivery day, so a date-based offer is right
-    const quote = await deliveryQuote(data.address, settings, fetch, days[0]?.order.eventDate ?? new Date());
+    const quote = await callQuote(ctx, data.address, settings, days[0]?.order.eventDate ?? new Date());
     if (!quote.ok && quote.reason === "not_found") {
       // Code audit M10: an address the map could not find is not "outside the area". The approved addr_not_found line,
       // then only the street is asked again (house number, unit and zip are kept), as in the address steps.
