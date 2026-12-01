@@ -527,7 +527,7 @@ export async function sendScheduledEmails(now = new Date()) {
   // emails due then keep their time and go out on the first run after
   const { bookingLock } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");
-  if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbes or Yom Tov" };
+  if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbos or Yom Tov" }; // Admin bug 5: shown in Admin's job results, written Shabbos
   const due = await db.select().from(d).where(and(isNull(d.discardedAt), isNull(d.sentReplyId), sql`${d.sendAt} IS NOT NULL AND ${d.sendAt} <= ${now}`));
   let sent = 0;
   for (const x of due) {
