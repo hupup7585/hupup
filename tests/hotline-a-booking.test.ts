@@ -65,7 +65,24 @@ describe("item 46: closest sizes with nothing free in the category stays on the 
   });
 });
 
-describe("item 41:'next day too' and an item taken never loops", () => {
+describe("item 45: nearest days with nothing free", () => {
+  it("the explanation slot waits for Abraham's words (silent until approved); star on the date question goes back to the item taken menu", async () => {
+    const { PROMPTS, promptWaiting } = await import("@/lib/ivr/prompts");
+    expect(PROMPTS.taken_no_dates.text).toBe("The {item} is not available on any date in the next three months.");
+    expect(promptWaiting({}, "taken_no_dates")).toBe(true);
+    const [c] = await db.insert(schema.categories).values({ name: "None Free", ivrDigit: 7, sortOrder: 7, active: true }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Never Free", priceCents: 10000, quantity: 0, active: true, sortOrder: 1 }).returning();
+    const date = "2027-01-20";
+    const xml = await call("nearest-date", {}, `p=${p.id}&d=${date}`);
+    expect(said(xml)).not.toContain("not available on any date"); // waiting: never played before his OK
+    const action = xml.match(/action="([^"]+date-heard[^"]*)"/)![1].replace(/&amp;/g, "&");
+    expect(action).toContain(`n=${date}`);
+    const q = new URL(action).searchParams.toString();
+    expect(redirect(await call("date-heard", { Digits: "*" }, q))).toBe(`booked?p=${p.id}&d=${date}`);
+  });
+});
+
+describe("item 41: 'next day too' and an item taken never loops", () => {
   it("a larger size free on the first day but booked on the kept next day is not offered", async () => {
     const [c] = await db.insert(schema.categories).values({ name: "Span Balloons", ivrDigit: 5, sortOrder: 5, active: true }).returning();
     const [a, b] = await db

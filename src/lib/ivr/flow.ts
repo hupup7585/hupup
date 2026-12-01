@@ -3757,6 +3757,9 @@ const handlers: Record<string, Handler> = {
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
     if (!digits) return bookNoInput(vr, ctx, "date", { p, a });
     if (digits.includes("*")) {
+      // Hotline A item 45: from the nearest-days screen with nothing free, star is one step back: the item taken menu
+      const n = ctx.query.get("n");
+      if (p && n) return back(vr, "booked", { p, d: n });
       // Star goes back one step: the rentals in that item's category, box 25 for another day, or the bookings menu
       const prod = p ? await getProduct(Number(p)) : null;
       return prod ? back(vr, "category", { c: prod.categoryId }) : a ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: no "Successfully added" again (Hark's bug 7)
@@ -4015,7 +4018,10 @@ const handlers: Record<string, Handler> = {
     const cal = await getSettings();
     const opts = await takenDays(p, date, cal);
     if (!opts.before && !opts.after) {
-      const g = keypad(vr, url("date-heard", { p: p.id, s: "n" }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
+      // Hotline A item 45: why the date question comes (slot taken_no_dates, waiting for Abraham's words: silent until
+      // approved); star there goes back to the item taken menu (n = the taken date), not the item list
+      sp(vr, ctx, "taken_no_dates", { item: p.name });
+      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
       menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }

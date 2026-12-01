@@ -488,6 +488,8 @@ export const PROMPTS = {
   taken_day_after_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: only the day after", text: "The {item} is available on {date}, the day after. To choose that day, press 2.", vars: ["item", "date"] },
   taken_nearest_before: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: the nearest date before", text: "The nearest date before your date is {date}. To choose it, press 1.", vars: ["date"] },
   taken_nearest_after: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: the nearest date after", text: "The nearest date after your date is {date}. To choose it, press 2.", vars: ["date"] },
+  // Hotline A item 45 (Dec 1, 2026): nothing free on any day near or within three months; waits for Abraham's words
+  taken_no_dates: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: no free date at all (before the date question)", text: "The {item} is not available on any date in the next three months.", vars: ["item"] },
   nearest_date: { group: "Booking by item (key 1)", label: "Item taken, key 2: the nearest available date (NOT APPROVED yet)", text: "The {item} is available on {date}. To book it for that date, press 1. Otherwise, please pick another date.", vars: ["item", "date"], pending: true },
 
   // Date & quantity
