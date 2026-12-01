@@ -334,3 +334,22 @@ describe("Admin deep audit (Dec 1, 2026): a day of a booking over several days k
     expect((await editOrderAction(id, await input(id, { items: { [slide]: 2 } }))).ok).toBe(true);
   });
 });
+
+describe("Deep audit (Dec 1, 2026): an item turned off in Catalog after it was booked", () => {
+  it("the order can still be edited: the item can be kept or lowered, never added to", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Edit Test Old", sortOrder: 2 }).returning();
+    const old = (await db.insert(schema.products).values({ categoryId: c.id, name: "Old Popcorn Machine", priceCents: 5000, quantity: 4, active: true }).returning())[0].id;
+    const id = await paidBooking([{ productId: slide, qty: 1 }, { productId: old, qty: 2 }], "2027-10-19");
+    await db.update(schema.products).set({ active: false }).where(eq(schema.products.id, old));
+    // a notes change sends the turned-off item back as it was: saved (before the fix: "no longer in the Catalog")
+    expect((await editOrderAction(id, await input(id, { notes: "Gate on the left." }))).ok).toBe(true);
+    // lowered: fine
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 1 } }))).ok).toBe(true);
+    // more of it: refused, nothing changes
+    const more = await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 3 } }));
+    expect(more).toMatchObject({ ok: false, message: "Not saved. One of the items is no longer in the Catalog." });
+    const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id));
+    expect(lines.filter((l) => l.productId === old).reduce((n, l) => n + l.qty, 0)).toBe(1);
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("(turned off in Catalog)");
+  });
+});

@@ -110,6 +110,9 @@ async function reserveInTx(
     callSid?: string | null;
     /** The maze rule was already checked for the whole order (createOrderWithItems) */
     mazeChecked?: boolean;
+    /** Edit order (deep audit, Dec 1, 2026): an item already on the order, kept at the same quantity or less, even if
+     *  it was turned off in Catalog since (a turned-off item is never added) */
+    allowInactive?: boolean;
   },
 ): Promise<ReserveResult> {
   const pickupDate = opts.pickupDate ?? addDays(opts.eventDate, 1);
@@ -123,7 +126,7 @@ async function reserveInTx(
   );
   const p = locked.rows[0] as { id: number; quantity: number; price_cents: number; active: boolean } | undefined;
   if (!p) return { ok: false, reason: "not_found" };
-  if (!p.active) return { ok: false, reason: "inactive" };
+  if (!p.active && !opts.allowInactive) return { ok: false, reason: "inactive" };
   // The additional gun packs go only with an inflatable maze on the same booking (Abraham, Nov 24, 2026), never with
   // plain laser guns. createOrderWithItems checks its whole list first, then skips this per item.
   if (!opts.mazeChecked && (await isLaserAddon(tx, p.id)) && !(opts.orderId && (await orderHasMaze(tx, opts.orderId)))) return { ok: false, reason: "needs_maze" };
@@ -440,7 +443,8 @@ export async function editOrderItems(orderId: number, opts: { items: { productId
       await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
       await tx.update(orders).set({ eventDate: opts.eventDate, pickupDate: opts.pickupDate, updatedAt: new Date() }).where(eq(orders.id, orderId));
       for (const it of items) {
-        const r = await reserveInTx(tx, { mazeChecked: true, orderId, productId: it.productId, qty: it.qty, eventDate: opts.eventDate, pickupDate: opts.pickupDate, channel: "POS" });
+        const had = before.filter((l) => l.productId === it.productId).reduce((n, l) => n + l.qty, 0);
+        const r = await reserveInTx(tx, { mazeChecked: true, orderId, productId: it.productId, qty: it.qty, eventDate: opts.eventDate, pickupDate: opts.pickupDate, channel: "POS", allowInactive: it.qty <= had });
         if (!r.ok) throw new RollbackSignal(r);
       }
       for (const [productId, cents] of oldPrice) await tx.update(orderItems).set({ unitPriceCents: cents }).where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)));
