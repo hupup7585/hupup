@@ -156,7 +156,7 @@ export const SETTING_DEFAULTS = {
   ownerUsername: "",
   solaPhonePayOn: true, // Abraham, Nov 18, 2026: passed the test; on for every caller
   // Card payment by phone limits (Abraham, Nov 17, 2026): tries per call, and declines per caller phone in 24 hours
-  phonePayTriesPerCall: "3",
+  phonePayTriesPerCall: "6", // Abraham, Dec 1, 2026, 12:17 PM ET: 6 card tries per call (was 3)
   phonePayDeclinesPerDay: "5",
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",

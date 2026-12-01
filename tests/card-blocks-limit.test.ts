@@ -16,7 +16,7 @@ import CardBlocksPage from "@/app/admin/(app)/phone/card-blocks/page";
 describe("Card blocks: the limit in force", () => {
   it("shows 5 calls and 3 tries at first, follows the settings, and links to Sola PhonePay", async () => {
     let html = renderToStaticMarkup(await CardBlocksPage());
-    expect(html).toContain("blocked after <b>5</b> calls with card tries in 24 hours, with up to <b>3</b> card tries");
+    expect(html).toContain("blocked after <b>5</b> calls with card tries in 24 hours, with up to <b>6</b> card tries");
     expect(html).toContain('href="/admin/phone/phonepay"');
     await saveSetting("phonePayCallsPerDay", "4", null, "test");
     clearSettingsCache();
