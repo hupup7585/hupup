@@ -90,7 +90,7 @@ export default function OrderActions(props: {
       <div className="card p-5">
         <h2 className="mb-3 font-bold">Payment</h2>
         <button className="btn-dark mb-4 w-full" disabled={pending} onClick={() => (!props.hasPhone ? setMsg({ ok: false, message: "This customer has no mobile number. Add it on the customer, then send the link." }) : props.due <= 0 ? setMsg({ ok: false, message: "Nothing is left to pay on this order." }) : run(() => sendPayLinkAction(props.orderId)))}>
-          Send payment link by text
+          Send Payment Link by Text
         </button>
         {props.canChargeCard && (
           <div className="mb-4 rounded-lg border border-black/10 p-3" data-charge-card>
@@ -111,13 +111,13 @@ export default function OrderActions(props: {
                   })
                 }
               >
-                Charge card now
+                Charge Card Now
               </button>
             </div>
             <p className="mt-2 text-xs text-slate-500">Opens Sola&apos;s secure card page for this order. Type the customer&apos;s card there. The order shows Paid as soon as Sola approves it.</p>
             {card?.cardUrl && (
               <a href={card.cardUrl} target="_blank" rel="noopener noreferrer" className="btn mt-3 block w-full py-3 text-center" data-order-card-page>
-                Open the secure card page (${((card.cardCents ?? 0) / 100).toFixed(2)})
+                Open the Secure Card Page (${((card.cardCents ?? 0) / 100).toFixed(2)})
               </a>
             )}
             {card?.cardUrl && <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents ?? 0} />}
@@ -153,7 +153,8 @@ export default function OrderActions(props: {
           <input name="deliveryAddress" defaultValue={props.deliveryAddress} className="input" />
         </div>
         <p className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} (whole rental days)</p>
-        <div><label className="label">Notes</label><textarea name="notes" defaultValue={props.notes} rows={3} className="input" /><input type="hidden" name="notesBefore" value={props.notes ?? ""} /></div>
+        {/* Admin bug 3: the box shows the saved notes again after a save (keyed on them), so a second save starts from them */}
+        <div><label className="label">Notes</label><textarea key={props.notes ?? ""} name="notes" defaultValue={props.notes} rows={3} className="input" /><input type="hidden" name="notesBefore" value={props.notes ?? ""} /></div>
         <button className="btn-dark w-full" disabled={pending}>Save</button>
       </form>
 

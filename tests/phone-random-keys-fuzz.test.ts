@@ -30,6 +30,10 @@ const MOMENTS: [string, string][] = [
   ["Chol Hamoed noon (Monday)", "2027-04-26T16:00:00Z"],
   ["Night after the last day of Pesach 9:30 PM (Thursday)", "2027-04-30T01:30:00Z"],
   ["Chanukah Friday 11 AM", "2026-12-11T16:00:00Z"],
+  // item 34 (the night a weekday Yom Tov ends = Saturday night): the cut-off before the last days and the reopen minutes
+  ["Erev the 7th day of Pesach 7:25 PM (Tuesday, after the cut-off)", "2027-04-27T23:25:00Z"],
+  ["Last day of Pesach 8:58 PM (Thursday, just before the phone reopens)", "2027-04-30T00:58:00Z"],
+  ["Last day of Pesach 9:05 PM (Thursday, just after the phone reopens)", "2027-04-30T01:05:00Z"],
   // Yom Tov into Shabbos and Shabbos into Yom Tov (added Dec 1, 2026): Shavuos 2027 Fri-Sat, Rosh Hashana 2027 Sat-Sun
   ["Erev Shavuos noon (Thursday)", "2027-06-10T16:00:00Z"],
   ["Shavuos day 2 = Shabbos noon", "2027-06-12T16:00:00Z"],

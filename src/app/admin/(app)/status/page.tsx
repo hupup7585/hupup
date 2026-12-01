@@ -34,7 +34,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         <p className="mb-3 text-sm text-muted">
           A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Every Sunday a copy is emailed to you; you can also download one now.
         </p>
-        <a href="/api/admin/backup" className="btn-dark">Download a backup now</a>
+        <a href="/api/admin/backup" className="btn-dark">Download a Backup Now</a>
       </section>
       <section className="card mb-5 p-5" data-job-runs>
         <h2 className="mb-1 text-lg font-bold">Timed Jobs</h2>
@@ -60,18 +60,18 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
       <section className="card mb-5 p-5" data-sola-unrecorded>
         <h2 className="mb-1 text-lg font-bold">Sola Sales Not on Their Order (Last 14 Days)</h2>
         <p className="mb-3 text-sm text-muted">Reads Sola&rsquo;s own list of approved card sales and shows each one for one of our orders that is not recorded on that order. Nothing is changed here: check each one, then record it on the order with Record payment, Card (Sola), and its Sola reference number. From Nov 29, 2026, 7:15 PM on, the system records such sales by itself (Orders list, Dashboard, the hourly job and the card page); orders 1094 and 1097 are recorded by hand.</p>
-        <a href="?sola=1" className="btn-dark">Check Sola now</a>
+        <a href="?sola=1" className="btn-dark">Check Sola Now</a>
         {solaError && <p className="mt-3 text-sm font-semibold text-[#C83A2F]">Sola&rsquo;s list could not be read: {solaError}</p>}
         {solaList && (solaList.length === 0 ? (
           <p className="mt-3 text-sm font-semibold text-[#13895C]">Every approved Sola sale of the last 14 days is recorded on its order.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className="th">Order</th><th className="th">Sola approved</th><th className="th">Amount</th><th className="th">Sola ref</th><th className="th">Order now</th><th className="th">Note</th></tr></thead>
+              <thead><tr><th className="th">Order</th><th className="th">Sola Approved</th><th className="th">Amount</th><th className="th">Sola Ref</th><th className="th">Order Now</th><th className="th">Note</th></tr></thead>
               <tbody>
                 {solaList.map((u) => (
                   <tr key={u.refNum} data-sola-unrecorded-row={u.orderNumber}>
-                    <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">Order number {u.orderNumber}</Link></td>
+                    <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">Order Number {u.orderNumber}</Link></td>
                     <td className="td whitespace-nowrap">{dualDateTime(u.at)}</td>
                     <td className="td">{money(u.cents)}</td>
                     <td className="td font-mono text-xs">{u.refNum}</td>
@@ -126,7 +126,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className="th">When</th><th className="th">Order</th><th className="th">Sola ref</th><th className="th">Sola said</th><th className="th">Amount</th><th className="th">We did</th></tr></thead>
+              <thead><tr><th className="th">When</th><th className="th">Order</th><th className="th">Sola Ref</th><th className="th">Sola Said</th><th className="th">Amount</th><th className="th">We Did</th></tr></thead>
               <tbody>
                 {hits.map((x, i) => (
                   <tr key={i} data-sola-hit={x.status}>

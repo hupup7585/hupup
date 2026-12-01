@@ -9,7 +9,7 @@ import { join } from "node:path";
  * names (payShabbesNotice) and the phone's spoken lines (src/lib/ivr) are not written words and stay.
  */
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx?$/.test(f) ? [join(d, f)] : []));
-const ADMIN = [...files("src/app/admin"), "src/lib/config-explanations.ts", "src/lib/config-registry.ts", "src/lib/settings-tiles.ts", "src/lib/week-heading.ts", "src/lib/staff-mutze.ts", "src/lib/paid-after-cutoff.ts"];
+const ADMIN = [...files("src/app/admin"), "src/lib/config-explanations.ts", "src/lib/config-registry.ts", "src/lib/settings-tiles.ts", "src/lib/week-heading.ts", "src/lib/staff-mutze.ts", "src/lib/paid-after-cutoff.ts", "src/lib/setting-rules.ts"]; // Admin bug 5 (Dec 1, 2026): the settings error messages too
 const withoutComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 describe("Z15, Admin: written words say Shabbos", () => {
@@ -36,5 +36,15 @@ describe("Z15, Admin: written words say Shabbos", () => {
     expect(page).toContain('replace(/shabbes/g, "shabbos")');
     const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
     expect(spell("Payment link: notice on Shabbos").includes(spell("shabbes"))).toBe(true);
+  });
+});
+
+describe("Admin bug 5 (Dec 1, 2026): Admin settings messages and job results say Shabbos", () => {
+  it("the Calendar / All settings error messages are written Shabbos", async () => {
+    const { checkCalendarValues } = await import("@/lib/setting-rules");
+    expect(checkCalendarValues({ calendarEnabled: "no" })).toBe("Shabbos and Yom Tov closures are protected and cannot be switched off.");
+    expect(checkCalendarValues({ reopenAfter: "5" })).toMatch(/^Reopen after Shabbos and Yom Tov:/);
+    expect(checkCalendarValues({ shabbesSaveMinutes: "999" })).toBe("Saved cart: whole minutes after Shabbos or Yom Tov ends, from 0 to 600.");
+    expect(readFileSync("src/lib/inbox.ts", "utf8")).toContain('waiting: "Shabbos or Yom Tov"');
   });
 });

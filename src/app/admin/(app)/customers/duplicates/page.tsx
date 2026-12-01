@@ -37,7 +37,7 @@ export default async function DuplicateCustomersPage() {
             <table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="text-left text-muted">
-                  <th className="py-1.5">Record</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Orders</th><th>First order</th><th>Last order</th><th>Booked by</th><th>Texts</th>
+                  <th className="py-1.5">Record</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Orders</th><th>First Order</th><th>Last Order</th><th>Booked By</th><th>Texts</th>
                 </tr>
               </thead>
               <tbody>

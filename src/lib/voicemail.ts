@@ -176,6 +176,13 @@ export async function finalizeCallRecordings(callSid: string): Promise<number> {
   let kept = 0;
   for (const r of rows) {
     if (r.state === "replaced") continue;
+    // Deep check Nov 30 21:00 E9: a message a staff member records by phone (star 7 4: send or reply, fromBoxId) is
+    // sent only when they press 1. Hanging up before that sent it to the other box with the CUSTOMER note ("The
+    // customer hung up without confirming ..."); it is now dropped, as if they had not recorded it
+    if (r.fromBoxId && (r.state === "recording" || r.state === "reviewing")) {
+      await db.update(schema.voicemails).set({ state: "replaced" }).where(and(eq(schema.voicemails.id, r.id), sql`${schema.voicemails.state} in ('recording','reviewing')`));
+      continue;
+    }
     kept++;
     if (r.state === "recording" || r.state === "reviewing") {
       await db

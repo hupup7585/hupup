@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { signUpForTexts, type SignUpState } from "@/app/text-alerts/actions";
 import ConsentText from "@/components/ConsentText";
 import { SectionTitle } from "@/components/site/parts";
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { ALREADY_PROMO_LINE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+import { titleCase } from "@/lib/title-case";
 
 /**
  * Homepage "Stay Informed" (Abraham, SMS v3): promo sign-up only. The box is never checked for the customer.
@@ -14,15 +16,15 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
  * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
  * already on the promotions list (no text is sent then).
  */
-export default function StayInformed({ marketingText, smsNumber, notActive, disabledReason, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine } }: { marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } }) {
+export default function StayInformed({ marketingText, smsNumber, notActive, disabledReason, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro } }: { words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   return (
-    <section id="stay-informed" data-stay-informed className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
+    <section id="stay-informed" data-stay-informed aria-label={titleCase(words.title)} className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
       {/* Abraham: same page width, small line and title size as the other homepage sections; the form stays narrower inside */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div data-stay-informed-body className="max-w-3xl">
-        <SectionTitle kicker="Never miss a deal" title="Stay Informed" />
-        <p className="mt-3 text-lg leading-relaxed">Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.</p>
+        <SectionTitle kicker={words.kicker} title={titleCase(words.title)} />
+        <p className="mt-3 text-lg leading-relaxed">{words.intro}</p>
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (
           <div data-stay-informed-done className="mt-6 rounded-2xl border-2 border-hu-deep bg-white p-5">
@@ -36,7 +38,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
             )}
           </div>
         ) : (
-          <form action={action} className="mt-6 space-y-4" noValidate>
+          <form action={action} onSubmit={keepFormSubmit(action)} className="mt-6 space-y-4" noValidate>
             {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
             {state.stopped && (
               <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -62,7 +64,7 @@ export default function StayInformed({ marketingText, smsNumber, notActive, disa
               </span>
             </label>
             {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
-            <p className="text-sm text-hu-deep/60" data-sms-grey-line>
+            <p className="text-sm text-hu-deep/75" data-sms-grey-line>
               {SMS_GREY_LINE}
             </p>
             {notActive ? (

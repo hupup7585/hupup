@@ -11,11 +11,11 @@ export default function MergeGroup({ groupKey, ids, suggestedKeepId, anyStop }: 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3" data-merge-group={groupKey}>
       <label className="text-sm font-semibold">
-        Keep record{" "}
+        Keep Record{" "}
         <select className="input inline-block w-auto py-1" value={keep} onChange={(e) => setKeep(Number(e.target.value))} data-keep-select>
           {ids.map((id) => (
             <option key={id} value={id}>
-              Number {id}{id === suggestedKeepId ? " (suggested)" : ""}
+              Number {id}{id === suggestedKeepId ? " (Suggested)" : ""}
             </option>
           ))}
         </select>

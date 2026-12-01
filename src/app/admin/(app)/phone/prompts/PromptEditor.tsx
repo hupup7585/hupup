@@ -108,10 +108,10 @@ export default function PromptEditor(props: {
           <p className={`mt-1 whitespace-pre-wrap ${props.message ? "font-mono text-[13px]" : "text-[15px]"}`}>{props.draft.text}</p>
           <div className="mt-2 flex gap-2">
             <button className="btn-dark !py-1.5 text-sm" disabled={pending} onClick={() => run(() => approveDraftAction(props.draft!.id))}>
-              Approve and make live
+              Approve and Make Live
             </button>
             <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => run(() => discardDraftAction(props.draft!.id))}>
-              Discard draft
+              Discard Draft
             </button>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function PromptEditor(props: {
         )}
         {props.codePending && !props.draft && props.status === "Waiting for approval" && (
           <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => run(() => approvePromptAction(props.promptKey))}>
-            Approve this wording
+            Approve This Wording
           </button>
         )}
       </div>
@@ -143,10 +143,10 @@ export default function PromptEditor(props: {
                 })
               }
             >
-              Save as draft
+              Save as Draft
             </button>
             <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => setText(props.defaultText)}>
-              Start from the original wording
+              Start From the Original Wording
             </button>
             <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => setEditing(false)}>
               Cancel
@@ -156,7 +156,7 @@ export default function PromptEditor(props: {
       )}
       {props.versions.length > 0 && (
         <details className="mt-2" data-prompt-versions>
-          <summary className="cursor-pointer text-xs font-semibold text-muted">Older versions ({props.versions.filter((v) => v.status !== "live").length}, all kept)</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">Older Versions ({props.versions.filter((v) => v.status !== "live").length}, All Kept)</summary>
           <ul className="mt-2 space-y-2 text-sm">
             {props.versions.map((v) => (
               <li key={v.id} className="rounded-lg bg-bg p-2">
@@ -167,7 +167,7 @@ export default function PromptEditor(props: {
                 <p className="whitespace-pre-wrap">{v.text}</p>
                 {v.status !== "live" && (
                   <button className="btn-ghost mt-1 !py-1 text-xs" disabled={pending} onClick={() => run(() => restoreVersionAction(v.id))}>
-                    Go back to this version
+                    Go Back to This Version
                   </button>
                 )}
               </li>
@@ -183,14 +183,14 @@ export default function PromptEditor(props: {
               <audio controls preload="none" src={props.google.src} className="h-8 max-w-full" aria-label={`Google voice: ${props.label}`} />
             ) : props.ttsReady ? (
               <button className="btn-ghost !py-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await makeGoogleRecordingAction(props.promptKey, props.live)))}>
-                Make Google recording
+                Make Google Recording
               </button>
             ) : (
               <span className="text-muted">Play: Not active yet (Google Text-to-Speech not set up)</span>
             )}
             {active && (
               <button className="btn-ghost !py-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await googleVoiceAction(props.promptKey)))}>
-                Use Google voice
+                Use Google Voice
               </button>
             )}
           </div>
@@ -216,14 +216,14 @@ export default function PromptEditor(props: {
               }}
             />
             <button className="btn-dark !py-1 text-sm" disabled={pending} onClick={() => fileRef.current?.click()}>
-              Upload recording
+              Upload Recording
             </button>
             <span className="text-xs text-muted">MP3 or WAV, up to 10 MB</span>
             {progress && <span className="text-xs font-semibold">{progress}</span>}
           </div>
           {props.uploads.filter((u) => u.id !== props.activeId).length > 0 && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-semibold text-muted">Older recordings ({props.uploads.filter((u) => u.id !== props.activeId).length}, kept)</summary>
+              <summary className="cursor-pointer text-xs font-semibold text-muted">Older Recordings ({props.uploads.filter((u) => u.id !== props.activeId).length}, Kept)</summary>
               <ul className="mt-2 space-y-2">
                 {props.uploads
                   .filter((u) => u.id !== props.activeId)
@@ -234,7 +234,7 @@ export default function PromptEditor(props: {
                         {u.fileName}, {u.createdAt}
                       </span>
                       <button className="btn-ghost !py-1 text-xs" disabled={pending} onClick={() => start(async () => setMsg(await selectRecordingAction(props.promptKey, u.id)))}>
-                        Use this one
+                        Use This One
                       </button>
                     </li>
                   ))}

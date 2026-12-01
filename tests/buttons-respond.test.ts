@@ -20,6 +20,6 @@ describe("buttons always respond", () => {
     expect(s).not.toMatch(/disabled=\{pending \|\| !props\.hasPhone/);
   });
   it("Sign out all other devices is never greyed out", () => {
-    expect(readFileSync("src/app/admin/(app)/account/page.tsx", "utf8")).toContain('<button className="btn-ghost">Sign out all other devices</button>');
+    expect(readFileSync("src/app/admin/(app)/account/page.tsx", "utf8")).toContain('<button className="btn-ghost">Sign Out All Other Devices</button>');
   });
 });

@@ -6,16 +6,17 @@ import { parseMoneyToCents } from "@/lib/money";
 import { sendDisputeEvidence } from "@/lib/stripe-ops";
 import { RefundError, refundOrder } from "@/lib/refunds";
 import { orderPath } from "@/lib/order-path";
+import { refundBalanceMode } from "@/lib/balance-due";
 
 type R = { ok: boolean; message: string };
 
 /** Refund full or part of a Stripe phone payment (Owner only; the button asks to confirm first). */
-export async function refundAction(orderId: number, kind: "full" | "part", amount: string): Promise<R> {
+export async function refundAction(orderId: number, kind: "full" | "part", amount: string, mode?: string): Promise<R> {
   const s = await requireOwner();
   const cents = kind === "full" ? "full" : parseMoneyToCents(amount);
   if (cents === null) return { ok: false, message: "Enter the amount to refund." };
   try {
-    const r = await refundOrder(orderId, cents, s.userId);
+    const r = await refundOrder(orderId, cents, s.userId, undefined, refundBalanceMode(mode)); // decision 88 / D17
     revalidatePath("/admin", "layout");
     return { ok: true, message: `Refunded $${(r.amountCents / 100).toFixed(2)}.` };
   } catch (e) {
@@ -28,7 +29,7 @@ export async function refundAction(orderId: number, kind: "full" | "part", amoun
  * Refund anytime, any amount (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): one payment of the order, the amount and
  * reason typed by staff. Owner, or a Secretary the Owner allowed (the "refunds" staff permission); never Delivery.
  */
-export async function refundPaymentAction(orderId: number, key: string, amount: string, reason: string): Promise<R> {
+export async function refundPaymentAction(orderId: number, key: string, amount: string, reason: string, mode?: string): Promise<R> {
   const s = await requireAdmin();
   const { canRefund, refundPayment, RefundAnytimeError } = await import("@/lib/refund-anytime");
   if (!(await canRefund(s))) return { ok: false, message: "Not refunded: only the Owner (or a Secretary the Owner allowed) can refund." };
@@ -37,7 +38,7 @@ export async function refundPaymentAction(orderId: number, key: string, amount: 
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null) return { ok: false, message: "Enter the amount to refund (at least $0.01)." };
   try {
-    const r = await refundPayment({ orderId, key, cents, reason: String(reason ?? ""), userId: s.userId ?? null });
+    const r = await refundPayment({ orderId, key, cents, reason: String(reason ?? ""), userId: s.userId ?? null, mode: refundBalanceMode(mode) }); // decision 88 / D17
     revalidatePath("/admin", "layout");
     return { ok: true, message: `${r.status === "pending" ? "Refund sent" : "Refunded"} $${(r.amountCents / 100).toFixed(2)}.` };
   } catch (e) {

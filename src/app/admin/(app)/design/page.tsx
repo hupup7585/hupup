@@ -35,14 +35,14 @@ export default async function DesignPreview() {
       <PageHeader
         title="Staff Screens (Preview)"
         subtitle="Design preview with sample data only. Nothing on this page reads or changes real bookings."
-        actions={<PrintButton label="Print this page" />}
+        actions={<PrintButton label="Print This Page" />}
       />
 
       <div className="no-print flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold text-muted">Status colors:</span>
         <Badge tone="scheduled">Scheduled</Badge>
         <Badge tone="pending">Pending</Badge>
-        <Badge tone="pending">Out for delivery</Badge>
+        <Badge tone="pending">Out for Delivery</Badge>
         <Badge tone="done">Done</Badge>
         <Badge tone="done">Delivered</Badge>
       </div>
@@ -50,17 +50,17 @@ export default async function DesignPreview() {
       {/* 1. Admin entry form / portal screen */}
       <Section title="1 · Entry Form">
         <form className="grid gap-4 sm:grid-cols-2" aria-label="Sample entry form">
-          <Field label="Customer name"><input className="input" placeholder="First and last name" disabled /></Field>
+          <Field label="Customer Name"><input className="input" placeholder="First and last name" disabled /></Field>
           <Field label="Phone"><input className="input" placeholder="845-415-7585" disabled /></Field>
-          <Field label="Event date"><input className="input" type="date" disabled /></Field>
+          <Field label="Event Date"><input className="input" type="date" disabled /></Field>
           <Field label="Rental">
-            <select className="input" disabled><option>Choose a rental</option></select>
+            <select className="input" disabled><option>Choose a Rental</option></select>
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Delivery address" hint="Orange County only."><input className="input" placeholder="House number, street, town" disabled /></Field>
+            <Field label="Delivery Address" hint="Orange County only."><input className="input" placeholder="House number, street, town" disabled /></Field>
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button type="button" className="btn" disabled>Save booking</button>
+            <button type="button" className="btn" disabled>Save Booking</button>
             <button type="button" className="btn-ghost" disabled>Cancel</button>
           </div>
         </form>
@@ -129,9 +129,9 @@ export default async function DesignPreview() {
                 <div className="mt-0.5 text-sm text-muted">{s.items}</div>
                 <div className="no-print mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
                   <button type="button" className="btn-ghost" disabled><Phone className="h-4 w-4" /> Call</button>
-                  <button type="button" className="btn-ghost" disabled><MessageSquareText className="h-4 w-4" /> Send template text</button>
-                  <button type="button" className="btn-ghost" disabled><Camera className="h-4 w-4" /> Add photo</button>
-                  <button type="button" className="btn-dark" disabled><CheckCircle2 className="h-4 w-4" /> Mark delivered</button>
+                  <button type="button" className="btn-ghost" disabled><MessageSquareText className="h-4 w-4" /> Send Template Text</button>
+                  <button type="button" className="btn-ghost" disabled><Camera className="h-4 w-4" /> Add Photo</button>
+                  <button type="button" className="btn-dark" disabled><CheckCircle2 className="h-4 w-4" /> Mark Delivered</button>
                 </div>
               </article>
             </li>

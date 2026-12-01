@@ -64,6 +64,16 @@ describe("someone-home line: once, at the end of a paid delivery call (Abraham, 
     const [s] = await db.select().from(schema.callSessions).where(eq(schema.callSessions.callSid, sid));
     expect((s.data as { someoneHomeSaid?: boolean }).someoneHomeSaid).toBe(true); // never twice in the call
   });
+  it("phone bug 10 (deep check X6): a key press can never cut it off: it plays outside any key menu (no Gather), then the call ends", async () => {
+    const sid = `CA26k${++n}`;
+    await ensureSession(sid, "+18455552799");
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-01-19", pickupDate: "2027-01-20", deliveryAddress: "12 Forest Road, Monroe", subtotalCents: 20000, totalCents: 20000, paidCents: 20000, callSid: sid } as never).returning();
+    await updateSession(sid, { orderId: o.id, data: { placedOrderId: o.id } as never });
+    const xml = String(await handleVoice({ action: "goodbye", query: new URLSearchParams(), body: { CallSid: sid, Digits: "5" }, callSid: sid, from: "+18455552799" })).replace(/&apos;/g, "'");
+    expect(xml).toContain(HOME);
+    expect(xml).not.toContain("<Gather");
+    expect(xml.trim().endsWith("<Hangup/></Response>")).toBe(true);
+  });
   it("already said in this call: not again", async () => {
     expect((await goodbyeFor({ paid: true, address: "12 Forest Road, Monroe", heard: true })).lines).toEqual([LAST]);
   });

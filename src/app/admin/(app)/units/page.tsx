@@ -38,7 +38,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
       <div className="card overflow-x-auto" data-units-list>
         <table className="w-full text-sm">
           <thead>
-            <tr><th className="th">Unit ID</th><th className="th">Item</th><th className="th">Status</th><th className="th">Condition</th><th className="th">Location</th><th className="th">Serial / model</th><th className="th">Value</th><th className="th"></th></tr>
+            <tr><th className="th">Unit ID</th><th className="th">Item</th><th className="th">Status</th><th className="th">Condition</th><th className="th">Location</th><th className="th">Serial / Model</th><th className="th">Value</th><th className="th"></th></tr>
           </thead>
           <tbody>
             {rows.map(({ unit: u, product }) => (
@@ -52,7 +52,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <td className="td">{money(u.replacementValueCents)}</td>
                 <td className="td">
                   <details>
-                    <summary className="cursor-pointer">Change status</summary>
+                    <summary className="cursor-pointer">Change Status</summary>
                     <form action={unitStatusAction} className="mt-2 grid gap-2">
                       <input type="hidden" name="unitId" value={u.id} />
                       <select name="status" className="input" defaultValue={u.status}>
@@ -79,7 +79,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <li key={h.id}>{dualDateTime(h.at)}: {h.fromStatus ? `${UNIT_STATUS_LABEL[h.fromStatus as keyof typeof UNIT_STATUS_LABEL]} to ` : ""}{UNIT_STATUS_LABEL[h.toStatus as keyof typeof UNIT_STATUS_LABEL]}{h.reason ? `, ${h.reason}` : ""}</li>
             ))}
           </ul>
-          {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order number {1000 + id}</a>)}</p>}
+          {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {1000 + id}</a>)}</p>}
         </section>
       )}
 
@@ -96,7 +96,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           <label className="block"><span className="label">Purchase Price</span><input name="purchasePrice" inputMode="decimal" className="input" placeholder="1200.00" /></label>
           <label className="block"><span className="label">Replacement Value</span><input name="replacementValue" inputMode="decimal" className="input" placeholder="1500.00" /></label>
           <label className="block sm:col-span-3"><span className="label">Notes</span><input name="notes" className="input" /></label>
-          <button className="btn-dark sm:col-span-3 sm:w-fit">Add unit</button>
+          <button className="btn-dark sm:col-span-3 sm:w-fit">Add Unit</button>
         </form>
       )}
     </div>

@@ -85,7 +85,7 @@ export class RefundAnytimeError extends Error {}
  * or check: recorded only (a refund row, the books as money out by cash / check). Then the order's Status History gets
  * a line with who and when. Returns the refund row.
  */
-export async function refundPayment(input: { orderId: number; key: string; cents: number; reason: string; userId: number | null; fetcher?: typeof fetch }) {
+export async function refundPayment(input: { orderId: number; key: string; cents: number; reason: string; userId: number | null; fetcher?: typeof fetch; mode?: string }) {
   const reason = (input.reason ?? "").trim();
   if (!reason) throw new RefundAnytimeError("Write the reason for the refund.");
   if (!Number.isInteger(input.cents) || input.cents < 1) throw new RefundAnytimeError("Enter the amount to refund (at least $0.01).");
@@ -95,31 +95,34 @@ export async function refundPayment(input: { orderId: number; key: string; cents
   if (input.cents > p.leftCents) throw new RefundAnytimeError(`At most ${money(p.leftCents)} can be refunded on this payment.`);
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, input.orderId)).limit(1);
   if (!o) throw new RefundAnytimeError("Order not found.");
+  // Decision 88 / D17 (live): on a booking that stays booked, the refund is final or added back to the balance due
+  const { refundBalanceMode } = await import("@/lib/balance-due");
+  const mode = o.status !== "CANCELLED" ? refundBalanceMode(input.mode) : "final";
   let row: typeof schema.orderRefunds.$inferSelect | undefined;
   if (p.kind === "card") {
     const { refundOrder, RefundError } = await import("@/lib/refunds");
     try {
-      row = await refundOrder(input.orderId, input.cents, input.userId, input.fetcher, { ref: p.ref! });
+      row = await refundOrder(input.orderId, input.cents, input.userId, input.fetcher, { ref: p.ref!, mode });
     } catch (e) {
       throw new RefundAnytimeError(e instanceof RefundError ? e.message : "Something went wrong. Nothing was refunded.");
     }
   } else {
-    row = await db.transaction(async (tx) => {
+    // cash or check: no card company; the row is reserved inside the order's lock (never more than is left), then
+    // recorded the same way as every refund (applyRefund: the order, the books with its method, the balance choice)
+    const entryId = Number(p.key.split(":")[1]);
+    const reserved = await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT id FROM orders WHERE id = ${input.orderId} FOR UPDATE`);
       const [cur] = await tx.select().from(schema.orders).where(eq(schema.orders.id, input.orderId));
-      const entryId = Number(p.key.split(":")[1]);
-      const given = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE stripe_refund_id LIKE ${`hand:${entryId}:%`} AND status <> 'failed'`)).rows[0] as { c: number };
+      const given = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${input.orderId} AND provider = ${p.kind} AND status <> 'failed' AND (stripe_refund_id LIKE ${`hand:${entryId}:%`} OR (stripe_refund_id IS NULL AND error = ${`hand:${entryId}`}))`)).rows[0] as { c: number };
       const left = Math.min(p.paidCents - Number(given?.c ?? 0), Math.max(0, cur.paidCents - cur.refundedCents));
       if (input.cents > left) throw new RefundAnytimeError(`At most ${money(Math.max(0, left))} can be refunded on this payment.`);
       const n = (await tx.select({ id: schema.orderRefunds.id }).from(schema.orderRefunds).where(like(schema.orderRefunds.stripeRefundId, `hand:${entryId}:%`))).length + 1;
-      const [r] = await tx.insert(schema.orderRefunds).values({ orderId: input.orderId, amountCents: input.cents, stripeRefundId: `hand:${entryId}:${n}`, status: "succeeded", source: "admin", provider: p.kind, userId: input.userId }).returning();
-      await tx.update(schema.orders).set({ refundedCents: sql`${schema.orders.refundedCents} + ${input.cents}`, updatedAt: new Date() }).where(eq(schema.orders.id, input.orderId));
-      return r;
+      const [r] = await tx.insert(schema.orderRefunds).values({ orderId: input.orderId, amountCents: input.cents, status: "sending", source: "admin", provider: p.kind, balanceMode: mode, userId: input.userId, error: `hand:${entryId}` }).returning();
+      return { id: r.id, refundId: `hand:${entryId}:${n}` };
     });
-    const { recordAutoMoneyOut, refundTaxShare } = await (async () => ({ ...(await import("@/lib/books")), ...(await import("@/lib/refunds")) }))();
-    const { orderNumber } = await import("@/lib/order-number");
-    await recordAutoMoneyOut({ kind: "refund", amountCents: input.cents, taxCents: await refundTaxShare(input.orderId, input.cents), category: "Refunds", method: p.kind, orderId: input.orderId, ref: row!.stripeRefundId!, notes: `${p.kind === "cash" ? "Cash" : "Check"} refund, order #${orderNumber(input.orderId)}: ${reason}` });
-    await db.insert(schema.auditLog).values({ userId: input.userId, action: "payment.refunded", entityType: "order", entityId: String(input.orderId), after: { amountCents: input.cents, refundId: row!.stripeRefundId, provider: p.kind, source: "admin", status: "succeeded" } });
+    const { applyRefund } = await import("@/lib/refunds");
+    row = await applyRefund(o, { amountCents: input.cents, refundId: reserved.refundId, provider: p.kind, source: "admin", userId: input.userId, status: "succeeded", reservedId: reserved.id });
+    await db.update(schema.orderRefunds).set({ error: null }).where(eq(schema.orderRefunds.id, reserved.id));
   }
   // Status History: who refunded and when (the status itself does not change)
   const done = row?.status === "succeeded" || row?.status === "pending";

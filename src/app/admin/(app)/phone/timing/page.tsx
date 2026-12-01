@@ -32,9 +32,9 @@ export default async function PhoneTimingPage() {
               {now[t.key] !== t.default && <span className="rounded-full bg-[#FFF8E1] px-2 text-xs font-bold text-[#5C4600]">Changed from {t.default}</span>}
             </div>
             <dl className="mt-1 grid gap-0.5 text-sm">
-              <div><dt className="inline font-semibold">What it does: </dt><dd className="inline text-muted">{t.what}</dd></div>
-              <div><dt className="inline font-semibold">Where the caller meets it: </dt><dd className="inline text-muted">{t.where}</dd></div>
-              <div><dt className="inline font-semibold">If you change it: </dt><dd className="inline text-muted">{t.ifChanged} Allowed from {t.min} to {t.max}.</dd></div>
+              <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{t.what}</dd></div>
+              <div><dt className="inline font-semibold">Where the Caller Meets It: </dt><dd className="inline text-muted">{t.where}</dd></div>
+              <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{t.ifChanged} Allowed from {t.min} to {t.max}.</dd></div>
             </dl>
             <Link className="mt-1 inline-block text-sm font-semibold text-navy underline" href={{ pathname: "/admin/config", query: { q: t.key } }}>Change</Link>
           </div>

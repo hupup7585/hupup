@@ -175,10 +175,10 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
             Rental names, categories and what the phone says for &ldquo;hear description&rdquo;: <Link className="underline" href="/admin/catalog">Catalog</Link>.
           </li>
           <li>
-            Key 7 hours: read from <Link className="underline" href="/admin/holidays">Business hours &amp; holidays</Link> (the same lines as the website).
+            Key 7 hours: read from <Link className="underline" href="/admin/holidays">Business Hours &amp; Holidays</Link> (the same lines as the website).
           </li>
           <li>
-            Extension names, and an extension&apos;s own staff announcement if you set one: <Link className="underline" href="/admin/phone/settings">Phone settings</Link>.
+            Extension names, and an extension&apos;s own staff announcement if you set one: <Link className="underline" href="/admin/phone/settings">Phone Settings</Link>.
           </li>
         </ul>
       </section>

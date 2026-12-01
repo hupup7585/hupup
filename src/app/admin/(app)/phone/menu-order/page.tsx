@@ -37,7 +37,7 @@ export default async function MenuOrderPage({ searchParams }: { searchParams?: P
               <form action={moveMenuPartAction}>
                 <input type="hidden" name="menu" value={menu} />
                 <input type="hidden" name="reset" value="1" />
-                <button className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-muted hover:bg-bg" title="Back to the first order"><RotateCcw className="h-3.5 w-3.5" /> First order</button>
+                <button className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-muted hover:bg-bg" title="Back to the first order"><RotateCcw className="h-3.5 w-3.5" /> First Order</button>
               </form>
             </div>
             <ol className="divide-y divide-line">

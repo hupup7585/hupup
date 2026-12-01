@@ -49,15 +49,15 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <label className="block">
           <span className="label">Erev Shabbos Closes At</span>
           <select className="input" value={v.erevShabbosClose} onChange={(e) => set("erevShabbosClose", e.target.value)}>
-            <option value="chatzos">Chatzos (halachic midday)</option>
-            <option value="candles">Candle lighting</option>
+            <option value="chatzos">Chatzos (Halachic Midday)</option>
+            <option value="candles">Candle Lighting</option>
           </select>
         </label>
         <label className="block">
           <span className="label">Erev Yom Tov Closes At</span>
           <select className="input" value={v.erevYomTovClose} onChange={(e) => set("erevYomTovClose", e.target.value)}>
-            <option value="chatzos">Chatzos (halachic midday)</option>
-            <option value="candles">Candle lighting</option>
+            <option value="chatzos">Chatzos (Halachic Midday)</option>
+            <option value="candles">Candle Lighting</option>
           </select>
         </label>
         <label className="block">
@@ -137,9 +137,9 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <label className="block">
           <span className="label">Mutze Shabbos Summer Hours Apply</span>
           <select className="input" value={v.hoursMotzeiSeason} onChange={(e) => set("hoursMotzeiSeason", e.target.value)}>
-            <option value="dst">While daylight saving time is in effect</option>
-            <option value="summer">Always (summer hours)</option>
-            <option value="winter">Never (winter hours)</option>
+            <option value="dst">While Daylight Saving Time Is in Effect</option>
+            <option value="summer">Always (Summer Hours)</option>
+            <option value="winter">Never (Winter Hours)</option>
           </select>
         </label>
         <label className="block sm:col-span-2">
@@ -151,7 +151,7 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <span className="label">Owner Overrides (One per Line)</span>
         <textarea className="input font-mono text-sm" rows={4} placeholder={"2027-01-01 closed Family simcha\n2027-04-25 open"} value={v.calendarOverrides} onChange={(e) => set("calendarOverrides", e.target.value)} />
       </label>
-      <button className="btn" disabled={pending}>Save calendar settings</button>
+      <button className="btn" disabled={pending}>Save Calendar Settings</button>
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}
     </form>
   );

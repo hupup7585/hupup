@@ -1,4 +1,5 @@
 "use server";
+import { balanceDueCents } from "@/lib/balance-due";
 import { isDbId } from "@/lib/db-id";
 
 import { addDays, todayISO } from "@/lib/dates";
@@ -115,14 +116,11 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   // Deep check Nov 30 17:58 D22: one delivery charge per booking sits on its first day; a booking day cancelled here
   // moves it: the booking's days still waiting with nothing paid are priced again together (in date order), so the
   // new first day carries it (the other days' link charged no delivery at all)
-  if (status === "CANCELLED" && full.order.paymentGroupId) {
-    const again = await db
-      .update(schema.orders)
-      .set({ totalCents: null })
-      .where(and(eq(schema.orders.paymentGroupId, full.order.paymentGroupId), eq(schema.orders.status, "PENDING_PAYMENT"), eq(schema.orders.paidCents, 0)))
-      .returning({ id: schema.orders.id, d: schema.orders.eventDate });
-    const { ensurePriced } = await import("@/lib/order-pricing");
-    for (const r of again.sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)) await ensurePriced(r.id);
+  // Deep check Nov 30 21:00 E1: and back the other way, a cancelled day put back moves the charge to it again (the
+  // later day kept its charge, so the booking was charged delivery twice)
+  if (full.order.paymentGroupId && (status === "CANCELLED") !== (full.order.status === "CANCELLED")) {
+    const { repriceGroupWaiting } = await import("@/lib/order-pricing");
+    await repriceGroupWaiting([orderId]);
   }
   // Deep check 0600 M57: an order brought back straight to Delivered gets its units too (Confirmed already does)
   if (status === "DELIVERED" && !wasOccupying) await (await import("@/lib/units")).assignUnits(orderId, { quiet: true });
@@ -173,7 +171,7 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   if (!full) return { ok: false, message: "Order not found" };
   const phone = full.order.textPhone || full.customer?.phone; // the order's text number (Nov 25, 2026)
   if (!phone) return { ok: false, message: "This customer has no phone number" };
-  const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
+  const due = balanceDueCents(full.order); // decision 88: a refund added back to the balance is owed again
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
   // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
@@ -258,7 +256,17 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   else if (typed === opened) notes = before.notes;
   else if (nowNotes === opened) notes = typed || null;
   else {
-    const added = nowNotes.startsWith(opened) ? nowNotes.slice(opened.length).trim() : nowNotes.trim();
+    // Admin bug 3 (Dec 1, 2026): when the notes changed in another way than an addition at the end (text put before
+    // them, or a line changed), all of the current notes were added after the staff text, so each save duplicated
+    // them. Only what is really new is added now, and never a line the staff text already has.
+    let added: string;
+    if (nowNotes.startsWith(opened)) added = nowNotes.slice(opened.length).trim();
+    else if (opened.trim() && nowNotes.includes(opened)) added = nowNotes.replace(opened, "\n").trim();
+    else {
+      const have = new Set([...opened.split("\n"), ...typed.split("\n")].map((l) => l.trim()).filter(Boolean));
+      added = nowNotes.split("\n").map((l) => l.trim()).filter((l) => l && !have.has(l)).join("\n");
+    }
+    if (added && typed.includes(added)) added = "";
     notes = [typed.trim(), added].filter(Boolean).join("\n") || null;
   }
   const moved = (before.deliveryAddress ?? null) !== deliveryAddress;
@@ -344,7 +352,7 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   if (!(await ensurePriced(orderId))) return { ok: false, message: (await pricingProblem(orderId)) ?? "This order could not be priced." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
-  const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
+  const due = balanceDueCents(full.order); // decision 88: a refund added back to the balance is owed again
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null || cents <= 0) return { ok: false, message: "Enter an amount more than $0.00." };
@@ -401,7 +409,7 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
   const before = o.paidCents;
   await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "card page open").catch(() => null);
   o = (await read()) ?? o;
-  const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
+  const due = balanceDueCents(o);
   if (o.paidCents !== before) revalidatePath("/admin", "layout");
   return { paid: o.paidCents > before || due <= 0, paidCents: o.paidCents, dueCents: Math.max(0, due), status: o.status };
 }

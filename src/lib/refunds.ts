@@ -6,6 +6,7 @@ import { orderNumber } from "@/lib/orders";
 import { recordAutoMoneyOut } from "@/lib/books";
 import { StripeError, stripeApi, stripeKey } from "@/lib/stripe";
 import { orderPath } from "@/lib/order-path";
+import type { RefundBalanceMode } from "@/lib/balance-due";
 
 /**
  * Refunds from Admin (Abraham, Nov 13, 2026). Owner only. Stripe phone payments (STRIPE_REFUNDS_KEY, by the saved
@@ -181,7 +182,9 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
     return done;
   }
   if (status === "succeeded" || status === "pending") {
-    await db.update(schema.orders).set({ refundedCents: sql`${schema.orders.refundedCents} + ${input.amountCents}`, updatedAt: new Date() }).where(eq(schema.orders.id, o.id));
+    // Decision 88 / D17: a refund staff chose to add back to the balance due is owed again (Charge card now collects it)
+    const dueAgain = row.balanceMode === "balance" ? input.amountCents : 0;
+    await db.update(schema.orders).set({ refundedCents: sql`${schema.orders.refundedCents} + ${input.amountCents}`, refundDueAgainCents: sql`${schema.orders.refundDueAgainCents} + ${dueAgain}`, updatedAt: new Date() }).where(eq(schema.orders.id, o.id));
     // Deep check A4 (Nov 27, 2026): the refund gives back its share of the sales tax, so tax collected goes down.
     // Deep check 0600 M34: the part that gives back an overpayment (money paid above the total) is its own entry,
     // "Overpayment (refund due)", which is not a sale: taxable sales are never lowered by it.
@@ -193,7 +196,7 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
     if (over > 0) await recordAutoMoneyOut({ kind: "refund", amountCents: over, category: "Overpayment (refund due)", method: input.provider, orderId: o.id, ref: `${input.refundId}:overpayment`, notes: `${who} (overpayment given back)` });
     if (sale > 0) await recordAutoMoneyOut({ kind: "refund", amountCents: sale, taxCents: await refundTaxShare(o.id, sale), category: "Refunds", method: input.provider, orderId: o.id, ref: input.refundId, notes: who });
   }
-  await db.insert(schema.auditLog).values({ userId: input.userId, action: "payment.refunded", entityType: "order", entityId: String(o.id), after: { amountCents: input.amountCents, refundId: input.refundId, provider: input.provider, source: input.source, status } });
+  await db.insert(schema.auditLog).values({ userId: input.userId, action: "payment.refunded", entityType: "order", entityId: String(o.id), after: { amountCents: input.amountCents, refundId: input.refundId, provider: input.provider, source: input.source, status, balanceMode: row.balanceMode } });
   return row;
 }
 
@@ -397,13 +400,19 @@ async function alertOwner(o: Ord, amount: number, reason: string) {
  * Refund full or part of a paid order. Throws RefundError with the reason in plain words (and emails Abraham) when it
  * fails; a failed refund is still kept on the order.
  */
-export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string } = {}) {
+export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string; mode?: RefundBalanceMode } | RefundBalanceMode = {}) {
+  // the 5th argument: decision 88 / D17's balance mode (Admin's Refund panel), or { ref, mode } (the cancel question and
+  // refund anytime name the card payment)
+  const o5 = typeof opts === "string" ? { mode: opts } : opts;
+  const mode: RefundBalanceMode = o5.mode ?? "final";
   const o = await orderById(orderId);
   if (!o) throw new RefundError("Order not found.");
+  // Decision 88 / D17: the choice is only for a booking that stays booked; a cancelled booking's refund is always final
+  const balanceMode: RefundBalanceMode = mode === "balance" && o.status !== "CANCELLED" ? "balance" : "final";
   // T10: the card payment itself, not the order's last way of paying. The cancel question (Nov 30, 2026) names the charge.
-  const pick = async (x: Ord, exec: Pick<typeof db, "execute"> = db) => (opts.ref ? ((await cardChargesLeft(x, exec)) ?? []).find((c) => c.ref === opts.ref) ?? null : cardRefundTarget(x, exec));
+  const pick = async (x: Ord, exec: Pick<typeof db, "execute"> = db) => (o5.ref ? ((await cardChargesLeft(x, exec)) ?? []).find((c) => c.ref === o5.ref) ?? null : cardRefundTarget(x, exec));
   const pay = await pick(o);
-  if (opts.ref && !pay) throw new RefundError("This card payment was not found on the order.");
+  if (o5.ref && !pay) throw new RefundError("This card payment was not found on the order.");
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
   if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
     throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
@@ -428,7 +437,7 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     const amount = amountCents === "full" ? left : amountCents;
     if (!Number.isInteger(amount) || amount <= 0) return { error: left <= 0 && amountCents === "full" ? `At most ${money(0)} can be refunded on this order.` : "Enter an amount to refund." };
     if (amount > left) return { error: `At most ${money(left)} can be refunded on this order.` };
-    const [row] = await tx.insert(schema.orderRefunds).values({ orderId: o.id, amountCents: amount, status: "sending", provider: pay.provider, userId }).returning();
+    const [row] = await tx.insert(schema.orderRefunds).values({ orderId: o.id, amountCents: amount, status: "sending", provider: pay.provider, balanceMode, userId }).returning();
     return { id: row.id, amount };
   });
   if ("error" in reserved) throw new RefundError(reserved.error!);
@@ -505,7 +514,9 @@ export async function reverseFailedRefund(refundId: string, reason: string, char
     const partId = row.stripeRefundId ?? refundId;
     const counted = row.status === "succeeded" || row.status === "pending" || row.status === "unknown";
     if (counted) {
-      await db.update(schema.orders).set({ refundedCents: sql`GREATEST(0, ${schema.orders.refundedCents} - ${row.amountCents})`, updatedAt: new Date() }).where(eq(schema.orders.id, row.orderId));
+      // Decision 88 / D17: a refund that had been added back to the balance due is no longer owed again
+      const dueAgain = row.balanceMode === "balance" && (row.status === "succeeded" || row.status === "pending") ? row.amountCents : 0;
+      await db.update(schema.orders).set({ refundedCents: sql`GREATEST(0, ${schema.orders.refundedCents} - ${row.amountCents})`, refundDueAgainCents: sql`GREATEST(0, ${schema.orders.refundDueAgainCents} - ${dueAgain})`, updatedAt: new Date() }).where(eq(schema.orders.id, row.orderId));
       const { reverseEntry } = await import("@/lib/books");
       const entries = (await db.execute(sql`SELECT e.id FROM book_entries e WHERE e.kind = 'refund' AND e.ref IN (${partId}, ${`${partId}:overpayment`}) AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id)`)).rows as { id: number }[];
       for (const e of entries) await reverseEntry(Number(e.id), `Stripe refund ${refundId} failed (${reason})`, null).catch((err) => console.error("[refund reverse]", err));

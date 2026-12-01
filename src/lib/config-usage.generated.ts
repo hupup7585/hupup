@@ -609,6 +609,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/paid-after-cutoff.ts",
   "lib/payments-closed.ts",
+  "lib/sms.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "shabbesSaveMinutes": [
@@ -1391,7 +1392,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerSecondOffer": [
-  "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerSecondOfferAgain": [

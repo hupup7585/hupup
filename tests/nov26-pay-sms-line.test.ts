@@ -16,7 +16,7 @@ describe("pay page: the line under the texting consent boxes", () => {
   it("reads exactly the approved words, small and grey", () => {
     expect(PAY_SMS_HELP_LINE).toBe(LINE);
     const html = page();
-    expect(html).toContain(`<p class="text-sm text-hu-deep/60" data-consent-help-line="true" data-sms-grey-line="true">${LINE}</p>`);
+    expect(html).toContain(`<p class="text-sm text-hu-deep/75" data-consent-help-line="true" data-sms-grey-line="true">${LINE}</p>`);
     expect(html).not.toContain("Text STOP to opt out");
   });
   it("the boxes stay unticked by default; the Terms box too; the SMS Terms and Privacy links are kept", () => {

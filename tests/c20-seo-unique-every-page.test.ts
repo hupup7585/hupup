@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { FIXED_PAGE_TITLES, SEO_PAGES, checkSeo, seoFor, type SeoPage } from "@/lib/site-seo";
+
+/*
+ * C20 (deep check Nov 30, 3:00 PM list; CLAUDE.md SEO rule: a unique title and meta description per page). D19 already
+ * refuses a clashing title or description when Admin saves one; this checks the pages themselves: every public page
+ * (not Admin, not the API) sets its own title, and no two pages share a title or a description. Pages on Admin's search
+ * listing are read with today's values (published or starting); the others from their static metadata.
+ */
+const APP = join(process.cwd(), "src/app");
+const pageFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" ? [] : pageFiles(p);
+    return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
+  });
+
+type Meta = { file: string; title: string; description: string | null };
+function metaOf(file: string, s: Record<string, unknown> = {}): Meta {
+  const src = readFileSync(file, "utf8");
+  const rel = relative(APP, file);
+  const seo = src.match(/seoMetadata\(\s*"(\w+)"/);
+  if (seo) {
+    expect(Object.keys(SEO_PAGES), `${rel}: unknown search-listing page "${seo[1]}"`).toContain(seo[1]);
+    return { file: rel, ...seoFor(seo[1] as SeoPage, s) };
+  }
+  const block = src.match(/export const metadata[^=]*=\s*\{([\s\S]*?)\};/);
+  expect(block, `${rel}: no title of its own (it would show the home page's)`).toBeTruthy();
+  const title = block![1].match(/title:\s*"([^"]+)"/)?.[1];
+  expect(title, `${rel}: no title of its own`).toBeTruthy();
+  const desc = block![1].match(/description:\s*(null|"([^"]*)")/);
+  expect(desc, `${rel}: no description set (it would inherit the home page's)`).toBeTruthy();
+  return { file: rel, title: title!, description: desc![1] === "null" ? null : desc![2] };
+}
+
+const dupes = (xs: Meta[], k: "title" | "description") => {
+  const seen = new Map<string, string>();
+  const out: string[] = [];
+  for (const m of xs) {
+    const v = m[k];
+    if (v == null) continue;
+    const key = v.trim().toLowerCase();
+    if (seen.has(key)) out.push(`${m.file} and ${seen.get(key)} share the ${k} "${v}"`);
+    else seen.set(key, m.file);
+  }
+  return out;
+};
+
+describe("C20: every public page has its own title and description", () => {
+  const files = pageFiles(APP);
+
+  it("finds every public page, including the 404 page", () => {
+    const rel = files.map((f) => relative(APP, f)).sort();
+    for (const p of ["page.tsx", "privacy/page.tsx", "terms/page.tsx", "sms-terms/page.tsx", "text-alerts/page.tsx", "not-found.tsx", "paid/page.tsx"])
+      expect(rel).toContain(p);
+  });
+
+  it("no two pages share a title or a description (starting values)", () => {
+    const metas = files.map((f) => metaOf(f));
+    expect(dupes(metas, "title")).toEqual([]);
+    expect(dupes(metas, "description")).toEqual([]);
+    for (const m of metas) expect(m.title, m.file).toContain("Hup Up Attractions");
+  });
+
+  it("every search-listing page is used by exactly one page file", () => {
+    const used = files.map((f) => readFileSync(f, "utf8").match(/seoMetadata\(\s*"(\w+)"/)?.[1]).filter(Boolean);
+    expect([...used].sort()).toEqual(Object.keys(SEO_PAGES).sort());
+  });
+
+  it("the fixed-title list matches the pages that are not on the search listing", () => {
+    const fixed = files.filter((f) => !/seoMetadata\(/.test(readFileSync(f, "utf8"))).map((f) => metaOf(f).title);
+    expect([...fixed].sort()).toEqual(Object.values(FIXED_PAGE_TITLES).sort());
+  });
+
+  it("Admin refuses a search-listing title that is another page's fixed title (before: only the listing pages were compared)", () => {
+    expect(checkSeo("seoPrivacyTitle", "Thank You | Hup Up Attractions")).toMatch(/its own title: this is the title of the Thank-you page/);
+    expect(checkSeo("seoHomeTitle", "REVIEW AND PAY | Hup Up Attractions")).toMatch(/its own title/);
+    expect(checkSeo("seoPrivacyTitle", "Our Privacy Promise | Hup Up Attractions")).toBeNull();
+    // and the pages as served with that published title would then share it
+    const metas = files.map((f) => metaOf(f, { seoPrivacyTitle: "Thank You | Hup Up Attractions" }));
+    expect(dupes(metas, "title")).toEqual([]); // refused by checkSeo, so seoFor keeps the starting title
+  });
+});

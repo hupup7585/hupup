@@ -11,7 +11,7 @@ export default async function RecordingLinksForm() {
   const text = links.map((l) => `${l.source} | ${l.label} = ${l.slots.join(", ")}`).join("\n");
   return (
     <details className="card mb-4 p-4" data-recording-links>
-      <summary className="cursor-pointer font-bold">Settings spoken inside recordings ({links.length})</summary>
+      <summary className="cursor-pointer font-bold">Settings Spoken Inside Recordings ({links.length})</summary>
       <p className="mt-2 text-sm text-muted">
         Some recordings say a value that is also a setting or a price (for example the ocean ball prices). When one of these is saved with a new
         value, the recordings listed for it are marked &ldquo;Needs a new recording&rdquo;, their text gets a draft with the new value, a red banner
@@ -21,7 +21,7 @@ export default async function RecordingLinksForm() {
       </p>
       <form action={saveRecordingLinksAction} className="mt-2 grid gap-2">
         <textarea name="links" rows={Math.min(14, links.length + 2)} defaultValue={text} className="input font-mono text-xs" />
-        <button className="btn-dark w-fit">Save the list</button>
+        <button className="btn-dark w-fit">Save the List</button>
       </form>
     </details>
   );

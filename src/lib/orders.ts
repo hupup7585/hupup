@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { balanceDueCents } from "@/lib/balance-due";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
@@ -61,12 +62,30 @@ export async function orderHasMaze(exec: { execute: typeof db.execute }, orderId
   const r = await exec.execute(sql`
     SELECT p.id, p.name, c.id AS cat_id, c.name AS cat FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
     WHERE oi.order_id = ${orderId}`);
+  return anyMaze(exec, r.rows as MazeRow[]);
+}
+
+type MazeRow = { id: number; name: string; cat_id: number; cat: string };
+async function anyMaze(exec: { execute: typeof db.execute }, rows: MazeRow[]): Promise<boolean> {
   const { categoryKind, laserRole, isMazeRole } = await import("@/lib/item-types");
   const types = await savedItemTypes(exec);
-  return (r.rows as { id: number; name: string; cat_id: number; cat: string }[]).some((x) => {
+  return rows.some((x) => {
     const kind = categoryKind({ id: Number(x.cat_id), name: String(x.cat) }, types);
     return kind === "laser_tag" && isMazeRole(laserRole({ id: Number(x.id), name: String(x.name) }, kind, types));
   });
+}
+
+/**
+ * Admin bug 4 (Dec 1, 2026): New booking's "needs a maze" check uses the same rule as orderHasMaze (the Owner's
+ * Catalog > Item types when set, else the name), not the item name alone.
+ */
+export async function productsHaveMaze(exec: { execute: typeof db.execute }, productIds: number[]): Promise<boolean> {
+  const ids = productIds.filter((id) => Number.isInteger(id));
+  if (!ids.length) return false;
+  const r = await exec.execute(sql`
+    SELECT p.id, p.name, c.id AS cat_id, c.name AS cat FROM products p JOIN categories c ON c.id = p.category_id
+    WHERE p.id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  return anyMaze(exec, r.rows as MazeRow[]);
 }
 /**
  * Abraham, Nov 25, 2026, 15:06: removing the maze no longer drops the extra gun sets. They are guns, and a guns-only
@@ -345,13 +364,8 @@ export async function createOrderWithItems(opts: {
   // The additional gun packs only with an inflatable maze in the same booking (Abraham, Nov 24, 2026)
   {
     let addon = false;
-    let maze = false;
-    for (const it of items) {
-      if (await isLaserAddon(db, it.productId)) addon = true;
-      const r = await db.execute(sql`SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ${it.productId} AND c.name ~* 'laser' AND c.name !~* 'add-ons' AND p.name ~* 'maze'`);
-      if (r.rows.length) maze = true;
-    }
-    if (addon && !maze) return { ok: false, reason: "needs_maze" };
+    for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
+    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId)))) return { ok: false, reason: "needs_maze" };
   }
   try {
     return await db.transaction(async (tx) => {
@@ -803,7 +817,7 @@ async function underpaidAlert(orderId: number, paidCents: number, owedCents: num
 }
 
 type FullOrder = NonNullable<Awaited<ReturnType<typeof getOrderWithItems>>>;
-const dueOf = (o: FullOrder["order"]) => Math.max(0, (o.totalCents ?? o.subtotalCents) - o.paidCents);
+const dueOf = (o: FullOrder["order"]) => Math.max(0, balanceDueCents(o)); // decision 88: a refund added back is owed again
 
 /**
  * Orders paid together with one charge (several rental days booked on one call; Abraham, Nov 8, 2026).

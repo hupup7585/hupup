@@ -61,8 +61,8 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
             {(
               [
                 ["password", "Password", KeyRound],
-                ["email", "Code by email", Mail],
-                ["sms", "Code by text", MessageSquareText],
+                ["email", "Code by Email", Mail],
+                ["sms", "Code by Text", MessageSquareText],
               ] as const
             ).map(([w, label, Icon]) => (
               <button key={w} type="button" role="tab" aria-selected={way === w} data-way={w} onClick={() => (setWay(w), setError(null))} className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-sm font-bold sm:flex-row sm:gap-1.5 ${way === w ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:border-navy"}`}>
@@ -76,7 +76,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
           <div className="space-y-3" data-code-ways>
             {way === "email" && (
               <button type="button" data-email-code className="btn-dark w-full py-3" onClick={() => (remember("email"), send("email"))} disabled={!emailActive || pending || phone.trim().length < 3}>
-                {pending && via === "email" ? "Sending…" : "Send me a code by email"}
+                {pending && via === "email" ? "Sending…" : "Send Me a Code by Email"}
               </button>
             )}
             {way === "email" && !emailActive && (
@@ -84,7 +84,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
             )}
             {way === "sms" && (
               <button type="button" data-sms-code className="btn-dark w-full py-3" onClick={() => (remember("sms"), send("sms"))} disabled={!smsActive || pending || phone.trim().length < 3}>
-                {pending && via === "sms" ? "Sending…" : "Send me a code by text"}
+                {pending && via === "sms" ? "Sending…" : "Send Me a Code by Text"}
               </button>
             )}
             {way === "sms" && !smsActive && (
@@ -113,10 +113,10 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
             </label>
             {devCode && <p className="rounded-lg bg-sun/40 p-2 text-sm">Dev mode code: <b>{devCode}</b></p>}
             <button className="btn-dark w-full py-3" disabled={pending || code.length !== 6}>
-              {pending ? "Checking…" : "Sign in"}
+              {pending ? "Checking…" : "Sign In"}
             </button>
             <button type="button" className="text-sm font-bold text-navy underline-offset-2 hover:underline" onClick={() => (setSent(false), setCode(""))}>
-              Use a different number
+              Use a Different Number
             </button>
           </form>
         )}
@@ -139,7 +139,7 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
               <input type="password" autoComplete="current-password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
             <button className="btn-dark w-full py-3" disabled={pending || !password || phone.trim().length < 3}>
-              {pending ? "Checking…" : "Sign in"}
+              {pending ? "Checking…" : "Sign In"}
             </button>
             <p className="text-xs text-muted">No password yet? Choose &ldquo;Send me a code&rdquo;, sign in, then set one under My account (or ask the Owner to set it on the Staff page). Delivery staff sign in by text code only.</p>
           </form>

@@ -164,8 +164,16 @@ export async function sendCampaign(id: number, userId: number | null, now = new 
   // or 9 PM waits, never at the moment Send was pressed
   const startedReal = Date.now();
   const runStart = now;
+  let beat = Date.now();
   for (const s of eligible) {
     now = new Date(runStart.getTime() + (Date.now() - startedReal));
+    // Deep check Nov 30 21:00 E11: a run that takes more than 10 minutes keeps its claim fresh, so a second Send is
+    // refused while this one is still texting (it could take over the same customers and text them twice); only a run
+    // that stopped for 10 minutes can be resumed
+    if (Date.now() - beat > 60_000) {
+      beat = Date.now();
+      await db.update(schema.smsCampaigns).set({ sentAt: new Date(beat) }).where(and(eq(schema.smsCampaigns.id, id), eq(schema.smsCampaigns.status, "sending")));
+    }
     if (already.has(s.phone)) continue; // this number already got (or is getting) this campaign
     const [claim] = retry.has(s.phone)
       ? [retry.get(s.phone)!]

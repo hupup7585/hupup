@@ -46,13 +46,13 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
       <div className="card space-y-4 p-5" data-keys-setup>
         <h2 className="text-lg font-black">Set the Page Password</h2>
         <p className="text-sm">This password is only for this page, not your Admin sign-in. First we email you a code.</p>
-        <form action={setupCodeAction}><button className="btn-ghost">Email me a code</button></form>
+        <form action={setupCodeAction}><button className="btn-ghost">Email Me a Code</button></form>
         {step === "setup" && (
           <form action={setPasswordAction} className="grid gap-3 sm:max-w-sm">
             <label className="block"><span className="label">Code From the Email</span><input name="code" inputMode="numeric" maxLength={6} required className="input" autoComplete="one-time-code" /></label>
             <label className="block"><span className="label">Page Password (At Least 12 Characters)</span><input name="pw" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
             <label className="block"><span className="label">Same Password Again</span><input name="pw2" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
-            <button className="btn-dark">Save password and open</button>
+            <button className="btn-dark">Save Password and Open</button>
           </form>
         )}
       </div>,
@@ -81,13 +81,13 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted">Open. It locks after {UNLOCK_MINUTES} minutes with no activity.</p>
-        <form action={lockAction}><button className="btn-ghost">Lock now</button></form>
+        <form action={lockAction}><button className="btn-ghost">Lock Now</button></form>
       </div>
 
       <div className="card overflow-x-auto" data-keys-list>
         <table className="w-full text-sm">
           <thead>
-            <tr><th className="th">Service</th><th className="th">Name</th><th className="th">For</th><th className="th">Mode</th><th className="th">Key</th><th className="th">Added</th><th className="th">Last changed</th><th className="th">Live system</th><th className="th"></th></tr>
+            <tr><th className="th">Service</th><th className="th">Name</th><th className="th">For</th><th className="th">Mode</th><th className="th">Key</th><th className="th">Added</th><th className="th">Last Changed</th><th className="th">Live System</th><th className="th"></th></tr>
           </thead>
           <tbody>
             {keys.map((k) => (
@@ -107,7 +107,7 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
                       <input type="hidden" name="name" value={k.name} />
                       <input name="pw" type="password" required placeholder="Page password" className="input" autoComplete="current-password" />
                       <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="confirm" /> Yes, delete {k.name}</label>
-                      <button className="btn-ghost text-[#C83A2F]">Delete key</button>
+                      <button className="btn-ghost text-[#C83A2F]">Delete Key</button>
                     </form>
                   </details>
                 </td>
@@ -126,7 +126,7 @@ export default async function KeysPage({ searchParams }: { searchParams: Promise
         <label className="block"><span className="label">Mode</span><select name="mode" className="input" defaultValue="test"><option value="test">Test</option><option value="live">Live</option></select></label>
         <label className="block"><span className="label">Key (Paste It; It Is Never Shown Again)</span><input name="value" type="password" required className="input font-mono" autoComplete="off" /></label>
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="confirm" /> Yes, save this key. If the name already exists, the old key is replaced.</label>
-        <button className="btn-dark sm:col-span-2 sm:w-fit">Save key</button>
+        <button className="btn-dark sm:col-span-2 sm:w-fit">Save Key</button>
       </form>
 
       {inVercel && (
