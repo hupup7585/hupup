@@ -393,3 +393,17 @@ describe("Deep audit (Dec 1, 2026): a Mutze Shabbos delivery time does not follo
     expect((await get(id)).deliveryTime).toBe("10:00 AM");
   });
 });
+
+describe("Edit Order point 5 (Abraham, Nov 30, 10:05 PM ET): the extra charge is booked split like other bookings", () => {
+  it("the difference's Bookkeeping entry has its own rentals and sales tax parts, adding up to the amount", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-16");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    await markPaid(id, due, "sola", `SPLIT-${id}`);
+    const [e] = (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id))).filter((x) => x.ref === `SPLIT-${id}`);
+    expect(e.amountCents).toBe(due);
+    expect(e.rentalCents).toBeGreaterThan(0);
+    expect(e.taxCents).toBeGreaterThan(0);
+    expect(e.rentalCents + e.deliveryCents + e.taxCents + e.tipCents + e.servicesCents).toBe(due);
+  });
+});
