@@ -2786,13 +2786,32 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
 async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
   const setup = await phoneSetupPrice(ctx);
   if (!setup) return false;
-  // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
-  const address = ctx.session?.data.address;
-  if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, setup.orderId), eq(orders.status, "HOLD")));
-  const { applySetupChoice } = await import("@/lib/setup-addon");
-  await applySetupChoice(setup.orderId, true);
+  await placePhoneSetup(ctx, setup.orderId);
   await track(ctx.callSid, "step", `Box 34: setup added ($${(setup.cents / 100).toFixed(2)})`, { orderId: setup.orderId, cents: setup.cents });
   return true;
+}
+
+/** The call's days (held or not) that carry a Setup line the caller chose (the pay page's own note, not yet paid). */
+async function phoneSetupDays(ctx: Ctx): Promise<number[]> {
+  const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
+  if (!ids.length) return [];
+  const { SETUP_NOTE } = await import("@/lib/setup-addon");
+  const rows = await db.select({ orderId: schema.orderServices.orderId }).from(schema.orderServices).where(and(inArray(schema.orderServices.orderId, ids), eq(schema.orderServices.note, SETUP_NOTE), isNull(schema.orderServices.lockedAt)));
+  return [...new Set(rows.map((r) => r.orderId))];
+}
+
+/**
+ * The one Setup line goes on `firstId` at today's price for its items and area; any the caller chose earlier on another
+ * day of this call (the first day changed) comes off. Phone audit (Dec 1, 2026): a cart changed after setup kept the
+ * old price, or got a second Setup line on the new first day.
+ */
+async function placePhoneSetup(ctx: Ctx, firstId: number) {
+  // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
+  const address = ctx.session?.data.address;
+  if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, firstId), eq(orders.status, "HOLD")));
+  const { applySetupChoice } = await import("@/lib/setup-addon");
+  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false);
+  await applySetupChoice(firstId, true);
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -5081,6 +5100,15 @@ const handlers: Record<string, Handler> = {
     // Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): with an active Setup service (Admin > Services, price
     // above $0) Box 34 offers setup first, at this order's Setup price; no Setup service: Box 34 as before
     const setup = await phoneSetupPrice(ctx);
+    // Phone audit: setup already chosen on this call and the cart changed since (items, or the first day): the one
+    // Setup line follows it (today's price, on the first day); no Setup service any more: it comes off
+    if ((await phoneSetupDays(ctx)).length) {
+      if (setup) await placePhoneSetup(ctx, setup.orderId);
+      else {
+        const { applySetupChoice } = await import("@/lib/setup-addon");
+        for (const id of await phoneSetupDays(ctx)) await applySetupChoice(id, false);
+      }
+    }
     const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
     if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
     else sp(g, ctx, "box34_menu");
