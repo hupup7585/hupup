@@ -381,3 +381,15 @@ describe("Deep audit (Dec 1, 2026): the Edit Order page's total counts the order
     expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("quote.totalCents + (svc ? svc.cents + svc.tax : 0)");
   });
 });
+
+describe("Deep audit (Dec 1, 2026): a Mutze Shabbos delivery time does not follow the order to a weekday", () => {
+  it("cleared on an ordinary day; any other time is kept", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-09");
+    await db.update(schema.orders).set({ deliveryTime: "Mutze Shabbos, delivery from 8:10 PM" }).where(eq(schema.orders.id, id));
+    expect((await editOrderAction(id, await input(id, { notes: "Moved from Mutze Shabbos." }))).ok).toBe(true);
+    expect((await get(id)).deliveryTime).toBeNull();
+    await db.update(schema.orders).set({ deliveryTime: "10:00 AM" }).where(eq(schema.orders.id, id));
+    await editOrderAction(id, await input(id, { notes: "Same day." }));
+    expect((await get(id)).deliveryTime).toBe("10:00 AM");
+  });
+});

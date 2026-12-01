@@ -132,7 +132,7 @@ export async function editOrderAction(
       customerId,
       ...(o.textPhone && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
       deliveryAddress: input.address.trim() || null,
-      deliveryTime: input.deliveryTime || (mutze?.ok ? mutze.deliveryLabel : o.deliveryTime),
+      deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
       notes: input.notes.trim() || null,
       // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
       totalCents: null,
@@ -185,3 +185,15 @@ export async function editOrderAction(
   }
   return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents };
 }
+
+/**
+ * Deep audit (Dec 1, 2026): the delivery time after an edit. A Mutze Shabbos day gets its own Saturday-night time (the
+ * same as New booking); moved off it, the old "Mutze Shabbos, delivery from ..." time is cleared (it would have stayed on
+ * a weekday); a delivered order (add items only) keeps its time.
+ */
+function deliveryTimeAfterEdit(onlyAdd: boolean, mutzeLabel: string | null, current: string | null): string | null {
+  if (onlyAdd) return current;
+  if (mutzeLabel) return mutzeLabel;
+  return /^Mutze Shabbos\b/i.test(current ?? "") ? null : current;
+}
+
