@@ -21,7 +21,7 @@ export const AUTO_FROM = new Date("2026-11-30T00:15:00Z"); // Nov 29, 2026, 7:15
 export const HAND_RECORDED_ORDERS = new Set([94, 97]); // order numbers 1094 and 1097 (Hark, 7:12 PM)
 export const LOOK_BACK_DAYS = 14;
 
-export type Unrecorded = { orderId: number; orderNumber: string; refNum: string; cents: number; at: Date; status: string | null; paidCents: number | null; totalCents: number | null; handRecorded: boolean; auto: boolean };
+export type Unrecorded = { orderId: number; orderNumber: string; refNum: string; cents: number; at: Date; status: string | null; paidCents: number | null; totalCents: number | null; handRecorded: boolean; auto: boolean; givenBack?: boolean };
 
 /** Approved Sola sales of our orders whose Sola reference is not recorded anywhere (read-only). */
 export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
@@ -33,13 +33,18 @@ export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
   const seen = await refsSeen(ours.map((t) => t.refNum));
   const left = ours.filter((t) => !seen.has(t.refNum));
   if (!left.length) return [];
+  // W20b (Dec 1, 2026): a sale refunded or voided inside Sola's own site was recorded as paid by the sweep. It is now
+  // listed for staff ("Refunded in Sola") and never recorded by itself
+  const { givenBackRefs } = await import("@/lib/sola-phonepay");
+  const { ourSolaRefunds } = await import("@/lib/sola-confirm");
+  const back = givenBackRefs(txns, await ourSolaRefunds(txns));
   const ids = [...new Set(left.map((t) => orderIdFromInvoice(t.invoice)!))];
   const orders = new Map((await db.select({ id: schema.orders.id, status: schema.orders.status, paid: schema.orders.paidCents, total: schema.orders.totalCents }).from(schema.orders).where(inArray(schema.orders.id, ids))).map((o) => [o.id, o]));
   return left
     .map((t) => {
       const id = orderIdFromInvoice(t.invoice)!;
       const o = orders.get(id);
-      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: t.at >= AUTO_FROM && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) };
+      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: t.at >= AUTO_FROM && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -61,6 +66,8 @@ export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fe
     // the 5-minute Sola watch passes the sales it already read (src/lib/sola-watch.ts)
     const txns = deps.txns ?? (await solaSalesSince(since, { fetcher: deps.fetcher, env: deps.env, now }));
     const list = await unrecordedSales(txns);
+    // W20b: a sale given back inside Sola is noted once in the activity log (never recorded as paid)
+    if (list.some((u) => u.givenBack)) await (await import("@/lib/sola-confirm")).givenBackInSola(txns, source);
     const recorded: number[] = [];
     const failed: number[] = [];
     for (const id of [...new Set(list.filter((u) => u.auto).map((u) => u.orderId))]) {

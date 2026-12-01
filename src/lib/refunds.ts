@@ -241,7 +241,8 @@ async function stripeRefund(ref: string, amount: number, o: Ord, fetcher?: typeo
     "refunds",
     "POST",
     "/v1/refunds",
-    { ...(ref.startsWith("pi_") ? { payment_intent: ref } : { charge: ref }), amount, reason: "requested_by_customer", metadata: { order_number: orderNumber(o.id) } },
+    // Bug 2 (Dec 1, 2026): the try's own row id is on the refund, so a try that got no answer is found at Stripe later
+    { ...(ref.startsWith("pi_") ? { payment_intent: ref } : { charge: ref }), amount, reason: "requested_by_customer", metadata: { order_number: orderNumber(o.id), ...(attemptId ? { refund_try: String(attemptId) } : {}) } },
     // Deep check 0600 M32: one key per refund try (its reserved row), so a retry after a failed try is a new request
     // (the key used to repeat when nothing had been refunded yet, and Stripe answered with the old failure)
     { idempotencyKey: attemptId ? `refund-${o.id}-try-${attemptId}` : `refund-${o.id}-${o.refundedCents}-${amount}`, fetcher: timed },
@@ -255,6 +256,57 @@ async function stripeRefund(ref: string, amount: number, o: Ord, fetcher?: typeo
   }
   if (re.status === "failed" || re.status === "canceled") throw new RefundError(plainReason(re.failure_reason ?? re.status));
   return { id: re.id, status: re.status };
+}
+
+type StripeRefundRow = { id: string; amount: number; status: string; created: number; metadata?: Record<string, string> | null };
+
+/**
+ * Bug 2 (Dec 1, 2026, Hark for Abraham): an earlier Stripe refund on this order that got no answer ("unknown": a network
+ * error or a timeout, so it may have gone through) is settled from Stripe's own list of refunds on the payment before
+ * any new Stripe refund is sent. Before, the unknown row only lowered "at most", so a part refund could be sent again
+ * and the customer refunded twice. Found at Stripe: recorded on the order (that row, never a second one); Stripe shows
+ * it failed, or none at all after 2 minutes: the row is marked failed (nothing was refunded); Stripe cannot be checked,
+ * or the try is younger than 2 minutes: no new refund is sent (the reason comes back). Null when a new refund may go.
+ */
+export async function settleUnknownStripeRefunds(o: Ord, payRef: string, fetcher?: typeof fetch, now = new Date()): Promise<string | null> {
+  const open = await db
+    .select()
+    .from(schema.orderRefunds)
+    .where(and(eq(schema.orderRefunds.orderId, o.id), eq(schema.orderRefunds.provider, "stripe"), eq(schema.orderRefunds.status, "unknown"), isNull(schema.orderRefunds.stripeRefundId)))
+    .orderBy(asc(schema.orderRefunds.id));
+  if (!open.length) return null;
+  let list: StripeRefundRow[];
+  try {
+    const timed: typeof fetch = (url, init) => (fetcher ?? fetch)(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    list = (await stripeApi<{ data?: StripeRefundRow[] }>("refunds", "GET", "/v1/refunds", { ...(payRef.startsWith("pi_") ? { payment_intent: payRef } : { charge: payRef }), limit: 100 }, { fetcher: timed })).data ?? [];
+  } catch (e) {
+    return `An earlier refund on this order got no answer from Stripe, and Stripe could not be checked now (${e instanceof Error ? e.message : String(e)}). Nothing was sent. Check Stripe, then try again.`;
+  }
+  const known = new Set((await db.select({ id: schema.orderRefunds.stripeRefundId }).from(schema.orderRefunds).where(eq(schema.orderRefunds.provider, "stripe"))).map((r) => r.id).filter(Boolean) as string[]);
+  const used = new Set<string>();
+  for (const row of open) {
+    const tagged = list.find((r) => r.metadata?.refund_try === String(row.id));
+    // a try from before the tag: the same amount, this order, made from the try's time on, not recorded anywhere yet
+    const guess = tagged
+      ? null
+      : list.find((r) => !r.metadata?.refund_try && !known.has(r.id) && !used.has(r.id) && r.amount === row.amountCents && r.metadata?.order_number === orderNumber(o.id) && r.created * 1000 >= row.createdAt.getTime() - 120_000);
+    const match = tagged ?? guess ?? null;
+    if (match) used.add(match.id);
+    if (match && known.has(match.id)) {
+      // Stripe's own notice already recorded this refund on its own row: this row is the same money, not counted again
+      await db.update(schema.orderRefunds).set({ status: "failed", error: `The same refund is already recorded (${match.id}); this try is not counted again.` }).where(eq(schema.orderRefunds.id, row.id));
+      continue;
+    }
+    if (match && match.status !== "failed" && match.status !== "canceled") {
+      await applyRefund(o, { amountCents: row.amountCents, refundId: match.id, provider: "stripe", source: "admin", userId: row.userId ?? null, status: match.status, reservedId: row.id });
+      await db.insert(schema.auditLog).values({ action: "payment.refund_unknown_settled", entityType: "order", entityId: String(o.id), after: { refundRow: row.id, refundId: match.id, amountCents: row.amountCents, found: true } });
+      continue;
+    }
+    if (!match && now.getTime() - row.createdAt.getTime() < 120_000) return "An earlier refund on this order is still waiting for Stripe's answer. Nothing was sent. Try again in two minutes.";
+    await db.update(schema.orderRefunds).set({ status: "failed", error: match ? `Stripe says this refund ${match.status} (${match.id}). Nothing was refunded.` : "Stripe shows no refund for this try. Nothing was refunded." }).where(eq(schema.orderRefunds.id, row.id));
+    await db.insert(schema.auditLog).values({ action: "payment.refund_unknown_settled", entityType: "order", entityId: String(o.id), after: { refundRow: row.id, amountCents: row.amountCents, found: false, stripeStatus: match?.status ?? null } });
+  }
+  return null;
 }
 
 /** Sola (Cardknox) gateway: cc:refund by the saved transaction ref. */
@@ -300,6 +352,11 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
   if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
     throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
+  // Bug 2 (Dec 1, 2026): an earlier Stripe refund with no answer is settled from Stripe first (never refunded twice)
+  if (pay.provider === "stripe") {
+    const blocked = await settleUnknownStripeRefunds(o, pay.ref, fetcher);
+    if (blocked) throw new RefundError(blocked);
+  }
   // Deep check A7 (Nov 27, 2026): two Refund clicks at once could both pass the "at most" check and refund twice. The
   // order is locked, refunds still being sent (the last 10 minutes) count as taken, and this refund's row is saved as
   // "sending" before the card company is asked; the row then gets the result.
