@@ -897,7 +897,7 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
  * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
  * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
  */
-export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; alsoTryIds?: number[] } = {}): Promise<boolean> {
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; alsoTryIds?: number[]; onlyTryIds?: number[] } = {}): Promise<boolean> {
   if (!orderIds.length) return false;
   const rows = await db
     .select()
@@ -906,7 +906,10 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   // Hotline deep check B item 10 / Abraham Dec 1: before every new card try the previous try is looked at again too
   // (alsoTryIds), whatever it was recorded as, so a late approval is found (paid) instead of charging the card again
   const also = new Set(deps.alsoTryIds ?? []);
-  const open = rows.filter((a) => a.orderId && a.result !== "paid" && a.result !== "not_connected" && (also.has(a.id) || a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
+  // onlyTryIds (Dec 1, 2026 audit): just those tries (before a new card try on the call: one check, so the caller hears
+  // the next step well within Twilio's 15 seconds; the new try's own check still looks back over unclear tries)
+  const only = deps.onlyTryIds ? new Set(deps.onlyTryIds) : null;
+  const open = rows.filter((a) => a.orderId && a.result !== "paid" && a.result !== "not_connected" && (only ? only.has(a.id) : also.has(a.id) || a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
   let found = false;
   for (const a of open) {
     try {
