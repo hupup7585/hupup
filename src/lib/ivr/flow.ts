@@ -3251,6 +3251,7 @@ const handlers: Record<string, Handler> = {
       // for every other failure)
       if (!o) await alertPayLinkFailed(ctx, null, { email });
       // item 56: the email line, never "We could not send the text" (it waits for Abraham's OK: nothing on live till then)
+      // (Payments, Dec 1: deliverPayLink can return more than true / false; only true is "sent")
       if (sent === true) sp(vr, ctx, "pay_link_sent");
       else spPreviewDraft(vr, ctx, "link_failed_email");
       return back(vr, "promo-consent");
@@ -6004,8 +6005,8 @@ const handlers: Record<string, Handler> = {
       try {
         await pauseRecording(ctx.callSid);
       } catch {
-        // Hotline deep check B item 2 (Dec 1, 2026): never a goodbye at the payment step; as on the Stripe keypad path,
-        // the caller gets the payment link menu (box 141) instead of a card try with the recording running
+        // Hotline A item 12: the pause failed, so no card entry (card tones are never recorded); the payment link menu
+        // instead, as the keypad path does (it ended the call)
         await track(ctx.callSid, "step", "Card payment not started: the call recording could not be paused; payment link instead").catch(() => undefined);
         return back(vr, "paylink", { o });
       }
