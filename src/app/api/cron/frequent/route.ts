@@ -67,7 +67,7 @@ export async function GET(req: Request) {
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
-  await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job"));
+  await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job", { lookBackDays: (await import("@/lib/sola-sweep")).CATCH_UP_DAYS, timeoutMs: 20_000 }));
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted());

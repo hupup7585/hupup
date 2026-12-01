@@ -18,8 +18,16 @@ import type { SolaTxn } from "@/lib/sola-phonepay";
  * hand by Hark and are never recorded by the sweep.
  */
 export const AUTO_FROM = new Date("2026-11-30T00:15:00Z"); // Nov 29, 2026, 7:15 PM ET
-export const HAND_RECORDED_ORDERS = new Set([94, 97]); // order numbers 1094 and 1097 (Hark, 7:12 PM)
+/*
+ * Hark for Abraham, Nov 30, 2026, 10:13 / 10:21 PM ET ("paid orders stay Awaiting payment"): every approved Sola sale of
+ * one of our orders that is not on its order is now recorded by the sweep, also the ones from before AUTO_FROM (the
+ * hourly job looks back CATCH_UP_DAYS). Never a charge, void or refund: only Sola's own approved sales are recorded,
+ * once each (by Sola reference). Orders being recorded by hand are never recorded by the sweep: 1094 and 1097 (Hark,
+ * Nov 29, 7:12 PM), 1100 and 1101 (Hark, Nov 30, 10:21 PM).
+ */
+export const HAND_RECORDED_ORDERS = new Set([94, 97, 100, 101]); // order numbers 1094, 1097, 1100, 1101
 export const LOOK_BACK_DAYS = 14;
+export const CATCH_UP_DAYS = 45;
 
 export type Unrecorded = { orderId: number; orderNumber: string; refNum: string; cents: number; at: Date; status: string | null; paidCents: number | null; totalCents: number | null; handRecorded: boolean; auto: boolean; givenBack?: boolean };
 
@@ -44,7 +52,7 @@ export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
     .map((t) => {
       const id = orderIdFromInvoice(t.invoice)!;
       const o = orders.get(id);
-      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: t.at >= AUTO_FROM && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
+      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -56,15 +64,15 @@ export async function unrecordedSolaSales(deps: { fetcher?: typeof fetch; env?: 
   return unrecordedSales(await solaSalesSince(new Date(now.getTime() - LOOK_BACK_DAYS * 86_400_000), { ...deps, now }));
 }
 
-/** Record the sales the sweep may record (from AUTO_FROM on, never 1094 / 1097). Never throws. */
-export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; txns?: SolaTxn[] } = {}): Promise<{ recorded: number[]; listed: number; error?: string }> {
+/** Record the sales the sweep may record (never an order being recorded by hand). Never throws. */
+export async function sweepSolaSales(source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; txns?: SolaTxn[]; lookBackDays?: number; timeoutMs?: number } = {}): Promise<{ recorded: number[]; listed: number; error?: string }> {
   const { solaCheckReady, solaSalesSince, confirmFromSola } = await import("@/lib/sola-confirm");
   if (!solaCheckReady(deps.env ?? process.env)) return { recorded: [], listed: 0, error: "SOLA_API_KEY is not set" };
   try {
     const now = deps.now ?? new Date();
-    const since = new Date(Math.max(AUTO_FROM.getTime(), now.getTime() - LOOK_BACK_DAYS * 86_400_000) - 10 * 60_000);
+    const since = new Date(now.getTime() - (deps.lookBackDays ?? LOOK_BACK_DAYS) * 86_400_000 - 10 * 60_000);
     // the 5-minute Sola watch passes the sales it already read (src/lib/sola-watch.ts)
-    const txns = deps.txns ?? (await solaSalesSince(since, { fetcher: deps.fetcher, env: deps.env, now }));
+    const txns = deps.txns ?? (await solaSalesSince(since, { fetcher: deps.fetcher, env: deps.env, now, timeoutMs: deps.timeoutMs }));
     const list = await unrecordedSales(txns);
     // W20b: a sale given back inside Sola is noted once in the activity log (never recorded as paid)
     if (list.some((u) => u.givenBack)) await (await import("@/lib/sola-confirm")).givenBackInSola(txns, source);
@@ -93,3 +101,30 @@ export async function sweepSoon(source: string) {
   await Promise.race([sweepSolaSales(source), new Promise((r) => setTimeout(r, 5000))]).catch(() => undefined);
 }
 export const resetSweepForTests = () => void (last = 0);
+
+export type RecordedSale = { orderId: number; orderNumber: string; customer: string | null; cents: number; refNum: string; at: Date; source: string; beforeStatus: string | null; afterStatus: string | null };
+
+/**
+ * Hark for Abraham, Nov 30, 2026, 10:21 PM: the orders the payment check recorded from Sola's own report (the sweep,
+ * the /paid return, the order checks), with the status before and after, for Admin > System status.
+ */
+export async function recordedFromSola(days = LOOK_BACK_DAYS): Promise<RecordedSale[]> {
+  const { sql } = await import("drizzle-orm");
+  const rows = (
+    await db.execute(sql`SELECT a.entity_id, a.before, a.after, a.created_at, c.name AS customer
+      FROM audit_log a LEFT JOIN orders o ON o.id::text = a.entity_id LEFT JOIN customers c ON c.id = o.customer_id
+      WHERE a.action = 'payment.sola_report_recorded' AND a.created_at > now() - make_interval(days => ${days})
+      ORDER BY a.id DESC LIMIT 200`)
+  ).rows as { entity_id: string; before: { status?: string | null } | null; after: { solaRef?: string; cents?: number; source?: string; status?: string | null } | null; created_at: Date | string; customer: string | null }[];
+  return rows.map((r) => ({
+    orderId: Number(r.entity_id),
+    orderNumber: orderNumber(Number(r.entity_id)),
+    customer: r.customer,
+    cents: Number(r.after?.cents ?? 0),
+    refNum: String(r.after?.solaRef ?? ""),
+    at: new Date(r.created_at),
+    source: String(r.after?.source ?? ""),
+    beforeStatus: r.before?.status ?? null,
+    afterStatus: r.after?.status ?? null,
+  }));
+}

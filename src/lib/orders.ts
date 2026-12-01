@@ -595,7 +595,8 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       // again, and after the 20 seconds the repeat finishes it), never "already recorded" (Sola would stop for good)
       return unfinished ? { o: { ...cur, paidCents: cur.paidCents - cents }, dupe: false } : { o: cur, dupe: true, inProgress: waiting };
     }
-    await tx.update(orders).set({ paidCents: sql`${orders.paidCents} + ${cents}`, solaRefNum: ref ?? cur.solaRefNum, updatedAt: new Date() }).where(eq(orders.id, orderId));
+    // a Stripe payment id is the payment's reference in Books, never the order's Sola reference (Nov 30, 2026, 10:23 PM)
+    await tx.update(orders).set({ paidCents: sql`${orders.paidCents} + ${cents}`, solaRefNum: ref && method !== "stripe" ? ref : cur.solaRefNum, updatedAt: new Date() }).where(eq(orders.id, orderId));
     return { o: cur, dupe: false, inProgress: false };
   });
   const o = counted.o;

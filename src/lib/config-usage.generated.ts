@@ -1116,7 +1116,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "paidConfirmedLine": [
-  "app/paid/page.tsx"
+  "app/paid/page.tsx",
+  "app/pay/[orderId]/page.tsx"
  ],
  "payClosedReopenNotice": [
   "lib/payments-closed.ts"

@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { StatusBadge } from "@/components/StatusBadge";
 import OrderActions from "./OrderActions";
+import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ConsentPanel from "./ConsentPanel";
@@ -68,7 +69,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} /><CertificateMissing o={o as never} />
+        <StatusBadge status={o.status} paidCents={o.paidCents} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {await (async () => {
@@ -204,6 +205,31 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </div>
               )}
               {(await (async () => {
+                // Hark for Abraham, Nov 30, 2026, 10:23 PM: every payment on the order, saved by itself for a card payment
+                // (Ref #, way, card, time, where from), the same as one staff recorded by hand
+                const pays = await (await import("@/lib/order-payments")).orderPayments(o.id);
+                // Refund anytime (Nov 30, 2026, 10:50 PM): each refund in the same list, "Refunded $X.XX (way) · Sola ref ..."
+                const backs = await (await import("@/lib/refund-anytime")).refundLines(o.id);
+                if (!pays.length && !backs.length) return null;
+                return (
+                  <div className="mt-2 text-left" data-order-payments>
+                    <div className="text-xs font-bold text-muted">Payments</div>
+                    <ul className="text-xs">
+                      {pays.map((p, n) => (
+                        <li key={n} data-order-payment>
+                          {inboxWhen(p.at)} · {formatMoney(p.cents)} · {p.way}{p.card ? ` (${p.card})` : ""}{p.ref ? ` · Ref # ${p.ref}` : ""} · {p.source}
+                        </li>
+                      ))}
+                      {backs.map((b, n) => (
+                        <li key={`r${n}`} className="font-semibold text-coral-dark" data-order-refund>
+                          {inboxWhen(b.at)} · {b.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })())}
+              {(await (async () => {
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
                 if (!tries.length) return null;
@@ -219,6 +245,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 );
               })())}
               {refundStatus(o) && <div className="text-sm font-bold text-coral-dark" data-refund-status>{refundStatus(o)}: {formatMoney(o.refundedCents)}</div>}
+              {/* Decision (Abraham, Nov 30, 2026, 10:05 PM ET): a cancelled order shows the money kept, "Paid $X, not refunded" */}
+              {o.status === "CANCELLED" && o.paidCents > o.refundedCents && (await (await import("@/lib/cancel-refund")).notRefundedLines(o.id)).map((l) => (
+                <div key={l} className="text-sm font-bold text-coral-dark" data-not-refunded>{l}</div>
+              ))}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
               {/* Add items (Abraham, Nov 30, 2026, 10:35 PM ET): the balance reaches $0: Paid in full */}
@@ -261,16 +291,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
           />
-          {staff.role === "owner" && o.paidCents > 0 && (await (async () => {
-            // Deep check Nov 29 T10: shown when a card payment can be refunded (a later cash payment no longer hides it),
-            // for at most that card payment
+          {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
+            // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
+            // status, any amount up to what each payment still has; Owner, and a Secretary the Owner allowed
+            const { refundablePayments } = await import("@/lib/refund-anytime");
+            const payments = await refundablePayments(o.id);
             const target = await (await import("@/lib/refunds")).cardRefundTarget(o);
-            if (!target) return null;
-            // Refund (Owner only; Secretary and Delivery never see it). Stripe phone or Sola website payments.
-            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target.provider === "stripe" ? disputesFor(o.id) : Promise.resolve([])]);
+            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target?.provider === "stripe" && staff.role === "owner" ? disputesFor(o.id) : Promise.resolve([])]);
+            if (!payments.length && !refunds.length) return null;
             const users = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers);
             const who = (r: { source: string; userId: number | null }) => (r.source === "stripe_dashboard" ? "Stripe dashboard" : r.userId ? (users.find((u) => u.id === r.userId)?.name ?? "Staff") : "Owner");
-            const provider = target.provider;
+            const provider = payments.find((p) => p.kind === "card")?.provider ?? target?.provider ?? "sola";
             const ready = (await liveRefundsOn()) || refundsSandbox(provider);
             const notReady =
               provider === "stripe"
@@ -284,9 +315,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <>
                 <RefundPanel
                   orderId={o.id}
-                  provider={provider === "stripe" ? "Stripe" : "Sola"}
-                  leftCents={target.leftCents}
-                  last4={o.cardLast4}
+                  orderNo={orderNumber(o.id)}
+                  payments={payments.map((p) => ({ key: p.key, kind: p.kind, provider: p.provider, last4: p.last4, leftCents: p.leftCents, label: p.label }))}
                   status={refundStatus(o)}
                   ready={ready}
                   notReadyReason={ready ? null : notReady}
@@ -513,6 +543,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           canChargeCard={staff.role === "owner" || staff.role === "secretary"}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
+          canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
         />
       </div>
     </div>
