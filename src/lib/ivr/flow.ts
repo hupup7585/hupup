@@ -4110,31 +4110,16 @@ const handlers: Record<string, Handler> = {
     const free = await checkBookable(p.id, p.quantity, date, db, keptPickup(ctx, date));
     // Laser tag (Nov 22, 2026, 11:12 PM): "To add another" every time while another set is free; paddle boats: a second one
     if (!kind || free <= 0 || (kind === "paddle" && inCart !== 1)) return back(vr, "added-menu");
-    // Guns-only sets, no maze (Abraham, Nov 25, 2026, 15:06): the same lines as the extra sets after a maze
+    // Decision 96 (D15, Abraham, Nov 30, 2026, 9:11 PM): a guns-only set (no maze) gets the same key 9 offer as every
+    // other laser set (Nov 26, 2026), never "To add another, press 1." or the old second / third set lines. A set whose
+    // name gives no 6 / 4 size is offered the size that is free that day (six first), with the usual key 9 lines; none
+    // free, or the 3-set cap reached: no offer
     if (kind === "laser" && (await isGunsOnly(p))) {
-      const day = await dayOrder(ctx, date);
-      const { orderHasMaze, laserThirdSetHalfOn } = await import("@/lib/orders");
-      if (day && !(await orderHasMaze(db, day.order.id))) {
-        const packIds = new Set((await addOnProducts(LASER_ADDONS_CATEGORY)).map((x) => x.id));
-        const gunSet = async (productId: number) => {
-          if (packIds.has(productId)) return true;
-          const [x] = await db.select({ id: products.id, name: products.name, categoryId: products.categoryId }).from(products).where(eq(products.id, productId));
-          return Boolean(x && (await isGunsOnly(x)));
-        };
-        let sets = 0;
-        for (const i of day.items) if (await gunSet(i.productId)) sets += i.qty;
-        if (sets >= 3) return back(vr, "added-menu"); // after the third set: no more offers
-        // "Laser tag: every third set half price" off (Abraham, Nov 25, 2026, 4:03 PM): no third-set line
-        if (sets >= 2 && !(await laserThirdSetHalfOn(db))) return back(vr, "added-menu");
-        const a = ctx.session?.data.lastAdded;
-        const said = addedBeforeKeys(vr, ctx, a);
-        const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOffer") });
-        if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
-        if (sets <= 1) sp(g, ctx, "laser_second_set");
-        else spPrice(g, ctx, "laser_third_set", await (await import("@/lib/orders")).addOnChargeCents(day.order.id, p.id), (await getProduct(p.id))?.priceCents ?? null); // decision 29: the real price
-        sp(g, ctx, "stay_on_line");
-        return back(vr, "added-menu", { n: 1 }); // no key for 5 seconds: nothing added, on to the keep-shopping lines
+      for (const size of [6, 4] as const) {
+        const offer = await laserSetOffer(ctx, date, size);
+        if (offer && !/_no[64]$/.test(offer.key)) return back(vr, "added-menu", { z: `${date}:${size}` });
       }
+      return back(vr, "added-menu");
     }
     const a = ctx.session?.data.lastAdded;
     const said = addedBeforeKeys(vr, ctx, a);
