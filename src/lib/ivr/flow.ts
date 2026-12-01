@@ -2471,7 +2471,11 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   const group = await getPaymentGroup(orderId);
   const { payingDays } = await import("@/lib/orders");
   const days: LinkDay[] = group ? payingDays(group.orders, group.primary) : [];
-  if (!days.length) return false;
+  if (!days.length) {
+    // Hotline A item 56: by email the caller is told someone will call back, so the Owner is told here too
+    if (via.email) await alertPayLinkFailed(ctx, orderId, via);
+    return false;
+  }
   const sum = (f: (o: (typeof days)[number]["order"]) => number) => days.reduce((n, d) => n + f(d.order), 0);
   const totals = {
     subtotalCents: sum((o) => o.subtotalCents),
@@ -2517,17 +2521,23 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     if (taken.length) await track(ctx.callSid, "step", `Payment link sent, but the hold had run out and an item was booked by someone else meanwhile (order${taken.length > 1 ? "s" : ""} ${taken.map(orderNumber).join(", ")}): not held again`).catch(() => undefined);
   }
   await track(ctx.callSid, "step", `Payment link ${sent ? "sent" : "could not be sent"} by ${via.phone ? "text" : "email"} (order #${num})`, { orderId, sent });
-  if (!sent) {
-    // Hark's 2nd phone check, A6: the caller was promised a call back, so the Owner is told right away (order and number)
-    const to = config.adminEmail();
-    if (to)
-      await sendEmail(
-        to,
-        `Hup Up Attractions: payment link could not be sent, order #${num}: please call the customer back`,
-        `The payment link for order #${num} could not be sent by ${via.phone ? `text to ${via.phone}` : `email to ${via.email}`}. The caller was told someone will call back to finish up.\n\nCaller: ${ctx.session?.fromNumber ?? ctx.from ?? "unknown"}\n${config.baseUrl()}${orderPath(orderId)}`,
-      ).catch(() => null);
-  }
+  if (!sent) await alertPayLinkFailed(ctx, orderId, via);
   return sent;
+}
+
+/**
+ * Hark's 2nd phone check, A6: the caller was promised a call back, so the Owner is told right away (order and number).
+ * Hotline A item 56: also when the call has no order to send (orderId null) or nothing is left to pay.
+ */
+async function alertPayLinkFailed(ctx: Ctx, orderId: number | null, via: { phone?: string; email?: string }) {
+  const to = config.adminEmail();
+  if (!to) return;
+  const num = orderId ? `#${orderNumber(orderId)}` : "(no order found on the call)";
+  await sendEmail(
+    to,
+    `Hup Up Attractions: payment link could not be sent, order ${num}: please call the customer back`,
+    `The payment link for order ${num} could not be sent by ${via.phone ? `text to ${via.phone}` : `email to ${via.email}`}. The caller was told someone will call back to finish up.\n\nCaller: ${ctx.session?.fromNumber ?? ctx.from ?? "unknown"}${orderId ? `\n${config.baseUrl()}${orderPath(orderId)}` : ""}`,
+  ).catch(() => null);
 }
 
 /** What the shared text steps are for (boxes 142 to 144). */
@@ -3182,7 +3192,12 @@ const handlers: Record<string, Handler> = {
       const o = ctx.session.data.payOrder;
       await updateSession(ctx.callSid, { data: { emailFor: undefined } }, ctx.session);
       const sent = o ? await deliverPayLink(ctx, o, { email }) : false;
-      sp(vr, ctx, sent ? "pay_link_sent" : "link_failed");
+      // Hotline A item 56: no order on the call at all: the Owner is still told to call back (deliverPayLink tells them
+      // for every other failure)
+      if (!o) await alertPayLinkFailed(ctx, null, { email });
+      // item 56: the email line, never "We could not send the text" (it waits for Abraham's OK: nothing on live till then)
+      if (sent) sp(vr, ctx, "pay_link_sent");
+      else spPreviewDraft(vr, ctx, "link_failed_email");
       return back(vr, "promo-consent");
     }
     if (d === "1" && email && ctx.session?.data.emailFor === "receipt") {
@@ -3245,8 +3260,15 @@ const handlers: Record<string, Handler> = {
     const r = await sendCatalogEmail(email);
     await logCatalogRequest(ctx, "email", email, r.sent);
     if (!r.sent) {
-      sp(vr, ctx, "went_wrong");
-      return back(vr, "catalog"); // the catalog choices again (text instead), not the main menu (audit L8)
+      // Hotline A item 56: went_wrong says "Let us head back to the main menu", so it now goes there. Once Abraham
+      // approves catalog_email_failed, that line plays and the catalog choices come again (text instead, audit L8)
+      const draft = promptWaiting(ctx.prompts, "catalog_email_failed") && process.env.VERCEL_ENV === "production";
+      if (draft) {
+        sp(vr, ctx, "went_wrong");
+        return back(vr, "menu");
+      }
+      spPreviewDraft(vr, ctx, "catalog_email_failed");
+      return back(vr, "catalog");
     }
     // Box 109 (Abraham, Nov 22, 2026): star = the main menu; no key = the call ends
     const g = keypad(vr, url("catalog-done"));

@@ -44,6 +44,35 @@ afterEach(() => {
   h.emailOk = true;
 });
 
+describe("item 56: the failure lines say what really happens", () => {
+  afterEach(() => void delete process.env.VERCEL_ENV);
+  it("catalog email failed, live line (new line still waiting): 'head back to the main menu' and it really goes to the main menu", async () => {
+    process.env.VERCEL_ENV = "production";
+    h.emailOk = false;
+    h.session.data = { catLocal: "john", catDomain: "gmail.com" };
+    const xml = await call("catalog-send");
+    expect(said(xml)).toEqual([PROMPTS.went_wrong.text]);
+    expect(redirect(xml)).toBe("menu");
+  });
+  it("catalog email failed, preview: the new catalog line (draft) and the catalog choices again", async () => {
+    h.emailOk = false;
+    h.session.data = { catLocal: "john", catDomain: "gmail.com" };
+    const xml = await call("catalog-send");
+    expect(said(xml)).toEqual([PROMPTS.catalog_email_failed.text]);
+    expect(redirect(xml)).toBe("catalog");
+    expect(PROMPTS.catalog_email_failed).toMatchObject({ pending: true });
+  });
+  it("payment link by email with no order on the call: never 'We could not send the text'; the Owner is emailed to call back", async () => {
+    process.env.VERCEL_ENV = "production";
+    h.session.data = { catLocal: "john", catDomain: "gmail.com", emailFor: "pay", payOrder: undefined };
+    const xml = await call("catalog-final-choice", { Digits: "1" });
+    expect(said(xml).join(" ")).not.toContain("We could not send the text");
+    expect(redirect(xml)).toBe("promo-consent");
+    expect(h.emails.some((e) => e.to === "owner@example.test" && /payment link could not be sent/.test(e.subject))).toBe(true);
+    expect(PROMPTS.link_failed_email).toMatchObject({ pending: true, text: "We could not send the email, so someone from our team will call you back shortly to finish up." });
+  });
+});
+
 describe("item 57: the typed phone number", () => {
   it("11 digits starting with 1 are taken; 0000000000 and numbers starting 0 or 1 are not", async () => {
     const { tenDigitNumber } = await import("@/lib/phone-promo");

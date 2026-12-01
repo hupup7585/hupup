@@ -685,6 +685,9 @@ export const PROMPTS = {
   thanks_order: { group: "Checkout", label: "Order placed", text: "You are all set, {name}! Your order number is {number}.", vars: ["name", "number"] },
   link_sent: { group: "Checkout", label: "Payment link texted (Abraham, Nov 13, 2026)", text: "We just texted you a secure payment link. Your party rentals are saved for {minutes} minutes while you pay. After that, they go back into stock, and you will need to book them again.", vars: ["minutes"] },
   link_failed: { group: "Checkout", label: "Couldn't text the link", text: "We could not send the text, so someone from our team will call you back shortly to finish up." },
+  // Hotline A item 56 (Dec 2026): the payment link by EMAIL could not be sent (link_failed says "the text"). Waits for
+  // Abraham's OK; until then nothing is said there on the live line (the Owner is still emailed to call back)
+  link_failed_email: { group: "Checkout", pending: true, label: "Could not email the payment link (waits for Abraham's OK)", text: "We could not send the email, so someone from our team will call you back shortly to finish up." },
   goodbye_order_days: { group: "Checkout", label: "Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026)", text: "We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!" },
   goodbye_order: { group: "Checkout", label: "Old goodbye after ordering (no longer played after payment, Nov 26, 2026)", text: "We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!", vars: ["date", "pickup"] },
 
@@ -967,6 +970,9 @@ export const PROMPTS = {
   catalog_text_heard: { group: "Catalog (key 8)", label: "Text: read the number back", text: "I have {number}.", vars: ["number"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
   catalog_texted: { group: "Catalog (key 8)", label: "Text: done, piece 1 (then the shared star line and goodbye)", text: "We have just sent our catalog to your phone by text message! Please take a look to explore a wide variety of attractions and endless fun for your entire family." }, // Abraham, Nov 30, 2026, 12:29 AM ET (approved)
   catalog_text_not_yet: { group: "Catalog (key 8)", label: "Text: the text could not be sent (email instead)", text: "Sorry, we cannot send it by text just yet. Let us send it by email instead." },
+  // Hotline A item 56 (Dec 2026): the catalog email could not be sent; back to the key 8 menu (went_wrong says "the main
+  // menu"). Waits for Abraham's OK; until then the live line plays went_wrong and really goes to the main menu
+  catalog_email_failed: { group: "Catalog (key 8)", pending: true, label: "Email: the catalog email could not be sent (back to the catalog menu; waits for Abraham's OK)", text: "Sorry, we could not send the email. Let us head back to the catalog menu." },
   catalog_email_info: { group: "Catalog (key 8)", label: "Email: send us an empty email (plays once the info@ auto-reply is on)", text: "You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you." },
   catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
   // Box 103 (Abraham, Nov 22, 2026; recorded by Hark, 10 percent faster): every time a caller types an email on the keypad

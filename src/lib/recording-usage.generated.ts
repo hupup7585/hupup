@@ -353,6 +353,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "catalog_domain": [
   "lib/ivr/flow.ts"
  ],
+ "catalog_email_failed": [
+  "lib/ivr/flow.ts"
+ ],
  "catalog_email_info": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
@@ -616,7 +619,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "link_call_back": [],
  "link_emailed": [],
  "link_emailed_consented": [],
- "link_failed": [
+ "link_failed": [],
+ "link_failed_email": [
   "lib/ivr/flow.ts"
  ],
  "link_sent": [],
