@@ -6016,6 +6016,13 @@ const handlers: Record<string, Handler> = {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
       const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       await endMainPayLeg(attempt?.payLegSid);
+      // Deep check Nov 30 21:00 E16 (C9 side effect): the caller was let out of the card queue after 5 minutes and the
+      // Sola line never joined them, so no card was typed: never "did not go through", no try used, never "declined".
+      // The card-payment-not-confirmed step looks in Sola once more first (a join whose notice was lost is still found)
+      if (ctx.body.QueueResult === "leave" && attempt && !attempt.bridgedAt && !attempt.result) {
+        await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n}: the Sola line never joined in 5 minutes; card payment not confirmed step`, { attempt: a }).catch(() => undefined);
+        return back(vr, "pay-unconfirmed", { o, a, n });
+      }
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
       const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: ${r.result === "paid" ? "paid" : r.result === "wrong_amount" ? "wrong amount, voided" : r.result === "check_failed" ? "Sola could not be checked" : r.result === "unclear" ? "could not be confirmed (box 147)" : "no charge"}`, { attempt: a });
