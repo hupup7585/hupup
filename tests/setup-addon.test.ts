@@ -174,6 +174,14 @@ describe("the pay page's Setup box (server side)", () => {
     await db.update(schema.orders).set({ status: "CONFIRMED", paidCents: baseTotal } as never).where(eq(schema.orders.id, id));
     expect(await setSetupAction(id, payToken(id), true)).toEqual({ ok: false });
   });
+  it("refused once the link's hold has ended (as the pay button), the order unchanged", async () => {
+    const id = await pricedOrder();
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    const { linkRulesActive } = await import("@/lib/late-payment");
+    if (!linkRulesActive()) return; // the link rule is off here: nothing expires
+    expect(await setSetupAction(id, payToken(id), true)).toEqual({ ok: false });
+    expect(await listServices(id)).toEqual([]);
+  });
   it("refused when there is no Setup service with a price", async () => {
     await db.update(schema.serviceCatalog).set({ active: false });
     const id = await pricedOrder();

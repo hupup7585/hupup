@@ -151,6 +151,8 @@ export async function setSetupAction(orderId: number, token: string, wanted: boo
   if (!group || group.paid) return { ok: false };
   const first = group.orders.find((d) => d.order.status === "PENDING_PAYMENT");
   if (!first) return { ok: false };
+  // an ended hold can't be paid (as the pay button): the order is not changed either
+  if (linkRulesActive() && (await linkExpired(group.orders))) return { ok: false };
   const { applySetupChoice, setupService } = await import("@/lib/setup-addon");
   if (wanted && !(await setupService())) return { ok: false }; // no Setup service with a price in Admin: not offered
   await applySetupChoice(first.order.id, wanted);
