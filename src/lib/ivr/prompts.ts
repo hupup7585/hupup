@@ -435,6 +435,9 @@ export const PROMPTS = {
   balloon_num_7211: { group: "Booking by item (key 1)", label: "Jumping balloons list: Wheel Thrill, item number", text: "item seven two one one" },
   balloon_name_7212: { group: "Booking by item (key 1)", label: "Jumping balloons list: Bounce Blast, name", text: "For the Bounce-Blast," },
   balloon_num_7212: { group: "Booking by item (key 1)", label: "Jumping balloons list: Bounce Blast, item number", text: "item seven two one two" },
+  // Hotline A item 47 (Dec 1, 2026): a balloon added in Admin (not one of the 12 recorded), keys 13 and on. Waits for
+  // Abraham's words (no item number in Admin): read on preview only until approved
+  balloon_extra: { group: "Booking by item (key 1)", pending: true, label: "Jumping balloons list: a balloon added in Admin (key 13 and on)", text: "For the {item}, press {key}.", vars: ["item", "key"] },
   balloon_key_1: { group: "Booking by item (key 1)", label: "Jumping balloons list: press 1", text: "press 1." },
   balloon_key_2: { group: "Booking by item (key 1)", label: "Jumping balloons list: press 2", text: "press 2." },
   balloon_key_3: { group: "Booking by item (key 1)", label: "Jumping balloons list: press 3", text: "press 3." },

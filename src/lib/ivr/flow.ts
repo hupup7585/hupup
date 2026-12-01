@@ -1,5 +1,4 @@
 import type { CallData } from "@/lib/db/schema";
-import bcrypt from "bcryptjs";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -7,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -99,7 +98,7 @@ import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { BOX_BY_NUMBER, CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, VM_PIN_TRIES, callOutActive, callOutNumber, callbackNumber, checkVmPin, lockVmAccess, logVmAccess, vmAccessActive, vmLockedUntil, vmPinChangedByPhone, validPin } from "@/lib/vm-access";
+import { CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, callOutActive, callOutNumber, vmAccessActive } from "@/lib/vm-access";
 import { STT_HOLD_FILE, STT_MAX_WAITS, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
@@ -447,12 +446,13 @@ function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
 
-function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string } = {}) {
+function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
   const g = vr.gather({
     input: ["dtmf"],
     numDigits: opts.numDigits ?? 1,
     timeout: opts.timeout ?? T(vr, "timerNoKey"),
     finishOnKey: opts.finishOnKey ?? "",
+    ...(opts.actionOnEmptyResult ? { actionOnEmptyResult: true } : {}),
     action,
     method: "POST",
     // On timeout Twilio falls through to the next verb (our noInput redirect).
@@ -1308,13 +1308,6 @@ async function unconfirmedTryOrders(orderIds: number[]): Promise<Set<number>> {
     .from(schema.phonepayAttempts)
     .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
   return new Set(tries.filter((a) => a.orderId != null && (a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid"))).map((a) => a.orderId!));
-}
-
-/** The older voicemail access (vma): only the boxes its menu offers (BOX_BY_NUMBER), never a personal box (M64). */
-async function vmaBoxOk(b: number): Promise<boolean> {
-  if (!b) return false;
-  for (const key of new Set(Object.values(BOX_BY_NUMBER))) if ((await vmBox(key)).id === b) return true;
-  return false;
 }
 
 /**
@@ -2408,27 +2401,6 @@ function vmGreetingThenTone(vr: VR, ctx: Ctx, box: { id: number; maxLengthSec: n
 /** Staff voicemail access: signed in with the PIN on THIS call. */
 const vmaSignedIn = (ctx: Ctx) => vmAccessActive() && ctx.session?.data.vmaOk === 1;
 
-/**
- * A staff menu line with a call-out choice: while calling out is off on the live line (until Abraham approves the
- * price), that one sentence is left out so it is never offered. Otherwise the line plays as usual.
- */
-function spCallOut(target: VR | Gather, ctx: Ctx, key: PromptKey, callOutSentence: string) {
-  if (callOutActive()) return sp(target, ctx, key);
-  const text = promptText(ctx.prompts, key).replace(callOutSentence, "").replace(/\s{2,}/g, " ").trim();
-  say(target, text);
-}
-
-/** A box's messages for staff by phone: sent (not hidden), newest first. */
-async function vmaMessages(boxId: number) {
-  if (!Number.isInteger(boxId)) return [];
-  return db
-    .select()
-    .from(schema.voicemails)
-    .where(and(eq(schema.voicemails.boxId, boxId), eq(schema.voicemails.state, "submitted"), isNull(schema.voicemails.deletedAt)))
-    .orderBy(desc(schema.voicemails.createdAt))
-    .limit(100);
-}
-
 function vmaWhen(d: Date) {
   const tz = TZ; // B28 (Nov 30, 2026): the one business time zone (src/lib/dates.ts)
   return {
@@ -2744,6 +2716,13 @@ function emailHome(ctx: Ctx, vr: VR) {
 /* ------------------------------------------------------------------ handlers */
 
 type Handler = (ctx: Ctx, vr: VR) => Promise<VR> | VR;
+
+/** The date screens' keys (Hotline A item 44): 4 digits; star ends the entry at once; the step always answers. */
+const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "*", actionOnEmptyResult: true });
+
+/** Hotline A item 47: the Admin-added balloons (keys 13 and on) are offered once their line may play: on preview, or on
+ *  live once Abraham approves balloon_extra. */
+const balloonExtrasOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "balloon_extra"));
 
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
@@ -3807,6 +3786,8 @@ const handlers: Record<string, Handler> = {
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_key_${b.key}` as PromptKey);
       }
+      // Hotline A item 47: balloons added in Admin, keys 13 and on (preview only until Abraham approves balloon_extra)
+      if (balloonExtrasOn(ctx)) for (const x of extraBalloons(items)) spPreviewDraft(g, ctx, "balloon_extra", { item: x.product.name, key: x.key });
     });
     return bookNoInput(vr, ctx, "balloons", { c, f });
   },
@@ -3818,6 +3799,14 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "balloons", { c, f });
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     if (d === "0") return back(vr, "cart", { c, f }); // "To go to your shopping cart, press 0."
+    // Hotline A item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
+    if (d !== "1" && /^[2-9]$/.test(d) && balloonExtrasOn(ctx)) {
+      const last = BALLOON_MENU.length + extraBalloons(await listItems(Number(c), f ?? null)).length;
+      if (Number(d) * 10 <= last) {
+        vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f, k: d }), method: "POST", actionOnEmptyResult: true });
+        return back(vr, "balloon-pick", { c, f, k: d });
+      }
+    }
     // 1: wait 2 seconds for a second digit (10, 11, 12); pound skips the wait; nothing = Soft Hop
     if (d === "1") {
       vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f }), method: "POST", actionOnEmptyResult: true });
@@ -3830,21 +3819,24 @@ const handlers: Record<string, Handler> = {
     const c = ctx.query.get("c")!;
     const f = ctx.query.get("f") ?? undefined;
     const d = ctx.body.Digits ?? "";
+    const first = ctx.query.get("k") ?? "1"; // item 47: the first key (1, or 2 and on with Admin-added balloons)
     if (d.includes("*")) return back(vr, "cats"); // Hotline A item 38: 1 then star is star (back), never the Soft Hop
-    if (!d) return back(vr, "balloon-pick", { c, f, k: "1" }); // pound or no second digit: Soft Hop
-    return back(vr, "balloon-pick", { c, f, k: `1${d}` });
+    if (!d) return back(vr, "balloon-pick", { c, f, k: first }); // pound or no second digit: the first key alone
+    return back(vr, "balloon-pick", { c, f, k: `${first}${d}` });
   },
 
   async "balloon-pick"(ctx, vr) {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
+    // item 47: an Admin-added balloon has no item number for box 154: straight to the date, as other categories' items
+    if (!balloonEntry(p.name)) return back(vr, "date", { p: p.id });
     return back(vr, "balloon", { p: p.id, f }); // P21: the list's "free that date" filter comes along for star
   },
 
@@ -3962,8 +3954,10 @@ const handlers: Record<string, Handler> = {
   date(ctx, vr) {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined; // "another day" from box 25 or welcome back (Hark's audit H1, Nov 24, 2026)
-    // Pound after the digits finishes the date (audit M3): it is never read as part of the date
-    const g = keypad(vr, url("date-heard", { p, a }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" });
+    // Pound after the digits finishes the date (audit M3): it is never read as part of the date. Hotline A item 44: star
+    // ends the entry at once (it waited the whole date time as a "digit"); Twilio says which key ended it
+    // (FinishedOnKey), so date-heard tells star from silence. The date is 4 keys, so pound is never needed to end it.
+    const g = keypad(vr, url("date-heard", { p, a }), DATE_KEYS(vr));
     menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
     return bookNoInput(vr, ctx, "date", { p, a });
   },
@@ -3972,8 +3966,13 @@ const handlers: Record<string, Handler> = {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined;
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
-    if (!digits) return bookNoInput(vr, ctx, "date", { p, a });
-    if (digits.includes("*")) {
+    const star = ctx.body.FinishedOnKey === "*" || digits.includes("*"); // item 44: star ends the entry at once
+    if (!digits && !star) {
+      // no key (the screen now always answers, item 44): the same no-key handling as before, per screen
+      const n = ctx.query.get("n");
+      return ctx.query.get("s") === "n" && p && n ? bookNoInput(vr, ctx, "nearest-date", { p, d: n }) : bookNoInput(vr, ctx, "date", { p, a });
+    }
+    if (star) {
       // Hotline A item 45: from the nearest-days screen with nothing free, star is one step back: the item taken menu
       const n = ctx.query.get("n");
       if (p && n) return back(vr, "booked", { p, d: n });
@@ -4238,7 +4237,7 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 45: why the date question comes (slot taken_no_dates, waiting for Abraham's words: silent until
       // approved); star there goes back to the item taken menu (n = the taken date), not the item list
       sp(vr, ctx, "taken_no_dates", { item: p.name });
-      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
+      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), DATE_KEYS(vr)); // s: the nearest-date screen (S23); item 44: star at once
       menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }
@@ -6989,186 +6988,18 @@ const handlers: Record<string, Handler> = {
 
   /* ---- Staff voicemail access by phone (Abraham, Nov 13, 2026; preview only; every line a draft) ---- */
 
-  async "vma-pin"(ctx, vr) {
+  /* Hotline A item 27 (Dec 1, 2026): the old staff-access steps (one shared password, its own box menu, message
+     playing and password change) were replaced by the full voicemail on Nov 23, 2026 and no call reached them; they are
+     removed. These two names stay only as hand-offs: the Owner charge and call-out steps come back through them. */
+  "vma-pin"(ctx, vr) {
     if (!vmAccessActive()) return back(vr, "menu");
-    if (ctx.query.get("old") !== "1") return back(vr, "vm-start"); // Nov 23, 2026: the full voicemail replaces this
-    const from = ctx.session?.fromNumber ?? ctx.from;
-    if (await vmLockedUntil()) {
-      await logVmAccess(ctx.callSid, from, "refused_locked");
-      sp(vr, ctx, "vma_locked", undefined, { draftOk: true });
-      vr.hangup();
-      return vr;
-    }
-    // No password set yet: the default 1234 works (Abraham, Nov 16, 2026), so there is no "no password" refusal
-    const t = Number(ctx.query.get("t") || 0);
-    const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-pin-check", { t }), method: "POST" });
-    sp(g, ctx, "vma_pin");
-    vr.hangup(); // no password entered
-    return vr;
+    return back(vr, "vm-start"); // the full voicemail's own sign-in (a box password set in Admin, item 13)
   },
 
-  async "vma-pin-check"(ctx, vr) {
-    if (!vmAccessActive()) return back(vr, "menu");
-    const from = ctx.session?.fromNumber ?? ctx.from;
-    if (await vmLockedUntil()) {
-      await logVmAccess(ctx.callSid, from, "refused_locked");
-      sp(vr, ctx, "vma_locked", undefined, { draftOk: true });
-      vr.hangup();
-      return vr;
-    }
-    if (await checkVmPin(ctx.body.Digits || "")) {
-      await logVmAccess(ctx.callSid, from, "ok");
-      await updateSession(ctx.callSid, { data: { vmaOk: 1 } }, ctx.session);
-      return back(vr, "vma-box");
-    }
-    await logVmAccess(ctx.callSid, from, "wrong_pin");
-    const t = Number(ctx.query.get("t") || 0) + 1;
-    if (t >= VM_PIN_TRIES) {
-      await lockVmAccess(ctx.callSid, from);
-      sp(vr, ctx, "vma_locked", undefined, { draftOk: true });
-      vr.hangup();
-      return vr;
-    }
-    sp(vr, ctx, "vma_wrong", undefined, { draftOk: true });
-    return back(vr, "vma-pin", { t });
-  },
-
-  async "vma-box"(ctx, vr) {
+  "vma-box"(ctx, vr) {
     if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (ctx.session?.data.vmMine) return back(vr, "vm-main", { s: 1 }); // back to the full voicemail main menu (Nov 23, 2026)
-    const n = Number(ctx.query.get("n") || 0);
-    if (n >= 3) {
-      vr.hangup();
-      return vr;
-    }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffMenus"), finishOnKey: "", action: url("vma-box-choice"), method: "POST" });
-    spCallOut(g, ctx, "vma_box", "To call a customer, press 0.");
-    return back(vr, "vma-box", { n: n + 1 });
+    return ctx.session?.data.vmMine ? back(vr, "vm-main", { s: 1 }) : back(vr, "vm-start");
   },
-
-  async "vma-box-choice"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (ctx.body.Digits === "0" && callOutActive()) return back(vr, "vma-out"); // call a customer out (off on live for now)
-    if (ctx.body.Digits === "*") return back(vr, "vma-newpin"); // change the password (Abraham, Nov 15, 2026)
-    if (ctx.body.Digits === "7") return back(vr, "vma-charge"); // Owner custom charge through Sola PhonePay (Nov 14, 2026)
-    const key = BOX_BY_NUMBER[ctx.body.Digits ?? ""];
-    if (!key) {
-      sp(vr, ctx, "not_valid");
-      return back(vr, "vma-box");
-    }
-    const box = await vmBox(key);
-    const list = await vmaMessages(box.id);
-    if (!list.length) {
-      sp(vr, ctx, "vma_none", undefined, { draftOk: true });
-      return back(vr, "vma-box");
-    }
-    sp(vr, ctx, "vma_count", { count: list.length }, { draftOk: true });
-    return back(vr, "vma-play", { b: box.id, i: 0 });
-  },
-
-  async "vma-play"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const b = Number(ctx.query.get("b"));
-    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
-    const i = Math.max(0, Number(ctx.query.get("i") || 0));
-    const list = await vmaMessages(b);
-    const v = list[i];
-    if (!v) {
-      const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffMenus"), finishOnKey: "", action: url("vma-box"), method: "POST" });
-      sp(g, ctx, "vma_end", undefined, { draftOk: true });
-      vr.hangup();
-      return vr;
-    }
-    const when = vmaWhen(v.createdAt);
-    sp(vr, ctx, "vma_message", { n: i + 1, number: v.fromNumber ? readBack(v.fromNumber) : "a withheld number", date: when.date, time: when.time }, { draftOk: true });
-    vr.play(voicemailPlayLink(v.id, 1));
-    return back(vr, "vma-options", { b, i, v: v.id });
-  },
-
-  "vma-options"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const p = { b: ctx.query.get("b") ?? undefined, i: ctx.query.get("i") ?? undefined, v: ctx.query.get("v") ?? undefined };
-    const n = Number(ctx.query.get("n") || 0);
-    if (n >= 3) {
-      vr.hangup();
-      return vr;
-    }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffMenus"), finishOnKey: "", action: url("vma-choice", p), method: "POST" });
-    spCallOut(g, ctx, "vma_options", "To call this person back, press 4.");
-    return back(vr, "vma-options", { ...p, n: n + 1 });
-  },
-
-  async "vma-choice"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const b = Number(ctx.query.get("b"));
-    if (!(await vmaBoxOk(b))) return back(vr, "vma-box"); // M64 phone side: only the boxes on this menu, never a box typed into the address
-    const i = Number(ctx.query.get("i") || 0);
-    const id = Number(ctx.query.get("v"));
-    const d = ctx.body.Digits;
-    if (d === "1") return back(vr, "vma-play", { b, i });
-    if (d === "2") return back(vr, "vma-play", { b, i: i + 1 });
-    if (d === "*") return back(vr, "vma-box");
-    const [v] = Number.isInteger(id) ? await db.select().from(schema.voicemails).where(and(eq(schema.voicemails.id, id), eq(schema.voicemails.boxId, b))).limit(1) : [];
-    if (d === "3" && v) {
-      await db.update(schema.voicemails).set({ heardAt: new Date() }).where(eq(schema.voicemails.id, v.id));
-      await track(ctx.callSid, "vm_access", `Voicemail marked as heard by phone (message ${v.id})`, { voicemailId: v.id });
-      sp(vr, ctx, "vma_heard", undefined, { draftOk: true });
-      return back(vr, "vma-options", { b, i, v: v.id });
-    }
-    if (d === "4" && v && callOutActive()) {
-      const to = callbackNumber(v.fromNumber);
-      if (!to) {
-        sp(vr, ctx, "vma_no_number", undefined, { draftOk: true });
-        return back(vr, "vma-options", { b, i, v: v.id });
-      }
-      await track(ctx.callSid, "vm_access", `Called back ${to} from voicemail by phone (message ${v.id})`, { voicemailId: v.id, to });
-      sp(vr, ctx, "vma_calling", undefined, { draftOk: true });
-      // Shows (845) 777-7585; after the call, back to this message's options
-      vr.dial({ callerId: CALLBACK_CALLER_ID, action: url("vma-options", { b, i, v: v.id }), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
-      return vr;
-    }
-    sp(vr, ctx, "not_valid");
-    return back(vr, "vma-options", { b, i, v: ctx.query.get("v") ?? undefined });
-  },
-
-  /** Change the password by phone (Abraham, Nov 15, 2026): new password twice, then the Owner is emailed. */
-  "vma-newpin"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-newpin-again"), method: "POST" });
-    sp(g, ctx, "vma_newpin", undefined, { draftOk: true });
-    return back(vr, "vma-box");
-  },
-
-  async "vma-newpin-again"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const pin = ctx.body.Digits || "";
-    if (!validPin(pin)) {
-      sp(vr, ctx, "vma_newpin_bad", undefined, { draftOk: true });
-      return back(vr, "vma-newpin");
-    }
-    // only a scrambled (hashed) copy is kept between the two entries
-    await updateSession(ctx.callSid, { data: { vmaNewPin: await bcrypt.hash(pin, 8) } }, ctx.session);
-    const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-newpin-save"), method: "POST" });
-    sp(g, ctx, "vma_newpin_again", undefined, { draftOk: true });
-    return back(vr, "vma-box");
-  },
-
-  async "vma-newpin-save"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    const first = ctx.session?.data.vmaNewPin;
-    const pin = ctx.body.Digits || "";
-    await updateSession(ctx.callSid, { data: { vmaNewPin: undefined } }, ctx.session);
-    if (!first || !validPin(pin) || !(await bcrypt.compare(pin, first))) {
-      sp(vr, ctx, "vma_newpin_bad", undefined, { draftOk: true });
-      return back(vr, "vma-newpin");
-    }
-    await vmPinChangedByPhone(ctx.callSid, ctx.session?.fromNumber ?? ctx.from, pin);
-    await track(ctx.callSid, "vm_access", "Voicemail password changed by phone", {});
-    sp(vr, ctx, "vma_newpin_saved", undefined, { draftOk: true });
-    return back(vr, "vma-box");
-  },
-
-  /* ---- Owner custom charge through Sola PhonePay (Abraham, Nov 14, 2026); only after the voicemail password ---- */
 
   /*
    * Owner custom charge (Abraham, Nov 24, 2026): no amount on our line (Sola PhonePay asks for it itself) and no hold
