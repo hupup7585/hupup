@@ -159,3 +159,14 @@ describe("cancel asks to refund (decision, Nov 30, 2026, 10:05 PM ET)", () => {
     expect(await books(id, "cancellation_fee")).toEqual([]);
   });
 });
+
+describe("a refund from the cancel question is in Status History (audit, Dec 1, 2026)", () => {
+  it("'Refunded $X (Card (Sola)) · Sola ref ...: order cancelled', with the staff member", async () => {
+    const id = await cancelled([["sola", 9000, "S900", "9999"]]);
+    await confirmRefundOffer(id, [{ ref: "S900", cents: 9000 }], 4, "cancel", cards().f);
+    const rows = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    const line = rows.find((r) => r.reason?.startsWith("Refunded $90.00 (Card (Sola)) · Sola ref R"));
+    expect(line).toMatchObject({ userId: 4 });
+    expect(line!.reason).toMatch(/: order cancelled$/);
+  });
+});
