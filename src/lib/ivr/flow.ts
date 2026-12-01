@@ -79,7 +79,7 @@ import { isPreviewCall } from "./preview";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
-import { CATALOG_ENDINGS, spellOut, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
+import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
@@ -3089,10 +3089,16 @@ const handlers: Record<string, Handler> = {
     }
     const keep = ctx.query.get("add") === "1" ? catPart(ctx, part) : "";
     const typedUp = await callSpokenAnswer(ctx, Number(ctx.query.get("a")));
-    const said = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");
+    const heardAll = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");
+    // Hotline A item 55: the whole address said in one go ("john.smith@gmail.com", "john at gmail dot com"): the first
+    // part keeps what came before the at symbol, and a good ending after it goes straight to the final check
+    const { local, domain } = splitSpokenEmail(heardAll);
+    const said = part === "domain" ? (domain ?? local) : local;
     // A21: nothing heard: the usual no-key path (its line, then the same question; ends after the Admin no-key time)
     if (!said && !keep) return idleNoKey(vr, ctx, "catalog-part", { part, add: ctx.query.get("add") ?? undefined });
-    await updateSession(ctx.callSid, { data: { [part === "domain" ? "catDomain" : "catLocal"]: keep + said, catStt: typedUp ? 1 : undefined } }, ctx.session);
+    const wholeAddress = part === "local" && domain && validDomain(domain) && validLocal(keep + said);
+    await updateSession(ctx.callSid, { data: { [part === "domain" ? "catDomain" : "catLocal"]: keep + said, ...(wholeAddress ? { catDomain: domain } : {}), catStt: typedUp ? 1 : undefined } }, ctx.session);
+    if (wholeAddress) return back(vr, "catalog-final");
     return back(vr, "catalog-got", { part });
   },
 

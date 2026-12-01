@@ -44,6 +44,27 @@ afterEach(() => {
   h.emailOk = true;
 });
 
+describe("item 55: a spoken email keeps its dots and at symbol", () => {
+  it("spokenLetters: 'john.smith@gmail.com' stays whole; spelled letters still lose speech periods", async () => {
+    const { spokenLetters } = await import("@/lib/ivr/catalog-keys");
+    expect(spokenLetters("john.smith@gmail.com")).toBe("john.smith@gmail.com");
+    expect(spokenLetters("john at gmail dot com")).toBe("john@gmail.com");
+    expect(spokenLetters("Y. O. S. S. I.")).toBe("yossi");
+    expect(spokenLetters("j o h n dot s m i t h.")).toBe("john.smith");
+  });
+  it("the whole address said in one go: both parts saved, straight to the final check (read back with 'dot' and 'at')", async () => {
+    h.session.data = { catLocal: "", catDomain: "" };
+    expect(redirect(await call("catalog-said", { SpeechResult: "john.smith@gmail.com" }, "part=local"))).toBe("catalog-final");
+    expect(h.session.data).toMatchObject({ catLocal: "john.smith", catDomain: "gmail.com" });
+    expect(said(await call("catalog-final")).join(" ")).toContain("j o h n dot s m i t h at gmail dot com");
+  });
+  it("only the first part said: read back as before", async () => {
+    h.session.data = { catLocal: "", catDomain: "" };
+    expect(redirect(await call("catalog-said", { SpeechResult: "john.smith" }, "part=local"))).toBe("catalog-got?part=local");
+    expect(h.session.data.catLocal).toBe("john.smith");
+  });
+});
+
 describe("item 54: star, 9 and pound work while saying the email", () => {
   it("the listening step passes one key on (no pound swallowed)", async () => {
     const xml = await call("catalog-part", {}, "part=local");
