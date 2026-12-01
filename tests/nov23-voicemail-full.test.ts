@@ -293,11 +293,10 @@ describe("M64 phone side (Nov 28, 2026): a signed-in person opens only their own
     expect(redirect(await call("vm-sbox", {}, `b=${mainBoxId}`))).not.toBe("vm-main?s=1"); // the general voicemail is shared
     h.session.data = before;
   });
-  it("the older access menu (vma) never plays a personal box typed into the address", async () => {
+  it("the older access menu (vma) is gone (Hotline A item 27): a typed-in address only hands over to the full voicemail", async () => {
     const before = { ...h.session.data };
     h.session.data = { ...h.session.data, vmaOk: 1 };
     const xml = await call("vma-play", {}, `b=${ownerBox}&i=0`);
-    expect(redirect(xml)).toBe("vma-box");
     expect(xml).not.toContain("<Play>");
     h.session.data = before;
   });

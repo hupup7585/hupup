@@ -797,53 +797,6 @@ export const SCREENS: Record<string, ScreenInfo> = {
     "keys": "12",
     "combos": []
   },
-  "vma-pin": {
-    "choice": "vma-pin-check",
-    "lines": [
-      "vma_locked",
-      "vma_pin"
-    ],
-    "keys": "",
-    "combos": []
-  },
-  "vma-box": {
-    "choice": "vma-box-choice",
-    "lines": [],
-    "keys": "07",
-    "combos": []
-  },
-  "vma-play": {
-    "choice": "vma-box",
-    "lines": [
-      "vma_end",
-      "vma_message"
-    ],
-    "keys": "",
-    "combos": []
-  },
-  "vma-options": {
-    "choice": "vma-choice",
-    "lines": [],
-    "keys": "1234",
-    "combos": []
-  },
-  "vma-newpin": {
-    "choice": "vma-newpin-again",
-    "lines": [
-      "vma_newpin"
-    ],
-    "keys": "",
-    "combos": []
-  },
-  "vma-newpin-again": {
-    "choice": "vma-newpin-save",
-    "lines": [
-      "vma_newpin_bad",
-      "vma_newpin_again"
-    ],
-    "keys": "",
-    "combos": []
-  },
   "vma-charge": {
     "choice": "vma-charge-go",
     "lines": [
