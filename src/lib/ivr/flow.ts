@@ -3487,7 +3487,7 @@ const handlers: Record<string, Handler> = {
    */
   async "cs-closed"(ctx, vr) {
     await track(ctx.callSid, "step", "Bookings key 0: customer service closed (after-hours set)");
-    const g = keypad(vr, url("cs-closed-key"), { timeout: T(vr, "timerCsClosedKey") });
+    const g = keypad(vr, url("cs-closed-key", { n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCsClosedKey") });
     menuRun(g, ctx, "after_hours_closed", ["after_hours_closed", "after_hours_auto", "after_hours_message"]); // the hours line: bookings menu only (Nov 26, 2026)
     const live = await vmBoxLive("4"); // S18: a switched-off customer service box uses Main
     if (!live.box.enabled) return vmOffLine(ctx, vr); // T17: customer service and Main both switched off
@@ -3506,8 +3506,16 @@ const handlers: Record<string, Handler> = {
         await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "voicemail" ? "browsing" : ctx.session.outcome, data: { missed: undefined, vmEntry: undefined, vmReached: undefined } }, ctx.session);
       return back(vr, d === "1" ? "cats" : "book");
     }
+    // Hotline A item 22: pound skips to the tone, as on every voicemail greeting (it said "not a valid selection" and
+    // played the message again); wrong keys replay it at most VM_GREETING_REPLAYS times, then the tone
+    const wrong = Number(ctx.query.get("n") || 0) + 1;
+    if (d === "#" || wrong > VM_GREETING_REPLAYS) {
+      const live = await vmBoxLive("4");
+      if (!live.box.enabled) return vmOffLine(ctx, vr);
+      return vmRecord(vr, live.box, live.x);
+    }
     sp(vr, ctx, "not_valid");
-    return back(vr, "cs-closed");
+    return back(vr, "cs-closed", { n: wrong });
   },
 
   /**
