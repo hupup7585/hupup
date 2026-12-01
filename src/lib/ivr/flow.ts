@@ -1464,7 +1464,7 @@ function resumeActive(ctx: Ctx, env: Record<string, string | undefined> = proces
 
 /** The cart the Shabbes cut-off saved on this number's last call goes back to stock (welcome back takes it over). */
 async function releaseSavedCart(ctx: Ctx) {
-  const from = toE164(ctx.session?.fromNumber ?? ctx.from);
+  const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return;
   const last = await cartSession(ctx, from);
   if (!last?.data?.shabbesSaved) return;
@@ -1477,7 +1477,7 @@ async function releaseSavedCart(ctx: Ctx) {
  * or the cart cleared), never for a paid order, and only items whose dates have not passed.
  */
 async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: string; qty: number; date: string; pickup: string; span: number | null }[]> {
-  const from = toE164(ctx.session?.fromNumber ?? ctx.from);
+  const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return [];
   const last = await cartSession(ctx, from);
   const left = (last?.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
@@ -3140,7 +3140,9 @@ const handlers: Record<string, Handler> = {
     const email = catalogEmailOf(ctx);
     if (!email) return back(vr, "catalog-email");
     if (d === "1") {
-      const phone = toE164(ctx.session?.fromNumber ?? ctx.from);
+      // Hotline A item 15: saved only with a real US caller ID; every hidden caller ID (+266696687) is the same number,
+      // so saving there would offer one stranger's email to the next anonymous caller
+      const phone = usPhone(ctx.session?.fromNumber ?? ctx.from);
       if (phone) {
         const found = await customerByPhone(phone);
         if (found) await db.update(schema.customers).set({ email }).where(eq(schema.customers.id, found.id));
@@ -4801,7 +4803,7 @@ const handlers: Record<string, Handler> = {
     if (["1", "2", "3"].includes(d) && ctx.session?.data.addrFails) await updateSession(ctx.callSid, { data: { addrFails: 0 } }, ctx.session);
     if (d === "*") return ctx.session?.data.name && !ctx.session.data.nameFromDirectory ? back(vr, "ask", { f: "name" }) : back(vr, "cart"); // star: one step back
     if (d === "1") {
-      await updateSession(ctx.callSid, { data: { dirPhone: toE164(ctx.from) ?? undefined } }, ctx.session);
+      await updateSession(ctx.callSid, { data: { dirPhone: usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined } }, ctx.session);
       sp(vr, ctx, "lookup_hold");
       return back(vr, "addr-found");
     }
@@ -5526,7 +5528,7 @@ const handlers: Record<string, Handler> = {
     if (!quote.ok) {
       return back(vr, "addr-outside"); // Batch 2 item 6: approved addr_outside line
     }
-    const phone = data.phone || toE164(ctx.from);
+    const phone = data.phone || usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: never a hidden caller ID
     const customerId = await upsertCustomer(db, {
       name: data.name,
       phone,
