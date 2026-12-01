@@ -3716,6 +3716,12 @@ const handlers: Record<string, Handler> = {
     const hs = (await getSettings()) as never;
     for (const l of lines) if (l.state === "free" && !l.span && l.pk && friMutzeOffered(l.d, hs) && l.pk === friMutzePickup(l.d)) mutze.add(l.d);
     if (mutze.size !== (ctx.session?.data.mutzeDays ?? []).length) await updateSession(ctx.callSid, { data: { mutzeDays: [...mutze] } }, ctx.session);
+    // Phone audit 2 (Dec 1, 2026): a Thursday kept to Sunday on the last call (Box 18 key 4, picked up Monday) stays kept
+    // the same way, so a new item for that Thursday goes on the same booking with the same Monday pickup (never a second
+    // booking picked up as usual)
+    const thuSun = new Set(ctx.session?.data.thuSunDays ?? []);
+    for (const l of lines) if (l.state === "free" && !l.span && l.pk && new Date(`${l.d}T12:00:00Z`).getUTCDay() === 4 && l.pk === addDays(l.d, 4)) thuSun.add(l.d);
+    if (thuSun.size !== (ctx.session?.data.thuSunDays ?? []).length) await updateSession(ctx.callSid, { data: { thuSunDays: [...thuSun] } }, ctx.session);
     await track(ctx.callSid, "step", `Unfinished cart checked again: ${lines.filter((l) => l.state === "free").length} free, ${lines.filter((l) => l.state === "taken").length} no longer free`, { lines });
     await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
     return back(vr, "resume-items");
