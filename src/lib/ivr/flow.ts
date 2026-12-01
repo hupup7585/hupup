@@ -3366,6 +3366,9 @@ const handlers: Record<string, Handler> = {
 
   "catalog-done"(ctx, vr) {
     if (ctx.body.Digits === "*") return back(vr, "menu"); // star: the main menu (box 109, Nov 22, 2026)
+    // Hotline A item 11: another key cut the goodbye off and the call ended with no word; the approved catalog goodbye
+    // ("Thank you for calling Hup Up Attractions!" and the shared "Bye for now!"), then the call ends
+    if (ctx.body.Digits) sp(vr, ctx, "catalog_bye");
     vr.hangup();
     return vr;
   },
