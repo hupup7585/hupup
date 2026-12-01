@@ -44,7 +44,7 @@ export async function orderPayments(orderId: number): Promise<OrderPayment[]> {
   return rows.map((r) => {
     const method = r.method ?? "";
     const gateway = Boolean(r.ref) && (method === "sola" || method === "stripe" || method === "sola_phonepay");
-    const source = !gateway || r.by_hand ? "Recorded by staff" : method === "stripe" || method === "sola_phonepay" ? "Phone" : r.staff_card || r.channel === "POS" ? "Staff card entry" : "Payment link";
+    const source = !gateway || r.by_hand ? "Recorded by staff" : method === "stripe" || method === "sola_phonepay" ? "Phone" : r.staff_card || r.channel === "POS" ? "Staff card entry" : r.channel === "WEB" ? "Website" : "Payment link"; // a website order (Dec 1, 2026): paid on the website
     const card = r.card_last4 ? `${r.card_type ? `${r.card_type} ` : ""}ending ${r.card_last4}` : null;
     return { at: new Date(r.created_at), cents: Number(r.amount_cents), way: paymentWay(method), ref: r.ref, card, source };
   });

@@ -187,3 +187,12 @@ describe("orders paid in Sola but still waiting: the sweep records them (never a
     expect(list.find((x) => x.refNum === "NEW-1")).toMatchObject({ orderNumber: orderNumber(recent), customer: "Test Customer", cents: TOTAL, beforeStatus: "PENDING_PAYMENT", afterStatus: "CONFIRMED" });
   });
 });
+
+describe("the payment list says where each card payment came from (audit, Dec 1, 2026)", () => {
+  it("an order booked on the website: 'Website'", async () => {
+    const id = await waiting("PHONE");
+    await db.update(schema.orders).set({ channel: "WEB" }).where(eq(schema.orders.id, id));
+    await processSolaNotice(notice(id, "WEB-1"));
+    expect(await orderPayments(id)).toEqual([expect.objectContaining({ ref: "WEB-1", way: "Card (Sola)", source: "Website" })]);
+  });
+});
