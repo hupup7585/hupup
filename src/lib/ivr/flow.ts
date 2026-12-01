@@ -2093,6 +2093,9 @@ export function staffCallerId(from: string | null | undefined, env: Record<strin
   return toE164(from) ?? env.TWILIO_PHONE_NUMBER ?? undefined;
 }
 
+/** Hotline A item 9: the longest a spoken answer's Google read-back is waited for (then the computer voice). */
+export const READBACK_DEADLINE_MS = 4_000;
+
 /** Hotline A item 4: the longest the phone waits for the delivery quote (Twilio waits 15 s for each step). */
 export const QUOTE_DEADLINE_MS = 8_000;
 
@@ -4868,11 +4871,18 @@ const handlers: Record<string, Handler> = {
     await updateSession(ctx.callSid, { data: { heard: value } }, ctx.session);
     if (viaStt) {
       // Read back in the Google voice (never Twilio's Say); the draft wording plays on preview for Abraham's test
-      const links = await googleReadback(lineTemplate(ctx, "spoken_readback"), { text: spec.readBack(value) });
-      if (!links) return back(vr, "type", { f }); // Google voice not available: type it on the keypad instead
+      // Hotline A item 9: Google's read-back has a time limit (READBACK_DEADLINE_MS); slow or failed = the approved
+      // "I heard: ..." line in the computer voice, with the same Confirm ending (it switched the caller to keypad typing
+      // with no word of explanation)
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), READBACK_DEADLINE_MS);
+      });
+      const links = await Promise.race([googleReadback(lineTemplate(ctx, "spoken_readback"), { text: spec.readBack(value) }).catch(() => null), late]).finally(() => clearTimeout(timer));
       // Nov 23, 2026: the shared Confirm ending; 1 confirms, 2 records the answer again from the start of this step
       const g = keypad(vr, url("confirm", { f }));
-      for (const l of links) g.play(l);
+      if (links) for (const l of links) g.play(l);
+      else say(g, promptText(ctx.prompts, "heard", { value: spec.readBack(value) }));
       confirmEnd(g, ctx);
       return noInput(vr, ctx, "readback", { f });
     }
