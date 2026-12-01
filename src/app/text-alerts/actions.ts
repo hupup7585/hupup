@@ -10,7 +10,17 @@ import { ConsentBlockedError, TRANSACTIONAL_CONFIRMATION_SMS, consentState, reco
 import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 import { smsSignupNotActive, webConsentCopy } from "@/lib/sms-terms-v2";
 
-export type SignUpState = { ok?: boolean; error?: string; stopped?: boolean; promo?: boolean; orders?: boolean; alreadyPromo?: boolean };
+export type SignUpState = {
+  ok?: boolean;
+  error?: string;
+  stopped?: boolean;
+  promo?: boolean;
+  orders?: boolean;
+  alreadyPromo?: boolean;
+  /** Step 2 of the phone check: a code was texted to this number (shown as typed digits, e.g. "(845) 555-1234") */
+  codeSent?: boolean;
+  phone?: string;
+};
 
 const MAX_PER_PHONE_PER_DAY = 6; // 3 sign-ups x 2 boxes
 const MAX_PER_IP_PER_DAY = 20;
@@ -24,8 +34,16 @@ export async function signUpsDisabledReason(): Promise<string | null> {
   return null;
 }
 
+const shownPhone = (e164: string) => `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}`;
+
+/**
+ * Step 1 (phone check, Abraham, Nov 30, 2026, 10:14 PM ET): the form is checked and a 6-digit code is texted to the
+ * number. Nothing is signed up yet: no consent record, no confirmation text, no offers (only a pending row for 10
+ * minutes). The sign-up happens in verifySignUpCode once the right code is typed.
+ */
 export async function signUpForTexts(_prev: SignUpState, form: FormData): Promise<SignUpState> {
-  if (String(form.get("company") || "")) return { ok: true }; // honeypot: bots fill hidden fields
+  // honeypot: bots fill hidden fields; they see the code step, and nothing is sent or saved
+  if (String(form.get("company") || "")) return { codeSent: true, phone: "" };
   // Extra check E2 (Nov 27, 2026): US and Canadian numbers only (+1 and 10 digits), as the message says; a "+44..."
   // or other international number is refused, so nobody can make the site text numbers abroad
   const phone = toE164(String(form.get("phone") || ""));
@@ -48,6 +66,44 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   // Deep check Nov 30 03:00 Z14: the homepage "Stay Informed" form posts here too; its consent record names the homepage
   const pageUrl = `${config.siteUrl()}${form.get("source") === "/" ? "/" : "/text-alerts"}`; // the page the customer saw
 
+  // A number that replied STOP gets no code (only START and YES lift a STOP): the page says so, as before
+  const { numberStopped } = await import("@/lib/sms-consent");
+  if (await numberStopped(phone)) return { stopped: true };
+
+  const { SIGNUP_CODE_WORDS, createSignUpCode, endSignUpCode, signupCodeSms } = await import("@/lib/signup-code");
+  const firstName = String(form.get("firstName") || "").trim().slice(0, 60);
+  const made = await createSignUpCode({ phone, ip, userAgent, orders, promo, firstName, pageUrl });
+  if (made === "limit") return { error: SIGNUP_CODE_WORDS.tooManyCodes };
+  const r = await sendMessage({ to: phone, body: signupCodeSms(made.code), kind: "system", event: "signup_code", log: false });
+  if (!r.sent && (r.blocked || r.error)) {
+    await endSignUpCode(made.id);
+    if (r.blocked === "opted_out") return { stopped: true };
+    return { error: SIGNUP_CODE_WORDS.notSent };
+  }
+  return { codeSent: true, phone: shownPhone(phone) };
+}
+
+/**
+ * Step 2: the code typed on the page. Only the right code (the newest one for the number, within 10 minutes, fewer than
+ * 5 wrong tries) signs the number up, with the boxes, page and internet address from step 1, and the consent record
+ * says "verified by code". Then the usual approved confirmation texts go out.
+ */
+export async function verifySignUpCode(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+  if (String(form.get("company") || "")) return { codeSent: true, phone: "", error: undefined };
+  const { SIGNUP_CODE_WORDS, checkSignUpCode } = await import("@/lib/signup-code");
+  const digits = String(form.get("phone") || "").replace(/\D/g, "");
+  const phone = toE164(digits);
+  const shown = phone && /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone) ? shownPhone(phone) : "";
+  if (!phone || !shown) return { error: SIGNUP_CODE_WORDS.expired };
+  const disabled = await signUpsDisabledReason();
+  if (disabled) return { error: disabled };
+  const checked = await checkSignUpCode(phone, String(form.get("code") || ""));
+  if (!checked.ok) {
+    const msg = checked.reason === "wrong" ? SIGNUP_CODE_WORDS.wrong : checked.reason === "too_many_tries" ? SIGNUP_CODE_WORDS.tooManyTries : SIGNUP_CODE_WORDS.expired;
+    return { codeSent: checked.reason === "wrong", phone: shown, error: msg };
+  }
+  const { orders, promo, firstName, pageUrl } = checked.pending;
+  const { ip, userAgent } = checked;
   // Deep check 14:58 V31 (Nov 29, 2026): the limits are counted and this sign-up is written down as "pending" under a
   // lock on the number and the internet address, so many sign-ups at the same moment can't all pass the count before
   // any of them is saved (as the catalog boxes, V1). A pending sign-up counts its boxes until it is finished.
@@ -55,7 +111,7 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   const claimId = await claimSignUp(phone, ip, userAgent, boxes);
   if (claimId === null) return { error: "Too many sign-ups right now. Please try again tomorrow or call us." };
   try {
-    return await finishSignUp(form, { phone, ip, userAgent, pageUrl, orders, promo });
+    return await finishSignUp(firstName, claimId, { phone, ip, userAgent, pageUrl, orders, promo });
   } finally {
     await db.update(schema.auditLog).set({ after: { pending: false, boxes } }).where(eq(schema.auditLog.id, claimId));
   }
@@ -107,46 +163,47 @@ async function claimSignUp(phone: string, ip: string | null, userAgent: string |
   });
 }
 
-async function finishSignUp(form: FormData, x: { phone: string; ip: string | null; userAgent: string | null; pageUrl: string; orders: boolean; promo: boolean }): Promise<SignUpState> {
+async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: string; ip: string | null; userAgent: string | null; pageUrl: string; orders: boolean; promo: boolean }): Promise<SignUpState> {
   const { phone, ip, userAgent, pageUrl, orders, promo } = x;
   const [customer] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
   if (customer?.smsOptOut) return { stopped: true };
   // Decision D18: a number already signed up for promotional texts is told so (Abraham's words) and gets no text for the
   // promotions box: no YES request, no second confirmation. The order texts box, if also checked, goes on as usual.
-  const alreadyPromo = promo && Boolean(customer?.marketingOptIn);
+  // Phone check (Nov 30, 2026): a number on the list only through a website box saved without the code is not "already
+  // signed up": this proven sign-up is recorded (the confirmation text still goes only once per number, Z7)
+  const { unprovenWebPromo } = await import("@/lib/signup-code");
+  const alreadyPromo = promo && Boolean(customer?.marketingOptIn) && !(await unprovenWebPromo(phone));
   if (alreadyPromo && !orders) return { ok: true, alreadyPromo: true };
   const promoNew = promo && !alreadyPromo;
 
   const copy = webConsentCopy();
-  const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked", ip, userAgent, pageUrl };
+  // Phone check (Nov 30, 2026): the record says the number was proven by the code texted to it
+  const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: "checked; verified by code", ip, userAgent, pageUrl };
   let customerId = customer?.id;
   // Deep check Nov 30 06:00 A11: a number already signed up for order texts (its latest order-texts record is a sign-up)
   // does not get the order-texts confirmation again, so the form can't be used to text anyone's number over and over.
   // A number that stopped and signs up again still gets it. (Whether it is only ever the first time: decision 68.)
   const ordersAlreadyOn = orders && (await consentState(phone)).transactional?.action === "opt_in";
   // Deep check Nov 29 08:58 D14: after STOP then JOIN (promotions back on, order texts still stopped) the order box is
-  // refused by the consent rule (only START then YES lifts a STOP): the page says so instead of an error page
-  if (orders) {
-    try {
-      customerId = await recordConsent({ ...base, scope: "transactional", action: "opt_in", wording: copy.transactional });
-    } catch (e) {
-      if (e instanceof ConsentBlockedError) return { stopped: true };
-      throw e;
-    }
-  }
+  // refused by the consent rule (only START then YES lifts a STOP): the page says so instead of an error page.
   // Decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): a WEBSITE promotions sign-up is enrolled right away, with no YES
   // reply, and gets one confirmation text in his exact words. The phone key, staff sign-ups and START keep the YES step.
-  if (promoNew) {
-    try {
-      customerId = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing });
-    } catch (e) {
-      if (e instanceof ConsentBlockedError) return { stopped: true };
-      throw e;
-    }
+  // Phone check (Nov 30, 2026): the consent records and the end of this sign-up's "pending" claim are saved together, so
+  // the day limits never count one sign-up twice (as its record and as still pending) while its texts go out.
+  try {
+    customerId = await db.transaction(async (tx) => {
+      let id = customerId;
+      if (orders) id = await recordConsent({ ...base, scope: "transactional", action: "opt_in", wording: copy.transactional }, tx);
+      if (promoNew) id = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing }, tx);
+      await tx.update(schema.auditLog).set({ after: { pending: false, boxes: (orders ? 1 : 0) + (promo ? 1 : 0) } }).where(eq(schema.auditLog.id, claimId));
+      return id;
+    });
+  } catch (e) {
+    if (e instanceof ConsentBlockedError) return { stopped: true };
+    throw e;
   }
 
-
-  const firstName = String(form.get("firstName") || "").trim().slice(0, 60);
+  const firstName = firstNameIn.trim().slice(0, 60);
   if (firstName && customerId && !customer?.name) await db.update(schema.customers).set({ name: firstName }).where(eq(schema.customers.id, customerId));
 
   // One confirmation text per program joined (non-promotional).

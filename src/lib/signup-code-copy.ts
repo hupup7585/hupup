@@ -1,0 +1,21 @@
+/** Words for the website text sign-up phone check (no server code here: the page imports this file). */
+
+/** Abraham's words (Nov 30, 2026, 10:16 PM ET, approved, as written): the page after the right code, promotions joined. */
+export const PROMO_JOINED_LINE = "Your phone number has successfully joined our promos.";
+
+/**
+ * PROPOSED words for the code box, waiting for Abraham's OK (posted to Hark Nov 30, 2026). Not approved yet: do not
+ * treat as final. Kept in one place so the approved version replaces them here only.
+ */
+export const SIGNUP_CODE_WORDS = {
+  sentLine: (phone: string) => `We texted a 6-digit code to ${phone}. Enter it below to finish signing up.`,
+  label: "Code From Our Text",
+  button: "Confirm",
+  buttonPending: "Checking...",
+  startOver: "Start Over",
+  wrong: "That code is not right. Please check the text and try again.",
+  expired: "That code has expired. Please press Start Over for a new code.",
+  tooManyTries: "Too many wrong tries. Please press Start Over for a new code.",
+  tooManyCodes: "Too many codes were sent to this number. Please try again in an hour.",
+  notSent: "We could not text a code to this number. Please check the number or call us.",
+} as const;

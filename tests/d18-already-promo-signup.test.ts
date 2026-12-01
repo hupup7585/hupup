@@ -22,7 +22,7 @@ import { eq } from "drizzle-orm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { db, schema } from "@/lib/db";
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 import SignUpForm from "@/app/text-alerts/SignUpForm";
 import { ALREADY_PROMO_LINE, WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 
@@ -48,7 +48,7 @@ describe("D18: already signed up for promotional texts", () => {
   it("promotions box only: his line, no text sent, no YES request saved, never 'Check your phone'", async () => {
     await signedUp("+18455550181");
     h.texts.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455550181", marketing: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455550181", marketing: "on" }), h.texts);
     expect(r).toEqual({ ok: true, alreadyPromo: true });
     expect(h.texts).toEqual([]);
     expect(await db.select().from(schema.smsReenrollRequests).where(eq(schema.smsReenrollRequests.phone, "+18455550181"))).toEqual([]);
@@ -62,7 +62,7 @@ describe("D18: already signed up for promotional texts", () => {
   it("both boxes: the order texts sign-up goes on as usual (its own confirmation only), plus his line, never 'Check your phone'", async () => {
     await signedUp("+18455550182");
     h.texts.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455550182", marketing: "on", transactional: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455550182", marketing: "on", transactional: "on" }), h.texts);
     expect(r).toMatchObject({ ok: true, orders: true, promo: false, alreadyPromo: true });
     expect(h.texts).toHaveLength(1); // the order texts confirmation; nothing for the promotions box
     expect(h.texts[0].body).not.toMatch(/YES/);
@@ -74,13 +74,13 @@ describe("D18: already signed up for promotional texts", () => {
 
   it("a number not on the promotions list: signed up right away with Abraham's confirmation text (decision 17), never 'Check your phone'", async () => {
     h.texts.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455550183", marketing: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455550183", marketing: "on" }), h.texts);
     expect(r).toMatchObject({ ok: true, promo: true });
     expect(r.alreadyPromo).toBeFalsy();
     expect(h.texts).toHaveLength(1);
     const html = page(r);
     expect(h.texts[0].body).toBe(WEBSITE_PROMO_SIGNED_UP_SMS);
-    expect(html).toContain("Thank you, you are now signed up."); // Abraham, Nov 30, 12:29 AM
+    expect(html).toContain("Your phone number has successfully joined our promos."); // Abraham, Nov 30, 10:16 PM ET (phone check)
     expect(html).not.toContain("Check your phone");
     expect(html).not.toContain(ALREADY_PROMO_LINE);
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, "+18455550183"));

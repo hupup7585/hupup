@@ -14,7 +14,8 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded
 // YES request), so the texts are counted where they are sent
 vi.mock("@/lib/sms", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms")>()),
-  sendMessage: async (m: { to: string }) => (await new Promise((r) => setTimeout(r, 5)), h.texts.push(m.to), { ok: true, status: "sent" }),
+  // the phone check's code texts are not counted here (tests/signup-phone-check.test.ts counts them)
+  sendMessage: async (m: { to: string; body?: string }) => (await new Promise((r) => setTimeout(r, 5)), /Your code is/.test(m.body ?? "") || h.texts.push(m.to), { ok: true, status: "sent" }),
 }));
 vi.mock("@/lib/sms-reenroll", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms-reenroll")>()),
@@ -22,7 +23,7 @@ vi.mock("@/lib/sms-reenroll", async (orig) => ({
   requestPromoByCustomer: async (phone: string) => (await new Promise((r) => setTimeout(r, 5)), h.texts.push(phone), { sent: true, reason: "sent" }),
 }));
 
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -30,19 +31,34 @@ const form = (o: Record<string, string>) => {
   return f;
 };
 const TOO_MANY = "Too many sign-ups right now. Please try again tomorrow or call us.";
+const TOO_MANY_CODES = "Too many codes were sent to this number. Please try again in an hour.";
 
+// Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): at most 10 codes an hour from one address come first; the day limit
+// of 20 sign-ups per address still holds when the hours pass.
 describe("V31: sign-up limits hold when many arrive at once", () => {
-  it("30 promo sign-ups at the same moment from one address: 20 go through, 20 texts", async () => {
-    const r = await Promise.all(Array.from({ length: 30 }, (_, i) => signUpForTexts({}, form({ phone: `84555531${String(i).padStart(2, "0")}`, marketing: "on" }))));
-    expect(r.filter((x) => x.ok)).toHaveLength(20);
-    expect(r.filter((x) => x.error === TOO_MANY)).toHaveLength(10);
-    expect(h.texts).toHaveLength(20);
+  it("30 promo sign-ups at the same moment from one address: 10 codes, so 10 go through, 10 texts", async () => {
+    const r = await Promise.all(Array.from({ length: 30 }, (_, i) => signUpWithCode(form({ phone: `84555531${String(i).padStart(2, "0")}`, marketing: "on" }), h.texts)));
+    expect(r.filter((x) => x.ok)).toHaveLength(10);
+    expect(r.filter((x) => x.error === TOO_MANY_CODES)).toHaveLength(20);
+    expect(h.texts).toHaveLength(10);
   });
-  it("a finished sign-up no longer counts as pending (one at a time still stops at 20)", async () => {
+  it("a finished sign-up no longer counts as pending (one at a time, hour by hour, still stops at 20 a day)", async () => {
     h.ip = "198.51.100.32";
     h.texts.length = 0;
-    let ok = 0;
-    for (let i = 0; i < 22; i++) if ((await signUpForTexts({}, form({ phone: `84555532${String(i).padStart(2, "0")}`, marketing: "on" }))).ok) ok++;
-    expect(ok).toBe(20);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      let ok = 0;
+      let last: { error?: string } = {};
+      for (let i = 0; i < 22; i++) {
+        vi.setSystemTime(new Date(Date.UTC(2026, 11, 1, 12 + Math.floor(i / 10), i)));
+        const r = await signUpWithCode(form({ phone: `84555532${String(i).padStart(2, "0")}`, marketing: "on" }), h.texts);
+        if (r.ok) ok++;
+        else last = r;
+      }
+      expect(ok).toBe(20);
+      expect(last.error).toBe(TOO_MANY);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
