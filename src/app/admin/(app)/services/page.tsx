@@ -20,7 +20,7 @@ export default async function ServicesPage() {
         Services staff can add to any order, for example Setup. Each has a price and is taxable or not. Turned off, it no longer shows in Add Service; orders that already
         have it keep the price they were given. A service is never deleted.
       </p>
-      <ServicesList rows={rows.map((r) => ({ id: r.id, name: r.name, priceCents: r.priceCents, taxable: r.taxable, active: r.active }))} />
+      <ServicesList rows={rows.map((r) => ({ id: r.id, name: r.name, priceCents: r.priceCents, additionalPriceCents: r.additionalPriceCents, taxable: r.taxable, active: r.active }))} />
     </div>
   );
 }

@@ -77,5 +77,9 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   const { eq } = await import("drizzle-orm");
   const [c] = Number.isInteger(catalogId) ? await db.select().from(schema.serviceCatalog).where(eq(schema.serviceCatalog.id, catalogId)).limit(1) : [];
   if (!c || !c.active) return { ok: false, message: "That service is not on the Services list (or is turned off)." };
-  return run(() => addService(orderId, { name: c.name, amount: (c.priceCents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
+  // An "Additional item price" (Abraham, Dec 1, 2026, 3:49 PM ET, Setup "$90 for first and $35 for additional"): the
+  // first item at the price, each additional item of this order at that price
+  const { orderItemCount, setupPriceFor } = await import("@/lib/setup-addon");
+  const cents = setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null }, await orderItemCount(orderId));
+  return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }
