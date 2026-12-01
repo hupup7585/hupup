@@ -7,7 +7,7 @@ import { config, BUSINESS_NAME } from "@/lib/config";
 import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } from "@/lib/orders";
 import { RECEIPT_APPROVED, sendPhoneReceipt } from "@/lib/phone-receipt";
 import { ensureGroupPriced } from "@/lib/order-pricing";
-import { loadPromptOverrides, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
+import { loadPromptOverrides, promptAudio, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
 import { stripePhonePayMode, payConnector, payLast4, verifyPaySip } from "@/lib/phone-pay";
 import { paymentReceivedNotices, recordPaymentResult } from "@/lib/payment-result";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -57,6 +57,18 @@ function line(prompts: PromptOverrides, key: PromptKey) {
   return promptText(prompts, key);
 }
 
+/**
+ * Hotline Deep Check A item 35 (Dec 2026): the keypad payment lines play their uploaded recording (Phone Recordings),
+ * like every hotline line; the computer voice only when none is chosen (they were always the computer voice).
+ */
+function speak(target: { say: (attrs: never, text: string) => unknown; play: (url: string) => unknown }, prompts: PromptOverrides, key: PromptKey) {
+  const audio = promptAudio(prompts, key);
+  if (audio) target.play(audio);
+  else target.say(voice() as never, line(prompts, key));
+}
+/** Wrong keys after a decline before the call goes back to the hotline (its payment link menu). */
+const DECLINED_REPLAYS = 3;
+
 async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides, max = MAX_TRIES) {
   const group = await getPaymentGroup(orderId);
   if (!group || group.primary.order.status !== "PENDING_PAYMENT") {
@@ -93,12 +105,19 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
     action: payUrl("result", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max), c: due, ca: amountTok(orderId, sid, due) }),
   });
-  pay.prompt({ for: "payment-card-number" }).say(voice(), line(prompts, "pay_card_number"));
-  pay.prompt({ for: "expiration-date" }).say(voice(), line(prompts, "pay_expiration"));
-  pay.prompt({ for: "security-code" }).say(voice(), line(prompts, "pay_security_code"));
-  pay.prompt({ for: "postal-code" }).say(voice(), line(prompts, "pay_postal_code"));
-  pay.prompt({ for: "payment-processing" }).say(voice(), line(prompts, "pay_processing"));
+  speak(pay.prompt({ for: "payment-card-number" }) as never, prompts, "pay_card_number");
+  speak(pay.prompt({ for: "expiration-date" }) as never, prompts, "pay_expiration");
+  speak(pay.prompt({ for: "security-code" }) as never, prompts, "pay_security_code");
+  speak(pay.prompt({ for: "postal-code" }) as never, prompts, "pay_postal_code");
+  speak(pay.prompt({ for: "payment-processing" }) as never, prompts, "pay_processing");
   return vr;
+}
+
+/** "Sorry, that card did not go through. To try again, press 1. ... press 2." (pound arrives as a key, not as no key) */
+function declinedMenu(vr: VR, orderId: number, sid: string, tries: number, max: number, prompts: PromptOverrides, r: number) {
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
+  speak(g as never, prompts, "pay_declined");
+  vr.hangup();
 }
 
 export async function handlePayVoice(action: string, query: URLSearchParams, body: Record<string, string>): Promise<string> {
@@ -217,7 +236,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         if (fresh && !after?.orders.some((d) => d.order.status === "NEEDS_ATTENTION"))
           await sendPhoneReceipt(group.primary.customer?.email, { orderId, paidAt: new Date(), amountCents: cents, last4, name: group.primary.customer?.name }).catch(() => null);
       }
-      vr.say(voice(), line(prompts, "pay_success"));
+      speak(vr as never, prompts, "pay_success");
       vr.hangup(); // back to the hotline call, which carries on
       return vr.toString();
     }
@@ -228,14 +247,26 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup(); // the hotline emails the payment link
       return vr.toString();
     }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max) }), method: "POST" });
-    g.say(voice(), line(prompts, "pay_declined"));
-    vr.hangup();
+    declinedMenu(vr, orderId, sid, tries, max, prompts, 0);
     return vr.toString();
   }
 
   if (action === "retry") {
-    if (body.Digits === "1") {
+    // Item 35: pound or a key that is not a choice is not "no key": the shared "not a valid selection" line and the
+    // question again (a few times, then back to the hotline's payment link menu). 2, no key, or star: back to the hotline
+    // (its payment link menu), as the line says.
+    const d = body.Digits ?? "";
+    if (d && d !== "1" && d !== "2" && d !== "*") {
+      const r = Number(query.get("r") || 0) + 1;
+      if (r >= DECLINED_REPLAYS) {
+        vr.hangup();
+        return vr.toString();
+      }
+      speak(vr as never, prompts, "not_valid");
+      declinedMenu(vr, orderId, sid, tries, max, prompts, r);
+      return vr.toString();
+    }
+    if (d === "1") {
       // Deep check Nov 27 (item 27): no new card try once the Shabbes / Yom Tov cut-off has started (back to the
       // hotline call, which plays its cut-off)
       const { bookingCutoff } = await import("@/lib/jewish-calendar");
