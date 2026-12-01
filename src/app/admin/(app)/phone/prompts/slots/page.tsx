@@ -39,7 +39,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
   const allUploaded = count("uploaded") === slots.length;
   return (
     <div className="w-full">
-      <Link href="/admin/phone/prompts" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Hotline prompts</Link>
+      <Link href="/admin/phone/prompts" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Hotline Prompts</Link>
       <h1 className="mb-1 mt-2 text-2xl font-black sm:text-3xl">Recording Text List</h1>
       <p className="mb-4 text-muted">
         Every recording on the hotline, with its exact text. Abraham confirms each text word for word, with every comma, period and exclamation mark. Hark records it in Puck only after that, then uploads it here. A line without a recording keeps playing in the live voice (Puck).
@@ -51,7 +51,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
         return (
           <details className="card mb-4 p-4" data-computer-voice open={list.length > 0 && list.length <= 40}>
             <summary className="cursor-pointer font-bold">
-              Still the computer voice on a booking call: <span data-computer-voice-count>{list.length === 0 ? "none" : `${list.length} piece${list.length === 1 ? "" : "s"} still the computer voice`}</span>
+              Still the Computer Voice on a Booking Call: <span data-computer-voice-count>{list.length === 0 ? "None" : `${list.length} Piece${list.length === 1 ? "" : "s"} Still the Computer Voice`}</span>
             </summary>
             <p className="mt-2 text-sm text-muted">Every recording piece the booking path needs (the bounce house, laser tag and paddle boat lists, an item, its price, the date, &ldquo;To book the ...&rdquo;, &ldquo;Successfully added to your cart&rdquo;) that has no recording on the line yet: not uploaded, or uploaded but not put on the line with &ldquo;Use this one&rdquo;. Until it has one, a caller hears that piece in the computer voice. Click a piece to go to its slot.</p>
             {list.length > 0 && (
@@ -83,16 +83,16 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
         {sp.s && <input type="hidden" name="s" value={sp.s} />}
         <label className="block"><span className="label">Group</span>
           <select name="g" defaultValue={sp.g ?? ""} className="input">
-            <option value="">Every group</option>
+            <option value="">Every Group</option>
             {groups.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
         <button className="btn-ghost">Show</button>
-        <a className="btn-ghost" href="/admin/phone/prompts/slots/download">Download the list</a>
+        <a className="btn-ghost" href="/admin/phone/prompts/slots/download">Download the List</a>
       </form>
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Slot</th><th className="th">Exact text</th><th className="th">Status</th><th className="th">Next step</th></tr></thead>
+          <thead><tr><th className="th">Slot</th><th className="th">Exact Text</th><th className="th">Status</th><th className="th">Next Step</th></tr></thead>
           <tbody>
             {shown.map((x) => (
               <SlotRow

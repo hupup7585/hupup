@@ -14,7 +14,7 @@ export default function EmailSignatureForm({ initial, fallback }: { initial: str
         <span className="mt-1 block text-sm text-muted">The logo and &ldquo;Hup Up Attractions Inc.&rdquo; are at the top of every email; this signature is at the bottom. Phone numbers, emails and web addresses become links.</span>
       </label>
       <div className="flex items-center gap-3">
-        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save signature"}</button>
+        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save Signature"}</button>
         {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}
       </div>
     </form>

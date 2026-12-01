@@ -23,7 +23,7 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
             <tr className="text-left text-muted">
               <th className="py-2">Date</th>
               <th>Holiday</th>
-              <th>Calendar default</th>
+              <th>Calendar Default</th>
               <th className="w-44">Open or Closed</th>
               <th className="w-48">Hours</th>
               <th>Notes</th>
@@ -67,7 +67,7 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
             })
           }
         >
-          {pending ? "Saving..." : "Save changes"}
+          {pending ? "Saving..." : "Save Changes"}
         </button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{msg.text}</span>}
       </div>
@@ -88,7 +88,7 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
             })
           }
         >
-          Add day
+          Add Day
         </button>
       </div>
     </div>

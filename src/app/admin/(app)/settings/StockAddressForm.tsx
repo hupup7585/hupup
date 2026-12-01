@@ -14,7 +14,7 @@ export default function StockAddressForm({ initial }: { initial: string }) {
         <span className="mt-1 block text-xs text-muted">The Delivery screen uses it as the start of the day&rsquo;s run and the &ldquo;back to stock&rdquo; stop. Leave empty to start routes from the driver&rsquo;s location.</span>
       </label>
       <div className="flex items-center gap-3">
-        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save address"}</button>
+        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save Address"}</button>
         {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}
       </div>
     </form>

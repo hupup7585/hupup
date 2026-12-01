@@ -38,6 +38,6 @@ describe("Offers page intro", () => {
   });
   it("nothing else on the page changed: the switches and the holiday rentals are still there", () => {
     const page = readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8");
-    for (const s of ['name="laserThirdSetHalfOn"', 'name="offerThuSunOn"', 'name="offerFourthSundayOn"', "Chanukah and Chol Hamoed rentals", "Save offers"]) expect(page).toContain(s);
+    for (const s of ['name="laserThirdSetHalfOn"', 'name="offerThuSunOn"', 'name="offerFourthSundayOn"', "Chanukah and Chol Hamoed rentals", "Save Offers"]) expect(page).toContain(s);
   });
 });

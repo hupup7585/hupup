@@ -7,7 +7,7 @@ describe("stale drafts on All settings", () => {
   const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
   it("a draft for a setting not edited here renders only Discard, with the reason", () => {
     const stale = page.slice(page.indexOf('{draft && d.mode !== "edit" && ('), page.indexOf('{draft && d.mode === "edit" && ('));
-    expect(stale).toContain("Discard (now changed on its own page)");
+    expect(stale).toContain("Discard (Now Changed on Its Own Page)");
     expect(stale).not.toContain("publishAction");
   });
   it("Publish is offered only for settings edited here", () => {
@@ -20,7 +20,7 @@ describe("L1: Publish cannot be pressed twice while it is sending", () => {
   it("All settings and Phone screens use the Saving/Publishing button", () => {
     const b = readFileSync("src/components/staff/SubmitButton.tsx", "utf8");
     expect(b).toContain("useFormStatus");
-    expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (make live)</SubmitButton>');
-    expect(readFileSync("src/app/admin/(app)/phone/screens/DraftBanner.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (make live)</SubmitButton>');
+    expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>');
+    expect(readFileSync("src/app/admin/(app)/phone/screens/DraftBanner.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>');
   });
 });

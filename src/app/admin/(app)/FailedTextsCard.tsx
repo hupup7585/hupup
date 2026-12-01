@@ -24,7 +24,7 @@ export default async function FailedTextsCard() {
   return (
     <div className="card mb-5 border-2 border-[#C83A2F] p-5" data-failed-texts>
       <div className="mb-2 flex items-center justify-between">
-        <Link href="/admin/messages" className="text-lg font-bold text-[#8A1C14] hover:underline">Texts that did not go through ({rows.length})</Link>
+        <Link href="/admin/messages" className="text-lg font-bold text-[#8A1C14] hover:underline">Texts That Did Not Go Through ({rows.length})</Link>
         <span className="text-xs text-muted">Last 7 days</span>
       </div>
       <ul className="space-y-1 text-sm">

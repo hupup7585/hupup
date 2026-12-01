@@ -182,13 +182,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>}
 
-      {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline calls" reason={calls.reason} />}
-      {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What callers ask for" reason={journey.reason} />}
+      {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 
       {on("upcoming") && <div className="card overflow-x-auto p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{word("dashboard.upcoming")}</h2>
-          <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">All orders →</Link>
+          <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">All Orders →</Link>
         </div>
         {upcoming.length === 0 ? (
           <p className="py-8 text-center text-muted">No upcoming orders.</p>
@@ -196,7 +196,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr>
-                <th className="th">Order number</th><th className="th">Customer</th><th className="th">Event date</th>
+                <th className="th">Order Number</th><th className="th">Customer</th><th className="th">Event Date</th>
                 <th className="th">Items</th><th className="th">Channel</th><th className="th">Total</th><th className="th">Status</th>
               </tr>
             </thead>
@@ -219,7 +219,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/* Settings plan step 4 (the Dashboard is Owner only): a tick per card */}
       <details className="card mt-6 p-4" data-dashboard-cards open={sp.cardsSaved === "1" || undefined}>
-        <summary className="cursor-pointer font-bold">Cards shown{off.size ? ` (${off.size} hidden)` : ""}</summary>
+        <summary className="cursor-pointer font-bold">Cards Shown{off.size ? ` (${off.size} Hidden)` : ""}</summary>
         <p className="mt-1 text-sm text-muted">Tick the cards you want on the Dashboard. An unticked card is hidden (nothing is deleted). Warnings always show.{sp.cardsSaved === "1" && <b className="ml-1 text-navy" data-cards-saved>Saved.</b>}</p>
         <form action={saveDashboardCardsAction} className="mt-3">
           <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
@@ -230,7 +230,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </label>
             ))}
           </div>
-          <button className="btn mt-3" type="submit">Save cards shown</button>
+          <button className="btn mt-3" type="submit">Save Cards Shown</button>
         </form>
       </details>
     </div>

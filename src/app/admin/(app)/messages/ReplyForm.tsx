@@ -121,7 +121,7 @@ export default function ReplyForm({ phone }: { phone: string }) {
         <button type="button" className="btn-ghost" disabled={pending} onClick={() => (files.length >= MAX_FILES ? setError(`Up to ${MAX_FILES} files in one text. Remove one first.`) : input.current?.click())} data-attach>
           <Paperclip className="mr-1 inline h-4 w-4" aria-hidden /> Attach
         </button>
-        <button className="btn-dark" disabled={pending}>{pending ? "Sending..." : "Send text"}</button>
+        <button className="btn-dark" disabled={pending}>{pending ? "Sending..." : "Send Text"}</button>
         {files.length > 0 && <span className="text-xs text-muted">{files.length} file{files.length > 1 ? "s" : ""}, {mb(total)} of 5 MB</span>}
         {sent && <span className="text-sm font-semibold text-[#13895C]">Sent.</span>}
         {error && <span role="alert" className="text-sm font-semibold text-[#C83A2F]">{error}</span>}

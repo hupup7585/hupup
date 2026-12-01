@@ -72,10 +72,10 @@ export default async function WordsPage({ searchParams }: { searchParams: Promis
                 </form>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs">
                   {h.length > 0 && (
-                    <form action={undoWordsAction}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="section" value={section} /><ConfirmSubmit message="Undo the last change? The words from before it come back now. Press again later to step back further." className="font-semibold text-navy underline">Undo last change</ConfirmSubmit></form>
+                    <form action={undoWordsAction}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="section" value={section} /><ConfirmSubmit message="Undo the last change? The words from before it come back now. Press again later to step back further." className="font-semibold text-navy underline">Undo Last Change</ConfirmSubmit></form>
                   )}
                   {current !== d.text && (
-                    <form action={resetWordsAction}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="section" value={section} /><ConfirmSubmit message={`Reset to the original words ("${d.text}")?`} className="font-semibold text-navy underline">Reset to original</ConfirmSubmit></form>
+                    <form action={resetWordsAction}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="section" value={section} /><ConfirmSubmit message={`Reset to the original words ("${d.text}")?`} className="font-semibold text-navy underline">Reset to Original</ConfirmSubmit></form>
                   )}
                   <span className="text-muted">Original: “{d.text}”</span>
                 </div>

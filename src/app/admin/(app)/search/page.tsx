@@ -52,7 +52,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <Section title={word("search.orders")} n={r.orders.length}>
             {r.orders.map(({ order: o, name, phone }) => (
               <li key={o.id}><Link href={orderPath(o.id)} className={row}>
-                <span className="w-32 shrink-0 font-bold">Order number {orderNumber(o.id)}</span>
+                <span className="w-32 shrink-0 font-bold">Order Number {orderNumber(o.id)}</span>
                 <span className="min-w-0 flex-1 truncate">{name ?? "No name"}{phone ? ` · ${formatPhone(phone)}` : ""}{o.deliveryAddress ? ` · ${o.deliveryAddress}` : ""}</span>
                 <span className="shrink-0 text-muted"><DualDate iso={o.eventDate} style="short" /></span>
                 <StatusBadge status={o.status} />
@@ -79,7 +79,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <Section title={word("search.voicemails")} n={r.voicemails.length}>
             {r.voicemails.map((v) => (
               <li key={v.id}><Link href="/admin/voicemail" className={row}>
-                <span className="w-48 shrink-0 font-bold">{v.fromNumber ? formatPhone(v.fromNumber) : "Withheld number"}</span>
+                <span className="w-48 shrink-0 font-bold">{v.fromNumber ? formatPhone(v.fromNumber) : "Withheld Number"}</span>
                 <span className="min-w-0 flex-1 truncate text-muted">{v.transcription ?? `${v.durationSec} seconds`}</span>
                 <span className="shrink-0 text-xs text-muted">{inboxWhen(v.createdAt)}</span>
               </Link></li>
@@ -88,7 +88,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <Section title={word("search.calls")} n={r.calls.length}>
             {r.calls.map((c) => (
               <li key={c.callSid}><Link href="/admin/calls" className={row}>
-                <span className="w-48 shrink-0 font-bold">{c.fromNumber ? formatPhone(c.fromNumber) : "Withheld number"}</span>
+                <span className="w-48 shrink-0 font-bold">{c.fromNumber ? formatPhone(c.fromNumber) : "Withheld Number"}</span>
                 <span className="min-w-0 flex-1 truncate text-muted">{callOutcomeName(c.outcome)}</span>
                 <span className="shrink-0 text-xs text-muted">{inboxWhen(c.startedAt)}</span>
               </Link></li>
@@ -99,7 +99,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {staff.role === "owner" && (
         /* Settings plan step 4 (Owner only): a tick per kind of result */
         <details className="card mt-6 p-4" data-search-kinds open={sp.kindsSaved === "1" || undefined}>
-          <summary className="cursor-pointer font-bold">Kinds of results{off.size ? ` (${off.size} switched off)` : ""}</summary>
+          <summary className="cursor-pointer font-bold">Kinds of Results{off.size ? ` (${off.size} Switched Off)` : ""}</summary>
           <p className="mt-1 text-sm text-muted">Tick the kinds you want to see when you search. An unticked kind is not shown (nothing is deleted).{sp.kindsSaved === "1" && <b className="ml-1 text-navy" data-kinds-saved>Saved.</b>}</p>
           <form action={saveSearchKindsAction} className="mt-3">
             <input type="hidden" name="q" value={q} />
@@ -111,7 +111,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 </label>
               ))}
             </div>
-            <button className="btn mt-3" type="submit">Save kinds of results</button>
+            <button className="btn mt-3" type="submit">Save Kinds of Results</button>
           </form>
         </details>
       )}

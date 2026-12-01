@@ -61,7 +61,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   }
   const pickList = (name: string, multiple = false) => (
     <select name={name} className="input" multiple={multiple} size={multiple ? 6 : undefined} defaultValue={multiple ? [] : ""}>
-      {!multiple && <option value="">Pick a recording from the list</option>}
+      {!multiple && <option value="">Pick a Recording From the List</option>}
       {[...byArea.entries()].map(([a, list]) => (
         <optgroup key={a} label={a}>
           {list.map((x) => (
@@ -84,7 +84,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
               <span className="block font-semibold">{x.name} {recorded.has(l.ref) ? <span className="text-xs text-[#13895C]">(recorded)</span> : <span className="text-xs text-muted">(Google voice reads the text)</span>}</span>
               <span className="block text-sm text-muted">&ldquo;{x.text}&rdquo;</span>
             </span>
-            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: turn off" : "Off: turn on"}</button></form>
+            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</button></form>
             <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><button className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</button></form>
             <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><button className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</button></form>
             {(!layout || addedHere.includes(l.ref)) && <form action={removeLineAction}><H /><button className="text-sm font-bold text-[#C83A2F]">Remove</button></form>}
@@ -102,12 +102,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /></label>
       <label className="block"><span className="label">Where</span>
         <select name="at" className="input" defaultValue="">
-          <option value="0">At the start</option>
-          {Array.from({ length: count }, (_, i) => <option key={i} value={String(i + 1)}>After line {i + 1}</option>)}
-          <option value="">At the end</option>
+          <option value="0">At the Start</option>
+          {Array.from({ length: count }, (_, i) => <option key={i} value={String(i + 1)}>After Line {i + 1}</option>)}
+          <option value="">At the End</option>
         </select>
       </label>
-      <div className="flex items-end"><button className="btn-dark">Add (starts off)</button></div>
+      <div className="flex items-end"><button className="btn-dark">Add (Starts Off)</button></div>
     </form>
   );
   const keyName = (k: KeyDef) => {
@@ -124,20 +124,20 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   const products = await catalogItems();
   return (
     <div className="w-full" data-screen-editor={id}>
-      <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All phone screens</Link> · {screenArea(id)}</p>
+      <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
       <h1 className="text-2xl font-black sm:text-3xl">{screenLabel(id)}</h1>
       {SCREEN_EXPLANATIONS[id] && (
         <dl className="mt-2 grid gap-0.5 text-sm" data-screen-explain>
-          <div><dt className="inline font-semibold">What it does: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].what}</dd></div>
-          <div><dt className="inline font-semibold">Where the caller meets it: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].where}</dd></div>
+          <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].what}</dd></div>
+          <div><dt className="inline font-semibold">Where the Caller Meets It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].where}</dd></div>
           <div><dt className="inline font-semibold">Now: </dt><dd className="inline text-muted">{s.lines.length} recorded lines; keys that work here: {s.keys ? s.keys.split("").join(", ") : "none (the caller types or speaks)"}.</dd></div>
-          <div><dt className="inline font-semibold">If you change it: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
+          <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
       <details className="card my-3 p-4" data-screen-test>
-        <summary className="cursor-pointer font-bold">Test this screen</summary>
+        <summary className="cursor-pointer font-bold">Test This Screen</summary>
         {preview ? (
           <>
             <p className="mt-2 text-sm text-muted">Exactly what a caller gets on this screen right now, with the live recordings, Admin keys and timing. Run as a preview: nothing is saved and nothing shows in the call log.</p>
@@ -163,7 +163,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
               </ol>
             )}
             <details className="mt-2 text-xs">
-              <summary className="cursor-pointer text-muted">The phone instructions sent to Twilio (for checking)</summary>
+              <summary className="cursor-pointer text-muted">The Phone Instructions Sent to Twilio (For Checking)</summary>
               <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
             </details>
           </>
@@ -243,7 +243,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                     <td className="td">
                       {protectedKeys(id).includes(d) ? <b className="text-navy" data-key-protected>Protected{s.keys.includes(d) ? " (as built)" : ""}</b> : own ? <>{keyName(own)} {own.on ? <b className="text-[#13895C]">(on)</b> : <span className="text-muted">(off)</span>}{own.line ? <span className="text-muted"> · line: {info(own.line).name}</span> : null}</> : s.keys.includes(d) ? "As built" : <span className="text-muted">Not used</span>}
                     </td>
-                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><button className="text-xs font-bold text-[#C83A2F]">Back to as built</button></form>}</td>
+                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><button className="text-xs font-bold text-[#C83A2F]">Back to as Built</button></form>}</td>
                   </tr>
                 );
               })}
@@ -259,14 +259,14 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Its Line (For a New Key)</span><select name="line" className="input" defaultValue=""><option value="">None</option>{addedHere.map((r) => <option key={r} value={r}>{info(r).name}</option>)}</select></label>
             <label className="block"><span className="label">Go to (Menu or Step)</span><select name="target" className="input">{GO_TO_SCREENS.map((x) => <option key={x} value={x}>{x in SCREENS ? screenLabel(x) : x === "menu" ? "Main menu" : x}</option>)}</select></label>
             <label className="block"><span className="label">Ring (Extension)</span><select name="ext" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}</select></label>
-            <label className="block"><span className="label">Voicemail Box</span><select name="box" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}<option value="9">General Voicemail (key 9)</option></select></label>
+            <label className="block"><span className="label">Voicemail Box</span><select name="box" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}<option value="9">General Voicemail (Key 9)</option></select></label>
             <label className="block md:col-span-2"><span className="label">Play These Recordings (Hold Ctrl to Pick Several)</span>{pickList("lines", true)}</label>
             <label className="block"><span className="label">Add This Item</span><select name="productId" className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <label className="block md:col-span-2"><span className="label">Text to Send</span><input name="text" className="input" /></label>
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
-            <div className="flex items-end"><button className="btn-dark">Save key</button></div>
+            <div className="flex items-end"><button className="btn-dark">Save Key</button></div>
           </form>
           )}
           {!isProtectedScreen(id) && <p className="mt-2 text-xs text-muted">Only the box that matches &ldquo;What it does&rdquo; is used.</p>}

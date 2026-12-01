@@ -46,7 +46,7 @@ export function Card({ title, children, note }: { title: string; children: React
 export function MethodSelect({ defaultValue }: { defaultValue?: string }) {
   return (
     <select name="method" defaultValue={defaultValue ?? ""} className="input">
-      <option value="">Choose how it was paid</option>
+      <option value="">Choose How It Was Paid</option>
       {METHODS.map((m) => (
         <option key={m} value={m}>
           {m === "zelle" ? "Zelle" : m[0].toUpperCase() + m.slice(1)}
@@ -59,7 +59,7 @@ export function MethodSelect({ defaultValue }: { defaultValue?: string }) {
 export function CategorySelect({ categories, name = "category", defaultValue }: { categories: string[]; name?: string; defaultValue?: string }) {
   return (
     <select name={name} defaultValue={defaultValue ?? ""} className="input">
-      <option value="">Choose a category</option>
+      <option value="">Choose a Category</option>
       {categories.map((c) => (
         <option key={c} value={c}>
           {c}

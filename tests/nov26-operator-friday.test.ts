@@ -96,8 +96,8 @@ describe("every other line keeps Chatzos on Friday", () => {
 describe("Admin and the phone", () => {
   it("the Hours page: Winter closing and Summer closing fields, which one is in effect today; Friday may end at Season closing", () => {
     const page = readFileSync("src/app/admin/(app)/hours/page.tsx", "utf8");
-    expect(page).toContain("Winter closing");
-    expect(page).toContain("Summer closing");
+    expect(page).toContain("Winter Closing");
+    expect(page).toContain("Summer Closing");
     expect(page).toContain("In effect today");
     expect(page).toContain("seasonAt(new Date())");
     const actions = readFileSync("src/app/admin/(app)/hours/actions.ts", "utf8");

@@ -50,7 +50,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <input name="q" defaultValue={sp.q ?? ""} className="input max-w-md" placeholder="Search the words, a name or a screen" />
         {kind && <input type="hidden" name="kind" value={kind} />}
         <button className="btn-dark">Search</button>
-        {(kind || q) && <Link className="self-center text-sm text-navy underline" href="/admin/phone/library">Show all</Link>}
+        {(kind || q) && <Link className="self-center text-sm text-navy underline" href="/admin/phone/library">Show All</Link>}
       </form>
       <p className="mb-2 text-sm text-muted">{list.length} lines shown.</p>
       <ul className="grid gap-2">
@@ -73,7 +73,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                 </span>
               ))}
             </p>
-            {e.kind !== "voice" && <Link className="text-xs font-semibold text-navy underline" href={{ pathname: "/admin/phone/prompts", query: { q: e.key } }}>Edit in Hotline prompts</Link>}
+            {e.kind !== "voice" && <Link className="text-xs font-semibold text-navy underline" href={{ pathname: "/admin/phone/prompts", query: { q: e.key } }}>Edit in Hotline Prompts</Link>}
           </li>
         ))}
       </ul>
