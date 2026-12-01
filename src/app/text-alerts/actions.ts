@@ -97,6 +97,9 @@ export async function verifySignUpCode(_prev: SignUpState, form: FormData): Prom
   if (!phone || !shown) return { error: SIGNUP_CODE_WORDS.expired };
   const disabled = await signUpsDisabledReason();
   if (disabled) return { error: disabled };
+  // as step 1 (extra check E10): while sign-ups say "Not active yet", a direct post of a code records nothing either
+  const notActive = smsSignupNotActive();
+  if (notActive) return { error: notActive };
   const checked = await checkSignUpCode(phone, String(form.get("code") || ""));
   if (!checked.ok) {
     const msg = checked.reason === "wrong" ? SIGNUP_CODE_WORDS.wrong : checked.reason === "too_many_tries" ? SIGNUP_CODE_WORDS.tooManyTries : SIGNUP_CODE_WORDS.expired;

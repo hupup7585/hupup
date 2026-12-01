@@ -3,6 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import { verifySignUpCode, type SignUpState } from "@/app/text-alerts/actions";
 import { SIGNUP_CODE_WORDS } from "@/lib/signup-code-copy";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 
 /**
  * Step 2 of a website text sign-up (phone check, Abraham, Nov 30, 2026): the box for the 6-digit code texted to the
@@ -23,7 +24,7 @@ export default function SignUpCodeStep({ phone, done, onStartOver, idPrefix }: {
         </p>
       )}
       {canTry && (
-        <form action={action} className="space-y-4" noValidate>
+        <form action={action} onSubmit={keepFormSubmit(action)} className="space-y-4" noValidate>
           <input type="hidden" name="phone" value={phone} />
           <input name="company" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
           <label className="block" htmlFor={id}>

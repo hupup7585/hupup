@@ -13,7 +13,7 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
-type Props = { done?: { title: string; line: string }; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
+type Props = { done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
 
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
@@ -31,13 +31,13 @@ const stoppedLine = (smsNumber: string) => (
 );
 
 /** What the page shows once the right code was typed (phone check, Abraham, Nov 30, 2026). */
-function DoneView({ state, done, smsNumber }: { state: SignUpState; done: { title: string; line: string }; smsNumber: string }) {
+function DoneView({ state, done, smsNumber, joinedLine = PROMO_JOINED_LINE }: { state: SignUpState; done: { title: string; line: string }; smsNumber: string; joinedLine?: string }) {
   if (state.stopped) return stoppedLine(smsNumber);
   // Abraham, Nov 30, 2026, 10:16 PM ET (approved, as written): promotions joined after the right code
   if (state.promo) {
     return (
       <div data-signup-done data-promo-joined className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold">{PROMO_JOINED_LINE}</p>
+        <p className="text-xl font-bold">{joinedLine}</p>
       </div>
     );
   }
@@ -60,11 +60,11 @@ function DoneView({ state, done, smsNumber }: { state: SignUpState; done: { titl
   );
 }
 
-function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, onStartOver }: Props & { onStartOver: () => void }) {
+function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): nothing is signed up until the code texted to the number is typed
-  if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} />;
-  if (state.codeSent) return <SignUpCodeStep phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} />} />;
+  if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />;
+  if (state.codeSent) return <SignUpCodeStep phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />} />;
 
   return (
     <form action={action} onSubmit={keepFormSubmit(action)} className="space-y-6" noValidate>

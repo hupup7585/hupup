@@ -18,7 +18,7 @@ import { titleCase } from "@/lib/title-case";
  * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
  * already on the promotions list (no text is sent then).
  */
-type Props = { words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
+type Props = { joinedLine?: string; words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
 
 /** "Start Over" on the code step brings back an empty form (a new round). */
 export default function StayInformed(props: Props) {
@@ -26,7 +26,7 @@ export default function StayInformed(props: Props) {
   return <StayInformedRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
 }
 
-function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, onStartOver }: Props & { onStartOver: () => void }) {
+function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   const stoppedLine = (
     <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -43,7 +43,7 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
         {s.alreadyPromo ? (
           <p data-already-promo className="text-lg font-bold">{ALREADY_PROMO_LINE}</p>
         ) : (
-          <p className="text-lg font-bold" data-promo-joined>{PROMO_JOINED_LINE}</p>
+          <p className="text-lg font-bold" data-promo-joined>{joinedLine}</p>
         )}
       </div>
     );
