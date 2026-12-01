@@ -7275,6 +7275,10 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       await ownKey(full, vr, screen, own);
     } else {
       await handler(full, vr);
+      // Hotline Deep Check A item 60 (Dec 2026): a step that puts an item on hold can finish just after the caller hung
+      // up, when the hang-up step has already released the call's holds: that new hold stayed until it ran out. Such a
+      // step now checks whether the call has ended and releases what it held.
+      if (CART_ADD_ACTIONS.has(ctx.action) && !isPreviewCall(ctx.callSid)) await releaseIfCallEnded(ctx.callSid).catch((e) => console.error("[release after hang-up]", e));
       // lines added in Admin at the end of this screen (only those turned on)
       const g = LAST_GATHER.get(vr);
       const extra = editorOf(ctx).e.extra[ctx.action];
@@ -7320,6 +7324,15 @@ async function messageRecordingOnCall(callSid: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Item 60: the call already ended (its hang-up step ran): release the holds this call still has (not a cart the
+ *  Shabbes cut-off saved), as the hang-up step does. */
+async function releaseIfCallEnded(callSid: string) {
+  const s = await getSession(callSid);
+  if (!s || s.status !== "completed" || s.data?.shabbesSaved) return;
+  for (const id of new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])) await cancelHold(id);
+  for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await cancelHold(l.holdId);
 }
 
 export async function handleCallStatus(callSid: string, status: string) {
