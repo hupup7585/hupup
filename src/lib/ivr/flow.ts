@@ -5972,9 +5972,11 @@ const handlers: Record<string, Handler> = {
     // Before a new try (Dec 1, 2026): an earlier try of this call that could not be confirmed is looked up in Sola again
     // first; a charge found counts (paid), so the caller is never charged twice
     const prev = [...earlier].filter((e) => e.result !== NOT_CONNECTED).sort((x, y) => y.id - x.id)[0];
-    if (prev || earlier.some((e) => e.result === "unclear" || e.result === "check_failed")) {
+    if (prev) {
+      // only the previous try (one check, under 10 seconds: Twilio waits 15); earlier unclear tries are looked at by the
+      // new try's own check and voided after a paid try, as before
       const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
-      if (await recheckUnconfirmedPhoneTries(group.orders.map((d) => d.order.id), { alsoTryIds: prev ? [prev.id] : [] }).catch(() => false)) {
+      if (await recheckUnconfirmedPhoneTries(group.orders.map((d) => d.order.id), { onlyTryIds: [prev.id] }).catch(() => false)) {
         await track(ctx.callSid, "step", "Card payment: an earlier try was found approved in Sola before the next try; paid");
         return back(vr, "pay-approved", { o });
       }

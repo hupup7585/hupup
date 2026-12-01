@@ -396,12 +396,15 @@ export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
 }
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
-export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<{ ok: boolean; error: string | null }> {
+export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = VOID_TIMEOUT_MS): Promise<{ ok: boolean; error: string | null }> {
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {
     const res = await fetcher("https://x1.cardknox.com/gatewayjson", {
       method: "POST",
+      // Phone Line item 3 (Dec 1, 2026): a void never holds the caller's line; no answer in time = "could NOT be voided"
+      // (the Owner is emailed to check it in Sola), never a dropped call
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: BUSINESS_NAME, xSoftwareVersion: "1.0", xCommand: "cc:void", xRefNum: refNum }),
     });
@@ -445,6 +448,10 @@ export async function endPayLeg(paySid: string | null | undefined, fetcher: type
  */
 /** The whole after-call payment check stays under this (Twilio waits 15 seconds for our answer). */
 export const CHECK_BUDGET_MS = 9_000;
+/** The caller hears our answer within this, whatever else runs after a paid try (the rest finishes after the reply). */
+export const ANSWER_BUDGET_MS = 12_000;
+/** One Sola void never waits longer than this. */
+export const VOID_TIMEOUT_MS = 5_000;
 
 export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
@@ -573,7 +580,16 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
     await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at, c.paid.cardType);
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
-    await voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher);
+    // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
+    // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
+    const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));
+    const left = Math.max(500, ANSWER_BUDGET_MS - (Date.now() - checkStart));
+    let done = false;
+    await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, left))]);
+    if (!done) {
+      const { runLater } = await import("@/lib/speech-to-text");
+      runLater(() => job);
+    }
     return { result: "paid" };
   }
   // Hark's payment check (Nov 28, 2026, suspicion 1): the watcher saw an approved charge of this amount in Sola while
@@ -710,17 +726,29 @@ export function phonePayDirectDial(
 export const PHONEPAY_NOT_REACHED = ["failed", "busy", "no-answer", "canceled"];
 
 /** The payment call on the main account ends for sure (it normally already has when the Dial action runs). */
-export async function endMainPayLeg(sid: string | null | undefined) {
+export async function endMainPayLeg(sid: string | null | undefined, waitMs = END_LEG_WAIT_MS) {
   if (!sid) return;
-  try {
-    const { getTwilio } = await import("@/lib/twilio-client");
-    const c = getTwilio();
-    const leg = c ? await c.calls(sid).fetch() : null;
-    if (c && leg && !["completed", "canceled", "failed", "busy", "no-answer"].includes(leg.status)) await c.calls(sid).update({ status: "completed" });
-  } catch {
-    /* already over */
+  const job = (async () => {
+    try {
+      const { getTwilio } = await import("@/lib/twilio-client");
+      const c = getTwilio();
+      const leg = c ? await c.calls(sid).fetch() : null;
+      if (c && leg && !["completed", "canceled", "failed", "busy", "no-answer"].includes(leg.status)) await c.calls(sid).update({ status: "completed" });
+    } catch {
+      /* already over */
+    }
+  })();
+  // Payment-path audit (Dec 1, 2026): a slow Twilio never holds the caller's line (Twilio waits 15 seconds for our answer):
+  // after waitMs the hang-up goes on after the reply
+  let done = false;
+  await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, waitMs))]);
+  if (!done) {
+    const { runLater } = await import("@/lib/speech-to-text");
+    runLater(() => job);
   }
 }
+/** How long the caller's line waits for Twilio to hang up an old Sola call (the rest finishes after the reply). */
+export const END_LEG_WAIT_MS = 3_000;
 
 type DialTarget = { number: (attrs: { sendDigits?: string }, phone: string) => unknown };
 type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };
@@ -881,7 +909,7 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
  * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
  * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
  */
-export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; alsoTryIds?: number[] } = {}): Promise<boolean> {
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; alsoTryIds?: number[]; onlyTryIds?: number[] } = {}): Promise<boolean> {
   if (!orderIds.length) return false;
   const rows = await db
     .select()
@@ -890,7 +918,10 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   // Hotline deep check B item 10 / Abraham Dec 1: before every new card try the previous try is looked at again too
   // (alsoTryIds), whatever it was recorded as, so a late approval is found (paid) instead of charging the card again
   const also = new Set(deps.alsoTryIds ?? []);
-  const open = rows.filter((a) => a.orderId && a.result !== "paid" && a.result !== "not_connected" && (also.has(a.id) || a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
+  // onlyTryIds (Dec 1, 2026 audit): just those tries (before a new card try on the call: one check, so the caller hears
+  // the next step well within Twilio's 15 seconds; the new try's own check still looks back over unclear tries)
+  const only = deps.onlyTryIds ? new Set(deps.onlyTryIds) : null;
+  const open = rows.filter((a) => a.orderId && a.result !== "paid" && a.result !== "not_connected" && (only ? only.has(a.id) : also.has(a.id) || a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
   let found = false;
   for (const a of open) {
     try {

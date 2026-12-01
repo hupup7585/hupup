@@ -240,3 +240,22 @@ describe("Hotline deep check B items 2, 12, 33", () => {
     expect(src).toContain('if (sent === "taken") {\n    sp(vr, ctx, "link_failed");');
   });
 });
+
+describe("audit (Dec 1, 2026): before a new try, one check only (Twilio waits 15 seconds)", () => {
+  it("with a previous declined try and two older unclear tries, only the previous try is looked at again", async () => {
+    const sid = "CAhb-one";
+    const o = await payingCaller(sid, 12309);
+    const now = Date.now();
+    await tryRow(o, sid, 1, { amountCents: 12309, result: "unclear", unclearRefs: "X1", startedAt: new Date(now - 9 * 60_000), endedAt: new Date(now - 8 * 60_000) });
+    await tryRow(o, sid, 2, { amountCents: 12309, result: "check_failed", startedAt: new Date(now - 6 * 60_000), endedAt: new Date(now - 5 * 60_000) });
+    await tryRow(o, sid, 3, { amountCents: 12309, result: "declined", startedAt: new Date(now - 3 * 60_000), endedAt: new Date(now - 2 * 60_000) });
+    let reports = 0;
+    vi.stubGlobal("fetch", (async (_u: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { xCommand?: string };
+      if (String(body.xCommand ?? "").startsWith("Report:")) reports++;
+      return new Response(JSON.stringify({ xResult: "S", xReportData: [] }));
+    }) as unknown as typeof fetch);
+    await call(sid, "phonepay-go", `o=${o}`);
+    expect(reports).toBeLessThanOrEqual(3); // one check (up to 3 looks), never one per earlier try
+  });
+});

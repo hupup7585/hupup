@@ -25,7 +25,7 @@ describe("Z15, Admin: written words say Shabbos", () => {
 
   it("the paid-after-cut-off tag and the staff Mutze label say Shabbos; the phone's spoken lines keep Shabbes", async () => {
     const { PAID_AFTER_CUTOFF_TAG } = await import("@/lib/paid-after-cutoff");
-    expect(PAID_AFTER_CUTOFF_TAG).toBe("Paid after Shabbos cut-off - Owner review");
+    expect(PAID_AFTER_CUTOFF_TAG).toBe("Paid after Shabbos cut-off – Owner review"); // the approved text: an en dash (U+2013)
     expect(readFileSync("src/lib/staff-mutze.ts", "utf8")).toContain("deliveryLabel: `Mutze Shabbos, delivery from");
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain('deliveryLabel.replace("Mutze Shabbos, d", "D")');
     expect(readFileSync("src/lib/ivr/prompts.ts", "utf8")).toContain("We will deliver your rental on Mutze Shabbes");

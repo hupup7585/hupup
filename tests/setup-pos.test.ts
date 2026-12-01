@@ -52,7 +52,7 @@ beforeAll(async () => {
 describe("no Setup service with a price: no box, and no Setup on a booking", () => {
   it("the page offers the box only with a Setup service, on new bookings (not when editing)", () => {
     const src = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
-    expect(src).toContain('setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { label: m.setupLabel(s) } : null; })()}');
+    expect(src).toContain('setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null;');
     expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("{props.setup && (");
   });
   it("a booking sent with Setup ticked is refused, nothing saved", async () => {

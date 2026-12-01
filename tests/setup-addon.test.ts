@@ -73,7 +73,7 @@ describe("no Setup service with a price in Admin: no option", () => {
   });
   it("the pay page shows the box only when there is one, and never with nothing to pay", () => {
     const src = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
-    expect(src).toContain("{setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup)} chosen={setupChosen} />}");
+    expect(src).toContain("{setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj)} chosen={setupChosen} />}");
     expect(src).toContain('const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;');
   });
 });
@@ -173,6 +173,14 @@ describe("the pay page's Setup box (server side)", () => {
     expect(await listServices(id)).toEqual([]);
     await db.update(schema.orders).set({ status: "CONFIRMED", paidCents: baseTotal } as never).where(eq(schema.orders.id, id));
     expect(await setSetupAction(id, payToken(id), true)).toEqual({ ok: false });
+  });
+  it("refused once the link's hold has ended (as the pay button), the order unchanged", async () => {
+    const id = await pricedOrder();
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    const { linkRulesActive } = await import("@/lib/late-payment");
+    if (!linkRulesActive()) return; // the link rule is off here: nothing expires
+    expect(await setSetupAction(id, payToken(id), true)).toEqual({ ok: false });
+    expect(await listServices(id)).toEqual([]);
   });
   it("refused when there is no Setup service with a price", async () => {
     await db.update(schema.serviceCatalog).set({ active: false });
