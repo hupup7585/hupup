@@ -3,7 +3,8 @@ import { Badge, Field, PageHeader, Section, type Tone } from "@/components/staff
 import PrintButton from "@/components/staff/PrintButton";
 import { requireAdmin } from "@/lib/auth";
 
-export const metadata = { title: "Staff screens (preview) · Hup Up Attractions" };
+// Extra check Q, Design page (Dec 1, 2026): the tab title in Title Case like the heading, and never indexed
+export const metadata = { title: "Staff Screens (Preview) · Hup Up Attractions", robots: { index: false } };
 
 /**
  * DESIGN PREVIEW ONLY. Shows the shared staff theme on the three screen types (entry form, secretary worksheet
