@@ -358,3 +358,56 @@ you are now signed up." and "A confirmation text is on its way. You may reply ST
   ALL-CAPS on an invoice, and the title itself now shows "Invoice" (the uppercase styling was removed). Should the badges
   read "Paid" / "Unpaid" (only the capitals change), or stay "PAID" / "UNPAID"? Kept as they are until you say. You can
   also change them yourself on Settings > Wording, Invoices and quotes ("Badge: paid", "Badge: not paid").
+
+## Decisions 66-98, from the Nov 30 deep checks (added Dec 1, 2026 by the 9:00 PM deep check, E19)
+
+These were only in the audit files; each line says where it is explained in full. Number 72 was never used. Some
+repeat an earlier question (noted), so one answer can close both.
+
+From `docs/audit/2026-11-30-0600-deep-check.md`:
+66. (A2) Words for the Mutze Shabbos delivery time in the customer receipt or text.
+67. (A13) Should a "payment received" text or email that a background check finds wait until after Shabbos / Yom Tov?
+    (same question as 94)
+68. (A11) Should the order-texts confirmation go only the first time a number ever signs up?
+69. (A19) Which price recording plays at full price ("for" or "for only")?
+70. (A29) Customer service hours on Tisha B'Av and Purim nights (those days start the evening before).
+71. (A15) Should the address re-check still email the Owner a "zone problem" that changes no charge?
+73. (A27, again D14) The Cloudflare scheduler file says every 3 hours (your Nov 26 choice); each build sets every
+    5 minutes. Keep every 3 hours in the file, or change the file to every 5 minutes?
+
+From `docs/audit/2026-11-30-1158-deep-check.md`:
+75. (B8) Words for the sign-up page when no text is actually sent (overlaps 54).
+76. (B9) Should bank interest and owner money count as tax-exempt sales (accountant rule)?
+77. (B16) Words for the catalog email step ("start pressing keys" while only 9 works).
+78. (B19) Invoice tagline "The Rental For All Your Occasions": change only the capitals?
+79. (B24) Does the seasonal-confirm Off switch also stop the website confirmation text?
+80. (B25) Lock the chart of accounts and opening cash after the accountant approves them?
+81. (B33 notes) CLAUDE.md fixes (key 8 wording, the preview branch no longer builds). CLAUDE.md is your file.
+82. (B11) Which goodbye line plays on unpaid payment exits (today they hang up in silence)?
+83. (B23) A customer error line for database errors in the sign-up and catalog forms.
+84. (B34) Can a Mutze Shabbos cart saved at Friday's cut-off be finished after Shabbos?
+85. (B36 / B37) Does a two-day booking keep the 4th-Sunday offer or the customer discount?
+86. (B38) A closed-day booking charged 1.5 days when the pickup matches the day-before booking.
+87. (B39) Is a dollar customer discount per booking or per day?
+88. (B44, and D17) Does a refund reopen Admin's balance due, and should /paid show the amount paid less refunds?
+
+From `docs/audit/2026-11-30-1500-deep-check.md`:
+89. (C25) Words for the catalog final choice when the link went by email.
+90. (C26) Should staff-typed messages and emails wait during Shabbos?
+91. (C27) Invoice total labels in Title Case?
+92. (C8) Keep trusting SRS return addresses for the info@ catalog sender check?
+
+From `docs/audit/2026-11-30-1758-deep-check.md`:
+93. (D5) Does the pay link's 5-minute hold restart once per link or every time it is opened? (same question as 60)
+94. (D6) Should payment receipts wait until after Shabbos / Yom Tov? (same question as 67)
+95. (D25) CLAUDE.md still says switching the public email to info@ waits for your OK, but it was switched on Nov 10
+    ("Change it every place"). Update CLAUDE.md (your file)?
+96. (D15) The second / third laser set lines for guns-only sets: keep them (and show them as used in Admin), or give
+    guns-only sets the key 9 offer too?
+
+From `docs/audit/2026-11-30-2100-deep-check.md`:
+97. (E13) When a caller picks an ocean balls set that someone took a moment ago, which line plays? Today "Sorry,
+    something went wrong. Let us head back to the main menu." plays and the caller goes back to the cart. The approved
+    `just_booked` line ("someone just grabbed the last {item}") is used for gun packs.
+98. (E18) Google's business hours leave out Friday (it closes at Chatzos, which changes every week). Show Friday with a
+    fixed closing time (for example the earliest Chatzos of the year), or keep Friday out?
