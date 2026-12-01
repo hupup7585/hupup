@@ -7641,9 +7641,12 @@ export async function handleCallStatus(callSid: string, status: string) {
     : [];
   await updateSession(callSid, { data: { cartLeft: left } }, s).catch(() => null);
   // The Shabbes cut-off saved this cart (Abraham, Nov 26, 2026, 11:51 PM): it stays held until its saved time
-  if (!s.data?.shabbesSaved) for (const id of dayIds) await cancelHold(id);
+  // Hotline A item 10: each release on its own; one that fails (logged) never stops the others or the rest of the
+  // hang-up handling (the missed-call alert, the call log)
+  const release = (id: number) => cancelHold(id).catch((e) => console.error(`[call ended] hold release failed for order ${id}`, e));
+  if (!s.data?.shabbesSaved) for (const id of dayIds) await release(id);
   // Items from the last call that were held while the caller decided (not added to the cart)
-  for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await cancelHold(l.holdId);
+  for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await release(l.holdId);
   // Where the caller hung up (the last menu or question they reached) and whether a booking was finished
   const [last] = await db
     .select({ step: schema.callEvents.step, label: schema.callEvents.label })
