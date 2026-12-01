@@ -446,12 +446,13 @@ function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
 
-function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string } = {}) {
+function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
   const g = vr.gather({
     input: ["dtmf"],
     numDigits: opts.numDigits ?? 1,
     timeout: opts.timeout ?? T(vr, "timerNoKey"),
     finishOnKey: opts.finishOnKey ?? "",
+    ...(opts.actionOnEmptyResult ? { actionOnEmptyResult: true } : {}),
     action,
     method: "POST",
     // On timeout Twilio falls through to the next verb (our noInput redirect).
@@ -2716,6 +2717,9 @@ function emailHome(ctx: Ctx, vr: VR) {
 
 type Handler = (ctx: Ctx, vr: VR) => Promise<VR> | VR;
 
+/** The date screens' keys (Hotline A item 44): 4 digits; star ends the entry at once; the step always answers. */
+const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "*", actionOnEmptyResult: true });
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -3932,8 +3936,10 @@ const handlers: Record<string, Handler> = {
   date(ctx, vr) {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined; // "another day" from box 25 or welcome back (Hark's audit H1, Nov 24, 2026)
-    // Pound after the digits finishes the date (audit M3): it is never read as part of the date
-    const g = keypad(vr, url("date-heard", { p, a }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" });
+    // Pound after the digits finishes the date (audit M3): it is never read as part of the date. Hotline A item 44: star
+    // ends the entry at once (it waited the whole date time as a "digit"); Twilio says which key ended it
+    // (FinishedOnKey), so date-heard tells star from silence. The date is 4 keys, so pound is never needed to end it.
+    const g = keypad(vr, url("date-heard", { p, a }), DATE_KEYS(vr));
     menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
     return bookNoInput(vr, ctx, "date", { p, a });
   },
@@ -3942,8 +3948,13 @@ const handlers: Record<string, Handler> = {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined;
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
-    if (!digits) return bookNoInput(vr, ctx, "date", { p, a });
-    if (digits.includes("*")) {
+    const star = ctx.body.FinishedOnKey === "*" || digits.includes("*"); // item 44: star ends the entry at once
+    if (!digits && !star) {
+      // no key (the screen now always answers, item 44): the same no-key handling as before, per screen
+      const n = ctx.query.get("n");
+      return ctx.query.get("s") === "n" && p && n ? bookNoInput(vr, ctx, "nearest-date", { p, d: n }) : bookNoInput(vr, ctx, "date", { p, a });
+    }
+    if (star) {
       // Hotline A item 45: from the nearest-days screen with nothing free, star is one step back: the item taken menu
       const n = ctx.query.get("n");
       if (p && n) return back(vr, "booked", { p, d: n });
@@ -4208,7 +4219,7 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 45: why the date question comes (slot taken_no_dates, waiting for Abraham's words: silent until
       // approved); star there goes back to the item taken menu (n = the taken date), not the item list
       sp(vr, ctx, "taken_no_dates", { item: p.name });
-      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
+      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), DATE_KEYS(vr)); // s: the nearest-date screen (S23); item 44: star at once
       menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }
