@@ -270,3 +270,56 @@ describe("deep check Nov 29 (new code review, high): an ended hold is never brou
     expect((await order(o)).holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
   });
 });
+
+describe("deep check S45 re-opened (Dec 1, 2026): the hold is released (3-hourly run) between a card try and the second Sola look", () => {
+  async function releasedDuringCall(sid: string, date: string, taken: boolean) {
+    const o = await pendingOrder(date, sid);
+    const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, startedAt: new Date(Date.now() - 90_000), tryNumber: 1, callerPhone: FROM, solaSeen: "silence" }).returning();
+    const a = t.id;
+    const call = caller(sid, FROM);
+    sola = [];
+    expect(redirect(await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o}&a=${a}`))).toBe(`pay-unconfirmed?o=${o}&a=${a}&n=1`);
+    // the hold runs out and the every-3-hours run releases it while Sola is looked at again
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o));
+    const { releaseExpired } = await import("@/lib/orders");
+    await releaseExpired();
+    const released = await order(o);
+    expect(released.status).toBe("CANCELLED");
+    expect(released.notes).toMatch(/Expired hold released/);
+    if (taken) {
+      const { product } = await import("./helpers/payment-check2-common");
+      const pid = await product();
+      for (let i = 0; i < 5; i++) {
+        const [x] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: released.eventDate, pickupDate: released.pickupDate, subtotalCents: 15000 }).returning();
+        await db.insert(schema.orderItems).values({ orderId: x.id, productId: pid, qty: 1, unitPriceCents: 15000 });
+      }
+    }
+    return { o, xml: await call("pay-unconfirmed", {}, `o=${o}&a=${a}&n=1&c=1`) };
+  }
+
+  it("released and the last units booked by someone else: never 'your items have been reserved', the goodbye; staff told an item was booked meanwhile", async () => {
+    const { o, xml } = await releasedDuringCall("CAs45-released-taken", "2027-07-12", true);
+    expect(said(xml)).not.toContain("Your items have been reserved");
+    expect(redirect(xml)).toBe("goodbye");
+    expect((await order(o)).status).toBe("CANCELLED");
+    const alert = h.sms.find((m) => m.body.startsWith("Card payment not confirmed"));
+    expect(alert?.body).toMatch(/booked by someone else/);
+    expect(alert?.body).not.toMatch(/The items are held/);
+  });
+
+  it("released but everything is still free: claimed back (Payment pending, held again), the usual line", async () => {
+    const { o, xml } = await releasedDuringCall("CAs45-released-free", "2027-07-13", false);
+    expectLine(xml, o);
+    const after = await order(o);
+    expect(after.status).toBe("PENDING_PAYMENT");
+    expect(after.holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("renewPaymentHold: a released unpaid order is counted as taken unless claimed back; a staff-cancelled order is left alone", async () => {
+    const { renewPaymentHold } = await import("@/lib/ivr/flow");
+    const o1 = await pendingOrder("2027-07-14", "CAs45-unit-1");
+    await db.update(schema.orders).set({ status: "CANCELLED", notes: "Staff cancelled. " }).where(eq(schema.orders.id, o1));
+    expect(await renewPaymentHold([o1], 10)).toEqual([]);
+    expect((await order(o1)).status).toBe("CANCELLED");
+  });
+});

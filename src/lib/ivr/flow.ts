@@ -1996,20 +1996,31 @@ export function staffCallerId(from: string | null | undefined, env: Record<strin
   return toE164(from) ?? env.TWILIO_PHONE_NUMBER ?? undefined;
 }
 
+/** An unpaid order the clock released (releaseExpired: CANCELLED, "Expired hold released"), not one staff cancelled. */
+export const releasedHold = (o: { status: string; notes: string | null }) => o.status === "CANCELLED" && /Expired hold released/.test(o.notes ?? "");
+
 /**
  * Renew the payment hold on these orders (Hark's 2nd phone check, A3): an order whose hold already ran out is renewed
  * only when its items are still free (someone else may have booked the unit meanwhile). Returns the orders NOT renewed.
  */
 export async function renewPaymentHold(ids: number[], minutes: number): Promise<number[]> {
   if (!ids.length) return [];
-  const rows = await db.select({ id: orders.id, status: orders.status, holdExpiresAt: orders.holdExpiresAt }).from(orders).where(inArray(orders.id, ids));
+  const rows = await db.select({ id: orders.id, status: orders.status, holdExpiresAt: orders.holdExpiresAt, paidCents: orders.paidCents, notes: orders.notes }).from(orders).where(inArray(orders.id, ids));
   // Deep check 06:00 M7: an ended hold is checked as one whole order, locked (shared units and laser pools counted),
   // the same check as a late payment; each line alone could pass when only one unit was free
   const { claimIfStillFree } = await import("@/lib/late-payment");
   const ok: number[] = [];
   const taken: number[] = [];
   for (const r of rows) {
-    if (r.status !== "PENDING_PAYMENT") continue;
+    // Deep check S45 re-opened (Dec 1, 2026): an unpaid order released meanwhile (releaseExpired, the 3-hourly run,
+    // CANCELLED "Expired hold released") is nothing held: it counts as taken unless its items are still free and it is
+    // claimed back (claimIfStillFree, locked; Payment pending again). It was skipped, counted neither held nor taken,
+    // so the caller heard "your items have been reserved" while nothing was
+    if (r.status !== "PENDING_PAYMENT") {
+      if (r.paidCents === 0 && releasedHold(r) && !(await claimIfStillFree(r.id))) taken.push(r.id);
+      else if (r.paidCents === 0 && releasedHold(r)) ok.push(r.id);
+      continue;
+    }
     if (r.holdExpiresAt && r.holdExpiresAt < new Date() && !(await claimIfStillFree(r.id))) taken.push(r.id);
     else ok.push(r.id);
   }
@@ -6104,7 +6115,10 @@ const handlers: Record<string, Handler> = {
     // someone else's booking of the last unit
     const minutes = await linkHoldMinutes("phone");
     const until = new Date(Date.now() + minutes * 60_000);
-    const short = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)).map((d) => d.order.id);
+    // S45 re-opened: a day released during the call (unpaid) is checked too, counted taken unless claimed back
+    const short = group.orders
+      .filter((d) => (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) || (d.order.paidCents === 0 && releasedHold(d.order)))
+      .map((d) => d.order.id);
     const taken = ctx.query.get("k") ? [] : await renewPaymentHold(short, minutes);
     if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group, taken.length > 0);
     // an item someone else booked meanwhile: "your items have been reserved" would be untrue; the goodbye, and the
