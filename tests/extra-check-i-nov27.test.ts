@@ -25,8 +25,11 @@ import { checkBoxPin } from "@/lib/vm-boxes";
 import { purgeVoicemail } from "@/lib/voicemail";
 
 const box = async () => {
-  const [b] = await db.insert(schema.voicemailBoxes).values({ name: "Owner", boxNumber: String(100 + Math.floor(Math.random() * 1e6)) }).returning();
-  return b;
+  const [b0] = await db.insert(schema.voicemailBoxes).values({ name: "Owner", boxNumber: String(100 + Math.floor(Math.random() * 1e6)) }).returning();
+  // item 13 (Dec 1, 2026): no default password; the Owner set "1234" in Admin
+  const { setBoxPin } = await import("@/lib/vm-boxes");
+  await setBoxPin(b0.id, "1234");
+  return (await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, b0.id)))[0];
 };
 const row = async (id: number) => (await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, id)))[0];
 

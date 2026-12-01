@@ -316,11 +316,11 @@ describe("promo texts by phone, keys only (Abraham, Nov 10, 2026)", () => {
       delete (globalThis as { __due?: number }).__due;
     }
   });
-  it("Batch 3 item 2: an unpaid order (payment link not paid yet) gets no order goodbye, just the hang-up", async () => {
+  it("Batch 3 item 2: an unpaid order (payment link not paid yet) gets no order goodbye (Line 7); Hotline A item 1: the before-payment goodbye, then the hang-up", async () => {
     h.session.data.placedOrderId = 7;
     const xml = await call("goodbye");
-    expect(xml).not.toContain("<Say");
-    expect(xml).not.toContain("<Play");
+    expect(xml).not.toContain("We look forward to serving you again");
+    expect(xml).toContain("Thank you for calling Hup Up Attractions");
     expect(xml).toContain("<Hangup/>");
   });
 });

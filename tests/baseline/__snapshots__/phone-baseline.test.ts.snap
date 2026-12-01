@@ -24,9 +24,9 @@ exports[`baseline: every phone step as it plays today > addr-lookup 1`] = `"<?xm
 
 exports[`baseline: every phone step as it plays today > addr-lookup-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/addr-lookup</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > addr-outside 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/addr-outside-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We are sorry, we do not deliver to this area. We deliver only in Orange County, New York. To enter a different zip code, press 1.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=addr-outside</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > addr-outside 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/addr-outside-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We are sorry, we do not deliver to this area. We deliver only in Orange County, New York. To enter a different zip code, press 1.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For information or questions, press 0 for customer service.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=addr-outside</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > addr-outside-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/addr-outside</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > addr-outside-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/addr-outside?r=1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > addr-phone 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="11" timeout="5" finishOnKey="#" action="https://hupup.example/api/voice/addr-phone-heard" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter a 10-digit phone number, starting with the area code.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">When you are done, press pound.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=addr-phone</Redirect></Response>"`;
 
@@ -148,7 +148,7 @@ exports[`baseline: every phone step as it plays today > catalog-got-choice 1`] =
 
 exports[`baseline: every phone step as it plays today > catalog-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/catalog-part?part=local</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > catalog-part 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="3" finishOnKey="" action="https://hupup.example/api/voice/catalog-key?part=local" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To type it with your keypad, press 9.</Say></Gather><Play>https://hupup.example/audio/tone.wav</Play><Gather input="speech dtmf" finishOnKey="#" timeout="6" speechTimeout="auto" language="en-US" hints="a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash" action="https://hupup.example/api/voice/catalog-said?part=local" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/idle?to=catalog-part&amp;q=part%3Dlocal</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > catalog-part 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="3" finishOnKey="" action="https://hupup.example/api/voice/catalog-key?part=local" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To type it with your keypad, press 9.</Say></Gather><Play>https://hupup.example/audio/tone.wav</Play><Gather input="speech dtmf" numDigits="1" finishOnKey="" timeout="6" speechTimeout="auto" language="en-US" hints="a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash" action="https://hupup.example/api/voice/catalog-said?part=local" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/idle?to=catalog-part&amp;q=part%3Dlocal</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > catalog-said 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=catalog-part&amp;q=part%3Dlocal</Redirect></Response>"`;
 
@@ -210,7 +210,9 @@ exports[`baseline: every phone step as it plays today > disconnect-key 1`] = `"<
 
 exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
-exports[`baseline: every phone step as it plays today > goodbye 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
+exports[`baseline: every phone step as it plays today > forward-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > goodbye 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Thank you for calling Hup Up Attractions</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ask?f=null&amp;n=1</Redirect></Response>"`;
 
@@ -501,6 +503,7 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "directions-recorded",
   "disconnect-key",
   "finalize",
+  "forward-done",
   "goodbye",
   "heard",
   "hours",
@@ -685,7 +688,7 @@ exports[`baseline: every phone step as it plays today > tx-confirm 1`] = `"<?xml
 
 exports[`baseline: every phone step as it plays today > tx-enter 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="11" timeout="10" finishOnKey="#" action="https://hupup.example/api/voice/tx-heard?p=cat" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Please enter the 10-digit phone number. When you are finished, please press pound.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=tx-enter&amp;q=p%3Dcat</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > tx-heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/tx-enter?p=cat</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > tx-heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/tx-enter?p=cat&amp;t=*</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > tx-heard-again 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/tx-enter?p=cat</Redirect></Response>"`;
 

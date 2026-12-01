@@ -30,7 +30,7 @@ describe("deep check Nov 28 S23: screens sharing one key step", () => {
   });
   it("the secondary screens mark their key address in the call flow", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('url("date-heard", { p: p.id, s: "n" })');
+    expect(flow).toContain('url("date-heard", { p: p.id, s: "n"'); // Hotline A item 45 adds the date (n) after s
     expect(flow).toContain('url("attraction-after", { m, t, s: "o" })');
     expect(flow).toContain('url("confirm", { f, t: typed ? 1 : undefined, s: "rb" })');
   });
