@@ -211,7 +211,8 @@ export async function recentCalls(limit = 100, q?: string) {
   const t = q?.trim() ?? "";
   const pd = phoneQueryDigits(t);
   const { phoneMatchSql } = await import("@/lib/phone-search-sql");
-  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${`%${t}%`}`;
+  const { likeContains } = await import("@/lib/filter-params");
+  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${likeContains(t)}`; // Admin bug 1
   return rows<Row & {
     call_sid: string; from_number: string | null; order_id: number | null; status: string; outcome: string;
     started_at: string; ended_at: string | null; customer_name: string | null; order_status: OrderStatus | null; subtotal_cents: number | null;
