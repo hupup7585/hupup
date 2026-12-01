@@ -81,6 +81,9 @@ describe("refunds only in Admin (Hark for Abraham, Nov 30, 2026, 11:08 PM)", () 
     expect(actions).toMatch(/export async function refundPaymentAction[\s\S]*?await requireAdmin\(\)[\s\S]*?if \(!\(await canRefund\(s\)\)\)/);
     expect(actions).toMatch(/export async function refundAction[\s\S]*?await requireOwner\(\)/);
     const cancel = readFileSync(join(ROOT, "src/app/admin/(app)/orders/[id]/cancel-refund-actions.ts"), "utf8");
-    for (const fn of ["refundOfferAction", "confirmRefundOfferAction", "declineRefundOfferAction"]) expect(cancel).toMatch(new RegExp(`export async function ${fn}[\\s\\S]*?await requireOwner\\(\\)`));
+    // the cancel question follows the same rule as the Refund box: Owner, or a Secretary the Owner allowed (audit, Dec 1)
+    expect(cancel).toMatch(/async function requireRefunder\(\) \{\s+const s = await requireAdmin\(\);\s+if \(!\(await canRefund\(s\)\)\) throw/);
+    for (const fn of ["refundOfferAction", "confirmRefundOfferAction", "declineRefundOfferAction"]) expect(cancel).toMatch(new RegExp(`export async function ${fn}[\\s\\S]*?await requireRefunder\\(\\)`));
+    expect(readFileSync(join(ROOT, "src/app/admin/(app)/orders/[id]/page.tsx"), "utf8")).toContain('canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}');
   });
 });

@@ -121,7 +121,14 @@ export async function refundPayment(input: { orderId: number; key: string; cents
       return { id: r.id, refundId: `hand:${entryId}:${n}` };
     });
     const { applyRefund } = await import("@/lib/refunds");
-    row = await applyRefund(o, { amountCents: input.cents, refundId: reserved.refundId, provider: p.kind, source: "admin", userId: input.userId, status: "succeeded", reservedId: reserved.id });
+    try {
+      row = await applyRefund(o, { amountCents: input.cents, refundId: reserved.refundId, provider: p.kind, source: "admin", userId: input.userId, status: "succeeded", reservedId: reserved.id });
+    } catch (e) {
+      // audit (Dec 1, 2026): a cash or check refund that could not be saved never stays "sending" (that would block every
+      // later refund of the order): no money moved through a card company, so it is marked failed and staff try again
+      await db.update(schema.orderRefunds).set({ status: "failed", error: `Not saved: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300) }).where(and(eq(schema.orderRefunds.id, reserved.id), eq(schema.orderRefunds.status, "sending")));
+      throw new RefundAnytimeError("The refund could not be saved. Nothing was recorded; please try again.");
+    }
     await db.update(schema.orderRefunds).set({ error: null }).where(eq(schema.orderRefunds.id, reserved.id));
   }
   // Status History: who refunded and when (the status itself does not change)
