@@ -131,7 +131,8 @@ describe("draft, publish, discard, undo", () => {
   });
   it("a value equal to the live one is not a draft; a bad value is refused with a reason", async () => {
     await expect(saveDraft("phoneLinkHoldMinutes", "10", 1, "same")).rejects.toThrow("already the live value");
-    await expect(saveDraft("phoneLinkHoldMinutes", "999", 1, "too long")).rejects.toThrow("from 1 to 240");
+    await expect(saveDraft("phoneLinkHoldMinutes", "999", 1, "too long")).rejects.toThrow("from 2 to 240"); // the lowest is 2 (Abraham, Dec 1, 2026)
+    await expect(saveDraft("phoneLinkHoldMinutes", "1", 1, "too short")).rejects.toThrow("from 2 to 240");
   });
   it("only one draft per setting can exist (database rule)", async () => {
     await expect(db.insert(schema.configVersions).values([{ key: "x", status: "draft" }, { key: "x", status: "draft" }])).rejects.toBeTruthy();
