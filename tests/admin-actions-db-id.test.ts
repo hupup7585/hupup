@@ -11,7 +11,8 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }), requireAdmin: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
+vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`REDIRECT ${u}`); } }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }), requireAdmin: async () => ({ userId: null, role: "owner", name: "Owner" }), requireStaff: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.ts$/.test(f) ? [join(d, f)] : []));
 // widened Dec 1, 2026 (deep audit): any first argument named …Id (emailId, keepId, …)
@@ -44,6 +45,8 @@ describe("every Admin server action checks an id from the browser first", () => 
       const { sendReplyAction } = await import("@/app/admin/(app)/inbox/actions");
       expect(await sendReplyAction(bad, "Hi", [])).toEqual({ ok: false, message: "Email not found." });
       expect(await sendReplyAction(1, "Hi", [bad])).toEqual({ ok: false, message: "Email not found." });
+      const { assignDriversAction } = await import("@/app/admin/(app)/orders/[id]/driver-actions");
+      await expect(assignDriversAction(bad, new FormData())).rejects.toThrow("REDIRECT /admin/orders");
     }
   });
 });
