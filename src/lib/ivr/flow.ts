@@ -2786,13 +2786,32 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
 async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
   const setup = await phoneSetupPrice(ctx);
   if (!setup) return false;
-  // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
-  const address = ctx.session?.data.address;
-  if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, setup.orderId), eq(orders.status, "HOLD")));
-  const { applySetupChoice } = await import("@/lib/setup-addon");
-  await applySetupChoice(setup.orderId, true);
+  await placePhoneSetup(ctx, setup.orderId);
   await track(ctx.callSid, "step", `Box 34: setup added ($${(setup.cents / 100).toFixed(2)})`, { orderId: setup.orderId, cents: setup.cents });
   return true;
+}
+
+/** The call's days (held or not) that carry a Setup line the caller chose (the pay page's own note, not yet paid). */
+async function phoneSetupDays(ctx: Ctx): Promise<number[]> {
+  const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
+  if (!ids.length) return [];
+  const { SETUP_NOTE } = await import("@/lib/setup-addon");
+  const rows = await db.select({ orderId: schema.orderServices.orderId }).from(schema.orderServices).where(and(inArray(schema.orderServices.orderId, ids), eq(schema.orderServices.note, SETUP_NOTE), isNull(schema.orderServices.lockedAt)));
+  return [...new Set(rows.map((r) => r.orderId))];
+}
+
+/**
+ * The one Setup line goes on `firstId` at today's price for its items and area; any the caller chose earlier on another
+ * day of this call (the first day changed) comes off. Phone audit (Dec 1, 2026): a cart changed after setup kept the
+ * old price, or got a second Setup line on the new first day.
+ */
+async function placePhoneSetup(ctx: Ctx, firstId: number) {
+  // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
+  const address = ctx.session?.data.address;
+  if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, firstId), eq(orders.status, "HOLD")));
+  const { applySetupChoice } = await import("@/lib/setup-addon");
+  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false);
+  await applySetupChoice(firstId, true);
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -3697,6 +3716,12 @@ const handlers: Record<string, Handler> = {
     const hs = (await getSettings()) as never;
     for (const l of lines) if (l.state === "free" && !l.span && l.pk && friMutzeOffered(l.d, hs) && l.pk === friMutzePickup(l.d)) mutze.add(l.d);
     if (mutze.size !== (ctx.session?.data.mutzeDays ?? []).length) await updateSession(ctx.callSid, { data: { mutzeDays: [...mutze] } }, ctx.session);
+    // Phone audit 2 (Dec 1, 2026): a Thursday kept to Sunday on the last call (Box 18 key 4, picked up Monday) stays kept
+    // the same way, so a new item for that Thursday goes on the same booking with the same Monday pickup (never a second
+    // booking picked up as usual)
+    const thuSun = new Set(ctx.session?.data.thuSunDays ?? []);
+    for (const l of lines) if (l.state === "free" && !l.span && l.pk && new Date(`${l.d}T12:00:00Z`).getUTCDay() === 4 && l.pk === addDays(l.d, 4)) thuSun.add(l.d);
+    if (thuSun.size !== (ctx.session?.data.thuSunDays ?? []).length) await updateSession(ctx.callSid, { data: { thuSunDays: [...thuSun] } }, ctx.session);
     await track(ctx.callSid, "step", `Unfinished cart checked again: ${lines.filter((l) => l.state === "free").length} free, ${lines.filter((l) => l.state === "taken").length} no longer free`, { lines });
     await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
     return back(vr, "resume-items");
@@ -4284,6 +4309,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "date-ask", { p, d: date, a });
     }
     await clearSpan(ctx, date);
+    // Phone audit: a date confirmed here is a plain booking, as clearSpan does for a next-day span: a Thursday kept to
+    // Sunday earlier on the call (Box 18 key 4) is never carried into it (it was picked up Monday and charged 1.5 times
+    // without the caller choosing it)
+    await dropThuSun(ctx, date);
     await chooseDay(ctx, date);
     // No item yet (another day, from box 25 or welcome back): the categories (box 12a) for that day, never the bookings
     // menu (Hark's audit H1, Nov 24, 2026: callers heard it as "back to the first menu")
@@ -5081,6 +5110,15 @@ const handlers: Record<string, Handler> = {
     // Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): with an active Setup service (Admin > Services, price
     // above $0) Box 34 offers setup first, at this order's Setup price; no Setup service: Box 34 as before
     const setup = await phoneSetupPrice(ctx);
+    // Phone audit: setup already chosen on this call and the cart changed since (items, or the first day): the one
+    // Setup line follows it (today's price, on the first day); no Setup service any more: it comes off
+    if ((await phoneSetupDays(ctx)).length) {
+      if (setup) await placePhoneSetup(ctx, setup.orderId);
+      else {
+        const { applySetupChoice } = await import("@/lib/setup-addon");
+        for (const id of await phoneSetupDays(ctx)) await applySetupChoice(id, false);
+      }
+    }
     const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
     if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
     else sp(g, ctx, "box34_menu");

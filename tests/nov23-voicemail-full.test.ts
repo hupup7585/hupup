@@ -327,3 +327,19 @@ describe("item 13: no default password", () => {
     expect(redirect(await call("vm-pass-heard", { Digits: "1234" }, `b=${ownerBox}`))).toBe("vm-main");
   });
 });
+
+/* Phone audit (Dec 1, 2026): a caller pressing star 7 4 again and again on a box with no password sent the Owner one
+   email per try. Now at most one email an hour per box; every refusal is still logged. */
+describe("item 13 follow-up: the no-password email at most once an hour", () => {
+  it("three refused tries within the hour: one Owner email, three log lines", async () => {
+    await db.update(schema.voicemailBoxes).set({ pinHash: null, wrongTries: 0, lockedUntil: null }).where(eq(schema.voicemailBoxes.id, secBox));
+    await db.delete(schema.voicemailActions).where(eq(schema.voicemailActions.boxId, secBox));
+    h.session.data = {};
+    for (let i = 0; i < 3; i++) expect(await call("vm-pass", {}, `b=${secBox}`)).toContain("<Hangup/>");
+    expect(h.emails.filter((e) => /sign-in refused, no password set/.test(e.subject))).toHaveLength(1);
+    const log = await db.select().from(schema.voicemailActions).where(eq(schema.voicemailActions.boxId, secBox));
+    expect(log.filter((r) => r.action === "Refused: no password set")).toHaveLength(3);
+    const { setBoxPin } = await import("@/lib/vm-boxes");
+    await setBoxPin(secBox, "1234");
+  });
+});

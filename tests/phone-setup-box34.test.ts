@@ -126,3 +126,29 @@ describe("Box 34 with setup: the price said is the price put on the order", () =
     expect(`${PROMPTS.box34_setup_menu.text} ${AFTER}`).not.toMatch(/\b\w+'(s|t|re|ll|ve|d|m)\b/i); // no contractions
   });
 });
+
+/* Phone audit (Dec 1, 2026): the Setup line follows the cart. A caller who added setup, then went back and changed the
+   cart (fewer items, or an earlier day that became the first day), kept a stale Setup line (the 2-item price for 1
+   item) or got a second Setup line on the new first day. */
+describe("Phone audit: the Setup line follows cart changes", () => {
+  it("setup for 2 items, then one item removed: back at Box 34 the line is re-priced to the 1-item price", async () => {
+    const o = await cart(2, KJ);
+    await call("directions-choice", { Digits: "2" }, "s=1");
+    expect((await setupLines(o)).map((l) => l.amountCents)).toEqual([12500]);
+    await db.update(schema.orderItems).set({ qty: 1 }).where(eq(schema.orderItems.orderId, o)); // the cart changed
+    const menu = await call("directions");
+    expect(said(menu)).toBe(MENU("90 dollars"));
+    expect((await setupLines(o)).map((l) => l.amountCents)).toEqual([9000]); // even if the caller now presses pound
+  });
+  it("setup on one day, then an earlier day added: pressing 2 again leaves one Setup line in the booking, on the first day", async () => {
+    const later = await cart(1, KJ);
+    await call("directions-choice", { Digits: "2" }, "s=1");
+    const [e] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: "2026-12-15", pickupDate: "2026-12-16", subtotalCents: 20000, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
+    await db.insert(schema.orderItems).values({ orderId: e.id, productId: pid, qty: 1, unitPriceCents: 20000 });
+    h.session.data = { ...h.session.data, dayOrderIds: [e.id, later] };
+    await call("directions");
+    await call("directions-choice", { Digits: "2" }, "s=1");
+    expect([...(await setupLines(e.id)), ...(await setupLines(later))]).toHaveLength(1);
+    expect(await setupLines(e.id)).toHaveLength(1);
+  });
+});

@@ -139,10 +139,15 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
     return Number(rows[0]?.n ?? 0) >= 3;
   }
   /** Item 13: a box with no password set is refused (logged; the Owner is emailed so a password gets set in Admin). */
+  const NO_PIN_ACTION = "Refused: no password set";
   async function noPinEnd(vr: VR, ctx: Ctx, box: Box) {
-    await logAction({ boxId: box.id, userId: box.ownerUserId, action: "Refused: no password set", detail: callerNumber(ctx), callSid: ctx.callSid });
+    // Phone audit (Dec 1, 2026): the Owner's email at most once an hour per box (a caller pressing star 7 4 again and
+    // again sent one email each time); every refusal is still logged
+    const a = schema.voicemailActions;
+    const [recent] = await db.select({ id: a.id }).from(a).where(and(eq(a.boxId, box.id), eq(a.action, NO_PIN_ACTION), gt(a.createdAt, new Date(Date.now() - 3_600_000)))).limit(1);
+    await logAction({ boxId: box.id, userId: box.ownerUserId, action: NO_PIN_ACTION, detail: callerNumber(ctx), callSid: ctx.callSid });
     const { config } = await import("@/lib/config");
-    if (config.adminEmail())
+    if (config.adminEmail() && !recent)
       await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail sign-in refused, no password set`, `Someone tried to sign in to voicemail box ${box.boxNumber ?? box.id} (${box.name}) by phone from ${callerNumber(ctx) ?? "a withheld number"}. There is no default password any more: the box opens by phone only once a password is set in Admin > Voicemail.`).catch(() => null);
     h.sp(vr, ctx, "vma_locked");
     vr.hangup();
