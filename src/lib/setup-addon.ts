@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { taxOn } from "@/lib/pricing";
 
 /**
  * Setup on the pay page (Abraham, Dec 1, 2026, 1:45 PM ET, via Hark: "add on the website, on the booking page, an option
@@ -60,4 +61,18 @@ export async function applySetupChoice(orderId: number, wanted: boolean): Promis
     await history(`Service added: ${s.name} ${money(s.priceCents)}${s.taxable ? " (taxable)" : ""} by the customer on the pay page`);
     return true;
   });
+}
+
+/**
+ * New booking's live total with Setup (Abraham, Dec 1, 2026): the quote plus the Setup price, and the sales tax it adds
+ * when the service is taxable (one tax on rentals + delivery + Setup, as the saved order). No address priced yet: the
+ * Setup line is shown and the total waits, as for delivery.
+ */
+export function quoteWithSetup<T extends { subtotalCents: number; deliveryCents: number | null; taxCents: number | null; taxPercent: number | null; totalCents: number | null }>(q: T, s: SetupService): T & { setup: { name: string; cents: number } } {
+  const setup = { name: s.name, cents: s.priceCents };
+  if (q.totalCents === null || q.taxCents === null) return { ...q, setup };
+  const base = q.subtotalCents + (q.deliveryCents ?? 0);
+  const pct = String(q.taxPercent ?? 0);
+  const addTax = s.taxable ? taxOn(base + s.priceCents, pct) - taxOn(base, pct) : 0;
+  return { ...q, setup, taxCents: q.taxCents + addTax, totalCents: q.totalCents + s.priceCents + addTax };
 }
