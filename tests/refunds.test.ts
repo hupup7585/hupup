@@ -54,7 +54,7 @@ describe("Sola refunds (website payments)", () => {
     await expect(refundOrder(solaOrder, 1000, 3, f)).rejects.toThrow("The payment couldn't be found at the card company.");
     expect((await refundsFor(solaOrder))[0]).toMatchObject({ status: "failed", provider: "sola" });
     expect((await order(solaOrder)).refundedCents).toBe(4000);
-    expect(h.emails.at(-1)!.subject).toBe(`Refund failed on order number ${1000 + solaOrder}`);
+    expect(h.emails.at(-1)!.subject).toBe(`Refund failed on order #${1000 + solaOrder}`);
   });
   it("full refund of the rest: Refunded", async () => {
     await refundOrder(solaOrder, "full", 3, sola({ xResult: "A", xRefNum: "999002" }).f);
