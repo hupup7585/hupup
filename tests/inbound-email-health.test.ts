@@ -114,3 +114,19 @@ describe("Admin > Inbox shows it", () => {
     expect(src).toContain("health.warning &&");
   });
 });
+
+describe("Admin > System status shows the real info@ state", () => {
+  it("not active with the reason until an email gets through; active once one did", async () => {
+    const { blockers } = await import("@/lib/system-status");
+    await db.delete(schema.inboxEmails);
+    const env = { AUTH_SECRET: "a" };
+    const before = (await blockers(env)).find((b) => b.key === "info-catalog")!;
+    expect(before.active).toBe(false);
+    expect(before.reason).toContain("Send to a Worker");
+    expect(before.reason).toContain("INBOUND_EMAIL_SECRET is not set in Vercel");
+    expect(before.reason).not.toContain("approve the reply wording");
+    expect((await blockers({})).find((b) => b.key === "info-catalog")!.reason).toContain("inbound email secret is missing");
+    await db.insert(schema.inboxEmails).values({ fromAddress: "a@example.com" });
+    expect((await blockers(env)).find((b) => b.key === "info-catalog")!.active).toBe(true);
+  });
+});
