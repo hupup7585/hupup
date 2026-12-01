@@ -1,4 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
+import { nameLastFirst } from "@/lib/name-last-first";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { formatPhone, toE164 } from "@/lib/phone";
@@ -41,7 +42,7 @@ export async function alertSharedPhoneOrder(input: { phone: string | null; name:
   const byDate = new Map<string, string[]>();
   for (const r of rows) byDate.set(r.date, [...(byDate.get(r.date) ?? []), `${r.qty} ${r.item}`]);
   const how = input.source === "phone" ? "the hotline" : input.source === "staff" ? "staff New booking" : "the website";
-  const who = input.name?.trim() || "(no name given)";
+  const who = nameLastFirst(input.name) || "(no name given)"; // last name first (Abraham, Dec 1, 2026)
   const dates = [...byDate.entries()].map(([d, items]) => `${spokenLongDate(d)}: ${items.join(", ")}`);
   const subject = `Order from the shared number ${formatPhone(phone)}: ${who}`;
   const body = [

@@ -649,6 +649,12 @@ export const PROMPTS = {
   // Abraham, Nov 15, 2026: optional directions for the driver after the address (drafts for his OK)
   // Box 34 (Abraham, Nov 21, 2026, 23:26 and 23:27; Nov 24, 20:51): delivery instructions as a recorded message
   box34_menu: { group: "Checkout", label: "Box 34: delivery instructions menu", text: "To add any special delivery instructions, press 1. To skip, press pound. To go back, press star." },
+  // Setup on the phone (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET; corrected 4:46 PM ET, approved word for word):
+  // replaces box34_menu when the Owner's Setup service is active (Admin > Services); {price} = Setup's price for this
+  // order (first item + each additional item, Outside KJ extra outside Kiryas Joel), recorded in two pieces around it
+  box34_setup_menu: { group: "Checkout", label: "Box 34 with setup: delivery instructions (key 1), add setup (key 2), star back, pound skip", text: "To add any special delivery instructions, press 1. To add setup for {price}, press 2. To go back, press star. To skip, press pound.", vars: ["price"] },
+  // Abraham, Dec 1, 2026 (correction 2): after setup is added, Box 34 again without the setup option (its own slot)
+  box34_setup_added: { group: "Checkout", label: "Box 34 after setup is added: delivery instructions (key 1), star back, pound skip", text: "To add any special delivery instructions, press 1. To go back, press star. To skip, press pound." },
   box34_record: { group: "Checkout", label: "Box 34 after key 1: leave the message after the tone (then the shared pound_done line)", text: "Please leave a clear and detailed message with all your delivery instructions after the tone." },
   box34_thanks: { group: "Checkout", label: "Box 34 after pound: saved", text: "Thank you. We have saved your delivery instructions." },
   // Abraham, Nov 25, 2026, 12:08: its own short line after box 34, right before box 56 (not part of box 35)
@@ -690,6 +696,10 @@ export const PROMPTS = {
   link_failed: { group: "Checkout", label: "Couldn't text the link", text: "We could not send the text, so someone from our team will call you back shortly to finish up." },
   // Hotline A item 56 (Dec 2026): the payment link by EMAIL could not be sent (link_failed says "the text"). Waits for
   // Abraham's OK; until then nothing is said there on the live line (the Owner is still emailed to call back)
+  // Deep check item 56 (Abraham, Dec 1, 2026, 5:00 PM ET): the payment link email failed: the order is put On Hold, the
+  // Owner alerted, and the caller is offered to pay now on the call (PhonePay). The words wait for Abraham's exact text
+  // and Hark's recording: hidden (never played, the offer not made) until then; the line below is a placeholder
+  email_failed_pay_now: { group: "Checkout", pending: true, label: "Payment link email failed: pay now on the call with a card (key 1) (waits for Abraham's words)", text: "We could not send the email. To pay now with your card on this call, press 1. Otherwise, someone from our team will call you back shortly to finish up." },
   link_failed_email: { group: "Checkout", pending: true, label: "Could not email the payment link (waits for Abraham's OK)", text: "We could not send the email, so someone from our team will call you back shortly to finish up." },
   goodbye_order_days: { group: "Checkout", label: "Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026)", text: "We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!" },
   goodbye_order: { group: "Checkout", label: "Old goodbye after ordering (no longer played after payment, Nov 26, 2026)", text: "We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!", vars: ["date", "pickup"] },
@@ -799,6 +809,10 @@ export const PROMPTS = {
   // Box 18, confirm the date (Abraham, Nov 22, 2026): recorded pieces; off the line until the second-day rules are in
   box18_book: { group: "Date & quantity", label: "Box 18: To book the {item} for {date} press 1", text: "To book the {item} for {date}, press 1.", vars: ["item", "date"] },
   box18_second: { group: "Date & quantity", label: "Box 18: To add it also for {weekday} for only {price} more, press 2", text: "To add it also for {weekday}, for only {price} more, press 2.", vars: ["weekday", "price"] },
+  // Thursday to Sunday on the phone (Abraham, Dec 1, 2026, open question A31 / #16: yes, never in Chanukah weeks, the
+  // same rule as the website and offers). Words wait for his OK: the step plays on preview only until both are approved
+  box18_thusun: { group: "Date & quantity", pending: true, label: "Box 18 on a Thursday: keep it Thursday to Sunday (picked up Monday), press 4", text: "To keep it from Thursday to Sunday, picked up on Monday, for {price}, press 4.", vars: ["price"] },
+  thusun_price: { group: "Date & quantity", pending: true, label: "Thursday to Sunday chosen: the price and the Monday pickup", text: "For Thursday to Sunday, you will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}. Please make sure it is ready outside on time.", vars: ["price", "date"] },
   box18_other_date: { group: "Date & quantity", label: "Box 18: To choose a different date, press 3", text: "To choose a different date, press 3." },
   address_outside_area: { group: "Checkout", label: "Address outside the delivery area", text: "Sorry, we only deliver in Kiryas Joel and nearby Orange County towns. Please say a delivery address in our area." },
   address_not_found: { group: "Checkout", label: "Address not found on the map", text: "Sorry, we could not find that address. Please say the full address again: the house number, the street, and the town.", pending: true },
