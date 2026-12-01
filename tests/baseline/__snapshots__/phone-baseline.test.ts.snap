@@ -210,6 +210,8 @@ exports[`baseline: every phone step as it plays today > disconnect-key 1`] = `"<
 
 exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
+exports[`baseline: every phone step as it plays today > forward-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > goodbye 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ask?f=null&amp;n=1</Redirect></Response>"`;
@@ -501,6 +503,7 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "directions-recorded",
   "disconnect-key",
   "finalize",
+  "forward-done",
   "goodbye",
   "heard",
   "hours",
