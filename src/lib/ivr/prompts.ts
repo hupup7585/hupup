@@ -1143,6 +1143,17 @@ export function wholeCurrent(id: string, overrides: PromptOverrides): boolean {
 }
 export type PromptOverrides = Partial<Record<PromptKey, PromptOverride>>;
 
+/** Hotline A item 8: of these recordings, the ones with audio stored (a size above zero). */
+async function recordingsWithAudio(ids: number[]): Promise<Set<number>> {
+  if (!ids.length) return new Set();
+  const r = schema.promptRecordings;
+  const rows = await db
+    .select({ id: r.id })
+    .from(r)
+    .where(and(inArray(r.id, ids), sql`${r.sizeBytes} > 0`));
+  return new Set(rows.map((x) => x.id));
+}
+
 export async function loadPromptOverrides(): Promise<PromptOverrides> {
   try {
     const rows0 = await db.select().from(schema.voicePrompts);
@@ -1153,12 +1164,15 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       ? await db.select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, complete: schema.promptRecordings.complete, source: schema.promptRecordings.source, wording: schema.promptRecordings.wording, at: schema.promptRecordings.createdAt }).from(schema.promptRecordings).where(inArray(schema.promptRecordings.id, inUse))
       : [];
     const okRec = new Map(recs.map((r) => [r.id, r]));
+    // Hotline A item 8 (Dec 1, 2026): a recording plays only when its audio is really stored (a row marked finished
+    // with no audio bytes played silence); otherwise the line falls back to the voice, as for no recording
+    const withAudio = await recordingsWithAudio(inUse);
     // Extra check HP1 (Nov 27, 2026): an upload made on a line's earlier line (the old laser instructions for laser
     // parts 1-3) counts as made for it, the same rule as "Use this one" in Admin, so what Admin shows live is played
     const { recordingKeysFor } = await import("@/lib/prompt-recordings");
     const rows = rows0.map((r) => {
       const rec = r.recordingId ? okRec.get(r.recordingId) : undefined;
-      const good = Boolean(rec && rec.complete && rec.source === "upload" && recordingKeysFor(r.key).includes(rec.key));
+      const good = Boolean(rec && rec.complete && rec.source === "upload" && recordingKeysFor(r.key).includes(rec.key) && withAudio.has(rec.id));
       if (r.recordingId && !good) console.warn(`[voice] slot ${r.key} points at recording #${r.recordingId}, which is not a finished upload for that slot: not played`);
       // Abraham, Nov 30, 2026, 1:00 PM ET: a line whose words changed must be recorded again; an older upload is not
       // played (it says the old words), the live voice says the new words until Hark uploads the new recording
@@ -1187,7 +1201,8 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // Deep check Nov 30 03:00 Z30: only the newest Google recording of each line's each wording (the one this loop would
     // pick anyway), not every version ever made, on every phone step
     const google = (
-      await db.execute(sql`SELECT DISTINCT ON (prompt_key, wording) id, prompt_key AS key, wording FROM prompt_recordings WHERE source = 'google' AND complete = true ORDER BY prompt_key, wording, created_at DESC, id DESC`)
+      // Hotline A item 8: only a Google recording whose audio is stored (one with no audio bytes is never picked)
+      await db.execute(sql`SELECT DISTINCT ON (prompt_key, wording) id, prompt_key AS key, wording FROM prompt_recordings WHERE source = 'google' AND complete = true AND size_bytes > 0 ORDER BY prompt_key, wording, created_at DESC, id DESC`)
     ).rows as { id: number; key: string; wording: string | null }[];
     for (const g of google) {
       if (!(g.key in PROMPTS)) continue;
