@@ -4911,10 +4911,14 @@ const handlers: Record<string, Handler> = {
   },
 
   async "addr-found-choice"(ctx, vr) {
-    const d = ctx.body.Digits ?? "";
+    // Hotline A item 49: 8 or more families on one number offer "press 10" / "press 11"; a first 1 waits briefly for a
+    // second key (the jumping-balloon way: Admin two-digit timer, pound or no key = the 1 alone)
+    const k = ctx.query.get("k");
+    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "");
     const m = ctx.query.get("m");
     const n = Number(ctx.query.get("n") || 0);
     if (d === "*") return back(vr, "addr-lookup"); // star: one step back
+    if (!k && m === "many" && n + 2 > 9 && waitSecondDigit(vr, d, n + 2, (x) => url("addr-found-choice", { m, n, k: x }))) return vr;
     const tryKey = m === "none" ? "1" : m === "one" ? "2" : String(n + 1);
     const manualKey = m === "none" ? "2" : m === "one" ? "3" : String(n + 2);
     if (d === tryKey) return back(vr, "addr-phone");

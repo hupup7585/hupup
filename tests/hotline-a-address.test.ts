@@ -46,6 +46,29 @@ beforeEach(() => {
   delete process.env.VERCEL_ENV;
 });
 
+describe("item 49: 8 families on one number, keys 10 and 11 work", () => {
+  const PH = "+18455550888";
+  beforeAll(async () => {
+    const { db, schema } = await import("@/lib/db");
+    for (let i = 1; i <= 8; i++) await db.insert(schema.directoryEntries).values({ lastName: `Fam${i}`, house: String(i), street: "FOREST RD", town: "Chester", zip: "10918", phone: PH });
+  });
+  it("the menu offers 'press 9' and 'press 10'; 1 waits for a second key; 1 then 0 = type the address", async () => {
+    h.session.data = { ...h.session.data, dirPhone: PH, name: "Sara Klein" };
+    const menu = said(await call("addr-found")).join(" ");
+    expect(menu).toContain("press 10");
+    const first = await call("addr-found-choice", { Digits: "1" }, "m=many&n=8");
+    expect(first).toMatch(/<Gather [^>]*timeout="2"/);
+    expect(first).toContain("k=1");
+    expect(redirect(await call("addr-found-choice", { Digits: "0" }, "m=many&n=8&k=1"))).toBe("addr-house"); // key 10: the address by hand
+  });
+  it("1 and no second key: the first family; 9 (look up another number) acts at once", async () => {
+    h.session.data = { ...h.session.data, dirPhone: PH };
+    expect(redirect(await call("addr-found-choice", {}, "m=many&n=8&k=1"))).toBe("addr-check?dir=1");
+    expect(h.session.data.house).toBe("1");
+    expect(redirect(await call("addr-found-choice", { Digits: "9" }, "m=many&n=8"))).toBe("addr-phone");
+  });
+});
+
 describe("item 48: the voice street search never forces a different street", () => {
   it("'Main Street' in Chester (not on the list) is read back as Main Street, never King Street", async () => {
     expect(closestStreet("main street", ["King Street", "Forest Road", "Garfield Road"])).toBeNull();
