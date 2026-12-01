@@ -1,7 +1,7 @@
 import { MapPin, Truck } from "lucide-react";
 import type { SiteContent } from "@/lib/site-content";
 import { titleCase } from "@/lib/title-case";
-import { DELIVERY_CHARGES, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
+import { DELIVERY_FEE_SHORT, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
 
 /**
@@ -68,16 +68,8 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
                 </li>
               ))}
             </ul>
-            <div className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7" data-delivery-charges>
-              <p>{noLonelyWord(`All in ${c.serviceArea.region}.`)}</p>
-              {/* Abraham y, Nov 27, 2026, 10:30 AM ET: the delivery charges, each item on its own line */}
-              <p className="mt-2 font-bold">{(c.deliveryCharges ?? DELIVERY_CHARGES).title}</p>
-              <ul className="mt-1 space-y-0.5">
-                {(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </div>
+            {/* Abraham, Nov 30, 2026, 11:16 PM ET: the delivery prices are off this section again; the line as it was before them (6eaf41fa^) */}
+            <p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
           </div>
         </div>
       </div>

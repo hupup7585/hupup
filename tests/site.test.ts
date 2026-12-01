@@ -268,12 +268,12 @@ describe("nearby-towns footnote: the delivery charges (Abraham y, Nov 27, 2026, 
     expect([DELIVERY_CHARGES.title, ...DELIVERY_CHARGES.lines].join(" ")).toBe(
       "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price.",
     );
-    for (const f of ["src/components/site/ServiceAreaC.tsx", "src/components/site/ServiceArea.tsx"]) {
-      const src = readFileSync(f, "utf8");
-      expect(src, f).toContain("{noLonelyWord(`All in ${c.serviceArea.region}.`)}");
-      expect(src, f).toContain("(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map((l) => ("); // the approved list, prices from Admin
-      expect(src, f).not.toContain("${DELIVERY_FEE_SHORT}");
-    }
+    // Abraham, Nov 30, 2026, 11:16 PM ET: the home page's Service Area shows no delivery prices again (its line as before
+    // 6eaf41fa; tests/service-area-no-prices.test.ts); the Owner-only sample page's Option A is unchanged
+    const src = readFileSync("src/components/site/ServiceArea.tsx", "utf8");
+    expect(src).toContain("{noLonelyWord(`All in ${c.serviceArea.region}.`)}");
+    expect(src).toContain("(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map((l) => ("); // the approved list, prices from Admin
+    expect(readFileSync("src/components/site/ServiceAreaC.tsx", "utf8")).not.toContain("DELIVERY_CHARGES");
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.delivery_charges.text).toBe([DELIVERY_CHARGES.title, ...DELIVERY_CHARGES.lines].join(" ")); // the same words on the hotline
   });
