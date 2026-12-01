@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
@@ -52,10 +52,41 @@ async function carriesMovedDelivery(o: typeof schema.orders.$inferSelect): Promi
   return group.some((g) => g.status === "CANCELLED" && g.deliveryFeeCents > 0);
 }
 
+/**
+ * Deep check Nov 30 9:00 PM E1: the other way round. A waiting, unpaid day of a booking that is NOT its first live
+ * day must not carry the one delivery charge. It kept it when an earlier day came back to life (staff put a cancelled
+ * day back, or "Check availability again" held a released day again), so the booking was charged delivery twice.
+ */
+async function carriesExtraDelivery(o: typeof schema.orders.$inferSelect): Promise<boolean> {
+  if (!o.paymentGroupId || o.paidCents > 0 || o.deliveryFeeCents <= 0 || o.status !== "PENDING_PAYMENT") return false;
+  const group = await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId));
+  const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+  return live.length > 1 && live[0]?.id !== o.id;
+}
+
+/**
+ * Deep check Nov 30 9:00 PM E1 / E2: after a day of a booking is cancelled or comes back, the booking's days still
+ * waiting for payment with nothing paid are priced again together, in date order, so exactly the first live day
+ * carries the one delivery charge (as chooseLinkOption and the D22 Admin cancel already do).
+ */
+export async function repriceGroupWaiting(orderIds: number[]): Promise<void> {
+  if (!orderIds.length) return;
+  const rows = await db.select({ g: schema.orders.paymentGroupId }).from(schema.orders).where(inArray(schema.orders.id, orderIds));
+  const groups = [...new Set(rows.map((r) => r.g).filter((g): g is number => g != null))];
+  for (const gid of groups) {
+    const again = await db
+      .update(schema.orders)
+      .set({ totalCents: null })
+      .where(and(eq(schema.orders.paymentGroupId, gid), eq(schema.orders.status, "PENDING_PAYMENT"), eq(schema.orders.paidCents, 0)))
+      .returning({ id: schema.orders.id, d: schema.orders.eventDate });
+    for (const r of again.sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)) await ensurePriced(r.id);
+  }
+}
+
 export async function ensurePriced(orderId: number): Promise<boolean> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
-  if (o.totalCents !== null && !(await carriesMovedDelivery(o))) return true;
+  if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   const s0 = await getSettings();
   const s = o.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
