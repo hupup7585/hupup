@@ -238,6 +238,22 @@ export const orderServices = pgTable(
   (t) => [index("order_services_order_idx").on(t.orderId)],
 );
 
+/**
+ * The Services list (Abraham, Nov 30, 2026, 10:38 PM ET): services the Owner can add to any order (Delivery, Setup...),
+ * each with its price, taxable yes or no, and on or off. Adding one to an order copies its name, price and tax choice
+ * onto the order (order_services), so a later price change never changes an order already made.
+ */
+export const serviceCatalog = pgTable("service_catalog", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  taxable: boolean("taxable").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type CallData = {
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */
   stripeHandoffs?: number;

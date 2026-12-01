@@ -78,6 +78,27 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
       />
+      {editing && editStatus && (await (async () => {
+        // Edit order: Add Service (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): the order's services and the Services list
+        const { listServices, SERVICE_FIELD_EXPLANATIONS } = await import("@/lib/order-services");
+        const { listCatalog } = await import("@/lib/service-catalog");
+        const ServicesPanel = (await import("../orders/[id]/ServicesPanel")).default;
+        const services = await listServices(editing.orderId);
+        return (
+          <div className="mt-6" data-edit-services>
+            <ServicesPanel
+              orderId={editing.orderId}
+              cancelled={editStatus.status === "CANCELLED"}
+              help={SERVICE_FIELD_EXPLANATIONS}
+              services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
+              catalog={(await listCatalog({ activeOnly: true })).map((c) => ({ id: c.id, name: c.name, priceCents: c.priceCents, taxable: c.taxable }))}
+              isOwner={staff.role === "owner"}
+              cardLast4={editing.cardLast4}
+              paidCents={editing.paidCents}
+            />
+          </div>
+        );
+      })())}
       {staff.role === "owner" && !editing && (
         /* Settings plan step 4 (Owner only): a tick per payment choice on New booking */
         <details className="card mt-6 p-4" data-pay-choices open={ok || err ? true : undefined}>

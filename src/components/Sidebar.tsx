@@ -63,6 +63,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/customers", Contact, "Customers", OS],
       ["/admin/customers/directory", BookUser, "Directory list", O], // Abraham, Nov 23, 2026: Owner only, under Customers
       ["/admin/catalog", Package, "Catalog", O],
+      ["/admin/services", Wrench, "Services", O], // the Services list (Abraham, Nov 30, 2026, 10:38 PM ET)
       ["/admin/catalog-send", FileText, "Catalog email & text", O], // Abraham, Nov 17, 2026: catalog PDF + text pictures
       ["/admin/offers", Percent, "Offers", O], // Abraham, Nov 17, 2026: offers on their own page
       ["/admin/discounts", BadgePercent, "Discounts", O], // a discount for one customer (Abraham, Nov 17-18, 2026)

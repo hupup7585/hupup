@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addServiceAction, removeServiceAction, updateServiceAction, type ServiceResult } from "./services-actions";
+import { addCatalogServiceAction, addServiceAction, removeServiceAction, updateServiceAction, type ServiceResult } from "./services-actions";
+import EditMoneyPanel from "../../pos/EditMoneyPanel";
 import Segmented from "@/components/Segmented";
 
 type Service = { id: number; name: string; amountCents: number; note: string | null; showNoteOnReceipt: boolean; taxable: boolean; locked: boolean };
@@ -55,7 +56,8 @@ function Fields({ help, s }: { help: Help; s?: Service }) {
   );
 }
 
-export default function ServicesPanel({ orderId, services, help, cancelled }: { orderId: number; services: Service[]; help: Help; cancelled: boolean }) {
+export default function ServicesPanel({ orderId, services, help, cancelled, catalog = [], isOwner = false, cardLast4 = null, paidCents = 0 }: { orderId: number; services: Service[]; help: Help; cancelled: boolean; /** the active Services list (Abraham, Nov 30, 10:38 PM ET) */ catalog?: { id: number; name: string; priceCents: number; taxable: boolean }[]; isOwner?: boolean; cardLast4?: string | null; paidCents?: number }) {
+  const [pick, setPick] = useState("");
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ServiceResult | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -79,6 +81,20 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
         )}
       </div>
       <Hint h={help.box} />
+      {/* Add Service from the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): every active service, with its price */}
+      {!cancelled && catalog.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2" data-add-catalog-service>
+          <select className="input max-w-sm" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Add Service">
+            <option value="">Add Service…</option>
+            {catalog.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}, {money(c.priceCents)}{c.taxable ? "" : " (not taxed)"}</option>
+            ))}
+          </select>
+          <button type="button" className="btn-dark" disabled={pending || !pick} onClick={() => run(() => addCatalogServiceAction(orderId, Number(pick)), () => setPick(""))}>
+            Add
+          </button>
+        </div>
+      )}
       {services.length > 0 && (
         <ul className="mt-3 divide-y divide-line text-sm" data-service-list>
           {services.map((s, n) =>
@@ -99,13 +115,13 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
                   <div className="text-xs font-bold tracking-wide text-muted">Service {n + 1}</div>
                   <div className="font-semibold">{s.name}</div>
                   {s.note && <div className="text-xs text-muted">Note: {s.note}{s.showNoteOnReceipt ? " (also on the receipt)" : " (staff only)"}</div>}
-                  <div className="text-xs text-muted">{s.taxable ? "Taxable" : "Not taxed"}{s.locked ? " · Paid for: locked (use Refund to give money back)" : ""}</div>
+                  <div className="text-xs text-muted">{s.taxable ? "Taxable" : "Not taxed"}{s.locked ? " · Paid for (removing it asks before any refund)" : ""}</div>
                 </div>
                 <div className="text-right">
                   <div className="font-bold">{money(s.amountCents)}</div>
-                  {!s.locked && !cancelled && (
+                  {!cancelled && (
                     <div className="mt-1 flex gap-2">
-                      <button type="button" className="text-xs font-bold text-navy underline" onClick={() => { setEditing(s.id); setAdding(false); setMsg(null); }}>Edit</button>
+                      {!s.locked && <button type="button" className="text-xs font-bold text-navy underline" onClick={() => { setEditing(s.id); setAdding(false); setMsg(null); }}>Edit</button>}
                       <button
                         type="button"
                         className="text-xs font-bold text-coral underline"
@@ -134,6 +150,9 @@ export default function ServicesPanel({ orderId, services, help, cancelled }: { 
       )}
       {!services.length && !adding && <p className="mt-2 text-sm text-muted">No services on this order. Use Add a service for a charge that is not a rental item.</p>}
       {msg && <p className={`mt-3 text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`} role="status">{msg.message}</p>}
+      {msg?.ok && (msg.refundCents ?? 0) > 0 && (
+        <EditMoneyPanel orderId={orderId} paidCents={paidCents} chargeCents={0} refundCents={msg.refundCents ?? 0} refundQuestion={msg.refundQuestion} refundQuestionCents={msg.refundQuestionCents} cardLast4={cardLast4} isOwner={isOwner} deliveryAddress={null} homeAddress={null} />
+      )}
     </div>
   );
 }

@@ -247,6 +247,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cancelled={o.status === "CANCELLED"}
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
+            catalog={(await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true })).map((c) => ({ id: c.id, name: c.name, priceCents: c.priceCents, taxable: c.taxable }))}
+            isOwner={staff.role === "owner"}
+            cardLast4={o.cardLast4}
+            paidCents={o.paidCents}
           />
           {staff.role === "owner" && o.paidCents > 0 && (await (async () => {
             // Deep check Nov 29 T10: shown when a card payment can be refunded (a later cash payment no longer hides it),

@@ -131,6 +131,17 @@ async function audit(tx: Exec, userId: number | null, action: string, orderId: n
   await (tx as typeof db).insert(schema.auditLog).values({ userId, action, entityType: "order", entityId: String(orderId), before: before as never, after: after as never });
 }
 
+/** The order's history (Abraham, Nov 30, 2026, 10:37 PM ET): who added or removed which service, and when. */
+async function historyLine(tx: Exec, orderId: number, userId: number | null, reason: string) {
+  const [o] = await tx.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  let who = "Staff";
+  if (userId) {
+    const [u] = await tx.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+    who = u?.name ?? who;
+  } else who = "Owner";
+  await (tx as typeof db).insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: o?.status ?? "CONFIRMED", userId, reason: `${reason} by ${who}`.slice(0, 1000) });
+}
+
 export async function addService(orderId: number, input: ServiceInput, userId: number | null): Promise<OrderService> {
   const p = parseService(input);
   if (!p.ok) throw new ServiceError(p.message);
@@ -139,14 +150,17 @@ export async function addService(orderId: number, input: ServiceInput, userId: n
     const [row] = await tx.insert(schema.orderServices).values({ orderId, ...p.value, createdBy: userId }).returning();
     await syncServiceTotals(tx, orderId);
     await audit(tx, userId, "order.service_added", orderId, null, { id: row.id, name: row.name, amountCents: row.amountCents, taxable: row.taxable, note: row.note });
+    await historyLine(tx, orderId, userId, `Service added: ${row.name} ${money(row.amountCents)}${row.taxable ? " (taxable)" : ""}`);
     return row;
   });
 }
 
-async function editable(tx: Exec, orderId: number, serviceId: number) {
+async function editable(tx: Exec, orderId: number, serviceId: number, forRemove = false) {
   const [s] = await tx.select().from(schema.orderServices).where(eq(schema.orderServices.id, serviceId)).limit(1);
   if (!s || s.orderId !== orderId) throw new ServiceError("Service not found on this order.");
-  if (s.lockedAt) throw new ServiceError("This service was already paid for, so it cannot be changed or removed. To give money back, use Refund.");
+  // Abraham, Nov 30, 2026, 10:37 PM ET: "Removing a service lowers the total and uses the existing refund question": a
+  // paid-for service can be removed (never changed); the money is never given back by itself (the refund question)
+  if (s.lockedAt && !forRemove) throw new ServiceError("This service was already paid for, so it cannot be changed or removed. To give money back, use Refund.");
   return s;
 }
 
@@ -167,10 +181,11 @@ export async function updateService(orderId: number, serviceId: number, input: S
 export async function removeService(orderId: number, serviceId: number, userId: number | null): Promise<void> {
   await db.transaction(async (tx) => {
     await orderFor(tx, orderId);
-    const before = await editable(tx, orderId, serviceId);
+    const before = await editable(tx, orderId, serviceId, true);
     await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, serviceId));
     await syncServiceTotals(tx, orderId);
-    await audit(tx, userId, "order.service_removed", orderId, { id: serviceId, name: before.name, amountCents: before.amountCents }, null);
+    await audit(tx, userId, "order.service_removed", orderId, { id: serviceId, name: before.name, amountCents: before.amountCents, wasPaid: Boolean(before.lockedAt) }, null);
+    await historyLine(tx, orderId, userId, `Service removed: ${before.name} ${money(before.amountCents)}`);
   });
 }
 

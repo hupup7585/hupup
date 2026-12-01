@@ -237,3 +237,66 @@ describe("Add items to an existing order (Abraham, Nov 30, 2026, 10:35 PM ET)", 
     expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('<option value="zelle">Zelle</option>');
   });
 });
+
+describe("Services on an existing order and the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET)", () => {
+  it("the Owner's Services list: add, change the price, turn off; only services that are on are offered", async () => {
+    const { addCatalogService, listCatalog, updateCatalogService } = await import("@/lib/service-catalog");
+    const setup = await addCatalogService({ name: "Setup", price: "50.00", taxable: true }, null);
+    const gen = await addCatalogService({ name: "Generator", price: "40", taxable: false }, null);
+    await expect(addCatalogService({ name: "setup", price: "10", taxable: true }, null)).rejects.toThrow(/already on the list/);
+    await expect(addCatalogService({ name: "Free thing", price: "0", taxable: true }, null)).rejects.toThrow(/more than/);
+    await updateCatalogService(gen.id, { name: "Generator", price: "45.00", taxable: false, active: false }, null);
+    const on = await listCatalog({ activeOnly: true });
+    expect(on.map((c) => [c.name, c.priceCents])).toEqual([["Setup", 5000]]);
+    expect((await listCatalog()).find((c) => c.id === gen.id)).toMatchObject({ priceCents: 4500, active: false });
+    expect(setup.taxable).toBe(true);
+  });
+
+  it("adding Setup to a paid order: balance due is Setup's price plus its tax; paying by the link: Paid in full by itself", async () => {
+    const { listCatalog } = await import("@/lib/service-catalog");
+    const { addCatalogServiceAction } = await import("@/app/admin/(app)/orders/[id]/services-actions");
+    const setup = (await listCatalog({ activeOnly: true })).find((c) => c.name === "Setup")!;
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-21");
+    const before = await get(id);
+    expect(await addCatalogServiceAction(id, setup.id)).toEqual({ ok: true, message: "Setup added. The total and sales tax are updated." });
+    const after = await get(id);
+    const due = balanceDueCents(after);
+    const rate = Number(after.taxPercent);
+    expect(due).toBe(after.totalCents! - before.totalCents!);
+    expect(Math.abs(due - (5000 + Math.round(5000 * rate) / 100))).toBeLessThanOrEqual(1); // Setup + its tax (one tax line, to the cent)
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.reason === "Service added: Setup $50.00 (taxable) by Owner")).toBe(true);
+    await sendPayLinkAction(id);
+    await markPaid(id, due, "sola", `SVC-LINK-${id}`);
+    const paid = await get(id);
+    expect([paid.status, balanceDueCents(paid)]).toEqual(["CONFIRMED", 0]);
+  });
+
+  it("removing a paid service lowers the total and asks the refund question (nothing refunded by itself)", async () => {
+    const { listCatalog } = await import("@/lib/service-catalog");
+    const { addCatalogServiceAction, removeServiceAction } = await import("@/app/admin/(app)/orders/[id]/services-actions");
+    const { listServices } = await import("@/lib/order-services");
+    const setup = (await listCatalog({ activeOnly: true })).find((c) => c.name === "Setup")!;
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-28");
+    await addCatalogServiceAction(id, setup.id);
+    await markPaid(id, balanceDueCents(await get(id)), "sola", `SVC-PAY-${id}`);
+    const paidTotal = (await get(id)).totalCents!;
+    const [svc] = await listServices(id);
+    expect(svc.lockedAt).not.toBeNull(); // paid for
+    const r = await removeServiceAction(id, svc.id);
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect(r.refundCents).toBe(paidTotal - after.totalCents!);
+    expect(r.refundQuestion).toBe(`Refund $${(r.refundQuestionCents! / 100).toFixed(2)} to the card on file? This cannot be undone.`);
+    expect(after.refundedCents).toBe(0);
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.reason === "Service removed: Setup $50.00 by Owner")).toBe(true);
+  });
+
+  it("the Services page is Owner only, in the menu, and Edit Order shows Add Service", () => {
+    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner();");
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/services", Wrench, "Services", O]');
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-edit-services");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');
+  });
+});
