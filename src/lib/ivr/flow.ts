@@ -2985,7 +2985,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return p === "pay" ? back(vr, "paylink", { o }) : p === "conf" ? back(vr, "pay-approved-text", { o }) : p === "promo" ? back(vr, "promo-consent") : back(vr, "catalog");
     if (d === "1") {
-      const to = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 14: a hidden or foreign caller ID types a number
+      const to = usPhone(ctx.from ?? ctx.session?.fromNumber); // item 14: a hidden or foreign caller ID types a number (the calling number first, as before)
       return to ? txSend(ctx, vr, p, to) : back(vr, "tx-enter", { p, o });
     }
     if (d === "2") return back(vr, "tx-enter", { p, o });
@@ -4985,7 +4985,7 @@ const handlers: Record<string, Handler> = {
     if (["1", "2", "3"].includes(d) && ctx.session?.data.addrFails) await updateSession(ctx.callSid, { data: { addrFails: 0 } }, ctx.session);
     if (d === "*") return ctx.session?.data.name && !ctx.session.data.nameFromDirectory ? back(vr, "ask", { f: "name" }) : back(vr, "cart"); // star: one step back
     if (d === "1") {
-      await updateSession(ctx.callSid, { data: { dirPhone: usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined } }, ctx.session);
+      await updateSession(ctx.callSid, { data: { dirPhone: usPhone(ctx.from ?? ctx.session?.fromNumber) ?? undefined } }, ctx.session);
       sp(vr, ctx, "lookup_hold");
       return back(vr, "addr-found");
     }
@@ -5573,7 +5573,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async phone(ctx, vr) {
-    const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 14: a hidden or foreign caller ID types a number
+    const from = usPhone(ctx.from ?? ctx.session?.fromNumber); // item 14: a hidden or foreign caller ID types a number
     if (!from) return back(vr, "phone-enter");
     const g = keypad(vr, url("phone-choice"));
     sp(g, ctx, "phone_confirm", { last4: spokenDigits(last4(from)).replace(/ /g, ", ") });
@@ -5585,7 +5585,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return back(vr, "cart"); // star: one step back (Nov 20, 2026)
     if (d === "1") {
-      const from = usPhone(ctx.session?.fromNumber ?? ctx.from);
+      const from = usPhone(ctx.from ?? ctx.session?.fromNumber);
       if (!from) return back(vr, "phone-enter");
       await updateSession(ctx.callSid, { data: { phone: from } }, ctx.session);
       return back(vr, "sms-consent");
@@ -5727,7 +5727,7 @@ const handlers: Record<string, Handler> = {
     if (!quote.ok) {
       return outsideArea(ctx, vr); // Batch 2 item 6: approved addr_outside line
     }
-    const phone = data.phone || usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: never a hidden caller ID
+    const phone = data.phone || usPhone(ctx.from ?? ctx.session?.fromNumber); // item 15: never a hidden caller ID
     const customerId = await upsertCustomer(db, {
       name: data.name,
       phone,
@@ -6520,7 +6520,7 @@ const handlers: Record<string, Handler> = {
    * replied STOP, or the order is not paid. Order-text consent and STOP rules are unchanged; the JOIN invite stays off.
    */
   async "promo-consent"(ctx, vr) {
-    const caller = usPhone(ctx.session?.fromNumber ?? ctx.from);
+    const caller = usPhone(ctx.from ?? ctx.session?.fromNumber);
     const id = ctx.session?.data.placedOrderId;
     const group = id ? await getPaymentGroup(id) : null;
     if (!caller || !group || !group.paid) return back(vr, "goodbye"); // only after a real payment (Hark's 2nd check, A2)
@@ -6553,7 +6553,7 @@ const handlers: Record<string, Handler> = {
   async "promo-which-answer"(ctx, vr) {
     const d = ctx.body.Digits;
     if (d === "1") {
-      const caller = usPhone(ctx.session?.fromNumber ?? ctx.from);
+      const caller = usPhone(ctx.from ?? ctx.session?.fromNumber);
       if (!caller) return back(vr, "promo-enter"); // caller ID withheld: type the number instead
       return promoSend(ctx, vr, caller, "caller");
     }
