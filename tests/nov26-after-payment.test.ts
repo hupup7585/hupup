@@ -117,7 +117,7 @@ describe("after payment, in order: 1, 2, 3, 4, then 5, then 8, then 7", () => {
     expect(gather(x)).toContain('timeout="1"');
     expect(redirect(x)).toBe("promo-consent");
   });
-  it("Line 8 after line 5: key 1 -> which number -> the number calling -> joined -> Line 7; no key or any other key moves on", async () => {
+  it("Line 8 after line 5: key 1 -> the number calling joined at once (Abraham, Dec 1, 2026, 4:47 PM ET: no which-number step) -> Line 7; no key or any other key moves on", async () => {
     const x = await call("promo-consent");
     expect(said(x)).toEqual([LINE8]);
     expect(gather(x)).toContain('timeout="3"');
@@ -125,8 +125,7 @@ describe("after payment, in order: 1, 2, 3, 4, then 5, then 8, then 7", () => {
     const pound = await call("promo-consent-answer", { Digits: "#" }); // no pound key: any other key moves on
     expect(said(pound)).toEqual([]);
     expect(redirect(pound)).toBe("goodbye");
-    expect(redirect(await call("promo-consent-answer", { Digits: "1" }))).toBe("tx-which?p=promo");
-    const joined = await call("tx-which-choice", { Digits: "1" }, "p=promo");
+    const joined = await call("promo-consent-answer", { Digits: "1" });
     expect(said(joined)).toEqual([JOINED]);
     expect(redirect(joined)).toBe("goodbye");
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, customerId));

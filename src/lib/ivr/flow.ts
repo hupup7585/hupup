@@ -2073,6 +2073,8 @@ async function recordPhoneConsent(ctx: Ctx, scope: "transactional" | "marketing"
  */
 async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "entered") {
   const caller = toE164(ctx.from);
+  // Abraham, Dec 1, 2026, 4:47 PM ET: only the number calling can join promotions
+  if (chosen === "entered" || !caller || toE164(to) !== caller) return back(vr, "goodbye");
   const how =
     `phone (keys only): pressed 1 for promo texts, then ${chosen === "caller" ? "1 for the number calling" : `2 and entered ${to}, confirmed with 1`}; ` +
     `number chosen: ${chosen === "caller" ? "caller's number" : "entered number"} ${to}; caller ID ${caller ?? "withheld"}; call ${ctx.callSid}; ${logStamp()}; ` +
@@ -2627,6 +2629,12 @@ export const PHONE_PROMO_TEXT_APPROVED = true;
 
 async function promoJoin(ctx: Ctx, vr: VR, to: string) {
   const caller = toE164(ctx.from);
+  // Abraham, Dec 1, 2026, 4:47 PM ET: a number other than the one calling never joins promotions (its owner never
+  // agreed); the step goes on as if the caller had said no (the goodbye), nothing recorded for that number
+  if (!caller || toE164(to) !== caller) {
+    await track(ctx.callSid, "step", "Seasonal offers: not signed up (only the number calling can join promotions; a typed number gets order texts only)", { phone: to });
+    return back(vr, "goodbye");
+  }
   const wording = promptText(ctx.prompts, "paid_promo_offer");
   const chosen = to === caller ? "the number calling (pressed 1)" : "a different number, entered and confirmed (pressed 2, then 1)";
   const alreadySignedUp = Boolean((await customerByPhone(to))?.marketingOptIn); // already signed up = no second text
@@ -3050,9 +3058,10 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return p === "pay" ? back(vr, "paylink", { o }) : p === "conf" ? back(vr, "pay-approved-text", { o }) : p === "promo" ? back(vr, "promo-consent") : back(vr, "catalog");
     if (d === "1") {
       const to = usPhone(ctx.from ?? ctx.session?.fromNumber); // item 14: a hidden or foreign caller ID types a number (the calling number first, as before)
+      if (!to && p === "promo") return back(vr, "goodbye"); // Dec 1, 4:47 PM: promotions only for the number calling
       return to ? txSend(ctx, vr, p, to) : back(vr, "tx-enter", { p, o });
     }
-    if (d === "2") return back(vr, "tx-enter", { p, o });
+    if (d === "2") return p === "promo" ? back(vr, "goodbye") : back(vr, "tx-enter", { p, o }); // Dec 1, 4:47 PM: a typed number never joins promotions
     sp(vr, ctx, "not_valid");
     return back(vr, "tx-which", { p, o });
   },
@@ -6715,7 +6724,14 @@ const handlers: Record<string, Handler> = {
    */
   async "promo-consent-answer"(ctx, vr) {
     const d = ctx.body.Digits;
-    if (d === "1") return back(vr, "tx-which", { p: "promo" });
+    if (d === "1") {
+      // Abraham, Dec 1, 2026, 4:47 PM ET: only the number calling (after the caller agrees) can join promotions; a number
+      // typed in was never agreed to by its owner. So 1 signs up the calling number at once (promo-consent offers this
+      // only to a usable caller ID), with no "which number" step; a typed number still gets its order texts
+      const caller = usPhone(ctx.from ?? ctx.session?.fromNumber);
+      if (!caller) return back(vr, "goodbye");
+      return promoJoin(ctx, vr, caller);
+    }
     return back(vr, "goodbye"); // Hark for Abraham, Nov 26, 2026, 3:56 PM ET: any other key or no key moves on to the goodbye
   },
 
