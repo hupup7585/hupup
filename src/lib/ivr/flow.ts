@@ -3613,6 +3613,7 @@ const handlers: Record<string, Handler> = {
     const c = ctx.query.get("c")!;
     const f = ctx.query.get("f") ?? undefined;
     const d = ctx.body.Digits ?? "";
+    if (d.includes("*")) return back(vr, "cats"); // Hotline A item 38: 1 then star is star (back), never the Soft Hop
     if (!d) return back(vr, "balloon-pick", { c, f, k: "1" }); // pound or no second digit: Soft Hop
     return back(vr, "balloon-pick", { c, f, k: `1${d}` });
   },
@@ -3687,7 +3688,8 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     // HU7: k = the first key of a two-digit choice; the second key (or none, or pound) comes with this request
     const k = ctx.query.get("k");
-    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : ctx.body.Digits;
+    // Hotline A item 38: 1 then star is star (back), never item 1
+    const d = k ? ((ctx.body.Digits ?? "").includes("*") ? "*" : k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "")) : ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "category", { c, f: ctx.query.get("f") ?? undefined }); // keeps the "free that date" filter (audit L3)
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     const f = ctx.query.get("f") ?? undefined; // P21: the "free that date" filter stays on every way back
@@ -4430,7 +4432,8 @@ const handlers: Record<string, Handler> = {
 
   async "remove-choice"(ctx, vr) {
     const k = ctx.query.get("k"); // HU7: the first key of a two-digit choice
-    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "").replace(/#/g, "");
+    // Hotline A item 37: 1 then star is star (back to the cart), never "remove item 1"
+    const d = k ? ((ctx.body.Digits ?? "").includes("*") ? "*" : k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "")) : (ctx.body.Digits ?? "").replace(/#/g, "");
     const L = listOf(ctx); // HU8
     if (d.startsWith("*")) return back(vr, "cart", L);
     const lines = await cartLines(ctx);
@@ -4460,7 +4463,8 @@ const handlers: Record<string, Handler> = {
 
   async "remove-qty-choice"(ctx, vr) {
     const k = ctx.query.get("k"); // HU7: the first key of a two-digit amount
-    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "").replace(/#/g, "");
+    // Hotline A item 37: 1 then star is star (back to the remove list), never "remove 1"
+    const d = k ? ((ctx.body.Digits ?? "").includes("*") ? "*" : k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "")) : (ctx.body.Digits ?? "").replace(/#/g, "");
     const i = ctx.query.get("i") ?? "";
     const L = listOf(ctx); // HU8
     if (d.includes("*")) return back(vr, "remove", L);

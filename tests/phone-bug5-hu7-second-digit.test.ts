@@ -153,3 +153,24 @@ describe("HU7: how many to remove", () => {
     expect((await itemOf(small)).qty).toBe(1);
   });
 });
+
+/* Hotline Deep Check A items 37 and 38: 1 then star (while the list waits for a second digit) is star, never item 1. */
+describe("Hotline A items 37 and 38: 1 then star goes back", () => {
+  it("item 38: a list of 10 or more items, 1 then star: the categories menu, not item 1", async () => {
+    expect(redirect(await call("category-choice", { Digits: "*" }, `c=${catId}&k=1`))).toBe("cats");
+  });
+  it("item 38: the jumping balloon list, 1 then star: the categories menu, not the Soft Hop", async () => {
+    expect(redirect(await call("balloon-key2", { Digits: "*" }, `c=${catId}`))).toBe("cats");
+  });
+  it("item 37: the remove list of 10 or more, 1 then star: back to the cart, nothing removed", async () => {
+    const before = (await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",");
+    expect(redirect(await call("remove-choice", { Digits: "*" }, "k=1"))).toBe("cart");
+    expect((await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",")).toBe(before);
+  });
+  it("item 37: how many to remove, 1 then star: back to the remove list, nothing removed", async () => {
+    const rows = await db.select().from(schema.orderItems);
+    const before = rows.map((x) => `${x.id}:${x.qty}`).join(",");
+    expect(redirect(await call("remove-qty-choice", { Digits: "*" }, `i=${rows[0].id}&k=1`))).toBe("remove");
+    expect((await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",")).toBe(before);
+  });
+});
