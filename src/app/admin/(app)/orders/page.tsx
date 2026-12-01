@@ -77,7 +77,7 @@ export default async function OrdersPage({
           ))}
         </select>
         <select name="placedBy" defaultValue={sp.placedBy || ""} className="input" aria-label="Placed By" data-placed-by-filter>
-          <option value="">Placed By: Anyone</option>
+          <option value="">Anyone</option>
           <option value="web">Website</option>
           <option value="phone">Phone Line</option>
           <option value="owner">{OWNER_FULL_NAME} (Owner)</option>

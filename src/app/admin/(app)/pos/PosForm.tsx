@@ -559,7 +559,7 @@ export default function PosForm(props: {
         </button>
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
-            {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open order</Link>
+            {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open Order</Link>
             {editResult.ok && (
               <EditMoneyPanel
                 orderId={edit.orderId}
