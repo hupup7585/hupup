@@ -531,6 +531,14 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
       // Deep check 06:00 M13: the number the text went to (an order's own text number can differ from the customer's
       // phone), never the customer's phone, which did not reply STOP
       const phone = toE164(m.to) ?? m.to;
+      // Other bug 2 (Dec 1, 2026; V3): after STOP then JOIN, Twilio still blocks the number (JOIN is not yet an opt-in
+      // keyword in the Twilio Console), so this 21610 is the old STOP: the JOIN sign-up is kept, and it is logged loudly
+      const { joinAfterStopBlockedByTwilio } = await import("@/lib/catalog-join");
+      if (phone && (await joinAfterStopBlockedByTwilio(phone).catch(() => false))) {
+        console.error(`[21610] Twilio still blocks ${phone.slice(0, -4).replace(/\d/g, "*")}${phone.slice(-4)} after STOP then JOIN: add JOIN under Opt-in keywords in the Twilio Console (Messaging > Services > Opt-Out Management). The JOIN sign-up is kept.`);
+        await db.insert(schema.auditLog).values({ action: "sms.join_blocked_by_twilio", entityType: "customer", entityId: String(m.customer.id), after: { phoneLast4: phone.slice(-4), messageId: messageId ?? null } }).catch(() => null);
+        return { sent: false, messageId, error: err.message || "SMS failed" };
+      }
       await db.update(schema.customers).set({ smsOptOut: true, marketingOptIn: false }).where(eq(schema.customers.phone, phone));
       if (phone) {
         for (const scope of ["transactional", "marketing"])
