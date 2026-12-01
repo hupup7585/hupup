@@ -44,6 +44,8 @@ export async function replyFileChunkAction(form: FormData): Promise<R> {
 
 export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null): Promise<R> {
   const s = await requireOwner();
+  // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
+  if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
   try {
     const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null });

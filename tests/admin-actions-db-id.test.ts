@@ -14,14 +14,17 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }), requireAdmin: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.ts$/.test(f) ? [join(d, f)] : []));
-const ID_ARG = /^export async function (\w+)\((orderId|userId|id|serviceId|catalogId|voicemailId|taskId|unitId|boxId|disputeRowId)\b[^)]*: number/;
+// widened Dec 1, 2026 (deep audit): any first argument named …Id (emailId, keepId, …)
+const ID_ARG = /^export async function (\w+)\((\w*Id|id)\b[^)]*: number/;
+// Phone Line's section (posted as a FOR line): the prompt version actions
+const NOT_ADMIN = ["phone/prompts/actions.ts"];
 
 describe("every Admin server action checks an id from the browser first", () => {
   it("no action takes a numeric id without a whole-number check", () => {
     const missing: string[] = [];
     for (const f of files("src/app/admin")) {
       const s = readFileSync(f, "utf8");
-      if (!s.slice(0, 200).includes('"use server"')) continue;
+      if (!s.slice(0, 200).includes('"use server"') || NOT_ADMIN.some((n) => f.endsWith(n))) continue;
       for (const part of s.split(/(?=^export async function )/m).slice(1)) {
         const m = ID_ARG.exec(part);
         const body = part.slice(0, part.search(/^}/m) + 1);
@@ -38,6 +41,9 @@ describe("every Admin server action checks an id from the browser first", () => 
       expect(await updateCatalogServiceAction(bad, { name: "X", price: "1", taxable: true, active: true })).toEqual({ ok: false, message: "Service not found." });
       expect(await setActiveAction(bad, false)).toEqual({ ok: false, message: "Staff member not found." });
       expect(await removeServiceAction(1, bad)).toEqual({ ok: false, message: "Service not found on this order." });
+      const { sendReplyAction } = await import("@/app/admin/(app)/inbox/actions");
+      expect(await sendReplyAction(bad, "Hi", [])).toEqual({ ok: false, message: "Email not found." });
+      expect(await sendReplyAction(1, "Hi", [bad])).toEqual({ ok: false, message: "Email not found." });
     }
   });
 });
@@ -47,7 +53,7 @@ describe("ids read from a form are checked too (deep audit, Dec 1, 2026)", () =>
     const missing: string[] = [];
     for (const f of files("src/app/admin")) {
       const s = readFileSync(f, "utf8");
-      if (!s.slice(0, 200).includes('"use server"')) continue;
+      if (!s.slice(0, 200).includes('"use server"') || NOT_ADMIN.some((n) => f.endsWith(n))) continue;
       const lines = s.split("\n");
       lines.forEach((l, i) => {
         if (!/Number\((form|f|fd|formData)\.get\("(id|orderId|userId|taskId|unitId|boxId|categoryId)"\)\)/.test(l)) return;
