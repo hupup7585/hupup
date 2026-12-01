@@ -80,7 +80,7 @@ describe("New booking: payment choices", () => {
     const form = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
     expect(form).toContain("payChoices.map(([v, l])");
     expect(form).not.toContain('["check", "Check"]');
-    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain('staff.role === "owner" && (');
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain('staff.role === "owner" && !editing && ('); // not while editing an order (Edit Order, Nov 30, 2026)
   });
 });
 
