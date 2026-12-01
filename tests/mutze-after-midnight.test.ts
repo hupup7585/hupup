@@ -34,6 +34,8 @@ beforeAll(async () => {
   await order("booked", { deliveryTime: "Mutze Shabbos, delivery from 12:15 AM" });
   // the same night saved on the Sunday with the time typed in: it still belongs to the Saturday
   await order("typed", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "12:15 AM" });
+  // the same night saved on the Sunday and picked up that Sunday: listed under Saturday, and as a pickup on Sunday
+  await order("sameDayPickup", { eventDate: SUN, pickupDate: SUN, deliveryTime: "12:30 AM" });
   // a usual Sunday morning delivery stays on Sunday
   await order("sunday", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "9:00 AM" });
 });
@@ -77,13 +79,18 @@ describe("the rule", () => {
 describe("the staff screens", () => {
   it("Bookings by Date: both 12:15 AM orders are on Saturday June 26, 2027, not on Sunday", async () => {
     const sat = await bookingsForDay(SAT);
-    expect(sat.rentals.map((r) => r.id).sort()).toEqual([ids.booked, ids.typed].sort());
+    expect(sat.rentals.map((r) => r.id).sort()).toEqual([ids.booked, ids.typed, ids.sameDayPickup].sort());
     const sun = await bookingsForDay(SUN);
     expect(sun.rentals.map((r) => r.id)).toEqual([ids.sunday]);
   });
+  it("Bookings by Date: a 12:30 AM delivery picked up that same Sunday is still in Sunday's Pickups (not lost)", async () => {
+    const sun = await bookingsForDay(SUN);
+    expect(sun.pickups.map((r) => r.id).sort()).toEqual([ids.booked, ids.sameDayPickup].sort());
+    expect(sun.pickups.some((r) => r.id === ids.sunday)).toBe(false);
+  });
   it("the Calendar's day list: Saturday's deliveries have both, Sunday's only the morning one", async () => {
     const sat = (await runsForDay(SAT)).filter((r) => r.kind === "delivery").map((r) => r.id).sort();
-    expect(sat).toEqual([ids.booked, ids.typed].sort());
+    expect(sat).toEqual([ids.booked, ids.typed, ids.sameDayPickup].sort());
     const sun = (await runsForDay(SUN)).filter((r) => r.kind === "delivery").map((r) => r.id);
     expect(sun).toEqual([ids.sunday]);
   });

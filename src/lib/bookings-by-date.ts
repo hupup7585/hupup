@@ -52,8 +52,10 @@ export async function bookingsForDay(day: string): Promise<{ rentals: DayBooking
   // is the Saturday before's Mutze Shabbos, so it is listed on the Saturday (and not on the Sunday)
   const cutoff = (await getSettings()).mutzeNightCutoff;
   const next = addDays(day, 1);
-  const [both, pickups] = await Promise.all([rows(sql`o.event_date IN (${day}::date, ${next}::date)`), rows(sql`o.pickup_date = ${day}::date AND o.event_date <> ${day}::date`)]);
+  const [both, pickups] = await Promise.all([rows(sql`o.event_date IN (${day}::date, ${next}::date)`), rows(sql`o.pickup_date = ${day}::date`)]);
   const rentals = both.filter((b) => staffDeliveryDay(b.event_date, b.delivery_time, cutoff) === day);
+  // a pickup is every order picked up this day that is not already a rental of this day: this includes an after-midnight
+  // Mutze Shabbos delivery (saved on the Sunday, listed under Saturday) that is picked up on that same Sunday
   return { rentals, pickups: pickups.filter((b) => !rentals.some((r) => r.id === b.id)) };
 }
 
