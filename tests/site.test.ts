@@ -357,7 +357,7 @@ describe("Contact Us heading and icons (Abram)", () => {
   it("heading matches the other sections: left-aligned, top of the column, standard eyebrow and heading", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain('<SectionTitle kicker="Get in touch" title="Contact Us" />');
-    expect(page).toContain('<SectionTitle kicker="When to reach us" title="Our Hours" />');
+    expect(page).toContain('<SectionTitle kicker="When to reach us" title="Our Hours" on="tint" />'); // kicker color for its background (Nov 30, 2026)
     const contactGrid = page.slice(page.indexOf('id="contact"'), page.indexOf('<SectionTitle kicker="Get in touch"'));
     expect(contactGrid).toContain("md:items-start");
     expect(contactGrid).not.toContain("md:items-center");
@@ -376,7 +376,7 @@ describe("Service Area heading matches the other sections (Abraham)", () => {
   it("eyebrow + title via the shared heading, no icon box beside it; Kiryas Joel card unchanged", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     const sa = readFileSync("src/components/site/ServiceArea.tsx", "utf8");
-    expect(sa).toContain('<SectionTitle kicker="Right to your door" title="Service Area" />');
+    expect(sa).toContain('<SectionTitle kicker="Right to your door" title="Service Area" on="sky" />'); // kicker color for its background (Nov 30, 2026)
     expect(sa).not.toContain("<IconTile");
     expect(sa).not.toContain("<h2");
   });
@@ -592,12 +592,14 @@ describe("delivery only, no setup (Abraham)", () => {
 });
 
 describe("Google optimization fixes (no wording changes)", () => {
-  it("contact list is a proper list, eyebrows have full contrast, logo has sizes, every public page has a canonical", () => {
+  // Abraham, Nov 30, 2026, 10:44 PM ET: the kickers are the softer navy again, at a shade that still passes WCAG AA on
+  // each background (tests/kicker-soft-color.test.ts works out every contrast)
+  it("contact list is a proper list, eyebrows pass contrast, logo has sizes, every public page has a canonical", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).not.toMatch(/<dl|<dt|<dd/);
     expect(page).toContain("<ul data-contact-list");
     const parts = readFileSync("src/components/site/parts.tsx", "utf8");
-    expect(parts).toContain("tracking-[0.18em] text-hu-deep`}>{keepName(titleCase(kicker))}");
+    expect(parts).toContain("tracking-[0.18em] ${KICKER_COLOR[on]}`} data-kicker>{keepName(titleCase(kicker))}");
     expect(parts).toContain("width={91}") // plain sharp img (1x/2x/3x) with fixed size: no layout shift;
     for (const [f, c] of [["src/app/page.tsx", "/"], ["src/app/text-alerts/page.tsx", "/text-alerts"], ["src/app/privacy/page.tsx", "/privacy"], ["src/app/terms/page.tsx", "/terms"], ["src/app/sms-terms/page.tsx", "/sms-terms"]]) {
       expect(readFileSync(f, "utf8"), f).toContain(`alternates: { canonical: "${c}" }`);

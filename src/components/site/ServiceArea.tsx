@@ -14,7 +14,7 @@ export type ServiceAreaStyle = keyof typeof SERVICE_AREA_STYLES;
 /** The live site uses this style. Change to "B" to switch. */
 export const LIVE_SERVICE_AREA_STYLE: ServiceAreaStyle = "A";
 
-const EYEBROW = "text-base font-extrabold leading-snug tracking-[0.14em] text-hu-deep/75";
+const EYEBROW = "text-base font-extrabold leading-snug tracking-[0.14em] text-hu-deep/70"; // white card: the kicker's soft color (KICKER_COLOR.white)
 
 /**
  * Service Area: Kiryas Joel card and the nearby-towns card, equal height, side by side from 1024px (the towns card
@@ -26,7 +26,7 @@ export default function ServiceArea({ c, style = LIVE_SERVICE_AREA_STYLE, badge 
     <section id={badge ? undefined : "service-area"} data-sa-option={style} className="scroll-mt-20 bg-hu-sky py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {badge && <p className="mb-6 inline-block rounded-full bg-hu-deep px-4 py-1.5 text-sm font-bold text-white">{badge}</p>}
-        <SectionTitle kicker="Right to your door" title="Service Area" />
+        <SectionTitle kicker="Right to your door" title="Service Area" on="sky" />
         <div data-sa-layout className="mt-8 grid gap-6 lg:grid-cols-[5fr_7fr] lg:items-stretch">
           <div className={`flex flex-col justify-center p-5 sm:p-8 ${v.card}`}>
             <p className={EYEBROW}>{titleCase(c.serviceArea.mainLabel)}</p>

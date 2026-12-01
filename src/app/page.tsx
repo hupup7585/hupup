@@ -101,7 +101,7 @@ export default async function Home() {
 
             <div className="relative">
               <div className="rounded-[2rem] border-[3px] border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8">
-                <p className="text-sm font-extrabold tracking-[0.18em] opacity-75">Call to Book</p>
+                <p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">Call to Book</p>
                 <a data-hero-phone href={`tel:${c.phoneE164}`} className="mt-1 flex items-center gap-3 whitespace-nowrap text-[1.7rem] font-extrabold leading-tight min-[400px]:text-[2rem] sm:text-[2.6rem]">
                   <Phone className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" strokeWidth={ICON_STROKE} aria-hidden />
                   {c.phoneDisplay}
@@ -272,7 +272,7 @@ export default async function Home() {
         <section id="hours" data-hours className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
           <div data-hours-grid className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 md:items-center md:gap-10">
             <div>
-              <SectionTitle kicker="When to reach us" title="Our Hours" />
+              <SectionTitle kicker="When to reach us" title="Our Hours" on="tint" />
               <a href={`tel:${c.phoneE164}`} data-hours-note className="mt-6 flex items-center gap-3 rounded-2xl border border-hu-deep bg-white p-4 text-lg font-bold text-hu-deep hover:underline">
                 <PhoneCall className="h-6 w-6 shrink-0" strokeWidth={ICON_STROKE} aria-hidden />
                 <span>{titleCase(w.hoursNote)}</span>

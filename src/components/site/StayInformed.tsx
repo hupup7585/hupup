@@ -49,7 +49,7 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
       {/* Abraham: same page width, small line and title size as the other homepage sections; the form stays narrower inside */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div data-stay-informed-body className="max-w-3xl">
-        <SectionTitle kicker="Never miss a deal" title="Stay Informed" />
+        <SectionTitle kicker="Never miss a deal" title="Stay Informed" on="tint" />
         <p className="mt-3 text-lg leading-relaxed">Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.</p>
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (

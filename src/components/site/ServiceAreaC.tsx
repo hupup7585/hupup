@@ -9,7 +9,7 @@ import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
  * plus the same solid navy offset shadow as the hero "Call to book" card.
  */
 const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8";
-const EYEBROW = "text-sm font-extrabold tracking-[0.18em] opacity-75";
+const EYEBROW = "text-sm font-extrabold tracking-[0.18em] text-hu-deep/70"; // white card: the kicker's soft color (KICKER_COLOR.white)
 
 /**
  * Service Area on the home page (Option C, approved by Abraham; also shown on /mockups/service-area): both cards styled like the hero call-to-book board (even border),
@@ -20,7 +20,7 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
     <section id={badge ? undefined : "service-area"} data-sa-option="C" className="scroll-mt-20 bg-hu-sky py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {badge && <p className="mb-6 inline-block rounded-full bg-hu-deep px-4 py-1.5 text-sm font-bold text-white">{badge}</p>}
-        <SectionTitle kicker="Right to your door" title="Service Area" />
+        <SectionTitle kicker="Right to your door" title="Service Area" on="sky" />
         <div data-sa-layout className="mt-8 grid gap-8 lg:grid-cols-[5fr_7fr] lg:items-stretch">
           <div className={CARD}>
             <p className={EYEBROW}>{titleCase(c.serviceArea.mainLabel)}</p>
