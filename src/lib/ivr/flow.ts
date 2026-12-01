@@ -6562,11 +6562,21 @@ const handlers: Record<string, Handler> = {
     const group = id ? await getPaymentGroup(id) : null;
     // Abraham, Nov 30, 2026, 12:56 PM ET (final): "Please make sure someone is home to receive it." plays once, here,
     // after a real payment and before the goodbye, for a delivery booking only (never a pickup), never twice in a call
-    if (group?.paid && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    // Hotline A item 2: charged, but an item was booked by someone else meanwhile (Needs attention): never the paid
+    // ending or the someone-home line; its own line (waiting for Abraham's words), then the before-payment goodbye
+    const attention = Boolean(group?.orders.some((x) => x.order.status === "NEEDS_ATTENTION"));
+    if (group?.paid && !attention && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
       spLine(vr, ctx, "delivery_someone_home");
       SOMEONE_HOME.set(ctx.prompts, true);
     }
-    if (group?.paid) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
+    if (group?.paid && !attention) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
+    else {
+      if (attention) sp(vr, ctx, "paid_not_booked");
+      // Hotline A item 1: nothing paid (a payment step ended the call): never a silent hang-up; the before-payment
+      // goodbye (Abraham, Nov 27, 2026) and the shared "Bye for now!"
+      sp(vr, ctx, "goodbye_thanks_calling");
+      sp(vr, ctx, BYE_FOR_NOW_KEY);
+    }
     vr.hangup();
     return vr;
   },

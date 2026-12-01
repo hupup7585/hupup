@@ -732,6 +732,9 @@ export const PROMPTS = {
   cart_hold_released: { group: "Checkout", label: "Box 30: no key, the items are released (then the two goodbye pieces)", text: "The items in your cart will now be released. You can call us back at any time." },
   goodbye_thanks_calling: { group: "Checkout", label: "Goodbye before payment, piece 1 (a cut of the main-menu greeting)", text: "Thank you for calling Hup Up Attractions" },
   goodbye_bye_for_now: { group: "Checkout", label: "Goodbye before payment, piece 2", text: "Bye for now!" },
+  // Hotline A item 2 (Dec 1, 2026): WAITS for Abraham's words (plays nothing until approved). Charged, but an item was
+  // booked by someone else at the same moment (Needs attention); then the before-payment goodbye
+  paid_not_booked: { group: "Checkout", pending: true, label: "Paid, but an item was booked by someone else at the same time (Needs attention), before the goodbye. WAITS for Abraham's OK", text: "We received your payment, but an item in your order was booked by someone else at the same time. A customer service representative will contact you shortly." },
   // Abraham, Nov 29, 2026, 10:38 PM (final): plays after the delivery date and time on delivery bookings only (never
   // pickup-only). The same words as the confirmation texts and emails (delivery-someone-home.ts). Hark records it.
   delivery_someone_home: { group: "Checkout", label: "Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only)", text: DELIVERY_SOMEONE_HOME },

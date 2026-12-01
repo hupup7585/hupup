@@ -871,6 +871,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "paddle_open": [
   "lib/ivr/flow.ts"
  ],
+ "paid_not_booked": [
+  "lib/ivr/flow.ts"
+ ],
  "paid_promo_offer": [
   "lib/ivr/flow.ts"
  ],
