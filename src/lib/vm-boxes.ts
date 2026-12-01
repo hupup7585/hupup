@@ -4,7 +4,7 @@ import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendEmail } from "@/lib/notify";
-import { VM_DEFAULT_PIN, VM_LOCK_MINUTES, VM_PIN_TRIES, validPin } from "@/lib/vm-access";
+import { VM_LOCK_MINUTES, VM_PIN_TRIES, validPin } from "@/lib/vm-access";
 import { deletePieces } from "@/lib/vm-audio";
 import { r2Delete } from "@/lib/r2";
 
@@ -73,7 +73,10 @@ export async function getBox(id: number): Promise<Box | null> {
 }
 
 /** The password check: 3 wrong tries lock the box for 15 minutes and email the Owner. */
-export async function checkBoxPin(box: Box, pin: string, now = new Date()): Promise<"ok" | "wrong" | "locked"> {
+export async function checkBoxPin(box: Box, pin: string, now = new Date()): Promise<"ok" | "wrong" | "locked" | "no_pin"> {
+  // Hotline deep check A item 13 (Abraham, Dec 1, 2026, 12:20 PM ET): no default password. A box with no password set
+  // in Admin is refused (the Owner box could charge a card with 1234); no try is used up
+  if (!box.pinHash) return "no_pin";
   // Extra check I1 (Nov 27, 2026): the lock and the count are read and changed by the database in one step each, so
   // several calls guessing at the same moment share the same 3 tries (before, each call got its own 3)
   const b = schema.voicemailBoxes;
@@ -93,7 +96,7 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
     await lockBox(box, now, and(eq(b.id, box.id), isNull(b.lockedUntil), gte(b.wrongTries, VM_PIN_TRIES + 1)));
     return "locked";
   }
-  const ok = box.pinHash ? await bcrypt.compare(pin, box.pinHash) : pin === VM_DEFAULT_PIN;
+  const ok = Boolean(pin) && (await bcrypt.compare(pin, box.pinHash));
   if (ok) {
     const [done] = await db.update(b).set({ wrongTries: 0, lockedUntil: null }).where(open).returning({ id: b.id });
     return done ? "ok" : "locked"; // locked by another call's wrong tries meanwhile

@@ -16,8 +16,7 @@ import { formatPhone } from "@/lib/phone";
 export const VM_ACCESS_LIVE_APPROVED = true;
 /** Key 0 call-out and "call this person back" from (845) 777-7585: off on the live line until Abraham approves the price. */
 export const CALL_OUT_LIVE_APPROVED = false;
-/** Until a password is set (in Admin or by phone), this one works (Abraham, Nov 16, 2026). */
-export const VM_DEFAULT_PIN = "1234";
+/** Hotline deep check A item 13 (Abraham, Dec 1, 2026): no default password; access is refused until one is set. */
 export const VM_ACCESS_KEYS = "*74";
 /** Seconds allowed between the keys of star 7 4. */
 export const VM_ACCESS_KEY_GAP = 3;
@@ -67,7 +66,7 @@ export async function vmPinSet() {
 
 export async function checkVmPin(pin: string) {
   const h = await pinHash();
-  if (!h) return pin === VM_DEFAULT_PIN; // the default until a password is set
+  if (!h) return false; // item 13: no default password (1234 no longer works)
   return Boolean(pin && (await bcrypt.compare(pin, h)));
 }
 
