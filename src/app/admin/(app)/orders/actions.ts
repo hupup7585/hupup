@@ -1,4 +1,5 @@
 "use server";
+import { balanceDueCents } from "@/lib/balance-due";
 import { isDbId } from "@/lib/db-id";
 
 import { addDays, todayISO } from "@/lib/dates";
@@ -173,7 +174,7 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   if (!full) return { ok: false, message: "Order not found" };
   const phone = full.order.textPhone || full.customer?.phone; // the order's text number (Nov 25, 2026)
   if (!phone) return { ok: false, message: "This customer has no phone number" };
-  const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
+  const due = balanceDueCents(full.order); // decision 88: a refund added back to the balance is owed again
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
   // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
@@ -354,7 +355,7 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   if (!(await ensurePriced(orderId))) return { ok: false, message: (await pricingProblem(orderId)) ?? "This order could not be priced." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
-  const due = (full.order.totalCents ?? full.order.subtotalCents) - full.order.paidCents;
+  const due = balanceDueCents(full.order); // decision 88: a refund added back to the balance is owed again
   if (due <= 0) return { ok: false, message: "Nothing left to pay" };
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null || cents <= 0) return { ok: false, message: "Enter an amount more than $0.00." };
@@ -411,7 +412,7 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
   const before = o.paidCents;
   await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "card page open").catch(() => null);
   o = (await read()) ?? o;
-  const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
+  const due = balanceDueCents(o);
   if (o.paidCents !== before) revalidatePath("/admin", "layout");
   return { paid: o.paidCents > before || due <= 0, paidCents: o.paidCents, dueCents: Math.max(0, due), status: o.status };
 }

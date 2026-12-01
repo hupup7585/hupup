@@ -36,10 +36,10 @@ export async function kpis(from: string, to: string) {
     SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders
     FROM orders o WHERE ${BOOKED} AND o.event_date BETWEEN ${prevFrom}::date AND ${prevTo}::date`);
   const [pending] = await rows<{ n: number; cents: number }>(sql`
-    SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) - o.paid_cents, 0)),0)::int AS cents FROM orders o
+    SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents - o.paid_cents, 0)),0)::int AS cents FROM orders o
     WHERE (o.status = 'PENDING_PAYMENT' AND (o.hold_expires_at IS NULL OR o.hold_expires_at > now() OR o.paid_cents > 0))
        -- Deep check Nov 30 03:00 Z21: a part-paid booking in Needs attention (it holds its items) still has money due
-       OR (o.status = 'NEEDS_ATTENTION' AND o.paid_cents > 0 AND COALESCE(o.total_cents, o.subtotal_cents) > o.paid_cents)`);
+       OR (o.status = 'NEEDS_ATTENTION' AND o.paid_cents > 0 AND COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents > o.paid_cents)`);
   // Deep check Nov 30 W: what is still due (total less paid), and a part-paid booking stays counted after its link hold
   // ends (it keeps its units, V43), as Awaiting payment
   // Utilization: unit-days booked / unit-days owned in the range.

@@ -24,6 +24,7 @@ import DualDate from "@/components/DualDate";
 import StripePanel from "./StripePanel";
 import { disputesFor } from "@/lib/stripe-ops";
 import { liveRefundsOn, refundStatus, refundsFor, refundsSandbox } from "@/lib/refunds";
+import { balanceDueCents, REFUND_BALANCE_LABEL, refundBalanceMode } from "@/lib/balance-due";
 import RefundPanel from "./RefundPanel";
 import { inboxWhen } from "@/lib/inbox-format";
 import { db, schema } from "@/lib/db";
@@ -58,7 +59,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
   const { order: o, items, customer, services } = full;
-  const due = (o.totalCents ?? o.subtotalCents) - o.paidCents;
+  const due = balanceDueCents(o); // decision 88: a refund added back to the balance is owed again
   const textStatus = !customer?.phone ? "none" : customer.smsOptOut ? "stopped" : (await hasTransactionalConsent(customer.phone)) ? "ok" : "none";
   return (
     <div className="w-full">
@@ -130,7 +131,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             ) : (
               <>
                 <b>Needs staff attention.</b> {reason || "Check this order."}
-                {o.paidCents < (o.totalCents ?? o.subtotalCents) && <div className="mt-2">Still due: ${(((o.totalCents ?? o.subtotalCents) - o.paidCents) / 100).toFixed(2)}.</div>}
+                {balanceDueCents(o) > 0 && <div className="mt-2">Still due: ${(balanceDueCents(o) / 100).toFixed(2)}.</div>}
               </>
             )}
             {staff.role !== "delivery" && free && (
@@ -248,7 +249,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   status={refundStatus(o)}
                   ready={ready}
                   notReadyReason={ready ? null : notReady}
-                  refunds={refunds.map((r) => ({ id: r.id, when: inboxWhen(r.createdAt), amount: formatMoney(r.amountCents), by: who(r), result: r.status === "failed" ? "Failed" : r.status === "pending" ? "Pending" : r.status === "sending" ? "Sending" : r.status === "unknown" ? (r.provider === "stripe" ? "No answer (check Stripe)" : "No answer (check Sola)") : "Refunded", refundId: r.stripeRefundId, error: r.error }))}
+                  staysBooked={o.status !== "CANCELLED"}
+                  refunds={refunds.map((r) => ({ id: r.id, when: inboxWhen(r.createdAt), amount: formatMoney(r.amountCents), by: who(r), balance: REFUND_BALANCE_LABEL[refundBalanceMode(r.balanceMode)], result: r.status === "failed" ? "Failed" : r.status === "pending" ? "Pending" : r.status === "sending" ? "Sending" : r.status === "unknown" ? (r.provider === "stripe" ? "No answer (check Stripe)" : "No answer (check Sola)") : "Refunded", refundId: r.stripeRefundId, error: r.error }))}
                 />
                 {disputes.length > 0 && (
                   <StripePanel

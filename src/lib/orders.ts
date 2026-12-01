@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { balanceDueCents } from "@/lib/balance-due";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
@@ -815,7 +816,7 @@ async function underpaidAlert(orderId: number, paidCents: number, owedCents: num
 }
 
 type FullOrder = NonNullable<Awaited<ReturnType<typeof getOrderWithItems>>>;
-const dueOf = (o: FullOrder["order"]) => Math.max(0, (o.totalCents ?? o.subtotalCents) - o.paidCents);
+const dueOf = (o: FullOrder["order"]) => Math.max(0, balanceDueCents(o)); // decision 88: a refund added back is owed again
 
 /**
  * Orders paid together with one charge (several rental days booked on one call; Abraham, Nov 8, 2026).
