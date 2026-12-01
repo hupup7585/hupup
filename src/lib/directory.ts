@@ -97,10 +97,7 @@ export async function directoryHasHouse(a: { house: string; street: string; zip?
   return rows.some((r) => houseKey(r.house) === houseKey(a.house) && streetKey(r.street) === streetKey(a.street));
 }
 
-/** The household name as the directory has it, last name first ("Schwartz, Avram"); last name only = just the last name. */
-export function householdName(e: { lastName: string; firstName: string }): string {
-  return [e.lastName.trim(), e.firstName.trim()].filter(Boolean).join(", ");
-}
+export { householdName } from "@/lib/household-name";
 
 /** Entries with no unit (Abraham asked how many, Nov 25, 2026). */
 export async function entriesWithoutUnit(): Promise<number> {

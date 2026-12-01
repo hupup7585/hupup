@@ -12,6 +12,7 @@ import { englishDate } from "@/lib/dual-date";
 import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
 import MonthCalendar from "./MonthCalendar";
 import { itemDisplayName } from "@/lib/item-name";
+import { fillFromDirectory } from "@/lib/pos-directory-fill";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
 import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
@@ -176,17 +177,35 @@ export default function PosForm(props: {
       window.clearTimeout(t);
     };
   }, [lookFor]);
+  // B7 (Abraham, Nov 30, 2026, 8:08 PM): a switch turns Directory search off, so staff type freely: no suggestions,
+  // nothing replaced, the typed values are saved as entered
+  const [useDirectory, setUseDirectory] = useState(true);
+  // B6 (Hark for Abraham, Dec 1, 2026): a picked name is last name first ("Gluck, Mordche"), as householdName()
   const pick = (h: DirectoryHit) => {
-    setForm((f) => ({ ...f, name: [h.firstName, h.lastName].filter(Boolean).join(" "), phone: h.phone ? phoneShown(h.phone) : f.phone, address: h.address }));
+    setForm((f) => fillFromDirectory(f, h, phoneShown));
     setLookFor(null);
     setHits([]);
   };
   const typing = (k: "name" | "phone" | "address") => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [k]: e.target.value });
-    setLookFor({ field: k, text: e.target.value });
+    setLookFor(useDirectory ? { field: k, text: e.target.value } : null);
   };
+  // B7: the magnifying glass searches the Directory by what is typed in that field (an address, a phone or a name)
+  const searchNow = (k: "name" | "phone" | "address") => {
+    if (!useDirectory) return;
+    const text = form[k].trim();
+    if (text.length < 2) return;
+    setLookFor({ field: k, text });
+    directorySuggestAction(text).then((h) => setHits(h)).catch(() => setHits([]));
+  };
+  const searchIcon = (k: "name" | "phone" | "address") =>
+    useDirectory ? (
+      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => searchNow(k)} className="shrink-0 rounded-xl border border-[#D9E3F0] bg-white px-3 text-[#123D73] hover:bg-[#F2F6FB]" title={w("dirSearchIcon", "Search the Directory")} aria-label={w("dirSearchIcon", "Search the Directory")} data-dir-search={k}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </button>
+    ) : null;
   const suggestions = (k: "name" | "phone" | "address") =>
-    lookFor?.field === k && hits.length > 0 ? (
+    useDirectory && lookFor?.field === k && hits.length > 0 ? (
       <ul className="mt-1 max-h-72 overflow-auto rounded-xl border border-[#D9E3F0] bg-white text-sm shadow-lg" role="listbox" data-dir-suggest>
         {hits.map((h) => (
           <li key={h.id}>
@@ -364,17 +383,30 @@ export default function PosForm(props: {
 
       <div className="card space-y-3 p-5">
         <h2 className="font-bold">{w("customerHeading", "Customer")}</h2>
+        <label className="flex items-center gap-2 text-sm font-bold">
+          <input type="checkbox" checked={useDirectory} onChange={(e) => (setUseDirectory(e.target.checked), setLookFor(null), setHits([]))} data-dir-switch />
+          {w("dirSwitch", "Use the Directory")}
+        </label>
         <div>
-          <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
+          <div className="flex gap-2">
+            <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
+            {searchIcon("name")}
+          </div>
           {suggestions("name")}
         </div>
         <div>
-          <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
+          <div className="flex gap-2">
+            <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
+            {searchIcon("phone")}
+          </div>
           {suggestions("phone")}
         </div>
         <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} />
         <div>
-          <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
+          <div className="flex gap-2">
+            <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
+            {searchIcon("address")}
+          </div>
           {suggestions("address")}
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}

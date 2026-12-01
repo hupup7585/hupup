@@ -368,11 +368,30 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
   const digits = pd ?? "";
   const { phoneMatchSql } = await import("@/lib/phone-search-sql");
   const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => /\p{L}/u.test(w)); // a phone number typed with dashes is not a name
-  const conds = [];
-  if (digits.length >= 3) conds.push(or(phoneMatchSql(d.phone, digits), ilike(d.house, `${digits}%`))!);
-  for (const w of words) conds.push(or(ilike(d.lastName, `${w}%`), ilike(d.firstName, `${w}%`), ilike(d.street, `%${w}%`), ilike(d.yiddishLastName, `${w}%`), ilike(d.yiddishFirstName, `${w}%`))!);
-  if (!conds.length) return [];
-  const rows = await db.select().from(d).where(and(...conds)).orderBy(d.lastName, d.firstName, d.id).limit(12);
+  // B5 (Hark for Abraham, Dec 1, 2026): an address typed ("48 Satmar Dr", "48 Satmar Drive unit 302") is matched by its
+  // parts: the house exactly, the street words (short or long form), the unit exactly, the town / zip when typed
+  const { parseAddressQuery, streetWordForms, unitOrder } = await import("@/lib/directory-address-query");
+  const aq = pd ? null : parseAddressQuery(text);
+  let rows: (typeof d.$inferSelect)[];
+  if (aq) {
+    const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const wordCond = (w: string) => sql`${d.street} ~* ${`\\m(${streetWordForms(w).map(esc).join("|")})\\M`}`;
+    const place = [...(aq.zip ? [sql`${d.zip} = ${aq.zip}`] : []), ...(aq.town ? [ilike(d.town, `%${aq.town}%`)] : [])];
+    const houseIs = sql`upper(trim(${d.house})) = ${aq.house}`;
+    // exact: this house on this street (every word), in the town / zip typed
+    rows = await db.select().from(d).where(and(houseIs, ...aq.streetWords.map(wordCond), ...place)).limit(200);
+    // close ones only when nothing matches exactly: the same house number, any typed street word (never another house)
+    if (!rows.length) rows = await db.select().from(d).where(and(houseIs, or(...aq.streetWords.map(wordCond))!)).limit(200);
+    const u = aq.unit;
+    rows.sort((a, b) => Number((b.unit ?? "").toUpperCase() === u) - Number((a.unit ?? "").toUpperCase() === u) || unitOrder(a.unit, b.unit) || a.lastName.localeCompare(b.lastName) || a.id - b.id);
+    rows = rows.slice(0, 12);
+  } else {
+    const conds = [];
+    if (digits.length >= 3) conds.push(or(phoneMatchSql(d.phone, digits), ilike(d.house, `${digits}%`))!);
+    for (const w of words) conds.push(or(ilike(d.lastName, `${w}%`), ilike(d.firstName, `${w}%`), ilike(d.street, `%${w}%`), ilike(d.yiddishLastName, `${w}%`), ilike(d.yiddishFirstName, `${w}%`))!);
+    if (!conds.length) return [];
+    rows = await db.select().from(d).where(and(...conds)).orderBy(d.lastName, d.firstName, d.id).limit(12);
+  }
   const phones = [...new Set(rows.map((r) => r.phone).filter(Boolean))] as string[];
   const counts = new Map<string, number>();
   if (phones.length) {

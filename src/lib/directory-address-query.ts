@@ -1,0 +1,73 @@
+/*
+ * Hark for Abraham (Dec 1, 2026, B5, high): Admin > New Booking's directory suggestions ignored the house number, the
+ * unit and the town / zip, so "48 Satmar Dr" listed every household on Satmar Drive (any house), cut to 12, and the
+ * right house was often missing. The typed text is now split into address parts: a leading number is the house
+ * (matched exactly, never as a prefix: "4 Satmar" never finds 48 or 480), street words match the street with the
+ * short forms the directory prints (Dr = Drive, Rd = Road ...), a unit ("unit 302", "apt 302", "#302" or a number after
+ * the street) matches the unit exactly, and a town or zip after a comma (or a 5-digit zip) filters too.
+ */
+
+/** Street words: the directory prints short forms (SATMAR DR); people type either. */
+const SUFFIX: Record<string, string> = {
+  drive: "dr", road: "rd", street: "st", avenue: "ave", boulevard: "blvd", lane: "ln", court: "ct", place: "pl",
+  terrace: "ter", circle: "cir", parkway: "pkwy", highway: "hwy", heights: "hts", extension: "ext",
+};
+const LONG: Record<string, string> = Object.fromEntries(Object.entries(SUFFIX).map(([l, s]) => [s, l]));
+
+/** The forms of one typed street word that can appear in the directory (short and long). */
+export function streetWordForms(w: string): string[] {
+  const v = w.toLowerCase().replace(/\.$/, "");
+  const out = new Set([v]);
+  if (SUFFIX[v]) out.add(SUFFIX[v]);
+  if (LONG[v]) out.add(LONG[v]);
+  if (v === "av") (out.add("ave"), out.add("avenue"));
+  return [...out];
+}
+
+export type AddressQuery = { house: string; streetWords: string[]; unit: string | null; town: string | null; zip: string | null };
+
+/**
+ * Typed text as an address, or null when it is not one (no leading house number: a name or a street alone keeps the
+ * word search). "48 Satmar Dr", "48 Satmar Drive unit 302", "48 Satmar Dr #302", "48 Satmar Dr 302",
+ * "48 Satmar Dr, Monroe", "48 Satmar Dr Monroe NY 10950".
+ */
+export function parseAddressQuery(text: string): AddressQuery | null {
+  const [main, ...parts] = text.split(",");
+  const m = /^\s*(\d+[a-z]?)\s+(.+)$/i.exec(main);
+  if (!m) return null;
+  const house = m[1].toUpperCase();
+  let tail = m[2].trim();
+  let zip: string | null = null;
+  let town: string | null = null;
+  // a picked address reads "48 Satmar Drive, unit 302, Kiryas Joel, NY 10950": a part that is a unit joins the street
+  const unitPart = /^\s*(?:unit|apt|apartment|suite|ste|#)/i;
+  const rest = parts.filter((p) => !unitPart.test(p));
+  for (const p of parts) if (unitPart.test(p)) tail += ` ${p.trim()}`;
+  // a zip anywhere (5 digits), and "NY" / "New York"
+  const all = [tail, ...rest].join(" ");
+  const z = /\b(\d{5})\b/.exec(all);
+  if (z) zip = z[1];
+  const restText = rest.join(" ").replace(/\b\d{5}\b/g, " ").replace(/\b(ny|new york)\b/gi, " ").replace(/\s+/g, " ").trim();
+  if (restText) town = restText;
+  tail = tail.replace(/\b\d{5}\b/g, " ").replace(/\b(ny|new york)\b/gi, " ");
+  // unit: "unit 302", "apt 302", "apartment 302", "suite 302", "#302", or a number after the street
+  let unit: string | null = null;
+  const u = /(?:\b(?:unit|apt|apartment|suite|ste)\.?\s*#?\s*|#\s*)([a-z0-9-]+)\b/i.exec(tail);
+  if (u) {
+    unit = u[1].toUpperCase();
+    tail = tail.slice(0, u.index) + " " + tail.slice(u.index + u[0].length);
+  }
+  const words = tail.split(/\s+/).map((w) => w.trim()).filter(Boolean);
+  if (!unit && words.length > 1 && /^\d+[a-z]?$/i.test(words[words.length - 1])) unit = words.pop()!.toUpperCase();
+  const streetWords = words.filter((w) => /\p{L}/u.test(w)).map((w) => w.replace(/[^\p{L}\p{N}'-]/gu, "")).filter(Boolean);
+  if (!streetWords.length) return null;
+  return { house, streetWords, unit, town, zip };
+}
+
+/** Natural order for units ("2" before "10", letters after). */
+export function unitOrder(a: string | null, b: string | null): number {
+  const x = (a ?? "").trim();
+  const y = (b ?? "").trim();
+  if (!x || !y) return x ? 1 : y ? -1 : 0;
+  return x.localeCompare(y, "en", { numeric: true, sensitivity: "base" });
+}
