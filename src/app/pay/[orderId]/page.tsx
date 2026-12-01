@@ -147,9 +147,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const breakdown = payBreakdown(group.orders);
   const pickupLine = writtenShabbos(await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
   // Setup on the pay page (Abraham, Dec 1, 2026): offered while a day still waits for payment and something is due
-  const { setupService, setupLabel, SETUP_NOTE } = await import("@/lib/setup-addon");
+  const { setupService, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
   const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;
-  const setupChosen = Boolean(setup) && group.orders.some((d) => (d.services ?? []).some((x) => x.note === SETUP_NOTE));
+  const setupChosen = Boolean(setup) && group.orders.some((d) => (d.services ?? []).some((x) => isCustomerSetupNote(x.note)));
   // Setup's price for the items of the day it goes on (the first still waiting): first item + each additional item
   const setupDay = days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full;
   const setupItems = setupDay.items.reduce((n, i) => n + i.qty, 0);
