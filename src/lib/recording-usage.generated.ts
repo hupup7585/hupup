@@ -100,6 +100,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "attraction_menu_back": [],
  "automated_only": [],
  "back_to_menu": [],
+ "balloon_extra": [
+  "lib/ivr/flow.ts"
+ ],
  "balloon_key_1": [
   "lib/ivr/flow.ts"
  ],

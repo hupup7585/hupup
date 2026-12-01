@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -446,12 +446,13 @@ function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
 
-function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string } = {}) {
+function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
   const g = vr.gather({
     input: ["dtmf"],
     numDigits: opts.numDigits ?? 1,
     timeout: opts.timeout ?? T(vr, "timerNoKey"),
     finishOnKey: opts.finishOnKey ?? "",
+    ...(opts.actionOnEmptyResult ? { actionOnEmptyResult: true } : {}),
     action,
     method: "POST",
     // On timeout Twilio falls through to the next verb (our noInput redirect).
@@ -2716,6 +2717,13 @@ function emailHome(ctx: Ctx, vr: VR) {
 
 type Handler = (ctx: Ctx, vr: VR) => Promise<VR> | VR;
 
+/** The date screens' keys (Hotline A item 44): 4 digits; star ends the entry at once; the step always answers. */
+const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "*", actionOnEmptyResult: true });
+
+/** Hotline A item 47: the Admin-added balloons (keys 13 and on) are offered once their line may play: on preview, or on
+ *  live once Abraham approves balloon_extra. */
+const balloonExtrasOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "balloon_extra"));
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -3778,6 +3786,8 @@ const handlers: Record<string, Handler> = {
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_key_${b.key}` as PromptKey);
       }
+      // Hotline A item 47: balloons added in Admin, keys 13 and on (preview only until Abraham approves balloon_extra)
+      if (balloonExtrasOn(ctx)) for (const x of extraBalloons(items)) spPreviewDraft(g, ctx, "balloon_extra", { item: x.product.name, key: x.key });
     });
     return bookNoInput(vr, ctx, "balloons", { c, f });
   },
@@ -3789,6 +3799,14 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "balloons", { c, f });
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     if (d === "0") return back(vr, "cart", { c, f }); // "To go to your shopping cart, press 0."
+    // Hotline A item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
+    if (d !== "1" && /^[2-9]$/.test(d) && balloonExtrasOn(ctx)) {
+      const last = BALLOON_MENU.length + extraBalloons(await listItems(Number(c), f ?? null)).length;
+      if (Number(d) * 10 <= last) {
+        vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f, k: d }), method: "POST", actionOnEmptyResult: true });
+        return back(vr, "balloon-pick", { c, f, k: d });
+      }
+    }
     // 1: wait 2 seconds for a second digit (10, 11, 12); pound skips the wait; nothing = Soft Hop
     if (d === "1") {
       vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f }), method: "POST", actionOnEmptyResult: true });
@@ -3801,21 +3819,24 @@ const handlers: Record<string, Handler> = {
     const c = ctx.query.get("c")!;
     const f = ctx.query.get("f") ?? undefined;
     const d = ctx.body.Digits ?? "";
+    const first = ctx.query.get("k") ?? "1"; // item 47: the first key (1, or 2 and on with Admin-added balloons)
     if (d.includes("*")) return back(vr, "cats"); // Hotline A item 38: 1 then star is star (back), never the Soft Hop
-    if (!d) return back(vr, "balloon-pick", { c, f, k: "1" }); // pound or no second digit: Soft Hop
-    return back(vr, "balloon-pick", { c, f, k: `1${d}` });
+    if (!d) return back(vr, "balloon-pick", { c, f, k: first }); // pound or no second digit: the first key alone
+    return back(vr, "balloon-pick", { c, f, k: `${first}${d}` });
   },
 
   async "balloon-pick"(ctx, vr) {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
+    // item 47: an Admin-added balloon has no item number for box 154: straight to the date, as other categories' items
+    if (!balloonEntry(p.name)) return back(vr, "date", { p: p.id });
     return back(vr, "balloon", { p: p.id, f }); // P21: the list's "free that date" filter comes along for star
   },
 
@@ -3933,8 +3954,10 @@ const handlers: Record<string, Handler> = {
   date(ctx, vr) {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined; // "another day" from box 25 or welcome back (Hark's audit H1, Nov 24, 2026)
-    // Pound after the digits finishes the date (audit M3): it is never read as part of the date
-    const g = keypad(vr, url("date-heard", { p, a }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" });
+    // Pound after the digits finishes the date (audit M3): it is never read as part of the date. Hotline A item 44: star
+    // ends the entry at once (it waited the whole date time as a "digit"); Twilio says which key ended it
+    // (FinishedOnKey), so date-heard tells star from silence. The date is 4 keys, so pound is never needed to end it.
+    const g = keypad(vr, url("date-heard", { p, a }), DATE_KEYS(vr));
     menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
     return bookNoInput(vr, ctx, "date", { p, a });
   },
@@ -3943,8 +3966,13 @@ const handlers: Record<string, Handler> = {
     const p = ctx.query.get("p") ?? undefined;
     const a = ctx.query.get("a") ?? undefined;
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
-    if (!digits) return bookNoInput(vr, ctx, "date", { p, a });
-    if (digits.includes("*")) {
+    const star = ctx.body.FinishedOnKey === "*" || digits.includes("*"); // item 44: star ends the entry at once
+    if (!digits && !star) {
+      // no key (the screen now always answers, item 44): the same no-key handling as before, per screen
+      const n = ctx.query.get("n");
+      return ctx.query.get("s") === "n" && p && n ? bookNoInput(vr, ctx, "nearest-date", { p, d: n }) : bookNoInput(vr, ctx, "date", { p, a });
+    }
+    if (star) {
       // Hotline A item 45: from the nearest-days screen with nothing free, star is one step back: the item taken menu
       const n = ctx.query.get("n");
       if (p && n) return back(vr, "booked", { p, d: n });
@@ -4209,7 +4237,7 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 45: why the date question comes (slot taken_no_dates, waiting for Abraham's words: silent until
       // approved); star there goes back to the item taken menu (n = the taken date), not the item list
       sp(vr, ctx, "taken_no_dates", { item: p.name });
-      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), { numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "#" }); // s: the nearest-date screen (S23)
+      const g = keypad(vr, url("date-heard", { p: p.id, s: "n", n: date }), DATE_KEYS(vr)); // s: the nearest-date screen (S23); item 44: star at once
       menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }

@@ -30,10 +30,21 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** The menu entry for a balloon (by its Admin name), if it is on box 153. */
 export const balloonEntry = (name: string) => BALLOON_MENU.find((b) => norm(b.name) === norm(name)) ?? null;
 
-/** The product for a key, among the category's products (matched by name). */
-export function balloonForKey<T extends { name: string }>(key: string, products: T[]): T | null {
+/**
+ * Hotline A item 47 (Dec 1, 2026): balloons added in Admin that are not one of the 12 recorded ones, in the Admin list
+ * order, take keys 13, 14 and on (the recorded keys 1 to 12 never move). Their line waits for Abraham's words (slot
+ * balloon_extra): until then they are read on preview only.
+ */
+export function extraBalloons<T extends { name: string }>(products: T[]): { key: string; product: T }[] {
+  return products.filter((p) => !balloonEntry(p.name)).map((product, i) => ({ key: String(BALLOON_MENU.length + 1 + i), product }));
+}
+
+/** The product for a key, among the category's products (matched by name). Keys past 12: the Admin-added balloons,
+ *  only when `extras` is on (item 47). */
+export function balloonForKey<T extends { name: string }>(key: string, products: T[], extras = false): T | null {
   const entry = BALLOON_MENU.find((b) => b.key === key);
-  return entry ? (products.find((p) => norm(p.name) === norm(entry.name)) ?? null) : null;
+  if (entry) return products.find((p) => norm(p.name) === norm(entry.name)) ?? null;
+  return extras ? (extraBalloons(products).find((x) => x.key === key)?.product ?? null) : null;
 }
 
 /**
