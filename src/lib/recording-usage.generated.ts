@@ -1447,6 +1447,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "went_wrong": [
   "lib/ivr/flow.ts"
  ],
+ "went_wrong_try": [
+  "lib/ivr/flow.ts"
+ ],
  "whole_addr_house": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",

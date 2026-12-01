@@ -4124,7 +4124,9 @@ const handlers: Record<string, Handler> = {
         // Abraham, Nov 20, 2026: someone just booked the last one: the same item taken prompt
         return back(vr, "booked", { p: p.id, d: date });
       }
-      sp(vr, ctx, "went_wrong");
+      // Hotline A item 40: "Let us head back to the main menu" was wrong here (it goes to the cart or the categories);
+      // the slot went_wrong_try (waiting for Abraham's words, silent until approved) says something went wrong
+      sp(vr, ctx, "went_wrong_try");
       return (await callOrders(ctx)).length ? back(vr, "cart") : back(vr, "cats"); // not the main menu (audit L8)
     }
     await track(ctx.callSid, "item_added", `Added ${itemPhrase(q, p.name)} for ${spokenDate(date)}`, { item: p.name, productId: p.id, qty: q, date, orderId: r.orderId });
@@ -4299,7 +4301,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "box25_added", addedVars(lastAdded)); // Batch 3 item 4: the added line, then the offer again
       return back(vr, "packs", { d: date }); // the offer again after every pack (Abraham, Nov 24, 2026)
     }
-    sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong", { item: pick.name });
+    sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: not "main menu"
     return back(vr, "added-menu", { n: 1 });
   },
 
@@ -4360,7 +4362,7 @@ const handlers: Record<string, Handler> = {
       const lastAdded = { name: pick.name, qty: 1, date };
       await updateSession(ctx.callSid, { data: { dayOrderIds: ids, lastAdded } }, ctx.session);
       sp(vr, ctx, "box25_added", addedVars(lastAdded)); // Batch 3 item 4: the added line for the add-on
-    } else sp(vr, ctx, "went_wrong");
+    } else sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
     return next(); // row 11 follows (Nov 19, 2026)
   },
 

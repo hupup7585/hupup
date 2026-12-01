@@ -65,7 +65,20 @@ describe("item 46: closest sizes with nothing free in the category stays on the 
   });
 });
 
-describe("item 45: nearest days with nothing free", () => {
+describe("item 40: a failed add that stays in booking never says 'back to the main menu'", () => {
+  it("the add fails (item switched off meanwhile): not the main-menu line; the categories menu; the new slot waits for Abraham", async () => {
+    const { PROMPTS, promptWaiting } = await import("@/lib/ivr/prompts");
+    expect(promptWaiting({}, "went_wrong_try")).toBe(true);
+    expect(PROMPTS.went_wrong_try.text).toBe("Sorry, something went wrong. Please try again.");
+    const [c] = await db.insert(schema.categories).values({ name: "Off Items", ivrDigit: 8, sortOrder: 8, active: true }).returning();
+    const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Switched Off", priceCents: 10000, quantity: 3, active: false, sortOrder: 1 }).returning();
+    const xml = await call("add", {}, `p=${p.id}&d=2027-01-21&q=1`);
+    expect(said(xml)).not.toContain("main menu");
+    expect(redirect(xml)).toBe("cats");
+  });
+});
+
+describe("item 45:nearest days with nothing free", () => {
   it("the explanation slot waits for Abraham's words (silent until approved); star on the date question goes back to the item taken menu", async () => {
     const { PROMPTS, promptWaiting } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.taken_no_dates.text).toBe("The {item} is not available on any date in the next three months.");
