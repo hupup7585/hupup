@@ -33,11 +33,11 @@ async function setup(sid: string, bridged: boolean) {
 }
 
 describe("E16 let out of the card queue with no Sola line", () => {
-  it("never joined: the not-confirmed step, no Sola 'none' read as declined", async () => {
+  it("never joined: Sola looked at once (a lost join is still found); nothing: not counted as a try, back to the retry line (Abraham, Dec 1, 2026)", async () => {
     const { o, a } = await setup("CAe16a", false);
     const r = await call("CAe16a", "phonepay-done", { QueueResult: "leave" }, { o: String(o), a: String(a) });
-    expect(redirect(r)).toMatch(new RegExp(`^pay-unconfirmed\\?o=${o}&a=${a}`));
-    expect(h.checks).toBe(0);
+    expect(redirect(r)).toBe(`phonepay-retry?o=${o}&n=0&nc=1`);
+    expect(h.checks).toBe(1);
   });
   it("joined (the caller typed a card) and left: checked as before", async () => {
     const { o, a } = await setup("CAe16b", true);

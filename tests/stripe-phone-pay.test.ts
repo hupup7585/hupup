@@ -173,6 +173,8 @@ describe("the payment subaccount: Twilio <Pay> through Stripe", () => {
   it("phone pass 2 #3 + board item 4: each Stripe hand-off holds 3 card tries, so 3 tries per call = one hand-off (never 9 cards); 6 = two", async () => {
     const { saveSetting } = await import("@/lib/settings");
     await saveSetting("phoneCardProvider" as never, "stripe" as never);
+    // the default is 6 tries per call since Abraham's Dec 1, 2026 rule; this test starts from 3 (one hand-off)
+    await saveSetting("phonePayTriesPerCall" as never, "3" as never);
     try {
       h.session.data.stripeHandoffs = 0;
       expect(redirect(await mainCall("paylink-choice", { Digits: "*" }, `o=${orderId}`))).toBe(`pay-keypad?o=${orderId}`);

@@ -52,13 +52,15 @@ describe("watching Sola while the call to Sola is up", () => {
     expect(watchDecision(mineA, [txn({ refNum: "R2", invoice: "8455550222" }), txn({ invoice: "8455550111", approved: false })], now, new Set(), true)).toBe("declined");
     expect(watchDecision(mineA, [txn({ invoice: "8455550111" })], now, new Set(), true)).toBe("approved");
   });
-  it("other amounts, our order numbers, older charges and used refs are ignored; no 4-minute timer (Nov 18, 2026)", () => {
+  it("other amounts, our order numbers, older charges and used refs are ignored; no result for 3 minutes = silence (Abraham, Dec 1, 2026)", () => {
     const now = new Date(start.getTime() + 40_000);
     expect(watchDecision(a, [txn({ amountCents: 999 }), txn({ invoice: "1042" }), txn({ at: new Date(start.getTime() - 5 * 60_000) })], now)).toBe("wait");
     expect(watchDecision(a, [txn({})], now, new Set(["R1"]))).toBe("wait");
-    // still watching after 4 and 10 minutes; only stops looking (never hangs up) once a call to Sola cannot still be up
-    expect(watchDecision(a, [], new Date(start.getTime() + 4 * 60_000))).toBe("wait");
-    expect(watchDecision(a, [], new Date(start.getTime() + 10 * 60_000))).toBe("wait");
+    // Abraham, Dec 1, 2026, 12:17 PM ET (replaces Nov 18's "no time limit"): still watching under 3 minutes; with no
+    // result for about 3 minutes the watcher hangs up the Sola line (silence), then a failed try (the retry line)
+    expect(watchDecision(a, [], new Date(start.getTime() + 2 * 60_000))).toBe("wait");
+    expect(watchDecision(a, [], new Date(start.getTime() + 3 * 60_000))).toBe("silence");
+    expect(watchDecision(a, [], new Date(start.getTime() + 10 * 60_000))).toBe("silence");
     expect(watchDecision(a, [], new Date(start.getTime() + WATCH_STOP_MS))).toBe("stop");
     expect(watchDecision({ ...a, solaSeen: "silence" }, [], now)).toBe("stop");
     expect(watchDecision({ ...a, endedAt: now }, [txn({})], now)).toBe("stop");
@@ -141,10 +143,10 @@ describe("watching Sola while the call to Sola is up", () => {
 });
 
 describe("limits: tries per call and declines per phone in 24 hours (Admin settings)", () => {
-  it("defaults 3 and 5; Admin values used when sensible", () => {
-    expect(phonePayLimits({})).toMatchObject({ triesPerCall: 3, callsPerDay: 5 });
+  it("defaults 6 (Abraham, Dec 1, 2026; was 3) and 5; Admin values used when sensible", () => {
+    expect(phonePayLimits({})).toMatchObject({ triesPerCall: 6, callsPerDay: 5 });
     expect(phonePayLimits({ phonePayTriesPerCall: "4", phonePayCallsPerDay: "2" })).toMatchObject({ triesPerCall: 4, callsPerDay: 2 });
-    expect(phonePayLimits({ phonePayTriesPerCall: "0", phonePayCallsPerDay: "x" })).toMatchObject({ triesPerCall: 3, callsPerDay: 5 });
+    expect(phonePayLimits({ phonePayTriesPerCall: "0", phonePayCallsPerDay: "x" })).toMatchObject({ triesPerCall: 6, callsPerDay: 5 });
   });
   it("the 5th decline in 24 hours blocks the number, emails the Owner; staff unlock it", async () => {
     const phone = "+18455550123";
@@ -184,12 +186,14 @@ describe("matching each charge to its own call (Abraham, Nov 18, 2026): never gu
     const c = classifyTry([txn({ refNum: "A", invoice: "8454157585" }), txn({ refNum: "B", invoice: "8454157585" })], { ...want, phone: "+18455550100" }, new Set());
     expect(c.kind).toBe("ambiguous");
   });
-  it("box 147 is the approved wording, and the flow plays it with press 1 to try again", async () => {
+  it("box 147 is still the approved wording; since Abraham's Dec 1, 2026 rule an unclear try comes back to the retry line", async () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.phonepay_unclear.text).toBe("Sorry, we could not confirm your payment. To try again, press 1.");
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(f).toContain('if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });'); // Abraham, Nov 29, 2026: the card payment not confirmed path
-    expect(f).toContain('sp(g, ctx, "phonepay_unclear"');
+    // Abraham, Dec 1, 2026, 12:17 PM ET: every failure, an unclear one too, plays the approved retry line (press 1)
+    expect(f).not.toContain('sp(g, ctx, "phonepay_unclear"');
+    expect(f).toContain('sp(g, ctx, n === max - 1 ? "phonepay_retry_last" : "phonepay_retry"');
   });
 });
 

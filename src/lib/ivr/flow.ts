@@ -69,6 +69,15 @@ import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMa
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
+/** A card try that never reached Sola (no answer, SIP failure, the queue left): not counted as a try (Dec 1, 2026). */
+const NOT_CONNECTED = "not_connected";
+
+/** This call's card tries for the order that reached Sola (counted against the tries per call). */
+async function connectedTries(callSid: string, orderId: number): Promise<number> {
+  const rows = await db.select({ result: schema.phonepayAttempts.result }).from(schema.phonepayAttempts).where(and(eq(schema.phonepayAttempts.callSid, callSid), eq(schema.phonepayAttempts.orderId, orderId)));
+  return rows.filter((r) => r.result !== NOT_CONNECTED).length;
+}
+
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
@@ -2395,13 +2404,22 @@ type LinkDay = { order: { id: number; eventDate: string; pickupDate: string; sub
  * Send the payment link for the whole reservation by text or email (Abraham, Nov 17, 2026). The booking is held 10
  * minutes from now (box 146); opening the link gives 4 more minutes once (see late-payment). True when it went out.
  */
-async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; email?: string }): Promise<boolean> {
+async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; email?: string }): Promise<boolean | "taken"> {
   // Extra check HT3 (Nov 27, 2026): the holds are renewed BEFORE the message is written (the caller may have spent
   // minutes typing an email), and the message lists and totals only the days being paid for: a day whose hold was
   // already released is left out, like the card page and the paid notices (deep check Nov 27 #24)
   const before = await getPaymentGroup(orderId);
   const waitingIds = (before?.orders ?? []).filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
   const taken = waitingIds.length ? await renewPaymentHold(waitingIds, await linkHoldMinutes("phone")) : []; // Hark's 2nd check, A3
+  // Phone Line audit 33 (Dec 1, 2026): the items are checked first; when one was booked by someone else meanwhile, no
+  // payment link goes out (it would ask the customer to pay for a booking we cannot keep): the caller hears the approved
+  // call-back line and the Owner is emailed to call the customer back
+  if (taken.length) {
+    await track(ctx.callSid, "step", `Payment link not sent: the hold had run out and an item was booked by someone else meanwhile (order${taken.length > 1 ? "s" : ""} ${taken.map(orderNumber).join(", ")}); the Owner was emailed to call back`).catch(() => undefined);
+    const to = config.adminEmail();
+    if (to) await sendEmail(to, `Hup Up Attractions: payment link not sent, order #${orderNumber(orderId)}: please call the customer back`, `The caller asked for the payment link for order #${orderNumber(orderId)}, but the hold had run out and an item was booked by someone else meanwhile, so no link was sent. Please call the customer back.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
+    return "taken";
+  }
   const group = await getPaymentGroup(orderId);
   const { payingDays } = await import("@/lib/orders");
   const days: LinkDay[] = group ? payingDays(group.orders, group.primary) : [];
@@ -2561,6 +2579,10 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
     if (state.transactional?.action !== "opt_in") return back(vr, "pay-consent", { o });
   }
   const sent = await deliverPayLink(ctx, o, { phone: to });
+  if (sent === "taken") {
+    sp(vr, ctx, "link_failed"); // audit 33: someone from our team calls back (the Owner was emailed)
+    return back(vr, "promo-consent");
+  }
   if (!sent) {
     sp(vr, ctx, "catalog_text_not_yet"); // "Sorry, we cannot send it by text just yet. Let us send it by email instead."
     return back(vr, "catalog-email", { p: "pay", o });
@@ -3083,7 +3105,7 @@ const handlers: Record<string, Handler> = {
       const o = ctx.session.data.payOrder;
       await updateSession(ctx.callSid, { data: { emailFor: undefined } }, ctx.session);
       const sent = o ? await deliverPayLink(ctx, o, { email }) : false;
-      sp(vr, ctx, sent ? "pay_link_sent" : "link_failed");
+      sp(vr, ctx, sent === true ? "pay_link_sent" : "link_failed");
       return back(vr, "promo-consent");
     }
     if (d === "1" && email && ctx.session?.data.emailFor === "receipt") {
@@ -5670,8 +5692,27 @@ const handlers: Record<string, Handler> = {
     }
     // Earlier Sola calls end on the main account (Nov 23, 2026: the subaccount gave Twilio error 21220)
     for (const a of earlier) if (a.payLegSid?.startsWith("CA")) await endMainPayLeg(a.payLegSid);
-    const n = earlier.length + 1;
+    // Abraham, Dec 1, 2026, 12:17 PM ET (card does not go through = back to the payment line): a try that never reached
+    // Sola (no answer, SIP failure, the queue left) does not count as a try; only tries that reached Sola count
+    const notConnected = earlier.filter((e) => e.result === NOT_CONNECTED).length;
+    const n = earlier.length - notConnected + 1;
     const limits = phonePayLimits(await getSettings());
+    // Never a loop when Sola cannot be reached at all: after as many tries that never connected as tries per call, the
+    // approved "card payment not confirmed" line (Sola did not pick up), with the payment link on key 1
+    if (notConnected >= limits.triesPerCall) {
+      await track(ctx.callSid, "step", `Card payment: the payment line could not be reached ${notConnected} times; card payment not confirmed line`);
+      return back(vr, "pay-unconfirmed", { o, nr: 1 });
+    }
+    // Before a new try (Dec 1, 2026): an earlier try of this call that could not be confirmed is looked up in Sola again
+    // first; a charge found counts (paid), so the caller is never charged twice
+    const prev = [...earlier].filter((e) => e.result !== NOT_CONNECTED).sort((x, y) => y.id - x.id)[0];
+    if (prev || earlier.some((e) => e.result === "unclear" || e.result === "check_failed")) {
+      const { recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
+      if (await recheckUnconfirmedPhoneTries(group.orders.map((d) => d.order.id), { alsoTryIds: prev ? [prev.id] : [] }).catch(() => false)) {
+        await track(ctx.callSid, "step", "Card payment: an earlier try was found approved in Sola before the next try; paid");
+        return back(vr, "pay-approved", { o });
+      }
+    }
     if (n > limits.triesPerCall) {
       await track(ctx.callSid, "step", `Card payment try ${n}: not started (limit of ${limits.triesPerCall} tries per call)`);
       return back(vr, "phonepay-done", { o, a: 0 });
@@ -5698,9 +5739,10 @@ const handlers: Record<string, Handler> = {
       try {
         await pauseRecording(ctx.callSid);
       } catch {
-        sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
-        vr.hangup();
-        return vr;
+        // Hotline deep check B item 2 (Dec 1, 2026): never a goodbye at the payment step; as on the Stripe keypad path,
+        // the caller gets the payment link menu (box 141) instead of a card try with the recording running
+        await track(ctx.callSid, "step", "Card payment not started: the call recording could not be paused; payment link instead").catch(() => undefined);
+        return back(vr, "paylink", { o });
       }
     }
     const attempt = await startAttempt(o, ctx.callSid, group.due);
@@ -5845,7 +5887,9 @@ const handlers: Record<string, Handler> = {
       }
     }
     // Sola never answered: the backup number (as before); answered but dropped: the try-again menu
-    await moveCaller(PHONEPAY_NOT_REACHED.includes(status) ? { o: attempt.orderId, a, nr: 1 } : { o: attempt.orderId, a });
+    // Hotline deep check B item 4 (Dec 1, 2026): answered but dropped before joining the caller: no card was typed, so it
+    // is handled as "never joined" (looked up in Sola, then back to the payment line without using a try)
+    await moveCaller(PHONEPAY_NOT_REACHED.includes(status) ? { o: attempt.orderId, a, nr: 1 } : { o: attempt.orderId, a, nj: 1 });
     return vr;
   },
 
@@ -6033,10 +6077,11 @@ const handlers: Record<string, Handler> = {
     // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
     // and the caller is not told "did not go through"; they get the payment link menu (box 141), existing lines
     if (a && ctx.query.get("b") === "1" && PHONEPAY_NOT_REACHED.includes(status)) {
-      await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
-      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): no card try; card payment not confirmed line`, { attempt: a });
-      // Abraham y, Nov 29, 2026, 12:01 AM ET: Sola PhonePay did not pick up = the "Card payment not confirmed" line
-      return back(vr, "pay-unconfirmed", { o, a, nr: 1 });
+      await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, result: NOT_CONNECTED, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
+      // Abraham, Dec 1, 2026, 12:17 PM ET: the card did not go through = back to the payment line, every time. The payment
+      // line never answered, so no card was typed and this does not count as a try (the retry line, then Sola again)
+      await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): not counted as a try; back to the payment line`, { attempt: a });
+      return back(vr, "phonepay-retry", { o, n: await connectedTries(ctx.callSid, o), nc: 1 });
     }
     if (a) {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
@@ -6045,9 +6090,16 @@ const handlers: Record<string, Handler> = {
       // Deep check Nov 30 21:00 E16 (C9 side effect): the caller was let out of the card queue after 5 minutes and the
       // Sola line never joined them, so no card was typed: never "did not go through", no try used, never "declined".
       // The card-payment-not-confirmed step looks in Sola once more first (a join whose notice was lost is still found)
-      if (ctx.body.QueueResult === "leave" && attempt && !attempt.bridgedAt && !attempt.result) {
-        await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n}: the Sola line never joined in 5 minutes; card payment not confirmed step`, { attempt: a }).catch(() => undefined);
-        return back(vr, "pay-unconfirmed", { o, a, n });
+      if ((ctx.query.get("nj") === "1" || (ctx.body.QueueResult && ctx.body.QueueResult !== "bridged")) && attempt && !attempt.bridgedAt && !attempt.result) {
+        // Abraham, Dec 1, 2026, 12:17 PM ET: the Sola line never joined the caller (the queue left, full or an error), so no
+        // card was typed. Sola is looked at first (a join whose notice was lost is still found); otherwise this does not
+        // count as a try and the caller goes back to the payment line
+        const r0 = await checkPhonePayTry(o, a, attempt.amountCents);
+        if (r0.result === "paid") return back(vr, "pay-approved", { o });
+        if (r0.result === "unclear" || r0.result === "check_failed") return back(vr, "pay-unconfirmed", { o, a, n: attempt.tryNumber ?? n });
+        await db.update(schema.phonepayAttempts).set({ result: NOT_CONNECTED, endedAt: new Date(), note: `The Sola line never joined the caller (${ctx.body.QueueResult ? `queue: ${ctx.body.QueueResult}` : "Sola call dropped before joining"}); not counted as a try` }).where(eq(schema.phonepayAttempts.id, a));
+        await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n}: the Sola line never joined (queue: ${ctx.body.QueueResult}); not counted as a try; back to the payment line`, { attempt: a }).catch(() => undefined);
+        return back(vr, "phonepay-retry", { o, n: await connectedTries(ctx.callSid, o), nc: 1 });
       }
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
       const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
@@ -6096,27 +6148,28 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    if (n === max - 1 && max > 1 && !asked)
+    const nc = ctx.query.get("nc") === "1"; // a try that never reached Sola: not counted, no Owner email
+    if (n === max - 1 && max > 1 && !asked && !nc)
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
       // No key after the menu twice: the call ends with the same line as the sixth try
-      if (ctx.query.get("u") !== "1") await declinedBackToCart(ctx, o); // B35, as above
+      if (ctx.query.get("u") !== "1" && !nc) await declinedBackToCart(ctx, o); // B35, as above (never after tries that never reached Sola)
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
     }
-    const unclear = ctx.query.get("u") === "1";
-    if (!unclear) {
-      // Declined (Abraham's test call, Nov 24, 2026 bug): the line plays once, then the caller goes straight back to Sola
-      // PhonePay for the same order and amount. It used to wait for key 1 and replay the line again and again.
-      const g = keypad(vr, url("phonepay-retry-answer", { o, n, d: 1 }), { numDigits: 1, timeout: T(vr, "timerPhonePayRetry") });
-      sp(g, ctx, n === max - 1 ? "phonepay_retry_last" : "phonepay_retry", undefined, { draftOk: true });
-      await track(ctx.callSid, "step", `Card try ${n} did not go through: declined line played once; back to the payment line`);
-      return back(vr, "phonepay-go", { o });
-    }
-    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, u: 1 }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") });
-    sp(g, ctx, "phonepay_unclear", undefined, { draftOk: true });
-    return back(vr, "phonepay-retry", { o, n, r: asked + 1, u: 1 });
+    // Abraham, Dec 1, 2026, 12:17 PM ET: "If a person's card does not go through, it would come back to the payment line
+    // and it should say the amount they have to pay, and ask to put in the credit card number." Every failure (declined,
+    // wrong card details, Sola error or no answer, an unclear result, silence on Sola, a line that never connected) plays
+    // the approved retry line once (tries 1 to 4 phonepay_retry, the last chance phonepay_retry_last), then the caller goes
+    // back to Sola PhonePay for the same order and amount (key 1, any other key or none). Never a goodbye before the last try.
+    // Hotline deep check B item 10 (Hark for Abraham, Dec 1, 2026): the caller presses 1 to try again (no automatic
+    // redial); a wrong key: the shared line and the same question; no key: the question again, twice at most
+    const keep = { ...(nc ? { nc: 1 } : {}), ...(ctx.query.get("u") === "1" ? { u: 1 } : {}) };
+    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, ...keep }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") }); // the caller presses 1 now: the checkout answer time (8 s), not the 1-second pause before an automatic redial
+    sp(g, ctx, n === max - 1 ? "phonepay_retry_last" : "phonepay_retry", undefined, { draftOk: true });
+    if (!asked) await track(ctx.callSid, "step", `Card try ${n}${nc ? " (never reached Sola, not counted)" : ""} did not go through${ctx.query.get("u") === "1" ? " (could not be confirmed)" : ""}: retry line (press 1 to try again)`);
+    return back(vr, "phonepay-retry", { o, n, r: asked + 1, ...keep });
   },
 
   /**
@@ -6135,6 +6188,7 @@ const handlers: Record<string, Handler> = {
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "goodbye");
     if (group.paid) return back(vr, "pay-approved", { o });
+    let retry: Record<string, number> | null = null; // Abraham, Dec 1, 2026: back to the payment line after the hold check
     if (ctx.query.get("nr") !== "1" && a) {
       if (ctx.query.get("c") !== "1") {
         // hold music while Sola is checked again (one piece), then the check
@@ -6150,9 +6204,13 @@ const handlers: Record<string, Handler> = {
       const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, { recheck: true });
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}, second look in Sola: ${r.result}`, { attempt: a });
       if (r.result === "paid") return back(vr, "pay-approved", { o });
-      if (r.result === "none" && attempt?.solaSeen !== "silence") return back(vr, "phonepay-retry", { o, n }); // declined: the usual path
-      // the try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
-      await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result})` }).where(eq(schema.phonepayAttempts.id, a));
+      // Abraham, Dec 1, 2026, 12:17 PM ET: not paid after the second look (declined, silence on Sola, Sola error or no
+      // answer, still unclear) = the card did not go through: back to the payment line with the retry line (counted as a
+      // try). A charge that later shows up is found before the next try and before the call ends (never charged twice)
+      // The try keeps its own result (unclear / check_failed), so a later try or the payment link still finds its charge
+      const unclearStill = r.result === "unclear" || r.result === "check_failed";
+      if (unclearStill) await db.update(schema.phonepayAttempts).set({ note: `Card payment not confirmed (second look: ${r.result}); back to the payment line` }).where(eq(schema.phonepayAttempts.id, a));
+      retry = { o, n, ...(unclearStill ? { u: 1 } : {}) };
     }
     // the items stay reserved for staff to call back (at least the phone payment link's hold from now). Deep check
     // Nov 29 (new code review, high): a hold that already ended during the Sola call is held again only if the whole
@@ -6165,6 +6223,9 @@ const handlers: Record<string, Handler> = {
       .filter((d) => (d.order.status === "PENDING_PAYMENT" && (!d.order.holdExpiresAt || d.order.holdExpiresAt < until)) || (d.order.paidCents === 0 && releasedHold(d.order)))
       .map((d) => d.order.id);
     const taken = ctx.query.get("k") ? [] : await renewPaymentHold(short, minutes);
+    // Abraham, Dec 1, 2026: the items are still held, so the caller goes back to the payment line (the retry line, press
+    // 1); staff are alerted only when the call cannot go on (an item was taken) or on the not-confirmed line below
+    if (retry && !taken.length) return back(vr, "phonepay-retry", retry);
     if (!ctx.query.get("k")) await alertUnconfirmed(ctx, group, taken.length > 0);
     // an item someone else booked meanwhile: "your items have been reserved" would be untrue; the goodbye, and the
     // Owner (alerted above) calls back (as for a payment that came in after the hold ran out, 09:00 P23)
@@ -6189,11 +6250,11 @@ const handlers: Record<string, Handler> = {
   "phonepay-retry-answer"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
     const n = Number(ctx.query.get("n") || 1);
+    // Hotline deep check B item 10 (Dec 1, 2026): only 1 goes back to the payment line (the approved "To try again,
+    // press 1"); a wrong key: the shared line, then the same question again (it counts as asking once more)
     if (ctx.body.Digits === "1") return back(vr, "phonepay-go", { o });
-    // After a decline any key (or none) goes back to the payment line: the declined line is never repeated
-    if (ctx.query.get("d") === "1") return back(vr, "phonepay-go", { o });
-    if (ctx.body.Digits) sp(vr, ctx, "not_valid"); // wrong key: the shared line, then the same question again
-    return back(vr, "phonepay-retry", { o, n, r: Number(ctx.query.get("r") || 0) + 1, ...(ctx.query.get("u") === "1" ? { u: 1 } : {}) });
+    if (ctx.body.Digits) sp(vr, ctx, "not_valid");
+    return back(vr, "phonepay-retry", { o, n, r: Number(ctx.query.get("r") || 0) + 1, ...(ctx.query.get("u") === "1" ? { u: 1 } : {}), ...(ctx.query.get("nc") === "1" ? { nc: 1 } : {}) });
   },
 
   /** Hand the call to the payment subaccount (Twilio Pay + Stripe). The main account never collects card digits. */
@@ -7306,6 +7367,9 @@ export async function handleCallStatus(callSid: string, status: string) {
   if (!ended) return;
   const s = await getSession(callSid);
   if (!s) return;
+  // Hotline deep check B item 9 (Dec 1, 2026): a card try of this call still open (the caller hung up on Sola's line) is
+  // checked in Sola now, so an approved charge is recorded and its order is never released unpaid
+  await (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ callSid }).catch(() => []);
   // Every day's held order on this call (cancelHold only affects orders still in HOLD)
   const dayIds = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
   // Welcome back (Abraham, Nov 23, 2026): remember which carts this call ended with, still holding at least one item
