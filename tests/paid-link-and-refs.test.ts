@@ -166,17 +166,24 @@ describe("every approved gateway payment saves its own record", () => {
 });
 
 describe("orders paid in Sola but still waiting: the sweep records them (never a hand-recorded order)", () => {
-  it("an older approved sale is recorded now, with the status before and after; 1100 and 1101 are left for the hand record", async () => {
+  it("a sale from Nov 29, 7:15 PM on is recorded, with status before and after; an older one is only listed for Hark; 1100 and 1101 are left for the hand record", async () => {
+    const recent = await waiting("POS");
     const old = await waiting("POS");
     const o100 = await waiting("POS", 100);
     const o101 = await waiting("POS", 101);
-    const at = new Date("2026-11-25T18:00:00Z"); // Wednesday, before Nov 29, 7:15 PM
+    const after = new Date("2026-11-30T17:00:00Z"); // Monday noon, after Nov 29, 7:15 PM
+    const before = new Date("2026-11-25T18:00:00Z"); // Wednesday, before it
     const now = new Date("2026-12-01T03:30:00Z");
-    const r = await sweepSolaSales("hourly job", { env: { SOLA_API_KEY: "x" }, now, lookBackDays: 45, txns: [txn(old, "OLD-1", at), txn(o100, "MM-100", at), txn(o101, "MM-101", at)] });
-    expect(r.recorded).toEqual([old]);
-    expect([(await order(old)).status, (await order(old)).paidCents]).toEqual(["CONFIRMED", TOTAL]);
-    for (const id of [o100, o101]) expect((await order(id)).paidCents).toBe(0);
+    const txns = [txn(recent, "NEW-1", after), txn(old, "OLD-1", before), txn(o100, "MM-100", after), txn(o101, "MM-101", after)];
+    const r = await sweepSolaSales("hourly job", { env: { SOLA_API_KEY: "x" }, now, lookBackDays: 45, txns });
+    expect(r.recorded).toEqual([recent]);
+    expect([(await order(recent)).status, (await order(recent)).paidCents]).toEqual(["CONFIRMED", TOTAL]);
+    for (const id of [old, o100, o101]) expect((await order(id)).paidCents).toBe(0);
+    const { unrecordedSales } = await import("@/lib/sola-sweep");
+    expect((await unrecordedSales(txns)).map((u) => [u.refNum, u.auto, u.handRecorded])).toEqual(
+      expect.arrayContaining([["OLD-1", false, false], ["MM-100", false, true], ["MM-101", false, true]]),
+    );
     const list = await recordedFromSola();
-    expect(list.find((x) => x.refNum === "OLD-1")).toMatchObject({ orderNumber: orderNumber(old), customer: "Test Customer", cents: TOTAL, beforeStatus: "PENDING_PAYMENT", afterStatus: "CONFIRMED" });
+    expect(list.find((x) => x.refNum === "NEW-1")).toMatchObject({ orderNumber: orderNumber(recent), customer: "Test Customer", cents: TOTAL, beforeStatus: "PENDING_PAYMENT", afterStatus: "CONFIRMED" });
   });
 });

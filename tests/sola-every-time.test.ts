@@ -94,31 +94,28 @@ describe("Abraham, 7:12 PM: a card sale Sola approved always shows Paid", () => 
     expect([r.paid, r.paidCents, r.dueCents, r.status]).toEqual([true, 23247, 0, "CONFIRMED"]);
   });
 
-  // Hark for Abraham, Nov 30, 2026, 10:13 / 10:21 PM: older approved sales are recorded too now (no more "check with
-  // Abraham first"); orders being recorded by hand (1094, 1097, and now 1100, 1101) are still never recorded by the sweep
-  it("older sales (before 7:15 PM) are recorded now; orders 1094 / 1097 are listed for Hark, never recorded by the sweep", async () => {
+  it("older sales (before 7:15 PM) and orders 1094 / 1097 are listed for Hark, never recorded by the sweep", async () => {
     const old = await posCardOrder();
     const o94 = await posCardOrder(94);
     const o97 = await posCardOrder(97);
     expect(AUTO_FROM.toISOString()).toBe("2026-11-30T00:15:00.000Z");
     h.rows = [sale(old, "232.47", "11228000100", "2026-11-29 14:19:41"), sale(o94, "232.47", "11228112506", "2026-11-29 14:19:41"), sale(o97, "232.47", "11229000097", "2026-11-29 19:30:00")];
     const r = await sweepSolaSales("test", { now: NOW });
-    expect(r.recorded).toEqual([old]);
-    expect((await get(old)).paidCents).toBe(23247);
-    for (const id of [o94, o97]) expect((await get(id)).paidCents).toBe(0);
+    expect(r.recorded).toEqual([]);
+    for (const id of [old, o94, o97]) expect((await get(id)).paidCents).toBe(0);
     const list = await unrecordedSolaSales({ now: NOW });
     expect(list.map((u) => [u.orderNumber, u.refNum, u.cents, u.handRecorded, u.auto])).toEqual([
+      [String(1000 + old), "11228000100", 23247, false, false],
       ["1094", "11228112506", 23247, true, false],
       ["1097", "11229000097", 23247, true, false],
     ]);
-    // System status shows the list on request, and the order the sweep recorded with its status before and after
+    // System status shows the list on request
     const { default: StatusPage } = await import("@/app/admin/(app)/status/page");
     const html = renderToStaticMarkup(await StatusPage({ searchParams: Promise.resolve({ sola: "1" }) }));
     expect(html).toContain("Sola Sales Not on Their Order");
     expect(html).toContain("11228112506");
     expect(html).toContain("Being recorded by hand (Hark)");
-    expect(html).toContain("Sola Sales Recorded by the Payment Check");
-    expect(html).toContain("11228000100");
+    expect(html).toContain("Check with Abraham, then record it");
   });
 
   it("a hand record with the Sola reference (as Hark does for 1094 / 1097) takes the sale off the list", async () => {
