@@ -96,7 +96,7 @@ export default async function WebsitePreviewPage() {
           <thead>
             <tr className="text-left">
               <th className="p-2">Setting</th>
-              <th className="p-2">Draft waiting</th>
+              <th className="p-2">Draft Waiting</th>
               <th className="p-2" />
             </tr>
           </thead>

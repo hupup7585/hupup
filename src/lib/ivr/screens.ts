@@ -731,8 +731,26 @@ export const SCREENS: Record<string, ScreenInfo> = {
   "pay-approved-text": {
     "choice": "pay-approved-text-choice",
     "lines": [
-      "phonepay_approved_text",
-      "pay_approved_optin"
+      "pay_approved_pickup_note",
+      "pay_texted_receipt",
+      "pay_confirm_offer"
+    ],
+    "keys": "1",
+    "combos": []
+  },
+  "pay-confirm-how": {
+    "choice": "pay-confirm-how-choice",
+    "lines": [
+      "pay_confirm_how",
+      "book_back"
+    ],
+    "keys": "123",
+    "combos": []
+  },
+  "pay-unconfirmed": {
+    "choice": "pay-unconfirmed-key",
+    "lines": [
+      "card_not_confirmed"
     ],
     "keys": "1",
     "combos": []

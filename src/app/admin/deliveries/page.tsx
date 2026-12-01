@@ -102,14 +102,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           </span>
           {staff.role !== "delivery" && (
             <Link href="/admin/orders" className="font-semibold text-sky hover:underline">
-              Back to admin
+              Back to Admin
             </Link>
           )}
           <Link href="/admin/tasks" className="font-semibold text-sky hover:underline">
             Tasks
           </Link>
           <form action={logoutAction}>
-            <button className="font-semibold text-white/80 hover:text-white">Sign out</button>
+            <button className="font-semibold text-white/80 hover:text-white">Sign Out</button>
           </form>
         </div>
       </header>
@@ -120,9 +120,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           subtitle={<DualDate yi iso={day} className="text-lg font-extrabold text-navy" />}
           actions={
             <>
-              <Link className="btn-ghost" href={`/admin/deliveries?d=${addDays(day, -1)}`}>← Previous day</Link>
-              <Link className="btn-ghost" href={`/admin/deliveries?d=${addDays(day, 1)}`}>Next day →</Link>
-              <PrintButton label="Print schedule" />
+              <Link className="btn-ghost" href={`/admin/deliveries?d=${addDays(day, -1)}`}>← Previous Day</Link>
+              <Link className="btn-ghost" href={`/admin/deliveries?d=${addDays(day, 1)}`}>Next Day →</Link>
+              <PrintButton label="Print Schedule" />
             </>
           }
         />

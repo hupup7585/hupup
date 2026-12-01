@@ -2,6 +2,7 @@
 
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { useActionState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { Check } from "lucide-react";
 import { ALREADY_PROMO_LINE, PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { signUpForTexts, type SignUpState } from "./actions";
@@ -38,7 +39,7 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
   }
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form action={action} onSubmit={keepFormSubmit(action)} className="space-y-6" noValidate>
       {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
       {state.stopped && (
         <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">

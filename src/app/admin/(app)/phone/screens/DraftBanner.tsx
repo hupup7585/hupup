@@ -29,11 +29,11 @@ export default async function DraftBanner({ screen = "" }: { screen?: string }) 
                   <label className="mt-2 flex items-center gap-2 font-semibold"><input type="checkbox" name="approveWords" /> I approve these exact words</label>
                 </div>
               )}
-              <SubmitButton pendingLabel="Publishing...">Publish (make live)</SubmitButton>
+              <SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>
             </form>
             <form action={discardScreensAction}>
               <input type="hidden" name="screen" value={screen} />
-              <button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard the draft</button>
+              <button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard the Draft</button>
             </form>
           </div>
         </>
@@ -42,7 +42,7 @@ export default async function DraftBanner({ screen = "" }: { screen?: string }) 
           <p className="text-sm text-muted">No draft changes: callers hear exactly what is shown. A change you make here is saved as a draft first.</p>
           <form action={undoScreensAction}>
             <input type="hidden" name="screen" value={screen} />
-            <button className="text-sm font-semibold text-navy underline">Undo the last publish</button>
+            <button className="text-sm font-semibold text-navy underline">Undo the Last Publish</button>
           </form>
         </div>
       )}

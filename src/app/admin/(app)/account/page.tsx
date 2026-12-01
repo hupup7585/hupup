@@ -29,15 +29,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <form action={setSignInWayAction} className="flex flex-wrap items-center gap-2">
           <select name="way" defaultValue={way} className="input w-56" aria-label="Preferred sign-in way">
             <option value="password">Password</option>
-            <option value="email">Code by email</option>
-            <option value="sms">Code by text</option>
+            <option value="email">Code by Email</option>
+            <option value="sms">Code by Text</option>
           </select>
           <button className="btn-ghost">Save</button>
           {saved === "way" && <span className="text-sm font-semibold text-navy">Saved for this device.</span>}
         </form>
       </section>
       <section className="card p-5">
-        <h2 className="mb-1 text-lg font-bold">{u?.passwordHash ? "Change your password" : "Set your password"}</h2>
+        <h2 className="mb-1 text-lg font-bold">{u?.passwordHash ? "Change Your Password" : "Set Your Password"}</h2>
         <p className="mb-4 text-sm text-muted">
           Sign in with your username, mobile number or email, and this password.{" "}
           {smsLoginActive() ? "You can also sign in with a texted code." : "Text codes aren't active yet (waiting on Twilio approval), so a password is the way to sign in for now."}
@@ -52,7 +52,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </p>
         {others !== undefined && <p role="status" className="mb-3 text-sm font-semibold text-[#13895C]">Saved. {others === "0" ? "No other devices were signed in." : `Signed out ${others} other ${others === "1" ? "device" : "devices"}.`}</p>}
         <form action={signOutOtherDevicesAction}>
-          <button className="btn-ghost">Sign out all other devices</button>
+          <button className="btn-ghost">Sign Out All Other Devices</button>
         </form>
       </section>
     </div>

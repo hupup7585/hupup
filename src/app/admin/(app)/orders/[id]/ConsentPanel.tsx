@@ -53,7 +53,7 @@ export default function ConsentPanel({
             }}
             className={`rounded-full px-3 py-1.5 text-sm font-bold ${scope === s ? "bg-[#123D73] text-white" : "bg-bg"}`}
           >
-            {s === "transactional" ? "Order texts" : "Promotional texts"}
+            {s === "transactional" ? "Order Texts" : "Promotional Texts"}
           </button>
         ))}
       </div>}
@@ -62,7 +62,7 @@ export default function ConsentPanel({
         <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} className="mt-0.5 h-4 w-4" />I read the entire disclosure above to the customer, word for word.
       </label>
       <fieldset className="mb-3 space-y-1 text-sm">
-        <legend className="mb-1 font-semibold">Customer&rsquo;s answer</legend>
+        <legend className="mb-1 font-semibold">Customer&rsquo;s Answer</legend>
         {(
           [
             ["clear_yes", "Customer clearly said yes"],
@@ -92,7 +92,7 @@ export default function ConsentPanel({
           })
         }
       >
-        {pending ? "Saving..." : "Record answer"}
+        {pending ? "Saving..." : "Record Answer"}
       </button>
       {msg && <p className={`mt-2 text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral"}`}>{msg.message}</p>}
     </div>

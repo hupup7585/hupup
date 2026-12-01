@@ -55,11 +55,11 @@ export default function AdminExportMockup() {
       <MockBanner title="Admin sheet buttons" note="Where 'Export to Excel' and 'Open in Google Sheets' would go on each admin list. Sample data only. Not on the real admin yet." />
 
       <Screen n={1} title="All orders" who="Owner" buttons={<><Buttons label="Bookings" /><span className="btn">+ New booking</span></>}>
-        <Table head={["Order", "Status", "Event date", "Customer", "Items", "Total"]} rows={[["#1001", "Confirmed", "Nov 15", "Sample Customer", "1 × Jumping Balloon", "$150.00"], ["#1002", "Awaiting payment", "Nov 16", "Sample Customer 2", "1 × Laser Tag", "$250.00"]]} />
+        <Table head={["Order", "Status", "Event Date", "Customer", "Items", "Total"]} rows={[["#1001", "Confirmed", "Nov 15", "Sample Customer", "1 × Jumping Balloon", "$150.00"], ["#1002", "Awaiting payment", "Nov 16", "Sample Customer 2", "1 × Laser Tag", "$250.00"]]} />
       </Screen>
 
       <Screen n={2} title="Customers" who="Owner and Secretary" buttons={<Buttons label="Customers" />}>
-        <Table head={["Name", "Phone", "Bookings", "Last event", "Texts"]} rows={[["Sample Customer", "(845) 555-0100", "3", "Nov 15", "Promos: yes"], ["Sample Customer 2", "(845) 555-0101", "1", "Nov 16", ""]]} />
+        <Table head={["Name", "Phone", "Bookings", "Last Event", "Texts"]} rows={[["Sample Customer", "(845) 555-0100", "3", "Nov 15", "Promos: yes"], ["Sample Customer 2", "(845) 555-0101", "1", "Nov 16", ""]]} />
       </Screen>
 
       <Screen n={3} title="Dashboard" who="Owner only (money)" buttons={<><Buttons label="Dashboard report" /><Buttons label="Payments" /></>}>

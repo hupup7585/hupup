@@ -1804,6 +1804,26 @@ async function oceanDay(ctx: Ctx, date: string) {
   return dayOrder(ctx, date);
 }
 
+/**
+ * Deep check Nov 30 21:00 E13 / E14: the ocean balls sets that can still be booked for this rental, in their key
+ * places (1 = 200, 2 = 500, 3 = 700; null = switched off, or none left that day). A set that is gone is not offered
+ * (it was, and choosing it played "something went wrong"); with none left the offer is not made at all (key 9 opened
+ * a menu with only the star line).
+ */
+async function oceanSetsFree(ctx: Ctx, date: string) {
+  const sets = await oceanBallSlots();
+  const day = await oceanDay(ctx, date).catch(() => null);
+  const pickup = day?.order.pickupDate ?? keptPickup(ctx, date);
+  return Promise.all(
+    sets.map(async (x) => {
+      if (!x) return null;
+      const [p] = await db.select({ quantity: products.quantity }).from(products).where(eq(products.id, x.id));
+      return (await checkBookable(x.id, p?.quantity ?? 0, date, db, pickup)) > 0 ? x : null;
+    }),
+  );
+}
+const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
+
 /** The extra gun packs (1 = six-pack, 2 = four-pack) and whether each still has one for this rental. */
 async function packOffer(ctx: Ctx, date: string) {
   const packs = await addOnProducts(LASER_ADDONS_CATEGORY);
@@ -3373,7 +3393,7 @@ const handlers: Record<string, Handler> = {
       await addResumeLine(ctx, lines, i);
       // Nov 19, 2026: a jumping balloon gets the ocean balls question first, then the old-cart added line
       const prod = await getProduct(l.p);
-      if (prod && (await isBounceHouse(prod.categoryId)) && !ctx.session?.data.oceanOffered) {
+      if (prod && (await isBounceHouse(prod.categoryId)) && !ctx.session?.data.oceanOffered && (await oceanOnOffer(ctx, l.d))) {
         await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session); // once per call (Nov 24, 2026)
         return back(vr, "resume-added", { d: l.d, o: l.d }); // the added line, then "To add ocean balls, press 9." (Nov 25, 2026)
       }
@@ -4102,7 +4122,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 19, 2026: row 11 every time an item is added (no shared cart line after it); a jumping balloon gets
     // the ocean balls question first, a maze or laser guns the extra gun packs first
     // Ocean balls only after the FIRST jumping balloon of the call (Abraham, Nov 24, 2026)
-    if ((await isBounceHouse(p.categoryId)) && !ctx.session?.data.oceanOffered) {
+    if ((await isBounceHouse(p.categoryId)) && !ctx.session?.data.oceanOffered && (await oceanOnOffer(ctx, date))) {
       await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session);
       // Ocean balls v2 (Nov 25, 2026, 14:08): box 25 with "To add ocean balls, press 9." after the added line
       return back(vr, "added-menu", { o: date });
@@ -4273,7 +4293,9 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("ocean-choice", { d, n, o: oq, ...L }));
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
-    const sets = await oceanBallSlots();
+    const sets = d ? await oceanSetsFree(ctx, d) : await oceanBallSlots(); // E13: a set that is gone is left out
+    // E14: every set went in the meantime: back to where the offer was made (never a menu with only the star line)
+    if (!sets.some(Boolean)) return n === "resume" ? back(vr, "resume-added", { d, n: 1 }) : n === "cart" ? back(vr, "cart") : back(vr, "added-menu", { n: 1 });
     const day = d ? await oceanDay(ctx, d).catch(() => null) : null;
     const { addOnChargeCents } = await import("@/lib/orders");
     const keys = ["ocean_200", "ocean_500", "ocean_700"] as const;
@@ -4300,7 +4322,7 @@ const handlers: Record<string, Handler> = {
     if (k === "*") return n === "cart" ? back(vr, "cart", L) : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
     if (k === "0") return back(vr, "cart", L);
     if (!k) return noInput(vr, ctx, "ocean", { d: date, n, o: oq, ...L });
-    const sets = await oceanBallSlots();
+    const sets = await oceanSetsFree(ctx, date); // E13: the sets the menu offered
     const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {
       sp(vr, ctx, "not_valid"); // pound too: there is no skip line any more
@@ -4335,7 +4357,8 @@ const handlers: Record<string, Handler> = {
     sp(g, ctx, "cart_total", { total: spokenMoney(days.reduce((t, o) => t + o.order.subtotalCents, 0)) });
     sp(g, ctx, "cart_options");
     // Ocean balls from the cart (Abraham, Nov 25, 2026, 14:08): while a jumping balloon is in the cart, even after balls
-    if (await cartBalloonDay(ctx)) sp(g, ctx, "cart_ocean");
+    const balDay = await cartBalloonDay(ctx);
+    if (balDay && (await oceanOnOffer(ctx, balDay))) sp(g, ctx, "cart_ocean"); // E14: only while a set is left
     backLine(g, ctx);
     // From an item list: once the cart has been read, the same item list plays again (Abraham, Phone Menu v3)
     if (c) return back(vr, "category", { c, f });
@@ -4360,7 +4383,7 @@ const handlers: Record<string, Handler> = {
     if (d === "3") return back(vr, "remove", { c, f }); // remove an item (box 29b); HU8: the list and its filter kept
     if (d === "9") {
       const bal = await cartBalloonOrder(ctx);
-      if (bal) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId), c, f }); // the amounts, then back to the cart (D8: on the balloon's own booking)
+      if (bal && (await oceanOnOffer(ctx, bal.date))) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId), c, f }); // the amounts, then back to the cart (D8: on the balloon's own booking)
     }
     if (d === "4") {
       // refresh the cart and start over (box 29)
@@ -6019,6 +6042,13 @@ const handlers: Record<string, Handler> = {
       if (ctx.body.DialCallSid) await db.update(schema.phonepayAttempts).set({ payLegSid: ctx.body.DialCallSid }).where(eq(schema.phonepayAttempts.id, a));
       const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       await endMainPayLeg(attempt?.payLegSid);
+      // Deep check Nov 30 21:00 E16 (C9 side effect): the caller was let out of the card queue after 5 minutes and the
+      // Sola line never joined them, so no card was typed: never "did not go through", no try used, never "declined".
+      // The card-payment-not-confirmed step looks in Sola once more first (a join whose notice was lost is still found)
+      if (ctx.body.QueueResult === "leave" && attempt && !attempt.bridgedAt && !attempt.result) {
+        await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n}: the Sola line never joined in 5 minutes; card payment not confirmed step`, { attempt: a }).catch(() => undefined);
+        return back(vr, "pay-unconfirmed", { o, a, n });
+      }
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
       const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: ${r.result === "paid" ? "paid" : r.result === "wrong_amount" ? "wrong amount, voided" : r.result === "check_failed" ? "Sola could not be checked" : r.result === "unclear" ? "could not be confirmed (box 147)" : "no charge"}`, { attempt: a });

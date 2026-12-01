@@ -69,7 +69,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <Link key={x.id} href={`/admin/inbox/sent/${x.id}`} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2 hover:bg-bg hover:shadow-[inset_0_-1px_0_#cfd8e3] sm:flex-nowrap" data-sent-row={x.id}>
           <span className="w-full truncate sm:w-56 sm:shrink-0">To: {x.toAddress}</span>
           <span className="min-w-0 flex-1 truncate">{x.subject}<span className="text-muted"> - {snippet(x.body)}</span></span>
-          <span className={`shrink-0 text-xs ${x.sent ? "text-muted" : "font-bold text-coral-dark"}`}>{x.sent ? inboxWhen(x.createdAt) : "Not sent"}</span>
+          <span className={`shrink-0 text-xs ${x.sent ? "text-muted" : "font-bold text-coral-dark"}`}>{x.sent ? inboxWhen(x.createdAt) : "Not Sent"}</span>
         </Link>
       ))}
       {!rows.length && <p className="px-4 py-10 text-center text-muted">{empty}</p>}
@@ -85,7 +85,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <section className="card overflow-x-auto p-0" data-sign-ins>
           <h2 className="px-4 pt-3 text-base font-bold">Sign-Ins and Sign-Outs</h2>
           <table className="w-full text-sm">
-            <thead><tr><th className="th">Staff</th><th className="th">Signed in with</th><th className="th">Signed in</th><th className="th">Signed out</th><th className="th">Device</th></tr></thead>
+            <thead><tr><th className="th">Staff</th><th className="th">Signed in With</th><th className="th">Signed In</th><th className="th">Signed Out</th><th className="th">Device</th></tr></thead>
             <tbody>
               {ins.map((r) => (
                 <tr key={r.id} data-sign-in={r.id}>
@@ -103,7 +103,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <section className="card overflow-x-auto p-0" data-codes-sent>
           <h2 className="px-4 pt-3 text-base font-bold">Codes Sent</h2>
           <table className="w-full text-sm">
-            <thead><tr><th className="th">Requested by</th><th className="th">Sent by</th><th className="th">Time</th><th className="th">What happened</th></tr></thead>
+            <thead><tr><th className="th">Requested By</th><th className="th">Sent By</th><th className="th">Time</th><th className="th">What Happened</th></tr></thead>
             <tbody>
               {codes.map((c) => (
                 <tr key={c.id} data-code-row={c.id}>
@@ -144,7 +144,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             {folder === "scheduled" ? (
               <form action={unscheduleAction}>
                 <input type="hidden" name="id" value={d.id} />
-                <button className="rounded-full px-2 py-1 text-xs font-semibold text-muted hover:bg-white hover:text-coral-dark" data-cancel-schedule={d.id}>Cancel send</button>
+                <button className="rounded-full px-2 py-1 text-xs font-semibold text-muted hover:bg-white hover:text-coral-dark" data-cancel-schedule={d.id}>Cancel Send</button>
               </form>
             ) : (
               <form action={discardDraftRowAction.bind(null, d.id)}>
@@ -192,7 +192,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       body = (
         <div className="space-y-5">
           <section><h2 className="mb-2 text-base font-bold">Requests</h2>{list}</section>
-          <section data-catalogs-sent><h2 className="mb-2 text-base font-bold">Catalogs we sent ({sentCat.total})</h2>{sentRows(sentCat.rows, "No catalogs sent yet.")}</section>
+          <section data-catalogs-sent><h2 className="mb-2 text-base font-bold">Catalogs We Sent ({sentCat.total})</h2>{sentRows(sentCat.rows, "No catalogs sent yet.")}</section>
         </div>
       );
     } else body = list;
@@ -211,14 +211,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         </p>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-black">{searching ? "Search results" : title}</h1>
+        <h1 className="text-xl font-black">{searching ? "Search Results" : title}</h1>
         <div className="flex items-center gap-2 text-sm text-muted" data-mail-pages>
           {searching && filters.q && (
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink">{filters.sort === "relevant" ? "Showing most relevant" : "Showing most recent"} ▾</summary>
+              <summary className="cursor-pointer list-none rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink">{filters.sort === "relevant" ? "Showing Most Relevant" : "Showing Most Recent"} ▾</summary>
               <div className="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-line bg-white py-1 shadow-lg">
-                <Link href={sortHref("relevant")} className="block px-3 py-1.5 hover:bg-bg">Most relevant</Link>
-                <Link href={sortHref("recent")} className="block px-3 py-1.5 hover:bg-bg">Most recent</Link>
+                <Link href={sortHref("relevant")} className="block px-3 py-1.5 hover:bg-bg">Most Relevant</Link>
+                <Link href={sortHref("recent")} className="block px-3 py-1.5 hover:bg-bg">Most Recent</Link>
               </div>
             </details>
           )}

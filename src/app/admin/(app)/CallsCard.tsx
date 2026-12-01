@@ -26,19 +26,19 @@ export default function CallsCard({ a, periodLabel }: { a: CallAnalytics; period
     <div className="card mb-5 p-5" data-calls-card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">
-          <Phone className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Hotline calls <span className="text-xs font-semibold text-muted">· {periodLabel.toLowerCase()}</span>
+          <Phone className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Hotline Calls <span className="text-xs font-semibold text-muted">· {periodLabel.toLowerCase()}</span>
         </h2>
         <Link href="/admin/calls" className="text-sm font-bold text-navy underline-offset-2 hover:underline">
-          Call log →
+          Call Log →
         </Link>
       </div>
       <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Calls" value={a.total} />
         <Stat label="Today" value={a.today} />
         <Stat label="Missed" value={a.missed} note="no one took the call" />
-        <Stat label="Voicemails left" value={a.voicemailsLeft} />
-        <Stat label="Average call" value={length(a.avgSeconds)} />
-        <Stat label="Busiest hour" value={a.busiestHour ? hourLabel(a.busiestHour.hour) : "—"} note={a.busiestHour ? `${a.busiestHour.calls} call${a.busiestHour.calls === 1 ? "" : "s"}` : undefined} />
+        <Stat label="Voicemails Left" value={a.voicemailsLeft} />
+        <Stat label="Average Call" value={length(a.avgSeconds)} />
+        <Stat label="Busiest Hour" value={a.busiestHour ? hourLabel(a.busiestHour.hour) : "—"} note={a.busiestHour ? `${a.busiestHour.calls} call${a.busiestHour.calls === 1 ? "" : "s"}` : undefined} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div>

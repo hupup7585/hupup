@@ -103,11 +103,11 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
         {over && <span className="block">Too long: shorten the offer by {(chars - PROMO_MAX_CHARS).toLocaleString("en-US")} characters before saving.</span>}
       </p>
       <button type="button" onClick={() => setLink(!link)} aria-pressed={link} data-rentals-link className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${link ? "bg-[#123D73] text-white" : "bg-bg"}`}>
-        <Link2 className="h-4 w-4" aria-hidden /> {link ? "Rentals page link added" : "Link to Rentals page"}
+        <Link2 className="h-4 w-4" aria-hidden /> {link ? "Rentals Page Link Added" : "Link to Rentals Page"}
       </button>
 
       <div>
-        <span className="label">Pictures (up to {PROMO_MAX_PICTURES})</span>
+        <span className="label">Pictures (Up to {PROMO_MAX_PICTURES})</span>
         <div className="grid gap-3 sm:grid-cols-2">
           {slots.map((s, i) => (
             <div key={i} className="rounded-xl border border-line p-3" data-picture-slot={i + 1}>
@@ -133,7 +133,7 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
                   {/* Phone audit 25 (Nov 24, 2026): say why the list is empty */}
                   {products.length === 0 && <p className="text-xs text-muted" data-no-catalog-photos>No rental has a photo yet, so there is no catalog photo to pick. Add photos in Catalog, or upload a picture below.</p>}
                   <select className="input text-sm" defaultValue="" onChange={(e) => e.target.value && pickCatalog(i, Number(e.target.value))} aria-label={`Picture ${i + 1}: catalog photo`} disabled={products.length === 0}>
-                    <option value="">Pick a catalog photo</option>
+                    <option value="">Pick a Catalog Photo</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -180,7 +180,7 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
           if (r.ok) { setName(""); setBody(""); setLink(false); setSlots([null, null]); }
         })}
       >
-        {pending ? "Saving..." : "Save draft"}
+        {pending ? "Saving..." : "Save Draft"}
       </button>
       {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{msg.message}</p>}
     </div>

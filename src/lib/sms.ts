@@ -68,7 +68,18 @@ export function containsCardNumber(text: string): boolean {
  */
 export function inMarketingHours(to: string, now = new Date(), customerTimeZone?: string | null): boolean {
   // Abraham, Nov 27, 2026 (option B): promotional texts also wait out Shabbes and Yom Tov, and go out after
-  return inRecipientPromoHours(to, now, customerTimeZone) && !restNow(now);
+  return inRecipientPromoHours(to, now, customerTimeZone) && !restNow(now) && !promoCutoff(now);
+}
+
+/**
+ * Deep check Nov 30, 2026 21:00 E10: promotions stop at the phone's own cut-off before candle lighting (Admin's
+ * "phone cut-off" minutes, 15 by default), not at candle lighting itself. A held promo's whole-hour slot can fall
+ * seconds before candle lighting (Fri Mar 26, 2027: 7:00:00 PM, candle lighting 7:00:10 PM) and Twilio sends its
+ * queue at its own pace, so the last texts reached customers on Shabbos.
+ */
+function promoCutoff(now: Date): boolean {
+  const mins = Number((calendarCache?.s as { phoneCutoffMinutes?: string } | undefined)?.phoneCutoffMinutes ?? 15);
+  return smsBookingLock(new Date(now.getTime() + (Number.isFinite(mins) && mins > 0 ? mins : 15) * 60_000)).locked;
 }
 
 /** Shabbes or Yom Tov right now (from candle lighting until the hotline opens again after). */

@@ -36,7 +36,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <PageHeader title="Staff" subtitle="Who can sign in to Admin, and what they can do." />
         <SimpleStaff rows={rows} ownerUsername={settings.ownerUsername} ownerHasRow={rows.some((r) => r.isSelf)} roleNames={n} />
         <details className="rounded-2xl border border-line bg-white p-4">
-          <summary className="cursor-pointer text-base font-bold">What each role can do</summary>
+          <summary className="cursor-pointer text-base font-bold">What Each Role Can Do</summary>
           <ul className="mt-3 space-y-2 text-base">
             {ROLE_TABLE.map(([area, o, se, d]) => (
               <li key={area}><b>{area}:</b> {n.owner}: {o}. {n.secretary}: {se}. {n.delivery}: {d}.</li>
@@ -67,8 +67,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Badge tone={u.role === "owner" ? "done" : u.role === "secretary" ? "scheduled" : "pending"}>{n[u.role as keyof typeof n] ?? u.role}</Badge>
                   {!u.active && <Badge tone="muted">Deactivated</Badge>}
-                  {u.passwordHash && <Badge tone="muted">Password set</Badge>}
-                  {u.googleEmail && <Badge tone="muted">Google sign-in</Badge>}
+                  {u.passwordHash && <Badge tone="muted">Password Set</Badge>}
+                  {u.googleEmail && <Badge tone="muted">Google Sign-in</Badge>}
                   {u.lockedUntil && u.lockedUntil > new Date() && <Badge tone="alert">Locked</Badge>}
                 </div>
               </div>

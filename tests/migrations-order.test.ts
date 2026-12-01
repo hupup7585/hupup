@@ -46,7 +46,7 @@ describe("a missing table shows 'Not active yet' instead of crashing the page", 
     expect(sectionReason(new Error("boom"))).toBe("this section couldn't load right now");
     const page = readFileSync("src/app/admin/(app)/page.tsx", "utf8");
     expect(page).toContain('safeSection("call analytics"');
-    expect(page).toContain('<SectionNotActive title="What callers ask for"');
+    expect(page).toContain('<SectionNotActive title="What Callers Ask For"');
     expect(readFileSync("src/app/admin/(app)/calls/page.tsx", "utf8")).toContain('safeSection("call journeys"');
   });
 });

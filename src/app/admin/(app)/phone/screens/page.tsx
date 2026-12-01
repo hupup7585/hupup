@@ -119,7 +119,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
           })}
         </div>
       </section>
-      <p className="text-sm"><Link className="text-navy underline" href="/admin/phone/screens/recordings">Every recording already made, by extension</Link></p>
+      <p className="text-sm"><Link className="text-navy underline" href="/admin/phone/screens/recordings">Every Recording Already Made, by Extension</Link></p>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
               </dd>
               <dt className="font-semibold">Stripe</dt>
               <dd>{pay.stripe}</dd>
-              <dt className="font-semibold">Payment subaccount</dt>
+              <dt className="font-semibold">Payment Subaccount</dt>
               <dd>{pay.configured ? "Set up" : <>Not active yet: add {pay.missing.join(", ")} in Vercel</>}</dd>
             </dl>
           </section>
@@ -122,7 +122,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         <BlockingForm initial={settings.blockedCallers} />
       </section>
       <details className="card p-5" data-developer-notes>
-        <summary className="cursor-pointer font-bold">Developer notes: Twilio phone number setup</summary>
+        <summary className="cursor-pointer font-bold">Developer Notes: Twilio Phone Number Setup</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">
           <li>Voice → “A call comes in”: <b>Webhook</b>, <code className="rounded bg-bg px-1">{base}/api/voice/incoming</code>, HTTP POST</li>
           <li>Voice → “Call status changes”: <code className="rounded bg-bg px-1">{base}/api/voice/status</code> (releases cart holds when callers hang up)</li>

@@ -226,5 +226,7 @@ export async function reopenRefusedShabbesLink(orderIds: number[], now = new Dat
     await db.update(schema.orders).set({ holdExpiresAt: untilOf.get(o.id)!, linkOpenedAt: now, updatedAt: now }).where(eq(schema.orders.id, o.id));
     back.push(o.id);
   }
+  // Deep check Nov 30 21:00 E1: a day brought back moves the booking's one delivery charge to its first live day
+  if (back.length) await (await import("@/lib/order-pricing")).repriceGroupWaiting(back);
   return back;
 }

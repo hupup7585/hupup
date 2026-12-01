@@ -36,7 +36,7 @@ export default async function CompliancePage() {
       </div>
 
       <div className="card p-5">
-        <h2 className="mb-2 font-bold">Automatic checks {s.findings.length ? <span className="text-coral">({s.findings.length} to look at)</span> : <span className="text-[#13895C]">(no problems found)</span>}</h2>
+        <h2 className="mb-2 font-bold">Automatic Checks {s.findings.length ? <span className="text-coral">({s.findings.length} to look at)</span> : <span className="text-[#13895C]">(no problems found)</span>}</h2>
         {s.findings.length > 0 && (
           <table className="w-full text-sm">
             <thead><tr><th className="th">When</th><th className="th">Check</th><th className="th">Phone</th><th className="th">Detail</th></tr></thead>
@@ -59,7 +59,7 @@ export default async function CompliancePage() {
       </div>
 
       <div className="card p-5">
-        <h2 className="mb-2 font-bold">Opt-outs processed ({s.optOuts.length})</h2>
+        <h2 className="mb-2 font-bold">Opt-Outs Processed ({s.optOuts.length})</h2>
         <table className="w-full text-sm">
           <thead><tr><th className="th">When</th><th className="th">Phone</th><th className="th">Program</th><th className="th">How</th></tr></thead>
           <tbody>{s.optOuts.slice(0, 50).map((o) => <tr key={o.id}><td className="td">{fmt(o.createdAt)}</td><td className="td">{formatPhone(o.phone)}</td><td className="td">{o.scope}</td><td className="td">{o.keyword ?? o.source}</td></tr>)}</tbody>
@@ -69,14 +69,14 @@ export default async function CompliancePage() {
       <div className="card p-5">
         <h2 className="mb-2 font-bold">Employee Access</h2>
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Name</th><th className="th">Role</th><th className="th">Active</th><th className="th">Signed-in sessions</th><th className="th">Latest sign-in</th></tr></thead>
+          <thead><tr><th className="th">Name</th><th className="th">Role</th><th className="th">Active</th><th className="th">Signed-in Sessions</th><th className="th">Latest Sign-in</th></tr></thead>
           <tbody>{s.users.map((u) => <tr key={u.id}><td className="td">{u.name}</td><td className="td">{u.role}</td><td className="td">{u.active ? "yes" : "no"}</td><td className="td">{u.activeSessions}</td><td className="td">{fmt(u.lastSignIn)}</td></tr>)}</tbody>
         </table>
         <p className="mt-2 text-sm text-muted">Owner sign-ins without a staff account: {s.ownerLoginSessions}. Deactivate anyone who no longer needs access.</p>
       </div>
 
       <div className="card p-5">
-        <h2 className="mb-2 font-bold">Reported issues ({s.issues.length})</h2>
+        <h2 className="mb-2 font-bold">Reported Issues ({s.issues.length})</h2>
         <ul className="space-y-2 text-sm">{s.issues.map((i) => <li key={i.id}><b>{fmt(i.createdAt)}</b>: {String((i.after as { description?: string } | null)?.description ?? "")}</li>)}{!s.issues.length && <li className="text-muted">None reported.</li>}</ul>
         <h3 className="mb-2 mt-4 font-semibold">Report a New Issue</h3>
         <ReportIssueForm />

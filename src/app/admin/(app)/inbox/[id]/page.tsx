@@ -39,7 +39,7 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
         <span className="text-xs text-muted">{inboxWhen(x.receivedAt)}</span>
       </summary>
       <pre className="mt-3 whitespace-pre-wrap break-words border-t border-line pt-3 font-sans text-[15px] leading-relaxed">{x.textBody?.trim() ? x.textBody : htmlToText(x.htmlBody ?? "")}</pre>
-      <Link href={`/admin/inbox/${x.id}`} className="mt-2 inline-block text-sm font-semibold text-navy underline">Open this email</Link>
+      <Link href={`/admin/inbox/${x.id}`} className="mt-2 inline-block text-sm font-semibold text-navy underline">Open This Email</Link>
     </details>
   );
   const labels = await listLabels();
@@ -79,7 +79,7 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
               <button key={k} name="snooze" value={k} className="block w-full rounded px-2 py-1.5 text-left hover:bg-bg">{t}</button>
             ))}
             <input type="hidden" name="action" value="snooze" />
-            <label className="mt-1 block border-t border-line px-2 pt-2 text-xs text-muted">Pick date and time</label>
+            <label className="mt-1 block border-t border-line px-2 pt-2 text-xs text-muted">Pick Date and Time</label>
             <div className="flex gap-1 px-2">
               <input type="datetime-local" name="snoozeAt" className="input !py-1 text-xs" />
               <button className="btn-dark !px-2 !py-1 text-xs">Save</button>
@@ -94,7 +94,7 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
             <input type="hidden" name="id" value={email.id} />
             <input type="hidden" name="back" value={`/admin/inbox/${email.id}`} />
             <select name="label" className="input !w-36 !py-1 text-sm" aria-label="Label">{labels.map((l) => <option key={l.id} value={l.name}>{l.name}</option>)}</select>
-            <button name="action" value="label" className="rounded-full px-2 py-1.5 text-sm hover:bg-bg">Add label</button>
+            <button name="action" value="label" className="rounded-full px-2 py-1.5 text-sm hover:bg-bg">Add Label</button>
             <button name="action" value="unlabel" className="rounded-full px-2 py-1.5 text-sm hover:bg-bg">Remove</button>
           </form>
         )}

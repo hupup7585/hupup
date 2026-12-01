@@ -20,7 +20,7 @@ describe("B17: Admin headings and labels in Title Case", () => {
       const found = [
         ...[...s.matchAll(/<h[123]\b[^>]*>([^<{]+)<\/h[123]>/g)].map((m) => m[1]),
         ...[...s.matchAll(/className="label"[^>]*>([^<{]+)</g)].map((m) => m[1]),
-        ...[...s.matchAll(/<(?:Section|PageHeader|Card)\b[^>]*\btitle="([^"{]+)"/g)].map((m) => m[1]),
+        ...[...s.matchAll(/<(?:Section|PageHeader|Card|SectionNotActive)\b[^>]*\btitle="([^"{]+)"/g)].map((m) => m[1]),
       ];
       for (const raw of found) {
         // the text as shown on screen (HTML entities read as their character; titleCase does not know entities: C6)
@@ -39,6 +39,60 @@ describe("B17: Admin headings and labels in Title Case", () => {
     }
     expect(bad).toEqual([]);
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Order Number {orderNumber(o.id)}</h1>");
+  });
+  it("E5 (deep check Nov 30, 9:00 PM): buttons, links, options, table heads, summaries, dt, legend, label and Field / Stat labels are in Title Case too", () => {
+    /*
+     * Same approach as above: a plain literal label (no {expression} inside) is read straight from the source. An icon
+     * before the words (<Icon ... />) is skipped. A dt / legend label keeps its colon ("What It Does:"). Text with an
+     * arrow function in its attributes is not matched (a missed label, never a wrong one).
+     */
+    const EXCEPTIONS: Record<string, string> = {
+      // checkbox lines that read as full sentences (capitals guide rule 2): sentence case on purpose
+      "The accountant approved this chart of accounts": "checkbox statement, a full sentence",
+      "Post now (if I’m allowed to approve it)": "checkbox, a full sentence",
+      "Issue now (otherwise it’s saved as a draft)": "checkbox, a full sentence",
+      "I approve these exact words": "approval checkbox, a full sentence (first person)",
+      "I approve the notice wording above": "approval checkbox, a full sentence (first person)",
+      "Keep this device signed in": "sign-in checkbox, a full sentence",
+      // abbreviations and switch words (rule 4)
+      IP: "abbreviation (internet address), stays as written",
+      "On | Off": "switch text, not a title",
+      "QuickBooks Desktop IIF": "brand name plus the IIF file abbreviation, both kept as written",
+      "Excel File (.xlsx)": "file extension stays small",
+      "CSV File (.csv)": "file extension stays small",
+      // link words inside a sentence (the sentence stays in sentence case)
+      bill: "link word in a table line (vendor · bill)",
+      "open it": "link inside the sentence \"Changed and checked on its own page: open it.\"",
+      change: "link inside a sentence (auto-replies default time)",
+      "Add one in Staff": "link inside the sentence \"No active Delivery logins yet. Add one in Staff.\"",
+      "set it in Delivery settings": "link inside a sentence on the delivery schedule",
+      "Open its page": "link inside the sentence \"... Open its page and set it back to that.\" (Settings history)",
+    };
+    const icon = String.raw`(?:<[A-Z]\w*\b[^<>]*\/>\s*)?`;
+    const tag = (t: string) => new RegExp(String.raw`<${t}\b[^<>]*>${icon}([^<{]+)<\/${t}>`, "g");
+    const wrong: string[] = [];
+    const roots = ["src/app/admin", "src/components/staff"];
+    for (const f of [...roots.flatMap(files), "src/components/Sidebar.tsx"]) {
+      const s = readFileSync(f, "utf8");
+      const found = [
+        ...["button", "Link", "a", "option", "th", "summary", "dt", "legend", "label"].flatMap((t) => [...s.matchAll(tag(t))].map((m) => m[1])),
+        // a checkbox or radio label: <label ...><input ... /> Words</label>
+        ...[...s.matchAll(/<input\b[^<>]*\/>\s*([^<{]+)<\/label>/g)].map((m) => m[1]),
+        // Field / Stat / Save / SubmitButton / ConfirmSubmit / PrintButton / CopyLink / Row label="..."
+        ...[...s.matchAll(/<(?:Field|Stat|Save|SubmitButton|ConfirmSubmit|PrintButton|CopyLink|Row)\b[^<>]*?\blabel="([^"{]+)"/g)].map((m) => m[1]),
+        // ConfirmSubmit / SubmitButton children
+        ...[...s.matchAll(/<(?:ConfirmSubmit|SubmitButton)\b[^<>]*>([^<{]+)<\/(?:ConfirmSubmit|SubmitButton)>/g)].map((m) => m[1]),
+        // table heads: head={["...", "..."]}
+        ...[...s.matchAll(/\bhead=\{\[([^\]]*)\]\}/g)].flatMap((m) => [...m[1].matchAll(/"([^"]*)"/g)].map((x) => x[1])),
+      ];
+      for (const raw of found) {
+        const shown = raw.trim().replace(/&amp;/g, "&").replace(/&rsquo;/g, "’");
+        if (/[=;]|&\w+;|^[\s·,+←→‹›&-]*$/.test(shown) || EXCEPTIONS[shown]) continue; // code fragments, entities, signs only
+        const t = shown.replace(/:$/, "").replace(/^[+←‹·]\s*/, "").replace(/\s*[→›]$/, "").trim();
+        if (isLabel(t) && titleCase(t) !== t) wrong.push(`${f}: "${t}" -> "${titleCase(t)}"`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
   it("email addresses keep their small letters", () => {
     expect(readFileSync("src/app/admin/(app)/owner-settings/auto-replies/page.tsx", "utf8")).toContain("(info@hupupattractions.com)");

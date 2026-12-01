@@ -22,7 +22,7 @@ export default async function SentEmailPage({ params }: { params: Promise<{ id: 
     <MailShell folder="sent">
       <div className="card mb-3 flex flex-wrap items-center gap-1 px-2 py-1.5" data-email-toolbar>
         <Link href="/admin/inbox?f=sent" className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-navy hover:bg-bg">← Back</Link>
-        {r.emailId && <Link href={`/admin/inbox/${r.emailId}`} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg">Open the conversation</Link>}
+        {r.emailId && <Link href={`/admin/inbox/${r.emailId}`} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg">Open the Conversation</Link>}
         <Link href={r.emailId ? `/admin/inbox/${r.emailId}#reply` : `/admin/inbox/new?sentReply=${r.id}`} className="ml-auto inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg" data-sent-reply><Reply className="h-4 w-4" aria-hidden /> Reply</Link>
         <Link href={`/admin/inbox/new?sentForward=${r.id}`} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg" data-sent-forward><Forward className="h-4 w-4" aria-hidden /> Forward</Link>
       </div>

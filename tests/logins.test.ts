@@ -114,8 +114,8 @@ describe("staff sign-in on the live site", () => {
     const form = readFileSync("src/app/admin/login/LoginForm.tsx", "utf8");
     expect(form).toContain('data-not-active="sms-login"');
     expect(form).toContain('["password", "Password", KeyRound]');
-    expect(form).toContain('["email", "Code by email", Mail]');
-    expect(form).toContain('["sms", "Code by text", MessageSquareText]');
+    expect(form).toContain('["email", "Code by Email", Mail]');
+    expect(form).toContain('["sms", "Code by Text", MessageSquareText]');
     expect(form).toContain('data-not-active="email-login"');
     expect(readFileSync("src/app/admin/login/page.tsx", "utf8")).toContain("smsActive={smsLoginActive()}");
   });

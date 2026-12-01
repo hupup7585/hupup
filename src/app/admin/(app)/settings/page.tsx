@@ -26,21 +26,21 @@ export default async function SettingsPage() {
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">General Settings</h1>
-      <p className="mb-5 text-muted">What&rsquo;s connected and working. The full list of what&rsquo;s waiting on an outside step is on <a className="underline" href="/admin/status">System status</a>.</p>
+      <p className="mb-5 text-muted">What&rsquo;s connected and working. The full list of what&rsquo;s waiting on an outside step is on <a className="underline" href="/admin/status">System Status</a>.</p>
       <NotActive k="sms" />
       <NotActive k="payments" />
       <NotActive k="email" />
       <NotActive k="recording" />
       <div className="card mb-5 p-5">
         <Row ok={Boolean(process.env.DATABASE_URL)} label="Database" detail="Bookings, customers and settings are saved." />
-        <Row ok={config.twilioConfigured()} label="Phone line and texts" detail={config.twilioConfigured() ? `Hotline number ${formatPhone(process.env.TWILIO_PHONE_NUMBER)}` : "Not connected yet."} />
+        <Row ok={config.twilioConfigured()} label="Phone Line and Texts" detail={config.twilioConfigured() ? `Hotline number ${formatPhone(process.env.TWILIO_PHONE_NUMBER)}` : "Not connected yet."} />
         <Row ok={config.resendConfigured()} label="Email" detail={config.resendConfigured() ? "Sign-in codes and receipts can go out by email." : "Not connected yet."} />
-        <Row ok={config.solaConfigured()} label="Card payments (Sola)" detail={config.solaConfigured() ? "Payment links work." : "Not connected yet."} />
-        <Row ok={Boolean(process.env.SOLA_WEBHOOK_PIN)} label="Payment updates from Sola" detail={process.env.SOLA_WEBHOOK_PIN ? "Paid orders update by themselves." : "Not connected yet."} />
-        <Row ok={Boolean(config.adminPhone())} label="Staff sign-in" detail={`Each staff member signs in with their own phone. The Owner's codes go to the number ending ${config.adminPhone().slice(-4) || "(not set)"}.`} />
+        <Row ok={config.solaConfigured()} label="Card Payments (Sola)" detail={config.solaConfigured() ? "Payment links work." : "Not connected yet."} />
+        <Row ok={Boolean(process.env.SOLA_WEBHOOK_PIN)} label="Payment Updates From Sola" detail={process.env.SOLA_WEBHOOK_PIN ? "Paid orders update by themselves." : "Not connected yet."} />
+        <Row ok={Boolean(config.adminPhone())} label="Staff Sign-in" detail={`Each staff member signs in with their own phone. The Owner's codes go to the number ending ${config.adminPhone().slice(-4) || "(not set)"}.`} />
       </div>
       <details className="card mb-5 p-5 text-sm" data-developer-notes>
-        <summary className="cursor-pointer font-bold">Developer notes (for setup only)</summary>
+        <summary className="cursor-pointer font-bold">Developer Notes (For Setup Only)</summary>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-muted">
           <li>These are set in Vercel: Project, Settings, Environment Variables.</li>
           <li>Phone and texts: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER.</li>
@@ -69,8 +69,8 @@ export default async function SettingsPage() {
         <SalesTaxForm initial={settings.salesTaxPercent} />
       </section>
       <p className="text-sm text-muted">
-        Other settings now live with their topic: <a className="underline" href="/admin/phone/settings">Phone settings</a>, <a className="underline" href="/admin/delivery-settings">Delivery settings</a> and{" "}
-        <a className="underline" href="/admin/holidays">Business hours &amp; holidays</a>.
+        Other settings now live with their topic: <a className="underline" href="/admin/phone/settings">Phone Settings</a>, <a className="underline" href="/admin/delivery-settings">Delivery Settings</a> and{" "}
+        <a className="underline" href="/admin/holidays">Business Hours &amp; Holidays</a>.
       </p>
     </div>
   );

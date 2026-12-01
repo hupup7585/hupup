@@ -23,7 +23,7 @@ export default function LookupBox() {
         }}
       >
         <input value={look} onChange={(e) => setLook(e.target.value)} inputMode="tel" placeholder="845-415-7585" className="input max-w-xs" data-lookup-phone />
-        <button className="btn-dark" disabled={pending}>Look up</button>
+        <button className="btn-dark" disabled={pending}>Look Up</button>
       </form>
       {found && (
         <div className="mt-2 text-sm" data-lookup-result>

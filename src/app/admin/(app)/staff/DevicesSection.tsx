@@ -38,11 +38,11 @@ export async function DevicesSection() {
           {active.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
               <div className="text-sm">
-                <b>{r.name}</b> · {r.deviceName} · {r.place} · since {alertDateTime(r.signedInAt)} {r.kept && <Badge tone="muted">Kept signed in</Badge>}
+                <b>{r.name}</b> · {r.deviceName} · {r.place} · since {alertDateTime(r.signedInAt)} {r.kept && <Badge tone="muted">Kept Signed In</Badge>}
               </div>
               <form action={signOutSignInAction}>
                 <input type="hidden" name="id" value={r.id} />
-                <button className="btn-ghost text-sm">Sign out</button>
+                <button className="btn-ghost text-sm">Sign Out</button>
               </form>
             </li>
           ))}
@@ -74,7 +74,7 @@ export async function DevicesSection() {
         <p className="mb-2 text-sm text-muted">Every sign-in, newest first (Eastern time). About where comes from the internet address, so it is only roughly right.</p>
         <table className="w-full text-sm" data-sign-in-report>
           <thead>
-            <tr><th className="th">Who</th><th className="th">When</th><th className="th">How</th><th className="th">Device</th><th className="th">About where</th><th className="th">Kept signed in</th><th className="th">Now</th></tr>
+            <tr><th className="th">Who</th><th className="th">When</th><th className="th">How</th><th className="th">Device</th><th className="th">About Where</th><th className="th">Kept Signed In</th><th className="th">Now</th></tr>
           </thead>
           <tbody>
             {report.map((r) => (

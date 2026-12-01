@@ -16,7 +16,7 @@ export function SwitchConfirm({ sw, label, phrase }: { sw: SensitiveSwitch; labe
       <p className="font-semibold">To turn on {label}: ask for a code, then type the code and the words below, then Save.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => { const r = await requestSwitchCodeAction(sw); setMsg(r.devCode ? `${r.message} Test site code: ${r.devCode}` : r.message); })}>
-          {pending ? "Sending..." : "Send me a code"}
+          {pending ? "Sending..." : "Send Me a Code"}
         </button>
         <input name="switchCode" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" className="input w-32" />
         <input name="switchTyped" autoComplete="off" placeholder={phrase} className="input w-64" aria-label={`Type ${phrase}`} />
