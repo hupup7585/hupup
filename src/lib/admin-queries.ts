@@ -112,6 +112,8 @@ export async function channelSplit(from: string, to: string) {
 
 export type OrderListRow = {
   id: number;
+  /** Mutze Shabbos after midnight (Dec 1, 2026): the Orders list shows such a delivery under the Saturday */
+  delivery_time?: string | null;
   /** Placed By (Nov 30, 2026) */
   created_by_staff_id?: number | null;
   created_by_role?: string | null;
@@ -179,7 +181,7 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   return rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
            o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
-           o.created_by_staff_id, o.created_by_role, o.created_by_name,
+           o.created_by_staff_id, o.created_by_role, o.created_by_name, o.delivery_time,
            (SELECT s.from_number FROM call_sessions s WHERE s.call_sid = o.call_sid LIMIT 1) AS caller_phone,
            c.name AS customer_name, c.phone AS customer_phone,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi

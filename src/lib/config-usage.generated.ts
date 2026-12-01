@@ -1160,6 +1160,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
   "app/admin/deliveries/page.tsx",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
