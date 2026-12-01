@@ -214,6 +214,20 @@ describe("sign-ups saved without the code (item 7)", () => {
     await db.insert(schema.smsConsents).values({ phone: "+18455552506", scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", keyword: "JOIN", wording: "w", wordingVersion: "v" }); // proven by JOIN
   });
 
+  it("outside texting hours: a proven sign-up's promotion is still held for the next window; only an unproven one is refused", async () => {
+    const NIGHT = new Date("2026-12-03T03:30:00Z"); // 10:30 PM ET
+    const proven = await promoCustomer("+18455552507");
+    await add("+18455552507", new Date("2026-11-30T15:00:00Z"), { response: "checked; verified by code" });
+    expect(await checkEligibility({ to: proven.phone!, kind: "marketing", customer: proven, now: NIGHT })).toBe("quiet_hours"); // held, as before
+    const plain = await promoCustomer("+18455552508");
+    await db.insert(schema.smsConsents).values({ phone: "+18455552508", scope: "marketing", action: "opt_in", source: "web", method: "checkbox", wording: "w", wordingVersion: "v" }); // no page: not a sign-up form
+    expect(await checkEligibility({ to: plain.phone!, kind: "marketing", customer: plain, now: NIGHT })).toBe("quiet_hours");
+    const unproven = await promoCustomer("+18455552509");
+    await add("+18455552509", new Date("2026-11-30T15:00:00Z"));
+    expect(await checkEligibility({ to: unproven.phone!, kind: "marketing", customer: unproven, now: NIGHT })).toBe("no_marketing_consent");
+    await db.insert(schema.smsConsents).values({ phone: "+18455552509", scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", keyword: "JOIN", wording: "w", wordingVersion: "v" }); // proven by JOIN (keeps the count below)
+  });
+
   it("the count of such numbers (no numbers listed)", async () => {
     expect(await countUnprovenWebPromos()).toBe(1);
   });
