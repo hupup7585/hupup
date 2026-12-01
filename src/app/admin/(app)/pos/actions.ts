@@ -101,7 +101,8 @@ export async function quoteAction(input: { date: string; items: Record<string, n
   const { setupService, quoteWithSetup } = await import("@/lib/setup-addon");
   const svc = await setupService();
   const count = Object.values(input.items).reduce((n, v) => n + Math.max(0, Number(v) || 0), 0);
-  return svc ? quoteWithSetup(q, svc, count) : q;
+  // inside or outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET): the delivery check for the address typed; none yet = KJ
+  return svc ? quoteWithSetup(q, svc, count, await (await import("@/lib/setup-addon")).setupInKj(input.address)) : q;
 }
 
 export async function createBookingAction(input: {
@@ -254,8 +255,8 @@ export async function createBookingAction(input: {
   if (setupSvc) {
     const { addService } = await import("@/lib/order-services");
     // Setup's price (Abraham, Dec 1, 2026, 3:49 PM ET): first item + each additional item, from Admin > Services
-    const { setupPriceFor } = await import("@/lib/setup-addon");
-    const cents = setupPriceFor(setupSvc, items.reduce((n, i) => n + i.qty, 0));
+    const { setupPriceFor, setupInKj } = await import("@/lib/setup-addon");
+    const cents = setupPriceFor(setupSvc, items.reduce((n, i) => n + i.qty, 0), await setupInKj(input.address));
     await addService(r.orderId, { name: setupSvc.name, amount: (cents / 100).toFixed(2), taxable: setupSvc.taxable }, session.userId ?? null);
   }
   // Offers need the customer on the order (4th Sunday free counts their Sundays): the rentals total again

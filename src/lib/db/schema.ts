@@ -258,6 +258,8 @@ export const serviceCatalog = pgTable("service_catalog", {
   /** Each additional item's price (Abraham, Dec 1, 2026, 3:49 PM ET: Setup "$90 for first and $35 for additional");
    *  null = no extra charge for more items */
   additionalPriceCents: integer("additional_price_cents"),
+  /** Outside Kiryas Joel the first item costs this much more (Abraham, Dec 1, 2026, 3:53 PM ET: Setup $15); null = none */
+  outsideKjExtraCents: integer("outside_kj_extra_cents"),
   taxable: boolean("taxable").notNull().default(true),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),

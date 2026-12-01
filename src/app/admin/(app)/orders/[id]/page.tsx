@@ -286,7 +286,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cancelled={o.status === "CANCELLED"}
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
-            catalog={(await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true })).map((c) => ({ id: c.id, name: c.name, priceCents: c.additionalPriceCents ? c.priceCents + Math.max(0, full.items.reduce((n, i) => n + i.qty, 0) - 1) * c.additionalPriceCents : c.priceCents, taxable: c.taxable }))} // first item + each additional item (Abraham, Dec 1, 2026, 3:49 PM ET)
+            catalog={await (async () => {
+              // first item (+ the outside-KJ extra outside Kiryas Joel) + each additional item (Abraham, Dec 1, 2026, 3:49 / 3:53 PM ET)
+              const m = await import("@/lib/setup-addon");
+              const items = full.items.reduce((n, i) => n + i.qty, 0);
+              const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
+              const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
+              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
+            })()}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}

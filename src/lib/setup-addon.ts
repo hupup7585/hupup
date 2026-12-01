@@ -15,16 +15,39 @@ import { taxOn } from "@/lib/pricing";
  */
 export const SETUP_NOTE = "Chosen by the customer on the pay page";
 
-export type SetupService = { id: number; name: string; priceCents: number; additionalCents: number | null; taxable: boolean };
+export type SetupService = { id: number; name: string; priceCents: number; additionalCents: number | null; outsideKjExtraCents?: number | null; taxable: boolean };
 
 /**
  * Setup's price for an order (Abraham, Dec 1, 2026, 3:49 PM ET: "$90 for first and $35 for additional"): the Services
  * price for the first item, plus the service's "Additional item price" for each additional item (blank = no extra).
  * 1 item $90; 2 items $90 + $35 = $125; 3 items $160. Items = the order's rental items, counted by quantity.
+ * Outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET) the first item costs the service's "Outside KJ extra" more
+ * ($15: $105, $140, $175); additional items stay the same. No address yet = the Kiryas Joel price.
  */
-export function setupPriceFor(s: Pick<SetupService, "priceCents" | "additionalCents">, items: number): number {
+export function setupPriceFor(s: Pick<SetupService, "priceCents" | "additionalCents"> & { outsideKjExtraCents?: number | null }, items: number, inKj = true): number {
   const n = Math.max(1, Math.floor(items || 0));
-  return s.priceCents + (n - 1) * (s.additionalCents ?? 0);
+  return s.priceCents + (inKj ? 0 : s.outsideKjExtraCents ?? 0) + (n - 1) * (s.additionalCents ?? 0);
+}
+
+/**
+ * Is this delivery address in Kiryas Joel, by the same check as the delivery price (the delivery map's local area; the
+ * town names before the map is loaded)? No address yet: counted as Kiryas Joel, as Abraham asked.
+ */
+export async function setupInKj(address: string | null | undefined): Promise<boolean> {
+  if (!address?.trim()) return true;
+  const { getSettings } = await import("@/lib/settings");
+  const { deliveryQuote } = await import("@/lib/delivery-areas");
+  const q = await deliveryQuote(address, (await getSettings()) as never).catch(() => null);
+  return Boolean(q && q.ok && q.kind === "local");
+}
+
+/** The order's delivery address (its own, else the customer's), for Setup's area price. */
+export async function orderAddress(orderId: number, exec: Pick<typeof db, "select"> = db): Promise<string | null> {
+  const [o] = await exec.select({ address: schema.orders.deliveryAddress, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (o?.address) return o.address;
+  if (!o?.customerId) return null;
+  const [c] = await exec.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
+  return c?.address ?? null;
 }
 
 /** How many rental items an order has (by quantity), for Setup's price. */
@@ -39,13 +62,13 @@ export async function setupService(exec: Pick<typeof db, "select"> = db): Promis
   const match = rows
     .filter((r) => /\bset\s*-?\s*up\b/i.test(r.name) && r.priceCents > 0)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)[0];
-  return match ? { id: match.id, name: match.name.trim(), priceCents: match.priceCents, additionalCents: match.additionalPriceCents && match.additionalPriceCents > 0 ? match.additionalPriceCents : null, taxable: match.taxable } : null;
+  return match ? { id: match.id, name: match.name.trim(), priceCents: match.priceCents, additionalCents: match.additionalPriceCents && match.additionalPriceCents > 0 ? match.additionalPriceCents : null, outsideKjExtraCents: match.outsideKjExtraCents && match.outsideKjExtraCents > 0 ? match.outsideKjExtraCents : null, taxable: match.taxable } : null;
 }
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 /** The checkbox's words: the service name exactly as set in Admin, and its price for this many items (no other words). */
-export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additionalCents">, items = 1) => `${s.name} ${money(setupPriceFor(s, items))}`;
+export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additionalCents" | "outsideKjExtraCents">, items = 1, inKj = true) => `${s.name} ${money(setupPriceFor(s, items, inKj))}`;
 
 /**
  * Puts the Setup line on (wanted) or takes this page's unpaid Setup line off (not wanted), then brings the order's tax and
@@ -53,6 +76,7 @@ export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additi
  */
 export async function applySetupChoice(orderId: number, wanted: boolean): Promise<boolean> {
   const s = await setupService();
+  const inKj = await setupInKj(await orderAddress(orderId)); // the delivery check runs before the transaction (it may ask the map service)
   return db.transaction(async (tx) => {
     const ours = await tx
       .select()
@@ -70,7 +94,7 @@ export async function applySetupChoice(orderId: number, wanted: boolean): Promis
     }
     // the price for this order's items (first + each additional); already on at that price: nothing to do; a price
     // changed in Admin since: the line follows it
-    const cents = setupPriceFor(s, await orderItemCount(orderId, tx));
+    const cents = setupPriceFor(s, await orderItemCount(orderId, tx), inKj);
     if (ours.length === 1 && ours[0].name === s.name && ours[0].amountCents === cents && ours[0].taxable === s.taxable) return false;
     for (const r of ours) await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, r.id));
     await tx.insert(schema.orderServices).values({ orderId, name: s.name, amountCents: cents, taxable: s.taxable, note: SETUP_NOTE, showNoteOnReceipt: false, createdBy: null });
@@ -86,8 +110,8 @@ export async function applySetupChoice(orderId: number, wanted: boolean): Promis
  * when the service is taxable (one tax on rentals + delivery + Setup, as the saved order). No address priced yet: the
  * Setup line is shown and the total waits, as for delivery.
  */
-export function quoteWithSetup<T extends { subtotalCents: number; deliveryCents: number | null; taxCents: number | null; taxPercent: number | null; totalCents: number | null }>(q: T, s: SetupService, items = 1): T & { setup: { name: string; cents: number } } {
-  const price = setupPriceFor(s, items);
+export function quoteWithSetup<T extends { subtotalCents: number; deliveryCents: number | null; taxCents: number | null; taxPercent: number | null; totalCents: number | null }>(q: T, s: SetupService, items = 1, inKj = true): T & { setup: { name: string; cents: number } } {
+  const price = setupPriceFor(s, items, inKj);
   const setup = { name: s.name, cents: price };
   if (q.totalCents === null || q.taxCents === null) return { ...q, setup };
   const base = q.subtotalCents + (q.deliveryCents ?? 0);
