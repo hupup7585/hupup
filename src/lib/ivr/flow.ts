@@ -2385,10 +2385,10 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     sent = (await sendSms(via.phone, details, { kind: "transactional", event: "order_payment_link", customerId, orderId, callSid: ctx.callSid })).sent;
   } else if (via.email) {
     // Abraham, Nov 27, 2026 (item 4): the email adds the pay page's grouping (Discount, Already paid, Partial payment, Total due)
-    const { payBreakdown, payBreakdownText, pickupSentence } = await import("@/lib/pay-breakdown");
+    const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
-    const grouped = payBreakdownText(payBreakdown(all), pickupSentence(live.map((d) => d.order), (await getSettings()) as never));
+    const grouped = payBreakdownText(payBreakdown(all), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never));
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");
