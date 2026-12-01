@@ -6442,6 +6442,13 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
     }
+    // Hotline A item 21: "ring all" with several phones and no hold music. In one Dial, the first phone that answers
+    // stops every other phone, so a staff phone's own voicemail answering ended the ring for everyone. Each phone is
+    // called on its own instead (the staff-call path); the caller hears the usual ringing while waiting
+    if (list.mode === "simultaneous" && ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length > 1 && (await startStaffLegs(ctx.callSid, k, 0, settings))) {
+      vr.enqueue({ waitUrl: url("staff-hold", { k, rb: 1 }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
+      return vr;
+    }
     return dialTargets(vr, list, k, 0, ctx.session?.fromNumber ?? ctx.from);
   },
 
@@ -6456,6 +6463,11 @@ const handlers: Record<string, Handler> = {
     const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
+      return vr;
+    }
+    if (ctx.query.get("rb") === "1") {
+      // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
+      for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
     }
     const piece = await (await import("@/lib/music")).nextPiece("staff");
