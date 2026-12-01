@@ -40,6 +40,17 @@ export const SEO_PAGES = {
   },
 } as const;
 export type SeoPage = keyof typeof SEO_PAGES;
+/**
+ * C20 (deep check Nov 30, 3:00 PM): the titles of the pages that are not on the search listing (fixed in their page
+ * files; tests/c20-seo-unique-every-page.test.ts keeps this list equal to them), so a published title never repeats one.
+ */
+export const FIXED_PAGE_TITLES: Record<string, string> = {
+  "Unsubscribe page": "Unsubscribe | Hup Up Attractions",
+  "Page unavailable (404) page": "Page Unavailable | Hup Up Attractions",
+  "Pay page": "Review and Pay | Hup Up Attractions",
+  "Thank-you page after paying": "Thank You | Hup Up Attractions",
+  "Customer invoice page": "Your Invoice · Hup Up Attractions",
+};
 const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 /** The setting names: seoHomeTitle, seoHomeDescription, seoPrivacyTitle, ... */
 export const seoKey = (p: SeoPage, part: "Title" | "Description") => `seo${cap(p)}${part}`;
@@ -65,6 +76,8 @@ export function checkSeo(key: string, v: string): string | null {
     if (!t.includes("Hup Up Attractions")) return 'Keep the business name "Hup Up Attractions" in the title.';
     const other = (Object.keys(SEO_PAGES) as SeoPage[]).find((p) => p !== page && SEO_PAGES[p].title.toLowerCase() === t.toLowerCase());
     if (other) return `Each page needs its own title: this is the title of the ${SEO_PAGES[other].name}.`;
+    const fixed = Object.keys(FIXED_PAGE_TITLES).find((n) => FIXED_PAGE_TITLES[n].toLowerCase() === t.toLowerCase());
+    if (fixed) return `Each page needs its own title: this is the title of the ${fixed}.`;
     return null;
   }
   if (t.length < 50 || t.length > 300) return `A description is 50 to 300 characters (now ${t.length}).`;
