@@ -55,6 +55,8 @@ async function pay(orderId: number, cents: number) {
 }
 async function render(orderId: number) {
   await loadWords();
+  // one open invoice per booking (deep check Nov 30 21:00 E8): each render replaces the last, as invoiceForOrder does
+  await db.update(schema.bookInvoices).set({ status: "void" }).where(eq(schema.bookInvoices.orderId, orderId));
   const inv = await docFromBooking(orderId, "invoice", null);
   const d = (await docDetail(inv.id))!;
   return { d, html: renderToStaticMarkup(createElement(InvoiceDocument, { d })).replace(/&#x27;/g, "'") };
