@@ -2441,7 +2441,9 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
   if (!again) await updateSession(ctx.callSid, { data: { catTextSentTo: to } }, ctx.session);
   // Two messages when the Owner has set the pictures: picture 1 with the words, then picture 2 alone (Nov 17, 2026)
   const { sendCatalogMessages } = await import("@/lib/catalog-send");
-  const r = again ? { sent: true } : await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }));
+  // Hotline A item 5: the pictures after the first text go out after this step answers (runLater), never inside the call
+  const { runLater } = await import("@/lib/speech-to-text");
+  const r = again ? { sent: true } : await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }), { later: runLater });
   // item 58: the "no catalog pictures" alert at most once an hour on the phone too (sendCatalogMessages says when)
   if (!again) await logCatalogRequest(ctx, "text", to, r.sent, "reason" in r ? r.reason : undefined, "quiet" in r ? r.quiet : undefined);
   if (!r.sent) await updateSession(ctx.callSid, { data: { catTextSentTo: undefined } }, ctx.session);
