@@ -133,7 +133,9 @@ export async function createBookingAction(input: {
     const { bookingLock } = await import("@/lib/jewish-calendar");
     const { getSettings } = await import("@/lib/settings");
     const lock = bookingLock((await import("@/lib/clock")).calendarNow(), await getSettings());
-    if (lock.locked) return { ok: false, message: `Booking is closed on ${lock.reason}. It opens again after ${lock.reason}.` } as PosResult;
+    // Admin bug 5 (Z15): written "Shabbos" on this Admin screen
+    const { writtenShabbos } = await import("@/lib/written-shabbos");
+    if (lock.locked) return { ok: false, message: writtenShabbos(`Booking is closed on ${lock.reason}. It opens again after ${lock.reason}.`) } as PosResult;
   }
   const session = await requireAdmin();
   const { normalizeExemptNumber, NUMBER_PROBLEM } = await import("@/lib/tax-exempt");

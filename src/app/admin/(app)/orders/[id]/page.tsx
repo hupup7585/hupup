@@ -17,6 +17,7 @@ import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
+import { canEditOrder } from "@/lib/edit-order";
 import { staffPromoStep2, staffPromoVisible } from "@/lib/staff-promo";
 import { staffDisclosure } from "@/lib/sms-terms-v2";
 import { NO_TEXT_CONSENT, hasTransactionalConsent } from "@/lib/sms";
@@ -410,6 +411,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const m = trustedMsg(sp.invoice, sp.invoices);
           const sends = await invoiceSends(o.id);
           return (
+            <div>
+            {/* Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): opens New booking's first page filled in with this order;
+                saving changes this order (same number). Owner and Secretary; not on a cancelled, delivered or picked-up order */}
+            {canEditOrder(staff.role, o.status) && (
+              <div className="card mb-5 p-5" data-edit-order>
+                <Link href={`/admin/pos?edit=${o.id}`} className="btn-dark block w-full text-center" data-edit-order-button>Edit Order</Link>
+              </div>
+            )}
             <section className="card mb-5 p-5" data-send-invoice>
               <h2 className="mb-1 font-bold">Invoice</h2>
               <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbos or Yom Tov, it goes out by itself right after.</p>
@@ -426,6 +435,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </ul>
               )}
             </section>
+            </div>
           );
         })())}
         {staff.role !== "delivery" && (await (async () => {

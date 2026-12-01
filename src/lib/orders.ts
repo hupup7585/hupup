@@ -414,6 +414,45 @@ export async function createOrderWithItems(opts: {
   }
 }
 
+/**
+ * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): put a new list of items and new dates on an EXISTING order (same order
+ * number). In one transaction: the order is locked, its own lines are taken off (so its own units never count against
+ * it), the dates are set, and every item is reserved again with the same stock and maze rules as a new booking. Not
+ * enough stock (or a gun pack without a maze) rolls the whole edit back, so the order stays exactly as it was. Items
+ * that were already on the order keep the price they were booked at; added items take the Catalog price.
+ */
+export async function editOrderItems(orderId: number, opts: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }): Promise<ReserveResult> {
+  const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
+  if (!items.length) return { ok: false, reason: "not_found" };
+  {
+    let addon = false;
+    for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
+    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId)))) return { ok: false, reason: "needs_maze" };
+  }
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
+      const before = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+      const oldPrice = new Map<number, number>();
+      for (const l of before) if (!oldPrice.has(l.productId)) oldPrice.set(l.productId, l.unitPriceCents);
+      // the same lock order as a new booking (old and new items together, id order), so two edits never deadlock
+      await lockStock(tx, [...new Set([...before.map((l) => l.productId), ...items.map((i) => i.productId)])]);
+      await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
+      await tx.update(orders).set({ eventDate: opts.eventDate, pickupDate: opts.pickupDate, updatedAt: new Date() }).where(eq(orders.id, orderId));
+      for (const it of items) {
+        const r = await reserveInTx(tx, { mazeChecked: true, orderId, productId: it.productId, qty: it.qty, eventDate: opts.eventDate, pickupDate: opts.pickupDate, channel: "POS" });
+        if (!r.ok) throw new RollbackSignal(r);
+      }
+      for (const [productId, cents] of oldPrice) await tx.update(orderItems).set({ unitPriceCents: cents }).where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)));
+      await recalcSubtotal(tx, orderId);
+      return { ok: true as const, orderId };
+    });
+  } catch (e) {
+    if (e instanceof RollbackSignal) return e.result;
+    throw e;
+  }
+}
+
 class RollbackSignal extends Error {
   constructor(public result: ReserveResult) {
     super("rollback");
