@@ -12,7 +12,7 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }) }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }), requireStaff: async () => ({ userId: null, role: who.role, name: "Owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendEmail: async () => ({ sent: true }), sendSms: async () => ({ sent: false }) }));
 vi.mock("@/lib/delivery-areas", async (orig) => ({
@@ -300,3 +300,24 @@ describe("Services on an existing order and the Services list (Abraham, Nov 30, 
     expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');
   });
 });
+
+describe("Admin deep audit (Dec 1, 2026): a paid booking waiting for the added items' difference stays on Deliveries", () => {
+  it("after a payment link for the difference it still shows to drivers and can be marked delivered; an unpaid hold never shows", async () => {
+    const { toDeliver, onDeliveries } = await import("@/lib/delivery-stops");
+    const { markDoneAction } = await import("@/app/admin/deliveries/actions");
+    const { todayISO } = await import("@/lib/dates");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], todayISO());
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    await sendPayLinkAction(id);
+    const o = await get(id);
+    expect([o.status, o.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+    expect([toDeliver(o), onDeliveries(o)]).toEqual([true, true]); // before the fix: off the Deliveries screen
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt))');
+    expect((await markDoneAction(id, "delivery")).ok).toBe(true);
+    expect((await get(id)).status).toBe("DELIVERED");
+    // an unpaid payment-link hold is never a stop
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 0, holdExpiresAt: new Date() })).toBe(false);
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 500, holdExpiresAt: new Date() })).toBe(false);
+  });
+});
+
