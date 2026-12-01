@@ -347,6 +347,8 @@ export type CallData = {
   cartLeft?: number[];
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
+  /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
+  outsideTries?: number;
   /** Hold music while staff are rung (Nov 27, 2026): the staff calls ringing now, and the one that took the call */
   staffLegs?: string[];
   staffBridged?: string;

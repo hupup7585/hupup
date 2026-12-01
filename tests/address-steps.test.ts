@@ -103,7 +103,8 @@ describe("address in steps (preview), the Nov 22, 2026 order", () => {
     Object.assign(h.session.data, { street: "Main Street", house: "5", unit: undefined, zip: "10001" });
     expect(townForZip("10001")).toBeNull();
     expect(redirect(await call("addr-check"))).toBe("addr-outside");
-    expect(said(await call("addr-outside"))).toEqual([PROMPTS.addr_outside.text, "To go back, press star."]); // approved Nov 22, 2026
+    // approved Nov 22, 2026; Hotline A item 52: the approved customer service line (bookings recording 3a) after it
+    expect(said(await call("addr-outside"))).toEqual([PROMPTS.addr_outside.text, PROMPTS.book_r3a.text, "To go back, press star."]);
     expect(redirect(await call("addr-outside-choice", { Digits: "*" }))).toBe("addr-zip");
     expect(redirect(await call("addr-outside-choice", { Digits: "1" }))).toBe("addr-zip-enter");
     Object.assign(h.session.data, { street: "Nowhere Lane", house: "9", zip: "10950" });

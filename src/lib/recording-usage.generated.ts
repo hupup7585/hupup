@@ -242,6 +242,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/menu-order.ts"
  ],
  "book_r3a": [
+  "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
   "lib/ivr/menu-order.ts"
  ],

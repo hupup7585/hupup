@@ -907,6 +907,29 @@ async function addressTryFailed(ctx: Ctx, vr: VR, why: string): Promise<VR | nul
   return directoryLookupOn() ? back(vr, "addr-lookup") : back(vr, "addr-house");
 }
 
+/** Customer service, as bookings key 0: its line rings in its own hours; otherwise the customer service closed steps. */
+async function toCustomerService(vr: VR) {
+  return (await lineRingsNowFor("4", await getSettings(), new Date(), { hoursOnly: true })) ? back(vr, "ring", { k: "4" }) : back(vr, "cs-closed");
+}
+
+/** Out-of-area answers in a row before the caller is put through to customer service (Hotline A item 52). */
+export const OUTSIDE_AREA_TRIES = 3;
+
+/**
+ * Hotline A item 52 (Dec 2026): "We do not deliver to this area" had no limit and no person to ask. Each out-of-area
+ * address counts; the third goes to customer service (bookings key 0's rule). The step itself offers key 0 too.
+ */
+async function outsideArea(ctx: Ctx, vr: VR) {
+  const n = Number(ctx.session?.data.outsideTries ?? 0) + 1;
+  await updateSession(ctx.callSid, { data: { outsideTries: n } }, ctx.session);
+  await track(ctx.callSid, "step", `Address outside the area (${n} of ${OUTSIDE_AREA_TRIES})`).catch(() => undefined);
+  if (n >= OUTSIDE_AREA_TRIES) {
+    await updateSession(ctx.callSid, { data: { outsideTries: 0 } }, ctx.session);
+    return toCustomerService(vr);
+  }
+  return back(vr, "addr-outside");
+}
+
 /** "Almost done!" then box 56 (the order total), right after Box 49 (Nov 25 and 27, 2026). */
 function toFinalize(vr: VR, ctx: Ctx) {
   sp(vr, ctx, "almost_done");
@@ -5189,7 +5212,7 @@ const handlers: Record<string, Handler> = {
     if (!data.street) return back(vr, "addr-street");
     const zip = data.zip ?? DEFAULT_ZIP;
     const town = townForZip(zip);
-    if (!town) return back(vr, "addr-outside");
+    if (!town) return outsideArea(ctx, vr);
     const address = `${data.house} ${data.street}${data.unit ? `, ${data.unit}` : ""}, ${town}, NY ${zip}`;
     const firstDay = (await callOrders(ctx))[0]?.order.eventDate;
     const quote = await deliveryQuote(address, await getSettings(), fetch, firstDay ?? new Date());
@@ -5201,7 +5224,7 @@ const handlers: Record<string, Handler> = {
       if (over) return over;
       return back(vr, "addr-street");
     }
-    if (!quote.ok) return back(vr, "addr-outside");
+    if (!quote.ok) return outsideArea(ctx, vr);
     // The postal town always (Abraham, Nov 22, 2026: the Kiryas Joel idea was withdrawn)
     const placeTown = town;
     const placeAddress = address;
@@ -5217,16 +5240,22 @@ const handlers: Record<string, Handler> = {
 
   /** Step 5 outside the service area (Abraham, Nov 22, 2026, approved): 1 = a different zip code; the star line. */
   "addr-outside"(ctx, vr) {
-    const g = keypad(vr, url("addr-outside-choice"));
-    menuRun(g, ctx, "addr_outside", ["addr_outside", "star"]);
-    return repeatMenu(vr, ctx, "addr-outside");
+    const r = ctx.query.get("r") ?? undefined;
+    const g = keypad(vr, url("addr-outside-choice", { r }));
+    // Hotline A item 52: the approved customer service line (bookings recording 3a, key 0) after the step 5 line
+    menuRun(g, ctx, "addr_outside", ["addr_outside", "book_r3a", "star"]);
+    return repeatMenu(vr, ctx, "addr-outside", { r });
   },
 
-  "addr-outside-choice"(ctx, vr) {
+  async "addr-outside-choice"(ctx, vr) {
     if (ctx.body.Digits === "1") return back(vr, "addr-zip-enter");
     if (ctx.body.Digits === "*") return back(vr, "addr-zip"); // star: one step back
+    if (ctx.body.Digits === "0") return toCustomerService(vr); // item 52: a person
+    // item 52: wrong keys are limited too; the third goes to customer service
+    const r = Number(ctx.query.get("r") || 0) + 1;
+    if (r >= OUTSIDE_AREA_TRIES) return toCustomerService(vr);
     sp(vr, ctx, "not_valid");
-    return back(vr, "addr-outside");
+    return back(vr, "addr-outside", { r });
   },
 
   /**
@@ -5327,7 +5356,7 @@ const handlers: Record<string, Handler> = {
       // Outside every zone on the price map: we don't deliver there; the caller is asked for another address
       await updateSession(ctx.callSid, { data: { heard: undefined } }, ctx.session);
       // Batch 2 item 6 (Abraham, Nov 25, 2026): the approved step 5 line (addr_outside) replaces the old one
-      return back(vr, "addr-outside");
+      return outsideArea(ctx, vr);
     }
     const wasRequired = f === "email" && Boolean(ctx.session?.data.emailRequired);
     await updateSession(ctx.callSid, { data: { [f]: heard, heard: undefined, ...(wasRequired ? { emailRequired: undefined } : {}) } }, ctx.session);
@@ -5559,7 +5588,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street");
     }
     if (!quote.ok) {
-      return back(vr, "addr-outside"); // Batch 2 item 6: approved addr_outside line
+      return outsideArea(ctx, vr); // Batch 2 item 6: approved addr_outside line
     }
     const phone = data.phone || usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: never a hidden caller ID
     const customerId = await upsertCustomer(db, {

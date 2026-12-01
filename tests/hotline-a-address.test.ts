@@ -69,6 +69,27 @@ describe("item 49: 8 families on one number, keys 10 and 11 work", () => {
   });
 });
 
+describe("item 52: out of the delivery area, a limit and a person", () => {
+  it("the step offers customer service with the approved key 0 line; 0 goes to customer service", async () => {
+    const xml = said(await call("addr-outside")).join(" ");
+    expect(xml).toContain("We are sorry, we do not deliver to this area.");
+    expect(xml).toContain("For information or questions, press 0 for customer service.");
+    expect(redirect(await call("addr-outside-choice", { Digits: "0" }))).toMatch(/^(ring\?k=4|cs-closed)$/);
+  });
+  it("the third out-of-area address goes to customer service, never the same step again and again", async () => {
+    h.session.data = { name: "Sara Klein", house: "12", street: "King Street", zip: "10918", town: "Chester" };
+    h.quote = { ok: false, reason: "outside" };
+    expect(redirect(await call("addr-check"))).toBe("addr-outside");
+    expect(redirect(await call("addr-check"))).toBe("addr-outside");
+    expect(redirect(await call("addr-check"))).toMatch(/^(ring\?k=4|cs-closed)$/);
+  });
+  it("wrong keys are limited: the third goes to customer service", async () => {
+    expect(redirect(await call("addr-outside-choice", { Digits: "7" }))).toBe("addr-outside?r=1");
+    expect(redirect(await call("addr-outside-choice", { Digits: "7" }, "r=1"))).toBe("addr-outside?r=2");
+    expect(redirect(await call("addr-outside-choice", { Digits: "7" }, "r=2"))).toMatch(/^(ring\?k=4|cs-closed)$/);
+  });
+});
+
 describe("item 48: the voice street search never forces a different street", () => {
   it("'Main Street' in Chester (not on the list) is read back as Main Street, never King Street", async () => {
     expect(closestStreet("main street", ["King Street", "Forest Road", "Garfield Road"])).toBeNull();
