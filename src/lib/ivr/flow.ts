@@ -3005,11 +3005,10 @@ const handlers: Record<string, Handler> = {
     // back what we have; any other key: the wrong-key line and the same question
     if (first === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
     if (first === "#") return back(vr, "catalog-got", { part });
-    if (first !== "9") {
-      if (first) sp(vr, ctx, "not_valid");
-      return back(vr, "catalog-part", { part, add });
-    }
-    await updateSession(ctx.callSid, { data: { catKeys: "" } }, ctx.session);
+    if (!first) return back(vr, "catalog-part", { part, add });
+    // Hotline A item 53 (Dec 2026): the email lines say "To type it, start pressing keys now", so any key starts typing
+    // and counts as the first typed key; 9 (the shared "press 9" line) switches to typing without being a letter
+    await updateSession(ctx.callSid, { data: { catKeys: first === "9" ? "" : first } }, ctx.session);
     return back(vr, "catalog-type", { part, add });
   },
 
