@@ -76,7 +76,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                     <td className="td">{money(u.cents)}</td>
                     <td className="td font-mono text-xs">{u.refNum}</td>
                     <td className="td">{u.status ? `${u.status.replace(/_/g, " ").toLowerCase()}, paid ${money(u.paidCents ?? 0)} of ${money(u.totalCents ?? 0)}` : "order not found"}</td>
-                    <td className="td">{u.handRecorded ? "Being recorded by hand (Hark)" : u.auto ? "Will be recorded by itself" : "Check with Abraham, then record it"}</td>
+                    <td className="td">{u.handRecorded ? "Being recorded by hand (Hark)" : u.givenBack ? "Refunded or voided in Sola, so not recorded as paid" : u.auto ? "Will be recorded by itself" : "Check with Abraham, then record it"}</td>
                   </tr>
                 ))}
               </tbody>

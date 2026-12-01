@@ -34,6 +34,13 @@ const MOMENTS: [string, string][] = [
   ["Erev the 7th day of Pesach 7:25 PM (Tuesday, after the cut-off)", "2027-04-27T23:25:00Z"],
   ["Last day of Pesach 8:58 PM (Thursday, just before the phone reopens)", "2027-04-30T00:58:00Z"],
   ["Last day of Pesach 9:05 PM (Thursday, just after the phone reopens)", "2027-04-30T01:05:00Z"],
+  // Yom Tov into Shabbos and Shabbos into Yom Tov (added Dec 1, 2026): Shavuos 2027 Fri-Sat, Rosh Hashana 2027 Sat-Sun
+  ["Erev Shavuos noon (Thursday)", "2027-06-10T16:00:00Z"],
+  ["Shavuos day 2 = Shabbos noon", "2027-06-12T16:00:00Z"],
+  ["Night after Shavuos and Shabbos 9:45 PM", "2027-06-13T01:45:00Z"],
+  ["Sunday after Shavuos 10 AM", "2027-06-13T14:00:00Z"],
+  ["Rosh Hashana day 1 = Shabbos noon", "2027-10-02T16:00:00Z"],
+  ["Night after Rosh Hashana 8:30 PM (Sunday)", "2027-10-04T00:30:00Z"],
 ];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#", null, null, "1", "1", "0119", "0125", "12", "say:Yossi Friedman", "say:Forest Road"];
 let seed = Number(process.env.FUZZ_SEED ?? 12345); // FUZZ_SEED: another set of random calls

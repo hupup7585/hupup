@@ -1,7 +1,7 @@
 import { signingSecret } from "@/lib/secret";
 import twilio from "twilio";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config, BUSINESS_NAME } from "@/lib/config";
 import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } from "@/lib/orders";
@@ -185,9 +185,24 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       const code = body.PaymentConfirmationCode;
       // Duplicate protection: claim the payment ID first, in one atomic update. A repeated result (or two arriving at
       // the same moment) finds it already claimed, so the order is never marked paid twice.
-      const claimed = group
+      let claimed = group
         ? await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id })
         : [];
+      // Bug 4 (Dec 1, 2026, Hark for Abraham): every day of the order already carried another Stripe payment (an earlier
+      // keypad charge), so this charge claimed nothing and was never recorded: no money on the order and no overpaid
+      // email to the Owner, while the card was charged. A new payment ID is claimed once in the activity log instead
+      // (a repeat of the same result finds it claimed), then counted like any payment: an overpayment emails the Owner
+      // to refund it and sends the customer nothing new; a balance still owed is paid and confirmed as usual.
+      if (!claimed.length && group && !group.orders.some((d) => d.order.stripePaymentId === code)) {
+        const first = await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-keypad:${code}`}))`);
+          const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`);
+          if (seen.rows.length) return false;
+          await tx.insert(schema.auditLog).values({ action: "payment.stripe_keypad_claim", entityType: "order", entityId: String(orderId), after: { code, orders: ids, note: "a further Stripe keypad charge on an order that already has a Stripe payment" } });
+          return true;
+        });
+        if (first) claimed = [{ id: orderId }];
+      }
       if (claimed.length && group) {
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
         const counted = await markGroupPaid(orderId, cents, "stripe", null);

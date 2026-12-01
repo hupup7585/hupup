@@ -171,13 +171,16 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
  * takes over Admin's own "sending" row (same amount, no refund id yet, the last 10 minutes) on any day with this payment
  * id, so it is one refund, on Admin's own day, counted once. Deep check 14:58 V12: used by charge.refunded too (it
  * spread the refund from day 1 and left Admin's day-2 row "sending" for good). True when it took a row over.
+ * Bug 2 (Dec 1, 2026): also a row whose try got no answer from Stripe ("unknown"): Stripe's notice proves it went
+ * through, so it is that row (one refund), never a second row on top of it.
  */
 async function takeOverAdminRefund(o: typeof schema.orders.$inferSelect, ids: (string | null | undefined)[], r: { amountCents: number; refundId: string; status: string }): Promise<boolean> {
   const payIds = ids.filter((x): x is string => Boolean(x));
   const [mine] = (
     await db.execute(sql`SELECT f.id, f.user_id, f.order_id FROM order_refunds f
       WHERE (f.order_id = ${o.id}${payIds.length ? sql` OR f.order_id IN (SELECT id FROM orders WHERE stripe_payment_id IN (${sql.join(payIds.map((x) => sql`${x}`), sql`, `)}))` : sql``})
-        AND f.provider = 'stripe' AND f.status = 'sending' AND f.stripe_refund_id IS NULL AND f.amount_cents = ${r.amountCents} AND f.created_at > now() - interval '10 minutes'
+        AND f.provider = 'stripe' AND f.stripe_refund_id IS NULL AND f.amount_cents = ${r.amountCents}
+        AND ((f.status = 'sending' AND f.created_at > now() - interval '10 minutes') OR (f.status = 'unknown' AND f.created_at > now() - interval '7 days'))
       ORDER BY f.id LIMIT 1`)
   ).rows as { id: number; user_id: number | null; order_id: number }[];
   if (!mine) return false;
