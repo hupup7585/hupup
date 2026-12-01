@@ -1420,7 +1420,17 @@ export function fill(template: string, vars: Record<string, string | number> = {
 /** Text for a prompt key: admin override if set, else default. */
 export function promptText(overrides: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) {
   const t = overrides[key]?.text?.trim();
-  return fill(t || PROMPTS[key].text, vars);
+  // Hotline Deep Check A item 60 (Dec 2026): an Admin wording with a mistyped changing part ("{nmae}" for "{name}") was
+  // spoken aloud, braces and all, and the real value was never said. Such a wording is not used: the line's own words
+  // play (or are sent) until it is corrected in Admin.
+  return fill(t && !unknownParts(key, t).length ? t : PROMPTS[key].text, vars);
+}
+
+/** The {parts} in a wording that this line never fills in (a typo such as {nmae}). */
+export function unknownParts(key: PromptKey, text: string): string[] {
+  const def = PROMPTS[key] as PromptDef;
+  const known = new Set([...(def.vars ?? []), ...[...def.text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])]);
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !known.has(k));
 }
 
 /** Lines with changing parts (names, emails, dates, totals) and consent lines always stay live Google voice. */
