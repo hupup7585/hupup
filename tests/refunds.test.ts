@@ -105,7 +105,8 @@ describe("09:00 P9: no answer from Stripe", () => {
     const { eq } = await import("drizzle-orm");
     const rows = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, o.id));
     expect(rows.map((r) => r.status)).toEqual(["unknown"]);
-    await expect(refundOrder(o.id, "full", 3, down)).rejects.toThrow(/At most/);
+    // bug 2 (Dec 1, 2026): refused even before "at most": Stripe must first say what happened to the unanswered try
+    await expect(refundOrder(o.id, "full", 3, down)).rejects.toThrow(/still waiting for Stripe|could not be checked now|At most/);
     // a plain refusal from Stripe (not a server error) is still "failed", as before
     const [o2] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-29", pickupDate: "2026-12-30", subtotalCents: 5000, totalCents: 5000, paidCents: 5000, paymentMethod: "stripe", stripePaymentId: "ch_p9b" }).returning();
     const refused = (async () => new Response(JSON.stringify({ error: { message: "Charge ch_p9b has already been refunded." } }), { status: 400 })) as unknown as typeof fetch;
