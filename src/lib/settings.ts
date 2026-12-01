@@ -522,9 +522,15 @@ export async function deleteSetting(key: string) {
   await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
 }
 
+/** The lowest payment link hold (Abraham, Dec 1, 2026, 4:51 PM ET): at 1 the phone would say "one minutes". */
+export const MIN_LINK_HOLD_MINUTES = 2;
+
 /** How long a payment link holds the rentals (Batch 4, Nov 25, 2026): "phone" (10) or "admin" New booking (25). */
 export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> {
   const s = (await getSettings()) as Record<string, unknown>;
-  const n = Math.floor(Number(s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"]));
-  return n >= 1 && n <= 240 ? n : kind === "phone" ? 10 : 25;
+  const raw = s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"];
+  const n = Math.floor(Number(raw));
+  if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
+  // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
+  return Math.max(MIN_LINK_HOLD_MINUTES, n);
 }
