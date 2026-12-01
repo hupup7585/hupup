@@ -170,7 +170,7 @@ export function easternToDate(s: string): Date {
   return new Date(second === off(asUtc) ? first : asUtc - second * 60_000);
 }
 
-export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: string | null; last4: string | null; cardType: string | null; approved: boolean; command?: string | null; voided?: boolean };
+export type SolaTxn = { refNum: string; amountCents: number; at: Date; invoice: string | null; last4: string | null; cardType: string | null; approved: boolean; command?: string | null; voided?: boolean; refundedCents?: number; origRefNum?: string | null };
 
 /**
  * Sola (Cardknox) reporting API: POST https://x1.cardknox.com/reportjson, xCommand "Report:Approved" with xBeginDate
@@ -204,7 +204,43 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
     // the approved report is never counted as a card payment
     command: r.xCommand ? String(r.xCommand) : null,
     voided: /^(1|true|yes)$/i.test(String(r.xVoid ?? "")) || /void/i.test(String(r.xStatus ?? "")),
+    // W20b (Dec 1, 2026): what Sola says was given back on a sale, and the sale a refund or void row belongs to. Sola's
+    // exact field names are not confirmed from here, so the usual Cardknox names are all read; givenBackRefs below also
+    // works without them (a refund row on the same order invoice)
+    refundedCents: Math.max(0, Math.round(Number(r.xRefundedAmount ?? r.xRefundAmount ?? r.xAmountRefunded ?? 0) * 100) || 0),
+    origRefNum: String(r.xRefNumOriginal ?? r.xOriginalRefNum ?? r.xRefNumOrig ?? r.xOrigRefNum ?? r.xRefNumParent ?? "").trim() || null,
   }));
+}
+
+/** A refund, void, credit or return in Sola's report: money given back (or a sale undone), never a payment. */
+export function isUndoTxn(t: Pick<SolaTxn, "command" | "amountCents" | "approved">): boolean {
+  if (!t.approved) return false;
+  return t.amountCents < 0 || (Boolean(t.command) && /refund|void|credit|returned/i.test(t.command!));
+}
+
+/**
+ * W20b (Dec 1, 2026): sales given back inside Sola's own site (refunded or voided there, not from Admin). Such a sale
+ * is never recorded as a payment by the sweep or the order checks. A sale counts as given back when
+ *  - Sola marks it voided or shows an amount refunded on it, or
+ *  - a refund or void row names it as its original sale, or
+ *  - a refund or void row we did not send ourselves (`ours`: the Sola references of Admin's own refunds) carries the
+ *    same order invoice and comes after it (Sola's report cannot always tie a refund to its sale; then every sale of
+ *    that order up to the refund is held for staff to check: a real payment is listed, never marked unpaid).
+ */
+export function givenBackRefs(txns: SolaTxn[], ours: Set<string> = new Set()): Set<string> {
+  const out = new Set<string>();
+  const undo = txns.filter((t) => isUndoTxn(t) && !ours.has(t.refNum));
+  const named = new Set(undo.map((t) => t.origRefNum).filter((x): x is string => Boolean(x)));
+  for (const t of txns) {
+    if (!t.refNum || isUndoTxn(t)) continue;
+    if (t.voided || (t.refundedCents ?? 0) > 0 || named.has(t.refNum)) {
+      out.add(t.refNum);
+      continue;
+    }
+    const inv = (t.invoice ?? "").trim().toUpperCase();
+    if (inv && undo.some((u) => !u.origRefNum && (u.invoice ?? "").trim().toUpperCase() === inv && u.at.getTime() >= t.at.getTime() - 60_000)) out.add(t.refNum);
+  }
+  return out;
 }
 
 /**

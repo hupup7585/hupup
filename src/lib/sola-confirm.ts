@@ -46,6 +46,29 @@ export async function refsSeen(refs: string[]): Promise<Set<string>> {
   return seen;
 }
 
+/** W20b: the Sola references of refunds sent from Admin (order_refunds "sola:<ref>"), so they never hold a sale back. */
+export async function ourSolaRefunds(txns: SolaTxn[]): Promise<Set<string>> {
+  const { isUndoTxn } = await import("@/lib/sola-phonepay");
+  const refs = txns.filter((t) => isUndoTxn(t) && t.refNum).map((t) => `sola:${t.refNum}`);
+  if (!refs.length) return new Set();
+  const rows = await db.select({ id: schema.orderRefunds.stripeRefundId }).from(schema.orderRefunds).where(inArray(schema.orderRefunds.stripeRefundId, refs));
+  return new Set(rows.map((r) => (r.id ?? "").replace(/^sola:/, "")).filter(Boolean));
+}
+
+/**
+ * W20b: sales of these orders given back inside Sola (refunded or voided there): never recorded as paid, noted once in
+ * the activity log so staff can see why.
+ */
+export async function givenBackInSola(txns: SolaTxn[], source: string): Promise<Set<string>> {
+  const { givenBackRefs } = await import("@/lib/sola-phonepay");
+  const back = givenBackRefs(txns, await ourSolaRefunds(txns));
+  for (const t of txns.filter((x) => back.has(x.refNum) && orderIdFromInvoice(x.invoice))) {
+    const noted = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "payment.sola_found_given_back"), sql`${schema.auditLog.after}->>'solaRef' = ${t.refNum}`)).limit(1);
+    if (!noted.length) await db.insert(schema.auditLog).values({ action: "payment.sola_found_given_back", entityType: "order", entityId: String(orderIdFromInvoice(t.invoice)), after: { solaRef: t.refNum, cents: t.amountCents, source, note: "Approved in Sola, then refunded or voided in Sola, so it was not recorded as paid" } });
+  }
+  return back;
+}
+
 /**
  * Look in Sola for an approved sale of this order that is not recorded yet, and record it. `txns` lets a sweep read
  * Sola's report once for many orders. Never throws: a Sola error is { result: "unavailable", error }.
@@ -65,7 +88,9 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
       .sort((a, b) => a.at.getTime() - b.at.getTime());
     if (!mine.length) return { result: "none" };
     const seen = await refsSeen(mine.map((t) => t.refNum));
-    const fresh = mine.filter((t) => !seen.has(t.refNum));
+    // W20b (Dec 1, 2026): a sale refunded or voided inside Sola's own site is not money received: never recorded
+    const back = await givenBackInSola(txns.filter((t) => ids.has(orderIdFromInvoice(t.invoice) ?? -1)), opts.source);
+    const fresh = mine.filter((t) => !seen.has(t.refNum) && !back.has(t.refNum));
     if (!fresh.length) return { result: "none" };
     const orderOf = (t: SolaTxn) => orderIdFromInvoice(t.invoice)!;
     if (group.paid) {
