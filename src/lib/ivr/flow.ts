@@ -3961,6 +3961,12 @@ const handlers: Record<string, Handler> = {
     const kept = keptPickup(ctx, date); // Hotline A item 41: checked over every day the rental is out, as adding it is
     const [dn, up] = await Promise.all([nearestSize(p, date, -1, cal, kept), nearestSize(p, date, 1, cal, kept)]);
     if (!dn && !up) {
+      // Hotline A item 46: nothing at all free in the category that day: the approved "nothing is available in that
+      // section" line and back to the item taken menu (key 2, the nearest days, stays), never the bookings menu
+      if (!(await listItems(p.categoryId, date)).length) {
+        sp(vr, ctx, "category_empty");
+        return back(vr, "booked", { p: p.id, d: date });
+      }
       await chooseDay(ctx, date);
       return back(vr, "category", { c: p.categoryId, f: date });
     }

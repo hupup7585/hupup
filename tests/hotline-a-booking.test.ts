@@ -53,7 +53,19 @@ describe("item 39: closest sizes look at every item of the category, not only th
   });
 });
 
-describe("item 41: 'next day too' and an item taken never loops", () => {
+describe("item 46: closest sizes with nothing free in the category stays on the item taken menu", () => {
+  it("the only item is taken: the approved 'nothing is available in that section' line, then the item taken menu (not the bookings menu)", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Solo Boats", ivrDigit: 6, sortOrder: 6, active: true }).returning();
+    const [only] = await db.insert(schema.products).values({ categoryId: c.id, name: "Solo Boat", priceCents: 10000, quantity: 1, active: true, sortOrder: 1, sizeOrder: 1 }).returning();
+    const date = "2027-01-19";
+    await book(only.id, date);
+    const xml = await call("taken-size", {}, `p=${only.id}&d=${date}`);
+    expect(said(xml)).toContain("Sorry, nothing is available in that section right now.");
+    expect(redirect(xml)).toBe(`booked?p=${only.id}&d=${date}`);
+  });
+});
+
+describe("item 41:'next day too' and an item taken never loops", () => {
   it("a larger size free on the first day but booked on the kept next day is not offered", async () => {
     const [c] = await db.insert(schema.categories).values({ name: "Span Balloons", ivrDigit: 5, sortOrder: 5, active: true }).returning();
     const [a, b] = await db
