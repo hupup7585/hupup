@@ -32,7 +32,7 @@ const logs = async (id: number, action: string) => db.select().from(schema.audit
 
 describe("decision 14: paid after the Shabbes cut-off, the Owner's review", () => {
   it("the tag and its explanation are Abraham's words", () => {
-    expect(PAID_AFTER_CUTOFF_TAG).toBe("Paid after Shabbos cut-off - Owner review");
+    expect(PAID_AFTER_CUTOFF_TAG).toBe("Paid after Shabbos cut-off – Owner review"); // the approved text: an en dash (U+2013)
     expect(PAID_AFTER_CUTOFF_EXPLAIN).toBe("This customer paid after our Shabbos or Yom Tov closing time. Please review before confirming.");
     expect(isPaidAfterCutoff("paid_after_cutoff")).toBe(true);
     expect(isPaidAfterCutoff("Paid after the hold ended; the items were taken")).toBe(false);
