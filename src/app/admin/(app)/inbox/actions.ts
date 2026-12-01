@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { easternInput } from "@/lib/eastern-input";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
@@ -11,6 +13,7 @@ import { redirect } from "next/navigation";
 type R = { ok: boolean; message: string; id?: number };
 
 export async function setReadAction(id: number, read: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await setRead(id, read);
   revalidatePath("/admin", "layout");
@@ -123,6 +126,7 @@ export async function saveDraftAction(input: { id?: number | null; to: string; s
 }
 
 export async function discardDraftAction(id: number): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Draft not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await discardDraft(id);
   revalidatePath("/admin/inbox");
@@ -131,6 +135,7 @@ export async function discardDraftAction(id: number): Promise<R> {
 
 /** The star on one email (list or reading view). */
 export async function toggleStarAction(id: number, on: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], on ? "star" : "unstar");
   revalidatePath("/admin/inbox");
@@ -139,6 +144,7 @@ export async function toggleStarAction(id: number, on: boolean): Promise<R> {
 
 /** One click on a row (Abraham, Nov 16, 2026): Trash, or Restore from Trash. Trash only hides the email. */
 export async function trashOneAction(id: number, restore = false) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], restore ? "restore" : "trash");
   revalidatePath("/admin", "layout");
@@ -146,6 +152,7 @@ export async function trashOneAction(id: number, restore = false) {
 
 /** Discard a draft from the Drafts list (it stops showing; nothing was sent). */
 export async function discardDraftRowAction(id: number) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   const { discardDraft } = await import("@/lib/inbox-folders");
   await discardDraft(id);

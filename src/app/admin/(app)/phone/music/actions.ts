@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { msgQuery } from "@/lib/url-message";
@@ -58,6 +60,7 @@ export async function saveOriginalPieceAction(fd: FormData): Promise<{ ok: boole
 
 /** The original file is all in: its name, type, size and number of pieces. */
 export async function finishOriginalAction(id: number, info: { name: string; type: string; bytes: number; pieces: number }): Promise<{ ok: boolean }> {
+  if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   if (!(info.bytes > 0 && info.bytes <= ORIGINAL_MAX_BYTES) || info.pieces !== Math.ceil(info.bytes / ORIGINAL_PIECE_BYTES)) return { ok: false };
   await db
@@ -69,6 +72,7 @@ export async function finishOriginalAction(id: number, info: { name: string; typ
 }
 
 export async function finishTrackAction(id: number, pieces: number, durationSec: number): Promise<{ ok: boolean }> {
+  if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await db.update(schema.musicTracks).set({ pieces, durationSec: Math.round(durationSec), complete: pieces > 0 }).where(eq(schema.musicTracks.id, id));
   revalidatePath("/admin/phone/music");
