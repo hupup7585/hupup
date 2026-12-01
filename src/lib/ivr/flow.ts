@@ -1119,7 +1119,8 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
   await track(ctx.callSid, "step", `Booking closed (${cut.reason ?? "Shabbes"} cut-off): stopped at ${where}`).catch(() => undefined);
   const closed = await hotlineClosed(ctx, vr, 0, { locked: true, reason: cut.reason, opensAt: cut.opensAt });
   if (closed) return closed;
-  sp(vr, ctx, "not_valid");
+  // Hotline Deep Check A item 60 (Dec 2026): the caller pressed nothing wrong, so never "not a valid selection" here
+  // (the closed greeting could not play): straight to the main menu
   return back(vr, "menu");
 }
 
