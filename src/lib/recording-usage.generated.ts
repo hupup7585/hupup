@@ -301,6 +301,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box34_record": [
   "lib/ivr/flow.ts"
  ],
+ "box34_setup_added": [
+  "lib/ivr/flow.ts"
+ ],
+ "box34_setup_menu": [
+  "lib/ivr/flow.ts"
+ ],
  "box34_thanks": [
   "lib/ivr/flow.ts"
  ],

@@ -206,6 +206,10 @@ exports[`baseline: every phone step as it plays today > directions-record 1`] = 
 
 exports[`baseline: every phone step as it plays today > directions-recorded 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/sms-consent</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > directions-setup 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/directions-setup-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add any special delivery instructions, press 1. To skip, press pound.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/sms-consent</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > directions-setup-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/sms-consent</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > disconnect-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
@@ -501,6 +505,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "directions-rec-status",
   "directions-record",
   "directions-recorded",
+  "directions-setup",
+  "directions-setup-choice",
   "disconnect-key",
   "finalize",
   "forward-done",

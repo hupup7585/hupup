@@ -2724,6 +2724,34 @@ const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits")
  *  live once Abraham approves balloon_extra. */
 const balloonExtrasOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "balloon_extra"));
 
+/**
+ * Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): the same Setup service and price as the pay page
+ * (src/lib/setup-addon.ts): the Services price for the first item, the Additional item price for each other item, and
+ * the Outside KJ extra outside Kiryas Joel. Priced on the call's first day (the day the pay page puts it on), by the
+ * delivery address the caller just gave. Null when there is no active Setup service at a price above $0.
+ */
+async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: number } | null> {
+  const { setupService, setupPriceFor, setupInKj, orderItemCount } = await import("@/lib/setup-addon");
+  const s = await setupService();
+  const first = (await callOrders(ctx))[0]?.order;
+  if (!s || !first) return null;
+  const cents = setupPriceFor(s, await orderItemCount(first.id), await setupInKj(ctx.session?.data.address ?? null));
+  return cents > 0 ? { orderId: first.id, cents } : null;
+}
+
+/** Key 1 on the setup menu: one Setup line on the first day (as the pay page and Edit Order), taxed like the pay page. */
+async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
+  const setup = await phoneSetupPrice(ctx);
+  if (!setup) return false;
+  // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
+  const address = ctx.session?.data.address;
+  if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, setup.orderId), eq(orders.status, "HOLD")));
+  const { applySetupChoice } = await import("@/lib/setup-addon");
+  await applySetupChoice(setup.orderId, true);
+  await track(ctx.callSid, "step", `Box 34: setup added ($${(setup.cents / 100).toFixed(2)})`, { orderId: setup.orderId, cents: setup.cents });
+  return true;
+}
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -4926,15 +4954,43 @@ const handlers: Record<string, Handler> = {
    * pound. To go back, press star." Pound or silence skips; star = back to the address read-back; a wrong key = the
    * shared line, then the menu again.
    */
-  directions(ctx, vr) {
-    const g = keypad(vr, url("directions-choice"), { timeout: T(vr, "timerNoKey") });
-    sp(g, ctx, "box34_menu");
+  async directions(ctx, vr) {
+    // Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): with an active Setup service (Admin > Services, price
+    // above $0) Box 34 offers setup first, at this order's Setup price; no Setup service: Box 34 as before
+    const setup = await phoneSetupPrice(ctx);
+    const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
+    if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
+    else sp(g, ctx, "box34_menu");
     return back(vr, "sms-consent"); // silence: skip; Box 49 next, then "Almost done!" and box 56 (Abraham, Nov 27, 2026, 1:06 AM)
   },
 
-  "directions-choice"(ctx, vr) {
+  /** After key 1 on the setup menu: the setup line is on the order; then delivery instructions (key 1) or pound. */
+  "directions-setup"(ctx, vr) {
+    const g = keypad(vr, url("directions-setup-choice"), { timeout: T(vr, "timerNoKey") });
+    sp(g, ctx, "box34_setup_added");
+    return back(vr, "sms-consent"); // silence: skip, as Box 34
+  },
+
+  "directions-setup-choice"(ctx, vr) {
     const d = ctx.body.Digits;
-    if (d === "1") return back(vr, "directions-record");
+    if (d === "1") return back(vr, "directions-record"); // the Box 34 recording steps as they are
+    if (d === "#" || !d) return back(vr, "sms-consent");
+    if (d === "*") return back(vr, "directions"); // star: one step back, the setup menu
+    sp(vr, ctx, "not_valid");
+    return back(vr, "directions-setup");
+  },
+
+  async "directions-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    if (ctx.query.get("s") === "1") {
+      // the setup menu: 1 = add setup, 2 = delivery instructions, star back, pound skip
+      if (d === "1") {
+        const added = await addPhoneSetup(ctx);
+        if (!added) return back(vr, "directions"); // the Setup service was switched off meanwhile: the menu as it is now
+        return back(vr, "directions-setup");
+      }
+      if (d === "2") return back(vr, "directions-record");
+    } else if (d === "1") return back(vr, "directions-record");
     if (d === "#" || !d) return back(vr, "sms-consent"); // Box 49, then "Almost done!" and box 56 (Nov 27, 2026)
     if (d === "*") return back(vr, "addr-readback");
     sp(vr, ctx, "not_valid");

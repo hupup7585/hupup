@@ -466,8 +466,17 @@ export const SCREENS: Record<string, ScreenInfo> = {
   "directions": {
     "choice": "directions-choice",
     "lines": [
+      "box34_setup_menu",
       "box34_menu",
       "almost_done"
+    ],
+    "keys": "12",
+    "combos": []
+  },
+  "directions-setup": {
+    "choice": "directions-setup-choice",
+    "lines": [
+      "box34_setup_added"
     ],
     "keys": "1",
     "combos": []
