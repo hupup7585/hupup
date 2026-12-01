@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { addDays, daysBetween, startOfWeek } from "@/lib/dates";
 import type { OrderStatus, Channel } from "@/lib/db/schema";
+import { likeContains } from "@/lib/filter-params";
 
 /** Statuses that count as real (booked) revenue. */
 const BOOKED = sql`o.status IN ('CONFIRMED','DELIVERED','PICKED_UP')`;
@@ -184,7 +185,7 @@ export async function recentCalls(limit = 100, q?: string) {
   const t = q?.trim() ?? "";
   const pd = phoneQueryDigits(t);
   const { phoneMatchSql } = await import("@/lib/phone-search-sql");
-  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${`%${t}%`}`;
+  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${likeContains(t)}`;
   return rows<Row & {
     call_sid: string; from_number: string | null; order_id: number | null; status: string; outcome: string;
     started_at: string; ended_at: string | null; customer_name: string | null; order_status: OrderStatus | null; subtotal_cents: number | null;

@@ -73,7 +73,7 @@ export const WITHIN = [
   { key: "1m", label: "Past month", days: 31, title: "Past month" },
   { key: "1y", label: "Past year", days: 366, title: "Past year" },
 ] as const;
-const like = (s: string) => `%${s.replace(/[%_]/g, (c) => `\\${c}`)}%`;
+const like = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 const words = (s?: string) => (s ?? "").trim().split(/\s+/).filter(Boolean);
 export const hasFilters = (f: MailFilters) => Boolean(f.q || f.from || f.to || f.subject || f.has || f.not || f.within || f.attach || f.unread);
 
@@ -168,7 +168,7 @@ export async function listEmails(opts: { folder: Folder; q?: string; label?: str
 export async function listSent(opts: { q?: string; page?: number; kind?: "sent" | "auto" | "catalog" | "code" }) {
   const r = schema.inboxReplies;
   const term = opts.q?.trim();
-  const where = and(eq(r.kind, opts.kind ?? "sent"), term ? or(ilike(r.toAddress, `%${term}%`), ilike(r.subject, `%${term}%`), ilike(r.body, `%${term}%`)) : undefined);
+  const where = and(eq(r.kind, opts.kind ?? "sent"), term ? or(ilike(r.toAddress, like(term)), ilike(r.subject, like(term)), ilike(r.body, like(term))) : undefined /* Extra check Q: % and _ as typed */);
   const page = Math.max(1, opts.page ?? 1);
   const [rows, [count]] = await Promise.all([
     db.select().from(r).where(where).orderBy(desc(r.createdAt), desc(r.id)).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),

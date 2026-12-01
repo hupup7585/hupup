@@ -2,6 +2,7 @@ import { phoneQueryDigits } from "@/lib/phone-search";
 import { phoneMatchSql, phoneRankSql } from "@/lib/phone-search-sql";
 import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { likeContains } from "@/lib/filter-params";
 
 /**
  * Search everything from the dashboard (Abraham, Nov 15, 2026; plan step 8): orders, customers, emails (Owner only),
@@ -10,7 +11,7 @@ import { db, schema } from "@/lib/db";
 export async function searchEverything(raw: string, opts: { owner: boolean }) {
   const q = raw.trim().slice(0, 100);
   if (q.length < 2) return { q, orders: [], customers: [], emails: [], voicemails: [], calls: [] };
-  const like = `%${q}%`;
+  const like = likeContains(q); // Extra check Q (Nov 28, 2026): % and _ are searched as typed (likeContains), as on the other Admin searches
   const pd = phoneQueryDigits(q); // a phone number however it is typed (Nov 24, 2026)
   // Nov 25, 2026: the start of the number, the start of the local part, or the last 4; never the middle; best first
   const digits = pd && pd.length >= 3 ? pd : "";

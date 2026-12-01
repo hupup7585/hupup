@@ -5,6 +5,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { sendEmail, EMAIL_REPLY_TO } from "@/lib/notify";
 import { handleCatalogEmail } from "@/lib/catalog-send";
+import { likeContains } from "@/lib/filter-params";
 
 /**
  * info@hupupattractions.com Inbox (Abraham, Nov 12, 2026). Owner only. Every email and every reply is kept; nothing
@@ -181,9 +182,9 @@ export async function inboxUnreadCount(): Promise<number> {
 }
 
 export async function listInbox(q?: string, limit = 200) {
-  const term = q?.trim();
+  const term = q?.trim() ? likeContains(q) : ""; // Extra check Q (Nov 28, 2026): % and _ are searched as typed (likeContains), as on the other Admin searches
   const where = term
-    ? or(ilike(schema.inboxEmails.fromAddress, `%${term}%`), ilike(schema.inboxEmails.fromName, `%${term}%`), ilike(schema.inboxEmails.subject, `%${term}%`), ilike(schema.inboxEmails.textBody, `%${term}%`))
+    ? or(ilike(schema.inboxEmails.fromAddress, term), ilike(schema.inboxEmails.fromName, term), ilike(schema.inboxEmails.subject, term), ilike(schema.inboxEmails.textBody, term))
     : undefined;
   return db.select().from(schema.inboxEmails).where(where).orderBy(desc(schema.inboxEmails.receivedAt), desc(schema.inboxEmails.id)).limit(limit);
 }
