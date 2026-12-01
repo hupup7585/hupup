@@ -7192,6 +7192,15 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
 async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
   const { editorOverride, ...input } = raw;
   const vr = new twilio.twiml.VoiceResponse();
+  // Hotline Deep Check A item 59 (Dec 2026): every key wait a step makes (not only those made through keypad()) is
+  // "the last key wait", so lines the Owner added at the end of a screen play there; the main menu and about 8 other
+  // screens build their own key wait and never played them
+  const gather0 = vr.gather.bind(vr);
+  vr.gather = ((attrs?: Parameters<typeof gather0>[0]) => {
+    const g = gather0(attrs);
+    LAST_GATHER.set(vr, g);
+    return g;
+  }) as typeof vr.gather;
   TIMING.set(vr, timerValues((await getSettings()) as Record<string, unknown>)); // Phase 3: every wait from Admin
   const prompts = await loadPromptOverrides();
   const loaded = await loadEditor();

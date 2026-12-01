@@ -822,7 +822,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "not_valid": [
   "lib/ivr/flow.ts",
-  "lib/ivr/vmail.ts"
+  "lib/ivr/vmail.ts",
+  "lib/stripe-pay-voice.ts"
  ],
  "ocean_200": [
   "lib/ivr/flow.ts",
