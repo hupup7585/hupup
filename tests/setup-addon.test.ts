@@ -73,7 +73,7 @@ describe("no Setup service with a price in Admin: no option", () => {
   });
   it("the pay page shows the box only when there is one, and never with nothing to pay", () => {
     const src = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
-    expect(src).toContain("{setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems)} chosen={setupChosen} />}");
+    expect(src).toContain("{setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj)} chosen={setupChosen} />}");
     expect(src).toContain('const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;');
   });
 });

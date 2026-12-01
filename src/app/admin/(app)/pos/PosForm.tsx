@@ -545,7 +545,8 @@ export default function PosForm(props: {
             <label className="flex cursor-pointer items-center gap-2 py-1" data-pos-setup>
               <input type="checkbox" checked={setupOn} onChange={(e) => setSetupOn(e.target.checked)} className="h-4 w-4 accent-navy" />
               {/* first item + each additional item (Abraham, Dec 1, 2026, 3:49 PM ET), for the items chosen now */}
-              <span className="font-semibold">{props.setup.name} {money(props.setup.firstCents + Math.max(0, Object.values(qty).reduce((n, v) => n + (Number(v) || 0), 0) - 1) * (props.setup.additionalCents ?? 0))}</span>
+              {/* outside Kiryas Joel the live total's price (first item + the outside extra) once the address is checked */}
+              <span className="font-semibold">{props.setup.name} {money(quote?.setup?.cents ?? props.setup.firstCents + Math.max(0, Object.values(qty).reduce((n, v) => n + (Number(v) || 0), 0) - 1) * (props.setup.additionalCents ?? 0))}</span>
             </label>
           )}
           {quote?.setup && (
