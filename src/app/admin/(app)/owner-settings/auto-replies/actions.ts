@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
@@ -14,6 +16,7 @@ const who = (o: unknown) => (o as { name?: string | null }).name ?? null;
 export async function saveAutoReplyAction(fd: FormData) {
   const owner = await requireOwner();
   const id = Number(fd.get("id")) || null;
+  if (id !== null && !isDbId(id)) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const channel = fd.get("channel") === "email" ? "email" : "sms";
   const { saveAutoReply } = await import("@/lib/sms-auto-replies");
   let fileId: number | null | undefined;
@@ -55,6 +58,7 @@ export async function saveAutoReplyAction(fd: FormData) {
 export async function setAutoReplyOnAction(fd: FormData) {
   const owner = await requireOwner();
   const { setAutoReplyOn } = await import("@/lib/sms-auto-replies");
+  if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const r = await setAutoReplyOn(Number(fd.get("id")), fd.get("enabled") === "on", owner.userId ?? null, who(owner));
   revalidatePath(BACK);
   redirect(`${BACK}?${msgQuery(r.message, r.ok ? "ok" : "err")}`);
@@ -64,6 +68,7 @@ export async function setAutoReplyOnAction(fd: FormData) {
 export async function deleteAutoReplyAction(fd: FormData) {
   const owner = await requireOwner();
   const { deleteAutoReply } = await import("@/lib/sms-auto-replies");
+  if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await deleteAutoReply(Number(fd.get("id")), owner.userId ?? null, who(owner));
   revalidatePath(BACK);
   redirect(`${BACK}?${msgQuery("Deleted.", "ok")}`);

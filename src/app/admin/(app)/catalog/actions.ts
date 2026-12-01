@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, gt, ne } from "drizzle-orm";
@@ -169,7 +171,7 @@ export async function trashProductAction(fd: FormData) {
   const owner = await requireOwner();
   const id = Number(fd.get("id"));
   const restore = fd.get("restore") === "1";
-  if (!id) done("Item not found", true);
+  if (!isDbId(id)) done("Item not found", true); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await db.update(schema.products).set(restore ? { trashedAt: null, active: true } : { trashedAt: new Date(), active: false }).where(eq(schema.products.id, id));
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: restore ? "catalog.item_restored" : "catalog.item_to_garbage", entityType: "product", entityId: String(id) });
   done(restore ? "Item restored: it's back on the catalog list, website and phone menu." : "Item moved to Garbage. You can restore it from the Garbage list.");
