@@ -396,12 +396,15 @@ export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
 }
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
-export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<{ ok: boolean; error: string | null }> {
+export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = VOID_TIMEOUT_MS): Promise<{ ok: boolean; error: string | null }> {
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {
     const res = await fetcher("https://x1.cardknox.com/gatewayjson", {
       method: "POST",
+      // Phone Line item 3 (Dec 1, 2026): a void never holds the caller's line; no answer in time = "could NOT be voided"
+      // (the Owner is emailed to check it in Sola), never a dropped call
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: BUSINESS_NAME, xSoftwareVersion: "1.0", xCommand: "cc:void", xRefNum: refNum }),
     });
@@ -445,6 +448,10 @@ export async function endPayLeg(paySid: string | null | undefined, fetcher: type
  */
 /** The whole after-call payment check stays under this (Twilio waits 15 seconds for our answer). */
 export const CHECK_BUDGET_MS = 9_000;
+/** The caller hears our answer within this, whatever else runs after a paid try (the rest finishes after the reply). */
+export const ANSWER_BUDGET_MS = 12_000;
+/** One Sola void never waits longer than this. */
+export const VOID_TIMEOUT_MS = 5_000;
 
 export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
@@ -573,7 +580,16 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
     await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at, c.paid.cardType);
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
-    await voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher);
+    // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
+    // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
+    const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));
+    const left = Math.max(500, ANSWER_BUDGET_MS - (Date.now() - checkStart));
+    let done = false;
+    await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, left))]);
+    if (!done) {
+      const { runLater } = await import("@/lib/speech-to-text");
+      runLater(() => job);
+    }
     return { result: "paid" };
   }
   // Hark's payment check (Nov 28, 2026, suspicion 1): the watcher saw an approved charge of this amount in Sola while
