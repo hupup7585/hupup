@@ -1,3 +1,4 @@
+import CalculatorButton from "@/components/Calculator";
 import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
 import { isValidISO } from "@/lib/dates";
@@ -98,6 +99,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           Hup Up <span className="text-sun">Attractions</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the Delivery screen too */}
+          <CalculatorButton bar />
           <span className="hidden text-white/80 sm:inline">
             {staff.name} · <span className="capitalize">{staff.role}</span>
           </span>
