@@ -308,7 +308,7 @@ exports[`baseline: every phone step as it plays today > phonepay-go 1`] = `"<?xm
 
 exports[`baseline: every phone step as it plays today > phonepay-option 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > phonepay-retry 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="1" finishOnKey="" action="https://hupup.example/api/voice/phonepay-retry-answer?o=0&amp;n=1&amp;d=1" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We are sorry, your card did not go through. To try again, press 1.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/phonepay-go?o=0</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > phonepay-retry 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="8" finishOnKey="" action="https://hupup.example/api/voice/phonepay-retry-answer?o=0&amp;n=1&amp;r=0" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We are sorry, your card did not go through. To try again, press 1.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/phonepay-retry?o=0&amp;n=1&amp;r=1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > phonepay-retry-answer 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/phonepay-retry?o=0&amp;n=1&amp;r=1</Redirect></Response>"`;
 

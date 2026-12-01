@@ -443,6 +443,9 @@ export async function endPayLeg(paySid: string | null | undefined, fetcher: type
  * paid = the order is marked paid; wrong_amount = voided, not paid, the Owner is emailed; none = no charge.
  * Every try is logged on the order (time and result; never card numbers).
  */
+/** The whole after-call payment check stays under this (Twilio waits 15 seconds for our answer). */
+export const CHECK_BUDGET_MS = 9_000;
+
 export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
@@ -470,13 +473,20 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .flatMap((r) => (r.refs ?? "").split(",").filter(Boolean));
   let c: ReturnType<typeof classifyTry> | null = null;
   let failed = "";
+  // Hotline deep check B item 3 (Dec 1, 2026): the caller waits in silence while Sola is checked, and Twilio drops the
+  // call after 15 seconds, so the whole check (up to 3 looks) stays under CHECK_BUDGET_MS: shorter waits between looks,
+  // and each look of Sola's report gets only the time left (a slow Sola = "could not be checked", never a dropped call)
+  const checkStart = Date.now();
   for (let i = 0; i < 3 && c?.kind !== "paid"; i++) {
-    if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
+    const left = CHECK_BUDGET_MS - (Date.now() - checkStart);
+    if (i && left < 2_500) break;
+    if (i) await new Promise((r) => setTimeout(r, Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000))));
     try {
       const now = deps.now?.() ?? new Date();
       const used = await usedSolaRefs();
       for (const r of setAside) used.add(r);
-      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
+      const lookMs = Math.max(1_500, Math.min(5_000, CHECK_BUDGET_MS - (Date.now() - checkStart)));
+      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
@@ -541,11 +551,16 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .from(schema.phonepayAttempts)
     .where(gte(schema.phonepayAttempts.startedAt, new Date(from.getTime() - 15 * 60_000)));
   const someoneElse = others.some((o) => o.callSid !== attempt?.callSid && (!o.endedAt || o.endedAt >= from));
-  const safeToVoid = (c?.wrong.length ?? 0) === 1 && !someoneElse;
+  // Hotline deep check B item 12 (Dec 1, 2026): only a charge that clearly belongs to this caller (this caller's phone in
+  // Sola's Invoice field) is voided by itself; a charge typed by staff in Sola during the try, or with no phone, is never
+  // voided automatically: the Owner is emailed to check it
+  const callerTen = (attempt?.callerPhone ?? "").replace(/\D/g, "").slice(-10);
+  const isCallers = (t: { invoice: string | null }) => Boolean(callerTen) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === callerTen;
+  const safeToVoid = (c?.wrong.length ?? 0) === 1 && !someoneElse && isCallers(c!.wrong[0]);
   const voids: string[] = [];
   for (const t of c?.wrong ?? []) {
     if (!safeToVoid) {
-      voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): NOT voided, because ${someoneElse ? "another caller was paying by phone at the same time" : "more than one such charge was found"}. Please check it in Sola`);
+      voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): NOT voided, because ${someoneElse ? "another caller was paying by phone at the same time" : (c?.wrong.length ?? 0) > 1 ? "more than one such charge was found" : "it does not carry this caller's phone number (it may be a charge typed in Sola by staff)"}. Please check it in Sola`);
       continue;
     }
     const v = await solaVoid(t.refNum, deps.fetcher);
@@ -601,7 +616,9 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
  */
 export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch) {
   const tries = (await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId))).filter(
-    (a) => a.unclearRefs || ["unclear", "check_failed", "check_failed_seen"].includes(a.result ?? "") || ((a.solaSeen === "approved" || a.solaSeen === "silence") && a.result !== "paid"),
+    // Hotline deep check B item 10 (Dec 1, 2026): a declined try too (Sola approved it late after it was recorded
+    // declined, then the next try was paid: that late charge is voided, never a double charge)
+    (a) => a.unclearRefs || ["unclear", "check_failed", "check_failed_seen", "declined"].includes(a.result ?? "") || ((a.solaSeen === "approved" || a.solaSeen === "silence") && a.result !== "paid"),
   );
   if (!tries.length) return;
   const since = new Date(Math.min(...tries.map((a) => a.startedAt.getTime())) - 60_000);
@@ -864,13 +881,16 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
  * or the silence check) in the last 48 hours. A charge found is counted (the order shows as
  * paid and the link takes nothing), so nobody pays twice. Returns true when something was found and counted.
  */
-export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<boolean> {
+export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; alsoTryIds?: number[] } = {}): Promise<boolean> {
   if (!orderIds.length) return false;
   const rows = await db
     .select()
     .from(schema.phonepayAttempts)
     .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
-  const open = rows.filter((a) => a.orderId && (a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
+  // Hotline deep check B item 10 / Abraham Dec 1: before every new card try the previous try is looked at again too
+  // (alsoTryIds), whatever it was recorded as, so a late approval is found (paid) instead of charging the card again
+  const also = new Set(deps.alsoTryIds ?? []);
+  const open = rows.filter((a) => a.orderId && a.result !== "paid" && a.result !== "not_connected" && (also.has(a.id) || a.result === "unclear" || a.result === "check_failed" || (a.solaSeen === "silence" && a.result !== "paid")));
   let found = false;
   for (const a of open) {
     try {
@@ -886,4 +906,44 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
     }
   }
   return found;
+}
+
+/**
+ * Hotline deep check B item 9 (Dec 1, 2026): a phone card try nobody checked (the caller hung up on Sola's line, the
+ * call ended before our line took the result back) is checked in Sola's report: a charge found is recorded (paid), so
+ * an approved payment is never lost and its order never released unpaid. Used when the call ends (this call's tries),
+ * before a hold is released (those orders' tries) and by the 5-minute job (tries open for 20 minutes or more).
+ * Returns the orders found paid. Never throws.
+ */
+export async function checkOpenPhoneTries(where: { callSid?: string; orderIds?: number[]; olderThanMin?: number }, deps: { fetcher?: typeof fetch; now?: () => Date } = {}): Promise<number[]> {
+  const paid: number[] = [];
+  try {
+    const now = deps.now?.() ?? new Date();
+    const rows = await db
+      .select()
+      .from(schema.phonepayAttempts)
+      .where(
+        and(
+          isNull(schema.phonepayAttempts.result),
+          isNotNull(schema.phonepayAttempts.orderId),
+          gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - 48 * 3600_000)),
+          where.callSid ? eq(schema.phonepayAttempts.callSid, where.callSid) : undefined,
+          where.orderIds?.length ? inArray(schema.phonepayAttempts.orderId, where.orderIds) : undefined,
+        ),
+      );
+    const due = rows.filter((a) => !where.olderThanMin || now.getTime() - a.startedAt.getTime() >= where.olderThanMin * 60_000);
+    for (const a of due) {
+      try {
+        const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
+        const r = await checkPhonePayTry(a.orderId!, a.id, a.amountCents, { fetcher: deps.fetcher, waitMs: 0, now: () => new Date(Math.min(end, now.getTime())), recheck: true });
+        await db.update(schema.phonepayAttempts).set({ endedAt: a.endedAt ?? new Date() }).where(eq(schema.phonepayAttempts.id, a.id));
+        if (r.result === "paid") paid.push(a.orderId!);
+      } catch (e) {
+        console.error("[open phone try check]", (e as Error).message);
+      }
+    }
+  } catch (e) {
+    console.error("[open phone try check]", (e as Error).message);
+  }
+  return paid;
 }

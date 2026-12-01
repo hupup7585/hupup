@@ -625,7 +625,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "link_call_back": [],
  "link_emailed": [],
  "link_emailed_consented": [],
- "link_failed": [],
+ "link_failed": [
+  "lib/ivr/flow.ts"
+ ],
  "link_failed_email": [
   "lib/ivr/flow.ts"
  ],
