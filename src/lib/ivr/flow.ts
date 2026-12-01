@@ -975,13 +975,34 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   return true;
 }
 
+/** Item 28: Twilio says the caller's call has ended (completed, canceled, busy, failed, no-answer). Unknown = false. */
+async function callerGone(callerSid: string): Promise<boolean> {
+  try {
+    const { getTwilio } = await import("@/lib/twilio-client");
+    const client = getTwilio() as unknown as { calls?: (sid: string) => { fetch?: () => Promise<{ status?: string }> } } | null;
+    const call = client?.calls?.(callerSid);
+    if (!call?.fetch) return false;
+    const c = await call.fetch();
+    return ["completed", "canceled", "busy", "failed", "no-answer"].includes(String(c?.status ?? ""));
+  } catch {
+    return false;
+  }
+}
+
 /** The staff member takes the call: joined to the waiting caller; every other ringing staff phone stops. */
 async function bridgeStaff(vr: VR, callerSid: string, legSid: string): Promise<VR> {
   // Deep check 06:00 M43 (Nov 27, 2026): one database step claims the call, so when two staff press 1 at the same
   // moment exactly one is joined (before, both could claim it and each hung up the other's phone)
-  const r = await db.execute(sql`
+  // Hotline A item 28: a caller who already hung up (or left the queue) is never "joined": staff pressing 1 just after
+  // the hang-up got an empty queue. The queue exit's marks are checked in the same step, and Twilio is asked whether
+  // the caller's call is still live (a free look-up; if Twilio can't be asked, the marks decide, as before)
+  const gone = await callerGone(callerSid);
+  const r = gone
+    ? { rows: [] }
+    : await db.execute(sql`
     UPDATE call_sessions SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{staffBridged}', to_jsonb(${legSid}::text))
-    WHERE call_sid = ${callerSid} AND COALESCE(data->>'staffBridged', '') = '' AND status <> 'completed' RETURNING call_sid`);
+    WHERE call_sid = ${callerSid} AND COALESCE(data->>'staffBridged', '') = '' AND status <> 'completed'
+      AND COALESCE(data->>'callerLeftQueue', '') <> 'true' AND COALESCE(data->>'staffQueueDone', '') <> 'true' RETURNING call_sid`);
   if (!r.rows.length) {
     vr.hangup(); // someone else already took it, or the caller is gone
     return vr;
