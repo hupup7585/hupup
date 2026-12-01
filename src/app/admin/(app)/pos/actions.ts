@@ -362,6 +362,7 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
   const text = q.trim();
   if (text.length < 2) return [];
   const { sql, and, or, ilike } = await import("drizzle-orm");
+  const { likeEscape } = await import("@/lib/filter-params");
   const d = schema.directoryEntries;
   const { phoneQueryDigits } = await import("@/lib/phone-search");
   const pd = phoneQueryDigits(text); // however it is typed (Nov 24, 2026); start, local start or last 4 (Nov 25, 2026)
@@ -376,7 +377,7 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
   if (aq) {
     const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const wordCond = (w: string) => sql`${d.street} ~* ${`\\m(${streetWordForms(w).map(esc).join("|")})\\M`}`;
-    const place = [...(aq.zip ? [sql`${d.zip} = ${aq.zip}`] : []), ...(aq.town ? [ilike(d.town, `%${aq.town}%`)] : [])];
+    const place = [...(aq.zip ? [sql`${d.zip} = ${aq.zip}`] : []), ...(aq.town ? [ilike(d.town, `%${likeEscape(aq.town)}%`)] : [])];
     const houseIs = sql`upper(trim(${d.house})) = ${aq.house}`;
     // exact: this house on this street (every word), in the town / zip typed
     rows = await db.select().from(d).where(and(houseIs, ...aq.streetWords.map(wordCond), ...place)).limit(200);
@@ -387,8 +388,8 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
     rows = rows.slice(0, 12);
   } else {
     const conds = [];
-    if (digits.length >= 3) conds.push(or(phoneMatchSql(d.phone, digits), ilike(d.house, `${digits}%`))!);
-    for (const w of words) conds.push(or(ilike(d.lastName, `${w}%`), ilike(d.firstName, `${w}%`), ilike(d.street, `%${w}%`), ilike(d.yiddishLastName, `${w}%`), ilike(d.yiddishFirstName, `${w}%`))!);
+    if (digits.length >= 3) conds.push(or(phoneMatchSql(d.phone, digits), ilike(d.house, `${likeEscape(digits)}%`))!);
+    for (const w of words) { const e = likeEscape(w); conds.push(or(ilike(d.lastName, `${e}%`), ilike(d.firstName, `${e}%`), ilike(d.street, `%${e}%`), ilike(d.yiddishLastName, `${e}%`), ilike(d.yiddishFirstName, `${e}%`))!); } // Admin bug 1
     if (!conds.length) return [];
     rows = await db.select().from(d).where(and(...conds)).orderBy(d.lastName, d.firstName, d.id).limit(12);
   }

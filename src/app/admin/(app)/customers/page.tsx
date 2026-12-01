@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { formatPhone } from "@/lib/phone";
+import { likeContains } from "@/lib/filter-params";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const me = await requireStaff(["owner", "secretary"]);
   const owner = me.role === "owner";
   const { q } = await searchParams;
-  const like = q?.trim() ? `%${q.trim()}%` : null;
+  const like = q?.trim() ? likeContains(q) : null; // Admin bug 1: % and _ are searched as typed
   // A phone number however it is typed (Nov 24, 2026). Nov 25, 2026: matched at the start of the number, the start of
   // the 7-digit local part, or the last 4 (never the middle), on the customer's phone and any number on their orders;
   // best match first (exact, starts with, last 4), then newest.

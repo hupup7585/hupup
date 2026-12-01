@@ -1,6 +1,7 @@
 import { phoneQueryDigits } from "@/lib/phone-search";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { likeContains } from "@/lib/filter-params";
 
 /**
  * Text conversations for /admin/messages, grouped by the customer's number (contact_phone).
@@ -18,7 +19,7 @@ const CATALOG_TEXT = sql`regexp_replace(lower(coalesce(m2.body, '')), '[^a-z]', 
 export type ThreadView = "conversations" | "catalog" | "all";
 
 export async function listThreads(q?: string, limit = 200, view: ThreadView = "all"): Promise<ThreadRow[]> {
-  const like = q?.trim() ? `%${q.trim()}%` : null;
+  const like = q?.trim() ? likeContains(q) : null; // Admin bug 1: % and _ are searched as typed
   const pd = phoneQueryDigits(q); // however it is typed (Nov 24, 2026); start, local start or last 4 only (Nov 25, 2026)
   const digits = pd && pd.length >= 3 ? pd : "";
   const { phoneMatchSql, phoneRankSql } = await import("@/lib/phone-search-sql");

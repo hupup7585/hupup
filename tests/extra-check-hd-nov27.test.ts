@@ -48,6 +48,19 @@ describe("HD1: drivers see no money lines", () => {
     // everyday words in directions stay
     expect(driverNotes("The total driveway is gravel. Tip: use the back gate. Balance the slide on the lawn.")).toBe("The total driveway is gravel. Tip: use the back gate. Balance the slide on the lawn.");
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('staff.role === "delivery" ? driverNotes(o.notes) : o.notes');
+    // Admin bug 2 (Dec 1, 2026, deep check 11-28 18:00 HD1): a gate code in the same sentence as a money note is never
+    // hidden; the money part and any amount are left out
+    expect(driverNotes("Gate code 4411, second payment of $50.00 came in: refund it.")).toBe("Gate code 4411");
+    expect(driverNotes("Gate code 4411 $50.00 second payment refund it")).not.toMatch(/\$|50/);
+    expect(driverNotes("Gate code 4411 $50.00 second payment refund it")).toMatch(/^Gate code 4411/);
+    expect(driverNotes("Gate code 4411 paid 50.00 of 120.00")).toMatch(/^Gate code 4411/);
+    expect(driverNotes("Gate code 4411 paid 50.00 of 120.00")).not.toMatch(/50\.00|120/);
+    expect(driverNotes("Lockbox code 7788 - deposit $100 paid")).toBe("Lockbox code 7788");
+    expect(driverNotes("Gate code 4411, $50.00 due")).toBe("Gate code 4411");
+    expect(driverNotes("Gate code 12.34. Paid 50.00 of 120.00")).toBe("Gate code 12.34.");
+    expect(driverNotes("Back door, ring twice. Gate code 4411. Second payment of $50.00 came in: refund it.")).toBe("Back door, ring twice. Gate code 4411.");
+    // a money note with no way in is still hidden whole
+    expect(driverNotes("Paid $50.00 of $120.00. Ring twice.")).toBe("Ring twice.");
   });
 });
 

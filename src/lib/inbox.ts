@@ -2,6 +2,7 @@ import { htmlToText } from "@/lib/inbox-format";
 import PostalMime from "postal-mime";
 import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { likeContains } from "@/lib/filter-params";
 import { config } from "@/lib/config";
 import { sendEmail, EMAIL_REPLY_TO } from "@/lib/notify";
 import { handleCatalogEmail } from "@/lib/catalog-send";
@@ -225,7 +226,7 @@ export async function inboxUnreadCount(): Promise<number> {
 export async function listInbox(q?: string, limit = 200) {
   const term = q?.trim();
   const where = term
-    ? or(ilike(schema.inboxEmails.fromAddress, `%${term}%`), ilike(schema.inboxEmails.fromName, `%${term}%`), ilike(schema.inboxEmails.subject, `%${term}%`), ilike(schema.inboxEmails.textBody, `%${term}%`))
+    ? or(ilike(schema.inboxEmails.fromAddress, likeContains(term)), ilike(schema.inboxEmails.fromName, likeContains(term)), ilike(schema.inboxEmails.subject, likeContains(term)), ilike(schema.inboxEmails.textBody, likeContains(term))) // Admin bug 1
     : undefined;
   return db.select().from(schema.inboxEmails).where(where).orderBy(desc(schema.inboxEmails.receivedAt), desc(schema.inboxEmails.id)).limit(limit);
 }
@@ -526,7 +527,7 @@ export async function sendScheduledEmails(now = new Date()) {
   // emails due then keep their time and go out on the first run after
   const { bookingLock } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");
-  if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbes or Yom Tov" };
+  if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbos or Yom Tov" }; // Admin bug 5: shown in Admin's job results, written Shabbos
   const due = await db.select().from(d).where(and(isNull(d.discardedAt), isNull(d.sentReplyId), sql`${d.sendAt} IS NOT NULL AND ${d.sendAt} <= ${now}`));
   let sent = 0;
   for (const x of due) {

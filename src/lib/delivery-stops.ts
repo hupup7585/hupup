@@ -28,13 +28,30 @@ export function driverNotes(notes: string | null | undefined): string {
   // next one, so a money line can't hide the gate code above it), and only money words hide a sentence (everyday words
   // like "total", "tip" or "balance" in directions stay)
   const money = /\$\s?\d|\b\d+\.\d{2}\b|\b(paid|unpaid|payment|payments|pay link|payment link|refund|refunds|refunded|sola|stripe|card ending|overpayment|deposit)\b/i;
+  // Admin bug 2 (Dec 1, 2026, deep check 11-28 18:00 HD1): a sentence that gives a way in (gate, door or lockbox code,
+  // keypad, buzzer...) is never hidden whole. Its money parts (between commas, semicolons or dashes) are left out and
+  // any dollar amount still in it is removed, so the driver keeps the code and still sees no prices.
+  const access = /\b(gate|code|codes|door|lock|lockbox|keypad|buzz|buzzer|intercom|entry|entrance|passcode|password|combo|combination)\b/i;
+  const dollars = /\$\s?\d[\d,]*(?:\.\d{1,2})?/g;
+  const moneyPart = (t: string) => /\$\s?\d/.test(t) || /\b(paid|unpaid|payment|payments|pay link|payment link|refund|refunds|refunded|sola|stripe|card ending|overpayment|deposit)\b/i.test(t);
+  const keepAccess = (sentence: string) =>
+    sentence
+      .split(/\s*(?:[,;]|\s[-–—]\s)\s*/)
+      .filter((part) => part.trim() && (access.test(part) || !moneyPart(part)))
+      .map((part) => part.replace(dollars, ""))
+      .map((part) => (moneyPart(part) ? part.replace(/\b\d+\.\d{2}\b/g, "") : part)) // "paid 50.00" in the same part
+      .join(", ")
+      .replace(/\s{2,}/g, " ")
+      .replace(/\s+([,.!?])/g, "$1")
+      .trim();
   return notes
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((line) =>
       line
         .split(/(?<=[.!?])\s+/)
-        .filter((s) => s.trim() && !money.test(s))
+        .map((s) => (s.trim() && money.test(s) && access.test(s) ? keepAccess(s) : s))
+        .filter((s) => s.trim() && (access.test(s) || !money.test(s)))
         .join(" ")
         .trim(),
     )

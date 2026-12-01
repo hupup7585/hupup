@@ -15,7 +15,15 @@ export function cleanFilters<T extends { status?: string; from?: string; to?: st
 
 /** Extra check HD9: "contains" search text for ILIKE, with %, _ and \ taken as the characters themselves. */
 export function likeContains(q: string): string {
-  return `%${q.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+  return `%${likeEscape(q.trim())}%`;
+}
+
+/**
+ * Admin bug 1 (Dec 1, 2026): the escaping on its own, for searches that build their own pattern (a "starts with"
+ * search, or text that is already trimmed). Every Admin search uses this or likeContains.
+ */
+export function likeEscape(q: string): string {
+  return q.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
 /**
