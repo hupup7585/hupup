@@ -77,6 +77,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
+        // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
+        setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { label: m.setupLabel(s) } : null; })()}
       />
       {editing && editStatus && (await (async () => {
         // Edit order: Add Service (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): the order's services and the Services list

@@ -134,6 +134,20 @@ describe("every path", () => {
     expect((await row("RE3a")).notifiedAt).toBeNull(); // the replaced take never goes out
   });
 
+  it("Hotline A item 20: # then 3 (delete and re-record), records nothing and hangs up: the deleted message is never sent to staff", async () => {
+    const b = (await mainBox()).id;
+    await call("vm-recorded", rec("RE20", { Digits: "#" }), `b=${b}`);
+    await ready("RE20", b);
+    expect(plain(await call("vm-option", { Digits: "3" }))).toMatch(/<Record [^>]*finishOnKey="#"/);
+    // nothing recorded, the caller hangs up
+    await call("vm-recorded", { Digits: "hangup" }, `b=${b}`);
+    h.session.status = "completed";
+    await handleCallStatus(h.session.callSid, "completed");
+    expect((await row("RE20")).state).toBe("replaced");
+    expect((await row("RE20")).notifiedAt).toBeNull();
+    expect(h.emails.filter((e) => /voicemail/i.test(e.subject))).toHaveLength(0);
+  });
+
   it("# then hang up: kept as a voicemail, with Abraham's note on the email and text alert", async () => {
     const b = (await mainBox()).id;
     await call("vm-recorded", rec("RE4", { Digits: "#" }), `b=${b}`);

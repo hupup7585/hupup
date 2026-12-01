@@ -36,7 +36,9 @@ describe("M16: 4th Sunday free counts only booked and paid Sundays", () => {
 describe("M20: voicemail box password, a burst of guesses", () => {
   it("only 3 guesses are ever compared before the lock, even the right one inside a burst", async () => {
     const { checkBoxPin } = await import("@/lib/vm-boxes");
-    const [box] = await db.insert(schema.voicemailBoxes).values({ name: "M20 box", boxNumber: "620" }).returning();
+    const [b0] = await db.insert(schema.voicemailBoxes).values({ name: "M20 box", boxNumber: "620" }).returning();
+    await (await import("@/lib/vm-boxes")).setBoxPin(b0.id, "1234"); // item 13: no default password
+    const [box] = await db.select().from(schema.voicemailBoxes).where((await import("drizzle-orm")).eq(schema.voicemailBoxes.id, b0.id));
     const results = await Promise.all(["1111", "2222", "3333", "1234", "1234"].map((pin) => checkBoxPin(box, pin)));
     expect(results.filter((r) => r === "ok").length).toBeLessThanOrEqual(1);
     expect(results.filter((r) => r !== "locked").length).toBeLessThanOrEqual(3);
