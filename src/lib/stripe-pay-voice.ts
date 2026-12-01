@@ -183,36 +183,32 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
     if (result === "success" && body.PaymentConfirmationCode) {
       const code = body.PaymentConfirmationCode;
-      // Duplicate protection: claim the payment ID first, in one atomic update. A repeated result (or two arriving at
-      // the same moment) finds it already claimed, so the order is never marked paid twice.
-      let claimed = group
-        ? await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id })
-        : [];
-      // Bug 4 (Dec 1, 2026, Hark for Abraham): every day of the order already carried another Stripe payment (an earlier
-      // keypad charge), so this charge claimed nothing and was never recorded: no money on the order and no overpaid
-      // email to the Owner, while the card was charged. A new payment ID is claimed once in the activity log instead
-      // (a repeat of the same result finds it claimed), then counted like any payment: an overpayment emails the Owner
-      // to refund it and sends the customer nothing new; a balance still owed is paid and confirmed as usual.
-      if (!claimed.length && group && !group.orders.some((d) => d.order.stripePaymentId === code)) {
-        const first = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-keypad:${code}`}))`);
-          const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`);
-          if (seen.rows.length) return false;
-          await tx.insert(schema.auditLog).values({ action: "payment.stripe_keypad_claim", entityType: "order", entityId: String(orderId), after: { code, orders: ids, note: "a further Stripe keypad charge on an order that already has a Stripe payment" } });
-          return true;
-        });
-        if (first) claimed = [{ id: orderId }];
-      }
-      if (claimed.length && group) {
+      // Hotline Deep Check A item 34 (Dec 2026): the money is recorded FIRST, then the payment ID is claimed. Claiming
+      // first meant a run that stopped between the two (an error, a time-out) left the ID claimed with no money on the
+      // order, and a repeat of the result then counted nothing while the card was charged. markGroupPaid is safe to
+      // repeat with the same reference (a reference already booked on a day is not counted again).
+      const claimedInLog = async () =>
+        (await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`)).rows.length > 0;
+      const repeat = !group || group.orders.some((d) => d.order.stripePaymentId === code) || (await claimedInLog());
+      if (!repeat && group) {
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
         // Hark for Abraham, Nov 30, 2026, 10:23 PM: the Stripe payment id is saved as the payment's reference (Books and the
-        // order's payment list), so staff never type it; a repeated result is never counted twice (claimed above)
+        // order's payment list), so staff never type it
         const counted = await markGroupPaid(orderId, cents, "stripe", code);
-        await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
-        // Deep check 09:00 P32: money on an order already paid in full (paid by the link while the caller was in the
-        // keypad payment) is an overpayment: the Owner is emailed to refund it and the customer gets no second "paid"
-        // notice or receipt (as on the Sola paths)
+        // Duplicate protection: the payment ID is claimed on the days without one, in one atomic update. Bug 4 (Dec 1,
+        // 2026): every day already carried another Stripe payment, so the new ID is claimed once in the activity log
+        const claimed = await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id });
+        if (!claimed.length)
+          await db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-keypad:${code}`}))`);
+            const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`);
+            if (!seen.rows.length) await tx.insert(schema.auditLog).values({ action: "payment.stripe_keypad_claim", entityType: "order", entityId: String(orderId), after: { code, orders: ids, note: "a further Stripe keypad charge on an order that already has a Stripe payment" } });
+          });
+        // Deep check 09:00 P32: money on an order already paid in full is an overpayment: the Owner is emailed to refund
+        // it and the customer gets no second "paid" notice or receipt (as on the Sola paths). A result arriving twice at
+        // the same moment: the second finds the reference booked (duplicate), so the notices go out once
         const fresh = counted.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
+        await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
         if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)
