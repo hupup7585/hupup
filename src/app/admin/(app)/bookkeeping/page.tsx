@@ -612,6 +612,10 @@ async function Equipment({ year }: { year: number }) {
   const all = await entriesBetween("2000-01-01", todayISO());
   const profit = await incomeByItem(all);
   const dep = await depreciation(year);
+  // Deep check Nov 30 17:58 D10: in the current year "Depreciation so far" and "Value now" are as of this month (they
+  // showed the Dec 31 figures); "Depreciation {year}" stays the whole year for the accountant
+  const today = todayISO();
+  const nowDep = Number(today.slice(0, 4)) === year ? new Map((await depreciation(year, Number(today.slice(5, 7)))).map((q) => [q.id, q])) : null;
   return (
     <>
       <Steps steps={["When you buy a rental item or other equipment (trailer, blower), add it under Add equipment.", "Choose the rental item from the list, or type a name for other equipment.", "Repairs are not entered here: enter them as an expense and choose the item.", "Profit per item and the Depreciation list update by themselves; give the list to the accountant."]} />
@@ -638,7 +642,7 @@ async function Equipment({ year }: { year: number }) {
         <Table head={["Item", "Times rented", "Income", "Repairs", "Purchase cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
-        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so far", "Value now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money(q.accumulatedCents), money(q.bookValueCents)])} />
+        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so far", "Value now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
       </Card>
     </>
   );

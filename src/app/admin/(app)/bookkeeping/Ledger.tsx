@@ -172,7 +172,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
           empty="Nothing posted yet."
           minWidth={480}
           rows={[
-            ...tb.lines.map((l) => [l.code, <a key="a" className="text-navy underline" href={`/admin/bookkeeping?tab=gl&account=${l.id}&from=${from}&to=${to}`}>{l.name}</a>, l.debitCents ? money(l.debitCents) : "", l.creditCents ? money(l.creditCents) : ""]),
+            ...tb.lines.map((l) => [l.code, <a key="a" className="text-navy underline" href={`/admin/bookkeeping?tab=gl&account=${l.id}&from=${from}&to=${to}&asOf=${asOf}`}>{l.name}</a>, l.debitCents ? money(l.debitCents) : "", l.creditCents ? money(l.creditCents) : ""]),
             ...(tb.lines.length ? [["", <b key="t">Total</b>, <b key="d">{money(tb.debitCents)}</b>, <b key="c">{money(tb.creditCents)}</b>]] : []),
           ]}
         />

@@ -62,7 +62,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     weeklyRevenue(today),
     leaderboard(from, to),
     channelSplit(from, to),
-    listOrders({ status: "OPEN", from: today, limit: 8 }),
+    // Deep check Nov 30 17:58 D3: the next 8 open orders (soonest first), not the 8 furthest off
+    listOrders({ status: "OPEN", from: today, limit: 8, soonestFirst: true }),
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);

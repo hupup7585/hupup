@@ -40,7 +40,7 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
     }
     // the order changed and nothing was paid on the old invoice: it is voided (kept on record) and a new one made
     // (the same way Bookkeeping's Void does it)
-    await db.update(schema.bookInvoices).set({ status: "void", notes: sql`${"VOID: Replaced by a newer invoice: the order changed"} || CASE WHEN COALESCE(${schema.bookInvoices.notes}, '') = '' THEN '' ELSE ${"\n"} || ${schema.bookInvoices.notes} END` }).where(eq(schema.bookInvoices.id, last.id)); // deep check Nov 29 14:58 V18 (U14 rest): earlier notes kept
+    await db.update(schema.bookInvoices).set({ status: "void", notes: sql`${"Void: Replaced by a newer invoice: the order changed"} || CASE WHEN COALESCE(${schema.bookInvoices.notes}, '') = '' THEN '' ELSE ${"\n"} || ${schema.bookInvoices.notes} END` }).where(eq(schema.bookInvoices.id, last.id)); // deep check Nov 29 14:58 V18 (U14 rest): earlier notes kept
     const { bookAudit } = await import("@/lib/books");
     await bookAudit(userId, "invoice_voided", "book_invoice", last.id, { reason: "Replaced by a newer invoice: the order changed", orderId });
   }

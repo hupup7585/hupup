@@ -6,7 +6,7 @@ import { addDays, todayISO } from "@/lib/dates";
 import { ensurePriced, pricingProblem } from "@/lib/order-pricing";
 
 import { revalidatePath } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/db/schema";
@@ -112,6 +112,18 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   const needsHoldEnd = (status === "HOLD" || status === "PENDING_PAYMENT") && wasOccupying && !(full.order.holdExpiresAt && full.order.holdExpiresAt > new Date());
   const extra = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : keepsStaffHold ? { linkHoldKind: "staff_hold" as const } : needsHoldEnd ? { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) } : {};
   await setOrderStatus(orderId, status, extra, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  // Deep check Nov 30 17:58 D22: one delivery charge per booking sits on its first day; a booking day cancelled here
+  // moves it: the booking's days still waiting with nothing paid are priced again together (in date order), so the
+  // new first day carries it (the other days' link charged no delivery at all)
+  if (status === "CANCELLED" && full.order.paymentGroupId) {
+    const again = await db
+      .update(schema.orders)
+      .set({ totalCents: null })
+      .where(and(eq(schema.orders.paymentGroupId, full.order.paymentGroupId), eq(schema.orders.status, "PENDING_PAYMENT"), eq(schema.orders.paidCents, 0)))
+      .returning({ id: schema.orders.id, d: schema.orders.eventDate });
+    const { ensurePriced } = await import("@/lib/order-pricing");
+    for (const r of again.sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)) await ensurePriced(r.id);
+  }
   // Deep check 0600 M57: an order brought back straight to Delivered gets its units too (Confirmed already does)
   if (status === "DELIVERED" && !wasOccupying) await (await import("@/lib/units")).assignUnits(orderId, { quiet: true });
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.status", entityType: "order", entityId: String(orderId), before: { status: full.order.status }, after: { status, reason: why || null } });

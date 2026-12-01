@@ -207,14 +207,15 @@ export async function solaApprovedBetween(from: Date, to: Date, fetcher: typeof 
   }));
 }
 
-/** A card sale that still stands: not voided, not a refund, void, credit or adjustment (no kind given: a sale, as before). */
+/**
+ * A card sale that still stands: not voided, not a refund, void, credit or adjustment (no kind given: a sale, as before).
+ * Deep check Nov 30 17:58 D7: an authorization only (cc:authonly) moves no money, so it is never a payment; the capture
+ * that follows it does move the money and still counts.
+ */
 export function isSaleTxn(t: Pick<SolaTxn, "command" | "voided" | "amountCents">): boolean {
   if (t.voided || t.amountCents <= 0) return false;
-  // Deep check Nov 30 5:58 PM D7: only a SALE counts, the same rule as Sola's notice (sola.ts isSaleCommand); an
-  // auth-only (money held, never captured) or a capture of one is not a card sale of ours and is never recorded
-  return !t.command || isSaleCommandText(t.command);
+  return !t.command || !/refund|void|credit|adjust|save|returned|auth/i.test(t.command);
 }
-const isSaleCommandText = (command: string) => /^(cc|check|ach|ebt|gift)?:?sale$/.test(command.trim().toLowerCase());
 
 /**
  * Which Sola payment is this caller's? Same amount to the cent, made during the call window; the order number wins

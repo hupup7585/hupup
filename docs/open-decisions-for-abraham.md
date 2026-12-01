@@ -15,12 +15,14 @@ card form, and the server rejects any payment attempt. Right after Shabbes / Yom
    these exact words").
 2. **Item hold on a link that would expire during Shabbes / Yom Tov.** Kept or released? Not decided: today's hold
    rules are unchanged (the hold ends at its normal time).
-3. **Website checkout in the same window.** Should website checkout also close from the cut-off until Shabbes / Yom
-   Tov ends? Not decided: website checkout is unchanged.
+3. **ANSWERED (Nov 28, 2026, 11:05 PM; `docs/website-open-decisions.md` W2, built in `src/lib/website-checkout-window.ts`;
+   deep check Nov 30 17:58 D24).** Was: Should website checkout also close from the cut-off until Shabbes / Yom Tov
+   ends?
 
 ## Seasonal offers confirmation and first texts (Nov 27, 2026, items 3 and 5): built as asked, please confirm
 
-- **Website sign-up box.** The website box still uses the YES double opt-in (SMS v3): the box sends the "reply YES"
+- **Website sign-up box. ANSWERED: decision 17 (Abraham, Nov 29, 2026, 10:53 PM ET): a website sign-up is enrolled
+  right away, with no YES (`src/app/text-alerts/actions.ts`; deep check Nov 30 17:58 D24).** Was: The website box still uses the YES double opt-in (SMS v3): the box sends the "reply YES"
   request, and the approved sign-up confirmation goes out when the customer replies YES (that is when the number
   joins). Say if the box should sign up straight away instead.
 - **First text a number ever gets.** It now ends with exactly " Reply STOP to stop, or HELP for help." (catalog,

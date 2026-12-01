@@ -13,8 +13,9 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ file: string }> }) {
   await params; // any old link (any number or name) opens the current catalog
-  const f = await currentCatalog();
-  const data = f?.complete ? await catalogPdfBytes(f.id) : null;
+  // Deep check Nov 30 17:58 D13: the database or file storage down gives this link's own "Not found", never a bare error page
+  const f = await currentCatalog().catch(() => null);
+  const data = f?.complete ? await catalogPdfBytes(f.id).catch(() => null) : null;
   if (!f || !data) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   const name = f.fileName.replace(/[^\w .()-]/g, "_");
   return new Response(new Uint8Array(data), {

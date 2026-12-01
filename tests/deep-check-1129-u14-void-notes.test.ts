@@ -34,11 +34,11 @@ describe("U14: void keeps the notes", () => {
     await act(A.voidInvoiceAction(form({ id: String(i.id), reason: "typed twice" })));
     const [vi2] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, i.id));
     expect(vi2.status).toBe("void");
-    expect(vi2.notes).toBe("VOID: typed twice\nHall on Bakertown Rd");
+    expect(vi2.notes).toBe("Void: typed twice\nHall on Bakertown Rd");
     const [b] = await db.insert(schema.bookBills).values({ vendor: "Gas Co", billDate: "2026-06-01", dueDate: "2026-06-30", amountCents: 5000, status: "open" }).returning();
     await act(A.voidBillAction(form({ id: String(b.id), reason: "wrong vendor" })));
     const [vb] = await db.select().from(schema.bookBills).where(eq(schema.bookBills.id, b.id));
-    expect(vb.notes).toBe("VOID: wrong vendor");
+    expect(vb.notes).toBe("Void: wrong vendor");
   });
 });
 
@@ -50,7 +50,7 @@ describe("D24: void only an existing, open record", () => {
     await act(A.voidInvoiceAction(form({ id: String(i.id), reason: "one" })));
     await act(A.voidInvoiceAction(form({ id: String(i.id), reason: "two" })));
     const [v] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, i.id));
-    expect(v.notes).toBe("VOID: one\nx");
+    expect(v.notes).toBe("Void: one\nx");
     const before = (await db.select().from(schema.auditLog)).length;
     await act(A.voidInvoiceAction(form({ id: "999999", reason: "none" })));
     await act(A.voidBillAction(form({ id: "999999", reason: "none" })));

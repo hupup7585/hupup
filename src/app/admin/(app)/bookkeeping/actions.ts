@@ -245,9 +245,9 @@ export async function payInvoiceAction(f: FormData) {
   });
 }
 
-/** "VOID: reason", then the notes the invoice or bill already had (deep check Nov 29 U14). */
+/** "Void: reason", then the notes the invoice or bill already had (deep check Nov 29 U14). */
 function voidNotes(col: AnyColumn, reason: string) {
-  return sql`${`VOID: ${reason}`} || CASE WHEN COALESCE(${col}, '') = '' THEN '' ELSE ${"\n"} || ${col} END`;
+  return sql`${`Void: ${reason}`} || CASE WHEN COALESCE(${col}, '') = '' THEN '' ELSE ${"\n"} || ${col} END`;
 }
 
 export async function voidInvoiceAction(f: FormData) {
