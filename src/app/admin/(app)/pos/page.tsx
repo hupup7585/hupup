@@ -51,7 +51,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
-      <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order #${orderNumber(editing.orderId)}` : "New Booking"}</h1>
+      <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order Number ${orderNumber(editing.orderId)}` : "New Booking"}</h1>
       {lock.locked && (
         <p className="card mb-5 border-2 border-[#C83A2F] p-4 font-semibold text-[#5C1A14]" data-booking-locked>
           {/* Admin bug 5 (Z15): written "Shabbos" */}

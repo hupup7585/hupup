@@ -71,7 +71,7 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
           </>
         )}
         {msg && !msg.ok && <p className="font-semibold text-coral-dark">{msg.message}</p>}
-        <Link className="underline" href={orderPath(props.orderId)}>Open order for a payment link or another way to pay</Link>
+        <Link className="underline" href={orderPath(props.orderId)}>Open Order for a Payment Link or Another Way to Pay</Link>
       </div>
     );
 
@@ -105,7 +105,7 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
         )}
         {!props.isOwner && <p>The Owner can refund it on the order page.</p>}
         {msg && <p className={`font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
-        <Link className="underline" href={orderPath(props.orderId)}>Open order</Link>
+        <Link className="underline" href={orderPath(props.orderId)}>Open Order</Link>
       </div>
     );
   return null;
