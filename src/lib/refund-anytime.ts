@@ -75,7 +75,7 @@ export async function refundablePayments(orderId: number): Promise<RefundablePay
 /** The confirm screen's words: amount, card ending or way, order number. */
 export function refundConfirmLines(p: Pick<RefundablePayment, "kind" | "last4" | "provider">, cents: number, orderNo: string): string[] {
   const to = p.kind === "card" ? `to the card ending ${p.last4 ?? "(not known)"} (${p.provider === "stripe" ? "Stripe" : "Sola"})` : `in ${p.kind}`;
-  return [`Order #${orderNo}`, `Refund ${money(cents)} ${to}? This cannot be undone.`];
+  return [`Order number ${orderNo}`, `Refund ${money(cents)} ${to}? This cannot be undone.`];
 }
 
 export class RefundAnytimeError extends Error {}

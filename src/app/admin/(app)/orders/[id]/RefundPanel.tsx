@@ -67,7 +67,7 @@ export default function RefundPanel(props: { orderId: number; orderNo: string; p
       {cardBlocked(pay) && props.notReadyReason && <p className="mt-2 text-sm"><b>Not active yet:</b> {props.notReadyReason}</p>}
       {ask && (
         <div role="alertdialog" aria-label="Confirm refund" className="mt-3 rounded-lg border-2 border-coral bg-[#FDF1EF] p-3" data-refund-confirm>
-          <p className="text-sm">Order #{props.orderNo}</p>
+          <p className="text-sm">Order number {props.orderNo}</p>
           <p className="font-bold">
             Refund {money(ask.cents)} {to(ask.pay)}? This cannot be undone.
           </p>

@@ -60,7 +60,7 @@ describe("refund anytime, any amount", () => {
     const id = await paidOrder([["sola", 8650, "11230184899", "4242"]]);
     const [p] = await refundablePayments(id);
     expect(p).toMatchObject({ key: "card:11230184899", kind: "card", last4: "4242", leftCents: 8650 });
-    expect(refundConfirmLines(p, 2000, "1102")).toEqual(["Order #1102", "Refund $20.00 to the card ending 4242 (Sola)? This cannot be undone."]);
+    expect(refundConfirmLines(p, 2000, "1102")).toEqual(["Order number 1102", "Refund $20.00 to the card ending 4242 (Sola)? This cannot be undone."]);
     const { f, calls } = sola();
     await refundPayment({ orderId: id, key: p.key, cents: 2000, reason: "Customer asked", userId: 7, fetcher: f });
     expect(calls).toEqual([{ cmd: "cc:refund", ref: "11230184899", amount: "20.00" }]);
@@ -105,7 +105,7 @@ describe("refund anytime, any amount", () => {
     const pays = await refundablePayments(id);
     expect(pays.map((p) => [p.kind, p.leftCents])).toEqual([["card", 6000], ["cash", 4000]]);
     const cash = pays.find((p) => p.kind === "cash")!;
-    expect(refundConfirmLines(cash, 1500, "1200")).toEqual(["Order #1200", "Refund $15.00 in cash? This cannot be undone."]);
+    expect(refundConfirmLines(cash, 1500, "1200")).toEqual(["Order number 1200", "Refund $15.00 in cash? This cannot be undone."]);
     const { f, calls } = sola();
     await refundPayment({ orderId: id, key: cash.key, cents: 1500, reason: "item missing", userId: 2, fetcher: f });
     expect(calls).toEqual([]);
