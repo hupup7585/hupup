@@ -1277,6 +1277,18 @@ const cutoffFree = (action: string) => CUTOFF_FREE.has(action) || /^(vm|vma|voic
 export const MULTI_KEY_WAIT_SECONDS = 2;
 
 /**
+ * Phone bug 5 (HU7, Dec 1, 2026): in a list of 10 or more choices, only a first key that starts a two-digit choice
+ * (1 for 10-19, 2 for 20-29 when there are that many) waits for a second digit, the jumping-balloon way (balloon-key):
+ * a short wait, pound skips it, nothing = the first key alone. Any other key acts at once. True when the wait was set.
+ */
+function waitSecondDigit(vr: VR, d: string, count: number, action: (k: string) => string): boolean {
+  if (!/^[1-9]$/.test(d) || Number(d) * 10 > count) return false;
+  vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerTwoDigit"), finishOnKey: "#", action: action(d), method: "POST", actionOnEmptyResult: true });
+  vr.redirect({ method: "POST" }, action(d));
+  return true;
+}
+
+/**
  * Admin handoff Phase 4, phone part (Nov 28, 2026): the Owner's Catalog > Item types. Only what the Owner set
  * explicitly is returned; anything not set (undefined) keeps each phone step's own name rule below, unchanged.
  */
@@ -3515,7 +3527,8 @@ const handlers: Record<string, Handler> = {
       return bookNoInput(vr, ctx, "category", { c, f: f ?? undefined });
     }
     // 10 or more items (Abraham, Nov 17, 2026): two-key choices (10, 11, 12) work; a single key acts after a short wait
-    const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }), items.length > 9 ? { numDigits: 2, timeout: T(vr, "timerTwoDigit") } : {});
+    // HU7: one key at a time; only a key that starts a two-digit choice waits for the second (category-choice)
+    const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }));
     if ((await setKind(cat.id)) ? (await setKind(cat.id)) === "paddle_boat" : /paddle/i.test(cat.name)) sp(g, ctx, "paddle_open"); // Nov 22, 2026: "Here are our paddle boat packages."
     else sp(g, ctx, "book_category_list", { category: cat.spokenName || cat.name });
     sp(g, ctx, "cart_key"); // Abraham (Phone Menu v3): the cart line before the items and again after them
@@ -3637,12 +3650,15 @@ const handlers: Record<string, Handler> = {
 
   async "category-choice"(ctx, vr) {
     const c = Number(ctx.query.get("c"));
-    const d = ctx.body.Digits;
+    // HU7: k = the first key of a two-digit choice; the second key (or none, or pound) comes with this request
+    const k = ctx.query.get("k");
+    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "category", { c, f: ctx.query.get("f") ?? undefined }); // keeps the "free that date" filter (audit L3)
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     const f = ctx.query.get("f") ?? undefined; // P21: the "free that date" filter stays on every way back
     if (d === "0") return back(vr, "cart", { c, f }); // after the cart, the same item list plays again
     const items = await listItems(c, ctx.query.get("f"));
+    if (!k && items.length > 9 && !(await isLaserBase(c)) && waitSecondDigit(vr, d, items.length, (x) => url("category-choice", { c, f, k: x }))) return vr;
     const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items, (await phoneItemTypes()).products).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
@@ -4362,7 +4378,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "cart_empty");
       return back(vr, "book");
     }
-    const g = keypad(vr, url("remove-choice"), lines.length > 9 ? { numDigits: 2, timeout: T(vr, "timerTwoDigit") } : {});
+    const g = keypad(vr, url("remove-choice")); // HU7: only a key that starts a two-digit choice waits (remove-choice)
     if (lines.length === 1) sp(g, ctx, "remove_count_one"); // "one, item" (Nov 22, 2026)
     else sp(g, ctx, "remove_count", { amount: lines.length });
     // Abraham, Nov 22, 2026: the date only when the same item is in the cart for two different days
@@ -4373,9 +4389,11 @@ const handlers: Record<string, Handler> = {
   },
 
   async "remove-choice"(ctx, vr) {
-    const d = (ctx.body.Digits ?? "").replace(/#/g, "");
+    const k = ctx.query.get("k"); // HU7: the first key of a two-digit choice
+    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "").replace(/#/g, "");
     if (d.startsWith("*")) return back(vr, "cart");
     const lines = await cartLines(ctx);
+    if (!k && lines.length > 9 && waitSecondDigit(vr, d, lines.length, (x) => url("remove-choice", { k: x }))) return vr;
     const l = /^\d{1,2}$/.test(d) ? lines[Number(d) - 1] : undefined;
     if (!l) {
       if (!d) return noInput(vr, ctx, "remove");
