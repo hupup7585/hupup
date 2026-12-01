@@ -12,7 +12,9 @@ import { formatPhone } from "@/lib/phone";
  * Delivered or Picked-up order can only get more items (its date, its items' quantities and the customer stay as they
  * are), everything else can be changed as before.
  */
-export const EDIT_BLOCKED_STATUSES = ["CANCELLED"] as const;
+// Admin deep audit (Dec 1, 2026): HOLD is a phone caller's cart still being built (as Charge card now: "still being
+// booked"); editing it from Admin while the caller is on the line would fight the call
+export const EDIT_BLOCKED_STATUSES = ["CANCELLED", "HOLD"] as const;
 export const ADD_ONLY_STATUSES = ["DELIVERED", "PICKED_UP"] as const;
 export const canEditOrder = (role: string, status: string) => (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status);
 export const addOnly = (status: string) => (ADD_ONLY_STATUSES as readonly string[]).includes(status);
@@ -29,6 +31,9 @@ export type EditPrefill = {
   cardLast4: string | null;
   /** a delivered or picked-up order: items can only be added */
   addOnly: boolean;
+  /** deep audit (Dec 1, 2026): the order's services and their share of the tax, so the page's total is the order's */
+  servicesCents: number;
+  servicesTaxCents: number;
 };
 
 /** The order as New booking's first page shows it, ready to change. */
@@ -51,6 +56,8 @@ export async function editPrefill(orderId: number): Promise<EditPrefill | null> 
     paidCents: o.paidCents,
     cardLast4: o.cardLast4,
     addOnly: addOnly(o.status),
+    servicesCents: o.servicesCents ?? 0,
+    servicesTaxCents: o.servicesTaxCents ?? 0,
   };
 }
 

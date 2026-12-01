@@ -1,7 +1,8 @@
-import { driverNotes } from "@/lib/delivery-stops";
+import CalculatorButton from "@/components/Calculator";
+import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
 import { isValidISO } from "@/lib/dates";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { Clock, MapPin, Navigation, Route, Warehouse } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import StaffGreeting from "@/components/StaffGreeting";
@@ -41,7 +42,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const rows = await db
     .select()
     .from(schema.orders)
-    .where(and(inArray(schema.orders.status, ["CONFIRMED", "DELIVERED", "PICKED_UP"]), or(eq(schema.orders.eventDate, day), eq(schema.orders.pickupDate, day))));
+    // Admin deep audit (Dec 1, 2026): also a booking partly paid and waiting for the rest (toDeliver), never an unpaid hold
+    .where(and(or(inArray(schema.orders.status, ["CONFIRMED", "DELIVERED", "PICKED_UP"]), and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt))), or(eq(schema.orders.eventDate, day), eq(schema.orders.pickupDate, day))));
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
@@ -68,7 +70,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const stops = rows
     .flatMap((o) => {
       const out = [];
-      if (o.eventDate === day) out.push({ o, stop: "delivery" as const, done: o.status !== "CONFIRMED" });
+      if (o.eventDate === day) out.push({ o, stop: "delivery" as const, done: !toDeliver(o) });
       if (o.pickupDate === day) out.push({ o, stop: "pickup" as const, done: o.status === "PICKED_UP" });
       return out;
     })
@@ -97,6 +99,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           Hup Up <span className="text-sun">Attractions</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the Delivery screen too */}
+          <CalculatorButton bar />
           <span className="hidden text-white/80 sm:inline">
             {staff.name} · <span className="capitalize">{staff.role}</span>
           </span>
@@ -163,7 +167,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           {stops.map(({ o, stop, done }) => {
             const c = customers.find((x) => x.id === o.customerId);
             const its = items.filter((i) => i.orderId === o.id);
-            const tone = done ? "done" : o.status === "CONFIRMED" && stop === "delivery" ? "scheduled" : "pending";
+            const tone = done ? "done" : toDeliver(o) && stop === "delivery" ? "scheduled" : "pending";
             return (
               <li key={`${o.id}-${stop}`} className="relative" data-stop={stop}>
                 <span className="absolute -left-[29px] top-3 h-4 w-4 rounded-full border-2 border-white bg-navy ring-2 ring-sky" aria-hidden />

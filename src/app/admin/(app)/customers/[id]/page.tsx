@@ -137,7 +137,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   {orderNumber(o.id)} <StatusBadge status={o.status} paidCents={o.paidCents} />
                 </Link>
                 <span className="text-sm text-muted">
-                  <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : "Booked in person"}
+                  <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"}
                   {showMoney && ` · ${payState(o).label}`}
                 </span>
                 {/* Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time; logged on the order */}

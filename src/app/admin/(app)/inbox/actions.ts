@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { easternInput } from "@/lib/eastern-input";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
@@ -11,6 +13,7 @@ import { redirect } from "next/navigation";
 type R = { ok: boolean; message: string; id?: number };
 
 export async function setReadAction(id: number, read: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await setRead(id, read);
   revalidatePath("/admin", "layout");
@@ -41,6 +44,8 @@ export async function replyFileChunkAction(form: FormData): Promise<R> {
 
 export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null): Promise<R> {
   const s = await requireOwner();
+  // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
+  if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
   try {
     const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null });
@@ -123,6 +128,7 @@ export async function saveDraftAction(input: { id?: number | null; to: string; s
 }
 
 export async function discardDraftAction(id: number): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Draft not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await discardDraft(id);
   revalidatePath("/admin/inbox");
@@ -131,6 +137,7 @@ export async function discardDraftAction(id: number): Promise<R> {
 
 /** The star on one email (list or reading view). */
 export async function toggleStarAction(id: number, on: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], on ? "star" : "unstar");
   revalidatePath("/admin/inbox");
@@ -139,6 +146,7 @@ export async function toggleStarAction(id: number, on: boolean): Promise<R> {
 
 /** One click on a row (Abraham, Nov 16, 2026): Trash, or Restore from Trash. Trash only hides the email. */
 export async function trashOneAction(id: number, restore = false) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], restore ? "restore" : "trash");
   revalidatePath("/admin", "layout");
@@ -146,6 +154,7 @@ export async function trashOneAction(id: number, restore = false) {
 
 /** Discard a draft from the Drafts list (it stops showing; nothing was sent). */
 export async function discardDraftRowAction(id: number) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   const { discardDraft } = await import("@/lib/inbox-folders");
   await discardDraft(id);
@@ -198,7 +207,7 @@ function schedulePreset(key: string): Date | null {
 /** Cancel a scheduled send: back to Drafts. */
 export async function unscheduleAction(form: FormData) {
   await requireOwner();
-  await unscheduleDraft(Number(form.get("id")));
+  if (isDbId(Number(form.get("id")))) await unscheduleDraft(Number(form.get("id"))); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin", "layout");
   redirect("/admin/inbox?f=drafts");
 }

@@ -6,6 +6,7 @@ import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
 import { BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
 import { titleCase } from "@/lib/title-case";
+import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
 
 const O: Role[] = ["owner"];
@@ -210,9 +211,13 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
         <span className="font-display text-lg font-extrabold tracking-tight">
           Hup Up <span className="text-sun">Attractions</span>
         </span>
-        <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-1">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): on every Admin page, phone top bar */}
+          <CalculatorButton bar quote={role !== "delivery"} />
+          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
       <aside className={`${open ? "block" : "hidden"} no-print bg-navy px-3 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto`}>
         {/* Centered under the logo on desktop and in the phone menu (Abraham) */}
@@ -271,6 +276,8 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
           })}
         </nav>
         <div className="mt-8 space-y-0.5 border-t border-white/10 pt-3 lg:mt-auto">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the menu button on a computer (the phone has it in the top bar) */}
+          <div className="hidden lg:block" data-calculator-menu><CalculatorButton quote={role !== "delivery"} /></div>
           {NAV_BOTTOM.filter(([, , , roles]) => roles.includes(role)).map(link)}
         </div>
         <form action={logout} className="mt-1">

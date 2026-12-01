@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
@@ -13,6 +15,7 @@ const int = (v: FormDataEntryValue | null) => (String(v ?? "").trim() === "" ? n
 export async function saveAutoReplyAction(fd: FormData) {
   const owner = await requireOwner();
   const id = Number(fd.get("id")) || null;
+  if (id !== null && !isDbId(id)) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const { saveAutoReply } = await import("@/lib/sms-auto-replies");
   // an attached file: kept with the texts' files (sent by MMS, or as a link when MMS cannot carry it)
   let fileId: number | null | undefined;
@@ -50,6 +53,7 @@ export async function saveAutoReplyAction(fd: FormData) {
 export async function deleteAutoReplyAction(fd: FormData) {
   const owner = await requireOwner();
   const { deleteAutoReply } = await import("@/lib/sms-auto-replies");
+  if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await deleteAutoReply(Number(fd.get("id")), owner.userId ?? null, (owner as { name?: string | null }).name ?? null);
   revalidatePath(BACK);
   redirect(`${BACK}?${msgQuery("Deleted.", "ok")}`);

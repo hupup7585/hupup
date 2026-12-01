@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { hashPassword, liftSignInLockout, requireOwner, revokeSessions } from "@/lib/auth";
@@ -8,6 +10,28 @@ import { ROLES, type Role } from "@/lib/db/schema";
 import { toE164 } from "@/lib/phone";
 
 export type StaffResult = { ok: boolean; message: string };
+
+/**
+ * "Can Refund" for a Secretary (refund anytime, Hark for Abraham, Nov 30, 2026, 10:50 PM ET: "the Owner, and a Secretary
+ * the Owner allowed"). Owner only; starts off for every Secretary (as today: no Secretary can refund until allowed);
+ * each change is in the audit log. Read by canRefund() (src/lib/refund-anytime.ts).
+ */
+export async function setRefundPermissionAction(userId: number, allowed: boolean): Promise<StaffResult> {
+  const owner = await requireOwner();
+  if (!Number.isInteger(userId) || userId <= 0) return { ok: false, message: "Staff member not found." };
+  const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+  if (!u) return { ok: false, message: "Staff member not found." };
+  if (u.role !== "secretary") return { ok: false, message: u.role === "owner" ? "The Owner can always refund." : "Delivery logins can never refund." };
+  const { and } = await import("drizzle-orm");
+  const [before] = await db.select().from(schema.userPermissionOverrides).where(and(eq(schema.userPermissionOverrides.userId, userId), eq(schema.userPermissionOverrides.permission, "refunds"))).limit(1);
+  await db
+    .insert(schema.userPermissionOverrides)
+    .values({ userId, permission: "refunds", allowed: Boolean(allowed) })
+    .onConflictDoUpdate({ target: [schema.userPermissionOverrides.userId, schema.userPermissionOverrides.permission], set: { allowed: Boolean(allowed) } });
+  await db.insert(schema.auditLog).values({ userId: owner.userId ?? null, action: "staff.permission_changed", entityType: "admin_user", entityId: String(userId), before: { permission: "refunds", allowed: Boolean(before?.allowed) }, after: { permission: "refunds", allowed: Boolean(allowed), name: u.name } });
+  revalidatePath("/admin/staff");
+  return { ok: true, message: allowed ? `${u.name} can refund now.` : `${u.name} can no longer refund.` };
+}
 
 /**
  * Lift a staff member's sign-in lockout (Hark for Abraham, Dec 1, 2026): Delivery logins sign in by text code only, so
@@ -109,6 +133,7 @@ export async function createStaffAction(form: { name: string; phone: string; rol
 }
 
 export async function setPasswordAction(userId: number, password: string): Promise<StaffResult> {
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const owner = await requireOwner();
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "Account not found." };
@@ -127,6 +152,7 @@ export async function setPasswordAction(userId: number, password: string): Promi
 }
 
 export async function setActiveAction(userId: number, active: boolean): Promise<StaffResult> {
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const owner = await requireOwner();
   if (owner.userId === userId && !active) return { ok: false, message: "You can't deactivate your own account." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
@@ -140,6 +166,7 @@ export async function setActiveAction(userId: number, active: boolean): Promise<
 
 /** Owner only: set or clear a staff member's sign-in username (they can still use their phone number or email). */
 export async function setUsernameAction(userId: number, username: string): Promise<StaffResult> {
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const owner = await requireOwner();
   const un = cleanUsername(username);
   if (un.error) return { ok: false, message: un.error };
@@ -154,6 +181,7 @@ export async function setUsernameAction(userId: number, username: string): Promi
 
 /** Owner only: the Google account that may sign in as this staff member (Abraham, Nov 16, 2026). Blank removes it. */
 export async function setGoogleEmailAction(userId: number, googleEmail: string): Promise<StaffResult> {
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const owner = await requireOwner();
   const { cleanGoogleEmail } = await import("@/lib/google-login");
   const g = cleanGoogleEmail(googleEmail);
@@ -194,6 +222,7 @@ export async function setOwnerUsernameAction(username: string): Promise<StaffRes
  * is saved until all of it is right.
  */
 export async function saveStaffAction(userId: number, form: { name: string; phone: string; role: Role; username: string; password: string; googleEmail: string }): Promise<StaffResult> {
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const owner = await requireOwner();
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "This account was not found. Reload the page." };

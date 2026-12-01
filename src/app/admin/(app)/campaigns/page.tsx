@@ -11,6 +11,7 @@ import { PROMO_MAX_CHARS, dollars, promoCostEstimate } from "@/lib/promo-text";
 import { kb } from "@/lib/picture-shrink";
 import CampaignComposer from "./CampaignComposer";
 import { formatPhone } from "@/lib/phone";
+import { loadWords, word } from "@/lib/customer-words";
 import { alertDateTime } from "@/lib/voicemail";
 import { approveCampaignAction, cancelCampaignAction, sendCampaignAction } from "./actions";
 
@@ -21,6 +22,7 @@ const STATUS: Record<string, string> = { draft: "Draft", approved: "Approved, re
 
 /** Promo campaigns (Abraham, Nov 9, 2026): Owner writes and approves; Owner or Secretary sends to eligible customers only. */
 export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ msg?: string; err?: string }> }) {
+  await loadWords(); // the page's words in the Owner's words (Settings > Wording, Campaigns page words)
   const staff = await requireStaff(["owner", "secretary"]);
   const owner = staff.role === "owner";
   const sp = await searchParams;
@@ -34,8 +36,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="w-full space-y-5">
       <div>
-        <h1 className="mb-1 text-2xl font-black sm:text-3xl">Campaigns</h1>
-        <p className="text-muted">Seasonal promo texts. Only customers who signed up for promos get them, at most {PROMOS_PER_YEAR} a year each. Texts go out between 8 AM and 9 PM in the customer&rsquo;s time.</p>
+        <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("campaigns.title")}</h1>
+        <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
       </div>
       {!canSend && (
         <p data-not-active="campaigns" className="rounded-xl bg-[#FFF8E1] px-4 py-3 text-sm text-[#5C4600]"><b>{CAMPAIGNS_NOT_ACTIVE}</b><span className="block">You can write and approve campaigns now; sending starts once texting is approved.</span></p>
@@ -51,7 +53,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
 
       {owner && (
         <div className="card p-5" data-join-invite>
-          <h2 className="mb-1 text-lg font-extrabold">JOIN Invitation</h2>
+          <h2 className="mb-1 text-lg font-extrabold">{word("campaigns.join")}</h2>
           <p className="mb-2 text-sm">
             <b>{JOIN_INVITE_ON ? "On" : "Off"}</b>
             {JOIN_INVITE_ON ? "" : ": waiting for Abraham to choose the exact wording."} One separate text per customer (never inside an order text), to customers with order-text consent who aren&rsquo;t on promos. A JOIN reply only sends the confirmation text; YES within 24 hours signs up.
@@ -61,9 +63,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       )}
 
       <div className="card p-5">
-        <h2 className="mb-3 text-lg font-extrabold">Campaigns</h2>
+        <h2 className="mb-3 text-lg font-extrabold">{word("campaigns.list")}</h2>
         {campaigns.length === 0 ? (
-          <p className="text-muted">No campaigns yet.{owner ? " Write the first one below." : " The Owner writes and approves campaigns; approved ones show here for you to send."}</p>
+          <p className="text-muted">{word(owner ? "campaigns.emptyOwner" : "campaigns.emptyStaff")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {campaigns.map((c) => {
@@ -129,16 +131,16 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
 
       {owner && (
         <div className="card p-5">
-          <h2 className="mb-1 text-lg font-extrabold">Write a Campaign</h2>
-          <p className="mb-3 text-sm text-muted">Write only the offer. The required start and ending are added for you, up to {PROMO_MAX_CHARS.toLocaleString("en-US")} characters in all. Add up to two pictures (catalog photos or your own); the preview shows exactly what customers get. After you approve it, you or the Secretary can send it.</p>
+          <h2 className="mb-1 text-lg font-extrabold">{word("campaigns.write")}</h2>
+          <p className="mb-3 text-sm text-muted">{word("campaigns.writeHelp", { chars: PROMO_MAX_CHARS.toLocaleString("en-US") })}</p>
           <CampaignComposer products={catalog} eligibleCount={eligible.length} baseUrl={config.baseUrl()} fromNumber={smsNumberDisplay()} />
         </div>
       )}
 
       <div className="card p-5">
-        <h2 className="mb-3 text-lg font-extrabold">Who Signed up for Promos</h2>
+        <h2 className="mb-3 text-lg font-extrabold">{word("campaigns.signups")}</h2>
         {signups.length === 0 ? (
-          <p className="text-muted">No one has signed up for promo texts yet. Sign-ups come from the website, the phone line, and text replies; each one is confirmed by the customer.</p>
+          <p className="text-muted">{word("campaigns.signupsEmpty")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-promo-signups>
@@ -170,7 +172,7 @@ async function CampaignHistory({ id }: { id: number }) {
   const rows = await campaignRecipients(id);
   return (
     <details className="w-full" data-campaign-history>
-      <summary className="cursor-pointer text-sm font-semibold">Recipients and Results ({rows.length})</summary>
+      <summary className="cursor-pointer text-sm font-semibold">{word("campaigns.results", { count: rows.length })}</summary>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr><th className="th">Customer</th><th className="th">Phone</th><th className="th">Result</th><th className="th">Delivery</th><th className="th">Why</th></tr>
