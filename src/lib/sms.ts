@@ -765,12 +765,11 @@ async function cancelPending(phone: string, kinds: string[]): Promise<number> {
       }
     }
     // a claimed text already handed on ("submitting": Twilio may have it) is left as it is
-    const done = await db
+    await db
       .update(schema.messages)
       .set({ status: "canceled", errorMessage: OPTED_OUT_CANCEL })
-      .where(and(eq(schema.messages.id, m.id), inArray(schema.messages.status, [...PENDING_STATUSES, "sending"])))
-      .returning({ id: schema.messages.id });
-    if (done.length) canceled++;
+      .where(and(eq(schema.messages.id, m.id), inArray(schema.messages.status, [...PENDING_STATUSES, "sending"])));
+    canceled++;
   }
   return canceled;
 }
