@@ -16,7 +16,7 @@ export function businessOrderEmail(full: Full, paidCents: number): { subject: st
   const num = orderNumber(o.id);
   const c = full.customer;
   const lines = [
-    `New paid order #${num} (${o.channel === "PHONE" ? "booked by phone" : "booked in person"})`,
+    `New paid order #${num} (${o.channel === "PHONE" ? "booked by phone" : o.channel === "WEB" ? "booked on the website" : "booked in person"})`, // a website order (Dec 1, 2026): as the order page says
     "",
     `Delivery: ${dualDate(o.eventDate)}${o.deliveryTime ? ` at ${o.deliveryTime}` : ""}`,
     `Pickup: ${dualDate(o.pickupDate)}`,
