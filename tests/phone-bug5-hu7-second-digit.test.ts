@@ -69,3 +69,31 @@ describe("HU7: a 12-item list", () => {
     expect(redirect(await call("category-choice", { Digits: "0" }, `c=${catId}`))).toMatch(/^cart\?c=/);
   });
 });
+
+/* Phone bug 6 (HU8, Dec 1, 2026): back to the item list from the cart keeps the "free on that date" filter, also after
+   the cart's own steps (remove an item, ocean balls). */
+describe("HU8: the cart goes back to the same filtered list", () => {
+  const F = "2026-12-15";
+  it("list (filtered) -> 0 cart -> 3 remove -> remove item 1 -> the cart -> the same filtered list", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+    try {
+      await call("add", {}, `p=${ids[0]}&d=${F}&q=1`);
+      await call("add", {}, `p=${ids[1]}&d=${F}&q=1`);
+      expect(redirect(await call("category-choice", { Digits: "0" }, `c=${catId}&f=${F}`))).toBe(`cart?c=${catId}&f=${F}`);
+      expect(redirect(await call("cart", {}, `c=${catId}&f=${F}`))).toBe(`category?c=${catId}&f=${F}`);
+      expect(redirect(await call("cart-choice", { Digits: "3" }, `c=${catId}&f=${F}`))).toBe(`remove?c=${catId}&f=${F}`);
+      expect(await call("remove", {}, `c=${catId}&f=${F}`)).toContain(`remove-choice?c=${catId}&amp;f=${F}`);
+      expect(redirect(await call("remove-choice", { Digits: "1" }, `c=${catId}&f=${F}`))).toBe(`cart?u=1&c=${catId}&f=${F}`);
+      expect(redirect(await call("cart", {}, `u=1&c=${catId}&f=${F}`))).toBe(`category?c=${catId}&f=${F}`);
+      // star from the remove list: back to the cart, the list kept
+      expect(redirect(await call("remove-choice", { Digits: "*" }, `c=${catId}&f=${F}`))).toBe(`cart?c=${catId}&f=${F}`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("ocean balls from the cart: star goes back to the cart with the list and its filter", async () => {
+    expect(redirect(await call("ocean-choice", { Digits: "*" }, `d=${F}&n=cart&c=${catId}&f=${F}`))).toBe(`cart?c=${catId}&f=${F}`);
+    expect(redirect(await call("ocean-choice", { Digits: "0" }, `d=${F}&n=cart&c=${catId}&f=${F}`))).toBe(`cart?c=${catId}&f=${F}`);
+  });
+});

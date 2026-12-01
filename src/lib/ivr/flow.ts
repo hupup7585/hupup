@@ -1637,6 +1637,13 @@ async function cartLines(ctx: Ctx): Promise<CartLine[]> {
  * Item removed (box 29a): "Successfully removed from your cart: {Qnt} {item} for {date}." Items left: "Here is your
  * updated cart." and the cart again; the last item: the empty cart line, then straight to the bookings menu.
  */
+/**
+ * Phone bug 6 (HU8, Dec 1, 2026): the item list the caller reached the cart from (c) and its "free on that date"
+ * filter (f) ride along through the cart's own steps (remove an item, ocean balls), so the cart still goes back to
+ * that same filtered list afterwards (they were dropped there: the list came back unfiltered, or not at all).
+ */
+const listOf = (ctx: Ctx) => ({ c: ctx.query.get("c") ?? undefined, f: ctx.query.get("f") ?? undefined });
+
 async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (n >= l.qty) await db.delete(schema.orderItems).where(eq(schema.orderItems.id, l.itemId));
   else await db.update(schema.orderItems).set({ qty: l.qty - n }).where(eq(schema.orderItems.id, l.itemId));
@@ -1659,7 +1666,7 @@ async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (!left && ctx.session?.data.day === l.date && !(await callOrders(ctx)).some((o) => o.order.eventDate === l.date)) {
     await updateSession(ctx.callSid, { orderId: null, data: { day: undefined } }, ctx.session);
   }
-  return back(vr, "cart", { u: 1 });
+  return back(vr, "cart", { u: 1, ...listOf(ctx) });
 }
 
 
@@ -4262,7 +4269,8 @@ const handlers: Record<string, Handler> = {
     const d = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
     const oq = ctx.query.get("o") ?? undefined;
-    const g = keypad(vr, url("ocean-choice", { d, n, o: oq }));
+    const L = listOf(ctx); // HU8: from the cart, the list it came from and its filter
+    const g = keypad(vr, url("ocean-choice", { d, n, o: oq, ...L }));
     // Decision 29 (Abraham, Nov 29, 2026, 3:48 PM): each amount says what it adds to that day's booking (one day: the
     // Admin price; a two-day booking: one and a half times it), worked out by the cart's own pricing
     const sets = await oceanBallSlots();
@@ -4278,24 +4286,25 @@ const handlers: Record<string, Handler> = {
       spPrice(g, ctx, keys[i], cents, await admin());
     }
     backLine(g, ctx);
-    return noInput(vr, ctx, "ocean", { d, n, o: oq }); // the system-wide no-key rule
+    return noInput(vr, ctx, "ocean", { d, n, o: oq, ...L }); // the system-wide no-key rule
   },
 
   async "ocean-choice"(ctx, vr) {
     const date = ctx.query.get("d")!;
     const n = ctx.query.get("n") ?? undefined;
     const oq = ctx.query.get("o") ?? undefined;
-    const next = () => (n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart") : back(vr, "added-menu", { n: 1 }));
+    const L = n === "cart" ? listOf(ctx) : {}; // HU8
+    const next = () => (n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart", L) : back(vr, "added-menu", { n: 1 }));
     const k = ctx.body.Digits ?? "";
     // star: one step back, to the screen that offered the balls
-    if (k === "*") return n === "cart" ? back(vr, "cart") : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
-    if (k === "0") return back(vr, "cart");
-    if (!k) return noInput(vr, ctx, "ocean", { d: date, n, o: oq });
+    if (k === "*") return n === "cart" ? back(vr, "cart", L) : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
+    if (k === "0") return back(vr, "cart", L);
+    if (!k) return noInput(vr, ctx, "ocean", { d: date, n, o: oq, ...L });
     const sets = await oceanBallSlots();
     const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {
       sp(vr, ctx, "not_valid"); // pound too: there is no skip line any more
-      return back(vr, "ocean", { d: date, n, o: oq });
+      return back(vr, "ocean", { d: date, n, o: oq, ...L });
     }
     // On the same day's order as the balloon, so it is on the order and in the payment total
     const day = await oceanDay(ctx, date); // the balloon's own booking (D8), else the same rental (audit H1)
@@ -4348,10 +4357,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "ask", { f: "name" });
     }
     if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
-    if (d === "3") return back(vr, "remove"); // remove an item (box 29b)
+    if (d === "3") return back(vr, "remove", { c, f }); // remove an item (box 29b); HU8: the list and its filter kept
     if (d === "9") {
       const bal = await cartBalloonOrder(ctx);
-      if (bal) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId) }); // the amounts, then back to the cart (D8: on the balloon's own booking)
+      if (bal) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId), c, f }); // the amounts, then back to the cart (D8: on the balloon's own booking)
     }
     if (d === "4") {
       // refresh the cart and start over (box 29)
@@ -4378,53 +4387,56 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "cart_empty");
       return back(vr, "book");
     }
-    const g = keypad(vr, url("remove-choice")); // HU7: only a key that starts a two-digit choice waits (remove-choice)
+    const g = keypad(vr, url("remove-choice", listOf(ctx))); // HU7: only a key that starts a two-digit choice waits (remove-choice)
     if (lines.length === 1) sp(g, ctx, "remove_count_one"); // "one, item" (Nov 22, 2026)
     else sp(g, ctx, "remove_count", { amount: lines.length });
     // Abraham, Nov 22, 2026: the date only when the same item is in the cart for two different days
     const twoDays = (l: CartLine) => new Set(lines.filter((x) => x.name === l.name).map((x) => x.date)).size > 1;
     lines.forEach((l, i) => (twoDays(l) ? sp(g, ctx, "remove_item_date", { item: l.name, date: spokenDate(l.date), key: i + 1 }) : sp(g, ctx, "remove_item", { item: l.name, key: i + 1 })));
     backLine(g, ctx);
-    return noInput(vr, ctx, "remove");
+    return noInput(vr, ctx, "remove", listOf(ctx));
   },
 
   async "remove-choice"(ctx, vr) {
     const k = ctx.query.get("k"); // HU7: the first key of a two-digit choice
     const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "").replace(/#/g, "");
-    if (d.startsWith("*")) return back(vr, "cart");
+    const L = listOf(ctx); // HU8
+    if (d.startsWith("*")) return back(vr, "cart", L);
     const lines = await cartLines(ctx);
-    if (!k && lines.length > 9 && waitSecondDigit(vr, d, lines.length, (x) => url("remove-choice", { k: x }))) return vr;
+    if (!k && lines.length > 9 && waitSecondDigit(vr, d, lines.length, (x) => url("remove-choice", { k: x, ...L }))) return vr;
     const l = /^\d{1,2}$/.test(d) ? lines[Number(d) - 1] : undefined;
     if (!l) {
-      if (!d) return noInput(vr, ctx, "remove");
+      if (!d) return noInput(vr, ctx, "remove", L);
       sp(vr, ctx, "not_valid");
-      return back(vr, "remove");
+      return back(vr, "remove", L);
     }
     if (l.qty === 1) return removeFromCart(ctx, vr, l, 1);
-    return back(vr, "remove-qty", { i: l.itemId });
+    return back(vr, "remove-qty", { i: l.itemId, ...L });
   },
 
   /** More than one of it: "You have {Qnt} {item}." "Using your keypad, please enter the amount you would like to remove." */
   async "remove-qty"(ctx, vr) {
+    const L = listOf(ctx); // HU8
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(ctx.query.get("i")));
-    if (!l) return back(vr, "cart");
-    const g = keypad(vr, url("remove-qty-choice", { i: l.itemId }), { numDigits: 2, timeout: T(vr, "timerTwoDigit") });
+    if (!l) return back(vr, "cart", L);
+    const g = keypad(vr, url("remove-qty-choice", { i: l.itemId, ...L }), { numDigits: 2, timeout: T(vr, "timerTwoDigit") });
     sp(g, ctx, "remove_qty", { qty: l.qty, item: countedName(l.qty, l.name) }); // decision 36
     menuRun(g, ctx, "remove_enter", ["remove_enter", "star"]);
-    return noInput(vr, ctx, "remove-qty", { i: l.itemId });
+    return noInput(vr, ctx, "remove-qty", { i: l.itemId, ...L });
   },
 
   async "remove-qty-choice"(ctx, vr) {
     const d = (ctx.body.Digits ?? "").replace(/#/g, "");
     const i = ctx.query.get("i") ?? "";
-    if (d.includes("*")) return back(vr, "remove");
+    const L = listOf(ctx); // HU8
+    if (d.includes("*")) return back(vr, "remove", L);
     const l = (await cartLines(ctx)).find((x) => x.itemId === Number(i));
-    if (!l) return back(vr, "cart");
-    if (!d) return noInput(vr, ctx, "remove-qty", { i });
+    if (!l) return back(vr, "cart", L);
+    if (!d) return noInput(vr, ctx, "remove-qty", { i, ...L });
     const n = Number(d);
     if (!/^\d+$/.test(d) || n < 1 || n > l.qty) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "remove-qty", { i });
+      return back(vr, "remove-qty", { i, ...L });
     }
     return removeFromCart(ctx, vr, l, n);
   },
