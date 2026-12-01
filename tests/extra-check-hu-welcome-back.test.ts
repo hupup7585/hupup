@@ -89,3 +89,31 @@ describe("HU4: a Chol Hamoed Friday kept for Mutze Shabbes stays one booking (de
     expect((h.session.data.mutzeDays as string[] | undefined) ?? []).toContain("2028-04-14");
   });
 });
+
+describe("phone bugs 8-9 (Dec 1, 2026): welcome back edge cases", () => {
+  it("HU2: an extra gun pack whose maze is no longer free is counted as taken (never held alone)", async () => {
+    h.session.fromNumber = "+18455550467";
+    const cat = async (name: string, sortOrder: number) =>
+      (await db.select().from(schema.categories).where(eq(schema.categories.name, name)))[0] ?? (await db.insert(schema.categories).values({ name, sortOrder, active: true }).returning())[0];
+    const lt = await cat("Laser Tag", 2);
+    const add = await cat("Laser tag add-ons", 9);
+    const [maze] = await db.insert(schema.products).values({ categoryId: lt.id, name: "Maze with 6 laser guns HU2b", priceCents: 40000, quantity: 1, active: true }).returning();
+    const [pack] = await db.insert(schema.products).values({ categoryId: add.id, name: "6 extra laser guns HU2b", priceCents: 10000, quantity: 3, active: true }).returning();
+    // someone else booked the only maze that day
+    const [x] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2026-12-22", pickupDate: "2026-12-23", subtotalCents: 40000 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: x.id, productId: maze.id, qty: 1, unitPriceCents: 40000 });
+    await lastCall(h.session.fromNumber, [{ productId: maze.id, qty: 1 }, { productId: pack.id, qty: 1 }], "2026-12-22", "2026-12-23");
+    await call("resume-choice", { Digits: "1" });
+    const lines = h.session.data.resumeLines as { p: number; state: string; holdId: number | null }[];
+    expect(lines.find((l) => l.p === maze.id)?.state).toBe("taken");
+    expect(lines.find((l) => l.p === pack.id)).toMatchObject({ state: "taken", holdId: null });
+  });
+  it("HU4: a Chanukah Friday picked up Sunday is NOT kept for Mutze Shabbes (decision 38)", async () => {
+    h.session.fromNumber = "+18455550468";
+    const [c] = await db.insert(schema.categories).values({ name: "Bounce HU4b", sortOrder: 1, active: true }).returning();
+    const [castle] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle HU4b", priceCents: 20000, quantity: 2, active: true }).returning();
+    await lastCall(h.session.fromNumber, [{ productId: castle.id, qty: 1 }], "2026-12-11", "2026-12-13"); // Chanukah Friday
+    await call("resume-choice", { Digits: "1" });
+    expect((h.session.data.mutzeDays as string[] | undefined) ?? []).not.toContain("2026-12-11");
+  });
+});
