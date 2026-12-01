@@ -706,7 +706,7 @@ async function applyDirectoryMatch(ctx: Ctx, a: { house: string; street: string;
  * subtotal; plural clip for more than one), no quantity. Every recorded piece plays; until the pieces and type clips
  * are recorded, the line is said whole in the live voice.
  */
-async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: number }; items: { productId: number; qty: number; unitPriceCents: number; name: string }[] }[], subtotals: number[], totals: { deliveryFeeCents: number; taxCents: number; totalCents: number }) {
+async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: number }; items: { productId: number; qty: number; unitPriceCents: number; name: string }[] }[], subtotals: number[], totals: { deliveryFeeCents: number; taxCents: number; totalCents: number }, services: { name: string; amountCents: number }[] = []) {
   const { box56Groups, typeClip, typeSlotKey } = await import("@/lib/box56");
   const ids = [...new Set(days.flatMap((d) => d.items.map((i) => i.productId)))];
   const cats = ids.length ? await db.select({ id: products.id, cat: categories.name, catId: categories.id }).from(products).innerJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids)) : [];
@@ -718,7 +718,12 @@ async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: num
   void orderId;
   sp(vr, ctx, "checkout_total", { total: spokenMoney(totals.totalCents) });
   const piece = (n: number) => clipUrls(ctx.prompts, [`checkout_includes#${n}`]);
-  const parts = groups.map((g) => ({ amount: spokenMoney(g.cents), clip: typeClip(g), urls: clipUrls(ctx.prompts, [typeSlotKey(g.kind, g.count > 1)]) }));
+  // Hotline A item 36: staff-added services are in the total, so they are in the breakdown too, each as its amount and
+  // its own name ("{amount} for {name}", as "for delivery"; no recording, said in the live voice)
+  const parts = [
+    ...groups.map((g) => ({ amount: spokenMoney(g.cents), clip: typeClip(g), urls: clipUrls(ctx.prompts, [typeSlotKey(g.kind, g.count > 1)]) })),
+    ...services.filter((x) => x.amountCents).map((x) => ({ amount: spokenMoney(x.amountCents), clip: `for ${x.name}`, urls: null as string[] | null })),
+  ];
   const whole = `${promptText(ctx.prompts, "checkout_includes", { amount: "\u0000", type: "\u0001", delivery: spokenMoney(totals.deliveryFeeCents), tax: spokenMoney(totals.taxCents) })}`.replace("\u0000 \u0001", parts.map((p) => `${p.amount} ${p.clip}`).join(", "));
   await track(ctx.callSid, "step", `Box 56: ${whole}`);
   if (![1, 2, 3].some((n) => piece(n)) && !parts.some((p) => p.urls)) return say(vr, whole);
@@ -5595,7 +5600,7 @@ const handlers: Record<string, Handler> = {
 
     // Box 56 (Abraham, Nov 24, 2026, 21:02): the order number (one digit at a time), the total, and the breakdown by
     // rental type; no name. The hold line comes right before the secure payment line (below).
-    await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals);
+    await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals, days.flatMap((o) => svc.get(o.order.id) ?? []));
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
     const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
     if (disc) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
