@@ -5964,9 +5964,10 @@ const handlers: Record<string, Handler> = {
       try {
         await pauseRecording(ctx.callSid);
       } catch {
-        sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
-        vr.hangup();
-        return vr;
+        // Hotline A item 12: the pause failed, so no card entry (card tones are never recorded); the payment link menu
+        // instead, as the keypad path does (it ended the call)
+        await track(ctx.callSid, "step", "Card payment by phone not started: the call recording could not be paused; payment link instead").catch(() => undefined);
+        return back(vr, "paylink", { o });
       }
     }
     const attempt = await startAttempt(o, ctx.callSid, group.due);
