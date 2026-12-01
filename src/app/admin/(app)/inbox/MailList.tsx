@@ -81,7 +81,7 @@ export default function MailList({ rows, folder, label, back, labels, highlight 
             {folder === "trash" ? (
               <button name="action" value="restore" className={tool} title="Restore"><Undo2 className="h-4 w-4" /><span className="sr-only">Restore</span></button>
             ) : folder === "spam" ? (
-              <button name="action" value="notspam" className={tool} title="Not spam"><Inbox className="h-4 w-4" /> <span className="text-xs font-semibold">Not spam</span></button>
+              <button name="action" value="notspam" className={tool} title="Not Spam"><Inbox className="h-4 w-4" /> <span className="text-xs font-semibold">Not Spam</span></button>
             ) : (
               <>
                 {folder === "archive" ? (
@@ -89,13 +89,13 @@ export default function MailList({ rows, folder, label, back, labels, highlight 
                 ) : (
                   <button name="action" value="archive" className={tool} title="Archive"><Archive className="h-4 w-4" /><span className="sr-only">Archive</span></button>
                 )}
-                <button name="action" value="spam" className={tool} title="Report spam"><OctagonAlert className="h-4 w-4" /><span className="sr-only">Report spam</span></button>
+                <button name="action" value="spam" className={tool} title="Report Spam"><OctagonAlert className="h-4 w-4" /><span className="sr-only">Report Spam</span></button>
               </>
             )}
             {folder !== "trash" && <button name="action" value="trash" className={tool} title="Delete (Trash)"><Trash2 className="h-4 w-4" /><span className="sr-only">Trash</span></button>}
             <span className="mx-1 h-5 w-px bg-line" aria-hidden />
-            <button name="action" value="read" className={tool} title="Mark as read"><MailOpen className="h-4 w-4" /><span className="sr-only">Mark as read</span></button>
-            <button name="action" value="unread" className={tool} title="Mark as unread"><Mail className="h-4 w-4" /><span className="sr-only">Mark as unread</span></button>
+            <button name="action" value="read" className={tool} title="Mark as Read"><MailOpen className="h-4 w-4" /><span className="sr-only">Mark as Read</span></button>
+            <button name="action" value="unread" className={tool} title="Mark as Unread"><Mail className="h-4 w-4" /><span className="sr-only">Mark as Unread</span></button>
             <details className="relative" data-snooze-menu>
               <summary className={`${tool} cursor-pointer list-none`} title="Snooze"><AlarmClock className="h-4 w-4" /><span className="sr-only">Snooze</span></summary>
               <div className="absolute left-0 z-30 mt-1 w-60 rounded-xl border border-line bg-white p-2 text-sm shadow-lg">
@@ -105,7 +105,7 @@ export default function MailList({ rows, folder, label, back, labels, highlight 
                 ))}
                 <input type="hidden" name="snooze" defaultValue="" />
                 <div className="mt-1 border-t border-line pt-2">
-                  <label className="block px-2 text-xs text-muted">Pick date and time</label>
+                  <label className="block px-2 text-xs text-muted">Pick Date and Time</label>
                   <div className="flex gap-1 px-2">
                     <input type="datetime-local" name="snoozeAt" className="input !py-1 text-xs" />
                     <button name="action" value="snooze" className="btn-dark !px-2 !py-1 text-xs" onClick={(e) => { const f = e.currentTarget.form!; (f.elements.namedItem("snooze") as HTMLInputElement).value = ""; }}>Save</button>
@@ -134,13 +134,13 @@ export default function MailList({ rows, folder, label, back, labels, highlight 
         <details className="relative" data-more-menu>
           <summary className={`${tool} cursor-pointer list-none`} title="More"><EllipsisVertical className="h-4 w-4" /><span className="sr-only">More</span></summary>
           <div className="absolute left-0 z-30 mt-1 w-56 rounded-xl border border-line bg-white py-1 text-sm shadow-lg">
-            <button name="action" value="markall" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark all as read</button>
+            <button name="action" value="markall" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark All as Read</button>
             {!none && (
               <>
-                <button name="action" value="important" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark as important</button>
-                <button name="action" value="unimportant" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark as not important</button>
-                <button name="action" value="star" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Add star</button>
-                <button name="action" value="unstar" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Remove star</button>
+                <button name="action" value="important" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark as Important</button>
+                <button name="action" value="unimportant" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Mark as Not Important</button>
+                <button name="action" value="star" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Add Star</button>
+                <button name="action" value="unstar" className="block w-full px-3 py-1.5 text-left hover:bg-bg">Remove Star</button>
               </>
             )}
           </div>

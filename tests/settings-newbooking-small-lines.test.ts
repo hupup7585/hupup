@@ -15,12 +15,12 @@ const text = (id: string) => WORD_DEFS.find((d) => d.id === id)?.text;
 
 describe("New booking's smaller lines are editable", () => {
   it("each line is in Wording with the words the screen had before", () => {
-    expect(text("newbooking.taxExempt")).toBe("Tax exempt");
+    expect(text("newbooking.taxExempt")).toBe("Tax Exempt"); // Title Case labels (live, Dec 1)
     expect(text("newbooking.taxExemptExplain")).toBe(EXEMPT_EXPLAIN);
     expect(text("newbooking.exemptNumber")).toBe("Exempt Organization Number (6 Digits)");
     expect(text("newbooking.exemptFile")).toBe("Certificate (PDF or Photo)");
-    expect(text("newbooking.holdLength")).toBe("For how long");
-    expect(text("newbooking.holdExact")).toBe("Until a date and time");
+    expect(text("newbooking.holdLength")).toBe("For How Long");
+    expect(text("newbooking.holdExact")).toBe("Until a Date and Time");
     expect(text("newbooking.billingDelivery")).toBe(BILLING_SAME_AS_DELIVERY);
     expect(text("newbooking.billingHome")).toBe(BILLING_SAME_AS_HOME);
     expect(text("newbooking.billingExplain")).toBe(BILLING_EXPLAIN);

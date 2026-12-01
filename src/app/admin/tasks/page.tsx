@@ -79,23 +79,23 @@ async function ListView({ staff, sp, people, names, projects }: { staff: Awaited
     <>
       {canCreate(staff) && (
         <details className="card mb-5 p-5" open={list.length === 0}>
-          <summary className="cursor-pointer text-lg font-bold">Add a task</summary>
+          <summary className="cursor-pointer text-lg font-bold">Add a Task</summary>
           <form action={createTaskAction} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-semibold text-muted">Title</span><input name="title" required maxLength={200} className="input" /></label>
             <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Deadline</span><input type="date" name="dueDate" className="input" /></label>
-            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Time (optional)</span><input type="time" name="dueTime" className="input" /></label>
-            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Assign to</span>
+            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Time (Optional)</span><input type="time" name="dueTime" className="input" /></label>
+            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Assign To</span>
               <select name="assignedTo" className="input" defaultValue=""><option value="">Unassigned</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
             <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Priority</span>
               <select name="priority" className="input" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
             </label>
-            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking # (optional)</span><input name="orderId" inputMode="numeric" className="input" /></label>
+            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking # (Optional)</span><input name="orderId" inputMode="numeric" className="input" /></label>
             <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Project</span>
               <select name="projectId" className="input" defaultValue=""><option value="">None</option>{projects.filter((p) => p.status === "open").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
             <label className="block text-sm sm:col-span-2 lg:col-span-4"><span className="mb-1 block font-semibold text-muted">Notes</span><textarea name="notes" rows={2} className="input" /></label>
-            <div><button className="btn-dark">Add task</button></div>
+            <div><button className="btn-dark">Add Task</button></div>
           </form>
         </details>
       )}
@@ -104,7 +104,7 @@ async function ListView({ staff, sp, people, names, projects }: { staff: Awaited
           <Link key={k} href={`/admin/tasks?status=${k}${sp.mine ? "&mine=1" : ""}`} className={`pill rounded-full font-semibold ${status === k ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>{l}</Link>
         ))}
         {staff.role !== "delivery" && (
-          <Link href={`/admin/tasks?status=${status}${sp.mine ? "" : "&mine=1"}`} className={`pill rounded-full font-semibold ${sp.mine ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>Only mine</Link>
+          <Link href={`/admin/tasks?status=${status}${sp.mine ? "" : "&mine=1"}`} className={`pill rounded-full font-semibold ${sp.mine ? "bg-sky/30 text-navy" : "text-muted hover:text-navy"}`}>Only Mine</Link>
         )}
         <span className="ml-auto flex gap-3">
           <a className="font-semibold text-navy underline" href={`/api/admin/tasks/export?report=tasks&format=csv`}>CSV</a>
@@ -182,10 +182,10 @@ async function ProjectsView({ staff, projects }: { staff: Awaited<ReturnType<typ
       <section className="card mb-5 p-5">
         <h2 className="mb-3 text-lg font-bold">New Project</h2>
         <form action={saveProjectAction} className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Name (an event or a booking)</span><input name="name" required className="input" /></label>
-          <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking numbers (income)</span><input name="orderIds" placeholder="e.g. 1001, 1002" className="input" /></label>
+          <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Name (An Event or a Booking)</span><input name="name" required className="input" /></label>
+          <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking Numbers (Income)</span><input name="orderIds" placeholder="e.g. 1001, 1002" className="input" /></label>
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Notes</span><input name="notes" className="input" /></label>
-          <div><button className="btn-dark">Add project</button></div>
+          <div><button className="btn-dark">Add Project</button></div>
         </form>
       </section>
       <section className="card p-5">
@@ -202,7 +202,7 @@ async function ProjectsView({ staff, projects }: { staff: Awaited<ReturnType<typ
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr>
-                <th className="th">Project</th><th className="th">Tasks</th><th className="th">Booking numbers</th>
+                <th className="th">Project</th><th className="th">Tasks</th><th className="th">Booking Numbers</th>
                 {money && <><th className="th">Income</th><th className="th">Expenses</th><th className="th">Labor</th><th className="th">Profit</th></>}
                 <th className="th"></th>
               </tr>
@@ -255,7 +255,7 @@ async function TimeView({ staff, names }: { staff: Awaited<ReturnType<typeof req
   return (
     <section className="card p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-bold">{staff.role === "owner" ? "Time logged" : "My time"}</h2>
+        <h2 className="text-lg font-bold">{staff.role === "owner" ? "Time Logged" : "My Time"}</h2>
         <span className="flex gap-3 text-sm">
           <a className="font-semibold text-navy underline" href="/api/admin/tasks/export?report=time&format=csv">CSV</a>
           <a className="font-semibold text-navy underline" href="/admin/tasks/print?report=time" target="_blank">PDF</a>
@@ -263,7 +263,7 @@ async function TimeView({ staff, names }: { staff: Awaited<ReturnType<typeof req
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
-          <thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Task</th><th className="th">Time</th>{money && <th className="th">Labor cost</th>}<th className="th">Note</th></tr></thead>
+          <thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Task</th><th className="th">Time</th>{money && <th className="th">Labor Cost</th>}<th className="th">Note</th></tr></thead>
           <tbody>
             {mine.map((l) => (
               <tr key={l.id}>

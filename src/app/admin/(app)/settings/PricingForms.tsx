@@ -33,7 +33,7 @@ export function DeliveryPricingForm({ initial }: { initial: { deliveryFeeKjCents
         </label>
       </div>
       <div className="flex items-center gap-3">
-        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save fees and zones"}</button>
+        <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save Fees and Zones"}</button>
         <Status state={state} />
       </div>
     </form>
@@ -49,7 +49,7 @@ export function SalesTaxForm({ initial }: { initial: string }) {
         <span className="label">Sales Tax (%)</span>
         <input name="salesTaxPercent" defaultValue={initial} inputMode="decimal" className="input w-32" />
       </label>
-      <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save rate"}</button>
+      <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save Rate"}</button>
       <Status state={state} />
     </form>
   );

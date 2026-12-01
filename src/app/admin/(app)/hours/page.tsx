@@ -50,7 +50,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
                 <form action={removeFromGroupAction}>
                   <input type="hidden" name="group" value={g.id} />
                   <input type="hidden" name="member" value={m} />
-                  <button className="text-xs font-bold text-[#C83A2F] underline">Take out of the group (keeps these hours)</button>
+                  <button className="text-xs font-bold text-[#C83A2F] underline">Take Out of the Group (Keeps These Hours)</button>
                 </form>
               </li>
             ))}
@@ -85,7 +85,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
               </label>
             ))}
           </fieldset>
-          <button className="btn-dark w-fit">Make the group</button>
+          <button className="btn-dark w-fit">Make the Group</button>
         </form>
       </section>
     </div>
@@ -145,7 +145,7 @@ function FridaySeasonFields({ schedule }: { schedule: Schedule }) {
   const now = seasonAt(new Date());
   return (
     <fieldset className="rounded-xl border border-line p-3" data-friday-season>
-      <legend className="px-1 text-sm font-semibold">Friday closing by season</legend>
+      <legend className="px-1 text-sm font-semibold">Friday Closing by Season</legend>
       <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <Segmented name="season" defaultOn={Boolean(schedule.fridaySeason)} value="1" ariaLabel="Close on Friday at a set time by season (instead of Chatzos)" /> Close on Friday at a set time by season (instead of Chatzos)
       </div>
@@ -158,7 +158,7 @@ function FridaySeasonFields({ schedule }: { schedule: Schedule }) {
         {(["winter", "summer"] as const).map((k) => (
           <label key={k} className="block">
             <span className="label">
-              {k === "winter" ? "Winter closing" : "Summer closing"}
+              {k === "winter" ? "Winter Closing" : "Summer Closing"}
               {now === k && <b className="ml-2 rounded-full bg-mint/20 px-2 py-0.5 text-xs text-[#13895C]" data-season-now={k}>In effect today</b>}
             </span>
             <input name={`${k}Close`} defaultValue={fs[k]} className="input" />

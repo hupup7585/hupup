@@ -9,6 +9,7 @@ import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
 import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
 import { loadWords, word } from "@/lib/customer-words";
 import { formatMoney as money } from "@/lib/money";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * Customer billing (Bookkeeping spec 3): invoices, quotes and credit notes with line items, numbering, statuses,
@@ -76,6 +77,13 @@ export async function createDoc(d: NewDoc, userId: number | null) {
   if (discount < 0 || tax < 0) throw new BooksError("Discount and tax can't be negative.");
   const t = totals(lines, discount, tax);
   if (t.totalCents < 0) throw new BooksError("The discount can't be more than the subtotal.");
+  // Deep check Nov 30 21:00 E8 (D20 for every way in: a booking number typed on a new invoice, a quote made from a
+  // booking turned into an invoice): a booking with an invoice that is not void is not invoiced again, or its payments
+  // count on both and an unpaid booking is owed twice in "Customers owe"
+  if (d.kind === "invoice" && d.orderId) {
+    const [has] = await db.select({ number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.orderId, d.orderId), eq(schema.bookInvoices.kind, "invoice"), sql`${schema.bookInvoices.status} <> 'void'`)).limit(1);
+    if (has) throw new BooksError(`Booking number ${orderNumber(d.orderId)} already has invoice ${has.number ?? "(draft)"}. Open it, or void it first.`);
+  }
   if (d.kind === "credit_note") {
     if (!d.relatedInvoiceId) throw new BooksError("A credit note needs the invoice it applies to.");
     const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, d.relatedInvoiceId));

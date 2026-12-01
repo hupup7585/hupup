@@ -47,7 +47,7 @@ describe("4. a test payment link can never go out again", () => {
 
 describe("9, 10, 12, 14: counts, address confirm, old lines", () => {
   it("9: the Messages heading shows the total, the badge the unread", async () => {
-    expect(readFileSync("src/app/admin/(app)/messages/page.tsx", "utf8")).toContain("All conversations (${counts.totalConversations})");
+    expect(readFileSync("src/app/admin/(app)/messages/page.tsx", "utf8")).toContain("All Conversations (${counts.totalConversations})");
     expect(readFileSync("src/lib/messages.ts", "utf8")).toContain("totalConversations: conv.length");
   });
   it("10: the address read-back ends with the shared Confirm ending", () => {

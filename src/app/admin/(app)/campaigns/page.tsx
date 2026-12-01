@@ -105,7 +105,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {owner && c.status === "draft" && (
-                      <form action={approveCampaignAction}><input type="hidden" name="id" value={c.id} /><button className="btn-dark">Approve wording</button></form>
+                      <form action={approveCampaignAction}><input type="hidden" name="id" value={c.id} /><button className="btn-dark">Approve Wording</button></form>
                     )}
                     {(c.status === "approved" || c.status === "sending") && (
                       <form action={sendCampaignAction}>
@@ -117,7 +117,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                     )}
                     {(c.status === "sent" || c.status === "sending") && <CampaignHistory id={c.id} />}
                     {owner && (c.status === "draft" || c.status === "approved") && (
-                      <form action={cancelCampaignAction}><input type="hidden" name="id" value={c.id} /><ConfirmSubmit message="Cancel this campaign? It will not be sent." className="btn-ghost">Cancel campaign</ConfirmSubmit></form>
+                      <form action={cancelCampaignAction}><input type="hidden" name="id" value={c.id} /><ConfirmSubmit message="Cancel this campaign? It will not be sent." className="btn-ghost">Cancel Campaign</ConfirmSubmit></form>
                     )}
                   </div>
                 </li>
@@ -142,7 +142,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-promo-signups>
-              <thead><tr><th className="th">Customer</th><th className="th">Phone</th><th className="th">Signed up</th><th className="th">How</th><th className="th">Promos this year</th><th className="th">Status</th></tr></thead>
+              <thead><tr><th className="th">Customer</th><th className="th">Phone</th><th className="th">Signed Up</th><th className="th">How</th><th className="th">Promos This Year</th><th className="th">Status</th></tr></thead>
               <tbody>
                 {signups.map((s) => (
                   <tr key={s.customerId} className="border-t border-line">
@@ -170,7 +170,7 @@ async function CampaignHistory({ id }: { id: number }) {
   const rows = await campaignRecipients(id);
   return (
     <details className="w-full" data-campaign-history>
-      <summary className="cursor-pointer text-sm font-semibold">Recipients and results ({rows.length})</summary>
+      <summary className="cursor-pointer text-sm font-semibold">Recipients and Results ({rows.length})</summary>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr><th className="th">Customer</th><th className="th">Phone</th><th className="th">Result</th><th className="th">Delivery</th><th className="th">Why</th></tr>

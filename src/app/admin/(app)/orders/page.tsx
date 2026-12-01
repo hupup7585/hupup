@@ -46,13 +46,13 @@ export default async function OrdersPage({
         <h1 className="text-2xl font-black sm:text-3xl">All Orders</h1>
         <div className="flex flex-wrap gap-2">
           <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}`}><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
-          <Link className="btn" href="/admin/pos">+ New booking</Link>
+          <Link className="btn" href="/admin/pos">+ New Booking</Link>
         </div>
       </div>
       {csvOff && (
         /* Settings plan step 4 (Owner only): a tick per CSV column; an unticked column is left out of Download CSV */
         <details className="card mb-5 p-4" data-csv-columns open={sp.csvSaved === "1" || undefined}>
-          <summary className="cursor-pointer font-bold">CSV columns{csvOff.size ? ` (${csvOff.size} switched off)` : ""}</summary>
+          <summary className="cursor-pointer font-bold">CSV Columns{csvOff.size ? ` (${csvOff.size} Switched Off)` : ""}</summary>
           <p className="mt-1 text-sm text-muted">Tick the columns you want in Download CSV. An unticked column is left out. The Order column always stays, so each row can be matched to its order.{sp.csvSaved === "1" && <b className="ml-1 text-navy" data-csv-saved>Saved.</b>}</p>
           <form action={saveCsvColumnsAction} className="mt-3">
             <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
@@ -63,15 +63,15 @@ export default async function OrdersPage({
                 </label>
               ))}
             </div>
-            <button className="btn mt-3" type="submit">Save CSV columns</button>
+            <button className="btn mt-3" type="submit">Save CSV Columns</button>
           </form>
         </details>
       )}
       <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <input name="q" defaultValue={sp.q} placeholder="Name, phone, address or order number" className="input" />
         <select name="status" defaultValue={sp.status || "ALL"} className="input">
-          <option value="ALL">All (except abandoned carts)</option>
-          <option value="OPEN">Open (unpaid, confirmed, out)</option>
+          <option value="ALL">All (Except Abandoned Carts)</option>
+          <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
           ))}

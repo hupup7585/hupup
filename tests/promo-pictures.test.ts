@@ -108,6 +108,6 @@ describe("sending: MMS with pictures, SMS without, from (845) 415-7585, records 
     expect(shrink).toContain("PICTURE_WIDTH");
     expect(shrink).toContain('imageOrientation: "from-image"');
     const ui = readFileSync("src/app/admin/(app)/campaigns/CampaignComposer.tsx", "utf8");
-    for (const s of ["data-char-counter", "data-picture-slot", "data-promo-preview", "data-cost", "data-rentals-link", "Pick a catalog photo", "Upload JPG or PNG", 'accept="image/jpeg,image/png"']) expect(ui).toContain(s);
+    for (const s of ["data-char-counter", "data-picture-slot", "data-promo-preview", "data-cost", "data-rentals-link", "Pick a Catalog Photo", "Upload JPG or PNG", 'accept="image/jpeg,image/png"']) expect(ui).toContain(s);
   });
 });

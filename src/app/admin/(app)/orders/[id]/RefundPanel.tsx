@@ -28,7 +28,7 @@ export default function RefundPanel(props: { orderId: number; provider: "Stripe"
       {props.leftCents > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost !py-1.5 text-sm" disabled={pending || !props.ready} onClick={() => setAsk({ kind: "full", cents: props.leftCents })}>
-            Refund full ({money(props.leftCents)})
+            Refund Full ({money(props.leftCents)})
           </button>
           <input className="input w-28 !py-1.5 text-sm" inputMode="decimal" placeholder="Amount" value={part} onChange={(e) => setPart(e.target.value)} aria-label="Partial refund amount" />
           <button
@@ -36,7 +36,7 @@ export default function RefundPanel(props: { orderId: number; provider: "Stripe"
             disabled={pending || !props.ready || !(partCents > 0)}
             onClick={() => (partCents > props.leftCents ? setMsg({ ok: false, message: `At most ${money(props.leftCents)} can be refunded on this order.` }) : setAsk({ kind: "part", cents: partCents }))}
           >
-            Refund part
+            Refund Part
           </button>
         </div>
       ) : (
@@ -84,7 +84,7 @@ export default function RefundPanel(props: { orderId: number; provider: "Stripe"
       {props.refunds.length > 0 && (
         <table className="mt-3 w-full text-sm" data-refunds>
           <thead>
-            <tr><th className="th">Date and time</th><th className="th">Amount</th><th className="th">By</th><th className="th">Balance Due</th><th className="th">Result</th><th className="th">Refund ID</th></tr>
+            <tr><th className="th">Date and Time</th><th className="th">Amount</th><th className="th">By</th><th className="th">Balance Due</th><th className="th">Result</th><th className="th">Refund ID</th></tr>
           </thead>
           <tbody>
             {props.refunds.map((r) => (

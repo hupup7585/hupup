@@ -18,7 +18,7 @@ import DualDate from "@/components/DualDate";
 import { LINK_TEXT, linkHoldKindOf, linkExpired, holdForCardPage, keepHoldWhileActive, linkOptionsActive, linkRulesActive, removedWithOptions } from "@/lib/late-payment";
 import { checkAgainAction, chooseOptionAction } from "./actions";
 import { orderIdFromParam } from "@/lib/order-path";
-import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentence } from "@/lib/pay-breakdown";
+import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentenceFor } from "@/lib/pay-breakdown";
 import { titleCase } from "@/lib/title-case";
 
 export const dynamic = "force-dynamic";
@@ -142,7 +142,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
-  const pickupLine = writtenShabbos(pickupSentence(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
+  const pickupLine = writtenShabbos(await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
   const addTime = rules && o.status === "PENDING_PAYMENT" && due > 0 ? await addTimeProps(id, group.orders.map((d) => d.order.id)) : null;
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">

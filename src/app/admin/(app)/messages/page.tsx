@@ -46,18 +46,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           {/* Abraham, Nov 24, 2026: the side is the conversation list; catalog requests are one extra line at its top */}
           <div className="mb-2 px-1">
             <h2 className="text-base font-black text-navy" data-list-title>
-              {view === "catalog" ? `Catalog requests (${counts.totalCatalog})` : view === "all" ? "All texts" : `All conversations (${counts.totalConversations})`}
+              {view === "catalog" ? `Catalog Requests (${counts.totalCatalog})` : view === "all" ? "All Texts" : `All Conversations (${counts.totalConversations})`}
             </h2>
             {sp.q && (
               <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
                 <span>Results for &ldquo;{sp.q}&rdquo;</span>
-                <Link href={`/admin/messages${view === "conversations" ? "" : `?v=${view}`}`} className="font-semibold text-navy underline" data-clear-search>Clear search</Link>
+                <Link href={`/admin/messages${view === "conversations" ? "" : `?v=${view}`}`} className="font-semibold text-navy underline" data-clear-search>Clear Search</Link>
               </p>
             )}
           </div>
           {view === "conversations" ? (
             <Link href="/admin/messages?v=catalog" className="mb-2 flex items-center justify-between rounded-lg border border-line bg-bg px-3 py-2.5 text-sm font-bold text-navy hover:border-navy" data-catalog-entry>
-              <span>Catalog requests</span>
+              <span>Catalog Requests</span>
               <span className="flex items-center gap-2">
                 {counts.catalog > 0 && <span className="rounded-full bg-sun px-2 text-xs font-black">{counts.catalog}</span>}
                 <span aria-hidden>›</span>
@@ -65,7 +65,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             </Link>
           ) : (
             <Link href="/admin/messages" className="mb-2 flex items-center gap-2 rounded-lg border border-line bg-bg px-3 py-2.5 text-sm font-bold text-navy hover:border-navy" data-conversations-entry>
-              <span aria-hidden>‹</span> All conversations
+              <span aria-hidden>‹</span> All Conversations
             </Link>
           )}
           {!threads.length && <p className="p-3 text-muted">{sp.q ? "Nothing found." : view === "catalog" ? "No catalog requests yet." : "No conversations yet."}</p>}
@@ -94,7 +94,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             {staff.role === "owner" && (
               <form className="flex gap-2" data-new-text>
                 <input name="p" type="tel" inputMode="tel" autoComplete="off" required placeholder="845-415-7585" aria-label="Phone number for a new text" className="input" />
-                <button className="btn-dark whitespace-nowrap">New text</button>
+                <button className="btn-dark whitespace-nowrap">New Text</button>
               </form>
             )}
             {sp.p && !phone && (
@@ -108,7 +108,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             <>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div>
-                  <Link href="/admin/messages" className="mb-1 block text-sm font-semibold text-navy lg:hidden">← All conversations</Link>
+                  <Link href="/admin/messages" className="mb-1 block text-sm font-semibold text-navy lg:hidden">← All Conversations</Link>
                   <div className="text-lg font-black">{current?.customer_name || formatPhone(phone)}</div>
                   <div className="text-sm text-muted">{formatPhone(phone)}</div>
                 </div>

@@ -52,10 +52,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         {owner && (
           <div className="flex gap-4">
             <Link href="/admin/customers/duplicates" className="text-sm font-bold text-navy" data-duplicates-link>
-              Possible duplicates
+              Possible Duplicates
             </Link>
             <Link href="/admin/customers/directory" className="text-sm font-bold text-navy" data-directory-link>
-              Directory list
+              Directory List
             </Link>
           </div>
         )}

@@ -26,11 +26,11 @@ function Chips({ base, f }: { base: Record<string, string>; f: MailFilters }) {
       <details className="relative">
         <summary className={`${chip(Boolean(f.within))} cursor-pointer list-none`}>{WITHIN.find((w) => w.key === f.within)?.title ?? "Any time"} <ChevronDown className="h-3.5 w-3.5" aria-hidden /></summary>
         <div className="absolute z-20 mt-1 w-44 rounded-xl border border-line bg-white py-1 shadow-lg">
-          <Link href={href({ within: undefined })} className="block px-3 py-1.5 text-sm hover:bg-bg">Any time</Link>
+          <Link href={href({ within: undefined })} className="block px-3 py-1.5 text-sm hover:bg-bg">Any Time</Link>
           {WITHIN.map((w) => <Link key={w.key} href={href({ within: w.key })} className="block px-3 py-1.5 text-sm hover:bg-bg">{w.title}</Link>)}
         </div>
       </details>
-      <Link href={href({ attach: f.attach ? undefined : "1" })} className={chip(Boolean(f.attach))} data-chip="attach">Has attachment</Link>
+      <Link href={href({ attach: f.attach ? undefined : "1" })} className={chip(Boolean(f.attach))} data-chip="attach">Has Attachment</Link>
       <details className="relative">
         <summary className={`${chip(Boolean(f.to))} cursor-pointer list-none`}>{f.to ? `To: ${f.to}` : "To"} <ChevronDown className="h-3.5 w-3.5" aria-hidden /></summary>
         <form action="/admin/inbox" className="absolute z-20 mt-1 flex w-72 gap-1 rounded-xl border border-line bg-white p-2 shadow-lg">
@@ -39,9 +39,9 @@ function Chips({ base, f }: { base: Record<string, string>; f: MailFilters }) {
           <button className="btn-dark !py-1 text-sm">Go</button>
         </form>
       </details>
-      <Link href={href({ unread: f.unread ? undefined : "1" })} className={chip(Boolean(f.unread))} data-chip="unread">Is unread</Link>
+      <Link href={href({ unread: f.unread ? undefined : "1" })} className={chip(Boolean(f.unread))} data-chip="unread">Is Unread</Link>
       <details className="relative" data-advanced-search>
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1 text-sm font-semibold text-navy hover:bg-[#D3E7F8]">Advanced search</summary>
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1 text-sm font-semibold text-navy hover:bg-[#D3E7F8]">Advanced Search</summary>
         <AdvancedSearch base={base} f={f} />
       </details>
     </div>
@@ -58,17 +58,17 @@ function AdvancedSearch({ base, f }: { base: Record<string, string>; f: MailFilt
       <label className={row}><span>From</span><input name="from" defaultValue={f.from ?? ""} className="input !py-1" /></label>
       <label className={row}><span>To</span><input name="to" defaultValue={f.to ?? ""} className="input !py-1" /></label>
       <label className={row}><span>Subject</span><input name="subject" defaultValue={f.subject ?? ""} className="input !py-1" /></label>
-      <label className={row}><span>Has the words</span><input name="has" defaultValue={f.has ?? ""} className="input !py-1" /></label>
-      <label className={row}><span>Doesn&rsquo;t have</span><input name="not" defaultValue={f.not ?? ""} className="input !py-1" /></label>
+      <label className={row}><span>Has the Words</span><input name="has" defaultValue={f.has ?? ""} className="input !py-1" /></label>
+      <label className={row}><span>Doesn&rsquo;t Have</span><input name="not" defaultValue={f.not ?? ""} className="input !py-1" /></label>
       <label className={row}>
-        <span>Date within</span>
+        <span>Date Within</span>
         <select name="within" defaultValue={f.within ?? ""} className="input !py-1">
-          <option value="">Any time</option>
+          <option value="">Any Time</option>
           {WITHIN.map((w) => <option key={w.key} value={w.key}>{w.title}</option>)}
         </select>
       </label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="attach" value="1" defaultChecked={f.attach} /> Has attachment</label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="unread" value="1" defaultChecked={f.unread} /> Is unread</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="attach" value="1" defaultChecked={f.attach} /> Has Attachment</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="unread" value="1" defaultChecked={f.unread} /> Is Unread</label>
       <div className="flex justify-end gap-2">
         <Link href="/admin/inbox" className="btn-ghost !py-1 text-sm">Clear</Link>
         <button className="btn-dark !py-1 text-sm">Search</button>
@@ -115,7 +115,7 @@ export default async function MailShell({ folder, label, q, filters, children }:
         </summary>
         <nav className="absolute left-0 z-40 mt-1 w-72 rounded-2xl border border-line bg-white py-2 shadow-xl" aria-label="Mail folders">
           {FOLDERS.map(item)}
-          <Link href="/admin/inbox/labels" className="flex items-center gap-3 rounded-r-full px-4 py-1.5 text-sm hover:bg-bg"><Tags className="h-4 w-4" aria-hidden /> Manage labels</Link>
+          <Link href="/admin/inbox/labels" className="flex items-center gap-3 rounded-r-full px-4 py-1.5 text-sm hover:bg-bg"><Tags className="h-4 w-4" aria-hidden /> Manage Labels</Link>
           {labels.map((l) => (
             <Link key={l.id} href={`/admin/inbox?f=all&label=${encodeURIComponent(l.name)}`} className="flex items-center gap-3 rounded-r-full px-4 py-1.5 text-sm hover:bg-bg">
               <Tag className="h-4 w-4" style={{ color: l.color }} aria-hidden /> {l.name}
@@ -153,10 +153,10 @@ export default async function MailShell({ folder, label, q, filters, children }:
               </summary>
               {FOLDERS.filter((x) => "more" in x).map(item)}
               <Link href="/admin/inbox/labels" className="flex shrink-0 items-center gap-3 rounded-r-full px-4 py-1.5 text-sm hover:bg-bg" data-manage-labels>
-                <Tags className="h-4 w-4" aria-hidden /> Manage labels
+                <Tags className="h-4 w-4" aria-hidden /> Manage Labels
               </Link>
               <a href="#new-label" className="flex shrink-0 items-center gap-3 rounded-r-full px-4 py-1.5 text-sm hover:bg-bg">
-                <span className="w-4 text-center" aria-hidden>+</span> Create new label
+                <span className="w-4 text-center" aria-hidden>+</span> Create New Label
               </a>
             </details>
           </nav>

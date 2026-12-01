@@ -14,7 +14,7 @@ export default function HoldPanel(props: { orderId: number; onHold: boolean; lab
   if (!props.onHold && !props.canHold) return null;
   return (
     <div className="card p-5" data-hold-panel>
-      <h2 className="mb-1 font-bold">{props.onHold ? "On hold" : "Put on hold"}</h2>
+      <h2 className="mb-1 font-bold">{props.onHold ? "On Hold" : "Put on Hold"}</h2>
       {props.label && <p className="mb-2 text-sm font-semibold text-navy" data-hold-until>{props.label}</p>}
       <p className="mb-3 text-xs text-muted">{props.explain}</p>
       <form
@@ -26,16 +26,16 @@ export default function HoldPanel(props: { orderId: number; onHold: boolean; lab
         }}
       >
         <div className="flex gap-3 text-sm">
-          <label className="flex items-center gap-1"><input type="radio" checked={mode === "length"} onChange={() => setMode("length")} /> For how long</label>
-          <label className="flex items-center gap-1"><input type="radio" checked={mode === "exact"} onChange={() => setMode("exact")} /> Until a date and time</label>
+          <label className="flex items-center gap-1"><input type="radio" checked={mode === "length"} onChange={() => setMode("length")} /> For How Long</label>
+          <label className="flex items-center gap-1"><input type="radio" checked={mode === "exact"} onChange={() => setMode("exact")} /> Until a Date and Time</label>
         </div>
         {mode === "length" ? (
           <div className="flex gap-2">
             <input name="amount" inputMode="numeric" className="input w-24" placeholder="2" aria-label="How long" />
             <select name="unit" className="input w-32" defaultValue="hours" aria-label="Minutes, hours or days">
-              <option value="minutes">minutes</option>
-              <option value="hours">hours</option>
-              <option value="days">days</option>
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
             </select>
           </div>
         ) : (
@@ -58,7 +58,7 @@ export default function HoldPanel(props: { orderId: number; onHold: boolean; lab
             start(async () => setMsg(await releaseHoldAction(props.orderId)));
           }}
         >
-          Release the hold now
+          Release the Hold Now
         </button>
       )}
       {msg && <p role="status" className={`mt-2 text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral"}`}>{msg.message}</p>}

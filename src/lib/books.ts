@@ -311,8 +311,15 @@ const COUNTY_TOWNS: Record<string, string[]> = {
 };
 export function countyFor(address: string | null | undefined): string {
   const a = ` ${(address ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ")} `;
-  for (const [county, towns] of Object.entries(COUNTY_TOWNS)) if (towns.some((t) => a.includes(` ${t} `))) return county;
-  return "Orange (check)";
+  // Deep check Nov 30 21:00 E4: the town is the LAST town name in the address (it follows the street), so "12 Monroe
+  // Ave, Spring Valley" is Rockland, not Orange from the street's name
+  let best: { county: string; end: number } | null = null;
+  for (const [county, towns] of Object.entries(COUNTY_TOWNS))
+    for (const t of towns) {
+      const i = a.lastIndexOf(` ${t} `);
+      if (i >= 0 && (!best || i + t.length > best.end)) best = { county, end: i + t.length };
+    }
+  return best?.county ?? "Orange (check)";
 }
 
 /** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. */

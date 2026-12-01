@@ -67,7 +67,7 @@ describe("Undo last change and Reset to original", () => {
   });
   it("both buttons on All settings ask first", () => {
     const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    expect(page).toContain(">Undo last change</ConfirmSubmit>");
-    expect(page).toContain(">Reset to original</ConfirmSubmit>");
+    expect(page).toContain(">Undo Last Change</ConfirmSubmit>");
+    expect(page).toContain(">Reset to Original</ConfirmSubmit>");
   });
 });

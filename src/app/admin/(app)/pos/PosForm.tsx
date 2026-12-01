@@ -436,11 +436,11 @@ export default function PosForm(props: {
         <label className="block">
           <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>
           <select className="input" value={form.termsVia} onChange={set("termsVia")} required>
-            <option value="">Choose how they accepted</option>
+            <option value="">Choose How They Accepted</option>
             <option value="phone">Phone</option>
-            <option value="text">Text message</option>
+            <option value="text">Text Message</option>
             <option value="email">Email</option>
-            <option value="in_person">In person</option>
+            <option value="in_person">In Person</option>
           </select>
         </label>
         )}
@@ -450,7 +450,7 @@ export default function PosForm(props: {
           <label className="flex items-start gap-2 text-sm font-semibold">
             <input type="checkbox" className="mt-1" checked={exempt.on} onChange={(e) => setExempt({ ...exempt, on: e.target.checked })} />
             <span>
-              {w("taxExempt", "Tax exempt")}
+              {w("taxExempt", "Tax Exempt")}
               <span className="block text-xs font-normal text-muted">{w("taxExemptExplain", TAX_EXEMPT_EXPLAIN)}</span>
             </span>
           </label>
@@ -511,16 +511,16 @@ export default function PosForm(props: {
           <div className="space-y-2 rounded-lg bg-bg p-3 text-sm" data-pos-hold>
             <p className="text-xs text-muted">{props.holdExplain}</p>
             <div className="flex gap-3">
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> {w("holdLength", "For how long")}</label>
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> {w("holdExact", "Until a date and time")}</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> {w("holdLength", "For How Long")}</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> {w("holdExact", "Until a Date and Time")}</label>
             </div>
             {hold.mode === "length" ? (
               <div className="flex gap-2">
                 <input className="input w-24" inputMode="numeric" placeholder="2" aria-label="How long" value={hold.amount} onChange={(e) => setHold((h) => ({ ...h, amount: e.target.value }))} />
                 <select className="input w-32" aria-label="Minutes, hours or days" value={hold.unit} onChange={(e) => setHold((h) => ({ ...h, unit: e.target.value }))}>
-                  <option value="minutes">minutes</option>
-                  <option value="hours">hours</option>
-                  <option value="days">days</option>
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
                 </select>
               </div>
             ) : (
@@ -555,7 +555,7 @@ export default function PosForm(props: {
           {!edit && payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
         <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (!edit && props.askTerms !== false && !form.termsVia)} onClick={submit} data-pos-submit>
-          {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book it")}
+          {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
@@ -579,10 +579,10 @@ export default function PosForm(props: {
         {result && (
           <p className={`rounded-xl p-3 text-sm font-semibold ${result.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`}>
             {result.message}{" "}
-            {result.orderId && <Link className="underline" href={orderPath(result.orderId)}>Open order</Link>}
+            {result.orderId && <Link className="underline" href={orderPath(result.orderId)}>Open Order</Link>}
             {result.cardUrl && (
               <a href={result.cardUrl} target="_blank" rel="noopener noreferrer" className="btn mt-3 block w-full py-3 text-center" data-pos-card-page>
-                Open the secure card page ({money(result.cardCents ?? 0)})
+                Open the Secure Card Page ({money(result.cardCents ?? 0)})
               </a>
             )}
             {result.cardUrl && result.orderId && <CardPaymentWatcher orderId={result.orderId} />}

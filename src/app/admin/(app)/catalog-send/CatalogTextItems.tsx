@@ -93,7 +93,7 @@ export default function CatalogTextItems({ initial }: { initial: Item[] }) {
         {items.length < 10 && (
           <>
             <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()} data-add-photo>
-              {busy ? "Working..." : "Add photos"}
+              {busy ? "Working..." : "Add Photos"}
             </button>
             {/* Several photos at once, added one after another, in the order chosen */}
             <input
@@ -114,7 +114,7 @@ export default function CatalogTextItems({ initial }: { initial: Item[] }) {
         )}
         {items.length > 0 && (
           <button type="button" className="btn-ghost text-coral" onClick={() => window.confirm("Start a new catalog? The rows below are cleared; the old catalog keeps sending until you press Save.") && setItems([])}>
-            Start a new catalog
+            Start a New Catalog
           </button>
         )}
         <button type="button" className="btn-dark" disabled={busy} onClick={save}>Save</button>

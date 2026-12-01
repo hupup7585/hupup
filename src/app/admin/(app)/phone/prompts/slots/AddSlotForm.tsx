@@ -130,7 +130,7 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <button className="btn-dark" disabled={pending}>
-              {pending ? "Saving..." : "Save the slot"}
+              {pending ? "Saving..." : "Save the Slot"}
             </button>
             <Result msg={msg} />
           </div>
@@ -157,7 +157,7 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
           <div className="flex flex-wrap items-center gap-3">
             <input type="file" name="file" accept=".csv,text/csv" className="text-sm" />
             <button className="btn-dark" disabled={pending}>
-              {pending ? "Saving..." : "Save the slots"}
+              {pending ? "Saving..." : "Save the Slots"}
             </button>
             <Result msg={msg} />
           </div>

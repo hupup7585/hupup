@@ -1,5 +1,5 @@
-import { and, eq, notInArray } from "drizzle-orm";
-import { schema } from "@/lib/db";
+import { and, desc, eq, notInArray } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
 import type { Exec } from "@/lib/sms-consent";
 
 /*
@@ -50,4 +50,23 @@ export async function catalogJoin(tx: Exec, c: { id: number; smsOptOut: boolean;
   // every record with the number counts as signed up (as STOP and NOPROMO count for every record)
   await tx.update(schema.customers).set({ marketingOptIn: true, marketingOptInAt: now }).where(eq(schema.customers.phone, phone));
   return { result: "joined", sendConfirmation: CATALOG_JOIN_CONFIRM_ON };
+}
+
+/**
+ * Other bug 2 (Hark for Abraham, Dec 1, 2026; deep check Nov 29 V3): Twilio blocks every text to a number after STOP
+ * until it texts START, or a keyword added under Opt-in keywords in the Twilio Console (Messaging > Services > the
+ * Hup Up Attractions service > Opt-Out Management). JOIN has not been added there yet. So a JOIN after a STOP is
+ * saved here (promotions on), and Twilio then refuses the confirmation with error 21610. True when the newest consent
+ * record of the number is that JOIN and a STOP came before it: the 21610 is Twilio's old STOP, not a new one, and the
+ * JOIN sign-up must not be undone.
+ */
+export async function joinAfterStopBlockedByTwilio(phone: string, exec: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const rows = await exec
+    .select({ action: schema.smsConsents.action, keyword: schema.smsConsents.keyword })
+    .from(schema.smsConsents)
+    .where(eq(schema.smsConsents.phone, phone))
+    .orderBy(desc(schema.smsConsents.createdAt), desc(schema.smsConsents.id));
+  const [newest] = rows;
+  if (!newest || newest.action !== "opt_in" || (newest.keyword ?? "").toUpperCase() !== "JOIN") return false;
+  return rows.some((r) => r.action === "opt_out");
 }

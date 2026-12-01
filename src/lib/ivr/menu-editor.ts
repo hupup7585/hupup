@@ -170,7 +170,7 @@ export function removeLine(e: Editor, where: { layout?: string; screen?: string 
  * 1 on the Terms step sent callers to the main menu, so no phone booking could finish). No Admin key is allowed on
  * them, a stored one is refused at publish, and a live call ignores it.
  */
-const PROTECTED_SCREENS = new Set(["terms", "sms-consent", "pay-consent", "pay-choice", "readback", "addr-readback", "promo-consent", "paylink", "pay-approved", "pay-approved-text", "phonepay-go", "phonepay-retry"]);
+const PROTECTED_SCREENS = new Set(["terms", "sms-consent", "pay-consent", "pay-choice", "readback", "addr-readback", "promo-consent", "paylink", "pay-approved", "pay-approved-text", "phonepay-go", "phonepay-retry", "pay-confirm-how", "pay-unconfirmed"]); // E17: payment steps listed Nov 30 21:00
 export function isProtectedScreen(screen: string): boolean {
   return PROTECTED_SCREENS.has(screen) || screen.startsWith("vma-") || /consent/.test(screen);
 }

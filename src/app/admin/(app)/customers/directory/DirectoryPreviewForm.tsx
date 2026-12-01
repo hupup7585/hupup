@@ -21,7 +21,7 @@ export default function DirectoryPreviewForm() {
         }}
       >
         <input type="file" name="file" accept=".csv,text/csv" className="text-sm" data-directory-file onChange={(e) => (setFile(e.target.files?.[0] ?? null), setLoad(null))} />
-        <button className="btn-dark" disabled={pending}>{pending ? "Checking…" : "Check the file"}</button>
+        <button className="btn-dark" disabled={pending}>{pending ? "Checking…" : "Check the File"}</button>
       </form>
       {r && !r.ok && <p role="alert" className="rounded-lg bg-[#ffe6e4] p-3 text-sm font-semibold text-[#b3261e]">{r.message}</p>}
       {r?.ok && (
@@ -51,7 +51,7 @@ export default function DirectoryPreviewForm() {
                 });
               }}
             >
-              Load this list
+              Load This List
             </button>
             {load && (
               <span role="status" data-save-result={load.ok ? "saved" : "failed"} className={`rounded-lg px-2 py-1 text-sm font-bold ${load.ok ? "bg-[#E3F8EF] text-[#13895C]" : "bg-[#ffe6e4] text-[#b3261e]"}`}>

@@ -88,13 +88,13 @@ export default async function RecordingFlagsBanner({ choices = false }: { choice
             <p className="font-bold">{v.name}</p>
             <dl className="mt-1 space-y-1">
               {v.nowSays && (
-                <div><dt className="inline font-semibold">Now says: </dt><dd className="inline">&ldquo;{v.nowSays}&rdquo;</dd></div>
+                <div><dt className="inline font-semibold">Now Says: </dt><dd className="inline">&ldquo;{v.nowSays}&rdquo;</dd></div>
               )}
               {v.shouldSay && (
-                <div><dt className="inline font-semibold">Should say: </dt><dd className="inline">&ldquo;{v.shouldSay}&rdquo;</dd></div>
+                <div><dt className="inline font-semibold">Should Say: </dt><dd className="inline">&ldquo;{v.shouldSay}&rdquo;</dd></div>
               )}
               <div>
-                <dt className="inline font-semibold">{v.pieces.length ? `Record ${v.pieces.length} piece${v.pieces.length > 1 ? "s" : ""}: ` : "Record: "}</dt>
+                <dt className="inline font-semibold">{v.pieces.length ? `Record ${v.pieces.length} Piece${v.pieces.length > 1 ? "s" : ""}: ` : "Record: "}</dt>
                 <dd className="inline">
                   {v.pieces.length ? (
                     <>
@@ -108,7 +108,7 @@ export default async function RecordingFlagsBanner({ choices = false }: { choice
                   )}
                 </dd>
               </div>
-              <div><dt className="inline font-semibold">Until recorded: </dt><dd className="inline">{v.until}</dd></div>
+              <div><dt className="inline font-semibold">Until Recorded: </dt><dd className="inline">{v.until}</dd></div>
             </dl>
             {choices && v.canChoose && <RecordingAlertChoice slot={v.slot} choice={v.choice} clipMade={v.clipMade} splitPieces={v.codes.filter((c) => c !== v.slot)} />}
             <details className="mt-1 text-xs text-muted">

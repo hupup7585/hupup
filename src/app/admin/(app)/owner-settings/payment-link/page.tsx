@@ -67,10 +67,10 @@ export default async function PaymentLinkSettingsPage({ searchParams }: { search
                 </form>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs">
                   {h.length > 0 && (
-                    <form action={undoFieldAction}><input type="hidden" name="key" value={key} /><input type="hidden" name="back" value={BACK} /><ConfirmSubmit message="Undo the last change? The words from before it come back now. Press again later to step back further." className="font-semibold text-navy underline">Undo last change</ConfirmSubmit></form>
+                    <form action={undoFieldAction}><input type="hidden" name="key" value={key} /><input type="hidden" name="back" value={BACK} /><ConfirmSubmit message="Undo the last change? The words from before it come back now. Press again later to step back further." className="font-semibold text-navy underline">Undo Last Change</ConfirmSubmit></form>
                   )}
                   {value !== original && (
-                    <form action={resetFieldAction}><input type="hidden" name="key" value={key} /><input type="hidden" name="back" value={BACK} /><ConfirmSubmit message="Reset to the original words?" className="font-semibold text-navy underline">Reset to original</ConfirmSubmit></form>
+                    <form action={resetFieldAction}><input type="hidden" name="key" value={key} /><input type="hidden" name="back" value={BACK} /><ConfirmSubmit message="Reset to the original words?" className="font-semibold text-navy underline">Reset to Original</ConfirmSubmit></form>
                   )}
                 </div>
                 {h.length > 0 && (

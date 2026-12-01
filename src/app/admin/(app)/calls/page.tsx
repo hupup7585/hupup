@@ -85,10 +85,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>
-      {!journeySection.ok && <SectionNotActive title="Call journeys" reason={journeySection.reason} />}
+      {!journeySection.ok && <SectionNotActive title="Call Journeys" reason={journeySection.reason} />}
       <p className="mb-5 text-muted">Every call to the hotline (times are Eastern time). Callers who hung up with items in their cart are marked so you can call them back. Open &ldquo;Journey&rdquo; on a call to see every menu, key, item, date and answer, and where the caller hung up.</p>
       <details className="mb-4 text-sm" data-journey-help>
-        <summary className="cursor-pointer font-semibold text-navy">What the Journey lines mean</summary>
+        <summary className="cursor-pointer font-semibold text-navy">What the Journey Lines Mean</summary>
         <p className="mt-2 text-muted">Each line says in a few words which menu or step the caller reached, with the key they pressed or what they entered. The Owner can open Details on a line to see the technical record (which recordings played, the phone system&rsquo;s step names) when something needs checking.</p>
         <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
           {stepHelp().map((h) => (
@@ -129,7 +129,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                   <td className="td">
                     {c.order_id ? (
                       <Link href={orderPath(c.order_id)} className="flex items-center gap-2">
-                        <b className="text-navy underline-offset-2 hover:underline">Order number {orderNumber(c.order_id)}</b>
+                        <b className="text-navy underline-offset-2 hover:underline">Order Number {orderNumber(c.order_id)}</b>
                         {c.order_status && <StatusBadge status={c.order_status} />}
                         {c.subtotal_cents ? <span className="text-muted">{formatMoney(c.subtotal_cents)}</span> : null}
                       </Link>

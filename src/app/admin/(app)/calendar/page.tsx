@@ -87,7 +87,7 @@ export default async function CalendarPage({
             <input type="date" name="day" defaultValue={dayParam ?? ""} className="input !w-auto !py-1.5" aria-label="Search a date" required />
             <button className="btn-ghost">Go</button>
           </form>
-          <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New booking</Link>
+          <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New Booking</Link>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export default async function CalendarPage({
           <thead>
             <tr>
               <th className="sticky left-0 z-10 w-56 border-b border-line bg-white px-4 py-3 text-left text-xs font-semibold text-muted">
-                Item (units owned)
+                Item (Units Owned)
               </th>
               {days.map((d) => (
                 <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
@@ -246,7 +246,7 @@ export default async function CalendarPage({
                 </label>
               ))}
             </div>
-            <button className="btn mt-3" type="submit">Save week lengths</button>
+            <button className="btn mt-3" type="submit">Save Week Lengths</button>
           </form>
         </details>
       )}

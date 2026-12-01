@@ -1,5 +1,4 @@
-import { inboundEmailSecret } from "@/lib/signed-link";
-import { timingSafeEqual } from "node:crypto";
+import { refuseBadInboundSecret } from "@/lib/inbound-email-health";
 import { handleCatalogEmail } from "@/lib/catalog-send";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +8,9 @@ export const dynamic = "force-dynamic";
  * Not active yet: needs Abraham's OK for the DNS change (Cloudflare Email Routing) and INBOUND_EMAIL_SECRET set.
  */
 export async function POST(req: Request) {
-  const secret = inboundEmailSecret();
-  const got = req.headers.get("x-inbound-secret") ?? "";
-  if (!secret || got.length !== secret.length || !timingSafeEqual(Buffer.from(got), Buffer.from(secret))) return new Response("Forbidden", { status: 403 });
+  // A missing or wrong secret is logged loudly and shown in Admin > Inbox (src/lib/inbound-email-health.ts)
+  const refused = await refuseBadInboundSecret(req, "/api/email/inbound");
+  if (refused) return refused;
   const body = (await req.json().catch(() => null)) as { from?: string; subject?: string } | null;
   if (!body?.from) return new Response("Bad request", { status: 400 });
   const r = await handleCatalogEmail(body.from, body.subject ?? null);

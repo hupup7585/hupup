@@ -36,7 +36,7 @@ function Fields({ help, s }: { help: Help; s?: Service }) {
         <Hint h={help.amount} />
       </label>
       <label className="block text-sm sm:col-span-2">
-        <span className="font-semibold">Note (optional)</span>
+        <span className="font-semibold">Note (Optional)</span>
         <input name="note" maxLength={500} defaultValue={s?.note ?? ""} placeholder="What it is, for staff" className="input mt-1 w-full" />
         <Hint h={help.note} />
       </label>
@@ -76,7 +76,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled, cata
         <h2 className="font-bold">Services{services.length ? ` (${money(total)})` : ""}</h2>
         {!cancelled && !adding && (
           <button type="button" className="btn-ghost" onClick={() => { setAdding(true); setEditing(null); setMsg(null); }} data-add-service>
-            Add a service
+            Add a Service
           </button>
         )}
       </div>
@@ -143,7 +143,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled, cata
           <div className="text-xs font-bold tracking-wide text-muted">Service {services.length + 1}</div>
           <Fields help={help} />
           <div className="flex gap-2">
-            <button className="btn-dark" disabled={pending}>Add service</button>
+            <button className="btn-dark" disabled={pending}>Add Service</button>
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
           </div>
         </form>

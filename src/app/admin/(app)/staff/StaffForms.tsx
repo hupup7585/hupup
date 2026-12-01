@@ -44,7 +44,7 @@ export function AddStaffForm() {
         </label>
       )}
       <div className="sm:col-span-2">
-        <button className="btn" disabled={pending}>Add staff member</button>
+        <button className="btn" disabled={pending}>Add Staff Member</button>
         {msg && <p className={`mt-2 text-sm font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}
       </div>
     </form>
@@ -70,18 +70,18 @@ export function StaffRowActions({ userId, role, active, username, googleEmail, l
       ) : (
         <div className="flex flex-wrap gap-2" data-username-row>
           <input className="input max-w-[12rem]" name={`staff-username-${userId}`} autoComplete="off" data-lpignore="true" autoCapitalize="none" spellCheck={false} placeholder="Username" value={un} onChange={(e) => setUn(e.target.value)} aria-label="Username" />
-          <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg(await setUsernameAction(userId, un)))}>Save username</button>
+          <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg(await setUsernameAction(userId, un)))}>Save Username</button>
         </div>
       )}
       <div className="flex flex-wrap gap-2" data-google-email-row>
         <input className="input max-w-[16rem]" type="email" autoCapitalize="none" spellCheck={false} placeholder="Google email for sign-in" value={ge} onChange={(e) => setGe(e.target.value)} aria-label="Google email for sign-in" />
-        <button type="button" className="btn-ghost" disabled={pending} onClick={() => { if (!ge.trim() && !window.confirm("Remove the Google email? This person can no longer sign in with Google.")) return; start(async () => setMsg(await setGoogleEmailAction(userId, ge))); }}>{ge.trim() ? "Save Google email" : "Remove Google email"}</button>
+        <button type="button" className="btn-ghost" disabled={pending} onClick={() => { if (!ge.trim() && !window.confirm("Remove the Google email? This person can no longer sign in with Google.")) return; start(async () => setMsg(await setGoogleEmailAction(userId, ge))); }}>{ge.trim() ? "Save Google Email" : "Remove Google Email"}</button>
       </div>
       <div className="flex flex-wrap gap-2">
         {role !== "delivery" && (
           <>
             <input className="input max-w-[12rem]" type="password" placeholder="New password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="New password" />
-            <button type="button" className="btn-ghost" disabled={pending} onClick={() => (pw ? start(async () => (setMsg(await setPasswordAction(userId, pw)), setPw(""))) : setMsg({ ok: false, message: "Type a password of at least 10 characters first." }))}>Set password</button>
+            <button type="button" className="btn-ghost" disabled={pending} onClick={() => (pw ? start(async () => (setMsg(await setPasswordAction(userId, pw)), setPw(""))) : setMsg({ ok: false, message: "Type a password of at least 10 characters first." }))}>Set Password</button>
           </>
         )}
         <button type="button" className={active ? "btn-ghost" : "btn"} disabled={pending} onClick={() => {
@@ -105,7 +105,7 @@ export function OwnerUsernameForm({ initial }: { initial: string }) {
     <div className="space-y-2" data-owner-username>
       <div className="flex flex-wrap gap-2">
         <input className="input max-w-[14rem]" name="owner-sign-in-name" autoComplete="off" data-lpignore="true" autoCapitalize="none" spellCheck={false} placeholder="Your username" value={un} onChange={(e) => setUn(e.target.value)} aria-label="Your username" />
-        <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg(await setOwnerUsernameAction(un)))}>Save my username</button>
+        <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg(await setOwnerUsernameAction(un)))}>Save My Username</button>
       </div>
       <p className="text-xs text-muted">You can sign in with this username, your mobile number or your email.</p>
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}

@@ -21,7 +21,7 @@ function CategoryForm({ c }: { c?: Category }) {
       <div className="sm:col-span-3"><label className="label">Spoken on Phone As</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
       <div className="sm:col-span-6"><label className="label">Description (Landing Page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
       <div className="flex items-center gap-2 font-semibold sm:col-span-4"><Segmented name="active" defaultOn={c?.active ?? true} ariaLabel="Active (shown on website & phone)" /> Active (shown on website & phone)</div>
-      <button className="btn-dark sm:col-span-2">{c ? "Save category" : "Add category"}</button>
+      <button className="btn-dark sm:col-span-2">{c ? "Save Category" : "Add Category"}</button>
     </form>
   );
 }
@@ -75,7 +75,7 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
           </ConfirmSubmit>
         )}
       </div>
-      <button className="btn-dark sm:col-span-6">{p ? "Save item" : "Add item"}</button>
+      <button className="btn-dark sm:col-span-6">{p ? "Save Item" : "Add Item"}</button>
     </form>
   );
 }
@@ -91,7 +91,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-black sm:text-3xl">Catalog</h1>
-        <Link href="/admin/catalog/types" className="text-sm font-bold text-navy" data-item-types-link>Item types</Link>
+        <Link href="/admin/catalog/types" className="text-sm font-bold text-navy" data-item-types-link>Item Types</Link>
       </div>
       <p className="mb-5 mt-1 text-muted">
         Categories with a phone key appear in the hotline menu automatically (“For Bounce Houses, press 1”). Items are read in phone-menu order (10 or more: item 10 is press 10). What callers get by email and text is on Catalog email & text.
@@ -108,13 +108,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               <h2 className="text-xl font-black">
                 {c.name}{" "}
                 <span className="ml-2 rounded-full bg-bg px-2.5 py-1 text-xs font-bold text-muted">
-                  {c.ivrDigit ? `Phone key ${c.ivrDigit}` : "Not on phone menu"}
+                  {c.ivrDigit ? `Phone Key ${c.ivrDigit}` : "Not on Phone Menu"}
                 </span>
                 {!c.active && <span className="ml-2 text-xs font-bold text-coral">Inactive</span>}
               </h2>
             </div>
             <details className="mt-2">
-              <summary className="cursor-pointer text-sm font-bold text-navy underline-offset-2 hover:underline">Edit category</summary>
+              <summary className="cursor-pointer text-sm font-bold text-navy underline-offset-2 hover:underline">Edit Category</summary>
               <div className="mt-3 grid gap-3"><PhotoUpload kind="category" id={c.id} current={c.imageUrl} /><CategoryForm c={c} /></div>
             </details>
             <div className="mt-4 divide-y divide-line">
@@ -152,7 +152,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               {items.length === 0 && <p className="py-3 text-muted">No items yet.</p>}
             </div>
             <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-bold text-coral">+ Add item to {c.name}</summary>
+              <summary className="cursor-pointer text-sm font-bold text-coral">+ Add Item to {c.name}</summary>
               <div className="mt-3 rounded-xl bg-bg p-4"><ProductForm categories={cats} categoryId={c.id} /></div>
             </details>
           </section>

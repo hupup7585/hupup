@@ -283,7 +283,7 @@ describe("contact list Business icon (Abram 10:43 PM)", () => {
   it("uses the Lucide Store icon in the same sky tile", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     const contact = page.slice(page.indexOf('id="contact"'));
-    expect(contact).toMatch(/<IconTile icon=\{Store\} tone="sky" \/>\s*<div>\s*<p[^>]*>Business<\/p>/);
+    expect(contact).toMatch(/<IconTile icon=\{Store\} tone="sky" \/>\s*<div>\s*<p[^>]*>\{titleCase\(w\.labels\.business\)\}<\/p>/); // website W9: label from Admin, starting "Business"
     expect(contact).not.toContain("icon={PartyPopper}");
   });
 });
@@ -356,9 +356,9 @@ describe("Why Choose phone line size (Abram 10:52 PM)", () => {
 describe("Contact Us heading and icons (Abram)", () => {
   it("heading matches the other sections: left-aligned, top of the column, standard eyebrow and heading", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain('<SectionTitle kicker="Get in touch" title="Contact Us" />');
-    expect(page).toContain('<SectionTitle kicker="When to reach us" title="Our Hours" />');
-    const contactGrid = page.slice(page.indexOf('id="contact"'), page.indexOf('<SectionTitle kicker="Get in touch"'));
+    expect(page).toContain("<SectionTitle kicker={w.sections.contactKicker} title={titleCase(w.sections.contactTitle)} />"); // website W7: from Admin, starting "Get in touch" / "Contact Us"
+    expect(page).toContain("<SectionTitle kicker={w.sections.hoursKicker} title={titleCase(w.sections.hoursTitle)} />");
+    const contactGrid = page.slice(page.indexOf('id="contact"'), page.indexOf("<SectionTitle kicker={w.sections.contactKicker}"));
     expect(contactGrid).toContain("md:items-start");
     expect(contactGrid).not.toContain("md:items-center");
     // every contact icon tile is light blue
@@ -376,7 +376,7 @@ describe("Service Area heading matches the other sections (Abraham)", () => {
   it("eyebrow + title via the shared heading, no icon box beside it; Kiryas Joel card unchanged", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     const sa = readFileSync("src/components/site/ServiceArea.tsx", "utf8");
-    expect(sa).toContain('<SectionTitle kicker="Right to your door" title="Service Area" />');
+    expect(sa).toContain("<SectionTitle kicker={c.words.sections.areaKicker} title={titleCase(c.words.sections.areaTitle)} />"); // website W7: from Admin
     expect(sa).not.toContain("<IconTile");
     expect(sa).not.toContain("<h2");
   });
@@ -401,7 +401,7 @@ describe("Middletown: served, but not shown on the public website (Abraham)", ()
 describe("footer contact block (Abraham)", () => {
   it("holds contact info only: no service area or hours lines", () => {
     const footer = readFileSync("src/components/site/SiteFooterView.tsx", "utf8");
-    const contact = footer.slice(footer.indexOf(">Contact</h3>"), footer.indexOf("border-t border-white/15"));
+    const contact = footer.slice(footer.indexOf(">{titleCase(headings.contact)}</h2>"), footer.indexOf("border-t border-white/15")) // website W9: heading from Admin;
     expect(contact).toContain("tel:");
     expect(contact).toContain("mailto:");
     expect(contact).not.toMatch(/Main area|nearby|officeHours|See all hours|automated phone/);

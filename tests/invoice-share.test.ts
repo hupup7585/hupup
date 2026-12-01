@@ -23,7 +23,7 @@ describe("invoice printing and sharing", () => {
     }
     expect(pub).toContain("robots: { index: false, follow: false }");
     expect(pub).toContain("verifyInvoiceLink(id, t)");
-    expect(admin).toContain('label="Copy customer link"');
+    expect(admin).toContain('label="Copy Customer Link"');
   });
   it("emailing the link uses Abraham's approved wording (Nov 15, 2026); every word spelled out", () => {
     expect(INVOICE_EMAIL_APPROVED).toBe(true);

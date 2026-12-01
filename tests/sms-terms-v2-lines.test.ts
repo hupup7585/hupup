@@ -71,7 +71,10 @@ describe("Abraham's approved website wording (Nov 10, 2026)", () => {
   it("Stay Informed title matches the other homepage sections (small line, size, page width)", async () => {
     const { readFileSync } = await import("node:fs");
     const si = readFileSync("src/components/site/StayInformed.tsx", "utf8");
-    expect(si).toContain('<SectionTitle kicker="Never miss a deal" title="Stay Informed" />');
+    // website Phase W6 (Nov 30, 2026): the label, title and intro come from Admin, starting as these exact words
+    expect(si).toContain("<SectionTitle kicker={words.kicker} title={titleCase(words.title)} />");
+    const { SITE_WORD_DEFAULTS } = await import("@/lib/site-words");
+    expect([SITE_WORD_DEFAULTS.siteStayKicker, SITE_WORD_DEFAULTS.siteStayTitle]).toEqual(["Never miss a deal", "Stay Informed"]);
     expect(si).toContain('className="mx-auto max-w-6xl px-4 sm:px-6"');
     expect(si).not.toMatch(/<h2/);
   });

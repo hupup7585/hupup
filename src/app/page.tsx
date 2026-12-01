@@ -84,7 +84,7 @@ export default async function Home() {
         <section className="bg-hu-sky">
           <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12 lg:pt-16">
             <div>
-              <span className="hu-sticker -rotate-2">Reservations by Phone</span>
+              <span className="hu-sticker -rotate-2">{titleCase(w.sections.heroSticker)}</span>
               <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]">{titleCase(w.slogan)}</h1>
               {/* Abraham's exact wording, in sentence case (capitals guide, Nov 30, 2026: no ALL CAPS); the first sentence stays on one line on desktop */}
               <p data-hero-subtitle className="mt-5 max-w-xl text-base font-semibold leading-relaxed min-[400px]:text-[17px] xl:max-w-none xl:text-base">
@@ -101,7 +101,7 @@ export default async function Home() {
 
             <div className="relative">
               <div className="rounded-[2rem] border-[3px] border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8">
-                <p className="text-sm font-extrabold tracking-[0.18em] opacity-75">Call to Book</p>
+                <p className="text-sm font-extrabold tracking-[0.18em] opacity-75">{titleCase(w.labels.callCard)}</p>
                 <a data-hero-phone href={`tel:${c.phoneE164}`} className="mt-1 flex items-center gap-3 whitespace-nowrap text-[1.7rem] font-extrabold leading-tight min-[400px]:text-[2rem] sm:text-[2.6rem]">
                   <Phone className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" strokeWidth={ICON_STROKE} aria-hidden />
                   {c.phoneDisplay}
@@ -132,7 +132,7 @@ export default async function Home() {
         {/* OUR RENTALS: full-width numbered rows (not a card grid) */}
         <section id="rentals" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <SectionTitle kicker="What we rent" title="Our Rentals" />
+            <SectionTitle kicker={w.sections.rentalsKicker} title={titleCase(w.sections.rentalsTitle)} />
             {/* Same faint divider as Hours, Contact and Service Area (Abraham): no strong navy line under the heading */}
             <div className="mt-10 border-t-2 border-hu-deep/10" data-rentals-list>
               {c.categories.map((cat, i) => (
@@ -167,7 +167,7 @@ export default async function Home() {
                   </a>
                   {CATALOG_LINE.after}
                 </p>
-                <CatalogRequest />
+                <CatalogRequest words={c.words.catalog} />
               </div>
             ) : (
               <p data-catalog-line className="mt-8 text-lg leading-relaxed text-hu-deep/85">
@@ -185,7 +185,7 @@ export default async function Home() {
         <section className="bg-hu-tint py-14 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[min-content_minmax(0,1fr)] lg:items-center lg:gap-16">
             <div>
-              <SectionTitle title="Why Choose Hup Up Attractions" compactLg />
+              <SectionTitle title={titleCase(w.sections.whyTitle)} compactLg />
               {/* Secondary line under the heading: 60% of the heading size at every width (Abram 10:52 PM); icon scales with the text; one solid yellow line under icon + number (Abram 2:10 PM) */}
               <a
                 data-why-phone
@@ -220,7 +220,7 @@ export default async function Home() {
         {/* HOW IT WORKS: numbered timeline */}
         <section id="how-it-works" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <SectionTitle kicker="Booking is easy" title="How It Works" />
+            <SectionTitle kicker={w.sections.howKicker} title={titleCase(w.sections.howTitle)} />
             <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
               <span className="absolute bottom-0 left-[2.2rem] top-0 w-1 rounded bg-hu-sky md:hidden" aria-hidden />
               <span className="absolute left-0 right-0 top-[2.2rem] hidden h-1 rounded bg-hu-sky md:block" aria-hidden />
@@ -272,7 +272,7 @@ export default async function Home() {
         <section id="hours" data-hours className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
           <div data-hours-grid className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 md:items-center md:gap-10">
             <div>
-              <SectionTitle kicker="When to reach us" title="Our Hours" />
+              <SectionTitle kicker={w.sections.hoursKicker} title={titleCase(w.sections.hoursTitle)} />
               <a href={`tel:${c.phoneE164}`} data-hours-note className="mt-6 flex items-center gap-3 rounded-2xl border border-hu-deep bg-white p-4 text-lg font-bold text-hu-deep hover:underline">
                 <PhoneCall className="h-6 w-6 shrink-0" strokeWidth={ICON_STROKE} aria-hidden />
                 <span>{titleCase(w.hoursNote)}</span>
@@ -291,7 +291,7 @@ export default async function Home() {
               {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
                   the phone rings by; the same on Chanukah and Chol Hamoed */}
               <li className="py-3" data-hours-cs>
-                <span className="block text-sm font-bold tracking-wider opacity-70">Customer Service</span>
+                <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.customerService)}</span>
                 <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
               </li>
             </ul>
@@ -301,19 +301,19 @@ export default async function Home() {
         <section id="contact" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 md:items-start md:gap-10">
             {/* Abraham: same as the other section headings (like the Our Hours heading): left-aligned, top of the column */}
-            <SectionTitle kicker="Get in touch" title="Contact Us" />
+            <SectionTitle kicker={w.sections.contactKicker} title={titleCase(w.sections.contactTitle)} />
             <ul data-contact-list className="divide-y-2 divide-hu-deep/10 border-y-2 border-hu-deep/10 text-lg">
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Store} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold tracking-wider opacity-70">Business</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.business)}</p>
                   <div className="font-semibold">{BUSINESS_NAME_NB}</div>
                 </div>
               </li>
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Phone} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold tracking-wider opacity-70">Phone</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.phone)}</p>
                   <div>
                     <a href={`tel:${c.phoneE164}`} className="font-semibold underline underline-offset-4">
                       {c.phoneDisplay}
@@ -324,7 +324,7 @@ export default async function Home() {
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={Mail} tone="sky" />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold tracking-wider opacity-70">Email</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.email)}</p>
                   <div className="break-all">
                     <a href={`mailto:${c.email}`} className="font-semibold underline underline-offset-4">
                       {c.email}
@@ -335,7 +335,7 @@ export default async function Home() {
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={MapPin} tone="sky" />
                 <div>
-                  <p className="text-sm font-bold tracking-wider opacity-70">Service Area</p>
+                  <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.area)}</p>
                   <a
                     href={SERVICE_AREA_MAP_URL}
                     target="_blank"
@@ -355,7 +355,7 @@ export default async function Home() {
                 <li className="flex items-center gap-4 py-4">
                   <IconTile icon={CalendarCheck} tone="sky" />
                   <div>
-                    <p className="text-sm font-bold tracking-wider opacity-70">Hours</p>
+                    <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.hours)}</p>
                     <div className="whitespace-pre-line font-semibold">{c.hours}</div>
                   </div>
                 </li>
@@ -367,7 +367,7 @@ export default async function Home() {
 
       {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
       {smsTermsV2Active() && (
-        <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: w.signupDoneTitle, line: w.signupDoneLine }} />
+        <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} />
       )}
       <SiteFooter c={c} />
     </div>
