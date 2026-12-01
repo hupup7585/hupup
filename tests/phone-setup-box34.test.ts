@@ -33,8 +33,10 @@ const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].ma
 
 const KJ = "4 Garfield Road, Kiryas Joel, NY 10950";
 const OUTSIDE = "12 Forest Road, Monroe, NY 10950";
-const MENU = (price: string) => `To add setup for ${price}, press 1. To add any special delivery instructions, press 2. To go back, press star. To skip, press pound.`;
-const AFTER = "To add any special delivery instructions, press 1. To skip, press pound.";
+// Abraham's corrections (Dec 1, 2026, 4:46 PM ET and correction 2): instructions = key 1, setup = key 2; after setup,
+// Box 34 again without the setup option
+const MENU = (price: string) => `To add any special delivery instructions, press 1. To add setup for ${price}, press 2. To go back, press star. To skip, press pound.`;
+const AFTER = "To add any special delivery instructions, press 1. To go back, press star. To skip, press pound.";
 
 let pid = 0;
 beforeAll(async () => {
@@ -71,36 +73,36 @@ describe("Box 34 with setup: the price said is the price put on the order", () =
     ["outside Kiryas Joel, 2 items", 2, OUTSIDE, "140 dollars", 14000],
   ];
   for (const [name, qty, address, spoken, cents] of cases) {
-    it(`${name}: "${spoken}"; key 1 adds one Setup line of the same amount, then the delivery instructions question`, async () => {
+    it(`${name}: "${spoken}"; key 2 adds one Setup line of the same amount, then Box 34 without setup`, async () => {
       const o = await cart(qty, address);
       const menu = await call("directions");
       expect(said(menu)).toBe(MENU(spoken));
       expect(menu).toContain("directions-choice?s=1");
-      expect(redirect(await call("directions-choice", { Digits: "1" }, "s=1"))).toBe("directions-setup");
+      expect(redirect(await call("directions-choice", { Digits: "2" }, "s=1"))).toBe("directions-setup");
       const lines = await setupLines(o);
       expect(lines.map((l) => [l.amountCents, l.taxable])).toEqual([[cents, true]]);
       const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, o));
       expect(order.servicesCents).toBe(cents); // in the order's totals (taxed with the rentals, as the pay page)
       expect(order.deliveryAddress).toBe(address);
-      // pressing 1 again (the caller came back with star) never adds a second Setup line
-      await call("directions-choice", { Digits: "1" }, "s=1");
+      // pressing 2 again (the caller came back with star) never adds a second Setup line
+      await call("directions-choice", { Digits: "2" }, "s=1");
       expect(await setupLines(o)).toHaveLength(1);
     });
   }
 
-  it("after setup: the approved line; 1 = the Box 34 recording steps; pound = the next step; star = back to the setup menu", async () => {
+  it("after setup: Box 34 again without setup; 1 = the Box 34 recording steps; pound = the next step; star = back as the first menu", async () => {
     await cart(1, KJ);
     const xml = await call("directions-setup");
     expect(said(xml)).toBe(AFTER);
     expect(redirect(await call("directions-setup-choice", { Digits: "1" }))).toBe("directions-record");
     expect(said(await call("directions-record"))).toContain(PROMPTS.box34_record.text);
     expect(redirect(await call("directions-setup-choice", { Digits: "#" }))).toBe("sms-consent");
-    expect(redirect(await call("directions-setup-choice", { Digits: "*" }))).toBe("directions");
+    expect(redirect(await call("directions-setup-choice", { Digits: "*" }))).toBe("addr-readback");
   });
 
-  it("the setup menu: key 2 = delivery instructions (no Setup line); star = back as today; pound = skip", async () => {
+  it("the setup menu: key 1 = delivery instructions (no Setup line); star = back as today; pound = skip", async () => {
     const o = await cart(1, KJ);
-    expect(redirect(await call("directions-choice", { Digits: "2" }, "s=1"))).toBe("directions-record");
+    expect(redirect(await call("directions-choice", { Digits: "1" }, "s=1"))).toBe("directions-record");
     expect(redirect(await call("directions-choice", { Digits: "*" }, "s=1"))).toBe("addr-readback");
     expect(redirect(await call("directions-choice", { Digits: "#" }, "s=1"))).toBe("sms-consent");
     expect(await setupLines(o)).toHaveLength(0);

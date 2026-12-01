@@ -2739,7 +2739,7 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
 
-/** Key 1 on the setup menu: one Setup line on the first day (as the pay page and Edit Order), taxed like the pay page. */
+/** Key 2 on the setup menu: one Setup line on the first day (as the pay page and Edit Order), taxed like the pay page. */
 async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
   const setup = await phoneSetupPrice(ctx);
   if (!setup) return false;
@@ -4964,7 +4964,7 @@ const handlers: Record<string, Handler> = {
     return back(vr, "sms-consent"); // silence: skip; Box 49 next, then "Almost done!" and box 56 (Abraham, Nov 27, 2026, 1:06 AM)
   },
 
-  /** After key 1 on the setup menu: the setup line is on the order; then delivery instructions (key 1) or pound. */
+  /** After key 2 on the setup menu: the setup line is on the order; Box 34 again without the setup option. */
   "directions-setup"(ctx, vr) {
     const g = keypad(vr, url("directions-setup-choice"), { timeout: T(vr, "timerNoKey") });
     sp(g, ctx, "box34_setup_added");
@@ -4975,7 +4975,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "directions-record"); // the Box 34 recording steps as they are
     if (d === "#" || !d) return back(vr, "sms-consent");
-    if (d === "*") return back(vr, "directions"); // star: one step back, the setup menu
+    if (d === "*") return back(vr, "addr-readback"); // star: back, the same as the first menu (correction 2)
     sp(vr, ctx, "not_valid");
     return back(vr, "directions-setup");
   },
@@ -4983,13 +4983,14 @@ const handlers: Record<string, Handler> = {
   async "directions-choice"(ctx, vr) {
     const d = ctx.body.Digits;
     if (ctx.query.get("s") === "1") {
-      // the setup menu: 1 = add setup, 2 = delivery instructions, star back, pound skip
-      if (d === "1") {
+      // the setup menu (Abraham's correction, Dec 1, 4:46 PM ET): 1 = delivery instructions, 2 = add setup, star back,
+      // pound skip
+      if (d === "2") {
         const added = await addPhoneSetup(ctx);
         if (!added) return back(vr, "directions"); // the Setup service was switched off meanwhile: the menu as it is now
         return back(vr, "directions-setup");
       }
-      if (d === "2") return back(vr, "directions-record");
+      if (d === "1") return back(vr, "directions-record");
     } else if (d === "1") return back(vr, "directions-record");
     if (d === "#" || !d) return back(vr, "sms-consent"); // Box 49, then "Almost done!" and box 56 (Nov 27, 2026)
     if (d === "*") return back(vr, "addr-readback");

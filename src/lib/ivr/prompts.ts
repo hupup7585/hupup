@@ -649,11 +649,12 @@ export const PROMPTS = {
   // Abraham, Nov 15, 2026: optional directions for the driver after the address (drafts for his OK)
   // Box 34 (Abraham, Nov 21, 2026, 23:26 and 23:27; Nov 24, 20:51): delivery instructions as a recorded message
   box34_menu: { group: "Checkout", label: "Box 34: delivery instructions menu", text: "To add any special delivery instructions, press 1. To skip, press pound. To go back, press star." },
-  // Setup on the phone (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET, approved word for word): replaces box34_menu when the
-  // Owner's Setup service is active (Admin > Services); {price} = Setup's price for this order (first item + each
-  // additional item, Outside KJ extra outside Kiryas Joel), recorded in two pieces around the price
-  box34_setup_menu: { group: "Checkout", label: "Box 34 with setup: add setup (key 1), delivery instructions (key 2), star back, pound skip", text: "To add setup for {price}, press 1. To add any special delivery instructions, press 2. To go back, press star. To skip, press pound.", vars: ["price"] },
-  box34_setup_added: { group: "Checkout", label: "Box 34 after setup is added: delivery instructions (key 1) or pound to skip", text: "To add any special delivery instructions, press 1. To skip, press pound." },
+  // Setup on the phone (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET; corrected 4:46 PM ET, approved word for word):
+  // replaces box34_menu when the Owner's Setup service is active (Admin > Services); {price} = Setup's price for this
+  // order (first item + each additional item, Outside KJ extra outside Kiryas Joel), recorded in two pieces around it
+  box34_setup_menu: { group: "Checkout", label: "Box 34 with setup: delivery instructions (key 1), add setup (key 2), star back, pound skip", text: "To add any special delivery instructions, press 1. To add setup for {price}, press 2. To go back, press star. To skip, press pound.", vars: ["price"] },
+  // Abraham, Dec 1, 2026 (correction 2): after setup is added, Box 34 again without the setup option (its own slot)
+  box34_setup_added: { group: "Checkout", label: "Box 34 after setup is added: delivery instructions (key 1), star back, pound skip", text: "To add any special delivery instructions, press 1. To go back, press star. To skip, press pound." },
   box34_record: { group: "Checkout", label: "Box 34 after key 1: leave the message after the tone (then the shared pound_done line)", text: "Please leave a clear and detailed message with all your delivery instructions after the tone." },
   box34_thanks: { group: "Checkout", label: "Box 34 after pound: saved", text: "Thank you. We have saved your delivery instructions." },
   // Abraham, Nov 25, 2026, 12:08: its own short line after box 34, right before box 56 (not part of box 35)
