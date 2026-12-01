@@ -6,7 +6,7 @@ import { activeKey, isProtectedScreen, protectedKeyProblems, protectedKeys, setK
  * password steps cannot be changed in Admin (a 1 on Terms sent callers to the main menu, so no booking finished). */
 const empty = (): Editor => ({ layouts: {}, extra: {}, keys: {} });
 const menuKey = { key: "1", on: true, action: { type: "goto", screen: "menu" } } as never;
-const PROTECTED = ["terms", "sms-consent", "pay-consent", "pay-choice", "readback", "promo-consent", "phonepay-go", "phonepay-retry", "vma-pin", "vma-box", "vma-options"];
+const PROTECTED = ["terms", "sms-consent", "pay-consent", "pay-choice", "readback", "promo-consent", "phonepay-go", "phonepay-retry"]; // vma-pin, vma-box, vma-options: no longer key screens (Hotline A item 27)
 
 describe("protected steps", () => {
   it.each(PROTECTED)("%s: every key is protected and setKey refuses with a plain reason", (screen) => {
