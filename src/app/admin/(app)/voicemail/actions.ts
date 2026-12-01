@@ -71,6 +71,7 @@ export async function purgeVoicemailAction(id: number) {
 export async function saveBoxAction(form: FormData) {
   const s = await requireOwner();
   const id = Number(form.get("id"));
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const list = (k: string) => String(form.get(k) || "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
   const phones = list("notifySms").map((p) => toE164(p)).filter((p): p is string => Boolean(p));
   const emails = list("notifyEmail").filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));

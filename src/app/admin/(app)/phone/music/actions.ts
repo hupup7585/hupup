@@ -82,7 +82,7 @@ export async function finishTrackAction(id: number, pieces: number, durationSec:
 export async function trashTrackAction(fd: FormData) {
   await requireOwner();
   const id = Number(fd.get("id"));
-  if (id) await db.update(schema.musicTracks).set({ trashedAt: new Date() }).where(eq(schema.musicTracks.id, id));
+  if (isDbId(id)) await db.update(schema.musicTracks).set({ trashedAt: new Date() }).where(eq(schema.musicTracks.id, id)); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin/phone/music");
 }
 

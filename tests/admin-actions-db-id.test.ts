@@ -41,3 +41,23 @@ describe("every Admin server action checks an id from the browser first", () => 
     }
   });
 });
+
+describe("ids read from a form are checked too (deep audit, Dec 1, 2026)", () => {
+  it("every Number(form.get(\"…id\")) in an Admin action is checked, or inside a try that answers in words", () => {
+    const missing: string[] = [];
+    for (const f of files("src/app/admin")) {
+      const s = readFileSync(f, "utf8");
+      if (!s.slice(0, 200).includes('"use server"')) continue;
+      const lines = s.split("\n");
+      lines.forEach((l, i) => {
+        if (!/Number\((form|f|fd|formData)\.get\("(id|orderId|userId|taskId|unitId|boxId|categoryId)"\)\)/.test(l)) return;
+        const near = lines.slice(Math.max(0, i - 2), i + 6).join("\n");
+        const before = lines.slice(Math.max(0, i - 25), i).join("\n");
+        // inside a try: the nearest "try {" above comes after the nearest "} catch" above
+        const inTry = before.lastIndexOf("try {") > before.lastIndexOf("} catch");
+        if (!/isDbId|isInteger/.test(near) && !inTry) missing.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(missing, missing.join("\n")).toEqual([]);
+  });
+});

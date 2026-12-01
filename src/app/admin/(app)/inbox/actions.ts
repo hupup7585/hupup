@@ -205,7 +205,7 @@ function schedulePreset(key: string): Date | null {
 /** Cancel a scheduled send: back to Drafts. */
 export async function unscheduleAction(form: FormData) {
   await requireOwner();
-  await unscheduleDraft(Number(form.get("id")));
+  if (isDbId(Number(form.get("id")))) await unscheduleDraft(Number(form.get("id"))); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin", "layout");
   redirect("/admin/inbox?f=drafts");
 }
