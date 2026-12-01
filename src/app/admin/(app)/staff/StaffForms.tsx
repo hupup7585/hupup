@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { Role } from "@/lib/db/schema";
-import { createStaffAction, setActiveAction, setOwnerUsernameAction, setPasswordAction, setGoogleEmailAction, setUsernameAction } from "./actions";
+import { createStaffAction, liftLockoutAction, setActiveAction, setOwnerUsernameAction, setPasswordAction, setGoogleEmailAction, setUsernameAction } from "./actions";
 
 export function AddStaffForm() {
   const [f, setF] = useState({ name: "", phone: "", role: "secretary" as Role, email: "", password: "", username: "" });
@@ -51,7 +51,7 @@ export function AddStaffForm() {
   );
 }
 
-export function StaffRowActions({ userId, role, active, username, googleEmail }: { userId: number; role: Role; active: boolean; username?: string | null; googleEmail?: string | null }) {
+export function StaffRowActions({ userId, role, active, username, googleEmail, locked }: { userId: number; role: Role; active: boolean; username?: string | null; googleEmail?: string | null; locked?: boolean }) {
   const [pw, setPw] = useState("");
   const [un, setUn] = useState(username ?? "");
   const [ge, setGe] = useState(googleEmail ?? "");
@@ -59,6 +59,12 @@ export function StaffRowActions({ userId, role, active, username, googleEmail }:
   const [pending, start] = useTransition();
   return (
     <div className="space-y-2">
+      {/* Hark for Abraham, Dec 1, 2026: drivers sign in by text code only, so the Owner can lift a sign-in lock here */}
+      {locked && (
+        <button type="button" className="btn-dark" disabled={pending} onClick={() => start(async () => setMsg(await liftLockoutAction(userId)))} data-lift-lock>
+          Lift Sign-In Lock
+        </button>
+      )}
       {role === "owner" ? (
         <p className="text-xs text-muted">The Owner&rsquo;s username is changed at the top of this page.</p>
       ) : (
