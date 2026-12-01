@@ -14,6 +14,7 @@ import { setVmPinAction, setBoxPasswordAction, deleteVoicemailAction, purgeVoice
 import { dualDateTime } from "@/lib/dual-date";
 import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, VM_LOCK_MINUTES, recentVmAccess, vmLockedUntil, vmPinSet } from "@/lib/vm-access";
 import Segmented from "@/components/Segmented";
+import { loadWords, word } from "@/lib/customer-words";
 
 export const metadata = { title: "Voicemail · Hup Up Attractions", robots: { index: false } };
 
@@ -27,6 +28,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export default async function VoicemailPage() {
   const alertSettings = await getSettings();
   const staff = await requireStaff(["owner", "secretary"]);
+  await loadWords(); // the page's words in the Owner's words (Settings > Wording, Voicemail page words)
   let box, list;
   try {
     box = await mainBox();
@@ -54,13 +56,13 @@ export default async function VoicemailPage() {
   const boxes = new Map((await db.select({ id: schema.voicemailBoxes.id, name: schema.voicemailBoxes.name, isMain: schema.voicemailBoxes.isMain }).from(schema.voicemailBoxes)).map((b) => [b.id, b]));
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-2xl font-black sm:text-3xl">Voicemail</h1>
+      <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("voicemail.title")}</h1>
       <p className="mb-5 text-muted">
-        Messages left on the hotline, from every box (Main and each extension). {unheard ? <b>{unheard} new.</b> : "No new messages."}
+        {word("voicemail.intro")} {unheard ? <b>{word("voicemail.newCount", { count: unheard })}</b> : word("voicemail.noNew")}
       </p>
       <p className="mb-5 text-sm text-muted" data-owner-box-private>{OWNER_BOX_PRIVATE_NOTE}</p>
 
-      {!list.length && <p className="card p-6 text-muted">No messages yet.</p>}
+      {!list.length && <p className="card p-6 text-muted">{word("voicemail.empty")}</p>}
       <ul className="space-y-3">
         {list.map((v) => (
           <li key={v.id} data-voicemail={v.id} className={`card p-4 ${v.heardAt ? "" : "border-l-4 border-l-sun"}`}>
@@ -90,10 +92,10 @@ export default async function VoicemailPage() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               <form action={setHeardAction.bind(null, v.id, !v.heardAt)}>
-                <button className="btn-ghost">{v.heardAt ? "Mark as New" : "Mark as Heard"}</button>
+                <button className="btn-ghost">{v.heardAt ? word("voicemail.markNew") : word("voicemail.markHeard")}</button>
               </form>
               <form action={setUrgentAction.bind(null, v.id, !v.urgent)}>
-                <button className="btn-ghost">{v.urgent ? "Not Urgent" : "Mark Urgent"}</button>
+                <button className="btn-ghost">{v.urgent ? word("voicemail.notUrgent") : word("voicemail.markUrgent")}</button>
               </form>
               <form action={deleteVoicemailAction.bind(null, v.id)}>
                 <ConfirmSubmit message="Delete this voicemail? It will be hidden from this list. The recording is kept, and the Owner can show it again." className="btn-ghost text-[#C83A2F]">Delete</ConfirmSubmit>
@@ -105,8 +107,8 @@ export default async function VoicemailPage() {
 
       {staff.role === "owner" && hidden.length > 0 && (
         <details className="card mt-8 p-5" data-hidden-voicemails>
-          <summary className="cursor-pointer font-black">Deleted Messages ({hidden.length})</summary>
-          <p className="mt-2 text-sm text-muted">Hidden from the list, recording kept. Only you can show one again or delete it for good.</p>
+          <summary className="cursor-pointer font-black">{word("voicemail.deleted", { count: hidden.length })}</summary>
+          <p className="mt-2 text-sm text-muted">{word("voicemail.deletedHelp")}</p>
           <ul className="mt-3 space-y-3">
             {hidden.map((v) => (
               <li key={v.id} data-hidden-voicemail={v.id} className="rounded-xl bg-bg p-3 text-sm">
@@ -127,7 +129,7 @@ export default async function VoicemailPage() {
 
       {access && (
         <section className="card mt-8 p-5" data-vm-access>
-          <h2 className="text-lg font-black">Voicemail by Phone (Staff)</h2>
+          <h2 className="text-lg font-black">{word("voicemail.byPhone")}</h2>
           <p className="mt-1 text-sm text-muted">
             Call the hotline, press 9 for the general voicemail, and while the greeting plays press star 7 4. Calling from your own phone saved in Admin opens your box; from another phone, enter your box number and press pound. Then your box password and pound (the default password until you change it). 3 wrong tries lock the box for {VM_LOCK_MINUTES} minutes and the Owner is emailed. From the main menu, press 8 for the shared boxes (general voicemail and the extensions).
             {!CALL_OUT_LIVE_APPROVED && <b> Calling back is off until you approve the price.</b>}
@@ -140,7 +142,7 @@ export default async function VoicemailPage() {
               ))}
             </tbody>
           </table>
-          <h3 className="mt-5 font-bold">Every Action by Phone</h3>
+          <h3 className="mt-5 font-bold">{word("voicemail.actions")}</h3>
           {actions.length ? (
             <table className="mt-2 w-full text-sm" data-vm-actions>
               <thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Box</th><th className="th">What</th></tr></thead>
@@ -158,7 +160,7 @@ export default async function VoicemailPage() {
 
       {staff.role === "owner" && (
         <form action={saveBoxAction} className="card mt-8 grid gap-4 p-5">
-          <h2 className="text-lg font-black">Voicemail Settings</h2>
+          <h2 className="text-lg font-black">{word("voicemail.settings")}</h2>
           <input type="hidden" name="id" value={box.id} />
           <div className="flex items-center gap-2 font-semibold">
             <Segmented name="enabled" defaultOn={box.enabled} ariaLabel="Voicemail on (callers can leave a message)" /> Voicemail on (callers can leave a message)
@@ -215,7 +217,7 @@ export default async function VoicemailPage() {
               <span className="block text-sm font-normal text-muted">A text with a recording is a picture/audio message (MMS), which costs more per message than a plain text. Sends once Twilio texting is approved. Long recordings go as a link only.</span>
             </span>
           </div>
-          <button className="btn-dark w-fit">Save Voicemail Settings</button>
+          <button className="btn-dark w-fit">{word("voicemail.save")}</button>
         </form>
       )}
     </div>
