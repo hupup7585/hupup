@@ -289,6 +289,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box18_second": [
   "lib/ivr/flow.ts"
  ],
+ "box18_thusun": [
+  "lib/ivr/flow.ts"
+ ],
  "box25_added": [
   "lib/ivr/flow.ts"
  ],
@@ -1210,6 +1213,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "thanks_order": [],
+ "thusun_price": [
+  "lib/ivr/flow.ts"
+ ],
  "transfer_connecting": [
   "lib/ivr/flow.ts"
  ],

@@ -1440,6 +1440,31 @@ async function secondDay(p: { id: number; quantity: number; priceCents: number; 
   return { next, after, days, moreCents: Math.round(p.priceCents * (days - 1)) };
 }
 
+/** Thursday to Sunday on the phone: offered once its two lines may play (preview, or live once Abraham approves them). */
+const thuSunPhoneOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "box18_thusun") || promptWaiting(ctx.prompts, "thusun_price")));
+
+/**
+ * Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): a rental booked for a Thursday can be kept to
+ * Sunday and picked up Monday, at 1.5 times the rental: the same offer as the website and New booking (offers.ts:
+ * the Owner's Thursday to Sunday switch, never in Chanukah or Chol Hamoed weeks, the Monday pickup on an open day).
+ * Rentals only (jumping balloons, laser tag, paddle boats), the ones the offer charges half a day more. Null when not.
+ */
+async function thuSunOffer(p: { id: number; quantity: number; priceCents: number; categoryId?: number | null }, date: string): Promise<{ pickup: string; cents: number } | null> {
+  if (new Date(`${date}T12:00:00Z`).getUTCDay() !== 4) return null;
+  const cal = await getSettings();
+  if (!(cal.offerThuSunOn === true || (cal.offerThuSunOn as unknown) === "true")) return null; // as offers.ts on()
+  const { thuSunBlocked } = await import("@/lib/holiday-rentals");
+  if (thuSunBlocked(date, cal as never, (iso) => dayInfo(iso, cal).closed)) return null; // Chanukah / Chol Hamoed weeks, a closed Monday
+  const pickup = addDays(date, 4);
+  if (pickup > lastPhoneDate(todayISO())) return null;
+  const [cat] = p.categoryId ? await db.select().from(categories).where(eq(categories.id, p.categoryId)) : [];
+  const kind = await setKind(p.categoryId);
+  const rental = kind ? ["jumping_balloon", "laser_tag", "laser_addons", "paddle_boat"].includes(kind) : /balloon|bounce|jump|inflatable|laser|paddle|boat/i.test(cat?.name ?? "") && !/ocean/i.test(cat?.name ?? "");
+  if (!rental) return null;
+  if ((await checkBookable(p.id, p.quantity, date, db, pickup)) <= 0) return null;
+  return { pickup, cents: p.priceCents + Math.round(p.priceCents / 2) };
+}
+
 /** B36 / B37: would this caller's one-day booking of the item get the 4th Sunday or their customer discount? */
 async function oneDayHasOffer(ctx: Ctx, p: { id: number; priceCents: number; categoryId?: number }, date: string, cal: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
   const { noPromosOn } = await import("@/lib/holiday-rentals");
@@ -2207,6 +2232,15 @@ async function dayOrder(ctx: Ctx, date: string) {
 }
 
 /** A plain booking for this date (Box 18 key 1, or a date confirmed): no next-day span left over from earlier. */
+/** A Thursday no longer kept to Sunday (the caller chose this date only, or the next day, on Box 18). */
+async function dropThuSun(ctx: Ctx, date: string) {
+  const kept = ctx.session?.data.thuSunDays ?? [];
+  if (!kept.includes(date)) return;
+  const left = kept.filter((x) => x !== date);
+  await updateSession(ctx.callSid, { data: { thuSunDays: left } }, ctx.session);
+  if (ctx.session) ctx.session.data.thuSunDays = left;
+}
+
 async function clearSpan(ctx: Ctx, date: string) {
   const spans = { ...(ctx.session?.data.spanDays ?? {}) };
   if (!spans[date]) return;
@@ -2258,6 +2292,7 @@ async function chooseDay(ctx: Ctx, date: string) {
 function keptPickup(ctx: Ctx, date: string): string | undefined {
   const span = ctx.session?.data.spanDays?.[date];
   if (span) return span.after; // a closed day booked from the day before (Nov 20, 2026)
+  if ((ctx.session?.data.thuSunDays ?? []).includes(date)) return addDays(date, 4); // Thursday to Sunday: picked up Monday
   return (ctx.session?.data.mutzeDays ?? []).includes(date) ? friMutzePickup(date) : undefined;
 }
 
@@ -4109,9 +4144,11 @@ const handlers: Record<string, Handler> = {
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
       const two = await secondDay(prod, date, ctx);
-      const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0 }));
+      const ts = thuSunPhoneOn(ctx) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
+      const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0, ...(ts ? { w: 1 } : {}) }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
+      if (ts) spPreviewDraft(g, ctx, "box18_thusun", { price: spokenMoney(ts.cents) });
       menuRun(g, ctx, "box18_other_date", ["box18_other_date", "star"]);
       return bookNoInput(vr, ctx, "date-ask", { p, d: date, a: ctx.query.get("a") ?? undefined });
     }
@@ -4128,6 +4165,25 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*" || d === "3") return back(vr, "date", { p }); // star: one step back; 3: a different date
     if (d === "2" && ctx.query.get("t") === "0") return back(vr, "date", { p }); // no second-day offer: 2 = a different date (Batch 3 item 26a)
+    if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx)) {
+      // Thursday to Sunday (A31 / #16): kept to Sunday, picked up Monday, at 1.5 times the rental
+      const tp = await getProduct(Number(p));
+      const ts = tp ? await thuSunOffer(tp, date) : null;
+      if (!ts) {
+        sp(vr, ctx, "not_valid");
+        return back(vr, "date-ask", { p, d: date });
+      }
+      await clearSpan(ctx, date);
+      const kept = new Set(ctx.session?.data.thuSunDays ?? []);
+      kept.add(date);
+      await updateSession(ctx.callSid, { data: { thuSunDays: [...kept] } }, ctx.session);
+      if (ctx.session) ctx.session.data.thuSunDays = [...kept];
+      await chooseDay(ctx, date);
+      await track(ctx.callSid, "step", `Box 18: ${spokenDate(date)} kept Thursday to Sunday (picked up ${spokenDate(ts.pickup)})`, { date, pickup: ts.pickup });
+      spPreviewDraft(vr, ctx, "thusun_price", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
+      return back(vr, "qty", { p, d: date });
+    }
+    if (d === "1" || d === "2") await dropThuSun(ctx, date); // key 1 or 2: never Thursday to Sunday from an earlier key 4
     if (d === "1") {
       await clearSpan(ctx, date); // key 1: this date only, never stretched by an earlier key 2
       await chooseDay(ctx, date);

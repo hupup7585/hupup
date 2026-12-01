@@ -805,6 +805,10 @@ export const PROMPTS = {
   // Box 18, confirm the date (Abraham, Nov 22, 2026): recorded pieces; off the line until the second-day rules are in
   box18_book: { group: "Date & quantity", label: "Box 18: To book the {item} for {date} press 1", text: "To book the {item} for {date}, press 1.", vars: ["item", "date"] },
   box18_second: { group: "Date & quantity", label: "Box 18: To add it also for {weekday} for only {price} more, press 2", text: "To add it also for {weekday}, for only {price} more, press 2.", vars: ["weekday", "price"] },
+  // Thursday to Sunday on the phone (Abraham, Dec 1, 2026, open question A31 / #16: yes, never in Chanukah weeks, the
+  // same rule as the website and offers). Words wait for his OK: the step plays on preview only until both are approved
+  box18_thusun: { group: "Date & quantity", pending: true, label: "Box 18 on a Thursday: keep it Thursday to Sunday (picked up Monday), press 4", text: "To keep it from Thursday to Sunday, picked up on Monday, for {price}, press 4.", vars: ["price"] },
+  thusun_price: { group: "Date & quantity", pending: true, label: "Thursday to Sunday chosen: the price and the Monday pickup", text: "For Thursday to Sunday, you will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}. Please make sure it is ready outside on time.", vars: ["price", "date"] },
   box18_other_date: { group: "Date & quantity", label: "Box 18: To choose a different date, press 3", text: "To choose a different date, press 3." },
   address_outside_area: { group: "Checkout", label: "Address outside the delivery area", text: "Sorry, we only deliver in Kiryas Joel and nearby Orange County towns. Please say a delivery address in our area." },
   address_not_found: { group: "Checkout", label: "Address not found on the map", text: "Sorry, we could not find that address. Please say the full address again: the house number, the street, and the town.", pending: true },
