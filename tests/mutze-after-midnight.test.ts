@@ -1,0 +1,109 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+
+/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a summer Mutze Shabbos delivery after midnight (about
+   June 19 to July 3, 2027, e.g. 12:15 AM) belongs to the Saturday before: every staff screen shows it under that Saturday
+   as "Mutze Shabbos, 12:15 AM", not as Sunday. The 6:00 AM cut-off is editable in Admin. */
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+
+import { db, schema } from "@/lib/db";
+import { afterMidnightMutze, clockMinutes, cutoffMinutes, mutzeTimeLabel, staffDeliveryDay, staffToday } from "@/lib/mutze-night";
+import { mutzeDeliveryAt, staffMutze } from "@/lib/staff-mutze";
+import { bookingsForDay } from "@/lib/bookings-by-date";
+import { runsForDay } from "@/lib/admin-queries";
+import { SETTING_DEFAULTS } from "@/lib/settings";
+
+const SAT = "2027-06-26";
+const SUN = "2027-06-27";
+const ids: Record<string, number> = {};
+
+beforeAll(async () => {
+  const [cat] = await db.insert(schema.categories).values({ name: "Mn Cat", ivrDigit: 1, sortOrder: 1, active: true }).returning();
+  const [p] = await db.insert(schema.products).values({ categoryId: cat.id, name: "Mn Castle", priceCents: 20000, quantity: 5, active: true }).returning();
+  const [c] = await db.insert(schema.customers).values({ name: "Mn Weiss", phone: "+18455550612" }).returning();
+  const order = async (key: string, v: Partial<typeof schema.orders.$inferInsert>) => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", subtotalCents: 20000, totalCents: 21625, paidCents: 21625, customerId: c.id, deliveryAddress: "5 Mn Ct, Monroe NY", eventDate: SAT, pickupDate: SUN, ...v }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 20000 } as never);
+    ids[key] = o.id;
+  };
+  // the Mutze Shabbos booking as New booking saves it (the Saturday, with its label)
+  await order("booked", { deliveryTime: "Mutze Shabbos, delivery from 12:15 AM" });
+  // the same night saved on the Sunday with the time typed in: it still belongs to the Saturday
+  await order("typed", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "12:15 AM" });
+  // a usual Sunday morning delivery stays on Sunday
+  await order("sunday", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "9:00 AM" });
+});
+
+describe("the rule", () => {
+  it("June 26, 2027: the Mutze Shabbos delivery time is 12:15 AM (Rabbeinu Tam + 150 minutes)", () => {
+    expect(mutzeDeliveryAt(SAT, { staffMutzeDeliveryAfterMin: 150 } as never).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })).toBe("12:15 AM");
+    const m = staffMutze(SAT, { ...SETTING_DEFAULTS, staffMutzeEveryWeek: true, staffMutzeDeliveryAfterMin: 150, holidaySundayPickup: "09:00" } as never);
+    expect(m.ok && m.deliveryLabel).toBe("Mutze Shabbos, delivery from 12:15 AM");
+  });
+  it("a Sunday time from midnight until 6:00 AM belongs to the Saturday before; 6:00 AM and later stay Sunday", () => {
+    expect(staffDeliveryDay(SUN, "12:15 AM")).toBe(SAT);
+    expect(staffDeliveryDay(SUN, "5:59 AM")).toBe(SAT);
+    expect(staffDeliveryDay(SUN, "6:00 AM")).toBe(SUN);
+    expect(staffDeliveryDay(SUN, "9:00 AM")).toBe(SUN);
+    expect(staffDeliveryDay(SUN, null)).toBe(SUN);
+    expect(staffDeliveryDay("2027-06-28", "12:15 AM")).toBe("2027-06-28"); // a Monday: not Mutze Shabbos
+    expect(staffDeliveryDay(SAT, "Mutze Shabbos, delivery from 12:15 AM")).toBe(SAT);
+  });
+  it("shown as 'Mutze Shabbos, 12:15 AM'", () => {
+    expect(mutzeTimeLabel(SAT, "Mutze Shabbos, delivery from 12:15 AM")).toBe("Mutze Shabbos, 12:15 AM");
+    expect(mutzeTimeLabel(SUN, "12:15 AM")).toBe("Mutze Shabbos, 12:15 AM");
+    expect(mutzeTimeLabel(SAT, "Mutze Shabbos, delivery from 8:10 PM")).toBe("Mutze Shabbos, 8:10 PM"); // a winter one too
+    expect(mutzeTimeLabel(SUN, "9:00 AM")).toBeNull();
+  });
+  it("the cut-off is the Admin setting (6:00 AM to start): moved to 1:00 AM, a 1:30 AM time is Sunday again", () => {
+    expect(SETTING_DEFAULTS.mutzeNightCutoff).toBe("06:00");
+    expect(cutoffMinutes("06:00")).toBe(360);
+    expect(cutoffMinutes("bad")).toBe(360);
+    expect(afterMidnightMutze(SUN, "1:30 AM", "01:00")).toBe(false);
+    expect(afterMidnightMutze(SUN, "12:15 AM", "01:00")).toBe(true);
+    expect(clockMinutes("delivery from 12:15 AM")).toBe(15);
+  });
+  it("drivers' 'today' at 12:15 AM on Sunday is still the Saturday; at 6:00 AM it is Sunday", () => {
+    expect(staffToday(new Date("2027-06-27T04:15:00Z"))).toBe(SAT); // 12:15 AM Eastern (EDT)
+    expect(staffToday(new Date("2027-06-27T10:00:00Z"))).toBe(SUN); // 6:00 AM
+    expect(staffToday(new Date("2027-06-28T04:15:00Z"))).toBe("2027-06-28"); // Monday 12:15 AM: just Monday
+  });
+});
+
+describe("the staff screens", () => {
+  it("Bookings by Date: both 12:15 AM orders are on Saturday June 26, 2027, not on Sunday", async () => {
+    const sat = await bookingsForDay(SAT);
+    expect(sat.rentals.map((r) => r.id).sort()).toEqual([ids.booked, ids.typed].sort());
+    const sun = await bookingsForDay(SUN);
+    expect(sun.rentals.map((r) => r.id)).toEqual([ids.sunday]);
+  });
+  it("the Calendar's day list: Saturday's deliveries have both, Sunday's only the morning one", async () => {
+    const sat = (await runsForDay(SAT)).filter((r) => r.kind === "delivery").map((r) => r.id).sort();
+    expect(sat).toEqual([ids.booked, ids.typed].sort());
+    const sun = (await runsForDay(SUN)).filter((r) => r.kind === "delivery").map((r) => r.id);
+    expect(sun).toEqual([ids.sunday]);
+  });
+  it("every staff screen uses the one rule and shows the Mutze Shabbos time", () => {
+    const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
+    expect(cal).toContain('mutzeTimeLabel(r.event_date, r.delivery_time, cutoff) ?? "9–12"');
+    const bbd = readFileSync("src/app/admin/(app)/bookings-by-date/page.tsx", "utf8");
+    expect(bbd).toContain("mutzeTimeLabel(o.event_date, o.delivery_time, cutoff)");
+    const del = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
+    expect(del).toContain("staffToday(new Date(), cutoff)");
+    expect(del).toContain("staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff) === day");
+    expect(del).toContain("mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW");
+    const order = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
+    expect(order).toContain("staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff)");
+    expect(order).toContain("data-mutze-time");
+  });
+  it("the cut-off is editable in Admin > Offers (a morning time; anything else is refused)", () => {
+    expect(readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8")).toContain('name="mutzeNightCutoff" type="time"');
+    const act = readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8");
+    expect(act).toContain('mutzeNightCutoff: realTime(cut) && cut <= "12:00" ? cut : "06:00"');
+    expect(act).toContain("(a morning time like 06:00)");
+  });
+});

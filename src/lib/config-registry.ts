@@ -144,6 +144,7 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
+  mutzeNightCutoff: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos after midnight: belongs to Saturday until" }),
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
   mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),
   mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: regular weeks" }),

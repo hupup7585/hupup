@@ -202,21 +202,28 @@ export async function abandonedCartCount(raw: { from?: string; to?: string }) {
 }
 
 export async function runsForDay(day: string) {
-  return rows<{
-    id: number; kind: "delivery" | "pickup"; status: OrderStatus; delivery_time: string | null;
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off is
+  // the Saturday before's run: read the next day's deliveries too, then keep each delivery on its staff day
+  const { addDays } = await import("@/lib/dates");
+  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  const next = addDays(day, 1);
+  const all = await rows<{
+    id: number; kind: "delivery" | "pickup"; status: OrderStatus; delivery_time: string | null; event_date: string;
     customer_name: string | null; customer_phone: string | null; delivery_address: string | null; items: string | null;
   }>(sql`
-    SELECT o.id, k.kind, o.status,
+    SELECT o.id, k.kind, o.status, o.event_date::text AS event_date,
            o.delivery_time, c.name AS customer_name, c.phone AS customer_phone, o.delivery_address,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
     FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
     -- Deep check A19 (Nov 27, 2026): an order delivered and picked up the same day is on the day twice (both runs)
     JOIN (VALUES ('delivery'), ('pickup')) AS k(kind)
-      ON (k.kind = 'delivery' AND o.event_date = ${day}::date) OR (k.kind = 'pickup' AND o.pickup_date = ${day}::date)
+      ON (k.kind = 'delivery' AND o.event_date IN (${day}::date, ${next}::date)) OR (k.kind = 'pickup' AND o.pickup_date = ${day}::date)
     -- Extra check HQ1 (Nov 27, 2026): a "Needs attention" order holds its items (usually part-paid): it is on the day too
     WHERE (o.status IN ('PENDING_PAYMENT','CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION'))
     ORDER BY k.kind, o.delivery_time NULLS LAST, o.id`);
+  return all.filter((r) => r.kind === "pickup" || staffDeliveryDay(r.event_date, r.delivery_time, cutoff) === day);
 }
 
 export async function recentCalls(limit = 100, q?: string) {

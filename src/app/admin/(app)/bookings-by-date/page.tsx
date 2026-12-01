@@ -7,6 +7,8 @@ import { orderNumber } from "@/lib/orders";
 import { orderPath } from "@/lib/order-path";
 import { StatusBadge } from "@/components/StatusBadge";
 import DualDate from "@/components/DualDate";
+import { mutzeTimeLabel } from "@/lib/mutze-night";
+import { getSettings } from "@/lib/settings";
 import { bookingsForDay, dayOrToday, daySums, nextDay, orderTotal, prevDay, type DayBooking } from "@/lib/bookings-by-date";
 
 export const metadata = { title: "Bookings by Date · Hup Up Attractions", robots: { index: false } };
@@ -22,6 +24,7 @@ export default async function BookingsByDatePage({ searchParams }: { searchParam
   const day = dayOrToday((await searchParams).date, today);
   const { rentals, pickups } = await bookingsForDay(day);
   const sums = daySums(rentals);
+  const cutoff = (await getSettings()).mutzeNightCutoff;
   const href = (d: string) => `/admin/bookings-by-date?date=${d}`;
 
   return (
@@ -53,16 +56,16 @@ export default async function BookingsByDatePage({ searchParams }: { searchParam
       </div>
 
       <h2 className="mb-2 text-xl font-bold text-navy">Rentals on This Day</h2>
-      <BookingTable rows={rentals} empty="No bookings on this day." section="rentals" />
+      <BookingTable rows={rentals} empty="No bookings on this day." section="rentals" cutoff={cutoff} />
 
       <h2 className="mb-2 mt-8 text-xl font-bold text-navy">Pickups on This Day</h2>
       <p className="mb-2 text-sm text-muted">Orders rented on an earlier day and picked up on this day.</p>
-      <BookingTable rows={pickups} empty="No other pickups on this day." section="pickups" />
+      <BookingTable rows={pickups} empty="No other pickups on this day." section="pickups" cutoff={cutoff} />
     </div>
   );
 }
 
-function BookingTable({ rows, empty, section }: { rows: DayBooking[]; empty: string; section: string }) {
+function BookingTable({ rows, empty, section, cutoff }: { rows: DayBooking[]; empty: string; section: string; cutoff: unknown }) {
   return (
     <div className="card overflow-x-auto p-4" data-day-section={section}>
       <table className="w-full min-w-[960px] text-sm">
@@ -80,7 +83,8 @@ function BookingTable({ rows, empty, section }: { rows: DayBooking[]; empty: str
               <td className="td">{o.customer_name ?? <span className="text-muted">Caller in progress</span>}</td>
               <td className="td whitespace-nowrap">{o.customer_phone ? <a className="text-navy hover:underline" href={`tel:${o.customer_phone}`}>{formatPhone(o.customer_phone)}</a> : "—"}</td>
               <td className="td">{o.items ?? "—"}</td>
-              <td className="td">{o.delivery_time ?? "—"}</td>
+              {/* an after-midnight Mutze Shabbos shows as "Mutze Shabbos, 12:15 AM" (Abraham, Dec 1, 2026, 4:54 PM ET) */}
+              <td className="td" data-delivery-time>{mutzeTimeLabel(o.event_date, o.delivery_time, cutoff) ?? o.delivery_time ?? "—"}</td>
               <td className="td">{o.delivery_address ?? "—"}</td>
               <td className="td font-bold whitespace-nowrap">{formatMoney(orderTotal(o))}</td>
               <td className="td whitespace-nowrap">{formatMoney(o.paid_cents)}</td>

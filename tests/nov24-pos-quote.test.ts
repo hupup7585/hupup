@@ -170,7 +170,8 @@ describe("Admin bugs (Nov 24, 2026)", () => {
     const { isValidISO } = await import("@/lib/dates");
     expect(isValidISO("2026-13-45")).toBe(false);
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("sp.d && isValidISO(sp.d) ? sp.d : todayISO()");
+    // Mutze Shabbos after midnight (Dec 1, 2026, 4:54 PM ET): "today" is staffToday (still the Saturday until the cut-off)
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("sp.d && isValidISO(sp.d) ? sp.d : staffToday(new Date(), cutoff)");
   });
 });
 
