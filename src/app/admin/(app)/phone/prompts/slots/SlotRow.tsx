@@ -94,7 +94,7 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
               if (t !== null && t.trim() !== props.text) run(() => setNameSlotTextAction(props.slotKey, t));
             }}
           >
-            Edit text
+            Edit Text
           </button>
         )}
       </td>
@@ -107,17 +107,17 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
         <div className="flex flex-wrap gap-1">
           {props.status === "waiting" && (
             <button className="btn-dark !py-1 text-xs" disabled={pending} onClick={() => run(() => confirmSlotAction(props.slotKey))}>
-              Confirm this exact text
+              Confirm This Exact Text
             </button>
           )}
           {props.status === "confirmed" && (
             <button className="btn-ghost !py-1 text-xs" disabled={pending} onClick={() => run(() => markRecordedAction(props.slotKey))}>
-              Mark recorded
+              Mark Recorded
             </button>
           )}
           {(props.status === "confirmed" || props.status === "recorded") && (
             <button className="btn-ghost !py-1 text-xs" disabled={pending} onClick={() => run(() => unconfirmSlotAction(props.slotKey))} data-unconfirm>
-              Undo confirm
+              Undo Confirm
             </button>
           )}
           {props.status !== "waiting" && (
@@ -134,7 +134,7 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
               {/* Nov 22, 2026: the button shows whenever the newest upload is not the one on the line (also when an older one is) */}
               {props.latestUpload.id !== props.liveRecordingId && (
                 <button type="button" className="btn-dark !min-h-8 !py-1 text-xs" disabled={pending} onClick={() => run(() => selectRecordingAction(props.slotKey, props.latestUpload!.id))} data-use-recording>
-                  Use this one
+                  Use This One
                 </button>
               )}
             </>

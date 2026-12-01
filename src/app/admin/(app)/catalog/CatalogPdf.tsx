@@ -68,7 +68,7 @@ export default function CatalogPdf(props: { current: PdfRow | null; history?: Pd
       </div>
       {!!props.history?.length && (
         <details className="mt-4" data-catalog-history>
-          <summary className="cursor-pointer text-sm font-bold">Old catalogs ({props.history.length}), for you only</summary>
+          <summary className="cursor-pointer text-sm font-bold">Old Catalogs ({props.history.length}), for You Only</summary>
           <p className="mt-1 text-xs text-muted">Kept for your records. Customers never see these: old links open the current catalog.</p>
           <ul className="mt-2 space-y-1 text-sm">
             {props.history.map((h) => (

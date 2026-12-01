@@ -62,7 +62,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const textStatus = !customer?.phone ? "none" : customer.smsOptOut ? "stopped" : (await hasTransactionalConsent(customer.phone)) ? "ok" : "none";
   return (
     <div className="w-full">
-      <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All orders</Link>
+      <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
         <StatusBadge status={o.status} /><CertificateMissing o={o as never} />
@@ -109,10 +109,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {staff.role === "owner" ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <form action={reviewPaidAfterCutoffAction.bind(null, o.id, "confirm")}>
-                    <button className="btn-dark" data-paid-after-cutoff-confirm>Confirm order</button>
+                    <button className="btn-dark" data-paid-after-cutoff-confirm>Confirm Order</button>
                   </form>
                   <form action={reviewPaidAfterCutoffAction.bind(null, o.id, "cancel")}>
-                    <button className="btn-ghost" data-paid-after-cutoff-cancel>Cancel order (refund in Sola)</button>
+                    <button className="btn-ghost" data-paid-after-cutoff-cancel>Cancel Order (Refund in Sola)</button>
                   </form>
                 </div>
               ) : (
@@ -135,7 +135,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             )}
             {staff.role !== "delivery" && free && (
               <form action={confirmAttentionAction.bind(null, o.id)} className="mt-3">
-                <button className="btn-dark">Confirm order</button>
+                <button className="btn-dark">Confirm Order</button>
               </form>
             )}
           </div>
@@ -272,9 +272,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             const warn = [...(await overlapsFor(o, "delivery")).map((w) => `Delivery driver also has: ${w}`), ...(await overlapsFor(o, "pickup")).map((w) => `Pickup driver also has: ${w}`)];
             const pick = (name: "delivery" | "pickup", current: number | null) => (
               <label className="block">
-                <span className="label">{name === "delivery" ? "Delivery driver" : "Pickup driver"}</span>
+                <span className="label">{name === "delivery" ? "Delivery Driver" : "Pickup Driver"}</span>
                 <select name={name} defaultValue={current ?? ""} className="input">
-                  <option value="">Not assigned</option>
+                  <option value="">Not Assigned</option>
                   {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </label>
@@ -293,7 +293,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     {warn.map((w) => <li key={w}>Overlap: {w}</li>)}
                   </ul>
                 )}
-                <button className="btn-dark mt-3">Save drivers</button>
+                <button className="btn-dark mt-3">Save Drivers</button>
               </form>
             );
           })())}
@@ -323,7 +323,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               if (!files.length) return null;
               return (
                 <div className="card p-5" data-order-text-files>
-                  <h2 className="mb-1 font-bold">Files from texts ({files.length})</h2>
+                  <h2 className="mb-1 font-bold">Files From Texts ({files.length})</h2>
                   <p className="text-xs text-muted">Sent to or received from the customer by text.</p>
                   <MessageFiles files={files} />
                 </div>
@@ -413,7 +413,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbos or Yom Tov, it goes out by itself right after.</p>
               {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-send-invoice-msg>{m}</p>}
               <form action={sendOrderInvoiceAction.bind(null, o.id)}>
-                <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send invoice by email</ConfirmSubmit>
+                <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send Invoice by Email</ConfirmSubmit>
               </form>
               <p className="mt-2 text-xs text-muted">By text: waits for Abraham&rsquo;s approval of the text words.</p>
               {sends.length > 0 && (

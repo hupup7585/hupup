@@ -34,13 +34,13 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
         <label className="block"><span className="label">Customer Phone</span><input name="phone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" required /></label>
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <label className="block"><span className="label">Type</span>
-            <select name="kind" className="input" defaultValue="amount"><option value="amount">Dollars off</option><option value="percent">Percent off</option></select>
+            <select name="kind" className="input" defaultValue="amount"><option value="amount">Dollars Off</option><option value="percent">Percent Off</option></select>
           </label>
           <label className="block"><span className="label">Amount</span><input name="value" inputMode="decimal" className="input" placeholder="25 or 10" required /></label>
         </div>
         <label className="block"><span className="label">End Date (Optional, the Last Day It Counts)</span><input name="endsOn" type="date" className="input" /></label>
         <label className="block"><span className="label">Note (Admin Only)</span><input name="note" maxLength={200} className="input" placeholder="e.g. school, regular customer" /></label>
-        <div className="sm:col-span-2"><button className="btn-dark">Save discount</button></div>
+        <div className="sm:col-span-2"><button className="btn-dark">Save Discount</button></div>
       </form>
       <section className="card p-5">
         <h2 className="mb-3 text-xl font-black">On Now</h2>
@@ -52,7 +52,7 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
               <b>{formatPhone(r.phone)}</b>: {label(r)}
               <span className="block text-sm text-muted">{r.endsOn ? `Until ${r.endsOn}` : "No end date"}{r.note ? ` · ${r.note}` : ""}</span>
             </span>
-            <button className="btn-ghost">Turn off</button>
+            <button className="btn-ghost">Turn Off</button>
           </form>
         ))}
         {off.length > 0 && (

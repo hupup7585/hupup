@@ -81,7 +81,7 @@ describe("Still the computer voice on a booking call", () => {
   it("the Recording text list shows it at the top, with the count and a link to each slot", () => {
     const page = readFileSync("src/app/admin/(app)/phone/prompts/slots/page.tsx", "utf8");
     expect(page).toContain("data-computer-voice-count");
-    expect(page).toContain("still the computer voice");
+    expect(page).toContain("Still the Computer Voice");
     expect(page).toContain("#slot-${encodeURIComponent(x.key)}");
     expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/SlotRow.tsx", "utf8")).toContain("id={`slot-${props.slotKey}`}");
   });

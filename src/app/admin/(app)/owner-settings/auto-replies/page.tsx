@@ -31,9 +31,9 @@ const EXPLAIN = {
 
 const unitSelect = (name: string, value: string) => (
   <select name={name} defaultValue={value} className="input w-auto" aria-label="Minutes, hours or days">
-    <option value="minutes">minutes</option>
-    <option value="hours">hours</option>
-    <option value="days">days</option>
+    <option value="minutes">Minutes</option>
+    <option value="hours">Hours</option>
+    <option value="days">Days</option>
   </select>
 );
 
@@ -78,7 +78,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
         <label className="block"><span className="label">Reply</span><textarea name="reply" rows={4} maxLength={1500} defaultValue={r?.reply ?? ""} className="input" /><span className="text-xs text-muted">{EXPLAIN.reply}</span></label>
         <div>
           <span className="label">File</span>
-          {f && <p className="text-sm" data-auto-reply-file>Attached: {f.name ?? "file"} <label className="ml-2 text-xs"><input type="checkbox" name="removeFile" /> remove</label></p>}
+          {f && <p className="text-sm" data-auto-reply-file>Attached: {f.name ?? "file"} <label className="ml-2 text-xs"><input type="checkbox" name="removeFile" /> Remove</label></p>}
           <input type="file" name="file" className="input" />
           <span className="text-xs text-muted">{EXPLAIN.file}</span>
         </div>
@@ -88,7 +88,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
           <div className="flex flex-wrap items-center gap-2">
             <input name="repeatAmount" type="number" min={0} defaultValue={r?.repeatAmount ?? ""} className="input w-28" aria-label="How long" />
             {unitSelect("repeatUnit", r?.repeatUnit ?? "days")}
-            <label className="text-sm"><input type="checkbox" name="repeatDefault" defaultChecked={r ? r.repeatAmount === null : true} /> Use the default</label>
+            <label className="text-sm"><input type="checkbox" name="repeatDefault" defaultChecked={r ? r.repeatAmount === null : true} /> Use the Default</label>
           </div>
           <span className="text-xs text-muted">{EXPLAIN.repeat}</span>
         </div>
@@ -104,7 +104,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
             <span className="label">Only Answer If the Customer Already Texted</span>
             <div className="flex flex-wrap items-center gap-2">
               <select name="afterReplyId" defaultValue={r?.afterReplyId ? String(r.afterReplyId) : ""} className="input w-auto">
-                <option value="">No previous word needed</option>
+                <option value="">No Previous Word Needed</option>
                 {all.filter((x) => x.id !== r?.id).map((x) => <option key={x.id} value={x.id}>{keywordsOf(x).join(", ")}</option>)}
               </select>
               <span className="text-sm">within:</span>

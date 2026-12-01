@@ -404,11 +404,11 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
         </button>
         {(filtered || sort) && (
           <button type="button" onClick={() => (setSearch(""), setFilters({}), setSort(null))} className="rounded-xl border border-[#D9E3F0] bg-white px-3 py-2 text-sm font-bold text-[#123D73]">
-            Clear search, filter and sort
+            Clear Search, Filter and Sort
           </button>
         )}
         <button type="button" onClick={() => addRow({ at: "end" })} className="rounded-xl bg-[#123D73] px-3 py-2 text-sm font-bold text-white hover:bg-[#0E3160]" data-sheet-add>
-          + Add a row at the end
+          + Add a Row at the End
         </button>
         <button type="button" onClick={() => void doUndo()} disabled={!lastUndo} title={lastUndo ? `Undo ${lastUndo.label}` : "Nothing to undo"} className="rounded-xl border border-[#D9E3F0] bg-white px-3 py-2 text-sm font-bold text-[#123D73] disabled:opacity-40" data-sheet-undo>
           Undo
@@ -423,15 +423,15 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
           <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
           </svg>
-          {full ? "Exit full screen" : "Full screen"}
+          {full ? "Exit Full Screen" : "Full Screen"}
         </button>
         <details className="relative">
           <summary className="cursor-pointer list-none rounded-xl border border-[#D9E3F0] bg-white px-3 py-2 text-sm font-bold text-[#123D73]" data-sheet-download>
             Download
           </summary>
           <div className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-xl border border-[#D9E3F0] bg-white shadow-lg">
-            <a href="/api/admin/directory/export?format=xlsx" onClick={closeMenu} className="block px-4 py-3 text-sm font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-download-xlsx>Excel file (.xlsx)</a>
-            <a href="/api/admin/directory/export?format=csv" onClick={closeMenu} className="block border-t border-[#EEF2F7] px-4 py-3 text-sm font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-download-csv>CSV file (.csv)</a>
+            <a href="/api/admin/directory/export?format=xlsx" onClick={closeMenu} className="block px-4 py-3 text-sm font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-download-xlsx>Excel File (.xlsx)</a>
+            <a href="/api/admin/directory/export?format=csv" onClick={closeMenu} className="block border-t border-[#EEF2F7] px-4 py-3 text-sm font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-download-csv>CSV File (.csv)</a>
           </div>
         </details>
       </div>
@@ -556,9 +556,9 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
                     </button>
                     {menu === row.id && (
                       <div className="absolute left-full top-1 z-50 ml-1 w-48 overflow-hidden rounded-xl border border-[#D9E3F0] bg-white text-[13px] shadow-xl" role="menu">
-                        <button type="button" role="menuitem" onClick={() => addRow({ at: "above", id: row.id })} className="block w-full px-3 py-2 text-left font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-insert-above>Insert a row above</button>
-                        <button type="button" role="menuitem" onClick={() => addRow({ at: "below", id: row.id })} className="block w-full border-t border-[#EEF2F7] px-3 py-2 text-left font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-insert-below>Insert a row below</button>
-                        <button type="button" role="menuitem" onClick={() => removeRow(row.id)} className="block w-full border-t border-[#EEF2F7] px-3 py-2 text-left font-bold text-[#b3261e] hover:bg-[#fff2f1]" data-delete-row>Delete this row</button>
+                        <button type="button" role="menuitem" onClick={() => addRow({ at: "above", id: row.id })} className="block w-full px-3 py-2 text-left font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-insert-above>Insert a Row Above</button>
+                        <button type="button" role="menuitem" onClick={() => addRow({ at: "below", id: row.id })} className="block w-full border-t border-[#EEF2F7] px-3 py-2 text-left font-bold text-[#123D73] hover:bg-[#F2F6FB]" data-insert-below>Insert a Row Below</button>
+                        <button type="button" role="menuitem" onClick={() => removeRow(row.id)} className="block w-full border-t border-[#EEF2F7] px-3 py-2 text-left font-bold text-[#b3261e] hover:bg-[#fff2f1]" data-delete-row>Delete This Row</button>
                       </div>
                     )}
                   </div>

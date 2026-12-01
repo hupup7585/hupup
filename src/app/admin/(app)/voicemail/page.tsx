@@ -75,7 +75,7 @@ export default async function VoicemailPage() {
               <div className="flex flex-wrap gap-2 text-sm">
                 {v.fromNumber && (
                   <a className="btn-ghost inline-flex items-center gap-1" href={`tel:${v.fromNumber}`}>
-                    <Phone className="h-4 w-4" aria-hidden /> Call back
+                    <Phone className="h-4 w-4" aria-hidden /> Call Back
                   </a>
                 )}
                 <a className="btn-ghost inline-flex items-center gap-1" href={`/api/admin/voicemail/${v.id}/audio?download=1`}>
@@ -90,10 +90,10 @@ export default async function VoicemailPage() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               <form action={setHeardAction.bind(null, v.id, !v.heardAt)}>
-                <button className="btn-ghost">{v.heardAt ? "Mark as new" : "Mark as heard"}</button>
+                <button className="btn-ghost">{v.heardAt ? "Mark as New" : "Mark as Heard"}</button>
               </form>
               <form action={setUrgentAction.bind(null, v.id, !v.urgent)}>
-                <button className="btn-ghost">{v.urgent ? "Not urgent" : "Mark urgent"}</button>
+                <button className="btn-ghost">{v.urgent ? "Not Urgent" : "Mark Urgent"}</button>
               </form>
               <form action={deleteVoicemailAction.bind(null, v.id)}>
                 <ConfirmSubmit message="Delete this voicemail? It will be hidden from this list. The recording is kept, and the Owner can show it again." className="btn-ghost text-[#C83A2F]">Delete</ConfirmSubmit>
@@ -105,7 +105,7 @@ export default async function VoicemailPage() {
 
       {staff.role === "owner" && hidden.length > 0 && (
         <details className="card mt-8 p-5" data-hidden-voicemails>
-          <summary className="cursor-pointer font-black">Deleted messages ({hidden.length})</summary>
+          <summary className="cursor-pointer font-black">Deleted Messages ({hidden.length})</summary>
           <p className="mt-2 text-sm text-muted">Hidden from the list, recording kept. Only you can show one again or delete it for good.</p>
           <ul className="mt-3 space-y-3">
             {hidden.map((v) => (
@@ -114,9 +114,9 @@ export default async function VoicemailPage() {
                 <audio controls preload="none" className="mt-2 w-full" src={`/api/admin/voicemail/${v.id}/audio`} />
                 {v.transcription && <p className="mt-1 whitespace-pre-line">{v.transcription}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <form action={restoreVoicemailAction.bind(null, v.id)}><button className="btn-ghost">Show again</button></form>
+                  <form action={restoreVoicemailAction.bind(null, v.id)}><button className="btn-ghost">Show Again</button></form>
                   <form action={purgeVoicemailAction.bind(null, v.id)}>
-                    <ConfirmSubmit message="Delete this voicemail for good? The recording will be gone and can't be brought back." className="btn-ghost text-[#C83A2F]">Delete for good</ConfirmSubmit>
+                    <ConfirmSubmit message="Delete this voicemail for good? The recording will be gone and can't be brought back." className="btn-ghost text-[#C83A2F]">Delete for Good</ConfirmSubmit>
                   </form>
                 </div>
               </li>
@@ -133,7 +133,7 @@ export default async function VoicemailPage() {
             {!CALL_OUT_LIVE_APPROVED && <b> Calling back is off until you approve the price.</b>}
           </p>
           <table className="mt-3 w-full text-sm" data-vm-personal-boxes>
-            <thead><tr><th className="th">Box</th><th className="th">Box number</th><th className="th">Password</th><th className="th">New message alerts</th><th className="th">Set a new password</th></tr></thead>
+            <thead><tr><th className="th">Box</th><th className="th">Box Number</th><th className="th">Password</th><th className="th">New Message Alerts</th><th className="th">Set a New Password</th></tr></thead>
             <tbody>
               {personal.map((b) => (
                 <tr key={b.id}><td className="td font-bold">{b.name}</td><td className="td">{b.boxNumber}</td><td className="td">{b.pinHash ? "Changed" : "Default, not changed yet"}{b.lockedUntil && b.lockedUntil > new Date() ? ` · locked until ${when(b.lockedUntil)}` : ""}</td><td className="td">{b.alertsOn ? "On (email)" : "Off"}</td><td className="td"><form action={setBoxPasswordAction.bind(null, b.id)} className="flex gap-2" data-vm-box-password><input name="pin" type="password" inputMode="numeric" pattern="[0-9]{4,8}" required autoComplete="new-password" placeholder="4 to 8 digits" aria-label={`New password for ${b.name}`} className="input w-32 py-1 text-xs" /><button className="btn-ghost text-xs">Save</button></form></td></tr>
@@ -215,7 +215,7 @@ export default async function VoicemailPage() {
               <span className="block text-sm font-normal text-muted">A text with a recording is a picture/audio message (MMS), which costs more per message than a plain text. Sends once Twilio texting is approved. Long recordings go as a link only.</span>
             </span>
           </div>
-          <button className="btn-dark w-fit">Save voicemail settings</button>
+          <button className="btn-dark w-fit">Save Voicemail Settings</button>
         </form>
       )}
     </div>

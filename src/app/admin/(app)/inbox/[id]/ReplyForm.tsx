@@ -144,7 +144,7 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
       <RichEditor initialHtml={seed} rows={isNew ? 10 : 6} disabled={!props.active} placeholder={isNew ? "Write your email" : "Write your reply"} onChange={(t, h) => { setBody(t); setHtml(h); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input ref={ref} type="file" multiple className="hidden" onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
-        <button type="button" className="btn-ghost inline-flex items-center gap-1 !py-1.5 text-sm" disabled={!props.active || pending} onClick={() => ref.current?.click()} title="Attach files">
+        <button type="button" className="btn-ghost inline-flex items-center gap-1 !py-1.5 text-sm" disabled={!props.active || pending} onClick={() => ref.current?.click()} title="Attach Files">
           <Paperclip className="h-4 w-4" aria-hidden /> Attach files
         </button>
         {isNew && (
@@ -156,7 +156,7 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
             onClick={addCatalog}
             data-add-catalog
           >
-            Add our catalog
+            Add Our Catalog
           </button>
         )}
         {withCatalog && props.catalog && (
@@ -189,7 +189,7 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
             if (why) return setMsg({ ok: false, message: why });
             start(send);
           }}>
-            {isNew ? "Send email" : "Send reply"}
+            {isNew ? "Send Email" : "Send Reply"}
           </button>
           {isNew && (
             <details className="relative" data-schedule-send>
@@ -199,7 +199,7 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
                 {[["tomorrow-am", "Tomorrow morning, 8:00 AM"], ["tomorrow-pm", "Tomorrow afternoon, 1:00 PM"], ["monday-am", "Monday morning, 8:00 AM"]].map(([k, t]) => (
                   <button key={k} type="button" className="block w-full rounded px-2 py-1.5 text-left hover:bg-bg" onClick={() => start(() => schedule(k))}>{t}</button>
                 ))}
-                <label className="mt-1 block border-t border-line px-2 pt-2 text-xs text-muted">Pick date and time</label>
+                <label className="mt-1 block border-t border-line px-2 pt-2 text-xs text-muted">Pick Date and Time</label>
                 <div className="flex gap-1 px-2">
                   <input type="datetime-local" className="input !py-1 text-xs" value={when} onChange={(e) => setWhen(e.target.value)} />
                   <button type="button" className="btn-dark !px-2 !py-1 text-xs" disabled={!when} onClick={() => start(() => schedule(when))}>Schedule</button>

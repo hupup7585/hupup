@@ -99,7 +99,7 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow, roleNames }: { r
     <div className="space-y-4" data-simple-staff>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base text-muted">Tap Edit to change a person. Accounts are never deleted: Deactivate signs them out and keeps their history.</p>
-        <button type="button" className="btn-dark min-h-12 px-6 text-base" data-add-staff onClick={() => { setOpen(open === "new" ? null : "new"); setMsg(null); }}>Add staff member</button>
+        <button type="button" className="btn-dark min-h-12 px-6 text-base" data-add-staff onClick={() => { setOpen(open === "new" ? null : "new"); setMsg(null); }}>Add Staff Member</button>
       </div>
       {open === "new" && (
         <StaffForm

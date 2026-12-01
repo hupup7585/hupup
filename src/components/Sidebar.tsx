@@ -274,7 +274,7 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
         </div>
         <form action={logout} className="mt-1">
           <button className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/70 hover:bg-white/5 hover:text-white">
-            <LogOut className="h-4 w-4" aria-hidden /> Sign out
+            <LogOut className="h-4 w-4" aria-hidden /> Sign Out
           </button>
         </form>
       </aside>

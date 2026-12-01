@@ -16,7 +16,7 @@ export default function DeliveryInfoPanel(props: { orderId: number; text: string
       <textarea className="input" rows={3} maxLength={DELIVERY_INFO_MAX} value={text} onChange={(e) => setText(e.target.value)} name="deliveryInfo" aria-label={DELIVERY_INFO_LABEL} />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-dark" disabled={pending} onClick={() => start(async () => setMsg(await saveDeliveryInfoAction(props.orderId, text)))}>
-          {pending ? "Saving..." : "Save delivery info"}
+          {pending ? "Saving..." : "Save Delivery Info"}
         </button>
         {msg && <span className={`text-sm ${msg.ok ? "text-[#1f6f3a]" : "text-[#b3261e]"}`}>{msg.message}</span>}
       </div>

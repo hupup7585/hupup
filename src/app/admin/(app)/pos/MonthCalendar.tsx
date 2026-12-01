@@ -108,12 +108,12 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
         The top row is this week, then the next weeks. ‹ › move one week, « » move a month.{" "}
         {start !== thisWeek && (
           <button type="button" className="font-semibold text-navy underline" onClick={() => setStart(thisWeek)} data-this-week>
-            This week
+            This Week
           </button>
         )}
       </p>
       <label className="mb-2 flex flex-wrap items-center justify-center gap-2 text-sm" data-date-search>
-        <span className="font-semibold text-muted">Search a date</span>
+        <span className="font-semibold text-muted">Search a Date</span>
         <input type="date" className="input !w-auto !py-1.5" value={found} onChange={(e) => goTo(e.target.value)} aria-label="Search a date" />
         {found && (
           <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => { setFound(""); setStart(firstStart); }}>

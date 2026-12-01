@@ -20,15 +20,15 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <div className="flex items-start gap-2"><Segmented name="laserThirdSetHalfOn" defaultOn={settings.laserThirdSetHalfOn !== false} ariaLabel="Laser tag: every third set half price" /> <span><b>Laser tag: every third set half price.</b> On: every 3rd full set (maze with guns) is half price, and every 3rd extra gun set is half price, counted apart. It adds together with the other offers (Abraham, Nov 26, 2026): the half price is in the set price, and an offer such as Thursday to Sunday is worked out on top. Off: no third-set discount, and the phone does not offer the third gun set at half price.</span></div>
           <div className="flex items-start gap-2"><Segmented name="offerThuSunOn" defaultOn={Boolean(settings.offerThuSunOn)} ariaLabel="Thursday to Sunday: 1.5 times the rental" /> <span><b>Thursday to Sunday: 1.5 times the rental.</b> One booking, delivered Thursday, picked up Monday (New booking shows the choice on a Thursday).</span></div>
           <div className="flex items-start gap-2"><Segmented name="offerFourthSundayOn" defaultOn={Boolean(settings.offerFourthSundayOn)} ariaLabel="4th Sunday free" /> <span><b>4th Sunday free.</b> After 3 Sundays in a row, the 4th Sunday&rsquo;s rental is free (the cheapest item). Delivery on the 4th Sunday is the same as any day (one charge per order, Delivery settings; Abraham, Nov 27, 2026: not doubled). Thursday to Sunday bookings don&rsquo;t count as Sundays.</span></div>
-          <button className="btn-dark mt-1 w-fit">Save offers</button>
+          <button className="btn-dark mt-1 w-fit">Save Offers</button>
         </form>
       </section>
       {/* The intro line above, editable (Abraham, Nov 26, 2026) */}
       <details className="mb-5" data-offers-intro-edit>
-        <summary className="cursor-pointer text-sm font-semibold text-navy">Edit the line at the top of this page</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-navy">Edit the Line at the Top of This Page</summary>
         <form action={saveOffersIntroAction} className="mt-2 grid gap-2">
           <textarea name="offersIntro" rows={2} maxLength={500} defaultValue={String(settings.offersIntro)} className="input" />
-          <button className="btn-dark w-fit">Save the line</button>
+          <button className="btn-dark w-fit">Save the Line</button>
         </form>
       </details>
       {/* Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved) */}
@@ -60,7 +60,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               <fieldset key={p} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[10rem_1fr_10rem] sm:items-end" data-mutze-period={p}>
                 <legend className="px-1 font-bold">{MUTZE_PERIOD_LABEL[p]}</legend>
                 <label className="block"><span className="label">How It Is Priced</span>
-                  <select name={`${p}Mode`} defaultValue={r.mode} className="input"><option value="percent">Percent of one-day price</option><option value="minus">One-day price minus</option></select>
+                  <select name={`${p}Mode`} defaultValue={r.mode} className="input"><option value="percent">Percent of One-Day Price</option><option value="minus">One-Day Price Minus</option></select>
                 </label>
                 <label className="block"><span className="label">Percent (1 to 200) or Dollars to Take Off</span>
                   <input name={`${p}Value`} inputMode="decimal" defaultValue={r.mode === "percent" ? String(r.percent) : (r.cents / 100).toFixed(2)} className="input" required />
@@ -73,7 +73,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             <Segmented name="phoneMutzeRegularWeeks" defaultOn={Boolean(settings.phoneMutzeRegularWeeks)} disabled={!PHONE_MUTZE_REGULAR_WORDING_APPROVED} ariaLabel="Phone offers Mutze Shabbos on regular weeks" />
             <span><b>Phone offers Mutze Shabbos on regular weeks.</b> Off: the phone keeps its own rule, as today. On: the phone would offer Mutze Shabbos every Mutze Shabbos (never on a Yom Tov night) at the regular-weeks price above, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah. {PHONE_MUTZE_REGULAR_WORDING_APPROVED ? null : <b className="text-coral">It cannot be turned on yet: the phone lines for regular weeks wait for Abraham&rsquo;s approval.</b>}</span>
           </div>
-          <button className="btn-dark w-fit">Save Mutze Shabbos price</button>
+          <button className="btn-dark w-fit">Save Mutze Shabbos Price</button>
         </form>
       </section>
     </div>

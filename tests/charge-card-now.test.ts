@@ -202,7 +202,7 @@ describe("Charge card now", () => {
   it("the button and its explanation show only when the page allows it (never for Delivery)", () => {
     const base = { orderId: 1, status: "CONFIRMED" as const, due: 23247, hasPhone: true, deliveryAddress: "", deliveryTime: "", notes: "", holdExpiresAt: null };
     const on = renderToStaticMarkup(createElement(OrderActions, { ...base, canChargeCard: true }));
-    expect(on).toContain("Charge card now");
+    expect(on).toContain("Charge Card Now");
     expect(on).toContain("Opens Sola&#x27;s secure card page for this order. Type the customer&#x27;s card there. The order shows Paid as soon as Sola approves it.");
     expect(on).toContain('value="232.47"');
     const off = renderToStaticMarkup(createElement(OrderActions, { ...base, canChargeCard: false }));

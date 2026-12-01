@@ -27,7 +27,7 @@ export default function StripePanel(props: { orderId: number; disputes: Dispute[
                 start(async () => setMsg(await disputeEvidenceAction(props.orderId, d.id)));
               }}
             >
-              Send proof to Stripe
+              Send Proof to Stripe
             </button>
           )}
         </div>

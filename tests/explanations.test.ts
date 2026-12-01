@@ -27,7 +27,7 @@ describe("every Admin setting is explained", () => {
   });
   it("the All settings page shows each part and the current value", () => {
     const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    for (const s of ["What it does:", "Where it is used:", "Now:", "If you change it:", "Example:", "ACCOUNTANT_NOTE"]) expect(page).toContain(s);
+    for (const s of ["What It Does:", "Where It Is Used:", "Now:", "If You Change It:", "Example:", "ACCOUNTANT_NOTE"]) expect(page).toContain(s);
     expect(configDefs().every((d) => d.explain && d.help)).toBe(true);
   });
 });

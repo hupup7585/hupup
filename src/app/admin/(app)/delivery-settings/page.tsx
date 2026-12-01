@@ -58,7 +58,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
                 <div className="flex items-center gap-2 text-sm"><Segmented name="deliveryExtraItemOn" defaultOn={Boolean(settings.deliveryExtraItemOn)} ariaLabel="Add $5 for each extra item" /> Add $5 for each extra item: every item after the first adds this amount (off by default; ocean balls never count; an extra paddle boat uses the extra boat amount instead)</div>
                 <label className="block"><span className="label">Each Extra Item ($)</span><input name="deliveryExtraItemCents" defaultValue={money("deliveryExtraItemCents")} inputMode="decimal" className="input" /></label>
               </div>
-              <button className="btn-dark w-fit">Save delivery prices</button>
+              <button className="btn-dark w-fit">Save Delivery Prices</button>
             </form>
           </section>
         );
@@ -82,7 +82,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
             <label className="block"><span className="label">Ends (Blank = Until You Turn It Off)</span><input type="date" name="promoEnd" defaultValue={settings.deliveryPromoEnd} className="input" /></label>
           </div>
           <p className="text-sm font-semibold" data-promo-status>{deliveryPromoActive(settings) ? "The promo is on today." : settings.deliveryPromoOn ? "The promo is switched on, but today is outside its dates." : "The promo is off: regular prices."}</p>
-          <button className="btn-dark w-fit">Save prices</button>
+          <button className="btn-dark w-fit">Save Prices</button>
         </form>
         {areas.length === 0 ? (
           <p className="mb-3 text-sm">The map is not loaded yet, so the town lists below are used. Press Reload the map.</p>
@@ -90,17 +90,17 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
           <form action={saveAreasAction} className="mb-3 grid gap-2">
             {areas.map((a) => (
               <div key={a.id} className="grid grid-cols-[1fr_7rem] items-end gap-2">
-                <label className="block"><span className="label">Area name {a.mapName !== a.name && <span className="text-xs text-muted">(on the map: {a.mapName})</span>}</span><input name={`name:${a.id}`} defaultValue={a.name} className="input" /></label>
+                <label className="block"><span className="label">Area Name {a.mapName !== a.name && <span className="text-xs text-muted">(on the map: {a.mapName})</span>}</span><input name={`name:${a.id}`} defaultValue={a.name} className="input" /></label>
                 <div><span className="label">Price</span><div className="py-2 font-bold">{usd(priceFor(a, settings))}</div></div>
               </div>
             ))}
             <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F5F7FA] p-2 text-sm"><span>Anywhere else in Orange County (outside every colored area)</span><b>{usd(zoneFee("outside", settings))}</b></div>
             <span className="text-xs text-muted">Prices today, from Zone prices above. A house on a zone line gets the lower price. The map&rsquo;s own price labels are not used.</span>
-            <button className="btn-dark w-fit">Save names</button>
+            <button className="btn-dark w-fit">Save Names</button>
           </form>
         )}
         <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
-          <form action={reloadMapAction}><button className="btn-ghost">Reload the map</button></form>
+          <form action={reloadMapAction}><button className="btn-ghost">Reload the Map</button></form>
           <form action={checkAddressAction} className="flex flex-1 flex-wrap items-end gap-2">
             <label className="block min-w-48 flex-1"><span className="label">Check an Address</span><input name="address" className="input" placeholder="12 Forest Road, Monroe, NY 10950" /></label>
             <button className="btn-ghost">Check</button>
@@ -113,7 +113,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         <p className="mb-3 text-sm text-muted">One street per line. When a caller or staff member types a street that is close to one of these, the order page suggests the right spelling. It does not change any price.</p>
         <form action={saveLocalStreetsAction} className="grid gap-2">
           <textarea name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
-          <button className="btn-dark w-fit">Save streets</button>
+          <button className="btn-dark w-fit">Save Streets</button>
         </form>
       </section>
       <section className="card mb-6 p-5" id="fees">
@@ -134,7 +134,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
           <label className="block"><span className="label">For the First (Minutes)</span><input name="addressRecheckEarlyForMinutes" type="number" min={0} max={1440} defaultValue={String(settings.addressRecheckEarlyForMinutes)} className="input" /></label>
           <label className="block"><span className="label">Then Re-Check Every (Minutes)</span><input name="addressRecheckLaterMinutes" type="number" min={15} max={1440} defaultValue={String(settings.addressRecheckLaterMinutes)} className="input" /></label>
           <label className="block sm:col-span-2"><span className="label">Rest of Orange County, Town Names (One per Line)</span><textarea name="zoneCountyPlaces" rows={6} defaultValue={String(settings.zoneCountyPlaces ?? "")} className="input font-mono text-sm" /></label>
-          <div className="sm:col-span-2"><button className="btn-dark w-fit">Save address check</button></div>
+          <div className="sm:col-span-2"><button className="btn-dark w-fit">Save Address Check</button></div>
         </form>
       </section>
       <section className="card mb-6 p-5" id="stock">

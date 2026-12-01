@@ -76,7 +76,7 @@ describe("recordings whose words changed in the system itself", () => {
     expect(xml).not.toContain(promptRecordingLink(live.recordingId!));
     const html = renderToStaticMarkup((await RecordingFlagsBanner({ choices: true }))!);
     expect(html).toMatch(/We need to change the following recordings?:/);
-    expect(html).toContain("Should say:");
+    expect(html).toContain("Should Say:");
     expect(html).not.toContain("Why:");
     expect(html).toContain("Please pay within the hold time.");
     const opened = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "recording.alert"), eq(schema.auditLog.entityId, WHOLE)));

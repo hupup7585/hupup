@@ -115,10 +115,10 @@ function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string;
     </div>
     <form className="mb-4 flex flex-wrap items-end gap-3" method="get">
       <input type="hidden" name="tab" value={tab} />
-      <Field label="From (first day)"><input type="date" name="from" defaultValue={from} className="input" /></Field>
-      <Field label="To (last day)"><input type="date" name="to" defaultValue={to} className="input" /></Field>
+      <Field label="From (First Day)"><input type="date" name="from" defaultValue={from} className="input" /></Field>
+      <Field label="To (Last Day)"><input type="date" name="to" defaultValue={to} className="input" /></Field>
       {extra}
-      <button className="btn-dark">Show these dates</button>
+      <button className="btn-dark">Show These Dates</button>
     </form>
     </>
   );
@@ -139,15 +139,15 @@ async function Overview({ today, days }: { today: string; days: number }) {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
           <Stat label="Income" value={money(p?.totalIncome ?? 0)} note="before sales tax" />
           <Stat label="Expenses" value={money(p?.totalExpenses ?? 0)} />
-          <Stat label="Net profit" value={money(p?.net ?? 0)} />
-          <Stat label="This month's profit" value={money(month?.net ?? 0)} />
-          <Stat label="Customers owe" value={money(ar)} note="open invoices" />
-          <Stat label="We owe" value={money(ap)} note="open bills to pay" />
+          <Stat label="Net Profit" value={money(p?.net ?? 0)} />
+          <Stat label="This Month's Profit" value={money(month?.net ?? 0)} />
+          <Stat label="Customers Owe" value={money(ar)} note="open invoices" />
+          <Stat label="We Owe" value={money(ap)} note="open bills to pay" />
         </div>
       </Card>
       <Card title="Reminders" note={`Bills, sales tax and estimated tax due in the next ${days} days, overdue items, and recurring expenses. Shown here and on this page only (no texts or emails are sent).`}>
         <Table
-          head={["Due date", "What it is", "Amount", "Status"]}
+          head={["Due Date", "What It Is", "Amount", "Status"]}
           empty="Nothing due soon."
           rows={due.map((r) => [r.due, r.label, r.cents ? money(r.cents) : "", r.overdue ? <b className="text-[#C83A2F]">Overdue</b> : "Due soon"])}
         />
@@ -168,16 +168,16 @@ function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKi
         </Field>
         <Field label="Date" hint="The day the money was paid or received."><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
         <Field label="Amount ($)" hint="The full amount, for example 125.50."><input name="amount" inputMode="decimal" placeholder="0.00" className="input" required /></Field>
-        <Field label="Payment method" hint="Cash, check, Zelle, card and so on."><MethodSelect /></Field>
-        <Field label="Check number" hint="Only for a check. Leave empty otherwise."><input name="checkNo" className="input" /></Field>
-        <Field label={tab === "income" ? "From (customer, school)" : "Vendor"} hint={tab === "income" ? "Who paid: the customer, school or company name." : "Who was paid: the store or company name."}><input name="party" className="input" /></Field>
+        <Field label="Payment Method" hint="Cash, check, Zelle, card and so on."><MethodSelect /></Field>
+        <Field label="Check Number" hint="Only for a check. Leave empty otherwise."><input name="checkNo" className="input" /></Field>
+        <Field label={tab === "income" ? "From (Customer, School)" : "Vendor"} hint={tab === "income" ? "Who paid: the customer, school or company name." : "Who was paid: the store or company name."}><input name="party" className="input" /></Field>
         <Field label="Category" hint="Groups the money for reports and taxes."><CategorySelect categories={cats} /></Field>
-        <Field label="Booking number (if any)" hint="The booking number from the order, for example 1234. Leave empty if none."><input name="orderId" inputMode="numeric" className="input" /></Field>
+        <Field label="Booking Number (If Any)" hint="The booking number from the order, for example 1234. Leave empty if none."><input name="orderId" inputMode="numeric" className="input" /></Field>
         {children}
         <Field label="Notes" wide hint="Anything that helps later. Never type a card number."><input name="notes" className="input" placeholder="Never type a card number" /></Field>
-        <Field label="Receipt (photo or PDF, optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput /></Field>
+        <Field label="Receipt (Photo or PDF, Optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput /></Field>
       </Grid>
-      <Save label="Save entry" />
+      <Save label="Save Entry" />
     </form>
   );
 }
@@ -190,7 +190,7 @@ async function recent(kinds: string[], limit = 30) {
 function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string }) {
   return (
     <Table
-      head={["Entry number", "Date", "Type and category", "Paid by or paid to", "How paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a mistake"]}
+      head={["Entry Number", "Date", "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
       empty="No entries yet."
       minWidth={980}
       rows={entries.map((e) => [
@@ -201,7 +201,7 @@ function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$infe
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
         <b>{money(e.amountCents)}</b>,
         e.rentalCents || e.deliveryCents || e.taxCents || e.tipCents || e.servicesCents ? <span className="text-xs text-muted">rental {money(e.rentalCents)} · delivery {money(e.deliveryCents)}{e.servicesCents ? ` · services ${money(e.servicesCents)}` : ""} · tax {money(e.taxCents)} · tip {money(e.tipCents)}</span> : "",
-        e.orderId ? <Link className="text-navy underline" href={orderPath(e.orderId)}>Booking number {1000 + Number(e.orderId)}</Link> : "—",
+        e.orderId ? <Link className="text-navy underline" href={orderPath(e.orderId)}>Booking Number {1000 + Number(e.orderId)}</Link> : "—",
         e.fileId ? <a className="text-navy underline" href={`/admin/bookkeeping/files/${e.fileId}`} target="_blank">View</a> : "—",
         e.correctsId ? <span className="text-xs text-muted">This fixes entry number {e.correctsId}</span> : (
           <form action={A.reverseEntryAction} className="flex gap-1">
@@ -222,10 +222,10 @@ async function Income({ cats }: { cats: string[] }) {
       <Steps steps={["Paid bookings from the phone line and New booking are saved here by themselves. Do not enter them again.", "For cash, a check, Zelle or another payment, fill in Record a payment and press Save entry.", "If the amount includes sales tax, delivery or a tip, type those parts too, so the reports split it correctly.", "Made a mistake? Find the entry in the list below, type the reason and press Fix."]} />
       <Card title="Record a Payment" note="Paid bookings (phone line and staff New booking) are recorded automatically and split into rental, delivery, sales tax and tip. Use this for cash, checks, Zelle and other payments, deposits, refunds and cancellation fees.">
         <EntryForm tab="income" kinds={["income", "deposit", "refund", "cancellation_fee"]} cats={["Bookings", "Invoices", ...cats]}>
-          <Field label="Sales tax included ($)" hint="The part of the amount that is sales tax."><input name="tax" inputMode="decimal" className="input" placeholder="0.00" /></Field>
-          <Field label="Delivery fee included ($)" hint="The part of the amount that is the delivery fee."><input name="delivery" inputMode="decimal" className="input" placeholder="0.00" /></Field>
+          <Field label="Sales Tax Included ($)" hint="The part of the amount that is sales tax."><input name="tax" inputMode="decimal" className="input" placeholder="0.00" /></Field>
+          <Field label="Delivery Fee Included ($)" hint="The part of the amount that is the delivery fee."><input name="delivery" inputMode="decimal" className="input" placeholder="0.00" /></Field>
           <Field label="Tip ($)" hint="Any tip included in the amount."><input name="tip" inputMode="decimal" className="input" placeholder="0.00" /></Field>
-          <Field label="Tax exempt sale" hint="Check this for a school or organization with a tax exempt certificate."><input type="checkbox" name="taxExempt" className="h-5 w-5" /></Field>
+          <Field label="Tax Exempt Sale" hint="Check this for a school or organization with a tax exempt certificate."><input type="checkbox" name="taxExempt" className="h-5 w-5" /></Field>
         </EntryForm>
       </Card>
       <Card title="Recent Income, Deposits, Refunds and Cancellation Fees">
@@ -249,33 +249,33 @@ async function Invoices({ today }: { today: string }) {
       <Steps steps={["Fastest way: type the booking number under Make one from a booking and press Make draft.", "Or fill in New invoice, quote or credit note by hand: customer, items, prices, then Save.", "Open the invoice number in the list to check it, print it or save it as a PDF and send it.", "When the customer pays, type the date, amount and how they paid in the Record a payment column and press Save."]} />
       <Card title="Make One From a Booking" note="Copies the booking's items, delivery fee and sales tax exactly as charged. Saved as a draft for you to check.">
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
-          <Field label="Booking number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
+          <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
           <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
-          <Field label="Payment terms (days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} defaultValue={0} className="input w-24" /></Field>
-          <Save label="Make draft" />
+          <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} defaultValue={0} className="input w-24" /></Field>
+          <Save label="Make Draft" />
         </form>
       </Card>
       <Card title="New Invoice, Quote or Credit Note" note="Schools and institutions that pay by check: set payment terms. Tax-exempt customers: enter the certificate number (attach the certificate on the old form below if needed).">
         <form action={I.createDocAction} className="space-y-3">
           <Grid>
-            <Field label="Type" hint="A credit note gives money back on an invoice."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit note</option></select></Field>
-            <Field label="Customer or school" hint="Start typing to pick an existing customer."><input name="customerName" list="book-customers" className="input" required /><datalist id="book-customers">{customers.map((c) => <option key={c} value={c} />)}</datalist></Field>
+            <Field label="Type" hint="A credit note gives money back on an invoice."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit Note</option></select></Field>
+            <Field label="Customer or School" hint="Start typing to pick an existing customer."><input name="customerName" list="book-customers" className="input" required /><datalist id="book-customers">{customers.map((c) => <option key={c} value={c} />)}</datalist></Field>
             <Field label="Email"><input name="customerEmail" type="email" className="input" /></Field>
             <Field label="Phone"><input name="customerPhone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" /></Field>
-            <Field label="Billing address" wide><input name="billingAddress" className="input" /></Field>
+            <Field label="Billing Address" wide><input name="billingAddress" className="input" /></Field>
             <Field label="Date"><input type="date" name="issueDate" defaultValue={today} className="input" /></Field>
-            <Field label="Payment terms (days)"><input name="termsDays" type="number" min={0} defaultValue={0} className="input" /></Field>
-            <Field label="Booking number (optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
-            <Field label="Credit note for invoice" hint="Only for a credit note: the invoice it belongs to.">
+            <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} defaultValue={0} className="input" /></Field>
+            <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
+            <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
               <select name="relatedInvoiceId" className="input" defaultValue="">
-                <option value="">Not a credit note</option>
+                <option value="">Not a Credit Note</option>
                 {invoices.filter((i) => i.status === "open").map((i) => <option key={i.id} value={i.id}>{i.number ?? `Number ${i.id}`} · {i.customerName}</option>)}
               </select>
             </Field>
           </Grid>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
-              <thead><tr><th className="th">Item or service (one per line)</th><th className="th">Quantity</th><th className="th">Price each ($)</th></tr></thead>
+              <thead><tr><th className="th">Item or Service (One per Line)</th><th className="th">Quantity</th><th className="th">Price Each ($)</th></tr></thead>
               <tbody>
                 {Array.from({ length: 5 }, (_, i) => (
                   <tr key={i}>
@@ -289,11 +289,11 @@ async function Invoices({ today }: { today: string }) {
           </div>
           <Grid>
             <Field label="Discount ($)" hint="Leave empty for no discount."><input name="discount" inputMode="decimal" className="input" /></Field>
-            <Field label="Sales tax ($, as charged)" hint="The sales tax amount on this invoice."><input name="tax" inputMode="decimal" className="input" /></Field>
-            <Field label="Deposit required ($)" hint="Amount to pay before the event, if any."><input name="deposit" inputMode="decimal" className="input" /></Field>
-            <Field label="Tax exempt" hint="Check for a school or organization that does not pay sales tax."><input type="checkbox" name="taxExempt" className="h-5 w-5" /></Field>
-            <Field label="Exempt certificate number" hint="From the customer's tax exempt certificate."><input name="exemptCertNo" className="input" /></Field>
-            <Field label="Notes on the document" wide hint="The customer sees these notes on the invoice."><input name="notes" className="input" /></Field>
+            <Field label="Sales Tax ($, as Charged)" hint="The sales tax amount on this invoice."><input name="tax" inputMode="decimal" className="input" /></Field>
+            <Field label="Deposit Required ($)" hint="Amount to pay before the event, if any."><input name="deposit" inputMode="decimal" className="input" /></Field>
+            <Field label="Tax Exempt" hint="Check for a school or organization that does not pay sales tax."><input type="checkbox" name="taxExempt" className="h-5 w-5" /></Field>
+            <Field label="Exempt Certificate Number" hint="From the customer's tax exempt certificate."><input name="exemptCertNo" className="input" /></Field>
+            <Field label="Notes on the Document" wide hint="The customer sees these notes on the invoice."><input name="notes" className="input" /></Field>
           </Grid>
           <label className="block text-sm"><input type="checkbox" name="issue" /> Issue now (otherwise it&rsquo;s saved as a draft)</label>
           <Save label="Save" />
@@ -301,12 +301,12 @@ async function Invoices({ today }: { today: string }) {
       </Card>
       <Card title="Receivables Aging" note="What customers owe on issued invoices, by how late it is.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not due yet" : `${b} days late`} value={money(ar.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
+          {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not Due Yet" : `${b} days late`} value={money(ar.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
         </div>
       </Card>
       <Card title="Invoices, Quotes and Credit Notes">
         <Table
-          head={["Number (open it)", "Type", "Customer (statement)", "Date", "Due date", "Total", "Still owed", "Status", "Record a payment"]}
+          head={["Number (Open It)", "Type", "Customer (Statement)", "Date", "Due Date", "Total", "Still Owed", "Status", "Record a Payment"]}
           empty="Nothing yet."
           minWidth={1150}
           rows={docs.map((d) => [
@@ -346,13 +346,13 @@ async function Expenses({ cats }: { cats: string[] }) {
         <EntryForm tab="expenses" kinds={["expense"]} cats={cats}>
           <Field label="Project (Tasks)" hint="Optional: link the cost to a project in Tasks.">
             <select name="projectId" className="input" defaultValue="">
-              <option value="">No project</option>
+              <option value="">No Project</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
-          <Field label="Rental item (repairs)" hint="Only for a repair or part for one rental item.">
+          <Field label="Rental Item (Repairs)" hint="Only for a repair or part for one rental item.">
             <select name="productId" className="input" defaultValue="">
-              <option value="">Not for one item</option>
+              <option value="">Not for One Item</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
@@ -361,19 +361,19 @@ async function Expenses({ cats }: { cats: string[] }) {
       <Card title="Recurring Expenses and Subscriptions" note="On each date, press Paid now (records the expense) or Add as a bill (not paid yet, goes to Bills I owe). The date then moves to the next one. Stop ends it.">
         <form action={A.addRecurringAction} className="mb-4 space-y-3">
           <Grid>
-            <Field label="Vendor or subscription" hint="For example: phone company, insurance."><input name="vendor" className="input" required /></Field>
+            <Field label="Vendor or Subscription" hint="For example: phone company, insurance."><input name="vendor" className="input" required /></Field>
             <Field label="Amount ($)" hint="The usual amount each time."><input name="amount" inputMode="decimal" className="input" required /></Field>
-            <Field label="How often">
+            <Field label="How Often">
               <select name="frequency" className="input" defaultValue="monthly"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
             </Field>
-            <Field label="Next date" hint="The next day it is due."><input type="date" name="nextDate" className="input" required /></Field>
+            <Field label="Next Date" hint="The next day it is due."><input type="date" name="nextDate" className="input" required /></Field>
             <Field label="Category"><CategorySelect categories={cats} /></Field>
-            <Field label="Payment method"><MethodSelect /></Field>
+            <Field label="Payment Method"><MethodSelect /></Field>
           </Grid>
-          <Save label="Add recurring expense" />
+          <Save label="Add Recurring Expense" />
         </form>
         <Table
-          head={["Vendor", "Amount", "How often", "Next date", "Category", "Record this time", "Stop it"]}
+          head={["Vendor", "Amount", "How Often", "Next Date", "Category", "Record This Time", "Stop It"]}
           empty="No recurring expenses yet."
           rows={rec.map((r) => [
             r.vendor,
@@ -383,8 +383,8 @@ async function Expenses({ cats }: { cats: string[] }) {
             r.category ?? "—",
             r.active ? (
               <div className="flex gap-2">
-                <form action={A.recordRecurringAction}><input type="hidden" name="id" value={r.id} /><button className="text-xs font-bold text-navy">Paid now</button></form>
-                <form action={A.recordRecurringAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="as" value="bill" /><button className="text-xs font-bold text-navy">Add as a bill</button></form>
+                <form action={A.recordRecurringAction}><input type="hidden" name="id" value={r.id} /><button className="text-xs font-bold text-navy">Paid Now</button></form>
+                <form action={A.recordRecurringAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="as" value="bill" /><button className="text-xs font-bold text-navy">Add as a Bill</button></form>
               </div>
             ) : <span className="text-muted">Stopped</span>,
             r.active ? <form action={A.stopRecurringAction}><input type="hidden" name="id" value={r.id} /><button className="text-xs font-bold text-[#C83A2F]">Stop</button></form> : "",
@@ -415,23 +415,23 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
           <Grid>
             <Field label="Vendor" hint="Who sent the bill."><input name="vendor" className="input" required /></Field>
             <Field label="Amount ($)" hint="The total on the bill."><input name="amount" inputMode="decimal" className="input" required /></Field>
-            <Field label="Bill date" hint="The date printed on the bill."><input type="date" name="billDate" defaultValue={today} className="input" /></Field>
-            <Field label="Due date" hint="The last day to pay it."><input type="date" name="dueDate" className="input" required /></Field>
+            <Field label="Bill Date" hint="The date printed on the bill."><input type="date" name="billDate" defaultValue={today} className="input" /></Field>
+            <Field label="Due Date" hint="The last day to pay it."><input type="date" name="dueDate" className="input" required /></Field>
             <Field label="Category"><CategorySelect categories={cats} /></Field>
-            <Field label="Bill (PDF or photo)" hint="Attach a copy of the bill."><FileInput /></Field>
+            <Field label="Bill (PDF or Photo)" hint="Attach a copy of the bill."><FileInput /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
           </Grid>
-          <Save label="Save bill" />
+          <Save label="Save Bill" />
         </form>
       </Card>
       <Card title="Payables Aging" note="What the business owes on open bills, by how late it is.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not due yet" : `${b} days late`} value={money(aging.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
+          {buckets.map((b) => <Stat key={b} label={b === "current" ? "Not Due Yet" : `${b} days late`} value={money(aging.filter((x) => x.bucket === b).reduce((s, x) => s + x.balanceCents, 0))} />)}
         </div>
       </Card>
       <Card title="Bills">
         <Table
-          head={["Bill number", "Vendor", "Due date", "Amount", "Paid so far", "Still owed", "Pay it", "Void (entered by mistake)"]}
+          head={["Bill Number", "Vendor", "Due Date", "Amount", "Paid so Far", "Still Owed", "Pay It", "Void (Entered by Mistake)"]}
           empty="No bills yet."
           minWidth={1000}
           rows={bills.map((b) => {
@@ -473,15 +473,15 @@ async function Processor({ from, to, pct, fixed }: { from: string; to: string; p
       <NotActive k="payments" />
       <Card title="Sola Payments, Fees and Net Deposits" note={`Estimated with your Sola rate (${pct}% + ${money(Number(fixed) || 0)} per payment; change it under Settings). Enter the actual monthly fees from the Sola statement as a "Processor fee" expense so the books match the bank.`}>
         <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat label="Card payments" value={money(v.grossCents)} />
-          <Stat label="Estimated fees" value={money(v.estFeesCents)} />
-          <Stat label="Expected deposits" value={money(v.grossCents - v.estFeesCents)} />
-          <Stat label="Actual fees entered" value={money(v.actualFeesCents)} />
+          <Stat label="Card Payments" value={money(v.grossCents)} />
+          <Stat label="Estimated Fees" value={money(v.estFeesCents)} />
+          <Stat label="Expected Deposits" value={money(v.grossCents - v.estFeesCents)} />
+          <Stat label="Actual Fees Entered" value={money(v.actualFeesCents)} />
         </div>
         <Table
-          head={["Date", "Booking", "Sola reference", "Payment", "Estimated fee", "Expected at the bank"]}
+          head={["Date", "Booking", "Sola Reference", "Payment", "Estimated Fee", "Expected at the Bank"]}
           empty="No Sola payments in this range."
-          rows={v.rows.map((r) => [r.date, r.orderId ? <Link className="text-navy underline" href={orderPath(r.orderId)}>Booking number {1000 + Number(r.orderId)}</Link> : "—", r.ref ?? "—", money(r.grossCents), money(r.feeCents), <b>{money(r.netCents)}</b>])}
+          rows={v.rows.map((r) => [r.date, r.orderId ? <Link className="text-navy underline" href={orderPath(r.orderId)}>Booking Number {1000 + Number(r.orderId)}</Link> : "—", r.ref ?? "—", money(r.grossCents), money(r.feeCents), <b>{money(r.netCents)}</b>])}
         />
       </Card>
     </>
@@ -508,22 +508,22 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
       )}
       <Card title="Stripe Payments, Fees and Payouts" note="Phone payments by keypad go through Stripe. Each Stripe fee is entered in the books as a Stripe fees processor fee; each payout is the deposit you see at the bank.">
         <form action={A.syncStripeAction} className="mb-4">
-          <button className="btn-dark !py-1.5 text-sm" disabled={!process.env.STRIPE_READ_KEY}>Update from Stripe</button>
+          <button className="btn-dark !py-1.5 text-sm" disabled={!process.env.STRIPE_READ_KEY}>Update From Stripe</button>
         </form>
         <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat label="Card payments" value={money(pay.reduce((n, l) => n + l.amountCents, 0))} />
-          <Stat label="Stripe fees" value={money(fees)} />
+          <Stat label="Card Payments" value={money(pay.reduce((n, l) => n + l.amountCents, 0))} />
+          <Stat label="Stripe Fees" value={money(fees)} />
           <Stat label="Net" value={money(pay.reduce((n, l) => n + l.netCents, 0))} />
-          <Stat label="Paid out to the bank" value={money(payouts.filter((p) => p.status === "paid").reduce((n, p) => n + p.amountCents, 0))} />
+          <Stat label="Paid Out to the Bank" value={money(payouts.filter((p) => p.status === "paid").reduce((n, p) => n + p.amountCents, 0))} />
         </div>
         <Table
-          head={["Date", "Type", "Booking", "Amount", "Stripe fee", "Amount after the fee"]}
+          head={["Date", "Type", "Booking", "Amount", "Stripe Fee", "Amount After the Fee"]}
           empty="No Stripe lines in this range."
-          rows={lines.map((l) => [when(l.happenedAt), l.type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), l.orderId ? <Link className="text-navy underline" href={orderPath(l.orderId)}>Order number {orderNumber(l.orderId)}</Link> : "—", money(l.amountCents), money(l.feeCents), <b>{money(l.netCents)}</b>])}
+          rows={lines.map((l) => [when(l.happenedAt), l.type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), l.orderId ? <Link className="text-navy underline" href={orderPath(l.orderId)}>Order Number {orderNumber(l.orderId)}</Link> : "—", money(l.amountCents), money(l.feeCents), <b>{money(l.netCents)}</b>])}
         />
       </Card>
       <Card title="Payouts to the Bank" note="Match each payout to the deposit on the bank statement.">
-        <Table head={["Sent by Stripe", "Arrives at the bank", "Amount", "Status"]} empty="No payouts in this range." rows={payouts.map((p) => [when(p.createdAt), arrives(p.arrivalDate), money(p.amountCents), p.status])} />
+        <Table head={["Sent by Stripe", "Arrives at the Bank", "Amount", "Status"]} empty="No payouts in this range." rows={payouts.map((p) => [when(p.createdAt), arrives(p.arrivalDate), money(p.amountCents), p.status])} />
       </Card>
     </>
   );
@@ -542,16 +542,16 @@ async function Bank({ cats }: { cats: string[] }) {
       <Card title="Upload a Statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
         <form action={A.importStatementAction} className="flex flex-wrap items-end gap-3">
           <Field label="Account" hint="Which statement this is.">
-            <select name="account" className="input"><option value="bank">Bank account</option><option value="card">Credit card</option></select>
+            <select name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
           </Field>
-          <Field label="CSV file" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
-          <Save label="Upload and match" />
+          <Field label="CSV File" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
+          <Save label="Upload and Match" />
         </form>
-        <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try matching again</button></form>
+        <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try Matching Again</button></form>
       </Card>
       <Card title={`Not matched (${unmatched.length})`} note="Match by hand with the entry number(s) from All entries, add the missing income or expense first, or mark a line as ignored (for example a transfer between your own accounts).">
         <Table
-          head={["Date", "Account", "Description from the bank", "Amount", "What to do"]}
+          head={["Date", "Account", "Description From the Bank", "Amount", "What to Do"]}
           empty="Everything is matched."
           minWidth={900}
           rows={unmatched.map((l) => [
@@ -565,17 +565,17 @@ async function Bank({ cats }: { cats: string[] }) {
               <form action={A.categorizeLineAction} className="flex gap-1">
                 <input type="hidden" name="id" value={l.id} />
                 <select name="category" className="input w-36 py-1 text-xs" defaultValue="" aria-label="Category">
-                  <option value="">Choose a category</option>
+                  <option value="">Choose a Category</option>
                   {(l.amountCents < 0 ? cats : ["Bookings", "Invoices", "Other income"]).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <button className="text-xs font-bold text-navy">Add to books</button>
+                <button className="text-xs font-bold text-navy">Add to Books</button>
               </form>
             </div>,
           ])}
         />
       </Card>
       <Card title="Matched and Ignored">
-        <Table head={["Date", "Account", "Description from the bank", "Amount", "Matched to"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}</span>])} />
+        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}</span>])} />
       </Card>
     </>
   );
@@ -595,12 +595,12 @@ async function Tax({ year }: { year: number }) {
       {periods.map((p, i) => (
         <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`Quarterly return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Stat label="Taxable sales" value={money(sums[i].taxableCents)} />
-            <Stat label="Tax-exempt sales" value={money(sums[i].exemptCents)} />
-            <Stat label="Sales tax collected" value={money(sums[i].taxCents)} />
+            <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
+            <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
+            <Stat label="Sales Tax Collected" value={money(sums[i].taxCents)} />
           </div>
-          <Table head={["County", "Taxable sales", "Tax-exempt sales", "Tax collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.taxCents)])} />
-          <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable filing summary</a>
+          <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.taxCents)])} />
+          <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable Filing Summary</a>
         </Card>
       ))}
     </>
@@ -622,27 +622,27 @@ async function Equipment({ year }: { year: number }) {
       <Card title="Add Equipment" note="Each rental item's purchase cost and date. Repairs are expenses with the item chosen.">
         <form action={A.addEquipmentAction} className="space-y-3">
           <Grid>
-            <Field label="Rental item">
+            <Field label="Rental Item">
               <select name="productId" className="input" defaultValue="">
-                <option value="">Other equipment (type the name)</option>
+                <option value="">Other Equipment (Type the Name)</option>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </Field>
-            <Field label="Name (other equipment)" hint="Only when it is not a rental item."><input name="name" className="input" placeholder="e.g. Delivery trailer" /></Field>
-            <Field label="Purchase date"><input type="date" name="purchaseDate" className="input" required /></Field>
-            <Field label="Cost per unit ($)" hint="The price of one, before tax."><input name="cost" inputMode="decimal" className="input" required /></Field>
+            <Field label="Name (Other Equipment)" hint="Only when it is not a rental item."><input name="name" className="input" placeholder="e.g. Delivery trailer" /></Field>
+            <Field label="Purchase Date"><input type="date" name="purchaseDate" className="input" required /></Field>
+            <Field label="Cost per Unit ($)" hint="The price of one, before tax."><input name="cost" inputMode="decimal" className="input" required /></Field>
             <Field label="Quantity"><input name="qty" type="number" min={1} defaultValue={1} className="input" /></Field>
-            <Field label="Years to depreciate" hint="Ask the accountant; 5 is common."><input name="lifeYears" type="number" min={1} defaultValue={5} className="input" /></Field>
+            <Field label="Years to Depreciate" hint="Ask the accountant; 5 is common."><input name="lifeYears" type="number" min={1} defaultValue={5} className="input" /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
           </Grid>
           <Save />
         </form>
       </Card>
       <Card title="Profit per Item (All Time)">
-        <Table head={["Item", "Times rented", "Income", "Repairs", "Purchase cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
+        <Table head={["Item", "Times Rented", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
-        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so far", "Value now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
+        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
       </Card>
     </>
   );
@@ -665,8 +665,8 @@ async function People({ year }: { year: number }) {
             </Field>
             <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" /></Field>
             <Field label="Amount ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
-            <Field label="Payment method"><MethodSelect /></Field>
-            <Field label="Check number"><input name="checkNo" className="input" /></Field>
+            <Field label="Payment Method"><MethodSelect /></Field>
+            <Field label="Check Number"><input name="checkNo" className="input" /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
           </Grid>
           <Save />
@@ -674,7 +674,7 @@ async function People({ year }: { year: number }) {
       </Card>
       <Card title={`${year} totals per person`} note={`1099-NEC is generally needed for a person paid $${(threshold1099(year) / 100).toLocaleString()} or more in the year (confirm with your accountant).`}>
         <form className="mb-3 flex items-end gap-3" method="get"><input type="hidden" name="tab" value="people" /><Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field><button className="btn-dark">Show</button></form>
-        <Table head={["Person", "Number of payments", "Total paid", "1099 form needed?"]} empty="No payments this year." rows={people.map((p) => [p.name, p.payments, money(p.cents), p.needs1099 ? <b>Yes</b> : "No"])} />
+        <Table head={["Person", "Number of Payments", "Total Paid", "1099 Form Needed?"]} empty="No payments this year." rows={people.map((p) => [p.name, p.payments, money(p.cents), p.needs1099 ? <b>Yes</b> : "No"])} />
       </Card>
     </>
   );
@@ -693,7 +693,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
             <Field label="Vehicle" hint="Use the same name each time, for example Van 1."><input name="vehicle" className="input" /></Field>
             <Field label="Driver"><input name="driver" className="input" /></Field>
             <Field label="Purpose" hint="Delivery, pickup, buying supplies."><input name="purpose" defaultValue="Delivery" className="input" /></Field>
-            <Field label="Booking number" hint="Optional, for example 1234."><input name="orderId" inputMode="numeric" className="input" /></Field>
+            <Field label="Booking Number" hint="Optional, for example 1234."><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
           </Grid>
           <Save />
@@ -702,7 +702,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
       <RangeForm tab="mileage" from={from} to={to} />
       <Card title={`Trips: ${(m.totalTenths / 10).toLocaleString()} miles`} note={m.byVehicle.map((v) => `${v.vehicle}: ${(v.tenths / 10).toLocaleString()} mi`).join(" · ") || undefined}>
         <Table
-          head={["Date", "Vehicle", "Driver", "Miles", "Purpose", "Booking", "Fix a mistake"]}
+          head={["Date", "Vehicle", "Driver", "Miles", "Purpose", "Booking", "Fix a Mistake"]}
           empty="No trips in this range."
           rows={m.trips.map((t) => [
             t.tripDate,
@@ -710,7 +710,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
             t.driver ?? "—",
             (t.milesTenths / 10).toFixed(1),
             <>{t.purpose}{t.notes ? <span className="text-muted"> · {t.notes}</span> : null}</>,
-            t.orderId ? <Link className="text-navy underline" href={orderPath(t.orderId)}>Booking number {orderNumber(t.orderId)}</Link> : "—",
+            t.orderId ? <Link className="text-navy underline" href={orderPath(t.orderId)}>Booking Number {orderNumber(t.orderId)}</Link> : "—",
             t.correctsId ? "" : <form action={A.reverseMileageAction} className="flex gap-1"><input type="hidden" name="id" value={t.id} /><input name="reason" placeholder="Reason for the fix" aria-label="Reason for the fix" className="input w-36 py-1 text-xs" /><button className="text-xs font-bold text-[#C83A2F]">Fix</button></form>,
           ])}
         />
@@ -739,14 +739,14 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         to={to}
         group={group}
         extra={
-          <Field label="Group by" hint="How to split the rows.">
+          <Field label="Group By" hint="How to split the rows.">
             <select name="group" defaultValue={group} className="input"><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select>
           </Field>
         }
       />
       <Card title="Download" note="Excel and CSV for every report; QuickBooks Online (bank-transactions CSV) and QuickBooks Desktop (IIF) for all entries; printable pages to save as PDF.">
         <Table
-          head={["Report", "Excel", "CSV (spreadsheet)", "Print or save as PDF"]}
+          head={["Report", "Excel", "CSV (Spreadsheet)", "Print or Save as PDF"]}
           empty=""
           minWidth={560}
           rows={[
@@ -758,21 +758,21 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
       <BalanceSheetCard to={to} />
       <Card title="Profit and Loss">
         <Table
-          head={["Period", "Income", ...cats, "Card processing fees", "Staff and contractors", "Total expenses", "Net profit", "Sales tax collected"]}
+          head={["Period", "Income", ...cats, "Card Processing Fees", "Staff and Contractors", "Total Expenses", "Net Profit", "Sales Tax Collected"]}
           empty="No entries in this range."
           minWidth={800}
           rows={rows.map((r) => [r.period, money(r.totalIncome), ...cats.map((c) => money(r.expenses[c] ?? 0)), money(r.processorFees), money(r.contractors), money(r.totalExpenses), <b>{money(r.net)}</b>, money(r.taxCollected)])}
         />
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Cash Flow"><Table head={["Month", "Money in", "Money out", "Difference", "Running total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
+        <Card title="Cash Flow"><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
         <Card title="Expenses by Category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
         <Card title="Income by Channel" note="The website has no online booking; payments for phone bookings made on the website's pay page count under Phone line.">
           <Table head={["Channel", "Income"]} empty="—" minWidth={300} rows={byCh.map((r) => [r.channel, money(r.cents)])} />
         </Card>
-        <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still owed", "How late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
+        <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still Owed", "How Late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
-      <Card title="Income by Item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+      <Card title="Income by Item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times Rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
     </>
   );
 }
@@ -784,7 +784,7 @@ async function BalanceSheetCard({ to }: { to: string }) {
     <Card title={`Balance sheet as of ${to}`} note={b.openingDate ? `Cash starts from your opening balance on ${b.openingDate}.` : "Set your opening cash balance under Settings so cash matches the bank."}>
       <div className="grid gap-5 md:grid-cols-2" data-balance-sheet>
         <Table head={["Assets", ""]} empty="" minWidth={300} rows={[row("Cash", b.cash), row("Customers owe (open invoices)", b.ar), row("Equipment (book value)", b.equipment), row("Total assets", b.assets, true)]} />
-        <Table head={["Liabilities and equity", ""]} empty="" minWidth={300} rows={[row("Bills I owe", b.ap), row("Sales tax collected, not yet paid", b.taxPayable), row("Total liabilities", b.liabilities, true), row("Owner's equity", b.equity, true)]} />
+        <Table head={["Liabilities and Equity", ""]} empty="" minWidth={300} rows={[row("Bills I owe", b.ap), row("Sales tax collected, not yet paid", b.taxPayable), row("Total liabilities", b.liabilities, true), row("Owner's equity", b.equity, true)]} />
       </div>
     </Card>
   );
@@ -845,22 +845,22 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
       <Card title="Sola Rate and Reminders">
         <form action={A.saveBookSettingsAction} className="space-y-3">
           <Grid>
-            <Field label="Sola rate (%)" hint="For example 2.9."><input name="solaFeePercent" defaultValue={pct} className="input" /></Field>
-            <Field label="Sola fee per payment ($)" hint="For example 0.30."><input name="solaFeeFixed" defaultValue={((Number(fixed) || 0) / 100).toFixed(2)} className="input" /></Field>
-            <Field label="Remind me this many days before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
-            <Field label="Opening cash balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
-            <Field label="Opening balance date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
+            <Field label="Sola Rate (%)" hint="For example 2.9."><input name="solaFeePercent" defaultValue={pct} className="input" /></Field>
+            <Field label="Sola Fee per Payment ($)" hint="For example 0.30."><input name="solaFeeFixed" defaultValue={((Number(fixed) || 0) / 100).toFixed(2)} className="input" /></Field>
+            <Field label="Remind Me This Many Days Before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
+            <Field label="Opening Cash Balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
+            <Field label="Opening Balance Date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
           </Grid>
           <Save />
         </form>
       </Card>
       <Card title="Expense Categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
         <form action={A.addCategoryAction} className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label="New category"><input name="name" className="input" required /></Field>
+          <Field label="New Category"><input name="name" className="input" required /></Field>
           <Save label="Add" />
         </form>
         <Table
-          head={["Category", "In use", "Rename or turn on and off"]}
+          head={["Category", "In Use", "Rename or Turn on and Off"]}
           empty="—"
           minWidth={420}
           rows={categories.map((c) => [
@@ -878,7 +878,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
       <Card title="Lock a Month" note="After a month is closed with your accountant, lock it: nothing dated in that month can be added. Corrections are dated in an open month.">
         <form action={A.lockMonthAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="Month"><input type="month" name="month" className="input" required /></Field>
-          <Save label="Lock month" />
+          <Save label="Lock Month" />
         </form>
         {locks.length === 0 ? (
           <p className="text-sm">No months locked yet.</p>
@@ -893,7 +893,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
               l.status === "locked" ? (
                 <form key="o" action={G.reopenMonthAction} className="flex gap-1"><input type="hidden" name="month" value={l.month} /><input name="reason" placeholder="Reason (Owner only)" aria-label="Reason to reopen" className="input w-44 py-1 text-xs" /><ConfirmSubmit message="Reopen this locked month? Entries dated in it can be added or changed again." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit></form>
               ) : (
-                <form key="l" action={G.reopenMonthAction}><input type="hidden" name="month" value={l.month} /><input type="hidden" name="relock" value="1" /><button className="text-xs font-bold text-navy">Lock again</button></form>
+                <form key="l" action={G.reopenMonthAction}><input type="hidden" name="month" value={l.month} /><input type="hidden" name="relock" value="1" /><button className="text-xs font-bold text-navy">Lock Again</button></form>
               ),
             ])}
           />

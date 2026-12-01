@@ -37,14 +37,14 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
             onClick={() => setAnswer(v)}
             className={`rounded-full px-4 py-1.5 text-sm font-bold ${answer === v ? "bg-[#123D73] text-white" : "bg-bg"}`}
           >
-            {v === "yes" ? "Customer said yes" : "Customer said no"}
+            {v === "yes" ? "Customer Said Yes" : "Customer Said No"}
           </button>
         ))}
       </div>
 
       {answer === "no" && !result && (
         <button type="button" className="btn-ghost w-full" disabled={pending} onClick={() => start(async () => setResult(await staffPromoNoAction(orderId)))}>
-          Save &ldquo;No&rdquo; (nothing is sent)
+          Save &ldquo;No&rdquo; (Nothing Is Sent)
         </button>
       )}
 
@@ -59,7 +59,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" name={`promo-num-${orderId}`} checked={!useCustomer} onChange={() => setUseCustomer(false)} />
-              A different number
+              A Different Number
             </label>
             {!useCustomer && (
               <input
@@ -84,7 +84,7 @@ export default function PromoSignupPanel({ orderId, phoneDisplay, step2, preview
           title={answer !== "yes" ? "Mark that the customer said yes first" : undefined}
           onClick={() => start(async () => setResult(await staffPromoSignupAction(orderId, { saidYes: answer === "yes", useCustomerNumber: useCustomer, otherNumber: other })))}
         >
-          {result?.sent ? "Confirmation sent" : pending ? "Sending..." : "Send confirmation"}
+          {result?.sent ? "Confirmation Sent" : pending ? "Sending..." : "Send confirmation"}
         </button>
       )}
       {answer === "" && <p className="mt-2 text-xs text-muted">Send confirmation turns on after you mark that the customer said yes.</p>}
