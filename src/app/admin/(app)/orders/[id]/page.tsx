@@ -208,6 +208,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 );
               })())}
               {refundStatus(o) && <div className="text-sm font-bold text-coral-dark" data-refund-status>{refundStatus(o)}: {formatMoney(o.refundedCents)}</div>}
+              {/* Decision (Abraham, Nov 30, 2026, 10:05 PM ET): a cancelled order shows the money kept, "Paid $X, not refunded" */}
+              {o.status === "CANCELLED" && o.paidCents > o.refundedCents && (await (await import("@/lib/cancel-refund")).notRefundedLines(o.id)).map((l) => (
+                <div key={l} className="text-sm font-bold text-coral-dark" data-not-refunded>{l}</div>
+              ))}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
             </div>
@@ -460,6 +464,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           canChargeCard={staff.role === "owner" || staff.role === "secretary"}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
+          isOwner={staff.role === "owner"}
         />
       </div>
     </div>

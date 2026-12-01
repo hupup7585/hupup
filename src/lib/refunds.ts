@@ -70,9 +70,23 @@ export function refundable(o: Ord) {
  * not refunded. A payment group, or an order with no such entries, works as before.
  */
 export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: Provider; ref: string; leftCents: number } | null> {
+  const charges = await cardChargesLeft(o, exec);
+  if (!charges) return null;
+  if (!charges.length) return null;
+  const pick = [...charges].reverse().find((c) => c.leftCents > 0);
+  return pick ?? { ...charges[charges.length - 1], leftCents: 0 };
+}
+
+/**
+ * Every card charge of the order with the money still not refunded on it, oldest first (the allocation cardRefundTarget
+ * has always used). A payment group, or an order with no card entries in the books: its one payment, as before. Null:
+ * no card payment at all. Decision (Abraham, Nov 30, 2026, 10:05 PM ET, "cancel asks to refund"): the cancel question
+ * offers each card its own amount.
+ */
+export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: Provider; ref: string; leftCents: number }[] | null> {
   const old = async () => {
     const pay = await paymentRef(o);
-    return pay ? { ...pay, leftCents: refundable(o) } : null;
+    return pay ? [{ ...pay, leftCents: refundable(o) }] : null;
   };
   if (o.paymentGroupId) return old();
   const all = (
@@ -106,16 +120,19 @@ export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> 
     }
   }
   let given = Math.max(0, o.refundedCents - booked);
-  let pick: { ref: string; left: number } | null = null;
   for (let i = left.length - 1; i >= 0; i--) {
     const used = Math.min(given, left[i].left);
     given -= used;
-    if (!pick && left[i].left - used > 0) pick = { ref: left[i].ref, left: left[i].left - used };
+    left[i].left -= used;
   }
-  if (!pick) return { provider: /^(pi|ch|py)_/.test(rows[rows.length - 1].ref) ? "stripe" : "sola", ref: rows[rows.length - 1].ref, leftCents: 0 };
-  const provider: Provider = /^(pi|ch|py)_/.test(pick.ref) ? "stripe" : "sola";
-  const leftCents = Math.max(0, Math.min(refundable(o), pick.left));
-  return { provider, ref: pick.ref, leftCents };
+  // never more than the order's own money not refunded, taken from the latest charges first (as before)
+  let cap = refundable(o);
+  const out = left.map((l) => ({ provider: (/^(pi|ch|py)_/.test(l.ref) ? "stripe" : "sola") as Provider, ref: l.ref, leftCents: 0 }));
+  for (let i = left.length - 1; i >= 0; i--) {
+    out[i].leftCents = Math.max(0, Math.min(cap, left[i].left));
+    cap -= out[i].leftCents;
+  }
+  return out;
 }
 
 /** "Refund $25.00 to card ending 1234? This cannot be undone." (Abraham's wording) */
@@ -340,10 +357,13 @@ async function alertOwner(o: Ord, amount: number, reason: string) {
  * Refund full or part of a paid order. Throws RefundError with the reason in plain words (and emails Abraham) when it
  * fails; a failed refund is still kept on the order.
  */
-export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch) {
+export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string } = {}) {
   const o = await orderById(orderId);
   if (!o) throw new RefundError("Order not found.");
-  const pay = await cardRefundTarget(o); // T10: the card payment itself, not the order's last way of paying
+  // T10: the card payment itself, not the order's last way of paying. The cancel question (Nov 30, 2026) names the charge.
+  const pick = async (x: Ord, exec: Pick<typeof db, "execute"> = db) => (opts.ref ? ((await cardChargesLeft(x, exec)) ?? []).find((c) => c.ref === opts.ref) ?? null : cardRefundTarget(x, exec));
+  const pay = await pick(o);
+  if (opts.ref && !pay) throw new RefundError("This card payment was not found on the order.");
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
   if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
     throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
@@ -363,7 +383,7 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     // counting with no time limit, like "unknown": it may have gone through, so it is never refunded again by mistake
     const sending = (await tx.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${o.id} AND (status = 'sending' OR status = 'unknown' OR (status <> 'failed' AND error LIKE 'Refunded at the card company, but not fully saved%'))`)).rows[0] as { c: number };
     // T10: never more than the card payment itself (re-read inside the lock, as the amounts may have changed)
-    const target = cur.paymentGroupId ? pay : ((await cardRefundTarget(cur, tx)) ?? pay);
+    const target = cur.paymentGroupId ? pay : ((await pick(cur, tx)) ?? pay);
     const left = Math.max(0, Math.min(refundable(cur), target.leftCents) - Number(sending?.c ?? 0));
     const amount = amountCents === "full" ? left : amountCents;
     if (!Number.isInteger(amount) || amount <= 0) return { error: left <= 0 && amountCents === "full" ? `At most ${money(0)} can be refunded on this order.` : "Enter an amount to refund." };
