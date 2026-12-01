@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
-import { BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
+import { CalendarSearch, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
 import { titleCase } from "@/lib/title-case";
 import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
@@ -60,6 +60,7 @@ export const NAV_GROUPS: Group[] = [
     items: [
       ["/admin/calendar", CalendarDays, "Calendar", OS],
       ["/admin/orders", ClipboardList, "Orders", OS],
+      ["/admin/bookings-by-date", CalendarSearch, "Bookings by Date", OS], // Abraham, Dec 1, 2026, 4:36 PM ET: every order for one date, past or future
       ["/admin/pos", PlusCircle, "New booking", OS],
       ["/admin/customers", Contact, "Customers", OS],
       ["/admin/customers/directory", BookUser, "Directory list", O], // Abraham, Nov 23, 2026: Owner only, under Customers

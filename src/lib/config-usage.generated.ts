@@ -320,6 +320,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts"
  ],
  "salesTaxPercent": [
+  "app/admin/(app)/quote-calc-actions.ts",
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
