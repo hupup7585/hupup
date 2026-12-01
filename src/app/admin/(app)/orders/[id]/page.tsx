@@ -197,7 +197,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Hark for Abraham, Nov 30, 2026, 10:23 PM: every payment on the order, saved by itself for a card payment
                 // (Ref #, way, card, time, where from), the same as one staff recorded by hand
                 const pays = await (await import("@/lib/order-payments")).orderPayments(o.id);
-                if (!pays.length) return null;
+                // Refund anytime (Nov 30, 2026, 10:50 PM): each refund in the same list, "Refunded $X.XX (way) · Sola ref ..."
+                const backs = await (await import("@/lib/refund-anytime")).refundLines(o.id);
+                if (!pays.length && !backs.length) return null;
                 return (
                   <div className="mt-2 text-left" data-order-payments>
                     <div className="text-xs font-bold text-muted">Payments</div>
@@ -205,6 +207,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                       {pays.map((p, n) => (
                         <li key={n} data-order-payment>
                           {inboxWhen(p.at)} · {formatMoney(p.cents)} · {p.way}{p.card ? ` (${p.card})` : ""}{p.ref ? ` · Ref # ${p.ref}` : ""} · {p.source}
+                        </li>
+                      ))}
+                      {backs.map((b, n) => (
+                        <li key={`r${n}`} className="font-semibold text-coral-dark" data-order-refund>
+                          {inboxWhen(b.at)} · {b.text}
                         </li>
                       ))}
                     </ul>
@@ -242,16 +249,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
           />
-          {staff.role === "owner" && o.paidCents > 0 && (await (async () => {
-            // Deep check Nov 29 T10: shown when a card payment can be refunded (a later cash payment no longer hides it),
-            // for at most that card payment
+          {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
+            // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
+            // status, any amount up to what each payment still has; Owner, and a Secretary the Owner allowed
+            const { refundablePayments } = await import("@/lib/refund-anytime");
+            const payments = await refundablePayments(o.id);
             const target = await (await import("@/lib/refunds")).cardRefundTarget(o);
-            if (!target) return null;
-            // Refund (Owner only; Secretary and Delivery never see it). Stripe phone or Sola website payments.
-            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target.provider === "stripe" ? disputesFor(o.id) : Promise.resolve([])]);
+            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target?.provider === "stripe" && staff.role === "owner" ? disputesFor(o.id) : Promise.resolve([])]);
+            if (!payments.length && !refunds.length) return null;
             const users = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers);
             const who = (r: { source: string; userId: number | null }) => (r.source === "stripe_dashboard" ? "Stripe dashboard" : r.userId ? (users.find((u) => u.id === r.userId)?.name ?? "Staff") : "Owner");
-            const provider = target.provider;
+            const provider = payments.find((p) => p.kind === "card")?.provider ?? target?.provider ?? "sola";
             const ready = (await liveRefundsOn()) || refundsSandbox(provider);
             const notReady =
               provider === "stripe"
@@ -265,9 +273,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <>
                 <RefundPanel
                   orderId={o.id}
-                  provider={provider === "stripe" ? "Stripe" : "Sola"}
-                  leftCents={target.leftCents}
-                  last4={o.cardLast4}
+                  orderNo={orderNumber(o.id)}
+                  payments={payments.map((p) => ({ key: p.key, kind: p.kind, provider: p.provider, last4: p.last4, leftCents: p.leftCents, label: p.label }))}
                   status={refundStatus(o)}
                   ready={ready}
                   notReadyReason={ready ? null : notReady}
