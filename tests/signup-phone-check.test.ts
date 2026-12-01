@@ -181,7 +181,7 @@ describe("limits: 3 codes per number and 10 per internet address in an hour", ()
 
 describe("sign-ups saved without the code (item 7)", () => {
   const add = (phone: string, at: Date, extra: Partial<typeof schema.smsConsents.$inferInsert> = {}) =>
-    db.insert(schema.smsConsents).values({ phone, scope: "marketing", action: "opt_in", source: "web", method: "checkbox", response: "checked", wording: "w", wordingVersion: "v", createdAt: at, ...extra });
+    db.insert(schema.smsConsents).values({ phone, scope: "marketing", action: "opt_in", source: "web", method: "checkbox", response: "checked", wording: "w", wordingVersion: "v", pageUrl: "https://hupup.example/", createdAt: at, ...extra });
   const promoCustomer = async (phone: string) => (await db.insert(schema.customers).values({ phone, marketingOptIn: true, marketingOptInAt: new Date() }).returning())[0];
   const NOON = new Date("2026-12-02T17:00:00Z");
 
@@ -201,6 +201,17 @@ describe("sign-ups saved without the code (item 7)", () => {
     await add("+18455552504", new Date("2026-11-30T15:00:00Z"));
     await add("+18455552504", new Date("2026-11-30T16:00:00Z"), { source: "keyword", method: "keyword", keyword: "JOIN" });
     for (const c of [a, b, j]) expect(await checkEligibility({ to: c.phone!, kind: "marketing", customer: c, now: NOON }), c.phone!).toBeNull();
+  });
+
+  it("only the two sign-up forms count: a pay page box or a consent with no page is not on this list", async () => {
+    const p = await promoCustomer("+18455552505");
+    await add("+18455552505", new Date("2026-11-30T15:00:00Z"), { pageUrl: "https://hupup.example/pay/1042" });
+    expect(await unprovenWebPromo("+18455552505")).toBe(false);
+    expect(await checkEligibility({ to: p.phone!, kind: "marketing", customer: p, now: NOON })).toBeNull();
+    const t = await promoCustomer("+18455552506");
+    await add("+18455552506", new Date("2026-11-30T15:00:00Z"), { pageUrl: "https://hupup.example/text-alerts" });
+    expect(await unprovenWebPromo(t.phone!)).toBe(true);
+    await db.insert(schema.smsConsents).values({ phone: "+18455552506", scope: "marketing", action: "opt_in", source: "keyword", method: "keyword", keyword: "JOIN", wording: "w", wordingVersion: "v" }); // proven by JOIN
   });
 
   it("the count of such numbers (no numbers listed)", async () => {

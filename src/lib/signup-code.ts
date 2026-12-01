@@ -120,7 +120,8 @@ export async function checkSignUpCode(phone: string, typed: string, now = new Da
 }
 
 /**
- * Website promotions sign-ups saved without a code (Abraham, Nov 30, 2026, 10:14 PM ET, item 7). Decision 17
+ * Website promotions sign-ups saved without a code (Abraham, Nov 30, 2026, 10:14 PM ET, item 7), from the two sign-up
+ * forms (homepage and /text-alerts; the pay page's promotions box asks for a YES reply, which proves the number). Decision 17
  * (Nov 29, 2026, 10:53 PM ET) enrolled a website promotions box right away with no YES reply, so from then until the
  * code check went live a sign-up did not prove the number. Such a number gets no promotional text until it signs up
  * again with a code (or by JOIN, START or YES from the phone itself, which prove it).
@@ -129,15 +130,28 @@ export const UNPROVEN_FROM = new Date("2026-11-30T03:53:00Z");
 
 type Exec = Pick<typeof db, "select">;
 
+/** The page a website consent came from is one of the two sign-up forms: the homepage or /text-alerts. */
+export function isSignUpFormPage(pageUrl: string | null | undefined): boolean {
+  if (!pageUrl) return false;
+  try {
+    const path = new URL(pageUrl).pathname.replace(/\/+$/, "");
+    return path === "" || path === "/text-alerts";
+  } catch {
+    return false;
+  }
+}
+
 /** The number's newest promotions sign-up is a website box from that window without a code. */
 export async function unprovenWebPromo(phone: string, exec: Exec = db): Promise<boolean> {
   const [last] = await exec
-    .select({ action: schema.smsConsents.action, source: schema.smsConsents.source, method: schema.smsConsents.method, response: schema.smsConsents.response, createdAt: schema.smsConsents.createdAt })
+    .select({ action: schema.smsConsents.action, source: schema.smsConsents.source, method: schema.smsConsents.method, response: schema.smsConsents.response, pageUrl: schema.smsConsents.pageUrl, createdAt: schema.smsConsents.createdAt })
     .from(schema.smsConsents)
     .where(and(eq(schema.smsConsents.phone, phone), eq(schema.smsConsents.scope, "marketing")))
     .orderBy(desc(schema.smsConsents.createdAt), desc(schema.smsConsents.id))
     .limit(1);
   if (!last || last.action !== "opt_in" || last.source !== "web" || last.method !== "checkbox") return false;
+  // only the two sign-up forms (the homepage's Stay Informed and /text-alerts); the pay page's box needs a YES reply
+  if (!isSignUpFormPage(last.pageUrl)) return false;
   if (new Date(last.createdAt).getTime() < UNPROVEN_FROM.getTime()) return false;
   return !String(last.response ?? "").includes(VERIFIED_BY_CODE);
 }
