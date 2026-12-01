@@ -18,6 +18,8 @@ import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
+import { canEditOrder } from "@/lib/edit-order";
+import { staffName } from "@/lib/placed-by";
 import { staffPromoStep2, staffPromoVisible } from "@/lib/staff-promo";
 import { staffDisclosure } from "@/lib/sms-terms-v2";
 import { NO_TEXT_CONSENT, hasTransactionalConsent } from "@/lib/sms";
@@ -68,8 +70,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
         <StatusBadge status={o.status} paidCents={o.paidCents} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
-        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
+        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
+      {await (async () => {
+        // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line (the caller's number) or the staff member
+        // signed in to Admin; saved when the order was made and never edited
+        const { placedBy } = await import("@/lib/placed-by");
+        const { eq: eqC } = await import("drizzle-orm");
+        const [call] = o.channel === "PHONE" && o.callSid ? await db.select({ from: schema.callSessions.fromNumber }).from(schema.callSessions).where(eqC(schema.callSessions.callSid, o.callSid)).limit(1) : [];
+        return <p className="-mt-3 mb-5 text-sm" data-placed-by><b>Placed By:</b> {placedBy(o, o.channel === "PHONE" ? call?.from ?? o.textPhone ?? customer?.phone ?? null : null)}</p>;
+      })()}
       {/* Address check with two backups (Abraham, Nov 27, 2026): red while the house is not confirmed on the map */}
       {await (async () => {
         const { addressMarks } = await import("@/lib/address-checks");
@@ -241,6 +251,33 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               ))}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
+              {/* Add items (Abraham, Nov 30, 2026, 10:35 PM ET): the balance reaches $0: Paid in full */}
+              {due <= 0 && o.paidCents > 0 && o.status !== "CANCELLED" && <div className="text-sm font-bold text-[#13895C]" data-paid-in-full>Paid in full</div>}
+              {(await (async () => {
+                // Each payment on its own line (Nov 30, 10:35 PM ET): amount, how, date and time, and the card reference
+                // Sola or Stripe gave (saved with the payment in Bookkeeping); corrected (undone) entries are left out
+                const { sql: sqlP } = await import("drizzle-orm");
+                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: string | Date }[];
+                if (!pays.length) return null;
+                return (
+                  <table className="mt-2 w-full text-xs" data-payments>
+                    <thead>
+                      <tr><th className="th">Payment</th><th className="th">Amount</th><th className="th">How</th><th className="th">Date and Time</th><th className="th">Reference</th></tr>
+                    </thead>
+                    <tbody>
+                      {pays.map((p, n) => (
+                        <tr key={p.id} data-payment-row>
+                          <td className="td">{n + 1}</td>
+                          <td className="td">{formatMoney(Number(p.amount_cents))}</td>
+                          <td className="td">{paymentSourceLabel(p.method)}</td>
+                          <td className="td">{inboxWhen(new Date(p.created_at))}</td>
+                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })())}
             </div>
           </div>
           {/* Custom-amount services (Abraham, Nov 26, 2026): Owner and Secretary */}
@@ -249,6 +286,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cancelled={o.status === "CANCELLED"}
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
+            catalog={(await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true })).map((c) => ({ id: c.id, name: c.name, priceCents: c.priceCents, taxable: c.taxable }))}
+            isOwner={staff.role === "owner"}
+            cardLast4={o.cardLast4}
+            paidCents={o.paidCents}
           />
           {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
             // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
@@ -368,14 +409,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="card p-5" data-status-history>
                 <h2 className="mb-3 font-bold">Status History</h2>
                 <ol className="space-y-2 text-sm">
-                  {hist.map(({ h, who }) => (
+                  {hist.map(({ h, who }, n) => (
                     <li key={h.id}>
                       <div>
                         <b>{STATUS_LABEL[h.toStatus] ?? h.toStatus}</b>
                         {h.fromStatus ? <span className="text-muted"> (was {STATUS_LABEL[h.fromStatus] ?? h.fromStatus})</span> : null}
                       </div>
                       <div className="text-muted">
-                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : "System")}
+                        {/* Placed By (Nov 30, 2026): the first line names the staff member who made the order, not "System" */}
+                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : n === 0 && staffName(o) ? staffName(o) : "System")}
                         {h.reason ? ` · ${h.reason}` : ""}
                       </div>
                     </li>
@@ -440,6 +482,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const m = trustedMsg(sp.invoice, sp.invoices);
           const sends = await invoiceSends(o.id);
           return (
+            <div>
+            {/* Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): opens New booking's first page filled in with this order;
+                saving changes this order (same number). Owner and Secretary; not on a cancelled, delivered or picked-up order */}
+            {canEditOrder(staff.role, o.status) && (
+              <div className="card mb-5 p-5" data-edit-order>
+                <Link href={`/admin/pos?edit=${o.id}`} className="btn-dark block w-full text-center" data-edit-order-button>Edit Order</Link>
+              </div>
+            )}
             <section className="card mb-5 p-5" data-send-invoice>
               <h2 className="mb-1 font-bold">Invoice</h2>
               <p className="mb-3 text-sm text-muted">Send the customer an invoice for this order by email, any time and as often as you need (paid or not, past or future). It uses the order&rsquo;s invoice, or makes one from the order; if the order changed and nothing was paid on the old invoice, a new one replaces it. Sent during Shabbos or Yom Tov, it goes out by itself right after.</p>
@@ -456,6 +506,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </ul>
               )}
             </section>
+            </div>
           );
         })())}
         {staff.role !== "delivery" && (await (async () => {

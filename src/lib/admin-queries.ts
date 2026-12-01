@@ -112,6 +112,11 @@ export async function channelSplit(from: string, to: string) {
 
 export type OrderListRow = {
   id: number;
+  /** Placed By (Nov 30, 2026) */
+  created_by_staff_id?: number | null;
+  created_by_role?: string | null;
+  created_by_name?: string | null;
+  caller_phone?: string | null;
   offer_discount_cents?: number | null;
   offer_note?: string | null;
   status: OrderStatus;
@@ -138,7 +143,7 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number; soonestFirst?: boolean }) {
+export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
@@ -147,6 +152,13 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   else conds.push(sql`o.status = ${f.status}`);
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
   if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line, the Owner, one staff member, or not recorded
+  const pb = filters.placedBy ?? "";
+  if (pb === "web") conds.push(sql`o.channel = 'WEB'`);
+  else if (pb === "phone") conds.push(sql`o.channel = 'PHONE'`);
+  else if (pb === "owner") conds.push(sql`o.channel = 'POS' AND o.created_by_role = 'owner' AND o.created_by_staff_id IS NULL`);
+  else if (pb === "none") conds.push(sql`o.channel = 'POS' AND o.created_by_role IS NULL`);
+  else if (/^staff:\d{1,9}$/.test(pb)) conds.push(sql`o.channel = 'POS' AND o.created_by_staff_id = ${Number(pb.slice(6))}`);
   if (f.q) {
     const like = likeContains(f.q); // Extra check HD9: % and _ are searched as typed
     const digits = f.q.replace(/\D/g, "");
@@ -167,6 +179,8 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   return rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
            o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
+           o.created_by_staff_id, o.created_by_role, o.created_by_name,
+           (SELECT s.from_number FROM call_sessions s WHERE s.call_sid = o.call_sid LIMIT 1) AS caller_phone,
            c.name AS customer_name, c.phone AS customer_phone,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items

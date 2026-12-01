@@ -119,6 +119,8 @@ export const SETTING_DEFAULTS = {
   staffHoldMaxDays: "90",
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
+  /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
+  posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the

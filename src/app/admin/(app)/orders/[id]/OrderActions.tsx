@@ -128,6 +128,7 @@ export default function OrderActions(props: {
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="check">Check</option>
+            <option value="zelle">Zelle</option>
             <option value="sola">Card (Sola)</option>
             <option value="other">Other</option>
           </select>

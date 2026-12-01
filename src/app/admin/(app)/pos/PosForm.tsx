@@ -19,6 +19,9 @@ import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
 import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
 import type { BillingInput } from "@/lib/billing-address";
 import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPLAIN } from "@/lib/tax-exempt-words";
+import type { EditPrefill } from "@/lib/edit-order";
+import { availabilityForEdit, editOrderAction, type EditResult } from "./edit-actions";
+import EditMoneyPanel from "./EditMoneyPanel";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -42,6 +45,8 @@ export default function PosForm(props: {
   payChoicesOff?: string[];
   /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
   showPhotos?: boolean;
+  /** The size of the "N available" number (the Owner's setting posAvailableSize; large as before). */
+  availableSize?: "large" | "medium" | "small";
   today: string;
   initialDate: string;
   initialProduct: number | null;
@@ -59,14 +64,20 @@ export default function PosForm(props: {
   offerThuSun?: boolean;
   /** Month calendar date picker (preview only until Abraham approves the screenshot) */
   monthCalendar?: boolean;
+  /**
+   * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with this order; Save changes this
+   * order (same number). The Terms, text consent, tax exempt and payment parts belong to the order page and are hidden.
+   */
+  edit?: EditPrefill & { isOwner: boolean; homeAddress: string | null };
 }) {
-  const [date, setDate] = useState(props.initialDate);
+  const edit = props.edit;
+  const [date, setDate] = useState(edit?.date ?? props.initialDate);
   const [avail, setAvail] = useState<Record<string, number>>({});
-  const [qty, setQty] = useState<Record<string, number>>(props.initialProduct ? { [props.initialProduct]: 1 } : {});
+  const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
   const [sms, setSms] = useState({ transactional: false, marketing: false });
-  const [thuSun, setThuSun] = useState(false);
+  const [thuSun, setThuSun] = useState(edit?.thuSun ?? false);
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
-  const [exempt, setExempt] = useState({ on: false, number: "" });
+  const [exempt, setExempt] = useState({ on: edit?.taxExempt ?? false, number: "" });
   const [exemptFile, setExemptFile] = useState<{ name: string; type: string; base64: string } | null>(null);
   // Deep check Nov 30 W: a file sent with the booking goes inside the request as text (a third bigger), so over 3 MB the
   // whole booking would fail; such a file is attached on the order page instead (staff note, no customer words)
@@ -75,7 +86,8 @@ export default function PosForm(props: {
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [homeAddress, setHomeAddress] = useState<string | null>(null);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
-  const [form, setForm] = useState({ name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  const [editResult, setEditResult] = useState<EditResult | null>(null);
   useEffect(() => {
     let live = true;
     const t = window.setTimeout(() => {
@@ -116,12 +128,13 @@ export default function PosForm(props: {
   useEffect(() => {
     if (!date) return;
     let live = true;
-    availabilityFor(date, thuSun).then((a) => live && setAvail(a)); // the real days (Thursday to Sunday: until Monday)
+    // the real days (Thursday to Sunday: until Monday); editing: this order's own units count as free
+    (edit ? availabilityForEdit(edit.orderId, date, thuSun) : availabilityFor(date, thuSun)).then((a) => live && setAvail(a));
     checkDateFor(date).then((c) => live && setCheck(c));
     return () => {
       live = false;
     };
-  }, [date, result, thuSun]);
+  }, [date, result, editResult, thuSun, edit]);
 
   const total = useMemo(
     () => props.products.reduce((s, p) => s + (qty[p.id] || 0) * p.priceCents, 0),
@@ -224,6 +237,12 @@ export default function PosForm(props: {
 
   const submit = () =>
     start(async () => {
+      if (edit) {
+        setEditResult(null);
+        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday });
+        setEditResult(r);
+        return;
+      }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
       const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null });
       setResult(r);
@@ -244,7 +263,7 @@ export default function PosForm(props: {
         <label className="label">{w("dateLabel", "Event (delivery) date — pickup is the next open day")}</label>
         {/* Coming days with Hebrew dates; closed days (Shabbes, Yom Tov, other closed days) can't be chosen. */}
         {props.monthCalendar ? (
-          <MonthCalendar today={props.today} value={date} onPick={setDate} />
+          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} />
         ) : (
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" data-pos-calendar>
           {days.map((d) => (
@@ -317,7 +336,7 @@ export default function PosForm(props: {
                         <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
                         <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
                         {/* How many are still free for this day, in big letters, red at 0 */}
-                        <div className={`text-xl font-black leading-tight sm:text-2xl ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free}>
+                        <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
                         </div>
                       </div>
@@ -325,7 +344,7 @@ export default function PosForm(props: {
                         <button
                           type="button"
                           className="btn-ghost h-9 w-9 !p-0"
-                          disabled={!q}
+                          disabled={!q || (edit?.addOnly === true && q <= (edit.items[p.id] ?? 0))}
                           onClick={() => {
                             const next: Record<string, number> = { ...qty, [p.id]: q - 1 };
                             // the last maze taken off: its additional gun packs go too
@@ -383,28 +402,29 @@ export default function PosForm(props: {
 
       <div className="card space-y-3 p-5">
         <h2 className="font-bold">{w("customerHeading", "Customer")}</h2>
+        {edit?.addOnly && <p className="rounded-lg bg-bg p-2 text-sm font-semibold text-navy" data-edit-add-only>This order was already delivered: items can be added, but its date, items on it and customer stay as they are.</p>}
         <label className="flex items-center gap-2 text-sm font-bold">
           <input type="checkbox" checked={useDirectory} onChange={(e) => (setUseDirectory(e.target.checked), setLookFor(null), setHits([]))} data-dir-switch />
           {w("dirSwitch", "Use the Directory")}
         </label>
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
+            <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
             {searchIcon("name")}
           </div>
           {suggestions("name")}
         </div>
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
+            <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
             {searchIcon("phone")}
           </div>
           {suggestions("phone")}
         </div>
-        <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} />
+        <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} readOnly={edit?.addOnly} />
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
+            <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
             {searchIcon("address")}
           </div>
           {suggestions("address")}
@@ -412,7 +432,7 @@ export default function PosForm(props: {
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
         <p data-rental-window className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} on the pickup day</p>
         <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
-        {props.askTerms !== false && (
+        {props.askTerms !== false && !edit && (
         <label className="block">
           <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>
           <select className="input" value={form.termsVia} onChange={set("termsVia")} required>
@@ -425,22 +445,23 @@ export default function PosForm(props: {
         </label>
         )}
 
+        {!edit && (
         <div className="rounded-xl border border-line p-3" data-pos-tax-exempt>
           <label className="flex items-start gap-2 text-sm font-semibold">
             <input type="checkbox" className="mt-1" checked={exempt.on} onChange={(e) => setExempt({ ...exempt, on: e.target.checked })} />
             <span>
-              Tax Exempt
-              <span className="block text-xs font-normal text-muted">{TAX_EXEMPT_EXPLAIN}</span>
+              {w("taxExempt", "Tax Exempt")}
+              <span className="block text-xs font-normal text-muted">{w("taxExemptExplain", TAX_EXEMPT_EXPLAIN)}</span>
             </span>
           </label>
           {exempt.on && (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="block">
-                <span className="label">Exempt Organization Number (6 Digits)</span>
+                <span className="label">{w("exemptNumber", "Exempt Organization Number (6 Digits)")}</span>
                 <input className="input" value={exempt.number} onChange={(e) => setExempt({ ...exempt, number: e.target.value })} placeholder="EX-123456" />
               </label>
               <label className="block">
-                <span className="label">Certificate (PDF or Photo)</span>
+                <span className="label">{w("exemptFile", "Certificate (PDF or Photo)")}</span>
                 <input
                   className="input"
                   type="file"
@@ -466,11 +487,14 @@ export default function PosForm(props: {
           )}
         </div>
 
-        {props.consent && (
+        )}
+
+        {props.consent && !edit && (
           <TextConsentBoxes staff transactionalText={props.consent.transactionalText} marketingText={props.consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={props.consent.smsNumber} />
         )}
 
-        <h2 className="pt-2 font-bold">{w("paymentHeading", "Payment")}</h2>
+        {!edit && <h2 className="pt-2 font-bold">{w("paymentHeading", "Payment")}</h2>}
+        {!edit && (
         <div className="grid grid-cols-2 gap-2">
           {/* Abraham, Nov 24, 2026: Cash and Check, then card and Pay on delivery, then the payment link on one long line */}
           {payChoices.map(([v, l]) => (
@@ -479,15 +503,16 @@ export default function PosForm(props: {
             </button>
           ))}
         </div>
-        {(payment === "cash" || payment === "check") && (
+        )}
+        {!edit && (payment === "cash" || payment === "check") && (
           <input className="input" placeholder={w("amountReceived", "Amount received")} inputMode="decimal" value={form.amountPaid} onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))} />
         )}
-        {payment === "hold" && (
+        {!edit && payment === "hold" && (
           <div className="space-y-2 rounded-lg bg-bg p-3 text-sm" data-pos-hold>
             <p className="text-xs text-muted">{props.holdExplain}</p>
             <div className="flex gap-3">
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> For How Long</label>
-              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> Until a Date and Time</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "length"} onChange={() => setHold((h) => ({ ...h, mode: "length" }))} /> {w("holdLength", "For How Long")}</label>
+              <label className="flex items-center gap-1"><input type="radio" checked={hold.mode === "exact"} onChange={() => setHold((h) => ({ ...h, mode: "exact" }))} /> {w("holdExact", "Until a Date and Time")}</label>
             </div>
             {hold.mode === "length" ? (
               <div className="flex gap-2">
@@ -525,12 +550,32 @@ export default function PosForm(props: {
             </div>
           </div>
           {linkBlocked && <p className="rounded-lg bg-[#ffe6e4] p-2 text-xs font-bold text-[#b3261e]" data-pos-link-blocked>No booking until the address can be priced.</p>}
-          {payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} />}
-          {payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
+          {edit && editPaidLine(edit)}
+          {!edit && payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} words={{ delivery: w("billingDelivery", ""), home: w("billingHome", ""), explain: w("billingExplain", "") }} />}
+          {!edit && payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
-        <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (props.askTerms !== false && !form.termsVia)} onClick={submit}>
-          {pending ? "Booking…" : w("bookButton", "Book It")}
+        <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (!edit && props.askTerms !== false && !form.termsVia)} onClick={submit} data-pos-submit>
+          {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
+        {edit && editResult && (
+          <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
+            {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open Order</Link>
+            {editResult.ok && (
+              <EditMoneyPanel
+                orderId={edit.orderId}
+                paidCents={editResult.paidCents ?? edit.paidCents}
+                chargeCents={editResult.chargeCents ?? 0}
+                refundCents={editResult.refundCents ?? 0}
+                refundQuestion={editResult.refundQuestion}
+                refundQuestionCents={editResult.refundQuestionCents}
+                cardLast4={editResult.cardLast4 ?? null}
+                isOwner={edit.isOwner}
+                deliveryAddress={form.address.trim() || null}
+                homeAddress={edit.homeAddress}
+              />
+            )}
+          </div>
+        )}
         {result && (
           <p className={`rounded-xl p-3 text-sm font-semibold ${result.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`}>
             {result.message}{" "}
@@ -544,6 +589,16 @@ export default function PosForm(props: {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Edit order: what was already paid, under the new total (so staff see the difference before saving). */
+function editPaidLine(e: EditPrefill) {
+  return (
+    <div className="flex justify-between" data-edit-paid>
+      <span className="text-muted">Already paid</span>
+      <span className="font-semibold">{money(e.paidCents)}</span>
     </div>
   );
 }
