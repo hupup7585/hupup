@@ -84,6 +84,39 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           </div>
         ))}
       </section>
+      {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: approved Sola sales recorded on their order by the payment check */}
+      {await (async () => {
+        const rec = await (await import("@/lib/sola-sweep")).recordedFromSola();
+        const st = (x: string | null) => (x ? x.replace(/_/g, " ").toLowerCase() : "not known");
+        return (
+          <section className="card mb-5 p-5" data-sola-recorded>
+            <h2 className="mb-1 text-lg font-bold">Sola Sales Recorded by the Payment Check (Last 14 Days)</h2>
+            <p className="mb-3 text-sm text-muted">Approved Sola card sales that reached their order through Sola&rsquo;s own report (not Sola&rsquo;s notice), with the order&rsquo;s status before and after. Nothing was charged, voided or refunded.</p>
+            {rec.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr><th className="th">Order</th><th className="th">Customer</th><th className="th">Amount</th><th className="th">Sola Ref #</th><th className="th">Status Before</th><th className="th">Status After</th><th className="th">Recorded</th></tr></thead>
+                  <tbody>
+                    {rec.map((r) => (
+                      <tr key={`${r.refNum}-${r.at.toISOString()}`} data-sola-recorded-row={r.orderNumber}>
+                        <td className="td"><Link href={`/admin/orders/${r.orderNumber}`} className="font-bold underline">Order number {r.orderNumber}</Link></td>
+                        <td className="td">{r.customer ?? ""}</td>
+                        <td className="td">{money(r.cents)}</td>
+                        <td className="td font-mono text-xs">{r.refNum}</td>
+                        <td className="td">{st(r.beforeStatus)}</td>
+                        <td className="td">{st(r.afterStatus)}</td>
+                        <td className="td whitespace-nowrap">{dualDateTime(r.at)} ({r.source})</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        );
+      })()}
       {/* Order 1094 (Nov 29, 2026): Sola keeps no delivery log, so every notice that reaches us is listed here */}
       <section className="card mb-5 p-5" data-sola-hits>
         <h2 className="mb-1 text-lg font-bold">Sola Payment Notices</h2>

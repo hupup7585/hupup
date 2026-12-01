@@ -47,7 +47,7 @@ beforeAll(() => {
   Object.assign(process.env, { TWILIO_PAY_ACCOUNT_SID: "ACpay", TWILIO_PAY_AUTH_TOKEN: "pay-token", TWILIO_PAY_SIP_DOMAIN: "hupup-pay.sip.twilio.com", TWILIO_PAY_SIP_USERNAME: "hotline", TWILIO_PAY_SIP_PASSWORD: "pw" });
 });
 
-async function waiting(channel: "PHONE" | "POS" | "WEB" = "PHONE") {
+async function waiting(channel: "PHONE" | "POS" = "PHONE") {
   const [c] = await db.insert(schema.categories).values({ name: `Cat ${Math.random()}`, sortOrder: 1 }).returning();
   const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: `Castle ${Math.random()}`, priceCents: 20000, quantity: 5 }).returning();
   const [cu] = await db.insert(schema.customers).values({ name: "Test Customer", phone: "+18457777585", email: "customer@example.com" }).returning();
@@ -73,7 +73,7 @@ const solaFields = (id: number, ref: string, cents = TOTAL) => ({ xResult: "A", 
 
 describe("a full payment saves the order as paid, on every path", () => {
   it("Sola notice (pay page, payment link, New booking card)", async () => {
-    const id = await waiting("WEB");
+    const id = await waiting("PHONE");
     expect((await processSolaNotice(solaFields(id, "PS-1"))).status).toBe(200);
     await expectPaidInFull(id, /^Paid \$232\.47 by sola/);
   });
@@ -86,7 +86,7 @@ describe("a full payment saves the order as paid, on every path", () => {
   });
 
   it("pay page return (/paid): Sola's own report when the notice never came", async () => {
-    const id = await waiting("WEB");
+    const id = await waiting("PHONE");
     const r = await confirmFromSola(id, { source: "/paid", txns: [{ refNum: "PS-3", amountCents: TOTAL, at: new Date(), invoice: `HU-${orderNumber(id)}`, last4: "1111", cardType: "Visa", approved: true, command: "cc:sale" }] });
     expect(r.result).toBe("recorded");
     await expectPaidInFull(id, /^Paid \$232\.47 by sola/);

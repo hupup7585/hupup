@@ -130,6 +130,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const days = payingDays(group.orders, full);
   const o = (days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full).order;
   const due = group.due; // every rental day booked together, one charge
+  // paid in full and confirmed (no day still waiting): the link is closed
+  const paidInFull = (await import("@/lib/pay-link-state")).linkPaidInFull(group);
   // Items someone else booked (taken out when the customer checked availability again), with their nearest options
   const removed = rules && linkOptionsActive() ? await removedWithOptions(id) : [];
   const removedCount = removed.reduce((n, r) => n + r.qty, 0);
@@ -243,7 +245,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
         <div className="mt-6">
-          {o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
+          {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
+              approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
         </div>
       </div>
     </main>

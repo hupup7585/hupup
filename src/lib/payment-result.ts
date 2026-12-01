@@ -10,15 +10,17 @@ import { messageDate } from "@/lib/dual-date";
  * Paid or Declined on the order (Admin and the orders sheet), with the date and time and the card's last 4 only
  * (Abraham, Nov 12, 2026). A repeated notice for the same Sola reference changes nothing new. Audited.
  */
-export async function recordPaymentResult(orderIds: number[], result: "approved" | "declined", last4: string | null, ref: string | null, at = new Date()) {
+export async function recordPaymentResult(orderIds: number[], result: "approved" | "declined", last4: string | null, ref: string | null, at = new Date(), cardType: string | null = null) {
   if (!orderIds.length) return;
   const safeLast4 = last4 && /^\d{4}$/.test(last4) ? last4 : null;
+  // Hark for Abraham, Nov 30, 2026, 10:23 PM: the card brand the gateway returned is kept with the payment (letters only)
+  const brand = cardType && /^[A-Za-z][A-Za-z .]{0,29}$/.test(cardType.trim()) ? cardType.trim() : null;
   await db.update(schema.orders).set({ paymentResult: result, paymentResultAt: at, cardLast4: safeLast4, updatedAt: at }).where(inArray(schema.orders.id, orderIds));
   await db.insert(schema.auditLog).values({
     action: result === "approved" ? "payment.approved" : "payment.declined",
     entityType: "order",
     entityId: String(orderIds[0]),
-    after: { orders: orderIds, result, cardLast4: safeLast4, solaRef: ref, at: at.toISOString() },
+    after: { orders: orderIds, result, cardLast4: safeLast4, solaRef: ref, at: at.toISOString(), ...(brand ? { cardType: brand } : {}) },
   });
 }
 

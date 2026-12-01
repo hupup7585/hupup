@@ -27,9 +27,9 @@ function startFor(created: Date[], now: Date) {
   return new Date(Math.max(earliest - 10 * 60_000, now.getTime() - 7 * 86_400_000));
 }
 
-export async function solaSalesSince(since: Date, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<SolaTxn[]> {
+export async function solaSalesSince(since: Date, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; timeoutMs?: number } = {}): Promise<SolaTxn[]> {
   const { solaApprovedBetween } = await import("@/lib/sola-phonepay");
-  return solaApprovedBetween(since, new Date((deps.now ?? new Date()).getTime() + 60_000), deps.fetcher ?? fetch, deps.env ?? process.env);
+  return solaApprovedBetween(since, new Date((deps.now ?? new Date()).getTime() + 60_000), deps.fetcher ?? fetch, deps.env ?? process.env, deps.timeoutMs ?? 5_000);
 }
 
 /** Every Sola reference already counted: on an order, in the books, in an approved notice, or a phone payment. */
@@ -153,9 +153,12 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
       // Deep check Nov 30 (06:15 merge, decision 14): the sale's own time, Eastern, as Sola's report gives it, so "paid after the
       // Shabbes / Yom Tov cut-off" is decided by when the card was charged, never by when this check found the sale
       if (t.at && !Number.isNaN(t.at.getTime())) fields.xEnteredDate = t.at.toLocaleString("sv-SE", { timeZone: "America/New_York" });
+      const was = await db.select({ status: schema.orders.status, paid: schema.orders.paidCents }).from(schema.orders).where(eq(schema.orders.id, orderOf(t))).limit(1);
       const r = await processSolaNotice(fields);
       const text = await r.text();
-      await db.insert(schema.auditLog).values({ action: "payment.sola_report_recorded", entityType: "order", entityId: String(orderOf(t)), after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, result: text } });
+      // Hark, Nov 30, 10:21 PM: each order this check records keeps its status before and after (Admin > System status)
+      const now2 = await db.select({ status: schema.orders.status, paid: schema.orders.paidCents }).from(schema.orders).where(eq(schema.orders.id, orderOf(t))).limit(1);
+      await db.insert(schema.auditLog).values({ action: "payment.sola_report_recorded", entityType: "order", entityId: String(orderOf(t)), before: { status: was[0]?.status ?? null, paidCents: was[0]?.paid ?? null }, after: { solaRef: t.refNum, cents: t.amountCents, source: opts.source, result: text, status: now2[0]?.status ?? null, paidCents: now2[0]?.paid ?? null } });
       if (r.ok) done.push(t.refNum);
     }
     return done.length ? { result: "recorded", refs: done } : { result: "none" };

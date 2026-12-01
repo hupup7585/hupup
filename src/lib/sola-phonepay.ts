@@ -327,7 +327,7 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
     const group = await getPaymentGroup(orderId);
     const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
     const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
-    await recordPaymentResult(ids, "approved", found.last4, found.refNum, found.at);
+    await recordPaymentResult(ids, "approved", found.last4, found.refNum, found.at, found.cardType);
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, found.amountCents);
     return { paid: true, reason: "found" };
   }
@@ -556,7 +556,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     await db.update(schema.phonepayAttempts).set({ result: "paid" }).where(eq(schema.phonepayAttempts.id, attemptId));
     await finishAttempt(attemptId, { matched: true, solaRef: c.paid.refNum, last4: c.paid.last4, cardType: c.paid.cardType, note: `${voids.length || reachedBack.length ? "Paid; a second charge was voided" : "Paid"}${c.paid.invoice ? ` (Sola Invoice field: ${c.paid.invoice})` : ""}` });
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
-    await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at);
+    await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at, c.paid.cardType);
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
     await voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher);
     return { result: "paid" };
@@ -806,7 +806,7 @@ export async function matchCustomCharge(attemptId: number, cents: number | null,
   if (orderId) {
     await markGroupPaid(orderId, found.amountCents, PHONEPAY_CUSTOM_METHOD, found.refNum);
     const { recordPaymentResult } = await import("@/lib/payment-result");
-    await recordPaymentResult([orderId], "approved", found.last4, found.refNum, found.at);
+    await recordPaymentResult([orderId], "approved", found.last4, found.refNum, found.at, found.cardType);
   }
   return { found: true, reason: "found", orderId };
 }
