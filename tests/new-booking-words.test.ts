@@ -18,9 +18,9 @@ import PosForm from "@/app/admin/(app)/pos/PosForm";
 const props = { today: "2026-12-01", initialDate: "", initialProduct: null, categories: [], products: [], photos: {}, holdExplain: "", itemTypes: "", askTerms: true, offerThuSun: false, monthCalendar: false };
 
 describe("New booking words", () => {
-  it("17 words, staff only, starting as the form's own words (payment choices too)", () => {
+  it("26 words (17, plus the 9 smaller lines since Dec 1, 2026), staff only, starting as the form's own words (payment choices too)", () => {
     expect(WORD_SECTIONS.newbooking.staff).toBe(true);
-    expect(WORD_DEFS.filter((d) => d.section === "newbooking")).toHaveLength(17);
+    expect(WORD_DEFS.filter((d) => d.section === "newbooking")).toHaveLength(26);
     expect(word("newbooking.bookButton")).toBe("Book it");
     for (const [k, l] of POS_PAY_CHOICES) expect(word(`newbooking.pay_${k}`)).toBe(l);
   });

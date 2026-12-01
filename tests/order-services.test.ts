@@ -222,7 +222,6 @@ describe("receipt, order page, payment link and bookkeeping show the services by
     const [paid] = await listServices(id);
     expect(paid.lockedAt).not.toBeNull();
     await expect(updateService(id, paid.id, { name: "Cheaper", amount: "1" }, 1)).rejects.toThrow(/already paid for/);
-    await expect(removeService(id, paid.id, 1)).rejects.toThrow(/Refund/);
     const before = await order(id);
     const late = await addService(id, { name: "Late pickup fee", amount: "30" }, 1);
     const after = await order(id);
@@ -230,14 +229,21 @@ describe("receipt, order page, payment link and bookkeeping show the services by
     await updateService(id, late.id, { name: "Late pickup fee", amount: "20" }, 1);
     await removeService(id, late.id, 1);
     expect((await order(id)).totalCents).toBe(before.totalCents);
+    // Abraham, Nov 30, 2026, 10:37 PM ET (replaces the Nov 26 lock for removing): a paid-for service can be removed; the
+    // total goes down and nothing is refunded by itself (staff get the refund question)
+    await removeService(id, paid.id, 1);
+    const gone = await order(id);
+    expect(gone.totalCents!).toBeLessThan(before.totalCents!);
+    expect(gone.refundedCents).toBe(0);
   });
 });
 
 describe("Admin", () => {
   it("only Owner and Secretary (requireAdmin keeps Delivery out) on every action", () => {
     const src = readFileSync("src/app/admin/(app)/orders/[id]/services-actions.ts", "utf8");
-    expect(src.match(/export async function \w+/g)).toHaveLength(3);
-    expect(src.match(/await requireAdmin\(\)/g)).toHaveLength(3);
+    // 4 since Nov 30, 10:37 PM ET: Add Service from the Services list
+    expect(src.match(/export async function \w+/g)).toHaveLength(4);
+    expect(src.match(/await requireAdmin\(\)/g)).toHaveLength(4);
   });
   it("the order page shows the Services box with the help text for every field", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");

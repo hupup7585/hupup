@@ -61,6 +61,24 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
     return new Response("ignored (no invoice/amount)");
   }
   if (cents <= 0) return new Response("ignored (zero amount)");
+  // Hark for Abraham, Nov 30, 2026, 10:23 PM: an approved notice with no Sola reference (xRefNum) is never marked paid
+  // with an empty reference: the order is flagged for staff (Needs attention, a note, the Owner emailed) to check it in
+  // Sola and record it with its Ref #
+  if (!(field(fields, "xRefNum") || "").trim()) {
+    const g = await getPaymentGroup(orderId);
+    if (!g) return new Response("unknown order", { status: 404 });
+    const note = `Sola sent an approved payment of $${(cents / 100).toFixed(2)} with no Sola reference: check it in Sola, then record it with its Ref #. `;
+    const flagged = await db
+      .update(schema.orders)
+      .set({ status: "NEEDS_ATTENTION", holdExpiresAt: null, updatedAt: new Date(), notes: sql`COALESCE(${schema.orders.notes}, '') || ${note}` })
+      .where(and(inArray(schema.orders.id, g.orders.map((d) => d.order.id)), inArray(schema.orders.status, ["PENDING_PAYMENT", "HOLD", "ON_HOLD"])))
+      .returning({ id: schema.orders.id });
+    const { explainStatus } = await import("@/lib/status-history");
+    for (const f of flagged) await explainStatus(f.id, "NEEDS_ATTENTION", note.trim());
+    await db.insert(schema.auditLog).values({ action: "payment.approved_no_ref", entityType: "order", entityId: String(orderId), after: { cents, flagged: flagged.map((f) => f.id), invoice: field(fields, "xInvoice") ?? null } });
+    await alertOwner("a Sola payment came with no reference", `Sola sent an approved payment of $${(cents / 100).toFixed(2)} for invoice ${field(fields, "xInvoice") ?? "(none)"} with no Sola reference number, so it was not marked paid. The order is marked Needs attention: find the sale in Sola and record it on the order with its Ref #.`, { type: "payment_callback", id: `no-ref-${orderId}` }).catch(() => null);
+    return new Response("flagged (no reference)");
+  }
   // The same payment sent again (Sola retries): counted once, whatever came in between
   if (await alreadyApproved(field(fields, "xRefNum") || null)) return new Response("ok (already recorded)");
 
@@ -95,7 +113,7 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   const after = await db.select({ id: schema.orders.id, status: schema.orders.status, paidCents: schema.orders.paidCents }).from(schema.orders).where(inArray(schema.orders.id, days.map((d) => d.order.id)));
   // only days with money on them now (a day still waiting whose hold ran out, and so got nothing, is not "Paid")
   const paidDays = after.filter((d) => d.paidCents > 0).map((d) => d.id);
-  await recordPaymentResult(paidDays.length ? paidDays : [orderId], "approved", last4Of(fields), field(fields, "xRefNum") || null);
+  await recordPaymentResult(paidDays.length ? paidDays : [orderId], "approved", last4Of(fields), field(fields, "xRefNum") || null, new Date(), field(fields, "xCardType") || null);
   if (!updated.length && fresh) return new Response("unknown order", { status: 404 });
   // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
   if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);

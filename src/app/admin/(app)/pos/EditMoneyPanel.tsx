@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
+import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
+import type { BillingInput } from "@/lib/billing-address";
+import { orderPath } from "@/lib/order-path";
+import { chargeCardNowAction } from "../orders/actions";
+import { refundAction } from "../orders/[id]/stripe-actions";
+
+const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+/**
+ * Edit order, after Save (Abraham, Nov 30, 2026, 10:05 PM ET). Nothing is charged or refunded by itself:
+ * - Added items: only the difference is asked for. "Charge $X to the card ending NNNN for the added items?" with
+ *   Confirm and Cancel, then the existing Charge card now (Payments): no card is saved here, so the card is typed on
+ *   Sola's secure page for exactly that amount. The order page keeps the payment link and the other ways to pay.
+ * - Items taken off: the refund question in Abraham's words (refundQuestion), Confirm runs the existing refund (Owner).
+ */
+export default function EditMoneyPanel(props: { orderId: number; paidCents: number; chargeCents: number; refundCents: number; refundQuestion?: string; refundQuestionCents?: number; cardLast4: string | null; isOwner: boolean; deliveryAddress: string | null; homeAddress: string | null }) {
+  const [pending, start] = useTransition();
+  const [ask, setAsk] = useState<"charge" | "refund" | null>(null);
+  const [billing, setBilling] = useState<BillingInput | null>(null);
+  const [card, setCard] = useState<{ url: string; cents: number } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [refunded, setRefunded] = useState(false);
+  const chargeQuestion = `Charge ${money(props.chargeCents)} to ${props.cardLast4 ? `the card ending ${props.cardLast4}` : "the card"} for the added items?`;
+
+  if (props.chargeCents > 0)
+    return (
+      <div className="mt-3 space-y-2 rounded-xl border-2 border-navy bg-white p-3 text-sm text-navy" data-edit-charge>
+        <p className="font-bold" data-edit-balance>Balance Due for the Added Items: {money(props.chargeCents)}</p>
+        {!card && ask !== "charge" && (
+          <button type="button" className="btn w-full" onClick={() => setAsk("charge")} data-edit-charge-button>
+            Charge Card Now ({money(props.chargeCents)})
+          </button>
+        )}
+        {ask === "charge" && !card && (
+          <div role="alertdialog" aria-label="Confirm charge" className="space-y-2" data-edit-charge-confirm>
+            <BillingAddressBoxes deliveryAddress={props.deliveryAddress} homeAddress={props.homeAddress} value={billing} onChange={setBilling} />
+            <p className="font-bold">{chargeQuestion}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-dark !py-1.5"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await chargeCardNowAction(props.orderId, (props.chargeCents / 100).toFixed(2), billing);
+                    setMsg(r);
+                    if (r.ok && r.cardUrl) setCard({ url: r.cardUrl, cents: r.cardCents ?? props.chargeCents });
+                    setAsk(null);
+                  })
+                }
+              >
+                Confirm
+              </button>
+              <button type="button" className="btn-ghost !py-1.5" disabled={pending} onClick={() => setAsk(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+        {card && (
+          <>
+            <a href={card.url} target="_blank" rel="noopener noreferrer" className="btn block w-full py-3 text-center" data-pos-card-page>
+              Open the secure card page ({money(card.cents)})
+            </a>
+            <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents} />
+          </>
+        )}
+        {msg && !msg.ok && <p className="font-semibold text-coral-dark">{msg.message}</p>}
+        <Link className="underline" href={orderPath(props.orderId)}>Open order for a payment link or another way to pay</Link>
+      </div>
+    );
+
+  if (props.refundCents > 0)
+    return (
+      <div className="mt-3 space-y-2 rounded-xl border-2 border-coral bg-[#FDF1EF] p-3 text-sm" data-edit-refund>
+        <p className="font-bold">Paid {money(props.refundCents)} above the new total. Nothing was refunded.</p>
+        {props.isOwner && props.refundQuestion && !refunded && (
+          <div role="alertdialog" aria-label="Confirm refund" data-edit-refund-confirm>
+            <p className="font-bold">{props.refundQuestion}</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                className="btn-dark !py-1.5"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await refundAction(props.orderId, "part", ((props.refundQuestionCents ?? props.refundCents) / 100).toFixed(2));
+                    setMsg(r);
+                    if (r.ok) setRefunded(true);
+                  })
+                }
+              >
+                Confirm
+              </button>
+              <button type="button" className="btn-ghost !py-1.5" disabled={pending} onClick={() => setRefunded(true)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+        {!props.isOwner && <p>The Owner can refund it on the order page.</p>}
+        {msg && <p className={`font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
+        <Link className="underline" href={orderPath(props.orderId)}>Open Order</Link>
+      </div>
+    );
+  return null;
+}

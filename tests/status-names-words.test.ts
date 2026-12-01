@@ -62,7 +62,8 @@ describe("Orders list column names on Settings > Wording", () => {
   it("eight column names, the same as before, each explained; the Orders list reads them", async () => {
     const { word } = await import("@/lib/customer-words");
     const cols = WORD_DEFS.filter((d) => d.section === "orderscols");
-    expect(cols.map((d) => d.text)).toEqual(["Order number", "Customer", "Event → pickup", "Items", "Channel", "Total", "Paid", "Status"]);
+    // + Placed By (Abraham, Nov 30, 2026, 10:49 PM ET)
+    expect(cols.map((d) => d.text)).toEqual(["Order number", "Customer", "Event → pickup", "Items", "Channel", "Total", "Paid", "Status", "Placed By"]);
     expect(word("orderscols.dates")).toBe("Event → pickup");
     const page = readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8");
     expect(page).toContain("word(`orderscols.${c}`)");

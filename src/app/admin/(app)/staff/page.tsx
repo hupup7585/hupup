@@ -28,6 +28,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   await loadWords(); // the role names in the Owner's words (Settings > Wording, Staff role names)
   const n = { owner: word("roles.owner"), secretary: word("roles.secretary"), delivery: word("roles.delivery") };
   const [users, settings] = await Promise.all([db.select().from(schema.adminUsers).orderBy(asc(schema.adminUsers.name)), getSettings()]);
+  // Sign-in locks (Hark for Abraham, Dec 1, 2026): the 24-hour code lock (drivers' only way in) or the password lock
+  const { codeLockedUntil } = await import("@/lib/auth");
+  const codeLocks = new Map(await Promise.all(users.map(async (u) => [u.id, await codeLockedUntil(u.phone)] as const)));
+  const lockedNow = (u: (typeof users)[number]) => Boolean(codeLocks.get(u.id)) || Boolean(u.lockedUntil && u.lockedUntil > new Date());
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
   if ((await searchParams).new === "1") {
     const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId }));
@@ -69,10 +73,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                   {!u.active && <Badge tone="muted">Deactivated</Badge>}
                   {u.passwordHash && <Badge tone="muted">Password Set</Badge>}
                   {u.googleEmail && <Badge tone="muted">Google Sign-in</Badge>}
-                  {u.lockedUntil && u.lockedUntil > new Date() && <Badge tone="alert">Locked</Badge>}
+                  {lockedNow(u) && <Badge tone="alert">Locked</Badge>}
                 </div>
               </div>
-              <StaffRowActions userId={u.id} role={u.role} active={u.active} username={u.username} googleEmail={u.googleEmail} />
+              <StaffRowActions userId={u.id} role={u.role} active={u.active} username={u.username} googleEmail={u.googleEmail} locked={lockedNow(u)} />
             </li>
           ))}
         </ul>

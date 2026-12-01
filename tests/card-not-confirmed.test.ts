@@ -78,13 +78,22 @@ function expectLine(xml: string, o: number) {
   expect(xml).toMatch(/<\/Gather><Hangup\/>/); // no key: the call ends, no loop
 }
 
+/** Abraham, Dec 1, 2026, 12:17 PM ET: a card that did not go through comes back to the payment line (press 1). */
+function expectRetry(xml: string, o: number, q = "n=1") {
+  expect(redirect(xml)).toBe(`phonepay-retry?o=${o}&${q}`);
+  expect(xml).not.toContain("<Hangup");
+}
+
 describe("card payment not confirmed: every path is a simulated call", () => {
-  it("Sola PhonePay does not pick up (line and backup): the line, items held, staff alerted with number, cart and total", async () => {
+  it("Sola PhonePay does not pick up (line and backup): not a try, back to the retry line (Abraham, Dec 1); the not-confirmed line (items held, staff alerted) only once the line could not be reached as many times as tries", async () => {
     const { o, a, call } = await cardTry("CAcnc1");
-    const next = redirect(await call("phonepay-done", { DialCallStatus: "no-answer" }, `o=${o}&a=${a}&b=1`));
-    expect(next).toBe(`pay-unconfirmed?o=${o}&a=${a}&nr=1`);
+    const first = redirect(await call("phonepay-done", { DialCallStatus: "no-answer" }, `o=${o}&a=${a}&b=1`));
+    expect(first).toBe(`phonepay-retry?o=${o}&n=0&nc=1`);
+    expect(h.sms).toHaveLength(0);
+    // the not-confirmed line itself (reached after the payment line could not be reached 6 times), as before
+    const next = `pay-unconfirmed?o=${o}&a=${a}&nr=1`;
     const before = (await order(o)).holdExpiresAt!.getTime();
-    const xml = await call("pay-unconfirmed", {}, next!.split("?")[1]);
+    const xml = await call("pay-unconfirmed", {}, next.split("?")[1]);
     expectLine(xml, o);
     const after = await order(o);
     expect(after.status).toBe("PENDING_PAYMENT"); // still reserved
@@ -125,28 +134,27 @@ describe("card payment not confirmed: every path is a simulated call", () => {
     expect(h.sms).toHaveLength(0);
   });
 
-  it("no clear answer, and still nothing on the second look: the line; the try keeps its result for the later checks", async () => {
+  it("no clear answer, and still nothing on the second look: back to the retry line (Abraham, Dec 1); the try keeps its result for the later checks", async () => {
     const { o, a, call } = await cardTry("CAcnc4");
     sola = "down";
     expect(redirect(await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o}&a=${a}`))).toBe(`pay-unconfirmed?o=${o}&a=${a}&n=1`);
     const xml = await call("pay-unconfirmed", {}, `o=${o}&a=${a}&n=1&c=1`);
-    expectLine(xml, o);
+    expectRetry(xml, o, "n=1&u=1");
     const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a));
     expect(t.result).toBe("check_failed");
     expect(t.note).toMatch(/Card payment not confirmed/);
-    expect(h.sms).toHaveLength(1);
+    expect(h.sms).toHaveLength(0); // the caller is still trying: no staff alert yet
     // Deep check Nov 30 15:00 C13: the second look does not send the same "could not be checked" email again
     const subjects = h.emails.map((e) => e.subject);
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 
-  it("the silence check (no Sola voice, no record): Sola looked at again, nothing: the line, never the declined line", async () => {
+  it("the silence check (no Sola voice, no record): Sola looked at again, nothing: a failed try, back to the retry line (Abraham, Dec 1)", async () => {
     const { o, a, call } = await cardTry("CAcnc5", { solaSeen: "silence" });
     sola = [];
     expect(redirect(await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o}&a=${a}`))).toBe(`pay-unconfirmed?o=${o}&a=${a}&n=1`);
     const xml = await call("pay-unconfirmed", {}, `o=${o}&a=${a}&n=1&c=1`);
-    expectLine(xml, o);
-    expect(said(xml)).not.toMatch(/did not go through/);
+    expectRetry(xml, o);
   });
 
   it("press 1: the secure payment link by text (the usual link steps); another key: the line again with no second alert; no key: the call ends", async () => {
@@ -307,9 +315,9 @@ describe("deep check S45 re-opened (Dec 1, 2026): the hold is released (3-hourly
     expect(alert?.body).not.toMatch(/The items are held/);
   });
 
-  it("released but everything is still free: claimed back (Payment pending, held again), the usual line", async () => {
+  it("released but everything is still free: claimed back (Payment pending, held again), back to the retry line", async () => {
     const { o, xml } = await releasedDuringCall("CAs45-released-free", "2027-07-13", false);
-    expectLine(xml, o);
+    expect(redirect(xml)).toMatch(new RegExp(`^phonepay-retry\\?o=${o}&n=`));
     const after = await order(o);
     expect(after.status).toBe("PENDING_PAYMENT");
     expect(after.holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());

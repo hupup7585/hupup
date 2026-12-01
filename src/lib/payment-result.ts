@@ -10,9 +10,11 @@ import { messageDate } from "@/lib/dual-date";
  * Paid or Declined on the order (Admin and the orders sheet), with the date and time and the card's last 4 only
  * (Abraham, Nov 12, 2026). A repeated notice for the same Sola reference changes nothing new. Audited.
  */
-export async function recordPaymentResult(orderIds: number[], result: "approved" | "declined", last4: string | null, ref: string | null, at = new Date()) {
+export async function recordPaymentResult(orderIds: number[], result: "approved" | "declined", last4: string | null, ref: string | null, at = new Date(), cardType: string | null = null) {
   if (!orderIds.length) return;
   const safeLast4 = last4 && /^\d{4}$/.test(last4) ? last4 : null;
+  // Hark for Abraham, Nov 30, 2026, 10:23 PM: the card brand the gateway returned is kept with the payment (letters only)
+  const brand = cardType && /^[A-Za-z][A-Za-z .]{0,29}$/.test(cardType.trim()) ? cardType.trim() : null;
   // Deep check Nov 30 21:00 E15: a declined try never stamps "Declined" on a day already paid in full (paid another way
   // while the caller was on Sola's line, then star with no charge)
   const notPaid = sql`NOT (${schema.orders.totalCents} IS NOT NULL AND ${schema.orders.paidCents} >= ${schema.orders.totalCents} AND ${schema.orders.paidCents} > 0)`;
@@ -21,7 +23,7 @@ export async function recordPaymentResult(orderIds: number[], result: "approved"
     action: result === "approved" ? "payment.approved" : "payment.declined",
     entityType: "order",
     entityId: String(orderIds[0]),
-    after: { orders: orderIds, result, cardLast4: safeLast4, solaRef: ref, at: at.toISOString() },
+    after: { orders: orderIds, result, cardLast4: safeLast4, solaRef: ref, at: at.toISOString(), ...(brand ? { cardType: brand } : {}) },
   });
 }
 
