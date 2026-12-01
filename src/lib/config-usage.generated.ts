@@ -1390,7 +1390,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerSecondOffer": [
-  "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerSecondOfferAgain": [

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { bookingLock } from "@/lib/jewish-calendar";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
@@ -444,7 +444,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
-async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult> }): Promise<SendResult> {
+async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult>; claimed?: boolean }): Promise<SendResult> {
   const { messageId, to } = m;
   const client = getTwilio();
   if (!client || (!process.env.TWILIO_PHONE_NUMBER && !process.env.TWILIO_MESSAGING_SERVICE_SID)) {
@@ -465,7 +465,12 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
   try {
     // Deep check 06:00 M58: a held text (claimed "sending") is marked just before it is handed to Twilio, so a run cut
     // off after this point is never sent again (its result is unknown); one cut off before it is held again (G4)
-    if (messageId) await db.update(schema.messages).set({ status: "submitting" }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "sending")));
+    if (messageId) {
+      const moved = await db.update(schema.messages).set({ status: "submitting" }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "sending"))).returning({ id: schema.messages.id });
+      // Deep check W20a (Dec 1, 2026): a held text claimed by this run and canceled meanwhile (a STOP a few ms after the
+      // claim, cancelPending) is never handed to Twilio
+      if (m.claimed && !moved.length) return { sent: false, messageId, error: "Canceled before sending" };
+    }
     const msg = await client.messages.create({ to, body: m.body, ...senderParams(), statusCallback, ...(m.mediaUrls?.length ? { mediaUrl: m.mediaUrls } : {}) });
     // Deep check 11-28 N1: a status notice can reach us before this line (M58 saves its id); a status it already wrote
     // (sent, delivered, failed...) is never written back to "queued"
@@ -676,7 +681,15 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     } else {
       // Deep check Nov 27 (item 17): claimed first, so two runs at the same moment never send the same text twice
       if (!(await claimHeld(m.id))) continue;
-      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) });
+      // Deep check W20a (Dec 1, 2026): a STOP that landed just after the eligibility check above (milliseconds) cancels
+      // it: the number's STOP is read again after the claim (cancelPending also cancels a claimed text, see deliver)
+      const fresh = m.customerId ? ((await db.select().from(schema.customers).where(eq(schema.customers.id, m.customerId)))[0] ?? null) : await customerByPhone(to);
+      if ((await checkEligibility({ to, kind: "marketing", customer: fresh, now, heldRecheck: true })) === "opted_out") {
+        await db.update(schema.messages).set({ status: "canceled", errorMessage: OPTED_OUT_CANCEL }).where(and(eq(schema.messages.id, m.id), eq(schema.messages.status, "sending")));
+        out.canceled++;
+        continue;
+      }
+      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer), claimed: true });
       if (r.sent) out.sent++;
     }
   }
@@ -715,6 +728,8 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   return out;
 }
 
+const OPTED_OUT_CANCEL = "Canceled: customer opted out before it was sent";
+
 /** Message statuses that mean "not sent yet" (held by us, or scheduled/queued at Twilio). */
 const PENDING_STATUSES = ["held", "scheduled", "queued", "accepted"];
 
@@ -736,7 +751,15 @@ async function cancelPending(phone: string, kinds: string[]): Promise<number> {
   const pending = await db
     .select({ id: schema.messages.id, sid: schema.messages.twilioSid, status: schema.messages.status })
     .from(schema.messages)
-    .where(and(eq(schema.messages.contactPhone, phone), inArray(schema.messages.kind, kinds), eq(schema.messages.direction, "out"), inArray(schema.messages.status, PENDING_STATUSES)));
+    .where(
+      and(
+        eq(schema.messages.contactPhone, phone),
+        inArray(schema.messages.kind, kinds),
+        eq(schema.messages.direction, "out"),
+        // W20a: a held text a run has just claimed ("sending", not yet with Twilio) is canceled too
+        or(inArray(schema.messages.status, PENDING_STATUSES), and(eq(schema.messages.status, "sending"), isNull(schema.messages.twilioSid))),
+      ),
+    );
   const client = getTwilio();
   let canceled = 0;
   for (const m of pending) {
@@ -749,7 +772,11 @@ async function cancelPending(phone: string, kinds: string[]): Promise<number> {
         continue;
       }
     }
-    await db.update(schema.messages).set({ status: "canceled", errorMessage: "Canceled: customer opted out before it was sent" }).where(eq(schema.messages.id, m.id));
+    // a claimed text already handed on ("submitting": Twilio may have it) is left as it is
+    await db
+      .update(schema.messages)
+      .set({ status: "canceled", errorMessage: OPTED_OUT_CANCEL })
+      .where(and(eq(schema.messages.id, m.id), inArray(schema.messages.status, [...PENDING_STATUSES, "sending"])));
     canceled++;
   }
   return canceled;

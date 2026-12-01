@@ -589,12 +589,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "laser_packs": [],
- "laser_second_set": [
-  "lib/ivr/flow.ts"
- ],
- "laser_third_set": [
-  "lib/ivr/flow.ts"
- ],
+ "laser_second_set": [],
+ "laser_third_set": [],
  "learn_balloons": [
   "lib/ivr/flow.ts"
  ],
