@@ -109,4 +109,13 @@ describe("Thursday to Sunday on the phone (A31 / #16)", () => {
     expect(redirect(await call("box18-choice", { Digits: "4" }, `p=${castle}&d=${THU}&t=1&w=1`))).not.toMatch(/^qty/);
     expect(h.session.data.thuSunDays).toBeUndefined();
   });
+
+  it("phone audit: that Thursday confirmed later as a plain date ('another day', no Box 18) is never carried to Monday", async () => {
+    process.env.VERCEL_ENV = "preview";
+    await call("box18-choice", { Digits: "4" }, `p=${castle}&d=${THU}&t=1&w=1`);
+    expect(h.session.data.thuSunDays).toEqual([THU]);
+    // the caller removed that rental, then chose "another day" and confirmed the same Thursday (no item yet)
+    expect(redirect(await call("date-confirm", { Digits: "1" }, `d=${THU}&a=1`))).toBe("cats");
+    expect(h.session.data.thuSunDays).toEqual([]);
+  });
 });

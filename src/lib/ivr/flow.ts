@@ -4303,6 +4303,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "date-ask", { p, d: date, a });
     }
     await clearSpan(ctx, date);
+    // Phone audit: a date confirmed here is a plain booking, as clearSpan does for a next-day span: a Thursday kept to
+    // Sunday earlier on the call (Box 18 key 4) is never carried into it (it was picked up Monday and charged 1.5 times
+    // without the caller choosing it)
+    await dropThuSun(ctx, date);
     await chooseDay(ctx, date);
     // No item yet (another day, from box 25 or welcome back): the categories (box 12a) for that day, never the bookings
     // menu (Hark's audit H1, Nov 24, 2026: callers heard it as "back to the first menu")
