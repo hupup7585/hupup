@@ -277,7 +277,12 @@ describe("re-check Nov 28 (M32): no clear answer from Stripe is 'unknown', never
     await expect(refundOrder(a.id, 3000, 7, answer(502, { error: { message: "Bad gateway" } }))).rejects.toThrow(/may have gone through: check Stripe/);
     const rows = await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, a.id));
     expect(rows.map((r) => r.status)).toEqual(["unknown"]);
-    await expect(refundOrder(a.id, "full", 7, answer(200, { id: "re_x", status: "succeeded" }))).resolves.toMatchObject({ amountCents: 7000 }); // only the rest
+    // bug 2 (Dec 1, 2026): the unanswered try is first settled from Stripe's list (here: Stripe did make it), so "full"
+    // is only the rest and the first refund is recorded once
+    const listed = (async (_u: string, init: RequestInit) =>
+      new Response(JSON.stringify(init.method === "GET" ? { data: [{ id: "re_5xx", amount: 3000, status: "succeeded", created: Math.floor(Date.now() / 1000), metadata: { refund_try: String(rows[0].id) } }] } : { id: "re_x", status: "succeeded" }))) as unknown as typeof fetch;
+    await expect(refundOrder(a.id, "full", 7, listed)).resolves.toMatchObject({ amountCents: 7000 }); // only the rest
+    expect((await db.select().from(schema.orderRefunds).where(eq(schema.orderRefunds.orderId, a.id))).map((r) => [r.status, r.stripeRefundId])).toEqual([["succeeded", "re_5xx"], ["succeeded", "re_x"]]);
     const b = await mk("ch_net");
     const down = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
     await expect(refundOrder(b.id, 1000, 7, down)).rejects.toThrow(/may have gone through/);

@@ -50,6 +50,17 @@ describe("deep check 03:00 T25: Payment pending or Hold always has a live end", 
       expect(o.holdExpiresAt!.getTime()).toBeLessThan(Date.now() + 24 * 3600_000);
     });
   }
+  // Dec 1, 2026 (Hark for Abraham, payments bug 5): Needs attention -> Payment pending gets a live hold end too
+  it("Needs attention -> Payment pending: a hold end in the future (not reserved for good)", async () => {
+    const [a] = await shared();
+    const id = await order("PENDING_PAYMENT", [a]);
+    await db.update(schema.orders).set({ status: "NEEDS_ATTENTION", holdExpiresAt: null }).where(eq(schema.orders.id, id));
+    expect((await updateStatusAction(id, "PENDING_PAYMENT", "test")).ok).toBe(true);
+    const o = await get(id);
+    expect(o.status).toBe("PENDING_PAYMENT");
+    expect(o.holdExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+    expect(o.holdExpiresAt!.getTime()).toBeLessThan(Date.now() + 24 * 3600_000);
+  });
   it("a hold that is still running keeps its own end", async () => {
     const [a] = await shared();
     const id = await order("PENDING_PAYMENT", [a]);
