@@ -7051,6 +7051,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "vm-options");
     }
     if (d === "3") {
+      // Hotline A item 20: "delete and re-record" deletes the message now; if the caller then records nothing and hangs
+      // up, the deleted message is never sent to staff (it was kept as unconfirmed at the call's end)
+      await setRecordingState(sid, "replaced");
+      await updateSession(ctx.callSid, { data: { vmSid: undefined, vmUrl: undefined, leftMessage: undefined } }, ctx.session);
       const box = await boxById(ctx.session?.data.vmBox ?? null);
       sp(vr, ctx, "vm_rerecord");
       return vmRecord(vr, box, ctx.session?.data.vmKey ?? null);
