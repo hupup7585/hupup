@@ -2795,6 +2795,51 @@ async function addPhoneSetup(ctx: Ctx): Promise<boolean> {
   return true;
 }
 
+/** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
+const emailFailPayNowOn = (ctx: { prompts: PromptOverrides }) => !promptWaiting(ctx.prompts, "email_failed_pay_now");
+
+/**
+ * Deep check item 56 (Abraham, Dec 1, 2026, 5:00 PM ET): the payment link email failed: every day of the order still
+ * waiting for payment is saved On Hold (the staff hold status: its items stay reserved, shown in Admin, never sent out;
+ * Hold expired at its end, as a staff hold), for the phone payment link's hold time. A day whose hold already ran out
+ * is held only if its items are still free (renewPaymentHold). True when at least one day was put On Hold.
+ */
+async function holdAfterEmailFailed(ctx: Ctx, orderId: number): Promise<boolean> {
+  const group = await getPaymentGroup(orderId);
+  const waiting = (group?.orders ?? []).filter((d) => d.order.status === "PENDING_PAYMENT" && d.order.paidCents === 0).map((d) => d.order.id);
+  if (!waiting.length) return false;
+  const minutes = await linkHoldMinutes("phone");
+  const taken = new Set(await renewPaymentHold(waiting, minutes));
+  const ids = waiting.filter((id) => !taken.has(id));
+  if (!ids.length) return false;
+  const end = minutesFromNow(minutes);
+  const done = await db
+    .update(orders)
+    .set({ status: "ON_HOLD", holdExpiresAt: end, linkHoldKind: null, updatedAt: new Date() })
+    .where(and(inArray(orders.id, ids), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
+    .returning({ id: orders.id });
+  const { explainStatus } = await import("@/lib/status-history");
+  for (const r of done) {
+    await explainStatus(r.id, "ON_HOLD", "Put on hold by the phone: the payment link email could not be sent (staff call back)");
+    await db.insert(schema.auditLog).values({ action: "order.phone_hold_email_failed", entityType: "order", entityId: String(r.id), after: { status: "ON_HOLD", holdExpiresAt: end.toISOString(), callSid: ctx.callSid } });
+  }
+  await track(ctx.callSid, "step", `Payment link email failed: order #${orderNumber(orderId)} put On Hold`, { orderIds: done.map((r) => r.id) });
+  return done.length > 0;
+}
+
+/** Item 56, key 1 (pay now): the days this call put On Hold go back to Payment pending for the card steps. */
+async function resumeFromEmailHold(orderId: number) {
+  const group = await getPaymentGroup(orderId);
+  const ids = (group?.orders ?? []).filter((d) => d.order.status === "ON_HOLD" && d.order.paidCents === 0).map((d) => d.order.id);
+  if (!ids.length) return;
+  await db
+    .update(orders)
+    .set({ status: "PENDING_PAYMENT", linkHoldKind: "phone", updatedAt: new Date() })
+    .where(and(inArray(orders.id, ids), eq(orders.status, "ON_HOLD"), sql`${orders.holdExpiresAt} > now()`));
+  const { explainStatus } = await import("@/lib/status-history");
+  for (const id of ids) await explainStatus(id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
+}
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -3324,8 +3369,21 @@ const handlers: Record<string, Handler> = {
       if (!o) await alertPayLinkFailed(ctx, null, { email });
       // item 56: the email line, never "We could not send the text" (it waits for Abraham's OK: nothing on live till then)
       // (Payments, Dec 1: deliverPayLink can return more than true / false; only true is "sent")
-      if (sent === true) sp(vr, ctx, "pay_link_sent");
-      else spPreviewDraft(vr, ctx, "link_failed_email");
+      if (sent === true) {
+        sp(vr, ctx, "pay_link_sent");
+        return back(vr, "promo-consent");
+      }
+      // Deep check item 56 (Abraham, Dec 1, 2026, 5:00 PM ET): the email failed (a bad or misheard address, the email
+      // service, or no order found). (1) The order is saved On Hold, (2) the Owner was alerted above, (3) the caller is
+      // offered to pay now on the call (the existing PhonePay steps) once Abraham's words for it are approved; until
+      // then the line as it is now. Items taken meanwhile ("taken"): no hold, as before
+      const held = o && sent !== "taken" ? await holdAfterEmailFailed(ctx, o) : false;
+      if (held && o && emailFailPayNowOn(ctx) && (await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from)) === "phonepay-go") {
+        const g = keypad(vr, url("email-failed-pay", { o }), { timeout: T(vr, "timerNoKey") });
+        sp(g, ctx, "email_failed_pay_now");
+        return back(vr, "promo-consent"); // no key: as today (someone calls back)
+      }
+      spPreviewDraft(vr, ctx, "link_failed_email");
       return back(vr, "promo-consent");
     }
     if (d === "1" && email && ctx.session?.data.emailFor === "receipt") {
@@ -5977,6 +6035,19 @@ const handlers: Record<string, Handler> = {
     const g = keypad(vr, url("paylink-choice", { o }));
     sp(g, ctx, "pay_link_how");
     return repeatMenu(vr, ctx, "paylink", { o });
+  },
+
+  /** Item 56: after the payment link email failed: 1 = pay now on the call (PhonePay); any other key or none: on. */
+  async "email-failed-pay"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    if (ctx.body.Digits === "1" && o && emailFailPayNowOn(ctx)) {
+      // back from On Hold to Payment pending (the card steps take only orders waiting for payment), then the usual
+      // PhonePay steps (their own hold renewal and checks)
+      await resumeFromEmailHold(o);
+      await track(ctx.callSid, "step", `Payment link email failed: the caller chose to pay now by card (order #${orderNumber(o)})`, { orderId: o });
+      return back(vr, "phonepay-go", { o, n: 1 });
+    }
+    return back(vr, "promo-consent");
   },
 
   async "paylink-choice"(ctx, vr) {

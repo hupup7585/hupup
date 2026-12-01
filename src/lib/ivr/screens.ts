@@ -473,6 +473,14 @@ export const SCREENS: Record<string, ScreenInfo> = {
     "keys": "12",
     "combos": []
   },
+  "catalog-final-choice": {
+    "choice": "email-failed-pay",
+    "lines": [
+      "email_failed_pay_now"
+    ],
+    "keys": "1",
+    "combos": []
+  },
   "directions-setup": {
     "choice": "directions-setup-choice",
     "lines": [

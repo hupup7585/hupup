@@ -696,6 +696,10 @@ export const PROMPTS = {
   link_failed: { group: "Checkout", label: "Couldn't text the link", text: "We could not send the text, so someone from our team will call you back shortly to finish up." },
   // Hotline A item 56 (Dec 2026): the payment link by EMAIL could not be sent (link_failed says "the text"). Waits for
   // Abraham's OK; until then nothing is said there on the live line (the Owner is still emailed to call back)
+  // Deep check item 56 (Abraham, Dec 1, 2026, 5:00 PM ET): the payment link email failed: the order is put On Hold, the
+  // Owner alerted, and the caller is offered to pay now on the call (PhonePay). The words wait for Abraham's exact text
+  // and Hark's recording: hidden (never played, the offer not made) until then; the line below is a placeholder
+  email_failed_pay_now: { group: "Checkout", pending: true, label: "Payment link email failed: pay now on the call with a card (key 1) (waits for Abraham's words)", text: "We could not send the email. To pay now with your card on this call, press 1. Otherwise, someone from our team will call you back shortly to finish up." },
   link_failed_email: { group: "Checkout", pending: true, label: "Could not email the payment link (waits for Abraham's OK)", text: "We could not send the email, so someone from our team will call you back shortly to finish up." },
   goodbye_order_days: { group: "Checkout", label: "Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026)", text: "We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!" },
   goodbye_order: { group: "Checkout", label: "Old goodbye after ordering (no longer played after payment, Nov 26, 2026)", text: "We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!", vars: ["date", "pickup"] },

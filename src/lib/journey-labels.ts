@@ -103,6 +103,7 @@ export const SHORT_STEP: Record<string, string> = {
   directions: "Delivery instructions",
   "directions-choice": "Delivery instructions",
   "directions-setup": "Setup added",
+  "email-failed-pay": "Pay now after email failed",
   "directions-setup-choice": "After setup: instructions",
   "directions-record": "Recording delivery instructions",
   "directions-recorded": "Delivery instructions recorded",

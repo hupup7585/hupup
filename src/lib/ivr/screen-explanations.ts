@@ -51,6 +51,7 @@ const S: Record<string, [what: string, where: string, ifChanged?: string]> = {
   "typed": ["Reads back what was typed: key 1 to confirm, key 2 to try again.", "After typing a detail on the keypad."],
   "heard": ["Reads back what the caller said: key 1 to confirm, key 2 to try again.", "After saying a detail during checkout."],
   "directions": ["With an active Setup service: special delivery instructions (key 1), add setup at this order's price (key 2), back (star) or skip (pound). Without one: delivery instructions (key 1) or skip (pound).", "Checkout, after the address."],
+  "catalog-final-choice": ["After the payment link email failed (the order is On Hold): key 1 pays now by card on the call; any other key goes on.", "Checkout, when the payment link email could not be sent."],
   "directions-setup": ["After setup was added: Box 34 again without setup: special delivery instructions (key 1), back (star) or skip (pound).", "Checkout, after the caller added setup."],
   "addr-lookup": ["Looks up the delivery address by the caller's phone number (key 1), by another number (key 2), or entered by hand (key 3).", "Checkout, when the delivery address is needed."],
   "addr-phone": ["The caller types the phone number to look up the address with.", "After choosing to look up with a different number."],

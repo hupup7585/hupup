@@ -515,6 +515,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
  ],
+ "email_failed_pay_now": [
+  "lib/ivr/flow.ts"
+ ],
  "email_skip": [],
  "email_unclear": [],
  "field_trouble": [
