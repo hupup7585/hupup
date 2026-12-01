@@ -2359,6 +2359,12 @@ const catalogEmailOf = (ctx: Ctx) => {
 };
 
 async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
+  // Hotline A item 17: a number that replied STOP hears the approved opt-out line (as the other text steps), then the
+  // email steps; nothing is tried, so no "cannot send it by text just yet" and no false "catalog failed" alert
+  if (await numberStopped(to)) {
+    sp(vr, ctx, "consent_stopped");
+    return back(vr, "catalog-email", { p: "cat" });
+  }
   // Two messages when the Owner has set the pictures: picture 1 with the words, then picture 2 alone (Nov 17, 2026)
   const { sendCatalogMessages } = await import("@/lib/catalog-send");
   const r = await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }));
