@@ -68,8 +68,8 @@ describe("the keyboard", () => {
 describe("it opens on every Admin page, staff only, and saves nothing", () => {
   it("the side menu (every Admin page and Tasks) and the phone top bar have the Calculator button; the Delivery screen too", () => {
     const side = readFileSync("src/components/Sidebar.tsx", "utf8");
-    expect(side).toContain("<CalculatorButton bar />");
-    expect(side).toContain("<CalculatorButton />");
+    expect(side).toContain("<CalculatorButton bar quote={role !== \"delivery\"} />");
+    expect(side).toContain("<CalculatorButton quote={role !== \"delivery\"} />");
     expect(readFileSync("src/app/admin/(app)/layout.tsx", "utf8")).toContain("<Sidebar");
     expect(readFileSync("src/app/admin/tasks/layout.tsx", "utf8")).toContain("<Sidebar");
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("<CalculatorButton bar />");

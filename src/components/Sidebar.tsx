@@ -213,7 +213,7 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
         </span>
         <div className="flex items-center gap-1">
           {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): on every Admin page, phone top bar */}
-          <CalculatorButton bar />
+          <CalculatorButton bar quote={role !== "delivery"} />
           <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -277,7 +277,7 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
         </nav>
         <div className="mt-8 space-y-0.5 border-t border-white/10 pt-3 lg:mt-auto">
           {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the menu button on a computer (the phone has it in the top bar) */}
-          <div className="hidden lg:block" data-calculator-menu><CalculatorButton /></div>
+          <div className="hidden lg:block" data-calculator-menu><CalculatorButton quote={role !== "delivery"} /></div>
           {NAV_BOTTOM.filter(([, , , roles]) => roles.includes(role)).map(link)}
         </div>
         <form action={logout} className="mt-1">

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Calculator as CalcIcon, Delete, X } from "lucide-react";
 import { START, keyFor, press, screen, type CalcState, type Key } from "@/lib/calculator";
+import QuoteCalc from "@/components/QuoteCalc";
 
 /**
  * Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET). A button in the Admin menu (and the phone's top bar) opens a
@@ -16,11 +17,14 @@ const KEYS: [Key, string, string?][][] = [
   [["neg", "+/−", "Plus or minus"], ["0", "0"], [".", ".", "Decimal point"], ["=", "=", "Equals"]],
 ];
 
-export function CalculatorPanel({ onClose }: { onClose: () => void }) {
+export function CalculatorPanel({ onClose, quote = false }: { onClose: () => void; quote?: boolean }) {
   const [s, setS] = useState<CalcState>(START);
+  // Quote mode (Abraham, Dec 1, 2026, 4:08 PM ET): Owner and Secretary
+  const [mode, setMode] = useState<"plain" | "quote">("plain");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.focus();
+    if (mode !== "plain") return; // the quote mode's boxes take the typing
     const onKey = (e: KeyboardEvent) => {
       // typing in a box on the page underneath is left alone
       const t = e.target as HTMLElement | null;
@@ -34,7 +38,7 @@ export function CalculatorPanel({ onClose }: { onClose: () => void }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, s]);
+  }, [onClose, s, mode]);
   return (
     <div
       ref={box}
@@ -42,7 +46,7 @@ export function CalculatorPanel({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-label="Calculator"
       data-calculator
-      className="no-print fixed bottom-4 right-4 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-navy p-3 text-white shadow-2xl outline-none"
+      className={`no-print fixed bottom-4 right-4 z-50 ${mode === "quote" ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(20rem,calc(100vw-2rem))]"} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-navy p-3 text-white shadow-2xl outline-none`}
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-2 text-sm font-semibold"><CalcIcon className="h-4 w-4" aria-hidden /> Calculator</span>
@@ -50,6 +54,16 @@ export function CalculatorPanel({ onClose }: { onClose: () => void }) {
           <X className="h-5 w-5" />
         </button>
       </div>
+      {quote && (
+        <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-white/10 p-1 text-sm font-bold" role="tablist">
+          {(["plain", "quote"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} data-calc-mode={m} className={`rounded-lg py-1.5 ${mode === m ? "bg-white text-navy" : "text-white/80 hover:bg-white/10"}`}>
+              {m === "plain" ? "Calculator" : "Quote"}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === "quote" ? <QuoteCalc /> : <>
       <div className="mb-3 rounded-xl bg-white px-3 py-2 text-right text-navy">
         <div className="min-h-5 truncate text-sm text-muted" data-calc-tape>{s.tape || " "}</div>
         <div className="truncate text-4xl font-bold tabular-nums" data-calc-screen aria-live="polite">{screen(s)}</div>
@@ -68,12 +82,13 @@ export function CalculatorPanel({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+      </>}
     </div>
   );
 }
 
 /** The menu button and its panel. `bar`: the small round button for the phone's top bar. */
-export default function CalculatorButton({ bar = false }: { bar?: boolean }) {
+export default function CalculatorButton({ bar = false, quote = false }: { bar?: boolean; quote?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -86,7 +101,7 @@ export default function CalculatorButton({ bar = false }: { bar?: boolean }) {
           <CalcIcon className="h-4 w-4" aria-hidden /> Calculator
         </button>
       )}
-      {open && <CalculatorPanel onClose={() => setOpen(false)} />}
+      {open && <CalculatorPanel quote={quote} onClose={() => setOpen(false)} />}
     </>
   );
 }
