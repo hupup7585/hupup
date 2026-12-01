@@ -219,7 +219,9 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
     // lighting; never past candle lighting itself (checked above). No summer time set: the winter one all year.
     const erevTo = seasonAt(at) === "summer" ? (hhmm(w.erevToSummer) ?? hhmm(w.erevTo)) : hhmm(w.erevTo);
     const beforeCandles = nyMinutes(new Date(cal.candleLighting.getTime() - (Number(w.erevBefore) || 0) * 60_000));
-    end = erevTo === null ? beforeCandles : Math.min(erevTo, beforeCandles);
+    // Deep check Nov 30 21:00 E12: with no Friday time set, the line's own end ("to") still applies (it was dropped, so
+    // a line set 08:00-13:00 rang until shortly before candle lighting); a Friday time replaces it, as before
+    end = erevTo === null ? Math.min(end, beforeCandles) : Math.min(erevTo, beforeCandles);
   }
   return now >= from && now < end;
 }
