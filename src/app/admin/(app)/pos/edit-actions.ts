@@ -169,6 +169,9 @@ export async function editOrderAction(
   revalidatePath("/admin", "layout");
 
   let message = `Saved order number ${orderNumber(orderId)}.`;
+  // Deep audit (Dec 1, 2026): a payment link still open (waiting for payment, hold not ended) has the old amount; the
+  // customer paying it would leave the order short, so staff are told to send it again (as the Services box says)
+  if (after.status === "PENDING_PAYMENT" && after.holdExpiresAt && after.holdExpiresAt > new Date() && after.totalCents !== o.totalCents) message += " A payment link is open with the old amount: send the payment link again so the customer pays the new total.";
   if (!priced) message += ` Not priced yet: ${(await pricingProblem(orderId)) ?? "check the address."}`;
   let refundQuestion: string | undefined;
   let refundQuestionCents: number | undefined;

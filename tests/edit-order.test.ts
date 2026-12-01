@@ -353,3 +353,16 @@ describe("Deep audit (Dec 1, 2026): an item turned off in Catalog after it was b
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("(turned off in Catalog)");
   });
 });
+
+describe("Deep audit (Dec 1, 2026): an edit while a payment link is open", () => {
+  it("says to send the link again when the total changed; not when nothing changed or no link is open", async () => {
+    const { createOrderWithItems: create } = await import("@/lib/orders");
+    const r = await create({ items: [{ productId: slide, qty: 1 }], eventDate: "2027-10-26", channel: "POS", status: "PENDING_PAYMENT", holdExpiresAt: new Date(Date.now() + 3600_000), customer: { name: "Link Open", phone: "+18455556999", address: ADDRESS } });
+    if (!r.ok) throw new Error("setup");
+    await ensurePriced(r.orderId);
+    const changed = await editOrderAction(r.orderId, await input(r.orderId, { items: { [slide]: 2 } }));
+    expect(changed.message).toBe(`Saved order number ${orderNumber(r.orderId)}. A payment link is open with the old amount: send the payment link again so the customer pays the new total.`);
+    const same = await editOrderAction(r.orderId, await input(r.orderId, { notes: "Side door." }));
+    expect(same.message).toBe(`Saved order number ${orderNumber(r.orderId)}.`);
+  });
+});
