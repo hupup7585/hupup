@@ -37,7 +37,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const lockedNow = (u: (typeof users)[number]) => Boolean(codeLocks.get(u.id)) || Boolean(u.lockedUntil && u.lockedUntil > new Date());
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
   if ((await searchParams).new === "1") {
-    const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId }));
+    const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId, locked: lockedNow(u), canRefund: allowedToRefund.has(u.id) }));
     return (
       <div className="w-full space-y-6">
         <PageHeader title="Staff" subtitle="Who can sign in to Admin, and what they can do." />

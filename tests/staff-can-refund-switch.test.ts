@@ -47,5 +47,9 @@ describe("Staff: the Owner's Can Refund switch for a Secretary", () => {
     const page = readFileSync("src/app/admin/(app)/staff/page.tsx", "utf8");
     expect(page).toContain("canRefund={allowedToRefund.has(u.id)}");
     expect(page).toContain("await requireOwner();");
+    // the simple Staff page (?new=1, waiting for Abraham's OK) has the same switch, so nothing is lost if it replaces this one
+    const simple = readFileSync("src/app/admin/(app)/staff/SimpleStaff.tsx", "utf8");
+    expect(simple).toContain("setRefundPermissionAction(u.id, on)");
+    expect(page).toContain("canRefund: allowedToRefund.has(u.id)");
   });
 });

@@ -78,5 +78,8 @@ describe("the Owner lifts a driver's sign-in lock", () => {
     expect(page).toContain("codeLockedUntil(u.phone)");
     expect(page).toContain("locked={lockedNow(u)}");
     expect(readFileSync("src/app/admin/(app)/staff/StaffForms.tsx", "utf8")).toContain("Lift Sign-In Lock");
+    // the simple Staff page (?new=1) too (deep audit, Dec 1, 2026)
+    expect(readFileSync("src/app/admin/(app)/staff/SimpleStaff.tsx", "utf8")).toContain("liftLockoutAction(u.id)");
+    expect(page).toContain("locked: lockedNow(u)");
   });
 });
