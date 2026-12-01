@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /* Hark's Admin list (Nov 26, 2026): 4 Confirmed on "Needs attention" checks the whole order again, locked; 5 a
@@ -144,5 +145,42 @@ describe("re-check Nov 28: M23 with line breaks", () => {
     g.set("notesBefore", "Gate code 12.\r\nRing twice.\r\nBack door.");
     await updateDetailsAction(o.id, g);
     expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].notes).toBe("Gate code 12.\nRing twice.\nBack door.");
+  });
+});
+
+describe("Admin bug 3 (Dec 1, 2026): edited order notes are never duplicated on save", () => {
+  const form = (notes: string, before: string) => {
+    const x = new FormData();
+    x.set("deliveryAddress", "");
+    x.set("notes", notes);
+    x.set("notesBefore", before);
+    return x;
+  };
+  const notesOf = async (id: number) => (await db.select().from(schema.orders).where(eq(schema.orders.id, id)))[0].notes;
+
+  it("a line the system took out after the page opened is not added again after the staff text", async () => {
+    const opened = "Gate code 12.\nSecond payment of $5.00 came in: refund it.";
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-12-12", pickupDate: "2027-12-13", subtotalCents: 1, notes: "Gate code 12." }).returning();
+    await updateDetailsAction(o.id, form(`${opened}\r\nBack door.`, opened));
+    expect(await notesOf(o.id)).toBe(`${opened}\nBack door.`);
+    // the same stale page saved again: nothing grows
+    await updateDetailsAction(o.id, form(`${opened}\r\nBack door.`, opened));
+    expect(await notesOf(o.id)).toBe(`${opened}\nBack door.`);
+  });
+
+  it("text the system put before the notes is kept once, and the old notes are not added again", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-12-14", pickupDate: "2027-12-15", subtotalCents: 1, notes: "Mutze Shabbos.\nGate code 12." }).returning();
+    await updateDetailsAction(o.id, form("Gate code 34.", "Gate code 12."));
+    expect(await notesOf(o.id)).toBe("Gate code 34.\nMutze Shabbos.");
+  });
+
+  it("an addition at the end is kept once over several saves of the same open page", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-12-16", pickupDate: "2027-12-17", subtotalCents: 1, notes: "Gate code 12. Refund it." }).returning();
+    await updateDetailsAction(o.id, form("Gate code 34.", "Gate code 12."));
+    expect(await notesOf(o.id)).toBe("Gate code 34.\nRefund it.");
+    // the box now shows the saved notes (keyed on them); saved again as shown, nothing is added
+    await updateDetailsAction(o.id, form("Gate code 34.\nRefund it.", "Gate code 34.\nRefund it."));
+    expect(await notesOf(o.id)).toBe("Gate code 34.\nRefund it.");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('<textarea key={props.notes ?? ""} name="notes"');
   });
 });

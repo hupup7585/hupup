@@ -258,7 +258,17 @@ export async function updateDetailsAction(orderId: number, form: FormData): Prom
   else if (typed === opened) notes = before.notes;
   else if (nowNotes === opened) notes = typed || null;
   else {
-    const added = nowNotes.startsWith(opened) ? nowNotes.slice(opened.length).trim() : nowNotes.trim();
+    // Admin bug 3 (Dec 1, 2026): when the notes changed in another way than an addition at the end (text put before
+    // them, or a line changed), all of the current notes were added after the staff text, so each save duplicated
+    // them. Only what is really new is added now, and never a line the staff text already has.
+    let added: string;
+    if (nowNotes.startsWith(opened)) added = nowNotes.slice(opened.length).trim();
+    else if (opened.trim() && nowNotes.includes(opened)) added = nowNotes.replace(opened, "\n").trim();
+    else {
+      const have = new Set([...opened.split("\n"), ...typed.split("\n")].map((l) => l.trim()).filter(Boolean));
+      added = nowNotes.split("\n").map((l) => l.trim()).filter((l) => l && !have.has(l)).join("\n");
+    }
+    if (added && typed.includes(added)) added = "";
     notes = [typed.trim(), added].filter(Boolean).join("\n") || null;
   }
   const moved = (before.deliveryAddress ?? null) !== deliveryAddress;
