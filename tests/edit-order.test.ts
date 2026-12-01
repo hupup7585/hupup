@@ -136,6 +136,7 @@ describe("Edit Order", () => {
     expect(canEditOrder("secretary", "PENDING_PAYMENT")).toBe(true);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
     expect(canEditOrder("owner", "CANCELLED")).toBe(false);
+    expect(canEditOrder("owner", "HOLD")).toBe(false); // a phone cart still being built (deep audit, Dec 1)
     for (const s of ["DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(true);
     const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
     await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, id));

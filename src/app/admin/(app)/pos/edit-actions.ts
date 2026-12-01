@@ -77,7 +77,7 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  if (!canEditOrder(session.role, o.status)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  if (!canEditOrder(session.role, o.status)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
