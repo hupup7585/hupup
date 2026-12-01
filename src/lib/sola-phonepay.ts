@@ -726,17 +726,29 @@ export function phonePayDirectDial(
 export const PHONEPAY_NOT_REACHED = ["failed", "busy", "no-answer", "canceled"];
 
 /** The payment call on the main account ends for sure (it normally already has when the Dial action runs). */
-export async function endMainPayLeg(sid: string | null | undefined) {
+export async function endMainPayLeg(sid: string | null | undefined, waitMs = END_LEG_WAIT_MS) {
   if (!sid) return;
-  try {
-    const { getTwilio } = await import("@/lib/twilio-client");
-    const c = getTwilio();
-    const leg = c ? await c.calls(sid).fetch() : null;
-    if (c && leg && !["completed", "canceled", "failed", "busy", "no-answer"].includes(leg.status)) await c.calls(sid).update({ status: "completed" });
-  } catch {
-    /* already over */
+  const job = (async () => {
+    try {
+      const { getTwilio } = await import("@/lib/twilio-client");
+      const c = getTwilio();
+      const leg = c ? await c.calls(sid).fetch() : null;
+      if (c && leg && !["completed", "canceled", "failed", "busy", "no-answer"].includes(leg.status)) await c.calls(sid).update({ status: "completed" });
+    } catch {
+      /* already over */
+    }
+  })();
+  // Payment-path audit (Dec 1, 2026): a slow Twilio never holds the caller's line (Twilio waits 15 seconds for our answer):
+  // after waitMs the hang-up goes on after the reply
+  let done = false;
+  await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, waitMs))]);
+  if (!done) {
+    const { runLater } = await import("@/lib/speech-to-text");
+    runLater(() => job);
   }
 }
+/** How long the caller's line waits for Twilio to hang up an old Sola call (the rest finishes after the reply). */
+export const END_LEG_WAIT_MS = 3_000;
 
 type DialTarget = { number: (attrs: { sendDigits?: string }, phone: string) => unknown };
 type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };

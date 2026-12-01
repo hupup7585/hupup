@@ -65,3 +65,26 @@ describe("Phone Line item 3: the caller is never left past Twilio's 15 seconds",
     expect(Date.now() - t0).toBeLessThan(ANSWER_BUDGET_MS + 1_000);
   }, 30_000);
 });
+
+describe("payment-path audit (Dec 1, 2026): hanging up an old Sola call never holds the caller's line", () => {
+  it("Twilio slow: endMainPayLeg returns after about 3 seconds; the hang-up still goes on", async () => {
+    const { setTwilioForTests } = await import("@/lib/twilio-client");
+    const { END_LEG_WAIT_MS, endMainPayLeg } = await import("@/lib/sola-phonepay");
+    let ended = false;
+    setTwilioForTests({
+      calls: () => ({
+        fetch: () => new Promise((r) => setTimeout(() => r({ status: "in-progress" }), 4_000)),
+        update: async () => ((ended = true), {}),
+      }),
+    });
+    try {
+      const t0 = Date.now();
+      await endMainPayLeg("CAslow");
+      expect(Date.now() - t0).toBeLessThan(END_LEG_WAIT_MS + 500);
+      await new Promise((r) => setTimeout(r, 1_500));
+      expect(ended).toBe(true); // finished after the reply
+    } finally {
+      setTwilioForTests(undefined);
+    }
+  }, 15_000);
+});
