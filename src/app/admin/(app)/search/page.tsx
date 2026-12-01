@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <span className="w-32 shrink-0 font-bold">Order Number {orderNumber(o.id)}</span>
                 <span className="min-w-0 flex-1 truncate">{name ?? "No name"}{phone ? ` · ${formatPhone(phone)}` : ""}{o.deliveryAddress ? ` · ${o.deliveryAddress}` : ""}</span>
                 <span className="shrink-0 text-muted"><DualDate iso={o.eventDate} style="short" /></span>
-                <StatusBadge status={o.status} />
+                <StatusBadge status={o.status} paidCents={o.paidCents} />
               </Link></li>
             ))}
           </Section>

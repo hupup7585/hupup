@@ -492,7 +492,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           canChargeCard={staff.role === "owner" || staff.role === "secretary"}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
-          isOwner={staff.role === "owner"}
+          canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
         />
       </div>
     </div>

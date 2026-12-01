@@ -34,8 +34,8 @@ export default function OrderActions(props: {
   paidCents?: number;
   /** The customer's saved home address (the billing box "... the home address") */
   homeAddress?: string | null;
-  /** Owner: a cancel asks to refund the card money (decision, Nov 30, 2026, 10:05 PM ET) */
-  isOwner?: boolean;
+  /** Owner, or a Secretary the Owner allowed to refund: a cancel asks to refund the card money (Nov 30, 2026, 10:05 PM ET) */
+  canRefund?: boolean;
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
@@ -72,7 +72,7 @@ export default function OrderActions(props: {
                   const r = await updateStatusAction(props.orderId, n.status, reason);
                   if (r.ok) setReason("");
                   // Decision (Abraham, Nov 30, 2026, 10:05 PM ET): right after the cancel, the Owner is asked to refund the card money
-                  if (r.ok && n.status === "CANCELLED" && props.isOwner) {
+                  if (r.ok && n.status === "CANCELLED" && props.canRefund) {
                     const offer = await refundOfferAction(props.orderId);
                     if (offer && offer.cards.length) setRefundAsk(offer);
                   }
