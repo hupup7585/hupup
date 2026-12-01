@@ -3317,7 +3317,9 @@ const handlers: Record<string, Handler> = {
       }
       return out;
     };
-    const dayItems = (d: string) => grouped(d).map((l) => (l.qty === 1 ? `one ${said(l)}` : `${l.qty} ${said(l)}`)).join(" and ");
+    // Hotline A item 42: two or more are said in the plural ("2 paddle boats", not "2 Paddle Boat"), and an add-on named
+    // with its own count is said as named for one ("500 Ocean Balls", not "one 500 Ocean Balls"), as the cart says them
+    const dayItems = (d: string) => grouped(d).map((l) => (l.qty === 1 ? (!laserSetName(l.name, 1) && /^\d/.test(l.name.trim()) ? l.name : `one ${said(l)}`) : `${l.qty} ${countedName(l.qty, l.name)}`)).join(" and ");
     const last = days[days.length - 1];
     const items = [...days.slice(0, -1).map((d) => `${dayItems(d)} for ${spokenDate(d)}`), dayItems(last)].join(", and ");
     sp(g, ctx, "resume_offer", { items, date: spokenDate(last) });
@@ -3410,7 +3412,11 @@ const handlers: Record<string, Handler> = {
     const t = lines.findIndex((l) => l.state === "taken");
     if (t >= 0) {
       const l = lines[t];
-      lines[t] = { ...l, state: "done" };
+      // Hotline A item 43: every old item no longer free is named (the approved just_booked line, one per item), not
+      // only the first; then the item taken menu for the first one, as before
+      const taken = lines.map((x, j) => ({ x, j })).filter(({ x }) => x.state === "taken");
+      if (taken.length > 1) for (const { x } of taken) sp(vr, ctx, "just_booked", { item: x.name });
+      for (const { j } of taken) lines[j] = { ...lines[j], state: "done" };
       await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
       return back(vr, "booked", { p: l.p, d: l.d }); // the one item taken prompt (Nov 20, 2026)
     }
