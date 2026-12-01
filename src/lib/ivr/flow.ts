@@ -5461,7 +5461,9 @@ const handlers: Record<string, Handler> = {
     if (quote && !quote.ok && quote.reason === "not_found") {
       // The house could not be found on the map (Abraham, Nov 15, 2026): ask for the address again
       await updateSession(ctx.callSid, { data: { heard: undefined } }, ctx.session);
-      sp(vr, ctx, "address_not_found");
+      // Hotline A item 6: address_not_found still waits for Abraham's OK (it played nothing); until then the approved
+      // address-steps line "We are sorry, we could not find that address. Please try again." (addr_not_found)
+      sp(vr, ctx, promptWaiting(ctx.prompts, "address_not_found") ? "addr_not_found" : "address_not_found");
       return back(vr, "ask", { f: "address" });
     }
     if (quote && !quote.ok) {
