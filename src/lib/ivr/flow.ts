@@ -8,7 +8,7 @@ import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
 import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords } from "@/lib/ivr/balloon-menu";
-import { formatPhone, last4, spokenDigits, toE164 } from "@/lib/phone";
+import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
@@ -753,7 +753,7 @@ async function payLegPossible() {
  */
 async function orderTextsAgreed(ctx: Ctx, orderId: number): Promise<boolean> {
   const full = orderId ? await getOrderWithItems(orderId) : null;
-  const phone = (full ? orderTextPhone(full.order, full.customer) : null) ?? ctx.session?.data.phone ?? toE164(ctx.from);
+  const phone = (full ? orderTextPhone(full.order, full.customer) : null) ?? ctx.session?.data.phone ?? usPhone(ctx.from);
   if (!phone) return false;
   if ((ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "existing") && (!ctx.session?.data.phone || ctx.session.data.phone === phone)) return true;
   return (await consentState(phone)).transactional?.action === "opt_in";
@@ -2861,7 +2861,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return p === "pay" ? back(vr, "paylink", { o }) : p === "conf" ? back(vr, "pay-approved-text", { o }) : p === "promo" ? back(vr, "promo-consent") : back(vr, "catalog");
     if (d === "1") {
-      const to = toE164(ctx.from);
+      const to = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 14: a hidden or foreign caller ID types a number
       return to ? txSend(ctx, vr, p, to) : back(vr, "tx-enter", { p, o });
     }
     if (d === "2") return back(vr, "tx-enter", { p, o });
@@ -5332,7 +5332,7 @@ const handlers: Record<string, Handler> = {
     if (!order) return cartGone(vr, ctx);
     if (ctx.body.Digits === "1") {
       // Text the Terms link (only with order-text consent from this call or before).
-      const phone = ctx.session?.data.phone ?? toE164(ctx.from);
+      const phone = ctx.session?.data.phone ?? usPhone(ctx.from);
       const consented = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "existing" || (phone ? (await consentState(phone)).transactional?.action === "opt_in" : false);
       // Deep check 09:00 P38: texted once per call; pressing 1 again plays the same "we just texted you the link" line
       // without another text (it used to send one more text on every press)
@@ -5372,7 +5372,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async phone(ctx, vr) {
-    const from = toE164(ctx.from);
+    const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 14: a hidden or foreign caller ID types a number
     if (!from) return back(vr, "phone-enter");
     const g = keypad(vr, url("phone-choice"));
     sp(g, ctx, "phone_confirm", { last4: spokenDigits(last4(from)).replace(/ /g, ", ") });
@@ -5384,7 +5384,9 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return back(vr, "cart"); // star: one step back (Nov 20, 2026)
     if (d === "1") {
-      await updateSession(ctx.callSid, { data: { phone: toE164(ctx.from)! } }, ctx.session);
+      const from = usPhone(ctx.session?.fromNumber ?? ctx.from);
+      if (!from) return back(vr, "phone-enter");
+      await updateSession(ctx.callSid, { data: { phone: from } }, ctx.session);
       return back(vr, "sms-consent");
     }
     if (d === "2") return back(vr, "phone-enter");
@@ -5441,7 +5443,7 @@ const handlers: Record<string, Handler> = {
    */
   async "sms-consent"(ctx, vr) {
     // Abraham, Nov 27, 2026, 1:06 AM: Box 49 in every booking right after Box 34, for the calling number
-    const phone = ctx.session?.data.phone ?? toE164(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
+    const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
     if (!phone) return toFinalize(vr, ctx);
     if (!ctx.session?.data.phone) await updateSession(ctx.callSid, { data: { phone } }, ctx.session);
     if (!ctx.query.get("n")) {
@@ -5462,7 +5464,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async "sms-consent-answer"(ctx, vr) {
-    const phone = ctx.session?.data.phone ?? toE164(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
+    const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
     if (!phone) return toFinalize(vr, ctx);
     const d = ctx.query.get("none") ? "" : ctx.body.Digits ?? "";
     if (d === "*") return back(vr, "directions"); // star: one step back, Box 34
@@ -6316,7 +6318,7 @@ const handlers: Record<string, Handler> = {
    * replied STOP, or the order is not paid. Order-text consent and STOP rules are unchanged; the JOIN invite stays off.
    */
   async "promo-consent"(ctx, vr) {
-    const caller = toE164(ctx.from);
+    const caller = usPhone(ctx.session?.fromNumber ?? ctx.from);
     const id = ctx.session?.data.placedOrderId;
     const group = id ? await getPaymentGroup(id) : null;
     if (!caller || !group || !group.paid) return back(vr, "goodbye"); // only after a real payment (Hark's 2nd check, A2)
@@ -6349,7 +6351,7 @@ const handlers: Record<string, Handler> = {
   async "promo-which-answer"(ctx, vr) {
     const d = ctx.body.Digits;
     if (d === "1") {
-      const caller = toE164(ctx.from);
+      const caller = usPhone(ctx.session?.fromNumber ?? ctx.from);
       if (!caller) return back(vr, "promo-enter"); // caller ID withheld: type the number instead
       return promoSend(ctx, vr, caller, "caller");
     }
