@@ -43,7 +43,7 @@ describe("Google sign-in", () => {
     expect(form).toContain("Continue with Google");
     expect(form).toContain('data-not-active="google-login"');
     // the other ways stay
-    for (const w of ["Password", "Code by email", "Code by text"]) expect(form).toContain(`"${w}"`);
+    for (const w of ["Password", "Code by Email", "Code by Text"]) expect(form).toContain(`"${w}"`);
   });
   it("only a verified email, from Google, for our app, not expired", () => {
     expect(emailFromIdToken(token(good), CLIENT)).toBe("sara.k@gmail.com");

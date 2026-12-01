@@ -34,23 +34,23 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <PrintButton />
         {doc.status !== "draft" && doc.status !== "void" && (
           <span className="flex flex-wrap items-center gap-2" data-invoice-share>
-            <CopyLink url={invoiceCustomerLink(doc.id)} label="Copy customer link" />
+            <CopyLink url={invoiceCustomerLink(doc.id)} label="Copy Customer Link" />
             {doc.customerEmail && (
               <form action={I.emailDocAction}>
                 <input type="hidden" name="id" value={doc.id} />
-                <button className="btn-ghost">Email to customer</button>
+                <button className="btn-ghost">Email to Customer</button>
               </form>
             )}
           </span>
         )}
         {doc.status === "draft" && <form action={I.issueDocAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Issue</button></form>}
-        {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn into an invoice</button></form>}
+        {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn Into an Invoice</button></form>}
         {doc.kind === "invoice" && doc.status === "open" && (
           <form action={I.manualStatusAction} className="flex flex-wrap items-center gap-1">
             <input type="hidden" name="id" value={doc.id} />
-            <select name="status" defaultValue={doc.manualStatus ?? ""} className="input w-36 py-1 text-sm"><option value="">Normal</option><option value="disputed">Disputed</option><option value="written_off">Written off</option><option value="refunded">Refunded</option></select>
+            <select name="status" defaultValue={doc.manualStatus ?? ""} className="input w-36 py-1 text-sm"><option value="">Normal</option><option value="disputed">Disputed</option><option value="written_off">Written Off</option><option value="refunded">Refunded</option></select>
             <input name="reason" placeholder="Reason for the status" aria-label="Reason for the status" className="input w-48 py-1 text-sm" />
-            <button className="text-sm font-bold text-navy">Set status</button>
+            <button className="text-sm font-bold text-navy">Set Status</button>
           </form>
         )}
         {doc.status !== "void" && (

@@ -115,3 +115,23 @@ describe("pay page labels", () => {
     expect(fs.readFileSync("src/lib/phone-receipt.ts", "utf8")).toContain("receiptGrouping(input.orderId, input.amountCents)");
   });
 });
+
+describe("Admin plan (Nov 28, 2026): the Mutze Shabbes pickup sentence is an editable message", () => {
+  it("defaults to the approved words; the Owner's words (with {time}) show on the pay page; other rentals keep 9:00 AM", async () => {
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    const { pickupSentenceFor } = await import("@/lib/pay-breakdown");
+    const { db, schema } = await import("@/lib/db");
+    expect(PROMPTS.msg_pay_mutze_pickup).toMatchObject({ group: "Texts and emails", message: true, vars: ["time"], text: "Please have the rental outside your door on Mutze Shabbes {time}." });
+    const s = await getSettings();
+    const time = mutzePickupTime("2026-12-12", s as never)!;
+    expect(await pickupSentenceFor([{ pickupDate: "2026-12-12" }], s as never)).toBe(`Please have the rental outside your door on Mutze Shabbes ${time}.`);
+    expect(await pickupSentenceFor([{ pickupDate: "2026-12-14" }], s as never)).toBe(PICKUP_9AM_SENTENCE);
+    await db.insert(schema.voicePrompts).values({ key: "msg_pay_mutze_pickup", text: "Please have it outside on Mutze Shabbes by {time}." });
+    try {
+      h.orders = [day(7, { eventDate: "2026-12-11", pickupDate: "2026-12-12", subtotalCents: 15000, totalCents: 15000 }, [{ qty: 1, name: "Castle", unitPriceCents: 15000 }])];
+      expect(await page()).toContain(`Please have it outside on Mutze Shabbos by ${time}.`); // written: Shabbos (live, Nov 30)
+    } finally {
+      await db.delete(schema.voicePrompts);
+    }
+  });
+});

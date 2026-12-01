@@ -34,7 +34,7 @@ export default function CatalogEmailForm({ name, auto, subject, body }: { name: 
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save"}</button>
         <button className="btn-ghost" name="reset" value="1" disabled={pending} data-catalog-email-reset>
-          Back to the approved wording
+          Back to the Approved Wording
         </button>
         {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}
       </div>

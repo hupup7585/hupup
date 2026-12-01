@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ServiceAreaC from "@/components/site/ServiceAreaC";
 import { SERVICE_AREA } from "@/lib/site-copy";
-import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+import { siteWordsFrom } from "@/lib/site-words";
 
 /*
  * Abraham (Nov 30, 2026, 11:16 PM ET, via Hark): the delivery-price block in the home page's Service Area section is
@@ -14,7 +14,7 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 const c = {
   serviceArea: SERVICE_AREA,
   phoneE164: "+18457777585",
-  words: { serviceAreaDeliveryNote: SITE_WORD_DEFAULTS.siteServiceAreaDeliveryNote },
+  words: siteWordsFrom({}), // the starting words (Admin-editable since website W7)
 } as never;
 const html = renderToStaticMarkup(createElement(ServiceAreaC, { c })).replace(/&#x27;/g, "'").replace(/ /g, " ");
 

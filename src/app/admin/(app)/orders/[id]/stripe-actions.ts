@@ -6,16 +6,17 @@ import { parseMoneyToCents } from "@/lib/money";
 import { sendDisputeEvidence } from "@/lib/stripe-ops";
 import { RefundError, refundOrder } from "@/lib/refunds";
 import { orderPath } from "@/lib/order-path";
+import { refundBalanceMode } from "@/lib/balance-due";
 
 type R = { ok: boolean; message: string };
 
 /** Refund full or part of a Stripe phone payment (Owner only; the button asks to confirm first). */
-export async function refundAction(orderId: number, kind: "full" | "part", amount: string): Promise<R> {
+export async function refundAction(orderId: number, kind: "full" | "part", amount: string, mode?: string): Promise<R> {
   const s = await requireOwner();
   const cents = kind === "full" ? "full" : parseMoneyToCents(amount);
   if (cents === null) return { ok: false, message: "Enter the amount to refund." };
   try {
-    const r = await refundOrder(orderId, cents, s.userId);
+    const r = await refundOrder(orderId, cents, s.userId, undefined, refundBalanceMode(mode)); // decision 88 / D17
     revalidatePath("/admin", "layout");
     return { ok: true, message: `Refunded $${(r.amountCents / 100).toFixed(2)}.` };
   } catch (e) {

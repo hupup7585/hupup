@@ -53,22 +53,32 @@ describe("section kickers: the softer navy, still WCAG AA", () => {
 
   it("each section title names its background, matching the section it sits in", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toMatch(/<section id="rentals" className="[^"]*bg-white[\s\S]*?<SectionTitle kicker="What we rent" title="Our Rentals" \/>/);
-    expect(page).toMatch(/<section id="how-it-works" className="[^"]*bg-white[\s\S]*?<SectionTitle kicker="Booking is easy" title="How It Works" \/>/);
-    expect(page).toMatch(/<section id="contact" className="[^"]*bg-white[\s\S]*?<SectionTitle kicker="Get in touch" title="Contact Us" \/>/);
-    expect(page).toMatch(/<section id="hours"[^>]*bg-hu-tint[\s\S]*?<SectionTitle kicker="When to reach us" title="Our Hours" on="tint" \/>/);
+    // the words come from Admin (website W6 / W7); each white section leaves `on` at its default
+    const titleIn = (html: string, sectionStart: RegExp) => {
+      const at = html.search(sectionStart);
+      expect(at, String(sectionStart)).toBeGreaterThan(-1);
+      return html.slice(at).match(/<SectionTitle [^>]*\/>/)![0];
+    };
+    for (const id of ["rentals", "how-it-works", "contact"]) {
+      expect(page).toMatch(new RegExp(`<section id="${id}" className="[^"]*bg-white`));
+      expect(titleIn(page, new RegExp(`<section id="${id}"`)), id).not.toMatch(/ on="/);
+    }
+    expect(page).toMatch(/<section id="hours"[^>]*bg-hu-tint/);
+    expect(titleIn(page, /<section id="hours"/)).toContain('on="tint"');
     const stay = readFileSync("src/components/site/StayInformed.tsx", "utf8");
-    expect(stay).toMatch(/bg-hu-tint[\s\S]*<SectionTitle kicker="Never miss a deal" title="Stay Informed" on="tint" \/>/);
+    expect(stay).toMatch(/bg-hu-tint/);
+    expect(titleIn(stay, /<section id="stay-informed"/)).toContain('on="tint"');
     for (const f of ["src/components/site/ServiceArea.tsx", "src/components/site/ServiceAreaC.tsx"]) {
       const src = readFileSync(f, "utf8");
-      expect(src, f).toMatch(/bg-hu-sky[\s\S]*<SectionTitle kicker="Right to your door" title="Service Area" on="sky" \/>/);
+      expect(src, f).toMatch(/<section [^>]*bg-hu-sky/);
+      expect(titleIn(src, /<section /), f).toContain('on="sky"');
     }
   });
 
   it("the other small eyebrows on white cards use the same soft color (Service Area cards, the hero's Call to Book)", () => {
     for (const f of ["src/components/site/ServiceArea.tsx", "src/components/site/ServiceAreaC.tsx"]) expect(readFileSync(f, "utf8"), f).toMatch(/const EYEBROW = "[^"]*text-hu-deep\/70"/);
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain('<p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">Call to Book</p>');
+    expect(page).toContain('<p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">{titleCase(w.labels.callCard)}</p>');
     expect(page).toContain('<p className="text-sm font-extrabold tracking-[0.18em] text-hu-deep/70">{titleCase(step)}</p>');
   });
 });

@@ -44,7 +44,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const show = (k: string, v: unknown) => (k === "assignedTo" ? (v ? names.get(Number(v)) ?? `Number ${v}` : "Unassigned") : k === "status" ? STATUS_LABEL[String(v)] ?? v : k === "priority" ? PRIORITY_LABEL[String(v)] ?? v : v === null || v === "" ? "—" : String(v));
   return (
     <div className="w-full" data-task-detail>
-      <Link href="/admin/tasks" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-navy"><ArrowLeft className="h-4 w-4" aria-hidden /> All tasks</Link>
+      <Link href="/admin/tasks" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-navy"><ArrowLeft className="h-4 w-4" aria-hidden /> All Tasks</Link>
       <h1 className="mb-1 text-2xl font-black">{t.title}</h1>
       <p className={`mb-4 text-sm ${overdue ? "font-bold text-[#C83A2F]" : "text-muted"}`}>
         {STATUS_LABEL[t.status]} · {PRIORITY_LABEL[t.priority]} priority · {t.assignedTo ? names.get(t.assignedTo) : "Unassigned"}
@@ -58,7 +58,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           <input type="hidden" name="id" value={t.id} />
           {edit && <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-semibold text-muted">Title</span><input name="title" defaultValue={t.title} required className="input" /></label>}
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Status</span>
-            <select name="status" defaultValue={t.status} className="input"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select>
+            <select name="status" defaultValue={t.status} className="input"><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="done">Done</option></select>
           </label>
           {edit && (
             <>
@@ -67,7 +67,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               </label>
               <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Deadline</span><input type="date" name="dueDate" defaultValue={t.dueDate ?? ""} className="input" /></label>
               <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Time</span><input type="time" name="dueTime" defaultValue={t.dueTime ?? ""} className="input" /></label>
-              <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Assigned to</span>
+              <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Assigned To</span>
                 <select name="assignedTo" defaultValue={t.assignedTo ?? ""} className="input"><option value="">Unassigned</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
               </label>
               <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Booking #</span><input name="orderId" defaultValue={t.orderId ? orderNumber(linkedOrderId(t.orderId)) : ""} inputMode="numeric" className="input" /></label>
@@ -78,7 +78,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             </>
           )}
           {!edit && t.notes && <p className="text-sm sm:col-span-2">{t.notes}</p>}
-          {t.orderId && <p className="text-sm sm:col-span-2">Booking: <Link className="font-bold text-navy underline" href={orderPath(linkedOrderId(t.orderId))}>Booking number {orderNumber(linkedOrderId(t.orderId))}</Link></p>}
+          {t.orderId && <p className="text-sm sm:col-span-2">Booking: <Link className="font-bold text-navy underline" href={orderPath(linkedOrderId(t.orderId))}>Booking Number {orderNumber(linkedOrderId(t.orderId))}</Link></p>}
           <div><button className="btn-dark">Save</button></div>
         </form>
       </section>
@@ -107,7 +107,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
         </ul>
         <form action={addSubtaskAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="parentId" value={t.id} />
-          <label className="block min-w-[200px] flex-1 text-sm"><span className="mb-1 block font-semibold text-muted">New subtask</span><input name="title" required className="input" /></label>
+          <label className="block min-w-[200px] flex-1 text-sm"><span className="mb-1 block font-semibold text-muted">New Subtask</span><input name="title" required className="input" /></label>
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Deadline</span><input type="date" name="dueDate" className="input" /></label>
           <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Time</span><input type="time" name="dueTime" className="input" /></label>
           <button className="btn-dark">Add</button>
@@ -118,13 +118,13 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
         <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Timer className="h-5 w-5 text-navy" aria-hidden /> Time</h2>
         <div className="mb-4 flex flex-wrap items-end gap-4">
           {myRunning ? (
-            <form action={stopTimerAction}><input type="hidden" name="logId" value={myRunning.id} /><button className="btn-dark inline-flex items-center gap-2"><Square className="h-4 w-4" aria-hidden /> Stop timer</button></form>
+            <form action={stopTimerAction}><input type="hidden" name="logId" value={myRunning.id} /><button className="btn-dark inline-flex items-center gap-2"><Square className="h-4 w-4" aria-hidden /> Stop Timer</button></form>
           ) : (
-            <form action={startTimerAction}><input type="hidden" name="taskId" value={t.id} /><button className="btn-dark inline-flex items-center gap-2"><Play className="h-4 w-4" aria-hidden /> Start timer</button></form>
+            <form action={startTimerAction}><input type="hidden" name="taskId" value={t.id} /><button className="btn-dark inline-flex items-center gap-2"><Play className="h-4 w-4" aria-hidden /> Start Timer</button></form>
           )}
           <form action={logHoursAction} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="taskId" value={t.id} />
-            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Or enter hours</span><input name="hours" inputMode="decimal" placeholder="1.5" className="input w-24" /></label>
+            <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Or Enter Hours</span><input name="hours" inputMode="decimal" placeholder="1.5" className="input w-24" /></label>
             <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">Day</span><input type="date" name="date" className="input" /></label>
             {staff.role === "owner" && (
               <label className="block text-sm"><span className="mb-1 block font-semibold text-muted">For</span>

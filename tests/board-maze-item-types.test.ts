@@ -9,7 +9,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db, schema } from "@/lib/db";
-import { isLaserAddon, orderHasMaze, reserveItem } from "@/lib/orders";
+import { createOrderWithItems, isLaserAddon, orderHasMaze, productsHaveMaze, reserveItem } from "@/lib/orders";
 import { saveSetting } from "@/lib/settings";
 
 async function setup(names: { maze: string; mazeCat: string; addon: string; addonCat: string }) {
@@ -43,6 +43,28 @@ describe("maze and add-on packs follow Catalog > Item types", () => {
     const m = await hold(x.maze.id, null, "2027-06-08");
     expect(await orderHasMaze(db, (m as { orderId: number }).orderId)).toBe(true);
     expect((await hold(x.pack.id, (m as { orderId: number }).orderId, "2027-06-08")).ok).toBe(true);
+    await saveSetting("itemTypes" as never, "" as never);
+  });
+
+  /* Admin bug 4 (Dec 1, 2026): New booking (createOrderWithItems, all items at once) decided "needs a maze" by the item
+     name ("maze" in a laser category). It now uses the Owner's Item types, the same rule as orderHasMaze. */
+  it("New booking (whole order at once) follows the Owner's Item types for the maze", async () => {
+    const x = await setup({ maze: "Big Fort 2", mazeCat: "Battle Arenas 2", addon: "Extra Blasters 2", addonCat: "Blaster Packs 2" });
+    await saveSetting("itemTypes" as never, JSON.stringify({ categories: { [x.mc.id]: "laser_tag", [x.ac.id]: "laser_addons" }, products: { [x.maze.id]: "maze_six" } }) as never);
+    expect(await productsHaveMaze(db, [x.maze.id])).toBe(true);
+    expect(await productsHaveMaze(db, [x.pack.id])).toBe(false);
+    // the add-on pack alone: still refused
+    expect(await createOrderWithItems({ items: [{ productId: x.pack.id, qty: 1 }], eventDate: "2027-06-09", channel: "POS", status: "CONFIRMED" })).toMatchObject({ ok: false, reason: "needs_maze" });
+    // with the Owner's maze (no "maze" in its name): accepted (was refused before the fix)
+    const both = await createOrderWithItems({ items: [{ productId: x.maze.id, qty: 1 }, { productId: x.pack.id, qty: 1 }], eventDate: "2027-06-09", channel: "POS", status: "CONFIRMED" });
+    expect(both.ok).toBe(true);
+    await saveSetting("itemTypes" as never, "" as never);
+  });
+  it("New booking: an item named 'maze' that the Owner typed as guns only is not a maze", async () => {
+    const x = await setup({ maze: "Maze Guns Only", mazeCat: "Laser Tag 3", addon: "Extra Guns 3", addonCat: "Laser Tag Add-ons 3" });
+    await saveSetting("itemTypes" as never, JSON.stringify({ categories: { [x.mc.id]: "laser_tag", [x.ac.id]: "laser_addons" }, products: { [x.maze.id]: "six_guns" } }) as never);
+    const r = await createOrderWithItems({ items: [{ productId: x.maze.id, qty: 1 }, { productId: x.pack.id, qty: 1 }], eventDate: "2027-06-10", channel: "POS", status: "CONFIRMED" });
+    expect(r).toMatchObject({ ok: false, reason: "needs_maze" });
     await saveSetting("itemTypes" as never, "" as never);
   });
 });

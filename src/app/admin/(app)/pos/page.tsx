@@ -62,7 +62,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       {staff.role === "owner" && (
         /* Settings plan step 4 (Owner only): a tick per payment choice on New booking */
         <details className="card mt-6 p-4" data-pay-choices open={ok || err ? true : undefined}>
-          <summary className="cursor-pointer font-bold">Payment choices{payOff.length ? ` (${payOff.length} switched off)` : ""}</summary>
+          <summary className="cursor-pointer font-bold">Payment Choices{payOff.length ? ` (${payOff.length} Switched Off)` : ""}</summary>
           <p className="mt-1 text-sm text-muted">Tick the payment choices staff can use on New booking. An unticked choice is not shown and cannot be used. Keep at least one ticked. Bookings already made are not changed.</p>
           {ok && <p className="mt-1 text-sm font-bold text-navy" data-pay-choices-ok>{ok}</p>}
           {err && <p className="mt-1 text-sm font-bold text-[#C83A2F]" role="alert">{err}</p>}
@@ -75,7 +75,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
                 </label>
               ))}
             </div>
-            <button className="btn mt-3" type="submit">Save payment choices</button>
+            <button className="btn mt-3" type="submit">Save Payment Choices</button>
           </form>
         </details>
       )}

@@ -103,12 +103,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <div className="flex flex-wrap gap-2 text-sm">
           {phone && <a className="btn-ghost" href={`tel:${phone}`}>Call {formatPhone(phone)}</a>}
           {phone && <Link className="btn-ghost" href={`/admin/messages?p=${encodeURIComponent(phone)}`}>Texts</Link>}
-          <Link className="btn" href="/admin/pos">+ New booking</Link>
+          <Link className="btn" href="/admin/pos">+ New Booking</Link>
           {staff.role === "owner" && (
             <form action={setTestEntryAction}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="isTest" value={c.isTest ? "0" : "1"} />
-              <ConfirmSubmit message={c.isTest ? "Mark this customer as real (not a test entry)?" : "Mark this customer as a test entry? Test entries get no promo texts."} className="btn-ghost">{c.isTest ? "Not a test entry" : "Mark as test entry"}</ConfirmSubmit>
+              <ConfirmSubmit message={c.isTest ? "Mark this customer as real (not a test entry)?" : "Mark this customer as a test entry? Test entries get no promo texts."} className="btn-ghost">{c.isTest ? "Not a Test Entry" : "Mark as Test Entry"}</ConfirmSubmit>
             </form>
           )}
         </div>
@@ -143,7 +143,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 {/* Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time; logged on the order */}
                 {o.status !== "CANCELLED" && (
                   <form action={sendOrderInvoiceAction.bind(null, o.id)} data-customer-send-invoice>
-                    <ConfirmSubmit message={`Email the invoice for order ${orderNumber(o.id)} to ${c.email || "the customer"}?`} className="text-sm font-semibold text-navy underline">Send invoice</ConfirmSubmit>
+                    <ConfirmSubmit message={`Email the invoice for order ${orderNumber(o.id)} to ${c.email || "the customer"}?`} className="text-sm font-semibold text-navy underline">Send Invoice</ConfirmSubmit>
                   </form>
                 )}
               </li>
@@ -151,7 +151,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </ul>
           {staff.role === "owner" && (
             <p className="mt-3 text-sm" data-customer-new-invoice>
-              <Link className="font-semibold text-navy underline" href="/admin/bookkeeping?tab=invoices">New invoice for any amount</Link>{" "}
+              <Link className="font-semibold text-navy underline" href="/admin/bookkeeping?tab=invoices">New Invoice for Any Amount</Link>{" "}
               <span className="text-muted">(Bookkeeping, Invoices: free lines with your own description and price, discount, tax, then issue and email it).</span>
             </p>
           )}
@@ -164,7 +164,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         if (!files.length) return null;
         return (
           <div className="card mt-4 p-5" data-customer-text-files>
-            <h2 className="mb-1 text-lg font-black">Files from texts ({files.length})</h2>
+            <h2 className="mb-1 text-lg font-black">Files From Texts ({files.length})</h2>
             <p className="text-sm text-muted">Pictures and files sent to or received from this customer by text.</p>
             <MessageFiles files={files} />
           </div>
@@ -201,7 +201,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         )}
         {consent.history.length > 0 && (
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm font-semibold">Consent history ({consent.history.length}), kept as proof</summary>
+            <summary className="cursor-pointer text-sm font-semibold">Consent History ({consent.history.length}), Kept as Proof</summary>
             <ul className="mt-2 divide-y divide-line text-sm">
               {consent.history.map((h) => (
                 <li key={h.id} className="py-2">

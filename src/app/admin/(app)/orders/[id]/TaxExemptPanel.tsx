@@ -25,7 +25,7 @@ export default function TaxExemptPanel(props: { orderId: number; taxExempt: bool
       <label className="flex items-start gap-2 text-sm font-semibold">
         <input type="checkbox" className="mt-1" checked={on} onChange={(e) => setOn(e.target.checked)} />
         <span>
-          Tax exempt
+          Tax Exempt
           <span className="block text-xs font-normal text-muted">{EXEMPT_EXPLAIN}</span>
         </span>
       </label>
@@ -37,7 +37,7 @@ export default function TaxExemptPanel(props: { orderId: number; taxExempt: bool
       )}
       {(on !== props.taxExempt || number !== props.exemptNumber) && (
         <button className="btn-dark mt-3" disabled={pending} onClick={() => run(() => setTaxExemptAction(props.orderId, on, on ? number : ""))}>
-          {on ? "Save: no sales tax" : "Save: charge sales tax again"}
+          {on ? "Save: No Sales Tax" : "Save: Charge Sales Tax Again"}
         </button>
       )}
       {props.taxExempt && (
@@ -58,11 +58,11 @@ export default function TaxExemptPanel(props: { orderId: number; taxExempt: bool
           <form action={(fd) => run(() => uploadExemptFileAction(fd))} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="orderId" value={props.orderId} />
             <input type="file" name="file" accept="application/pdf,image/*" className="input max-w-xs" required />
-            <button className="btn-ghost" disabled={pending}>{props.fileName ? "Replace the certificate" : "Attach the certificate"}</button>
+            <button className="btn-ghost" disabled={pending}>{props.fileName ? "Replace the Certificate" : "Attach the Certificate"}</button>
           </form>
           <div>
             <button className="btn-ghost" disabled={pending} onClick={() => run(() => sendCertificateFormAction(props.orderId))} data-send-certificate-form>
-              Send certificate form
+              Send Certificate Form
             </button>
             <p className="mt-1 text-xs text-muted">{SEND_FORM_EXPLAIN}</p>
             {props.formSentAt && <p className="mt-1 text-xs text-muted">Last sent {new Date(props.formSentAt).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET.</p>}

@@ -48,6 +48,6 @@ describe("the recording library", () => {
   });
   it("the Admin page: Owner only, the counts, each kind explained, search, screen links, edit links", () => {
     const page = readFileSync("src/app/admin/(app)/phone/library/page.tsx", "utf8");
-    for (const s of ["await requireOwner()", "The Counts Add Up", "KIND_HELP", "Not played now", "/admin/phone/screens/", "Edit in Hotline prompts"]) expect(page).toContain(s);
+    for (const s of ["await requireOwner()", "The Counts Add Up", "KIND_HELP", "Not played now", "/admin/phone/screens/", "Edit in Hotline Prompts"]) expect(page).toContain(s);
   });
 });

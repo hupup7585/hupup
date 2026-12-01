@@ -5,6 +5,8 @@ import SiteFooter from "@/components/site/SiteFooter";
 import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import SignUpForm from "./SignUpForm";
+import { titleCase } from "@/lib/title-case";
+import { keepName } from "@/lib/site-copy";
 import { signUpsDisabledReason } from "./actions";
 
 /** Title and description from Admin (website Phase W3, search listing), starting as today's; the rest as before. */
@@ -23,8 +25,8 @@ export default async function TextAlerts() {
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
       <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <h1 className="text-4xl font-extrabold">Get Text Updates</h1>
-        <p className="mt-3 text-lg leading-relaxed">Choose the texts you&rsquo;d like from Hup&nbsp;Up&nbsp;Attractions. You can opt out at any time.</p>
+        <h1 className="text-4xl font-extrabold">{titleCase(c.words.textUpdatesHeading)}</h1>
+        <p className="mt-3 text-lg leading-relaxed">{keepName(c.words.textUpdatesIntro)}</p>
         <div className="mt-8">
           <SignUpForm
             transactionalText={copy.transactional}

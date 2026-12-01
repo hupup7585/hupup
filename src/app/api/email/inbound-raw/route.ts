@@ -1,5 +1,4 @@
-import { inboundEmailSecret } from "@/lib/signed-link";
-import { timingSafeEqual } from "node:crypto";
+import { refuseBadInboundSecret } from "@/lib/inbound-email-health";
 import { receiveRawPiece } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
@@ -9,12 +8,9 @@ export const dynamic = "force-dynamic";
  * pieces of up to 3 MB (?id=<upload id>&i=<piece>&n=<pieces>). Needs the shared INBOUND_EMAIL_SECRET header.
  */
 export async function POST(req: Request) {
-  const secret = inboundEmailSecret();
-  const got = req.headers.get("x-inbound-secret") ?? "";
-  if (!secret || got.length !== secret.length || !timingSafeEqual(Buffer.from(got), Buffer.from(secret))) {
-    console.warn("[inbound email] refused: wrong or missing secret");
-    return new Response("Forbidden", { status: 403 });
-  }
+  // A missing or wrong secret is logged loudly and shown in Admin > Inbox (src/lib/inbound-email-health.ts)
+  const refused = await refuseBadInboundSecret(req, "/api/email/inbound-raw");
+  if (refused) return refused;
   const q = new URL(req.url).searchParams;
   try {
     const r = await receiveRawPiece(q.get("id") ?? "", Number(q.get("i")), Number(q.get("n")), Buffer.from(await req.arrayBuffer()), req.headers.get("x-envelope-from"));

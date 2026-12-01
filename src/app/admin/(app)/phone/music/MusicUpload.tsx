@@ -98,7 +98,7 @@ export default function MusicUpload() {
     <div data-music-upload>
       {/* A real button, like "Upload recording" on Hotline prompts; the file box is visually hidden but reachable */}
       <button type="button" className="btn-dark" disabled={busy} onClick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()} data-music-upload-button>
-        {busy ? "Working..." : "Upload songs"}
+        {busy ? "Working..." : "Upload Songs"}
       </button>
       <input
         type="file"

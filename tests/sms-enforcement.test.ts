@@ -391,3 +391,53 @@ describe("1. published SMS Terms and texts match the system", () => {
 });
 
 void and;
+
+describe("deep check W20a (Dec 1, 2026): a STOP a few ms after a held promotion is picked up cancels it", () => {
+  it("STOP lands right after the run claims the held promotion: canceled, never handed to Twilio", async () => {
+    const p = newPhone();
+    await optIn(p, "marketing");
+    const id = await holdPromo(p);
+    let armed = true;
+    const orig = db.update.bind(db);
+    const spy = vi.spyOn(db, "update").mockImplementation(((t: typeof schema.messages) => {
+      const b = orig(t);
+      if (t !== schema.messages) return b;
+      const set0 = b.set.bind(b);
+      b.set = ((v: { status?: string }) => {
+        const q = set0(v as never);
+        if (v.status !== "sending" || !armed) return q;
+        const w0 = q.where.bind(q);
+        q.where = ((c: never) => {
+          const r = w0(c);
+          const ret0 = r.returning.bind(r);
+          r.returning = ((f: never) =>
+            ret0(f).then(async (rows: unknown) => {
+              armed = false;
+              spy.mockRestore();
+              await inbound(p, "STOP"); // the customer's STOP, milliseconds after the claim
+              return rows;
+            })) as never;
+          return r;
+        }) as never;
+        return q;
+      }) as never;
+      return b;
+    }) as never);
+    try {
+      await sms.processHeldPromotions(new Date("2026-07-02T13:00:00Z"));
+    } finally {
+      spy.mockRestore();
+    }
+    expect(armed).toBe(false); // the STOP really landed after the claim
+    expect(await msgStatus(id)).toBe("canceled");
+    expect(sent.find((x) => x.to === p && /Spring sale/.test(x.body))).toBeUndefined();
+  });
+  it("a claimed text not yet handed to Twilio ('sending') is canceled by the STOP's cancel step", async () => {
+    const p = newPhone();
+    await optIn(p, "marketing");
+    const id = await holdPromo(p);
+    await db.update(schema.messages).set({ status: "sending" }).where(eq(schema.messages.id, id));
+    expect(await sms.cancelQueuedPromotions(p)).toBe(1);
+    expect(await msgStatus(id)).toBe("canceled");
+  });
+});

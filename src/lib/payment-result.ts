@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { sendEmail, sendSms } from "@/lib/notify";
@@ -13,7 +13,10 @@ import { messageDate } from "@/lib/dual-date";
 export async function recordPaymentResult(orderIds: number[], result: "approved" | "declined", last4: string | null, ref: string | null, at = new Date()) {
   if (!orderIds.length) return;
   const safeLast4 = last4 && /^\d{4}$/.test(last4) ? last4 : null;
-  await db.update(schema.orders).set({ paymentResult: result, paymentResultAt: at, cardLast4: safeLast4, updatedAt: at }).where(inArray(schema.orders.id, orderIds));
+  // Deep check Nov 30 21:00 E15: a declined try never stamps "Declined" on a day already paid in full (paid another way
+  // while the caller was on Sola's line, then star with no charge)
+  const notPaid = sql`NOT (${schema.orders.totalCents} IS NOT NULL AND ${schema.orders.paidCents} >= ${schema.orders.totalCents} AND ${schema.orders.paidCents} > 0)`;
+  await db.update(schema.orders).set({ paymentResult: result, paymentResultAt: at, cardLast4: safeLast4, updatedAt: at }).where(result === "declined" ? and(inArray(schema.orders.id, orderIds), notPaid) : inArray(schema.orders.id, orderIds));
   await db.insert(schema.auditLog).values({
     action: result === "approved" ? "payment.approved" : "payment.declined",
     entityType: "order",

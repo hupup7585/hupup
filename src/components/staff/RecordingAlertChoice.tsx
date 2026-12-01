@@ -14,7 +14,7 @@ export default function RecordingAlertChoice({ slot, choice, clipMade, splitPiec
   const name = `alert-${slot}`;
   return (
     <fieldset className="mt-2 rounded-lg border border-[#b3261e]/30 bg-white/70 p-3 text-[#3a1210]" data-alert-choice={slot}>
-      <legend className="px-1 text-sm font-bold">Until recorded, play:</legend>
+      <legend className="px-1 text-sm font-bold">Until Recorded, Play:</legend>
       <label className="flex items-start gap-2 text-sm">
         <input type="radio" name={name} value="A" checked={picked === "A"} onChange={() => setPicked("A")} className="mt-1" />
         <span>
@@ -36,7 +36,7 @@ export default function RecordingAlertChoice({ slot, choice, clipMade, splitPiec
           disabled={pending || picked === choice}
           onClick={() => start(async () => setMsg(await recordingAlertChoiceAction(slot, picked)))}
         >
-          {pending ? "Saving..." : "Save choice"}
+          {pending ? "Saving..." : "Save Choice"}
         </button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{msg.message}</span>}
       </div>

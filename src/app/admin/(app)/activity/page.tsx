@@ -1,6 +1,7 @@
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { likeContains } from "@/lib/filter-params";
 import { requireOwner } from "@/lib/auth";
 import DualDate from "@/components/DualDate";
 import { isValidISO } from "@/lib/dates";
@@ -15,8 +16,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   await requireOwner();
   const sp = await searchParams;
   const conds = [sql`TRUE`];
-  if (sp.who) conds.push(sql`u.name ILIKE ${`%${sp.who}%`}`);
-  if (sp.what) conds.push(sql`(a.action ILIKE ${`%${sp.what}%`} OR a.entity_type ILIKE ${`%${sp.what}%`})`);
+  // Admin bug 1 (Dec 1, 2026): % and _ are searched as typed
+  if (sp.who) conds.push(sql`u.name ILIKE ${likeContains(sp.who)}`);
+  if (sp.what) conds.push(sql`(a.action ILIKE ${likeContains(sp.what)} OR a.entity_type ILIKE ${likeContains(sp.what)})`);
   // Extra check N3: New York days (not UTC), and a date that isn't a real date is ignored instead of an error page
   if (sp.from && isValidISO(sp.from)) conds.push(sql`(a.created_at AT TIME ZONE ${TZ})::date >= ${sp.from}::date`);
   if (sp.to && isValidISO(sp.to)) conds.push(sql`(a.created_at AT TIME ZONE ${TZ})::date <= ${sp.to}::date`);

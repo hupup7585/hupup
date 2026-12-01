@@ -37,8 +37,8 @@ describe("Admin cleanup", () => {
     const g = read("src/app/admin/(app)/settings/page.tsx");
     const visible = g.slice(0, g.indexOf("data-developer-notes")).replace(/process\.env\.[A-Z_]+/g, ""); // code, not screen text
     expect(visible).not.toMatch(/Add [A-Z_]{4,}|TWILIO_|RESEND_|SOLA_[A-Z]/);
-    expect(g).toContain("Developer notes (for setup only)");
-    expect(read("src/app/admin/(app)/phone/settings/page.tsx")).toContain("Developer notes: Twilio phone number setup");
+    expect(g).toContain("Developer Notes (For Setup Only)");
+    expect(read("src/app/admin/(app)/phone/settings/page.tsx")).toContain("Developer Notes: Twilio Phone Number Setup");
   });
   it("dates on staff screens use the shared date format, not raw ISO or browser-locale times", () => {
     expect(read("src/app/admin/(app)/customers/[id]/page.tsx")).toContain("<DualDate iso={o.eventDate} />");

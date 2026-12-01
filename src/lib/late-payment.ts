@@ -6,7 +6,7 @@ import { addDays, todayISO } from "@/lib/dates";
 import { nearbyDays, nearestSize } from "@/lib/alternatives";
 import { dayInfo, nextOpenDay, sameDayOpen } from "@/lib/jewish-calendar";
 import { getSettings, linkHoldMinutes } from "@/lib/settings";
-import { ensurePriced } from "@/lib/order-pricing";
+import { ensurePriced, repriceGroupWaiting } from "@/lib/order-pricing";
 import { config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
 import { orderPath } from "@/lib/order-path";
@@ -294,6 +294,9 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
       const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
       if (o?.status !== "CANCELLED") await ensurePriced(id);
     }
+    // Deep check Nov 30 21:00 E1 / E2: a day held again (or emptied and cancelled) moves the booking's one delivery
+    // charge: its waiting, unpaid days are priced again together, so only the first live day carries it
+    await repriceGroupWaiting(orderIds);
     return r;
   });
 }

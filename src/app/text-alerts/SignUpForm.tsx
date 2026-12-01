@@ -2,6 +2,7 @@
 
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { useActionState, useState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import SignUpCodeStep from "@/components/site/SignUpCodeStep";
 import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
 import { Check } from "lucide-react";
@@ -66,7 +67,7 @@ function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReas
   if (state.codeSent) return <SignUpCodeStep phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} />} />;
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form action={action} onSubmit={keepFormSubmit(action)} className="space-y-6" noValidate>
       {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
       {state.stopped && stoppedLine(smsNumber)}
       {state.error && (
@@ -139,7 +140,7 @@ function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReas
       </p>
 
       {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
-      <p className="text-sm text-hu-deep/60" data-sms-grey-line>
+      <p className="text-sm text-hu-deep/75" data-sms-grey-line>
         {SMS_GREY_LINE}
       </p>
 

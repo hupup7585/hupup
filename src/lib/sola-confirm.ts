@@ -258,9 +258,9 @@ export async function recheckSolaBeforePay(orders: { order: Parameters<typeof wo
   return r?.result === "recorded";
 }
 
-export async function worthSolaCheck(o: { id: number; status: string; totalCents: number | null; subtotalCents: number; paidCents: number }): Promise<boolean> {
+export async function worthSolaCheck(o: { id: number; status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null }): Promise<boolean> {
   if (!solaCheckReady()) return false;
-  if ((o.totalCents ?? o.subtotalCents) - o.paidCents <= 0 || o.status === "CANCELLED" || o.status === "HOLD") return false;
+  if ((o.totalCents ?? o.subtotalCents) + (o.refundDueAgainCents ?? 0) - o.paidCents <= 0 || o.status === "CANCELLED" || o.status === "HOLD") return false;
   if (o.status === "PENDING_PAYMENT") return true;
   const started = await db
     .select({ id: schema.auditLog.id })

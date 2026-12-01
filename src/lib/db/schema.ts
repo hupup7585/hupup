@@ -182,6 +182,8 @@ export const orders = pgTable(
     stripePaymentId: text("stripe_payment_id"),
     /** Refunded through Stripe from Admin (or Stripe's dashboard): Refunded / Partly refunded */
     refundedCents: integer("refunded_cents").notNull().default(0),
+    /** Decision 88 / D17 (Abraham, Nov 30, 2026, 9:14 PM ET): refunds staff added back to the balance due (charged again) */
+    refundDueAgainCents: integer("refund_due_again_cents").notNull().default(0),
     notes: text("notes"),
     holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
     callSid: text("call_sid"),
@@ -1454,6 +1456,8 @@ export const orderRefunds = pgTable("order_refunds", {
   source: text("source").notNull().default("admin"),
   /** stripe | sola */
   provider: text("provider").notNull().default("stripe"),
+  /** Decision 88 / D17: final (the default, as before) | balance (added back to the balance due) */
+  balanceMode: text("balance_mode").notNull().default("final"),
   userId: integer("user_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

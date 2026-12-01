@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { signUpForTexts, type SignUpState } from "@/app/text-alerts/actions";
 import ConsentText from "@/components/ConsentText";
 import { SectionTitle } from "@/components/site/parts";
@@ -8,6 +9,8 @@ import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/l
 import { ALREADY_PROMO_LINE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import SignUpCodeStep from "@/components/site/SignUpCodeStep";
 import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+import { titleCase } from "@/lib/title-case";
 
 /**
  * Homepage "Stay Informed" (Abraham, SMS v3): promo sign-up only. The box is never checked for the customer.
@@ -15,7 +18,7 @@ import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
  * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
  * already on the promotions list (no text is sent then).
  */
-type Props = { marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
+type Props = { words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
 
 /** "Start Over" on the code step brings back an empty form (a new round). */
 export default function StayInformed(props: Props) {
@@ -23,7 +26,7 @@ export default function StayInformed(props: Props) {
   return <StayInformedRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
 }
 
-function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, onStartOver }: Props & { onStartOver: () => void }) {
+function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   const stoppedLine = (
     <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -45,12 +48,12 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
       </div>
     );
   return (
-    <section id="stay-informed" data-stay-informed className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
+    <section id="stay-informed" data-stay-informed aria-label={titleCase(words.title)} className="scroll-mt-20 bg-hu-tint py-14 sm:py-20">
       {/* Abraham: same page width, small line and title size as the other homepage sections; the form stays narrower inside */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div data-stay-informed-body className="max-w-3xl">
-        <SectionTitle kicker="Never miss a deal" title="Stay Informed" on="tint" />
-        <p className="mt-3 text-lg leading-relaxed">Be the first to hear about seasonal deals, specials, and new rentals from Hup Up Attractions.</p>
+        <SectionTitle kicker={words.kicker} title={titleCase(words.title)} on="tint" />
+        <p className="mt-3 text-lg leading-relaxed">{words.intro}</p>
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (
           doneView(state)
@@ -59,7 +62,7 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
             <SignUpCodeStep phone={state.phone ?? ""} idPrefix="stay" onStartOver={onStartOver} done={doneView} />
           </div>
         ) : (
-          <form action={action} className="mt-6 space-y-4" noValidate>
+          <form action={action} onSubmit={keepFormSubmit(action)} className="mt-6 space-y-4" noValidate>
             {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
             {state.stopped && stoppedLine}
             {state.error && (
@@ -81,7 +84,7 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
               </span>
             </label>
             {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
-            <p className="text-sm text-hu-deep/60" data-sms-grey-line>
+            <p className="text-sm text-hu-deep/75" data-sms-grey-line>
               {SMS_GREY_LINE}
             </p>
             {notActive ? (

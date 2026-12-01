@@ -36,10 +36,10 @@ export async function kpis(from: string, to: string) {
     SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders
     FROM orders o WHERE ${BOOKED} AND o.event_date BETWEEN ${prevFrom}::date AND ${prevTo}::date`);
   const [pending] = await rows<{ n: number; cents: number }>(sql`
-    SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) - o.paid_cents, 0)),0)::int AS cents FROM orders o
+    SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents - o.paid_cents, 0)),0)::int AS cents FROM orders o
     WHERE (o.status = 'PENDING_PAYMENT' AND (o.hold_expires_at IS NULL OR o.hold_expires_at > now() OR o.paid_cents > 0))
        -- Deep check Nov 30 03:00 Z21: a part-paid booking in Needs attention (it holds its items) still has money due
-       OR (o.status = 'NEEDS_ATTENTION' AND o.paid_cents > 0 AND COALESCE(o.total_cents, o.subtotal_cents) > o.paid_cents)`);
+       OR (o.status = 'NEEDS_ATTENTION' AND o.paid_cents > 0 AND COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents > o.paid_cents)`);
   // Deep check Nov 30 W: what is still due (total less paid), and a part-paid booking stays counted after its link hold
   // ends (it keeps its units, V43), as Awaiting payment
   // Utilization: unit-days booked / unit-days owned in the range.
@@ -211,7 +211,8 @@ export async function recentCalls(limit = 100, q?: string) {
   const t = q?.trim() ?? "";
   const pd = phoneQueryDigits(t);
   const { phoneMatchSql } = await import("@/lib/phone-search-sql");
-  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${`%${t}%`}`;
+  const { likeContains } = await import("@/lib/filter-params");
+  const where = !t ? sql`` : pd ? sql`WHERE ${phoneMatchSql(sql`s.from_number`, pd)}` : sql`WHERE s.data->>'name' ILIKE ${likeContains(t)}`; // Admin bug 1
   return rows<Row & {
     call_sid: string; from_number: string | null; order_id: number | null; status: string; outcome: string;
     started_at: string; ended_at: string | null; customer_name: string | null; order_status: OrderStatus | null; subtotal_cents: number | null;

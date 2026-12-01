@@ -40,13 +40,15 @@ export const REOPEN_MAX = 120;
 export const CANDLE_MIN = 10;
 export const CANDLE_MAX = 60;
 
+// Admin bug 5 (Z15, Dec 1, 2026): these messages show on Admin screens (Calendar settings, All settings), so they are
+// written "Shabbos" (capitals style guide; "Shabbes" only in phone recordings and spoken text)
 export const calendarRules: Record<string, Rule> = {
-  calendarEnabled: (v) => (v.trim() === "yes" ? null : "Shabbes and Yom Tov closures are protected and cannot be switched off."),
+  calendarEnabled: (v) => (v.trim() === "yes" ? null : "Shabbos and Yom Tov closures are protected and cannot be switched off."),
   reopenAfter: (v) => {
     const t = v.trim().toLowerCase();
     if (t === "tzeis") return null;
     const n = int(t);
-    return Number.isNaN(n) || n < REOPEN_MIN || n > REOPEN_MAX ? `Reopen after Shabbes and Yom Tov: enter "tzeis" (nightfall) or whole minutes after sunset from ${REOPEN_MIN} to ${REOPEN_MAX} (72 is Rabbeinu Tam).` : null;
+    return Number.isNaN(n) || n < REOPEN_MIN || n > REOPEN_MAX ? `Reopen after Shabbos and Yom Tov: enter "tzeis" (nightfall) or whole minutes after sunset from ${REOPEN_MIN} to ${REOPEN_MAX} (72 is Rabbeinu Tam).` : null;
   },
   sameDayCutoff: (v) => (/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : "Same-day bookings: a time like 15:30 (3:30 PM)."),
   sameDayCutoffErev: (v) => (v.trim().toLowerCase() === "chatzos" || /^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : 'Same-day bookings on Friday and Erev Yom Tov: "chatzos" or a time like 11:30.'),
@@ -60,7 +62,7 @@ export const calendarRules: Record<string, Rule> = {
   },
   shabbesSaveMinutes: (v) => {
     const n = int(v);
-    return Number.isNaN(n) || n < 0 || n > 600 ? "Saved cart: whole minutes after Shabbes or Yom Tov ends, from 0 to 600." : null;
+    return Number.isNaN(n) || n < 0 || n > 600 ? "Saved cart: whole minutes after Shabbos or Yom Tov ends, from 0 to 600." : null;
   },
   candleLightingMinutes: (v) => {
     const n = int(v);

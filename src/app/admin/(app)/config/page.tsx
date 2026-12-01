@@ -80,13 +80,13 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     </div>
                     {d.explain ? (
                       <dl className="mt-1 grid gap-0.5 text-sm" data-config-explain>
-                        <div><dt className="inline font-semibold">What it does: </dt><dd className="inline text-muted">{d.explain.what}</dd></div>
-                        <div><dt className="inline font-semibold">Where it is used: </dt><dd className="inline text-muted">{d.explain.where}</dd></div>
+                        <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{d.explain.what}</dd></div>
+                        <div><dt className="inline font-semibold">Where It Is Used: </dt><dd className="inline text-muted">{d.explain.where}</dd></div>
                         <div><dt className="inline font-semibold">Now: </dt><dd className="inline text-muted">{show(live[d.key])}</dd></div>
-                        {d.explain.source && <div><dt className="inline font-semibold">Where the number comes from: </dt><dd className="inline text-muted">{d.explain.source}</dd></div>}
-                        {d.explain.calculation && <div><dt className="inline font-semibold">How it is worked out: </dt><dd className="inline text-muted">{d.explain.calculation}</dd></div>}
+                        {d.explain.source && <div><dt className="inline font-semibold">Where the Number Comes From: </dt><dd className="inline text-muted">{d.explain.source}</dd></div>}
+                        {d.explain.calculation && <div><dt className="inline font-semibold">How It Is Worked Out: </dt><dd className="inline text-muted">{d.explain.calculation}</dd></div>}
                         {d.explain.example && <div><dt className="inline font-semibold">Example: </dt><dd className="inline text-muted">{d.explain.example}</dd></div>}
-                        <div><dt className="inline font-semibold">If you change it: </dt><dd className="inline text-muted">{d.explain.ifChanged}</dd></div>
+                        <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{d.explain.ifChanged}</dd></div>
                         {d.explain.askAccountant && <div className="font-semibold text-[#5C4600]">{ACCOUNTANT_NOTE}</div>}
                       </dl>
                     ) : (
@@ -118,7 +118,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           <input name="value" defaultValue={current} className="input w-auto min-w-[10rem]" inputMode={d.type === "int" || d.type === "number" ? "decimal" : undefined} />
                         )}
                         <input name="reason" required minLength={3} defaultValue={rejected !== null ? (sp.r ?? "") : ""} className="input w-auto min-w-[12rem]" placeholder="Reason (kept in the history)" />
-                        <SubmitButton>Save draft</SubmitButton>
+                        <SubmitButton>Save Draft</SubmitButton>
                       </form>
                     )}
                     {draft && d.mode !== "edit" && (
@@ -126,7 +126,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                       // published from here; only Discard is offered, with the reason
                       <div className="mt-2 flex flex-wrap items-center gap-2" data-config-stale-draft>
                         <span className="text-sm text-muted">This draft was saved here before the setting moved to its own page, so it cannot be published from here.</span>
-                        <form action={discardAction}><input type="hidden" name="key" value={d.key} /><input type="hidden" name="version" value={draft.id} /><button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard (now changed on its own page)</button></form>
+                        <form action={discardAction}><input type="hidden" name="key" value={d.key} /><input type="hidden" name="version" value={draft.id} /><button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard (Now Changed on Its Own Page)</button></form>
                       </div>
                     )}
                     {draft && d.mode === "edit" && (
@@ -135,9 +135,9 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           <input type="hidden" name="key" value={d.key} />
                           <input type="hidden" name="version" value={draft.id} />
                           {d.wording && <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="approveWords" /> I approve these exact words</label>}
-                          <SubmitButton pendingLabel="Publishing...">Publish (make live)</SubmitButton>
+                          <SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>
                         </form>
-                        <form action={discardAction}><input type="hidden" name="key" value={d.key} /><input type="hidden" name="version" value={draft.id} /><button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard draft</button></form>
+                        <form action={discardAction}><input type="hidden" name="key" value={d.key} /><input type="hidden" name="version" value={draft.id} /><button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard Draft</button></form>
                       </div>
                     )}
                     {d.mode === "page" && hist[0] && (
@@ -150,10 +150,10 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     {d.mode === "edit" && !draft && (
                       <div className="mt-1 flex flex-wrap gap-3" data-config-resets>
                         {lastLive && (
-                          <form action={undoAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message="Undo the last change? The value from before it becomes a draft for you to publish. Press again later to step back further." className="text-xs font-semibold text-navy underline">Undo last change</ConfirmSubmit></form>
+                          <form action={undoAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message="Undo the last change? The value from before it becomes a draft for you to publish. Press again later to step back further." className="text-xs font-semibold text-navy underline">Undo Last Change</ConfirmSubmit></form>
                         )}
                         {d.key in SETTING_DEFAULTS && show((SETTING_DEFAULTS as Record<string, unknown>)[d.key]) !== show(live[d.key]) && (
-                          <form action={resetAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message={`Reset to the original value (${show((SETTING_DEFAULTS as Record<string, unknown>)[d.key])})? It becomes a draft for you to publish.`} className="text-xs font-semibold text-navy underline">Reset to original</ConfirmSubmit></form>
+                          <form action={resetAction}><input type="hidden" name="key" value={d.key} /><ConfirmSubmit message={`Reset to the original value (${show((SETTING_DEFAULTS as Record<string, unknown>)[d.key])})? It becomes a draft for you to publish.`} className="text-xs font-semibold text-navy underline">Reset to Original</ConfirmSubmit></form>
                         )}
                       </div>
                     )}
@@ -171,7 +171,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                                   <input type="hidden" name="type" value={d.type} />
                                   {d.type === "bool" ? (unwrap(v.value) ? <input type="hidden" name="value" value="on" /> : null) : <input type="hidden" name="value" value={String(unwrap(v.value) ?? "")} />}
                                   <input type="hidden" name="reason" value={`Put back the version from ${new Date(v.createdAt).toLocaleDateString("en-US", { timeZone: "America/New_York" })}`} />
-                                  <button className="font-semibold text-navy underline" data-config-restore={v.id}>Use this version</button>
+                                  <button className="font-semibold text-navy underline" data-config-restore={v.id}>Use This Version</button>
                                 </form>
                               )}
                             </li>
@@ -189,13 +189,13 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
         <h2 className="mb-1 text-xl font-black">Feature Switches</h2>
         <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those set in code show &ldquo;Needs Claude to connect&rdquo; until they can be switched here.</p>
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch here</th><th className="th">Waits for</th></tr></thead>
+          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch Here</th><th className="th">Waits For</th></tr></thead>
           <tbody>
             {featureSwitches(live).map((f) => (
               <tr key={f.id} data-switch={f.id}>
                 <td className="td font-semibold">{f.label}</td>
                 <td className="td">{f.state}</td>
-                <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch it</Link> : <span className="text-muted">Needs Claude to connect</span>}</td>
+                <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch It</Link> : <span className="text-muted">Needs Claude to connect</span>}</td>
                 <td className="td text-muted">{f.waitsFor}</td>
               </tr>
             ))}

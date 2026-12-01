@@ -16,7 +16,7 @@ export default function BlockingForm({ initial }: { initial: string }) {
           <span className="mt-1 block text-xs text-muted">* means any digits, ? means one digit, &ldquo;withheld&rdquo; means no caller ID. Blocked callers hear a busy signal.</span>
         </label>
         <div className="flex items-center gap-3">
-          <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save block list"}</button>
+          <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save Block List"}</button>
           {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}
         </div>
       </form>

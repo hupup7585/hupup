@@ -41,10 +41,10 @@ export default async function ItemTypesPage() {
           return (
             <div key={c.id} className="card p-4" data-type-category={c.id}>
               <label className="block">
-                <span className="label">{c.name}{!c.active ? " (hidden)" : ""}</span>
+                <span className="label">{c.name}{!c.active ? " (Hidden)" : ""}</span>
                 <select name={`cat:${c.id}`} defaultValue={kind} className="input">
                   {CATEGORY_KINDS.map((k) => (
-                    <option key={k} value={k}>{CATEGORY_KIND_LABEL[k]}{k === guess ? " (from the name)" : ""}</option>
+                    <option key={k} value={k}>{CATEGORY_KIND_LABEL[k]}{k === guess ? " (From the Name)" : ""}</option>
                   ))}
                 </select>
               </label>
@@ -54,10 +54,10 @@ export default async function ItemTypesPage() {
                     const g = guessLaserRole(p.name, kind);
                     return (
                       <label key={p.id} className="block" data-type-product={p.id}>
-                        <span className="label">{p.name}{!p.active ? " (hidden)" : ""}</span>
+                        <span className="label">{p.name}{!p.active ? " (Hidden)" : ""}</span>
                         <select name={`prod:${p.id}`} defaultValue={types.products[String(p.id)] ?? g} className="input">
                           {LASER_ROLES.map((r) => (
-                            <option key={r} value={r}>{LASER_ROLE_LABEL[r]}{r === g ? " (from the name)" : ""}</option>
+                            <option key={r} value={r}>{LASER_ROLE_LABEL[r]}{r === g ? " (From the Name)" : ""}</option>
                           ))}
                         </select>
                       </label>

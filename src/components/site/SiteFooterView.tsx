@@ -2,6 +2,8 @@ import type { SiteContent } from "@/lib/site-content";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 import { NAV } from "./SiteHeader";
 import { Mail, Phone } from "lucide-react";
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+import { titleCase } from "@/lib/title-case";
 import { ICON_STROKE, Wordmark } from "./parts";
 
 /** The year in New York now (deep check 0600 M36): UTC turned the year about 5 hours early on Dec 31. */
@@ -10,7 +12,10 @@ export function footerYear(at: Date = new Date()): number {
 }
 
 /** The footer itself, with no server-only imports, so the error page can show it even when the database is down. */
-export default function SiteFooterView({ c, termsLink }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean }) {
+/** Website Phase W9 (Nov 30, 2026): the three column headings from Admin; the error page (no database) shows the starting words. */
+const FOOTER_HEADINGS_DEFAULT = { explore: SITE_WORD_DEFAULTS.siteFooterExplore, rentals: SITE_WORD_DEFAULTS.siteFooterRentals, contact: SITE_WORD_DEFAULTS.siteFooterContact };
+
+export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string } }) {
   const year = footerYear(); // deep check 0600 M36: the New York year (UTC showed next year on Dec 31 evening)
   return (
     <footer className="bg-hu-deep text-white">
@@ -22,7 +27,7 @@ export default function SiteFooterView({ c, termsLink }: { c: Pick<SiteContent, 
           </p>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">Explore</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.explore)}</h2>
           <ul className="space-y-2 text-white/85">
             {NAV.map(([label, href]) => (
               <li key={href}>
@@ -34,7 +39,7 @@ export default function SiteFooterView({ c, termsLink }: { c: Pick<SiteContent, 
           </ul>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">Rentals</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.rentals)}</h2>
           <ul className="space-y-2 text-white/85">
             {c.categories.map((cat) => (
               <li key={cat.id}>
@@ -46,7 +51,7 @@ export default function SiteFooterView({ c, termsLink }: { c: Pick<SiteContent, 
           </ul>
         </div>
         <div>
-          <h3 className="mb-3 font-display text-lg font-bold">Contact</h3>
+          <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.contact)}</h2>
           <a href={`tel:${c.phoneE164}`} className="flex items-center gap-2 text-xl font-bold text-hu-yellow">
             <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> {c.phoneDisplay}
           </a>

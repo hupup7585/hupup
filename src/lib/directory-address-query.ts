@@ -40,7 +40,7 @@ export function parseAddressQuery(text: string): AddressQuery | null {
   let zip: string | null = null;
   let town: string | null = null;
   // a picked address reads "48 Satmar Drive, unit 302, Kiryas Joel, NY 10950": a part that is a unit joins the street
-  const unitPart = /^\s*(?:unit|apt|apartment|suite|ste|#)/i;
+  const unitPart = /^\s*(?:(?:unit|apt|apartment|suite|ste)(?![a-z])|#)/i; // E3: never "Sterling", "Unity", "Apter"
   const rest = parts.filter((p) => !unitPart.test(p));
   for (const p of parts) if (unitPart.test(p)) tail += ` ${p.trim()}`;
   // a zip anywhere (5 digits), and "NY" / "New York"
@@ -52,7 +52,8 @@ export function parseAddressQuery(text: string): AddressQuery | null {
   tail = tail.replace(/\b\d{5}\b/g, " ").replace(/\b(ny|new york)\b/gi, " ");
   // unit: "unit 302", "apt 302", "apartment 302", "suite 302", "#302", or a number after the street
   let unit: string | null = null;
-  const u = /(?:\b(?:unit|apt|apartment|suite|ste)\.?\s*#?\s*|#\s*)([a-z0-9-]+)\b/i.exec(tail);
+  // Deep check Nov 30 21:00 E3: the word must end there ("12 Sterling Dr" is a street, not "ste" unit "RLING")
+  const u = /(?:\b(?:unit|apt|apartment|suite|ste)(?![a-z])\.?\s*#?\s*|#\s*)([a-z0-9-]+)\b/i.exec(tail);
   if (u) {
     unit = u[1].toUpperCase();
     tail = tail.slice(0, u.index) + " " + tail.slice(u.index + u[0].length);

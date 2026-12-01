@@ -75,6 +75,6 @@ describe("Admin", () => {
     const page = readFileSync("src/app/admin/(app)/phone/timing/page.tsx", "utf8");
     expect(page).toContain("await requireOwner()");
     expect(page).toContain("PHONE_TIMERS.map");
-    for (const s of ["What it does:", "Where the caller meets it:", "If you change it:", "Now:", "/admin/config"]) expect(page).toContain(s);
+    for (const s of ["What It Does:", "Where the Caller Meets It:", "If You Change It:", "Now:", "/admin/config"]) expect(page).toContain(s);
   });
 });

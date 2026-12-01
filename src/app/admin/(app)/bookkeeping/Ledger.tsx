@@ -36,31 +36,31 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
       <Card title="Ledger Setup" note={owner ? "Owner only. Enter these from the accountant; nothing is filled in for you." : "Set by the Owner from the accountant."}>
         <form action={G.saveGlSetupAction} className="space-y-3">
           <Grid>
-            <Field label="Fiscal year starts">
+            <Field label="Fiscal Year Starts">
               <select name="fiscalStart" defaultValue={st.glFiscalYearStartMonth} className="input" disabled={!owner}>
-                <option value="">Not set</option>
+                <option value="">Not Set</option>
                 {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
               </select>
             </Field>
-            <Field label="Accounting method">
+            <Field label="Accounting Method">
               <select name="method" defaultValue={st.glAccountingMethod} className="input" disabled={!owner}>
-                <option value="">Not set</option>
+                <option value="">Not Set</option>
                 <option value="cash">Cash</option>
                 <option value="accrual">Accrual</option>
               </select>
             </Field>
-            <Field label="Base currency"><input value={st.glBaseCurrency} readOnly className="input" /></Field>
-            <Field label="Second approver needed from ($)"><input name="threshold" defaultValue={st.glApprovalThresholdCents ? (Number(st.glApprovalThresholdCents) / 100).toFixed(2) : ""} placeholder="Not set" className="input" disabled={!owner} /></Field>
-            <Field label="Chart approved by (accountant)"><input name="approvedBy" defaultValue={st.glChartApprovedBy} className="input" disabled={!owner} /></Field>
+            <Field label="Base Currency"><input value={st.glBaseCurrency} readOnly className="input" /></Field>
+            <Field label="Second Approver Needed From ($)"><input name="threshold" defaultValue={st.glApprovalThresholdCents ? (Number(st.glApprovalThresholdCents) / 100).toFixed(2) : ""} placeholder="Not set" className="input" disabled={!owner} /></Field>
+            <Field label="Chart Approved by (Accountant)"><input name="approvedBy" defaultValue={st.glChartApprovedBy} className="input" disabled={!owner} /></Field>
             <Field label="Approval">
               <span className="block pt-2 text-sm">
                 {st.glChartApprovedBy ? <>Approved by {st.glChartApprovedBy} on {st.glChartApprovedOn}</> : "Not approved yet"}
               </span>
             </Field>
             {owner && (
-              <Field label="Record approval" wide>
+              <Field label="Record Approval" wide>
                 <label className="mr-4 text-sm"><input type="checkbox" name="approve" /> The accountant approved this chart of accounts</label>
-                {st.glChartApprovedBy && <label className="text-sm"><input type="checkbox" name="unapprove" /> Withdraw approval</label>}
+                {st.glChartApprovedBy && <label className="text-sm"><input type="checkbox" name="unapprove" /> Withdraw Approval</label>}
               </Field>
             )}
           </Grid>
@@ -78,16 +78,16 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
               {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{ACCOUNT_TYPE_LABEL[t]}</option>)}
             </select>
           </Field>
-          <Field label="Parent (optional)">
+          <Field label="Parent (Optional)">
             <select name="parentId" className="input" defaultValue="">
               <option value="">None</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
             </select>
           </Field>
-          <Save label="Add account" />
+          <Save label="Add Account" />
         </form>
         <Table
-          head={["Code", "Name", "Type", "Parent account", "In use", "Change"]}
+          head={["Code", "Name", "Type", "Parent Account", "In Use", "Change"]}
           empty="No accounts yet. Enter the accountant's chart of accounts here."
           minWidth={760}
           rows={accounts.map((a) => [
@@ -113,11 +113,11 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
         <form action={G.createJournalAction} className="space-y-3">
           <Grid>
             <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
-            <Field label="Memo (why)" wide><input name="memo" className="input" required /></Field>
+            <Field label="Memo (Why)" wide><input name="memo" className="input" required /></Field>
           </Grid>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
-              <thead><tr><th className="th">Account</th><th className="th">Debit ($)</th><th className="th">Credit ($)</th><th className="th">Line memo</th></tr></thead>
+              <thead><tr><th className="th">Account</th><th className="th">Debit ($)</th><th className="th">Credit ($)</th><th className="th">Line Memo</th></tr></thead>
               <tbody>
                 {Array.from({ length: 6 }, (_, i) => (
                   <tr key={i}>
@@ -136,13 +136,13 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
             </table>
           </div>
           <label className="block text-sm"><input type="checkbox" name="post" /> Post now (if I&rsquo;m allowed to approve it)</label>
-          <Save label="Save entry" />
+          <Save label="Save Entry" />
         </form>
       </Card>
 
       <Card title="Journal Entries">
         <Table
-          head={["Entry number", "Date", "Memo (why)", "Lines", "Amount", "Status", "Change"]}
+          head={["Entry Number", "Date", "Memo (Why)", "Lines", "Amount", "Status", "Change"]}
           empty="No journal entries yet."
           minWidth={900}
           rows={entries.map((e) => [
@@ -157,7 +157,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
             money(e.totalCents),
             <b key="s">{e.status === "pending" ? "Waiting for approval" : e.status[0].toUpperCase() + e.status.slice(1)}</b>,
             e.status === "draft" || e.status === "pending" ? (
-              <form key="p" action={G.postJournalAction}><input type="hidden" name="id" value={e.id} /><button className="text-xs font-bold text-navy">Approve and post</button></form>
+              <form key="p" action={G.postJournalAction}><input type="hidden" name="id" value={e.id} /><button className="text-xs font-bold text-navy">Approve and Post</button></form>
             ) : e.status === "posted" ? (
               <form key="r" action={G.reverseJournalAction} className="flex gap-1"><input type="hidden" name="id" value={e.id} /><input name="reason" placeholder="Reason" aria-label="Reason" className="input w-32 py-1 text-xs" /><ConfirmSubmit message="Reverse this journal entry? A reversing entry is added; the original is kept." className="text-xs font-bold text-[#C83A2F]">Reverse</ConfirmSubmit></form>
             ) : "",
@@ -166,7 +166,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
       </Card>
 
       <Card title={`Trial balance as of ${asOf}`} note={tb.debitCents === tb.creditCents ? "Debits equal credits." : "Out of balance: check the entries."}>
-        <form method="get" className="mb-3 flex items-end gap-2"><input type="hidden" name="tab" value="gl" /><Field label="As of"><input type="date" name="asOf" defaultValue={asOf} className="input" /></Field><button className="btn-dark">Show</button></form>
+        <form method="get" className="mb-3 flex items-end gap-2"><input type="hidden" name="tab" value="gl" /><Field label="As Of"><input type="date" name="asOf" defaultValue={asOf} className="input" /></Field><button className="btn-dark">Show</button></form>
         <Table
           head={["Code", "Account", "Debit", "Credit"]}
           empty="Nothing posted yet."
