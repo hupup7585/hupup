@@ -11,6 +11,7 @@ import { discardDraftRowAction, unscheduleAction } from "./actions";
 import { codesSent, signInLog } from "@/lib/sign-in-log";
 import { dualDateTime } from "@/lib/dual-date";
 import MailList, { type MailRow } from "./MailList";
+import { inboundEmailHealth } from "@/lib/inbound-email-health";
 import { and, eq, sql } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -200,8 +201,15 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const from = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const to = Math.min(total, page * PAGE_SIZE);
   const sortHref = (s: string) => `/admin/inbox?${new URLSearchParams({ ...keep, sort: s }).toString()}`;
+  // Other bug 1 (Dec 1, 2026): a missing or mismatched inbound secret is shown here, not only in the logs
+  const health = await inboundEmailHealth();
   return (
     <MailShell folder={folder} label={sp.label} filters={filters}>
+      {health.warning && (
+        <p role="alert" className="mb-2 rounded-xl border border-coral bg-coral/10 px-4 py-2 text-sm font-semibold text-coral-dark" data-inbound-warning={health.lastRefusedReason ?? health.source}>
+          {health.warning}
+        </p>
+      )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-black">{searching ? "Search results" : title}</h1>
         <div className="flex items-center gap-2 text-sm text-muted" data-mail-pages>
