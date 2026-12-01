@@ -138,8 +138,8 @@ async function bookCancellationFee(orderId: number, cents: number, userId: numbe
     const date = await firstOpenDate(todayISO(), tx);
     const common = { entryDate: date, amountCents: cents, method: "other", orderId, ref, county: countyFor(o?.address), taxExempt: Boolean(o?.taxExempt), source: "manual" as const };
     const num = orderNumber(orderId);
-    await addEntry({ ...common, kind: "refund", category: "Kept as cancellation fee", notes: `Order #${num} cancelled: ${money(cents)} of the booking payment was kept as a cancellation fee (no money sent back; moved to Cancellation fee).` }, userId, tx);
-    await addEntry({ ...common, kind: "cancellation_fee", category: "Cancellation fee", notes: `Order #${num} cancelled: ${money(cents)} of the card payment kept as a cancellation fee.` }, userId, tx);
+    await addEntry({ ...common, kind: "refund", category: "Kept as cancellation fee", notes: `Order number ${num} cancelled: ${money(cents)} of the booking payment was kept as a cancellation fee (no money sent back; moved to Cancellation fee).` }, userId, tx);
+    await addEntry({ ...common, kind: "cancellation_fee", category: "Cancellation fee", notes: `Order number ${num} cancelled: ${money(cents)} of the card payment kept as a cancellation fee.` }, userId, tx);
     return cents;
   });
 }

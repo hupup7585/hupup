@@ -84,3 +84,16 @@ describe("refunds only in Admin (Hark for Abraham, Nov 30, 2026, 11:08 PM)", () 
     for (const fn of ["refundOfferAction", "confirmRefundOfferAction", "declineRefundOfferAction"]) expect(cancel).toMatch(new RegExp(`export async function ${fn}[\\s\\S]*?await requireOwner\\(\\)`));
   });
 });
+
+describe("refund words say 'order number', never '#' (Abraham's rule; Hark's deep check, Nov 30, 2026, 11:46 PM)", () => {
+  it("no '#' before an order number in the refund code, its emails and Bookkeeping notes", () => {
+    for (const f of ["src/lib/refunds.ts", "src/lib/refund-anytime.ts", "src/lib/cancel-refund.ts", "src/lib/cancel-refund-words.ts", "src/app/admin/(app)/orders/[id]/RefundPanel.tsx"]) {
+      const code = readFileSync(join(ROOT, f), "utf8");
+      expect(code, f).not.toMatch(/[Oo]rder #\$\{|[Oo]rder #\{|#\$\{orderNumber/);
+    }
+    // the Stripe dispute email to the Owner too (the evidence text sent to Stripe itself is left as it is)
+    const ops = readFileSync(join(ROOT, "src/lib/stripe-ops.ts"), "utf8");
+    expect(ops).toContain("Dispute on ${o ? `order number ${orderNumber(o.id)}`");
+    expect(readFileSync(join(ROOT, "src/lib/refunds.ts"), "utf8")).toContain("Refund failed on order number ${orderNumber(o.id)}");
+  });
+});

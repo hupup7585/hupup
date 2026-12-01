@@ -103,8 +103,8 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       if (owner) {
         await sendEmail(
           owner,
-          `Dispute on ${o ? `order #${orderNumber(o.id)}` : "a Stripe payment"}: ${money(d.amount)}`,
-          `A customer disputed a Stripe phone payment.\n\nOrder: ${o ? `#${orderNumber(o.id)} (${config.baseUrl()}${orderPath(o.id)})` : "not matched"}\nAmount: ${money(d.amount)}\nReason: ${d.reason.replace(/_/g, " ")}\n${due ? `Send proof by: ${inboxWhen(due)}\n` : ""}\nOpen the order in Admin and press "Send proof to Stripe".`,
+          `Dispute on ${o ? `order number ${orderNumber(o.id)}` : "a Stripe payment"}: ${money(d.amount)}`,
+          `A customer disputed a Stripe phone payment.\n\nOrder number: ${o ? `${orderNumber(o.id)} (${config.baseUrl()}${orderPath(o.id)})` : "not matched"}\nAmount: ${money(d.amount)}\nReason: ${d.reason.replace(/_/g, " ")}\n${due ? `Send proof by: ${inboxWhen(due)}\n` : ""}\nOpen the order in Admin and press "Send proof to Stripe".`,
         ).catch((e) => console.error("dispute alert failed", e));
       }
     }
