@@ -39,6 +39,8 @@ const phoneShown = (e164: string | null) => {
 export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 
 export default function PosForm(props: {
+  /** Setup (Abraham, Dec 1, 2026): the Owner's Setup service name and price ("Setup $50.00"); null = not offered. */
+  setup?: { label: string } | null;
   /** New booking's words in the Owner's words (Settings > Wording, New booking words), from the page. */
   words?: Record<string, string>;
   /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
@@ -142,7 +144,8 @@ export default function PosForm(props: {
   );
 
   // Live total (Nov 24, 2026): items, delivery, sales tax and total, the same math the saved booking gets
-  const [quote, setQuote] = useState<BookingQuote | null>(null);
+  const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number } }) | null>(null);
+  const [setupOn, setSetupOn] = useState(false);
   const [quoting, setQuoting] = useState(false);
   useEffect(() => {
     if (!date || total === 0) {
@@ -152,7 +155,7 @@ export default function PosForm(props: {
     let live = true;
     setQuoting(true);
     const t = window.setTimeout(() => {
-      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on })
+      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn })
         .then((q) => live && setQuote(q))
         .catch(() => live && setQuote(null))
         .finally(() => live && setQuoting(false));
@@ -161,7 +164,7 @@ export default function PosForm(props: {
       live = false;
       window.clearTimeout(t);
     };
-  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on]);
+  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, props.setup]);
   const fullTotal = quote?.totalCents ?? null;
 
   // Deep check 09:00 P27: an amount staff typed (a deposit) is never overwritten when the quote comes back; choosing
@@ -244,7 +247,7 @@ export default function PosForm(props: {
         return;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null });
+      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -537,6 +540,15 @@ export default function PosForm(props: {
           <div className="flex justify-between"><span className="text-muted">Items</span><span className="font-semibold" data-pos-items>{money(quote?.itemsCents ?? total)}</span></div>
           {quote && quote.offerCents !== 0 && (
             <div className="flex justify-between"><span className="text-muted">{quote.offerNote}</span><span className="font-semibold">{quote.offerCents > 0 ? `−${money(quote.offerCents)}` : `+${money(-quote.offerCents)}`}</span></div>
+          )}
+          {props.setup && (
+            <label className="flex cursor-pointer items-center gap-2 py-1" data-pos-setup>
+              <input type="checkbox" checked={setupOn} onChange={(e) => setSetupOn(e.target.checked)} className="h-4 w-4 accent-navy" />
+              <span className="font-semibold">{props.setup.label}</span>
+            </label>
+          )}
+          {quote?.setup && (
+            <div className="flex justify-between"><span className="text-muted">{quote.setup.name}</span><span className="font-semibold" data-pos-setup-line>{money(quote.setup.cents)}</span></div>
           )}
           <div className="flex justify-between"><span className="text-muted">Delivery</span><span className="font-semibold" data-pos-delivery>{quote?.deliveryCents != null ? money(quote.deliveryCents) : "—"}</span></div>
           <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents) : "—"}</span></div>
