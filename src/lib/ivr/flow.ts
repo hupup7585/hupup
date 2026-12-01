@@ -5185,7 +5185,14 @@ const handlers: Record<string, Handler> = {
   async "addr-readback-choice"(ctx, vr) {
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "addr-price");
-    if (d === "*") return back(vr, "addr-street"); // star: one step back
+    if (d === "*") {
+      // Hotline Deep Check A (star list, Dec 2026): one step back is the unit question when this house has one (it was
+      // skipped, straight to the street); a one-family house in the directory never asks it, so the street
+      const a = ctx.session?.data ?? {};
+      const { directoryHouseUnits } = await import("@/lib/directory");
+      const units = a.house && a.street ? await directoryHouseUnits({ house: a.house, street: a.street, zip: a.zip }) : "none";
+      return back(vr, units === "none" ? "addr-street" : "addr-unit-ask");
+    }
     if (d === "2") {
       // A18: the directory pick's area and address go too (the new address was read back with the old pick's area)
       await updateSession(ctx.callSid, { data: { address: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, unitUnverified: undefined, dirArea: undefined, dirPick: undefined } }, ctx.session);
@@ -5279,7 +5286,12 @@ const handlers: Record<string, Handler> = {
   },
 
   async "terms-answer"(ctx, vr) {
-    if (ctx.body.Digits === "*") return back(vr, "cart"); // star: one step back (Nov 20, 2026)
+    // Hotline Deep Check A (star list, Dec 2026): star is one step back, the order-texts question (Box 49) when it was
+    // asked on this call, else the directions step (Box 34) before it; it went to the cart, skipping the checkout steps
+    if (ctx.body.Digits === "*") {
+      const asked = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no";
+      return asked ? back(vr, "sms-consent", { n: 1 }) : back(vr, "directions");
+    }
     const order = (await callOrders(ctx))[0] ?? null; // the first day's order stands for the whole reservation
     if (!order) return cartGone(vr, ctx);
     if (ctx.body.Digits === "1") {
@@ -5621,6 +5633,9 @@ const handlers: Record<string, Handler> = {
     const to = ctx.session?.data.txPhone;
     if (!o || !to) return back(vr, "paylink", { o: o || undefined });
     const n = Number(ctx.query.get("n") || 0);
+    // Hotline Deep Check A (star list, Dec 2026): star is one step back, the "this number or another" step; it counted as
+    // an unclear answer and, the second time, was recorded as declining order texts
+    if (ctx.body.Digits === "*") return back(vr, "tx-which", { p: "pay", o });
     const answer = parseConsentAnswer({ digits: ctx.body.Digits, speech: ctx.body.SpeechResult, confidence: ctx.body.Confidence });
     if (answer === "unclear" && n < 1) {
       if (ctx.body.Digits) sp(vr, ctx, "not_valid");
