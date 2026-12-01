@@ -11,16 +11,18 @@ import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
 import { loadWords, word } from "@/lib/customer-words";
 /** The New booking words passed to the form (Settings > Wording, New booking words). */
-const NEW_BOOKING_WORDS = ["dateLabel", "customerHeading", "name", "phone", "email", "address", "notes", "termsLabel", "paymentHeading", "amountReceived", "pay_cash", "pay_check", "pay_card", "pay_later", "pay_link", "pay_hold", "bookButton"];
+const NEW_BOOKING_WORDS = ["dateLabel", "customerHeading", "name", "phone", "email", "address", "notes", "termsLabel", "paymentHeading", "amountReceived", "pay_cash", "pay_check", "pay_card", "pay_later", "pay_link", "pay_hold", "bookButton", "taxExempt", "taxExemptExplain", "exemptNumber", "exemptFile", "holdLength", "holdExact", "billingDelivery", "billingHome", "billingExplain"];
 import { POS_PAY_CHOICES, posPayChoicesOff } from "@/lib/pos-pay-choices";
 import { trustedMsg } from "@/lib/url-message";
 import { savePosPayChoicesAction } from "./pay-choices-actions";
 import { itemPhoto } from "@/lib/item-name";
+import { orderNumber } from "@/lib/orders";
+import { writtenShabbos } from "@/lib/written-shabbos";
 
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
-export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
+export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string }> }) {
   const staff = await requireAdmin(); // Code audit M9
   await loadWords(); // New booking's words in the Owner's words (Settings > Wording)
   const sp = await searchParams;
@@ -31,20 +33,36 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const settings = await getSettings();
   const lock = bookingLock(calendarNow(), settings);
   const payOff = posPayChoicesOff(settings.posPayChoicesOff);
+  // Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with the order (Owner, Secretary)
+  const editId = sp.edit && /^\d{1,9}$/.test(sp.edit) ? Number(sp.edit) : null;
+  const { canEditOrder, editPrefill } = await import("@/lib/edit-order");
+  const editing = editId ? await editPrefill(editId) : null;
+  const editStatus = editing ? (await db.select({ status: schema.orders.status, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, editing.orderId)).limit(1))[0] : null;
+  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status))) {
+    return (
+      <div className="w-full">
+        <h1 className="mb-5 text-2xl font-black sm:text-3xl">Edit Order</h1>
+        <p className="card p-4 font-semibold" data-edit-refused>{!editing ? "Order not found." : "This order can't be edited (it is cancelled, delivered or picked up), or only the Owner and the Secretary can edit it."}</p>
+      </div>
+    );
+  }
+  const [homeRow] = editing && editStatus?.customerId ? await db.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.id, editStatus.customerId)).limit(1) : [];
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
-      <h1 className="mb-5 text-2xl font-black sm:text-3xl">New Booking</h1>
+      <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order #${orderNumber(editing.orderId)}` : "New Booking"}</h1>
       {lock.locked && (
         <p className="card mb-5 border-2 border-[#C83A2F] p-4 font-semibold text-[#5C1A14]" data-booking-locked>
-          Booking is closed on {lock.reason}. It opens again {lock.opensAt ? `at ${lock.opensAt.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}` : `after ${lock.reason}`}. This happens by itself; nothing to switch.
+          {/* Admin bug 5 (Z15): written "Shabbos" */}
+          Booking is closed on {writtenShabbos(String(lock.reason))}. It opens again {lock.opensAt ? `at ${lock.opensAt.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}` : `after ${writtenShabbos(String(lock.reason))}`}. This happens by itself; nothing to switch.
         </p>
       )}
       <PosForm
         words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
         showPhotos={settings.posItemPhotosOn !== false && String(settings.posItemPhotosOn) !== "false"}
+        availableSize={(["large", "medium", "small"] as const).find((v) => v === String((settings as { posAvailableSize?: unknown }).posAvailableSize)) ?? "large"}
         today={todayISO()}
         initialDate={sp.date && isValidISO(sp.date) ? sp.date : ""}
         initialProduct={sp.product ? Number(sp.product) : null}
@@ -57,9 +75,10 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         askTerms={termsActive()}
         offerThuSun={Boolean(settings.offerThuSunOn)}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
+        edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
       />
-      {staff.role === "owner" && (
+      {staff.role === "owner" && !editing && (
         /* Settings plan step 4 (Owner only): a tick per payment choice on New booking */
         <details className="card mt-6 p-4" data-pay-choices open={ok || err ? true : undefined}>
           <summary className="cursor-pointer font-bold">Payment Choices{payOff.length ? ` (${payOff.length} Switched Off)` : ""}</summary>

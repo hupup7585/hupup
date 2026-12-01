@@ -1,0 +1,172 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import { requireAdmin } from "@/lib/auth";
+import { db, schema } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
+import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
+import { staffMutze } from "@/lib/staff-mutze";
+import { pickupDateFor } from "@/lib/availability";
+import { addDays, isValidISO, todayISO } from "@/lib/dates";
+import { editOrderItems, orderNumber, upsertCustomer } from "@/lib/orders";
+import { toE164 } from "@/lib/phone";
+import { dualDate } from "@/lib/dual-date";
+import { isDbId } from "@/lib/db-id";
+import { canEditOrder, describeEdit, editMoney } from "@/lib/edit-order";
+import { availabilityFor } from "./actions";
+
+export type EditResult = {
+  ok: boolean;
+  message: string;
+  orderId?: number;
+  /** still due after the edit: only the added items (with their delivery and tax change), never the whole total again */
+  chargeCents?: number;
+  /** kept above the new total (an item taken off): never refunded by itself, staff are asked */
+  refundCents?: number;
+  /** the refund question in Abraham's words (refundQuestion), when a card refund is possible */
+  refundQuestion?: string;
+  /** the amount the refund question asks about (never more than the card payment can give back) */
+  refundQuestionCents?: number;
+  cardLast4?: string | null;
+  paidCents?: number;
+};
+
+/**
+ * New booking's "N available" while editing an order: this order's own units count as free on the days it already
+ * holds (the save checks it exactly, inside one locked transaction).
+ */
+export async function availabilityForEdit(orderId: number, date: string, thuSun = false): Promise<Record<string, number>> {
+  await requireAdmin();
+  const base = await availabilityFor(date, thuSun);
+  if (!isDbId(orderId) || !isValidISO(date)) return base;
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o || o.status === "CANCELLED") return base;
+  const s = await getSettings();
+  const pickup = thuSun && new Date(`${date}T12:00:00Z`).getUTCDay() === 4 ? addDays(date, 4) : pickupDateFor(date, s);
+  // the days a unit is out: delivery day up to (not including) the pickup day; both ranges overlap = its units are back
+  const overlaps = date < (o.pickupDate > o.eventDate ? o.pickupDate : addDays(o.eventDate, 1)) && o.eventDate < (pickup > date ? pickup : addDays(date, 1));
+  if (!overlaps) return base;
+  const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+  const out = { ...base };
+  for (const l of lines) out[l.productId] = (out[l.productId] ?? 0) + l.qty;
+  return out;
+}
+
+/**
+ * Save an edited order (Abraham, Nov 30, 2026, 10:05 PM ET): the same order (same order number), never a new one. The
+ * same checks as a new booking (date, items, name, phone, address), the stock checked for the new items and dates
+ * without this order's own units, repriced with the same rules, logged in the order's history and the audit log. Money
+ * is never charged or refunded here: the difference is returned for staff to charge (only what was added) or refund
+ * (after the refund question).
+ */
+export async function editOrderAction(
+  orderId: number,
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean },
+): Promise<EditResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  {
+    // the same rule as a new booking: nothing is booked or changed on Shabbos or Yom Tov (candle lighting to Rabbeinu Tam)
+    const { bookingLock } = await import("@/lib/jewish-calendar");
+    const lock = bookingLock((await import("@/lib/clock")).calendarNow(), await getSettings());
+    const { writtenShabbos } = await import("@/lib/written-shabbos");
+    if (lock.locked) return { ok: false, message: writtenShabbos(`Booking is closed on ${lock.reason}. It opens again after ${lock.reason}.`) };
+  }
+  const session = await requireAdmin();
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return { ok: false, message: "Order not found." };
+  if (!canEditOrder(session.role, o.status)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? "This order can't be edited (it is cancelled, delivered or picked up)." : "Only the Owner and the Secretary can edit an order." };
+  const s = await getSettings();
+  if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
+  if (input.date < todayISO() && input.date !== o.eventDate) return { ok: false, message: "That date is in the past." };
+  const dateCheck = checkEventDate(input.date, s);
+  const mutze = dateCheck.ok ? null : staffMutze(input.date, s as never);
+  if (!dateCheck.ok && !mutze?.ok) return { ok: false, message: dateCheck.message ?? "We're closed on that day." };
+  const items = Object.entries(input.items)
+    .map(([id, qty]) => ({ productId: Number(id), qty: Number(qty) }))
+    .filter((i) => i.qty !== 0);
+  if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isInteger(i.productId))) return { ok: false, message: "Each quantity must be a whole number from 1 to 99." };
+  if (!items.length) return { ok: false, message: "Add at least one item." };
+  if (!input.name.trim()) return { ok: false, message: "Enter the customer's name." };
+  const phone = input.phone ? toE164(input.phone) : null;
+  if (input.phone && !phone) return { ok: false, message: "Phone number doesn't look right." };
+  {
+    const { addressProblem } = await import("@/lib/order-pricing");
+    const problem = await addressProblem(input.address.trim() || null, s, input.date);
+    if (problem) return { ok: false, message: `Not saved. ${problem}` };
+  }
+  const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).thuSunBlocked(input.date, s as never, (iso) => dayInfo(iso, s).closed);
+  const pickupDate = thuSun ? addDays(input.date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(input.date, s);
+
+  // before, for the history
+  const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+  const [cBefore] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
+  const qtyOf = (lines: { productId: number; qty: number }[]) => lines.reduce<Record<string, number>>((m, l) => ((m[l.productId] = (m[l.productId] ?? 0) + l.qty), m), {});
+  const before = { date: o.eventDate, pickup: o.pickupDate, items: qtyOf(beforeLines), name: cBefore?.name ?? "", phone: o.textPhone || cBefore?.phone || "", email: cBefore?.email ?? "", address: o.deliveryAddress ?? "", notes: o.notes ?? "", totalCents: o.totalCents };
+
+  const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
+  if (!r.ok) {
+    if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
+    if (r.reason === "needs_maze") return { ok: false, message: "Not saved. The additional laser gun packs go only with an inflatable maze on the same booking." };
+    if (r.reason === "inactive") return { ok: false, message: "Not saved. One of the items is no longer in the Catalog." };
+    return { ok: false, message: "Not saved. The order was not changed." };
+  }
+  // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
+  const customerId = await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
+  const addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
+  await db
+    .update(schema.orders)
+    .set({
+      customerId,
+      ...(o.textPhone && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
+      deliveryAddress: input.address.trim() || null,
+      deliveryTime: input.deliveryTime || (mutze?.ok ? mutze.deliveryLabel : o.deliveryTime),
+      notes: input.notes.trim() || null,
+      // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
+      totalCents: null,
+      ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.orders.id, orderId));
+  const { ensurePriced, pricingProblem } = await import("@/lib/order-pricing");
+  const priced = await ensurePriced(orderId);
+  // units: a booking that holds units gets them again for the new items and days
+  const { assignUnits, releaseUnits } = await import("@/lib/units");
+  if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status)) {
+    await releaseUnits(orderId);
+    await assignUnits(orderId);
+  }
+  const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  const afterLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+  const prods = await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products);
+  const names = Object.fromEntries(prods.map((p) => [String(p.id), p.name]));
+  const afterSnap = { date: after.eventDate, pickup: after.pickupDate, items: qtyOf(afterLines), name: input.name.trim(), phone: phone ?? "", email: input.email.trim(), address: input.address.trim(), notes: input.notes.trim(), totalCents: after.totalCents };
+  const changes = describeEdit(before, afterSnap, names);
+  const money = editMoney(after);
+  const who = session.name ?? (session.role === "owner" ? "Owner" : "Secretary");
+  const moneyLine = money.chargeCents > 0 ? `; $${(money.chargeCents / 100).toFixed(2)} due for the added items` : money.refundCents > 0 ? `; $${(money.refundCents / 100).toFixed(2)} paid above the new total (not refunded by itself)` : "";
+  await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: after.status, userId: session.userId ?? null, reason: `Order edited by ${who}: ${changes.length ? changes.join("; ") : "no changes"}${moneyLine}`.slice(0, 1000) });
+  await db.insert(schema.auditLog).values({
+    userId: session.userId ?? null,
+    action: "order.edited",
+    entityType: "order",
+    entityId: String(orderId),
+    before: { ...before, paidCents: o.paidCents },
+    after: { ...afterSnap, paidCents: after.paidCents, changes, chargeCents: money.chargeCents, refundCents: money.refundCents, charged: 0, refunded: 0 },
+  });
+  revalidatePath("/admin", "layout");
+
+  let message = `Saved order number ${orderNumber(orderId)}.`;
+  if (!priced) message += ` Not priced yet: ${(await pricingProblem(orderId)) ?? "check the address."}`;
+  let refundQuestion: string | undefined;
+  let refundQuestionCents: number | undefined;
+  if (money.refundCents > 0) {
+    const { cardRefundTarget, refundQuestion: question } = await import("@/lib/refunds");
+    const target = await cardRefundTarget(after).catch(() => null);
+    if (target && target.leftCents > 0) {
+      refundQuestionCents = Math.min(money.refundCents, target.leftCents);
+      refundQuestion = question(refundQuestionCents, after.cardLast4);
+    }
+  }
+  return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents };
+}

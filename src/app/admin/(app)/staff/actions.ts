@@ -2,12 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
-import { hashPassword, requireOwner, revokeSessions } from "@/lib/auth";
+import { hashPassword, liftSignInLockout, requireOwner, revokeSessions } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { ROLES, type Role } from "@/lib/db/schema";
 import { toE164 } from "@/lib/phone";
 
 export type StaffResult = { ok: boolean; message: string };
+
+/**
+ * Lift a staff member's sign-in lockout (Hark for Abraham, Dec 1, 2026): Delivery logins sign in by text code only, so
+ * a driver locked out after too many wrong codes had no way in for 24 hours. Owner only; logged in the audit log.
+ */
+export async function liftLockoutAction(userId: number): Promise<StaffResult> {
+  const owner = await requireOwner();
+  if (!Number.isInteger(userId) || userId <= 0) return { ok: false, message: "Staff member not found." };
+  if (!(await liftSignInLockout(userId, owner.userId ?? null))) return { ok: false, message: "Staff member not found." };
+  revalidatePath("/admin/staff");
+  return { ok: true, message: "Sign-in lock lifted. They can request a new code now." };
+}
 
 /** A sign-in username (Abraham, Nov 14, 2026): 3 to 30 letters, numbers, dots, dashes or underscores, not only numbers. */
 function cleanUsername(raw: string | undefined): { value: string | null; error?: string } {

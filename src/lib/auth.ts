@@ -176,15 +176,48 @@ const MAX_CODE_TRIES_PER_DAY = 20;
 // Abraham's words (Nov 29, 2026, 3:16 PM correction of decision D9), exactly
 const DAY_LIMIT_MESSAGE = "Too many tries. Please try again in 24 hours.";
 const DAY_LOCKOUT = "login.code_day_lockout";
-/** The last lockout of this channel (D9: 24 hours from the lockout moment; only the code way is blocked). */
-async function lastLockout(channel: string): Promise<Date | null> {
+/**
+ * Lift a lockout (Hark for Abraham, Dec 1, 2026): a Delivery login signs in by text code only, so a driver locked out
+ * had no other way in for 24 hours. The Owner can lift it in Staff; the lift is saved per sign-in channel and the wrong
+ * tries before it no longer count.
+ */
+const LOCKOUT_LIFTED = "login.code_lockout_lifted";
+const CODE_WAYS = ["sms", "email"] as const;
+async function latestOf(action: string, channel: string): Promise<Date | null> {
   const [l] = await db
     .select({ at: schema.auditLog.createdAt })
     .from(schema.auditLog)
-    .where(and(eq(schema.auditLog.action, DAY_LOCKOUT), eq(schema.auditLog.entityId, channel)))
+    .where(and(eq(schema.auditLog.action, action), eq(schema.auditLog.entityId, channel)))
     .orderBy(desc(schema.auditLog.createdAt))
     .limit(1);
   return l?.at ?? null;
+}
+/** The last lockout of this channel (D9: 24 hours from the lockout moment; only the code way is blocked), unless lifted. */
+async function lastLockout(channel: string): Promise<Date | null> {
+  const at = await latestOf(DAY_LOCKOUT, channel);
+  if (!at) return null;
+  const lifted = await latestOf(LOCKOUT_LIFTED, channel);
+  return lifted && lifted >= at ? null : at;
+}
+/** When this staff member's code sign-in opens again (a 24-hour code lockout), or null when it is not locked. */
+export async function codeLockedUntil(phone: string): Promise<Date | null> {
+  let until: Date | null = null;
+  for (const way of CODE_WAYS) {
+    const at = await lastLockout(`${way}:${phone}`);
+    const end = at ? new Date(at.getTime() + 24 * 3_600_000) : null;
+    if (end && end > new Date() && (!until || end > until)) until = end;
+  }
+  return until;
+}
+/** The Owner lifts a staff member's sign-in lockout: the 24-hour code lockout and the password lockout. */
+export async function liftSignInLockout(userId: number, byUserId: number | null): Promise<boolean> {
+  const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, userId)).limit(1);
+  if (!u) return false;
+  const now = new Date();
+  for (const way of CODE_WAYS) await db.insert(schema.auditLog).values({ userId: byUserId, action: LOCKOUT_LIFTED, entityType: "login_channel", entityId: `${way}:${u.phone}`, after: { staffUserId: userId }, createdAt: now });
+  await db.update(adminUsers).set({ failedLogins: 0, lockedUntil: null }).where(eq(adminUsers.id, userId));
+  await db.insert(schema.auditLog).values({ userId: byUserId, action: "staff.lockout_lifted", entityType: "admin_user", entityId: String(userId), after: { name: u.name, role: u.role }, createdAt: now });
+  return true;
 }
 async function tooManyTriesToday(channel: string) {
   const at = await lastLockout(channel);
@@ -192,8 +225,9 @@ async function tooManyTriesToday(channel: string) {
 }
 /** After a wrong code: the 20th wrong try in 24 hours (counted from the end of any earlier lockout) starts the lockout. */
 async function lockIfTooManyTries(channel: string, userId: number | null) {
-  const prev = await lastLockout(channel);
-  const since = new Date(Math.max(Date.now() - 24 * 3_600_000, prev ? prev.getTime() : 0));
+  const prev = await latestOf(DAY_LOCKOUT, channel);
+  const lifted = await latestOf(LOCKOUT_LIFTED, channel); // tries before the Owner lifted a lockout no longer count
+  const since = new Date(Math.max(Date.now() - 24 * 3_600_000, prev ? prev.getTime() : 0, lifted ? lifted.getTime() : 0));
   const r = await db.execute(sql`SELECT coalesce(sum(attempts), 0)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > ${since}`);
   if (Number((r.rows[0] as { n: number }).n) < MAX_CODE_TRIES_PER_DAY) return false;
   await db.insert(schema.auditLog).values({ userId, action: DAY_LOCKOUT, entityType: "login_channel", entityId: channel, after: { tries: MAX_CODE_TRIES_PER_DAY, hours: 24 }, createdAt: new Date() });
