@@ -2632,6 +2632,19 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
   return back(vr, "promo-consent");
 }
 
+/**
+ * Hotline A item 54 (Dec 2026): a key pressed while the caller is saying the email part: star = one step back, pound =
+ * read back what we have, 9 = type it, another digit = start typing with that key (item 53). Null = no key.
+ */
+async function catalogKeyWhileSaying(ctx: Ctx, vr: VR, part: "local" | "domain", add: string | undefined, digits: string | undefined): Promise<VR | null> {
+  const k = (digits ?? "").slice(0, 1);
+  if (!/^[0-9*#]$/.test(k)) return null; // no key (or Twilio's "hangup")
+  if (k === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
+  if (k === "#") return back(vr, "catalog-got", { part });
+  await updateSession(ctx.callSid, { data: { catKeys: k === "9" ? "" : k } }, ctx.session);
+  return back(vr, "catalog-type", { part, add });
+}
+
 /** Star from the first email step: back to where the email steps started (key 8 menu, or box 141). */
 function emailHome(ctx: Ctx, vr: VR) {
   if (ctx.session?.data.emailFor === "receipt") return back(vr, "receipt-email", { o: ctx.session.data.payOrder }); // box 35
@@ -2986,12 +2999,15 @@ const handlers: Record<string, Handler> = {
     vr.play(`${config.baseUrl()}/audio/tone.wav`);
     if (sttActive()) {
       // Speech to text (preview only): record the spoken letters, Google types them up while the soft clip plays
-      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add, nk }), method: "POST" });
+      // Hotline A item 54: star (back), 9 (type it) and pound (done) also end the recording, and each does its job
+      vr.record({ maxLength: T(vr, "timerCatalogRecordMax"), timeout: T(vr, "timerCatalogRecordSilence"), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("catalog-stt-recorded", { part, add, nk }), method: "POST" });
       // Extra check (phone pass 2, #1): nothing said after the tone: Twilio skips the action for an empty recording and
       // runs the next step, so it goes the same way as an empty recording (catalog-stt-recorded), never a hang-up
       return back(vr, "catalog-said", { part, add, empty: 1, nk });
     }
-    const s = vr.gather({ input: ["speech", "dtmf"], finishOnKey: "#", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add, nk }), method: "POST" });
+    // Hotline A item 54: one key ends the listening and is passed on (star = back, 9 = type it, pound = done); with
+    // finishOnKey "#" a pound was lost and star / 9 were ignored
+    const s = vr.gather({ input: ["speech", "dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerCatalogSpeech"), speechTimeout: "auto", language: "en-US", hints: "a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, dot, underscore, dash", action: url("catalog-said", { part, add, nk }), method: "POST" });
     void s;
     return repeatMenu(vr, ctx, "catalog-part", { part, add });
   },
@@ -3036,6 +3052,9 @@ const handlers: Record<string, Handler> = {
   async "catalog-stt-recorded"(ctx, vr) {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const add = ctx.query.get("add") ?? undefined;
+    // pound here is the normal end of the spoken answer (the recording is typed up as before)
+    const key = await catalogKeyWhileSaying(ctx, vr, part, add, ctx.body.Digits === "#" ? undefined : ctx.body.Digits);
+    if (key) return key;
     const secs = Number(ctx.body.RecordingDuration || 0);
     const nk = ctx.query.get("nk") ?? undefined;
     if (!ctx.body.RecordingUrl || secs < 1) return back(vr, "catalog-said", { part, add, empty: 1, nk });
@@ -3064,6 +3083,10 @@ const handlers: Record<string, Handler> = {
 
   async "catalog-said"(ctx, vr) {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
+    if (!ctx.body.SpeechResult) {
+      const key = await catalogKeyWhileSaying(ctx, vr, part, ctx.query.get("add") ?? undefined, ctx.body.Digits);
+      if (key) return key;
+    }
     const keep = ctx.query.get("add") === "1" ? catPart(ctx, part) : "";
     const typedUp = await callSpokenAnswer(ctx, Number(ctx.query.get("a")));
     const said = spokenLetters(typedUp ? typedUp.text || "" : ctx.body.SpeechResult || "");

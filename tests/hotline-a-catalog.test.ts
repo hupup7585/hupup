@@ -44,6 +44,25 @@ afterEach(() => {
   h.emailOk = true;
 });
 
+describe("item 54: star, 9 and pound work while saying the email", () => {
+  it("the listening step passes one key on (no pound swallowed)", async () => {
+    const xml = await call("catalog-part", {}, "part=local");
+    expect(xml).toMatch(/<Gather [^>]*input="speech dtmf"[^>]*numDigits="1"/);
+  });
+  it("star = one step back; 9 = type it; pound = read back what we have", async () => {
+    h.session.data = { catLocal: "yossi", catDomain: "" };
+    expect(redirect(await call("catalog-said", { Digits: "*" }, "part=domain"))).toBe("catalog-ending");
+    expect(redirect(await call("catalog-said", { Digits: "9" }, "part=local"))).toBe("catalog-type?part=local");
+    expect(redirect(await call("catalog-said", { Digits: "#" }, "part=local"))).toBe("catalog-got?part=local");
+    expect(h.session.data.catLocal).toBe("yossi");
+  });
+  it("speech to text: star and 9 end the recording and do their job; pound still finishes the spoken answer", async () => {
+    expect(redirect(await call("catalog-stt-recorded", { Digits: "*", RecordingUrl: "https://x/r", RecordingDuration: "2" }, "part=domain"))).toBe("catalog-ending");
+    expect(redirect(await call("catalog-stt-recorded", { Digits: "9", RecordingUrl: "https://x/r", RecordingDuration: "2" }, "part=local"))).toBe("catalog-type?part=local");
+    expect(redirect(await call("catalog-stt-recorded", { Digits: "#" }, "part=local"))).toMatch(/^catalog-said\?part=local&empty=1/);
+  });
+});
+
 describe("item 53: 'start pressing keys now' means any key starts typing the email", () => {
   it("2 (a letter key) starts typing and is kept as the first typed key", async () => {
     h.session.data = { catLocal: "", catDomain: "" };
