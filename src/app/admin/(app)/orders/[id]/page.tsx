@@ -18,6 +18,7 @@ import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
 import { canEditOrder } from "@/lib/edit-order";
+import { staffName } from "@/lib/placed-by";
 import { staffPromoStep2, staffPromoVisible } from "@/lib/staff-promo";
 import { staffDisclosure } from "@/lib/sms-terms-v2";
 import { NO_TEXT_CONSENT, hasTransactionalConsent } from "@/lib/sms";
@@ -68,8 +69,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
         <StatusBadge status={o.status} /><CertificateMissing o={o as never} />
-        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
+        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
+      {await (async () => {
+        // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line (the caller's number) or the staff member
+        // signed in to Admin; saved when the order was made and never edited
+        const { placedBy } = await import("@/lib/placed-by");
+        const { eq: eqC } = await import("drizzle-orm");
+        const [call] = o.channel === "PHONE" && o.callSid ? await db.select({ from: schema.callSessions.fromNumber }).from(schema.callSessions).where(eqC(schema.callSessions.callSid, o.callSid)).limit(1) : [];
+        return <p className="-mt-3 mb-5 text-sm" data-placed-by><b>Placed By:</b> {placedBy(o, o.channel === "PHONE" ? call?.from ?? o.textPhone ?? customer?.phone ?? null : null)}</p>;
+      })()}
       {/* Address check with two backups (Abraham, Nov 27, 2026): red while the house is not confirmed on the map */}
       {await (async () => {
         const { addressMarks } = await import("@/lib/address-checks");
@@ -370,14 +379,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="card p-5" data-status-history>
                 <h2 className="mb-3 font-bold">Status History</h2>
                 <ol className="space-y-2 text-sm">
-                  {hist.map(({ h, who }) => (
+                  {hist.map(({ h, who }, n) => (
                     <li key={h.id}>
                       <div>
                         <b>{STATUS_LABEL[h.toStatus] ?? h.toStatus}</b>
                         {h.fromStatus ? <span className="text-muted"> (was {STATUS_LABEL[h.fromStatus] ?? h.fromStatus})</span> : null}
                       </div>
                       <div className="text-muted">
-                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : "System")}
+                        {/* Placed By (Nov 30, 2026): the first line names the staff member who made the order, not "System" */}
+                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : n === 0 && staffName(o) ? staffName(o) : "System")}
                         {h.reason ? ` · ${h.reason}` : ""}
                       </div>
                     </li>

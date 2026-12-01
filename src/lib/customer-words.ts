@@ -260,6 +260,7 @@ export const WORD_DEFS: WordDef[] = [
   W("orderscols", "orderscols.total", "Total column", "Total", "The order total.", "Total", 40),
   W("orderscols", "orderscols.paid", "Paid column", "Paid", "How much is paid so far.", "Paid", 40),
   W("orderscols", "orderscols.status", "Status column", "Status", "The order's status (the names are under Order status names).", "Status", 40),
+  W("orderscols", "orderscols.placedBy", "Placed By column", "Placed By", "Who placed the order: Website, Phone Line, or the staff member signed in to Admin (Nov 30, 2026).", "Placed By", 40),
   // Equipment unit status names (settings plan, step 4; src/lib/units.ts)
   W("unitstatus", "unitstatus.available", "Available", "Available", "The unit is ready and can be booked.", "Available", 40),
   W("unitstatus", "unitstatus.maintenance", "In maintenance", "Under maintenance", "The unit is being fixed or cleaned and cannot be booked.", "Under maintenance", 40),

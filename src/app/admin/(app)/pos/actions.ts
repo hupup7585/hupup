@@ -229,6 +229,8 @@ export async function createBookingAction(input: {
     if (r.reason === "needs_maze") return { ok: false, message: "Not booked. The additional laser gun packs go only with an inflatable maze on the same booking." };
     return { ok: false, message: "Could not create the booking." };
   }
+  // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the signed-in staff member who made it, saved now, never edited
+  await db.update(schema.orders).set({ createdByStaffId: session.userId ?? null, createdByRole: session.role, createdByName: session.name ?? null }).where(eq(schema.orders.id, r.orderId));
   // Tax exempt: set before ANY pricing (deep check Nov 30 W: a cash or check taken now priced the order, tax included,
   // before the flag was written, so the tax-free amount staff took counted as short and the books showed a taxed sale)
   if (input.taxExempt) {
