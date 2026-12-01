@@ -380,6 +380,36 @@ function norm(input: string): string | null {
   const f = (x: number) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
   return `${f(a)}-${f(b)}`;
 }
+/**
+ * A window that crosses midnight ("9 PM - 1 AM", "21:00-01:00"): refused when saving (Phone Line's report, Dec 1, 2026:
+ * such a window would never be open, so the line, and bookings key 0, stayed closed all night). True when a piece reads
+ * as two real times with the end at or before the start, so the Hours page can say why instead of "not clear".
+ */
+export function crossesMidnight(text: string): boolean {
+  return text
+    .split(/,|;|\band\b/i)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .some((piece) => {
+      const parts = piece.toLowerCase().replace(/\s+/g, "").replace(/–|—|to/g, "-").split("-").filter(Boolean);
+      if (parts.length !== 2 || /chatzos|season/.test(parts[1])) return false;
+      const t = (x: string): number | null => {
+        const r = x.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
+        if (!r) return null;
+        let h = Number(r[1]);
+        const m = Number(r[2] ?? 0);
+        if (m > 59 || h > 23 || (r[3] && (h < 1 || h > 12))) return null;
+        if (r[3] === "pm" && h !== 12) h += 12;
+        if (r[3] === "am" && h === 12) h = 0;
+        return h * 60 + m;
+      };
+      const a = t(parts[0]);
+      const b = t(parts[1]);
+      return a !== null && b !== null && b <= a && /(am|pm|:)/.test(parts[0] + parts[1]);
+    });
+}
+export const MIDNIGHT_WORDS = "A time window can't run past midnight: end it by 11:59 PM (23:59), and put the hours after midnight on the next day.";
+
 /** Windows back to the text the form shows. */
 export const formatWindows = (ws: Win[]) => (ws.length ? ws.map((w) => `${w.from}-${w.to === "chatzos" ? "Chatzos" : w.to === "season" ? "Season closing" : w.to}`).join(", ") : "Closed");
 
@@ -409,6 +439,7 @@ export function parseDateOverrides(text: string): { list: DateOverride[]; error:
     if (/^closed$/i.test(r[3])) list.push({ from: r[1], to, closed: true, windows: [], note: r[4]?.trim() });
     else {
       const ws = parseWindows(r[3], true);
+      if (!ws && crossesMidnight(r[3])) return { list, error: `${MIDNIGHT_WORDS} ("${raw}")` };
       if (!ws) return { list, error: `These hours are not clear: "${raw}". Example: 2026-12-24 11:00-14:00, 19:30-22:00` };
       list.push({ from: r[1], to, closed: false, windows: ws, note: r[4]?.trim() });
     }
