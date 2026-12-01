@@ -89,3 +89,31 @@ describe("HU3: a number with STOP on another customer record never ends the call
     expect(said(x)).not.toContain(PROMPTS.consent_transactional.text);
   });
 });
+
+describe("HU7 + HU8: long item lists and the 'free on that date' list", () => {
+  let cat = 0;
+  const ids: number[] = [];
+  it("10 or more items: the normal wait for the first key; 1 then 1 = item 11; 1 then nothing = item 1", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Water slides", ivrDigit: 5, sortOrder: 5, active: true }).returning();
+    cat = c.id;
+    for (let i = 1; i <= 11; i++) ids.push((await db.insert(schema.products).values({ categoryId: c.id, name: `Slide ${i}`, priceCents: 10000, quantity: 2, active: true, sortOrder: i }).returning())[0].id);
+    h.session.data = { lastKeyAt: Date.now() };
+    const list = await call("category", {}, `c=${cat}`);
+    const g = list.match(/<Gather ([^>]*)>/)![1];
+    expect(g).toContain('numDigits="1"');
+    expect(g).not.toMatch(/timeout="2"/);
+    const one = await call("category-choice", { Digits: "1" }, `c=${cat}`);
+    expect(gatherAction(one)).toContain("category-key2");
+    expect(redirect(await call("category-key2", { Digits: "1" }, `c=${cat}`))).toBe(`category-choice?c=${cat}&k=11`);
+    expect(redirect(await call("category-choice", {}, `c=${cat}&k=11`))).toBe(`date?p=${ids[10]}`);
+    expect(redirect(await call("category-key2", { Digits: "" }, `c=${cat}`))).toBe(`category-choice?c=${cat}&k=1`);
+    expect(redirect(await call("category-choice", {}, `c=${cat}&k=1`))).toBe(`date?p=${ids[0]}`);
+  });
+  it("a wrong key and the cart keep the 'free on that date' filter", async () => {
+    h.session.data = { lastKeyAt: Date.now(), dayOrderIds: [cartId] };
+    const f = "2026-12-14";
+    expect(redirect(await call("category-choice", {}, `c=${cat}&f=${f}&k=15`))).toBe(`category?c=${cat}&f=${f}`); // 15 is not on the list
+    expect(redirect(await call("category-choice", { Digits: "0" }, `c=${cat}&f=${f}`))).toBe(`cart?c=${cat}&f=${f}`);
+    expect(redirect(await call("cart", {}, `c=${cat}&f=${f}`))).toBe(`category?c=${cat}&f=${f}`);
+  });
+});

@@ -172,6 +172,8 @@ exports[`baseline: every phone step as it plays today > category 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > category-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=category&amp;q=c%3D0</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > category-key2 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/category-choice?c=null&amp;k=1</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > cats 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/cats-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go to your shopping cart, press 0.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=cats</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > cats-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=cats</Redirect></Response>"`;
@@ -478,6 +480,7 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "catalog-typed",
   "category",
   "category-choice",
+  "category-key2",
   "cats",
   "cats-choice",
   "closed-key",

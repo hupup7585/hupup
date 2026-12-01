@@ -2911,8 +2911,10 @@ const handlers: Record<string, Handler> = {
       menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
       return bookNoInput(vr, ctx, "category", { c, f: f ?? undefined });
     }
-    // 10 or more items (Abraham, Nov 17, 2026): two-key choices (10, 11, 12) work; a single key acts after a short wait
-    const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }), items.length > 9 ? { numDigits: 2, timeout: T(vr, "timerTwoDigit") } : {});
+    // 10 or more items (Abraham, Nov 17, 2026): two-key choices (10, 11, 12) work; a single key acts after a short wait.
+    // Extra check HU7 (Nov 28, 2026): the caller gets the usual wait for the first key (it was only the 2-second
+    // second-key wait); after a 1, the short wait for a second digit, like the jumping balloons
+    const g = keypad(vr, url("category-choice", { c, f: f ?? undefined }), items.length > 9 ? { numDigits: 1 } : {});
     if (/paddle/i.test(cat.name)) sp(g, ctx, "paddle_open"); // Nov 22, 2026: "Here are our paddle boat packages."
     else sp(g, ctx, "book_category_list", { category: cat.spokenName || cat.name });
     sp(g, ctx, "cart_key"); // Abraham (Phone Menu v3): the cart line before the items and again after them
@@ -3032,20 +3034,35 @@ const handlers: Record<string, Handler> = {
 
   async "category-choice"(ctx, vr) {
     const c = Number(ctx.query.get("c"));
-    const d = ctx.body.Digits;
-    if (!d) return bookNoInput(vr, ctx, "category", { c, f: ctx.query.get("f") ?? undefined }); // keeps the "free that date" filter (audit L3)
+    const f = ctx.query.get("f") ?? undefined;
+    const d = ctx.query.get("k") ?? ctx.body.Digits; // k: a two-key choice put together (HU7)
+    if (!d) return bookNoInput(vr, ctx, "category", { c, f }); // keeps the "free that date" filter (audit L3)
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
-    if (d === "0") return back(vr, "cart", { c }); // after the cart, the same item list plays again
-    const items = await listItems(c, ctx.query.get("f"));
+    // Extra check HU8 (Nov 28, 2026): the cart and a wrong key keep the "free on that date" list (f), like no key does
+    if (d === "0") return back(vr, "cart", { c, f }); // after the cart, the same item list plays again
+    const items = await listItems(c, f ?? null);
+    // HU7: 10 or more items and a 1: a short wait for a second digit (10, 11, 12); pound or nothing = item 1
+    if (d === "1" && !ctx.query.get("k") && items.length > 9 && !(await isLaserBase(c))) {
+      vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerTwoDigit"), finishOnKey: "#", action: url("category-key2", { c, f }), method: "POST", actionOnEmptyResult: true });
+      return back(vr, "category-choice", { c, f, k: "1" });
+    }
     const p = /^\d{1,2}$/.test(d) && !d.startsWith("0") ? ((await isLaserBase(c)) ? laserList(items).find((x) => x.key === Number(d))?.p : items[Number(d) - 1]) : undefined;
     if (!p) {
       sp(vr, ctx, "not_valid");
-      return back(vr, "category", { c });
+      return back(vr, "category", { c, f }); // HU8: the same (filtered) list again
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
     // Item first, then the date (Abraham). Adding more items for a day already chosen on this call skips the date.
     const day = ctx.session?.data.day;
     return day ? back(vr, "qty", { p: p.id, d: day }) : back(vr, "date", { p: p.id });
+  },
+
+  /** HU7: the second digit after a 1 on a list of 10 or more items (nothing or pound = item 1). */
+  "category-key2"(ctx, vr) {
+    const c = ctx.query.get("c")!;
+    const f = ctx.query.get("f") ?? undefined;
+    const d2 = ctx.body.Digits ?? "";
+    return back(vr, "category-choice", { c, f, k: /^\d$/.test(d2) ? `1${d2}` : "1" });
   },
 
   async product(ctx, vr) {
@@ -3661,11 +3678,12 @@ const handlers: Record<string, Handler> = {
   async cart(ctx, vr) {
     const days = await callOrders(ctx);
     const c = ctx.query.get("c") ?? undefined; // the item list the caller came from (Abraham, Phone Menu v3)
+    const f = ctx.query.get("f") ?? undefined; // HU8: that list's "free on that date" filter
     if (!days.length) {
       sp(vr, ctx, "cart_empty");
-      return c ? back(vr, "category", { c }) : back(vr, "book");
+      return c ? back(vr, "category", { c, f }) : back(vr, "book");
     }
-    const g = keypad(vr, url("cart-choice", { c }));
+    const g = keypad(vr, url("cart-choice", { c, f }));
     // Item removed (box 29a): "Here is your updated cart." then the cart from its date line
     sp(g, ctx, ctx.query.get("u") ? "cart_updated" : "cart_intro");
     for (const o of days) sp(g, ctx, "cart_day", { date: spokenDate(o.order.eventDate), items: itemsPhrase(o.items) });
@@ -3675,16 +3693,17 @@ const handlers: Record<string, Handler> = {
     if (await cartBalloonDay(ctx)) sp(g, ctx, "cart_ocean");
     backLine(g, ctx);
     // From an item list: once the cart has been read, the same item list plays again (Abraham, Phone Menu v3)
-    if (c) return back(vr, "category", { c });
+    if (c) return back(vr, "category", { c, f });
     return noInput(vr, ctx, "cart");
   },
 
   async "cart-choice"(ctx, vr) {
     const d = ctx.body.Digits;
     const c = ctx.query.get("c") ?? undefined;
+    const f = ctx.query.get("f") ?? undefined; // HU8
     // Star: one step back. With no list to return to, box 25 (when something is in the cart), else the bookings menu;
     // never the main menu (Hark's audit M6, Nov 24, 2026)
-    if (d === "*") return c ? back(vr, "category", { c }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
+    if (d === "*") return c ? back(vr, "category", { c, f }) : (await callOrders(ctx)).length ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: keep-shopping only (Hark's bug 7)
     if (d === "1") {
       sp(vr, ctx, "checkout_tax_note"); // Abraham (Phone Menu v3): before checkout
       // Nov 23, 2026 (Abraham): the address lookup comes BEFORE the name; a found family gives the name, no name question
