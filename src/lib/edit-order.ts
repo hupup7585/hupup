@@ -7,10 +7,15 @@ import { formatPhone } from "@/lib/phone";
 /**
  * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): "By every order on the right side ... we should be able to edit the
  * order and it should open the first page ... And it should only charge the card the amount of the things the person
- * added." Owner and Secretary, on an order that is not Cancelled, Delivered or Picked up.
+ * added." Owner and Secretary, on any order that is not Cancelled.
+ * Add items (Abraham, Nov 30, 2026, 10:35 PM ET): items can be added to an order of any status except Cancelled; a
+ * Delivered or Picked-up order can only get more items (its date, its items' quantities and the customer stay as they
+ * are), everything else can be changed as before.
  */
-export const EDIT_BLOCKED_STATUSES = ["CANCELLED", "DELIVERED", "PICKED_UP"] as const;
+export const EDIT_BLOCKED_STATUSES = ["CANCELLED"] as const;
+export const ADD_ONLY_STATUSES = ["DELIVERED", "PICKED_UP"] as const;
 export const canEditOrder = (role: string, status: string) => (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status);
+export const addOnly = (status: string) => (ADD_ONLY_STATUSES as readonly string[]).includes(status);
 
 export type EditPrefill = {
   orderId: number;
@@ -22,6 +27,8 @@ export type EditPrefill = {
   totalCents: number | null;
   paidCents: number;
   cardLast4: string | null;
+  /** a delivered or picked-up order: items can only be added */
+  addOnly: boolean;
 };
 
 /** The order as New booking's first page shows it, ready to change. */
@@ -43,6 +50,7 @@ export async function editPrefill(orderId: number): Promise<EditPrefill | null> 
     totalCents: o.totalCents,
     paidCents: o.paidCents,
     cardLast4: o.cardLast4,
+    addOnly: addOnly(o.status),
   };
 }
 

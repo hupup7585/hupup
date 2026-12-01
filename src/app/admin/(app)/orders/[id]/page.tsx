@@ -212,6 +212,33 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {refundStatus(o) && <div className="text-sm font-bold text-coral-dark" data-refund-status>{refundStatus(o)}: {formatMoney(o.refundedCents)}</div>}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
+              {/* Add items (Abraham, Nov 30, 2026, 10:35 PM ET): the balance reaches $0: Paid in full */}
+              {due <= 0 && o.paidCents > 0 && o.status !== "CANCELLED" && <div className="text-sm font-bold text-[#13895C]" data-paid-in-full>Paid in full</div>}
+              {(await (async () => {
+                // Each payment on its own line (Nov 30, 10:35 PM ET): amount, how, date and time, and the card reference
+                // Sola or Stripe gave (saved with the payment in Bookkeeping); corrected (undone) entries are left out
+                const { sql: sqlP } = await import("drizzle-orm");
+                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: string | Date }[];
+                if (!pays.length) return null;
+                return (
+                  <table className="mt-2 w-full text-xs" data-payments>
+                    <thead>
+                      <tr><th className="th">Payment</th><th className="th">Amount</th><th className="th">How</th><th className="th">Date and Time</th><th className="th">Reference</th></tr>
+                    </thead>
+                    <tbody>
+                      {pays.map((p, n) => (
+                        <tr key={p.id} data-payment-row>
+                          <td className="td">{n + 1}</td>
+                          <td className="td">{formatMoney(Number(p.amount_cents))}</td>
+                          <td className="td">{paymentSourceLabel(p.method)}</td>
+                          <td className="td">{inboxWhen(new Date(p.created_at))}</td>
+                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })())}
             </div>
           </div>
           {/* Custom-amount services (Abraham, Nov 26, 2026): Owner and Secretary */}

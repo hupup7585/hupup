@@ -25,6 +25,8 @@ import { db, schema } from "@/lib/db";
 import { createOrderWithItems, markPaid, orderNumber } from "@/lib/orders";
 import { ensurePriced } from "@/lib/order-pricing";
 import { canEditOrder, editPrefill } from "@/lib/edit-order";
+import { balanceDueCents } from "@/lib/balance-due";
+import { recordPaymentAction, sendPayLinkAction } from "@/app/admin/(app)/orders/actions";
 import { editOrderAction } from "@/app/admin/(app)/pos/edit-actions";
 
 const ADDRESS = "12 Forest Road, Monroe, NY 10950";
@@ -36,6 +38,8 @@ let slide = 0;
 let n = 0;
 
 beforeAll(async () => {
+  process.env.AUTH_SECRET = "test-secret-that-is-long-enough-123"; // the signed payment link
+  process.env.PUBLIC_BASE_URL = "https://hupup.example";
   const [c] = await db.insert(schema.categories).values({ name: "Edit Test Castles", sortOrder: 1 }).returning();
   castle = (await db.insert(schema.products).values({ categoryId: c.id, name: "Edit Castle", priceCents: 20000, quantity: 1, active: true }).returning())[0].id;
   slide = (await db.insert(schema.products).values({ categoryId: c.id, name: "Edit Slide", priceCents: 10000, quantity: 3, active: true }).returning())[0].id;
@@ -127,13 +131,14 @@ describe("Edit Order", () => {
     expect((log?.after as { chargeCents: number }).chargeCents).toBeGreaterThan(0);
   });
 
-  it("who may edit: Owner and Secretary; never a cancelled, delivered or picked-up order", async () => {
+  it("who may edit: Owner and Secretary; any order except a cancelled one (Nov 30, 10:35 PM ET)", async () => {
     expect(canEditOrder("owner", "CONFIRMED")).toBe(true);
     expect(canEditOrder("secretary", "PENDING_PAYMENT")).toBe(true);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
-    for (const s of ["CANCELLED", "DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(false);
+    expect(canEditOrder("owner", "CANCELLED")).toBe(false);
+    for (const s of ["DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(true);
     const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
-    await db.update(schema.orders).set({ status: "DELIVERED" }).where(eq(schema.orders.id, id));
+    await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, id));
     expect((await editOrderAction(id, await input(id))).ok).toBe(false);
     who.role = "secretary";
     const id2 = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-03");
@@ -161,5 +166,74 @@ describe("Edit Order on Shabbos", () => {
     spy.mockRestore();
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/^Booking is closed on Shabbos\. It opens again after Shabbos\.$/);
+  });
+});
+
+describe("Add items to an existing order (Abraham, Nov 30, 2026, 10:35 PM ET)", () => {
+  it("adding an item to a paid order: balance due is exactly the difference; nothing is charged by itself", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-10");
+    const before = await get(id);
+    expect(balanceDueCents(before)).toBe(0);
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect(balanceDueCents(after)).toBe(after.totalCents! - before.totalCents!);
+    expect(r.chargeCents).toBe(balanceDueCents(after));
+    expect(after.paidCents).toBe(before.paidCents);
+    expect(after.status).toBe("CONFIRMED");
+  });
+
+  it("paying the difference by the payment link: the order is Paid in full by itself, each payment on its own line", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-17");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    expect(due).toBeGreaterThan(0);
+    await sendPayLinkAction(id); // a booked order already paid: waiting for the difference, with no end time
+    const waiting = await get(id);
+    expect([waiting.status, waiting.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+    // the customer pays the difference on the payment page (Sola's notice records it)
+    await markPaid(id, due, "sola", `ED-LINK-${id}`);
+    const paid = await get(id);
+    expect([paid.status, balanceDueCents(paid)]).toEqual(["CONFIRMED", 0]);
+    const pays = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id));
+    expect(pays.filter((p) => p.kind === "income").map((p) => p.amountCents)).toEqual([paid.paidCents - due, due]);
+    expect(pays.find((p) => p.amountCents === due)?.ref).toBe(`ED-LINK-${id}`);
+  });
+
+  it("a delivered order can only get more items: adding works (stock checked), lowering or moving it is refused", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-24");
+    await db.update(schema.orders).set({ status: "DELIVERED" }).where(eq(schema.orders.id, id));
+    expect((await editOrderAction(id, await input(id, { items: {} }))).message).toMatch(/items can only be added/);
+    const moved = await editOrderAction(id, await input(id, { date: "2027-08-31", items: { [slide]: 2 } }));
+    expect(moved.ok).toBe(true);
+    const after = await get(id);
+    expect([after.eventDate, after.status]).toEqual(["2027-08-24", "DELIVERED"]); // the date stays
+    expect(balanceDueCents(after)).toBeGreaterThan(0);
+  });
+
+  it("adding an item that is out of stock on the order's dates is blocked with a clear message", async () => {
+    const day = "2027-09-07";
+    await paidBooking([{ productId: castle, qty: 1 }], day); // the only castle
+    const id = await paidBooking([{ productId: slide, qty: 1 }], day);
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 1, [castle]: 1 } }));
+    expect(r).toMatchObject({ ok: false });
+    expect(r.message).toMatch(/^Not saved\. Not enough units available for .* The order was not changed\.$/);
+    expect((await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id))).map((l) => l.productId)).toEqual([slide]);
+  });
+
+  it("the difference can be recorded as Zelle", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-14");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    expect(await recordPaymentAction(id, (due / 100).toFixed(2), "zelle")).toEqual({ ok: true, message: "Payment recorded" });
+    const o = await get(id);
+    expect([balanceDueCents(o), o.paymentMethod]).toEqual([0, "zelle"]);
+  });
+
+  it("the order page shows Paid in full and the payment list; Record offers Zelle", () => {
+    const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
+    expect(page).toContain("data-paid-in-full>Paid in full</div>");
+    expect(page).toContain("data-payments");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('<option value="zelle">Zelle</option>');
   });
 });

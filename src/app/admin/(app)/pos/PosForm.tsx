@@ -263,7 +263,7 @@ export default function PosForm(props: {
         <label className="label">{w("dateLabel", "Event (delivery) date — pickup is the next open day")}</label>
         {/* Coming days with Hebrew dates; closed days (Shabbes, Yom Tov, other closed days) can't be chosen. */}
         {props.monthCalendar ? (
-          <MonthCalendar today={props.today} value={date} onPick={setDate} />
+          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} />
         ) : (
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" data-pos-calendar>
           {days.map((d) => (
@@ -344,7 +344,7 @@ export default function PosForm(props: {
                         <button
                           type="button"
                           className="btn-ghost h-9 w-9 !p-0"
-                          disabled={!q}
+                          disabled={!q || (edit?.addOnly === true && q <= (edit.items[p.id] ?? 0))}
                           onClick={() => {
                             const next: Record<string, number> = { ...qty, [p.id]: q - 1 };
                             // the last maze taken off: its additional gun packs go too
@@ -402,28 +402,29 @@ export default function PosForm(props: {
 
       <div className="card space-y-3 p-5">
         <h2 className="font-bold">{w("customerHeading", "Customer")}</h2>
+        {edit?.addOnly && <p className="rounded-lg bg-bg p-2 text-sm font-semibold text-navy" data-edit-add-only>This order was already delivered: items can be added, but its date, items on it and customer stay as they are.</p>}
         <label className="flex items-center gap-2 text-sm font-bold">
           <input type="checkbox" checked={useDirectory} onChange={(e) => (setUseDirectory(e.target.checked), setLookFor(null), setHits([]))} data-dir-switch />
           {w("dirSwitch", "Use the Directory")}
         </label>
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
+            <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
             {searchIcon("name")}
           </div>
           {suggestions("name")}
         </div>
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
+            <input className="input" placeholder={w("phone", "Mobile phone")} inputMode="tel" value={form.phone} onChange={typing("phone")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-phone />
             {searchIcon("phone")}
           </div>
           {suggestions("phone")}
         </div>
-        <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} />
+        <input className="input" placeholder={w("email", "Email (optional)")} type="email" value={form.email} onChange={set("email")} readOnly={edit?.addOnly} />
         <div>
           <div className="flex gap-2">
-            <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
+            <input className="input" placeholder={w("address", "Delivery address (or type a name, phone or street to find it in the Directory)")} value={form.address} onChange={typing("address")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-address />
             {searchIcon("address")}
           </div>
           {suggestions("address")}
