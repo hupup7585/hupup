@@ -1004,7 +1004,7 @@ async function endStaffLegs(callerSid: string, keep?: string) {
 /** One staff leg ended. Nobody took the call and no leg of this round is left: the next round, or the voicemail path. */
 async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: string) {
   const s = await getSession(callerSid);
-  if (!s || s.data?.staffBridged || s.data?.callerLeftQueue || s.status === "completed") return; // S10: caller gone
+  if (!s || s.data?.staffBridged || s.data?.callerLeftQueue || s.data?.staffQueueDone || s.status === "completed") return; // S10: caller gone; item 19: queue done
   // Deep check Nov 27 (item 25): the leg is taken out of the list in one database step, so two legs ending at the
   // same moment both come off (a read-then-write could put the other one back, and the next round never started)
   // Deep check 06:00 M42: the ended leg is also remembered, and a leg that is not (yet) in the list never starts the
@@ -6431,7 +6431,7 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { missed: "closed", ringLine: k } }, ctx.session); // dashboard: missed call
       return back(vr, "voicemail", { x: k }); // the extension's own box, with the approved greeting
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k } }, ctx.session);
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k, staffQueueDone: undefined } }, ctx.session);
     // Abraham, Nov 27, 2026, 1:20 AM: customer service (main menu key 3, bookings key 0) has its own connecting line
     sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
@@ -6471,6 +6471,9 @@ const handlers: Record<string, Handler> = {
     // Deep check Nov 28 S9/S10: a caller who hung up in the queue is marked first, so the staff calls ended next never
     // start another ring round, and the hang-up handling sends the missed-call alert ("hung up while ringing")
     if (result === "hangup") await updateSession(ctx.callSid, { data: { callerLeftQueue: true } }, ctx.session).catch(() => undefined);
+    // Hotline A item 19: whatever the result (the time limit's leave, an error), the queue is done before the staff
+    // calls are ended, so their ending never starts another ring round that pulls the caller out of the voicemail
+    if (result !== "bridged") await updateSession(ctx.callSid, { data: { staffQueueDone: true } }, ctx.session).catch(() => undefined);
     await endStaffLegs(ctx.callSid).catch(() => undefined);
     if (result === "bridged" || result === "hangup") {
       vr.hangup();

@@ -352,6 +352,8 @@ export type CallData = {
   staffBridged?: string;
   /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
   callerLeftQueue?: boolean;
+  /** Hotline A item 19: the caller left the staff queue for any reason (time limit, hang-up): no staff phone rings again */
+  staffQueueDone?: boolean;
   /** Deep check Nov 29 T5: a staff member answered and talked with the caller (a ring list's call ended as completed). */
   staffTalked?: boolean;
   /** Deep check Nov 29 08:58 D11: the caller reached a voicemail greeting (with or without items in the cart) */
