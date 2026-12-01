@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { taxOn } from "@/lib/pricing";
 
@@ -14,6 +14,13 @@ import { taxOn } from "@/lib/pricing";
  * Unticked again before paying: the line comes off (only a line put there by this page and not yet paid for).
  */
 export const SETUP_NOTE = "Chosen by the customer on the pay page";
+/** The same Setup line chosen on the phone (Phone Line session's report, Dec 1, 2026): its own note and history words. */
+export const SETUP_NOTE_PHONE = "Chosen by the customer on the phone";
+/** Where the customer chose Setup: the pay page (as before) or the phone. */
+export type SetupFrom = "pay_page" | "phone";
+const SETUP_NOTES = [SETUP_NOTE, SETUP_NOTE_PHONE];
+/** A Setup line the customer chose (on the pay page or on the phone), never one staff added in Admin. */
+export const isCustomerSetupNote = (note: string | null | undefined) => SETUP_NOTES.includes(note ?? "");
 
 export type SetupService = { id: number; name: string; priceCents: number; additionalCents: number | null; outsideKjExtraCents?: number | null; taxable: boolean };
 
@@ -74,33 +81,36 @@ export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additi
  * Puts the Setup line on (wanted) or takes this page's unpaid Setup line off (not wanted), then brings the order's tax and
  * total in step. One Setup line at most; a line staff added in Admin is never touched. Returns whether the order changed.
  */
-export async function applySetupChoice(orderId: number, wanted: boolean): Promise<boolean> {
+export async function applySetupChoice(orderId: number, wanted: boolean, from: SetupFrom = "pay_page"): Promise<boolean> {
+  // the order history and the line's note say where the customer chose it (it said "on the pay page" for a phone order)
+  const where = from === "phone" ? "on the phone" : "on the pay page";
   const s = await setupService();
   const inKj = await setupInKj(await orderAddress(orderId)); // the delivery check runs before the transaction (it may ask the map service)
   return db.transaction(async (tx) => {
     const ours = await tx
       .select()
       .from(schema.orderServices)
-      .where(and(eq(schema.orderServices.orderId, orderId), eq(schema.orderServices.note, SETUP_NOTE), isNull(schema.orderServices.lockedAt)));
+      .where(and(eq(schema.orderServices.orderId, orderId), inArray(schema.orderServices.note, SETUP_NOTES), isNull(schema.orderServices.lockedAt)));
     const { syncServiceTotals } = await import("@/lib/order-services");
     const history = (reason: string) => tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: "PENDING_PAYMENT", userId: null, reason });
     if (!wanted || !s) {
       if (!ours.length) return false;
       for (const r of ours) await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, r.id));
       await syncServiceTotals(tx, orderId);
-      await tx.insert(schema.auditLog).values({ action: "order.setup_removed_on_pay_page", entityType: "order", entityId: String(orderId), before: ours.map((r) => ({ name: r.name, amountCents: r.amountCents })) as never });
-      await history(`Service removed: ${ours[0].name} ${money(ours[0].amountCents)} by the customer on the pay page`);
+      await tx.insert(schema.auditLog).values({ action: from === "phone" ? "order.setup_removed_by_phone" : "order.setup_removed_on_pay_page", entityType: "order", entityId: String(orderId), before: ours.map((r) => ({ name: r.name, amountCents: r.amountCents })) as never });
+      await history(`Service removed: ${ours[0].name} ${money(ours[0].amountCents)} by the customer ${where}`);
       return true;
     }
     // the price for this order's items (first + each additional); already on at that price: nothing to do; a price
     // changed in Admin since: the line follows it
     const cents = setupPriceFor(s, await orderItemCount(orderId, tx), inKj);
+    const note = from === "phone" ? SETUP_NOTE_PHONE : SETUP_NOTE;
     if (ours.length === 1 && ours[0].name === s.name && ours[0].amountCents === cents && ours[0].taxable === s.taxable) return false;
     for (const r of ours) await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, r.id));
-    await tx.insert(schema.orderServices).values({ orderId, name: s.name, amountCents: cents, taxable: s.taxable, note: SETUP_NOTE, showNoteOnReceipt: false, createdBy: null });
+    await tx.insert(schema.orderServices).values({ orderId, name: s.name, amountCents: cents, taxable: s.taxable, note, showNoteOnReceipt: false, createdBy: null });
     await syncServiceTotals(tx, orderId);
-    await tx.insert(schema.auditLog).values({ action: "order.setup_added_on_pay_page", entityType: "order", entityId: String(orderId), after: { name: s.name, amountCents: cents, taxable: s.taxable } as never });
-    await history(`Service added: ${s.name} ${money(cents)}${s.taxable ? " (taxable)" : ""} by the customer on the pay page`);
+    await tx.insert(schema.auditLog).values({ action: from === "phone" ? "order.setup_added_by_phone" : "order.setup_added_on_pay_page", entityType: "order", entityId: String(orderId), after: { name: s.name, amountCents: cents, taxable: s.taxable } as never });
+    await history(`Service added: ${s.name} ${money(cents)}${s.taxable ? " (taxable)" : ""} by the customer ${where}`);
     return true;
   });
 }
