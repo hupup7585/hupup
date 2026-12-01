@@ -5379,10 +5379,14 @@ const handlers: Record<string, Handler> = {
   /* ---- Terms: "By pressing #, you agree to our Terms and Conditions..." (logged with time, phone, order, version) ---- */
 
   terms(ctx, vr) {
-    const g = keypad(vr, url("terms-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const n = ctx.query.get("n") ?? undefined;
+    const g = keypad(vr, url("terms-answer", { n }), { timeout: T(vr, "timerCheckoutAnswer") });
     sp(g, ctx, "terms_notice"); // its recording when uploaded (Hark's bug 22); same words
+    // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
+    // too, so the caller can reach a person before the call ends
+    if (Number(n || 0) > 0) sp(g, ctx, "book_r3a");
     backLine(g, ctx);
-    return back(vr, "terms-answer", { n: ctx.query.get("n") ?? undefined });
+    return back(vr, "terms-answer", { n });
   },
 
   async "terms-answer"(ctx, vr) {
@@ -5392,6 +5396,7 @@ const handlers: Record<string, Handler> = {
       const asked = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no";
       return asked ? back(vr, "sms-consent", { n: 1 }) : back(vr, "directions");
     }
+    if (ctx.body.Digits === "0") return toCustomerService(vr); // item 51: a person (bookings key 0's rule)
     const order = (await callOrders(ctx))[0] ?? null; // the first day's order stands for the whole reservation
     if (!order) return cartGone(vr, ctx);
     if (ctx.body.Digits === "1") {

@@ -69,6 +69,21 @@ describe("item 49: 8 families on one number, keys 10 and 11 work", () => {
   });
 });
 
+describe("item 51: the Terms step offers a person before the call ends", () => {
+  it("first time: the Terms line only; after a wrong key or silence: the approved key 0 customer service line too", async () => {
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    expect(said(await call("terms")).join(" ")).not.toContain(PROMPTS.book_r3a.text);
+    const wrong = await call("terms-answer", { Digits: "7" });
+    expect(redirect(wrong)).toBe("terms?n=1");
+    expect(said(await call("terms", {}, "n=1")).join(" ")).toContain(PROMPTS.book_r3a.text);
+  });
+  it("0 goes to customer service (the cart stays), never the goodbye", async () => {
+    const xml = await call("terms-answer", { Digits: "0" }, "n=1");
+    expect(xml).not.toContain("<Hangup/>");
+    expect(redirect(xml)).toMatch(/^(ring\?k=4|cs-closed)$/);
+  });
+});
+
 describe("item 52: out of the delivery area, a limit and a person", () => {
   it("the step offers customer service with the approved key 0 line; 0 goes to customer service", async () => {
     const xml = said(await call("addr-outside")).join(" ");
