@@ -34,6 +34,16 @@ export function inboundSecretProblem(got: string | null, env: Record<string, str
   return null;
 }
 
+/**
+ * Audit (Dec 1, 2026): the inbound routes are public, so a flood of refused requests must not wake the free Neon
+ * database every time. Each server instance remembers when it last recorded each reason and skips the database for
+ * 10 minutes after that (the database check below still keeps one row per 10 minutes across instances).
+ */
+const lastRecorded = new Map<InboundRefusal, number>();
+export function resetInboundRefusalMemory() {
+  lastRecorded.clear();
+}
+
 /** Logs and records a refused inbound request. Never throws (the Worker still gets its 403). */
 export async function recordInboundRefusal(route: string, reason: InboundRefusal, headerPresent: boolean, now = new Date()) {
   const why =
@@ -41,6 +51,9 @@ export async function recordInboundRefusal(route: string, reason: InboundRefusal
       ? "the site has no inbound secret (INBOUND_EMAIL_SECRET and AUTH_SECRET are both empty in Vercel)"
       : `the Cloudflare email Worker's secret does not match the site's (${headerPresent ? "wrong secret" : "no secret header sent"}; site secret ${inboundSecretSource() === "set" ? "from INBOUND_EMAIL_SECRET" : "made from AUTH_SECRET"})`;
   console.error(`[inbound email] REFUSED at ${route}: ${why}. This email did not reach Admin > Inbox.`);
+  const prev = lastRecorded.get(reason);
+  if (prev !== undefined && now.getTime() - prev >= 0 && now.getTime() - prev < RECORD_EVERY_MS) return; // no database wake
+  lastRecorded.set(reason, now.getTime());
   try {
     const since = new Date(now.getTime() - RECORD_EVERY_MS);
     const recent = await db
