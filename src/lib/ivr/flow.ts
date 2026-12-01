@@ -142,7 +142,12 @@ async function sayName(target: VR | Gather, text: string) {
   if (!t) return;
   const raw = Number((await getSettings()).nameSpeakingRate);
   const rate = raw >= 0.5 && raw <= 2 ? raw : 1.1;
-  if (process.env.GOOGLE_TTS_API_KEY) return void target.play(nameVoiceLink(t, rate));
+  // Hotline A item 7: the name's Google audio is made here first (a short limit); Google failed or slow = the computer
+  // voice says the name (it was silence: the audio was made only when Twilio fetched the link, and a failure played nothing)
+  if (process.env.GOOGLE_TTS_API_KEY) {
+    const { nameVoiceReady } = await import("@/lib/name-voice");
+    if (await nameVoiceReady(t, rate)) return void target.play(nameVoiceLink(t, rate));
+  }
   target.say(voice(), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
 }
 
