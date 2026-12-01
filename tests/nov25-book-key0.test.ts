@@ -89,14 +89,15 @@ describe("the after-hours set", () => {
     expect(xml).toMatch(/vm-recorded\?b=\d+&amp;x=4/);
     expect(xml).not.toContain(PROMPTS.vm_greeting.text);
   });
-  it("1: the categories menu; star: the bookings menu; 5, pound, 0: not valid, then the set again", async () => {
+  it("1: the categories menu; star: the bookings menu; 5, 0: not valid, then the set again; pound: the tone (Hotline A item 22)", async () => {
     expect(redirect(await call("cs-closed-key", { Digits: "1" }))).toBe("cats");
     expect(redirect(await call("cs-closed-key", { Digits: "*" }))).toBe("book");
-    for (const d of ["5", "#", "0"]) {
+    for (const d of ["5", "0"]) {
       const xml = await call("cs-closed-key", { Digits: d });
       expect(said(xml)).toEqual(["Sorry, that is not a valid selection."]);
-      expect(redirect(xml)).toBe("cs-closed");
+      expect(redirect(xml)).toBe("cs-closed?n=1");
     }
+    expect(await call("cs-closed-key", { Digits: "#" })).toMatch(/<Record /);
   });
   it("the categories menu (box 12a) key 0 is still the cart", async () => {
     expect(redirect(await call("cats-choice", { Digits: "0" }))).toBe("cart");

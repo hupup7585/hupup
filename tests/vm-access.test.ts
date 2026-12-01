@@ -25,7 +25,7 @@ import { handleVoice } from "@/lib/ivr/flow";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { lineStatus } from "@/lib/prompt-status";
 import { mainBox } from "@/lib/voicemail";
-import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, VM_DEFAULT_PIN, callOutActive, callOutNumber, callbackNumber, setVmPin, vmAccessActive, vmLockedUntil } from "@/lib/vm-access";
+import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, callOutActive, callOutNumber, callbackNumber, setVmPin, vmAccessActive, vmLockedUntil } from "@/lib/vm-access";
 
 const call = (action: string, body: Record<string, string> = {}, query = "") =>
   handleVoice({ action, query: new URLSearchParams(query), body: { CallSid: "CAvma", ...body }, callSid: "CAvma", from: "+18455550199" });
@@ -86,11 +86,10 @@ describe("getting in", () => {
       expect(await call("vm-greeting-key", { Digits: "5" }, `x=${x}&n=3`)).not.toContain("<Gather");
     }
   });
-  it("no password set yet: the default 1234 signs in from the first call", async () => {
-    expect(VM_DEFAULT_PIN).toBe("1234");
+  it("item 13 (Dec 1, 2026): no password set yet: 1234 no longer signs in", async () => {
     expect(said(await call("vma-pin", {}, "old=1"))).toContain("Please enter your password.");
-    expect(redirect(await call("vma-pin-check", { Digits: "1234" }))).toBe("vma-box");
-    expect(await log()).toEqual(["ok"]);
+    expect(redirect(await call("vma-pin-check", { Digits: "1234" }))).not.toBe("vma-box");
+    expect(await log()).toEqual(["wrong_pin"]);
     h.session.data = {};
     expect(redirect(await call("vma-pin-check", { Digits: "1111" }, "t=0"))).toBe("vma-pin?t=1");
   });

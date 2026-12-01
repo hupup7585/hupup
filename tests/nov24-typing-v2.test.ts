@@ -73,14 +73,16 @@ describe("every typing step: the question, then type_hint; 9 types, star goes ba
     expect(redirect(await call("typed", { Digits: "*" }, "f=name"))).toBe("ask?f=name");
     expect(decodeMultitap("9", "text")).toBe("w");
   });
-  it("catalog and payment-link email: the question then type_hint; 9 types, star back, other keys are not valid", async () => {
+  it("catalog and payment-link email: the question then type_hint; 9 types, star back, other keys start typing (Hotline A item 53)", async () => {
     const xml = await call("catalog-part", {}, "part=local");
     expect(said(xml).slice(-1)).toEqual([PROMPTS.type_hint.text]);
     expect(redirect(await call("catalog-key", { Digits: "9" }, "part=local"))).toBe("catalog-type?part=local");
     expect(redirect(await call("catalog-key", { Digits: "*" }, "part=domain"))).toBe("catalog-ending");
+    // the email lines say "To type it, start pressing keys now": any key starts typing (kept as the first typed key)
     const other = await call("catalog-key", { Digits: "2" }, "part=local");
-    expect(said(other)).toEqual(["Sorry, that is not a valid selection."]);
-    expect(redirect(other)).toBe("catalog-part?part=local");
+    expect(said(other)).toEqual([]);
+    expect(redirect(other)).toBe("catalog-type?part=local");
+    h.session.data = { ...h.session.data, catKeys: "" };
     const typing = await call("catalog-type", {}, "part=local");
     expect(said(typing)).toEqual([PROMPTS.type_instructions.text]);
     expect(typing).toContain("tone.wav");

@@ -71,6 +71,8 @@ beforeAll(async () => {
   const { ensurePersonalBoxes } = await import("@/lib/vm-boxes");
   const boxes = await ensurePersonalBoxes();
   ownerBox = boxes.find((b) => b.ownerUserId === owner)!.id;
+  // item 13 (Dec 1, 2026): no default password any more; the Owner set "1234" in Admin
+  for (const b of boxes) await (await import("@/lib/vm-boxes")).setBoxPin(b.id, "1234");
   secBox = boxes.find((b) => b.ownerUserId !== owner)!.id;
   expect(boxes.find((b) => b.id === ownerBox)!.boxNumber).toBe("1");
   expect(boxes.find((b) => b.id === secBox)!.boxNumber).toBe("2");
@@ -87,7 +89,7 @@ beforeEach(() => {
 });
 
 describe("sign in", () => {
-  it("star 7 4 from the general voicemail; caller ID picks the box; the box's own password (1234 until changed)", async () => {
+  it("star 7 4 from the general voicemail; caller ID picks the box; the box's own password (set in Admin; no default since Dec 1, 2026)", async () => {
     expect(redirect(await call("vm-greeting-key", { Digits: "*74" }, "x=9"))).toBe("vm-start");
     expect(redirect(await call("vm-start"))).toBe(`vm-pass?b=${ownerBox}`);
     expect(said(await call("vm-pass", {}, `b=${ownerBox}`))).toEqual(["Please enter your password, then press pound."]);
@@ -298,5 +300,31 @@ describe("M64 phone side (Nov 28, 2026): a signed-in person opens only their own
     expect(redirect(xml)).toBe("vma-box");
     expect(xml).not.toContain("<Play>");
     h.session.data = before;
+  });
+});
+
+/* Hotline deep check A item 13 (Abraham, Dec 1, 2026, 12:20 PM ET: urgent): no default password. A box with no
+   password set in Admin is refused by phone (the Owner box could charge a card with key 7 after "1234"). */
+describe("item 13: no default password", () => {
+  it("the Owner box with no password set: refused at once (the approved locked line, then the call ends); 1234 never signs in; logged and the Owner emailed", async () => {
+    await db.update(schema.voicemailBoxes).set({ pinHash: null, wrongTries: 0, lockedUntil: null }).where(eq(schema.voicemailBoxes.id, ownerBox));
+    h.session.data = {};
+    const xml = await call("vm-pass", {}, `b=${ownerBox}`);
+    expect(said(xml)).toEqual(["Voicemail access is locked for now. Please try again later. Goodbye."]);
+    expect(xml).not.toContain("<Gather");
+    expect(xml).toContain("<Hangup/>");
+    // a key sent straight to the password check (an old link) is refused too, without using up a try
+    const heard = await call("vm-pass-heard", { Digits: "1234" }, `b=${ownerBox}`);
+    expect(redirect(heard)).not.toBe("vm-main");
+    expect(heard).toContain("<Hangup/>");
+    expect(h.session.data.vmaOk).toBeUndefined();
+    // never into the Owner menu (key 7, the custom charge)
+    expect(redirect(await call("vm-main-key", { Digits: "7" }))).toBe("vm-start");
+    const [b] = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, ownerBox));
+    expect(b.wrongTries).toBe(0);
+    expect(h.emails.some((e) => /sign-in refused, no password set/.test(e.subject))).toBe(true);
+    const { setBoxPin } = await import("@/lib/vm-boxes");
+    await setBoxPin(ownerBox, "1234"); // set in Admin again: signs in as before
+    expect(redirect(await call("vm-pass-heard", { Digits: "1234" }, `b=${ownerBox}`))).toBe("vm-main");
   });
 });

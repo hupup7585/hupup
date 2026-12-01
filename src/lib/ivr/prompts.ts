@@ -376,6 +376,9 @@ export const PROMPTS = {
   no_choice: { group: "Errors & retries", label: "No key pressed (every key menu, after 5 seconds; then the same screen)", text: "We did not get your choice. Please try again." },
   no_input_final: { group: "Errors & retries", label: "Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking)", text: "It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!" },
   tech_error: { group: "Errors & retries", label: "Technical problem", text: "Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that!" },
+  // Hotline A item 40 (Dec 1, 2026): a booking step that failed and stays in booking (cart, categories, box 25):
+  // went_wrong says "back to the main menu", which was untrue there. Waits for Abraham's words (silent until approved).
+  went_wrong_try: { group: "Errors & retries", pending: true, label: "Something went wrong, staying in booking (not the main menu)", text: "Sorry, something went wrong. Please try again." },
   went_wrong: { group: "Errors & retries", label: "Something went wrong, back to menu", text: "Sorry, something went wrong. Let us head back to the main menu." },
 
   // Browsing
@@ -488,6 +491,8 @@ export const PROMPTS = {
   taken_day_after_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: only the day after", text: "The {item} is available on {date}, the day after. To choose that day, press 2.", vars: ["item", "date"] },
   taken_nearest_before: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: the nearest date before", text: "The nearest date before your date is {date}. To choose it, press 1.", vars: ["date"] },
   taken_nearest_after: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: the nearest date after", text: "The nearest date after your date is {date}. To choose it, press 2.", vars: ["date"] },
+  // Hotline A item 45 (Dec 1, 2026): nothing free on any day near or within three months; waits for Abraham's words
+  taken_no_dates: { group: "Booking by item (key 1)", pending: true, label: "Item taken, key 2: no free date at all (before the date question)", text: "The {item} is not available on any date in the next three months.", vars: ["item"] },
   nearest_date: { group: "Booking by item (key 1)", label: "Item taken, key 2: the nearest available date (NOT APPROVED yet)", text: "The {item} is available on {date}. To book it for that date, press 1. Otherwise, please pick another date.", vars: ["item", "date"], pending: true },
 
   // Date & quantity
@@ -680,6 +685,9 @@ export const PROMPTS = {
   thanks_order: { group: "Checkout", label: "Order placed", text: "You are all set, {name}! Your order number is {number}.", vars: ["name", "number"] },
   link_sent: { group: "Checkout", label: "Payment link texted (Abraham, Nov 13, 2026)", text: "We just texted you a secure payment link. Your party rentals are saved for {minutes} minutes while you pay. After that, they go back into stock, and you will need to book them again.", vars: ["minutes"] },
   link_failed: { group: "Checkout", label: "Couldn't text the link", text: "We could not send the text, so someone from our team will call you back shortly to finish up." },
+  // Hotline A item 56 (Dec 2026): the payment link by EMAIL could not be sent (link_failed says "the text"). Waits for
+  // Abraham's OK; until then nothing is said there on the live line (the Owner is still emailed to call back)
+  link_failed_email: { group: "Checkout", pending: true, label: "Could not email the payment link (waits for Abraham's OK)", text: "We could not send the email, so someone from our team will call you back shortly to finish up." },
   goodbye_order_days: { group: "Checkout", label: "Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026)", text: "We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!" },
   goodbye_order: { group: "Checkout", label: "Old goodbye after ordering (no longer played after payment, Nov 26, 2026)", text: "We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!", vars: ["date", "pickup"] },
 
@@ -724,6 +732,9 @@ export const PROMPTS = {
   cart_hold_released: { group: "Checkout", label: "Box 30: no key, the items are released (then the two goodbye pieces)", text: "The items in your cart will now be released. You can call us back at any time." },
   goodbye_thanks_calling: { group: "Checkout", label: "Goodbye before payment, piece 1 (a cut of the main-menu greeting)", text: "Thank you for calling Hup Up Attractions" },
   goodbye_bye_for_now: { group: "Checkout", label: "Goodbye before payment, piece 2", text: "Bye for now!" },
+  // Hotline A item 2 (Dec 1, 2026): WAITS for Abraham's words (plays nothing until approved). Charged, but an item was
+  // booked by someone else at the same moment (Needs attention); then the before-payment goodbye
+  paid_not_booked: { group: "Checkout", pending: true, label: "Paid, but an item was booked by someone else at the same time (Needs attention), before the goodbye. WAITS for Abraham's OK", text: "We received your payment, but an item in your order was booked by someone else at the same time. A customer service representative will contact you shortly." },
   // Abraham, Nov 29, 2026, 10:38 PM (final): plays after the delivery date and time on delivery bookings only (never
   // pickup-only). The same words as the confirmation texts and emails (delivery-someone-home.ts). Hark records it.
   delivery_someone_home: { group: "Checkout", label: "Delivery bookings: someone home (reminds the customer that someone must be home when we deliver; plays on delivery bookings only)", text: DELIVERY_SOMEONE_HOME },
@@ -837,6 +848,12 @@ export const PROMPTS = {
   pay_confirm_offer: { group: "Pay by card (Sola PhonePay)", label: "After payment, line 5: confirmation and receipt by text or email (no wait: key 1 works while it plays, else straight on)", text: "To get your confirmation and receipt by text or email, press 1." },
   pay_confirm_how: { group: "Pay by card (Sola PhonePay)", label: "After payment, line 5 sub-menu: 1 text, 2 email, 3 both (then the number or email steps)", text: "For text, press 1. For email, press 2. For both, press 3." },
   pay_texted_receipt: { group: "Pay by card (Sola PhonePay)", label: "After payment, line 5 for callers signed up for text updates (no wait: key 1 = the receipt by email)", text: "We have texted you your order confirmation. To get your receipt by email, press 1." },
+  // Hotline A item 58 (Dec 2026): the receipt by email (box 35) and the confirmation text (box 148) ended with no word of
+  // whether they went out. Four lines, waiting for Abraham's OK (nothing is said there on the live line until then)
+  receipt_emailed: { group: "Pay by card (Sola PhonePay)", pending: true, label: "After payment: the receipt was emailed (waits for Abraham's OK)", text: "We have emailed you your receipt." },
+  receipt_email_failed: { group: "Pay by card (Sola PhonePay)", pending: true, label: "After payment: the receipt could not be emailed (waits for Abraham's OK)", text: "We could not email your receipt. Someone from our team will send it to you." },
+  confirmation_texted: { group: "Pay by card (Sola PhonePay)", pending: true, label: "After payment: the confirmation was texted to the number entered (waits for Abraham's OK)", text: "We have texted you your order confirmation." },
+  confirmation_text_failed: { group: "Pay by card (Sola PhonePay)", pending: true, label: "After payment: the confirmation could not be texted (waits for Abraham's OK)", text: "We could not text your order confirmation. Someone from our team will send it to you." },
   phonepay_approved_text: { group: "Pay by card (Sola PhonePay)", label: "After payment, Line 5a: confirmation by text (callers signed up for order texts; 1 = a different number)", text: "We will text your confirmation to the number you are calling from. To send it to a different number, press 1." },
   phonepay_approved_bye: { group: "Pay by card (Sola PhonePay)", label: "Old after-payment closing (removed Nov 26, 2026; no longer played)", text: "We look forward to serving you again. Thank you for choosing Hup Up Attractions!" },
   // Abraham, Nov 25, 2026, 12:22 (approved): box 148 for callers not signed up for order texts, in place of part B2
@@ -962,6 +979,9 @@ export const PROMPTS = {
   catalog_text_heard: { group: "Catalog (key 8)", label: "Text: read the number back", text: "I have {number}.", vars: ["number"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
   catalog_texted: { group: "Catalog (key 8)", label: "Text: done, piece 1 (then the shared star line and goodbye)", text: "We have just sent our catalog to your phone by text message! Please take a look to explore a wide variety of attractions and endless fun for your entire family." }, // Abraham, Nov 30, 2026, 12:29 AM ET (approved)
   catalog_text_not_yet: { group: "Catalog (key 8)", label: "Text: the text could not be sent (email instead)", text: "Sorry, we cannot send it by text just yet. Let us send it by email instead." },
+  // Hotline A item 56 (Dec 2026): the catalog email could not be sent; back to the key 8 menu (went_wrong says "the main
+  // menu"). Waits for Abraham's OK; until then the live line plays went_wrong and really goes to the main menu
+  catalog_email_failed: { group: "Catalog (key 8)", pending: true, label: "Email: the catalog email could not be sent (back to the catalog menu; waits for Abraham's OK)", text: "Sorry, we could not send the email. Let us head back to the catalog menu." },
   catalog_email_info: { group: "Catalog (key 8)", label: "Email: send us an empty email (plays once the info@ auto-reply is on)", text: "You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you." },
   catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
   // Box 103 (Abraham, Nov 22, 2026; recorded by Hark, 10 percent faster): every time a caller types an email on the keypad
@@ -1043,9 +1063,11 @@ export const PROMPTS = {
   msg_terms_link: { group: "Texts and emails", message: true, label: "Terms and Conditions link by text (during checkout)", text: "Hup Up Attractions Terms and Conditions: {link}", vars: ["link"] },
 } satisfies Record<string, PromptDef>;
 
-/** Old lines no longer played anywhere (kept so nothing is lost; shown as "Not used"). */
+/** Old lines no longer played anywhere (kept so nothing is lost; shown as "Not used"). Hotline Deep Check A item 60
+ *  (Dec 2026): second_laser was listed here but still plays (a laser set whose name gives no 6 or 4 size, after it is
+ *  added), so Admin showed it as "Not used"; it is no longer listed. */
 // Hark's audit items 12 and 14 (Nov 24, 2026): lines no step plays any more were still shown as Live
-export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "second_laser", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
+export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "laser_third_set", "laser_packs", "whole_hours", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
 
 /** The extension (or part of the call) each group of lines belongs to, for the Admin filter. New groups fall into "Other". */
 export const PROMPT_AREAS: Record<string, string> = {
@@ -1121,6 +1143,17 @@ export function wholeCurrent(id: string, overrides: PromptOverrides): boolean {
 }
 export type PromptOverrides = Partial<Record<PromptKey, PromptOverride>>;
 
+/** Hotline A item 8: of these recordings, the ones with audio stored (a size above zero). */
+async function recordingsWithAudio(ids: number[]): Promise<Set<number>> {
+  if (!ids.length) return new Set();
+  const r = schema.promptRecordings;
+  const rows = await db
+    .select({ id: r.id })
+    .from(r)
+    .where(and(inArray(r.id, ids), sql`${r.sizeBytes} > 0`));
+  return new Set(rows.map((x) => x.id));
+}
+
 export async function loadPromptOverrides(): Promise<PromptOverrides> {
   try {
     const rows0 = await db.select().from(schema.voicePrompts);
@@ -1131,12 +1164,15 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
       ? await db.select({ id: schema.promptRecordings.id, key: schema.promptRecordings.promptKey, complete: schema.promptRecordings.complete, source: schema.promptRecordings.source, wording: schema.promptRecordings.wording, at: schema.promptRecordings.createdAt }).from(schema.promptRecordings).where(inArray(schema.promptRecordings.id, inUse))
       : [];
     const okRec = new Map(recs.map((r) => [r.id, r]));
+    // Hotline A item 8 (Dec 1, 2026): a recording plays only when its audio is really stored (a row marked finished
+    // with no audio bytes played silence); otherwise the line falls back to the voice, as for no recording
+    const withAudio = await recordingsWithAudio(inUse);
     // Extra check HP1 (Nov 27, 2026): an upload made on a line's earlier line (the old laser instructions for laser
     // parts 1-3) counts as made for it, the same rule as "Use this one" in Admin, so what Admin shows live is played
     const { recordingKeysFor } = await import("@/lib/prompt-recordings");
     const rows = rows0.map((r) => {
       const rec = r.recordingId ? okRec.get(r.recordingId) : undefined;
-      const good = Boolean(rec && rec.complete && rec.source === "upload" && recordingKeysFor(r.key).includes(rec.key));
+      const good = Boolean(rec && rec.complete && rec.source === "upload" && recordingKeysFor(r.key).includes(rec.key) && withAudio.has(rec.id));
       if (r.recordingId && !good) console.warn(`[voice] slot ${r.key} points at recording #${r.recordingId}, which is not a finished upload for that slot: not played`);
       // Abraham, Nov 30, 2026, 1:00 PM ET: a line whose words changed must be recorded again; an older upload is not
       // played (it says the old words), the live voice says the new words until Hark uploads the new recording
@@ -1165,7 +1201,8 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // Deep check Nov 30 03:00 Z30: only the newest Google recording of each line's each wording (the one this loop would
     // pick anyway), not every version ever made, on every phone step
     const google = (
-      await db.execute(sql`SELECT DISTINCT ON (prompt_key, wording) id, prompt_key AS key, wording FROM prompt_recordings WHERE source = 'google' AND complete = true ORDER BY prompt_key, wording, created_at DESC, id DESC`)
+      // Hotline A item 8: only a Google recording whose audio is stored (one with no audio bytes is never picked)
+      await db.execute(sql`SELECT DISTINCT ON (prompt_key, wording) id, prompt_key AS key, wording FROM prompt_recordings WHERE source = 'google' AND complete = true AND size_bytes > 0 ORDER BY prompt_key, wording, created_at DESC, id DESC`)
     ).rows as { id: number; key: string; wording: string | null }[];
     for (const g of google) {
       if (!(g.key in PROMPTS)) continue;
@@ -1418,7 +1455,17 @@ export function fill(template: string, vars: Record<string, string | number> = {
 /** Text for a prompt key: admin override if set, else default. */
 export function promptText(overrides: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) {
   const t = overrides[key]?.text?.trim();
-  return fill(t || PROMPTS[key].text, vars);
+  // Hotline Deep Check A item 60 (Dec 2026): an Admin wording with a mistyped changing part ("{nmae}" for "{name}") was
+  // spoken aloud, braces and all, and the real value was never said. Such a wording is not used: the line's own words
+  // play (or are sent) until it is corrected in Admin.
+  return fill(t && !unknownParts(key, t).length ? t : PROMPTS[key].text, vars);
+}
+
+/** The {parts} in a wording that this line never fills in (a typo such as {nmae}). */
+export function unknownParts(key: PromptKey, text: string): string[] {
+  const def = PROMPTS[key] as PromptDef;
+  const known = new Set([...(def.vars ?? []), ...[...def.text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])]);
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !known.has(k));
 }
 
 /** Lines with changing parts (names, emails, dates, totals) and consent lines always stay live Google voice. */
