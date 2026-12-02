@@ -13,7 +13,8 @@ import { KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedS
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
-import { editingEditor } from "@/lib/screen-drafts";
+import { draftChanges, editingEditor } from "@/lib/screen-drafts";
+import { screenHasDraft } from "@/lib/ivr/screen-order";
 import DraftBanner from "../DraftBanner";
 import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
 import Segmented from "@/components/Segmented";
@@ -126,6 +127,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     <div className="w-full" data-screen-editor={id}>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
       <h1 className="text-2xl font-black sm:text-3xl">{screenLabel(id)}</h1>
+      {/* New plan 3A item 5: this screen's own state */}
+      {screenHasDraft(id, await draftChanges()) ? (
+        <p className="mt-1 inline-block rounded-full bg-[#FFF8E1] px-3 py-0.5 text-sm font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</p>
+      ) : (
+        <p className="mt-1 inline-block rounded-full bg-mint/15 px-3 py-0.5 text-sm font-bold text-[#13895C]" data-screen-state="live">Live</p>
+      )}
       {SCREEN_EXPLANATIONS[id] && (
         <dl className="mt-2 grid gap-0.5 text-sm" data-screen-explain>
           <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].what}</dd></div>
@@ -164,7 +171,14 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             )}
             <details className="mt-2 text-xs">
               <summary className="cursor-pointer text-muted">The Phone Instructions Sent to Twilio (For Checking)</summary>
-              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              {preview.draft ? (
+                <div className="mt-1 grid gap-2 md:grid-cols-2" data-screen-test-xml>
+                  <div><p className="font-semibold">Live</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre></div>
+                  <div><p className="font-semibold">Draft</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2" data-screen-test-draft-xml>{preview.draft.xml}</pre></div>
+                </div>
+              ) : (
+                <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              )}
             </details>
           </>
         ) : (

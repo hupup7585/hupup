@@ -1,6 +1,7 @@
 import { PROMPTS, type PromptKey } from "@/lib/ivr/prompts";
 import { SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
+import { layoutIdFor } from "@/lib/ivr/menu-editor";
 
 /**
  * Phone screens in the order a caller reaches them (Abraham's new plan, Dec 2, 2026, section 3A item 2): the extensions
@@ -65,4 +66,9 @@ export function searchScreens(q: string, ids: readonly string[] = Object.keys(SC
     const h = haystack(id);
     return words.every((w) => h.includes(w));
   });
+}
+
+/** New plan 3A item 5: whether this screen has draft changes not on the phone line yet (its own id or its menu layout). */
+export function screenHasDraft(id: string, changed: readonly string[]): boolean {
+  return changed.includes(id) || changed.includes(layoutIdFor(id));
 }

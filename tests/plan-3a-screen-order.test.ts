@@ -33,3 +33,24 @@ describe("Phone screens: caller order and search", () => {
     expect(searchScreens("zzqq-not-a-word")).toEqual([]);
   });
 });
+
+describe("Phone screens: Draft or Live per screen (3A item 5)", () => {
+  it("marks a screen Draft when it or its menu layout has draft changes, else Live", async () => {
+    const { screenHasDraft } = await import("@/lib/ivr/screen-order");
+    const { layoutIdFor } = await import("@/lib/ivr/menu-editor");
+    expect(screenHasDraft("cart", [])).toBe(false);
+    expect(screenHasDraft("cart", ["cart"])).toBe(true);
+    expect(screenHasDraft("book", [layoutIdFor("book")])).toBe(true);
+    expect(screenHasDraft("menu", ["cart"])).toBe(false);
+  });
+
+  it("the screens pages show the badge, Make Live / Discard Draft, and the draft's Twilio instructions", async () => {
+    const { readFileSync } = await import("node:fs");
+    const detail = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+    expect(detail).toContain("Draft, Not on the Phone Line");
+    expect(detail).toContain("data-screen-test-draft-xml");
+    const banner = readFileSync("src/app/admin/(app)/phone/screens/DraftBanner.tsx", "utf8");
+    expect(banner).toContain(">Make Live<");
+    expect(banner).toContain(">Discard Draft<");
+  });
+});

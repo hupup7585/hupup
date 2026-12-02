@@ -6,7 +6,8 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { db, schema } from "@/lib/db";
 import { SCREENS, screenLabel } from "@/lib/ivr/screens";
-import { screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
+import { screenHasDraft, screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
+import { draftChanges } from "@/lib/screen-drafts";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
 
@@ -52,6 +53,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
   const groups = [...new Set(slots.map((s) => s.group))];
   // New plan 3A item 2: extensions in main-menu key order, screens in the order a caller reaches them, and a search
   const found = searchScreens(q);
+  const drafts = await draftChanges();
   const areas = new Map<string, string[]>(screensInCallerOrder(found));
   return (
     <div className="w-full" data-phone-screens>
@@ -81,6 +83,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
               <li key={id}>
                 <Link href={`/admin/phone/screens/${encodeURIComponent(id)}`} className="block rounded-xl border border-line p-3 hover:bg-bg">
                   <span className="block font-bold">{screenLabel(id)}</span>
+                  {screenHasDraft(id, drafts) && <span className="block text-xs font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</span>}
                   {UNREACHED_SCREENS.includes(id) && <span className="block text-xs font-semibold text-muted" data-not-reached>Not reached (kept so old routes do not break)</span>}
                   <span className="block text-sm text-muted" data-screen-what>{SCREEN_EXPLANATIONS[id]?.what}</span>
                   <span className="block text-xs text-muted">
