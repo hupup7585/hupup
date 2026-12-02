@@ -72,3 +72,13 @@ export function searchScreens(q: string, ids: readonly string[] = Object.keys(SC
 export function screenHasDraft(id: string, changed: readonly string[]): boolean {
   return changed.includes(id) || changed.includes(layoutIdFor(id));
 }
+
+/**
+ * New plan 3F item 10: a line's words changed after its recording was made (the recording keeps the words it was made
+ * from). Spaces and letter case do not count; a recording with no saved words is never flagged.
+ */
+export function textChangedSinceRecording(current: string | null | undefined, recordedWords: string | null | undefined): boolean {
+  if (!recordedWords || !current) return false;
+  const norm = (t: string) => t.trim().replace(/\s+/g, " ").toLowerCase();
+  return norm(current) !== norm(recordedWords);
+}

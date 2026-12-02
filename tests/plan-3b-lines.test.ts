@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { SCREENS } from "@/lib/ivr/screens";
+
+/* New plan 3B items 1d-e and 4 (Abraham, Dec 2, 2026): each line shows its recording (file name, size) with a play
+   button, and a line used on several screens says so with links. */
+describe("Phone screens lines", () => {
+  const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+  it("shows the recording file and a play button", () => {
+    expect(page).toContain("data-line-recording");
+    expect(page).toContain("<audio controls preload=\"none\" src={promptRecordingLink(");
+  });
+  it("marks shared lines; the go-back line is on many screens", () => {
+    expect(page).toContain("data-line-shared");
+    expect(Object.keys(SCREENS).filter((x) => SCREENS[x].lines.includes("book_back")).length).toBeGreaterThan(5);
+  });
+});
+
+describe("Recordings library: retired slots (3F item 9)", () => {
+  it("lists retired slots as Not Used", () => {
+    const lib = readFileSync("src/app/admin/(app)/phone/library/page.tsx", "utf8");
+    expect(lib).toContain("data-library-retired");
+    expect(lib).toContain("retiredCustomSlots()");
+  });
+});
+
+describe("Text changed after the recording (3F item 10)", () => {
+  it("flags only a real change of words", async () => {
+    const { textChangedSinceRecording } = await import("@/lib/ivr/screen-order");
+    expect(textChangedSinceRecording("To go back, press star.", "To go back, press star.")).toBe(false);
+    expect(textChangedSinceRecording("To  go back,  press star. ", "to go back, press star.")).toBe(false);
+    expect(textChangedSinceRecording("To go back, press the star key.", "To go back, press star.")).toBe(true);
+    expect(textChangedSinceRecording("Anything", null)).toBe(false);
+    expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("The text changed after this recording. Make a new recording.");
+  });
+});

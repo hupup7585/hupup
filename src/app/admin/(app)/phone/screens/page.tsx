@@ -110,6 +110,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
 
       <section className="card mb-5 p-5" data-changing-parts>
         <h2 className="mb-1 text-lg font-black">Changing Parts and Their Recordings</h2>
+        <p className="mb-2 text-sm"><Link className="font-semibold text-navy underline" href="/admin/phone/screens/changing-parts">Every Changing Part, Its Rule and Its Missing Recordings</Link></p>
         <p className="mb-3 text-sm text-muted">What the phone fills in each call, and the recordings it uses. Open a group to pick or replace its recordings.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {PARTS.map(([name, what, re]) => {

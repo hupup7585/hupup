@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string }> }) {
   await requireOwner();
+  const retired = await (await import("@/lib/custom-slots")).retiredCustomSlots(); // new plan 3F item 9
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
   const kind = (Object.keys(KIND_LABEL) as LibraryKind[]).find((k) => k === sp.kind);
@@ -77,6 +78,20 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </li>
         ))}
       </ul>
+      {retired.length > 0 && (
+        <section className="card mt-5 p-5" data-library-retired>
+          <h2 className="mb-1 text-lg font-black">Not Used (Retired Slots)</h2>
+          <p className="mb-3 text-sm text-muted">Slots retired in Admin. They never play and are not offered on the screens. Their recordings are kept; adding a slot with the same lookup key brings it back.</p>
+          <ul className="grid gap-2 text-sm">
+            {retired.map((r) => (
+              <li key={r.key} className="rounded-xl border border-dashed border-line p-3" data-library-retired-slot={r.key}>
+                <span className="font-bold">{r.label}</span> <span className="rounded-full bg-bg px-2 text-xs font-bold text-muted">Not Used</span>
+                <span className="block text-muted">&ldquo;{r.text}&rdquo; · Group: {r.group} · Retired {r.retired?.slice(0, 10)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
