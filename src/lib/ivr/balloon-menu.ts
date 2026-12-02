@@ -27,8 +27,39 @@ export const digitWords = (n: string) => n.replace(/\D/g, "").split("").map((d) 
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** The menu entry for a balloon (by its Admin name), if it is on box 153. */
-export const balloonEntry = (name: string) => BALLOON_MENU.find((b) => norm(b.name) === norm(name)) ?? null;
+export type BalloonMenuEntry = { key: string; name: string; number: string };
+
+/** The menu entry for a balloon (by its Admin name), if it is on box 153 (in `menu`: the Owner's order, see balloonMenu). */
+export const balloonEntry = (name: string, menu: readonly BalloonMenuEntry[] = BALLOON_MENU) => menu.find((b) => norm(b.name) === norm(name)) ?? null;
+
+/**
+ * New plan 9C item 22 (Abraham, Dec 2, 2026): the order of the 12 recorded balloons on the phone and which are read,
+ * set on Phone settings (setting phoneBalloonList, JSON {order: item numbers, off: item numbers}). Blank = today's
+ * list. Each balloon keeps its own name and item number recordings; the key follows its place in the order, said by
+ * the recorded "press 1." to "press 12." lines. A balloon that is off is not read and its key does nothing (the keys
+ * after it stay, the way a balloon switched off in Catalog works today).
+ */
+export type BalloonList = { order: string[]; off: string[] };
+const NUMBERS: string[] = BALLOON_MENU.map((b) => b.number);
+export function parseBalloonList(text: unknown): BalloonList {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(text ?? "").trim() || "{}");
+  } catch {
+    raw = {};
+  }
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const nums = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(String).filter((n) => NUMBERS.includes(n)))] : []);
+  return { order: nums(r.order), off: nums(r.off) };
+}
+/** The balloons that are read on the phone, each with its key, in the Owner's order (default: box 153 as recorded). */
+export function balloonMenu(settings: Record<string, unknown> | undefined): BalloonMenuEntry[] {
+  const list = parseBalloonList(settings?.phoneBalloonList);
+  const order = [...list.order, ...NUMBERS.filter((n) => !list.order.includes(n))];
+  return order
+    .map((n, i) => ({ ...BALLOON_MENU.find((b) => b.number === n)!, key: String(i + 1) }))
+    .filter((b) => !list.off.includes(b.number));
+}
 
 /**
  * Hotline A item 47 (Dec 1, 2026): balloons added in Admin that are not one of the 12 recorded ones, in the Admin list
@@ -41,8 +72,8 @@ export function extraBalloons<T extends { name: string }>(products: T[]): { key:
 
 /** The product for a key, among the category's products (matched by name). Keys past 12: the Admin-added balloons,
  *  only when `extras` is on (item 47). */
-export function balloonForKey<T extends { name: string }>(key: string, products: T[], extras = false): T | null {
-  const entry = BALLOON_MENU.find((b) => b.key === key);
+export function balloonForKey<T extends { name: string }>(key: string, products: T[], extras = false, menu: readonly BalloonMenuEntry[] = BALLOON_MENU): T | null {
+  const entry = menu.find((b) => b.key === key);
   if (entry) return products.find((p) => norm(p.name) === norm(entry.name)) ?? null;
   return extras ? (extraBalloons(products).find((x) => x.key === key)?.product ?? null) : null;
 }

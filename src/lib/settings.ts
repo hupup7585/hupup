@@ -11,6 +11,8 @@ export const SETTING_DEFAULTS = {
   smsForwardEnabled: true,
   /** Voicemail text alerts also carry the MP3 as an MMS (Abraham turned it on, Nov 10, 2026; sends once Twilio texting works). */
   voicemailMms: true,
+  /** New plan 9C item 20 (Abraham, Dec 2, 2026): voicemail box choices (JSON, src/lib/vm-box-rules.ts); blank = today */
+  vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
@@ -412,6 +414,36 @@ export const SETTING_DEFAULTS = {
   ringAnnounce6: "",
   ringAnnounce8: "",
   /** Extension names staff hear in the call announcement (empty = the default name for that key). */
+  /** New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, every default today's: each line's extension number
+   *  (staff hear it; blank = no number), on/off, what an empty list rings (the operator list, or voicemail), and whether
+   *  staff phones show the hotline number instead of the caller's. */
+  ringNumber0: "0",
+  ringNumber2: "2",
+  ringNumber4: "3",
+  ringNumber5: "4",
+  ringNumber6: "5",
+  ringNumber8: "",
+  ringOn0: true,
+  ringOn2: true,
+  ringOn4: true,
+  ringOn5: true,
+  ringOn6: true,
+  ringOn8: true,
+  ringFallback2: "operator",
+  ringFallback4: "operator",
+  ringFallback5: "operator",
+  ringFallback6: "operator",
+  ringFallback8: "operator",
+  ringShowHotline0: false,
+  ringShowHotline2: false,
+  ringShowHotline4: false,
+  ringShowHotline5: false,
+  ringShowHotline6: false,
+  ringShowHotline8: false,
+  /** Item 21: extensions the Owner added (one per line "number | name"); they need Claude to connect them to a key. */
+  ringExtraLines: "",
+  /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
+  phoneBalloonList: "",
   ringName0: "",
   ringName2: "",
   ringName4: "",

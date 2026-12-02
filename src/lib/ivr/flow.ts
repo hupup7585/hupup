@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -38,6 +38,7 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
 import { placeTracks } from "@/lib/music";
 import { placeRule } from "@/lib/music-places";
+import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -93,7 +94,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
@@ -506,6 +507,11 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
+const VM_RULES = new WeakMap<object, VmBoxRules>();
+/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
+const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
+const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -2356,9 +2362,12 @@ function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
-  const ring = simultaneous ? targets : [targets[i % targets.length]];
+  // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
+  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
   const dial = vr.dial({
-    callerId: staffCallerId(from), // Abraham: staff phones show the customer's own number (hotline if blocked or unknown)
+    // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
+    // hotline number, per line (Phone settings)
+    callerId: list.showHotline ? (process.env.TWILIO_PHONE_NUMBER ?? staffCallerId(from)) : staffCallerId(from),
     timeout: Math.max(...ring.map((t) => t.ringSeconds)),
     action: url("operator-done", { i, k }),
     method: "POST",
@@ -2503,8 +2512,14 @@ export function customerDiscountLine(days: { note: string | null; discountCents:
   return { spoken, beforeCents };
 }
 
-/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. */
+/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. New plan 9C
+ *  item 20: a key can be pointed at another box on the Voicemail Boxes page. */
 async function vmBox(x: string | null | undefined) {
+  const mapped = x ? parseVmBoxRules((await getSettings()).vmBoxRules).keys[x] : undefined;
+  if (mapped) {
+    const b = await boxById(mapped);
+    if (b.id === mapped) return b;
+  }
   if (x && ((RING_KEYS as readonly string[]).includes(x) || x === "9") && x !== "0") return boxForKey(x, extensionName(await getSettings(), x as RingKey | "9"));
   return mainBox();
 }
@@ -2535,6 +2550,20 @@ async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
+/**
+ * New plan 9C item 20: the box's own greeting for this moment (open, after hours, Shabbes, Yom Tov), chosen on the
+ * Voicemail Boxes page; none chosen = today's rule above.
+ */
+async function vmGreetingFor(boxId: number, x: string | null | undefined, prompts: PromptOverrides): Promise<PromptKey> {
+  const def = await vmGreeting(x, prompts);
+  const settings = await getSettings();
+  const rule = boxRule(settings as Record<string, unknown>, boxId);
+  if (!GREETING_FIELDS.some((f) => rule[f])) return def;
+  const lock = bookingLock(calendarNow(), settings);
+  const when = lock.locked && lock.reason ? lock.reason : def === "vm_closed" || def === "vm_after_hours" ? "after" : "open";
+  const k = boxGreeting(rule, when);
+  return k && k in PROMPTS ? (k as PromptKey) : def;
+}
 const vmSent = (x: string | null | undefined) => (x === "9" ? "vm9_sent" : "vm_sent");
 
 /** The tone, then recording until # or hang-up (Twilio posts the recording back to vm-recorded). */
@@ -2543,7 +2572,8 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
     maxLength: Math.min(Math.max(box.maxLengthSec, 10), 600),
     playBeep: true,
     finishOnKey: "#",
-    timeout: T(vr, "timerVoicemailSilence"),
+    // New plan 9C item 20: the box's own silence (Voicemail Boxes page), else the phone timer
+    timeout: VM_RULES.get(vr)?.boxes[String(box.id)]?.silence ?? T(vr, "timerVoicemailSilence"),
     action: url("vm-recorded", { b: box.id, x: x ?? undefined, t: box.transcribe ? 1 : 0 }),
     method: "POST",
     recordingStatusCallback: url("vm-recording", { b: box.id, t: box.transcribe ? 1 : 0 }),
@@ -4221,8 +4251,9 @@ const handlers: Record<string, Handler> = {
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
     await playMenu(g, ctx, "balloons", (g) => {
-      for (const b of BALLOON_MENU) {
-        if (!items.some((p) => balloonEntry(p.name)?.key === b.key)) continue; // not active in Admin: not read
+      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
+      for (const b of menu) {
+        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
         // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
         sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
@@ -4271,7 +4302,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -7333,7 +7364,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
     const plays = T(vr, "timerStaffAcceptPlays");
     for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
@@ -7488,7 +7519,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAccept"), action: url("whisper-accept"), method: "POST" });
     say(g, text);
     const again = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAcceptAgain"), action: url("whisper-accept"), method: "POST" });
@@ -7556,7 +7587,7 @@ const handlers: Record<string, Handler> = {
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined, vmReached: true } }, ctx.session);
     // Deep check Nov 29 08:58 D13 (T20 completed): the greeting follows the line the caller rang, also when that line's
     // own box is off and Main takes the message (key 9 keeps Main's greeting then, T19)
-    return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x ?? (entry !== "9" ? entry : null), ctx.prompts));
+    return vmGreetingThenTone(vr, ctx, box, x, await vmGreetingFor(box.id, x ?? (entry !== "9" ? entry : null), ctx.prompts));
   },
 
   /** A key during the Shabbes / Yom Tov closed message: pound or the end = the tone; any other key = the message again. */
@@ -7587,9 +7618,9 @@ const handlers: Record<string, Handler> = {
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
-    if (!d || n >= VM_GREETING_REPLAYS(vr)) return vmRecord(vr, box, x);
+    if (!d || n >= (VM_RULES.get(vr)?.boxes[String(box.id)]?.restarts ?? VM_GREETING_REPLAYS(vr))) return vmRecord(vr, box, x); // item 20: per box
     const gq = ctx.query.get("g");
-    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreeting(x, ctx.prompts);
+    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreetingFor(box.id, x, ctx.prompts);
     return vmGreetingThenTone(vr, ctx, box, x, greet, n + 1);
   },
 
@@ -8053,6 +8084,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const allSettings = (await getSettings()) as Record<string, unknown>;
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
+  VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
+  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

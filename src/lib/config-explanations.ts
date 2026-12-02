@@ -96,9 +96,30 @@ function ringFamily(k: string): Record<string, Explanation> {
       where: "Staff only: in the announcement when answering, in alert texts and emails, and in the Admin call log.",
       ifChanged: "The new name shows on the next call and alert. Callers do not hear it.",
     },
+    // New plan 9C item 21 (Abraham, Dec 2, 2026)
+    [`ringNumber${k}`]: {
+      what: `The extension number of ${line} that staff hear in the call announcement and see in alerts and on its voicemail box. Blank means no number. The key callers press is set on Phone screens.`,
+      where: "Staff only: the announcement when answering, alert texts and emails, the voicemail box name and Admin.",
+      ifChanged: "The next call and alert use the new number. Callers do not hear it. Two lines cannot have the same number.",
+    },
+    [`ringOn${k}`]: {
+      what: `Whether ${line} rings staff phones at all. Off means callers go straight to its voicemail.`,
+      where: `${caller}.`,
+      ifChanged: "Off: no staff phone rings for this line; callers hear the voicemail greeting and can leave a message.",
+    },
+    [`ringShowHotline${k}`]: {
+      what: `Which number staff phones show when ${line} rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always the hotline number.`,
+      where: "Staff only: the number on the staff phone's screen while it rings.",
+      ifChanged: "Staff see the hotline number (they know it is a business call) or the caller's number (they can see who is calling).",
+    },
   };
   if (k !== "0") {
     Object.assign(out, {
+      [`ringFallback${k}`]: {
+        what: `What happens when the ${line} list has no numbers: ring the Operator list (key 0, today) or go straight to the line's voicemail.`,
+        where: `${caller}, only while this line's own list is empty.`,
+        ifChanged: "Voicemail: callers never reach the operator through this line while its list is empty.",
+      },
       [`ringTargets${k}`]: {
         what: `The staff phones that ring for ${line}, one per line, written as "Name | phone number | ring seconds". Blank means it rings the Operator list (key 0) instead.`,
         where: `${caller} during ringing hours. Edited on the Phone settings page.`,
@@ -120,6 +141,16 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneBalloonList: {
+    what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
+    where: "Callers on the jumping balloons list (bookings).",
+    ifChanged: "Callers hear the balloons in the new order and press the new keys; a balloon that is off is not read.",
+  },
+  ringExtraLines: {
+    what: "Extensions the Owner added on Phone settings, one per line as number | name. They need Claude to connect them (their ring list, the key callers press and their voicemail box) before they ring.",
+    where: "Phone settings > Add an Extension. Not used on calls yet.",
+    ifChanged: "The list on Phone settings changes; calls do not change until Claude connects the new extension.",
+  },
   ringName9: {
     what: "The name of the key 9 voicemail box (feedback and comments) shown in alerts. Blank uses \"Feedback and Comments\".",
     where: "Staff only: in voicemail alert texts and emails and in the Admin voicemail list.",
@@ -238,6 +269,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The phone number that gets the copies of incoming customer texts. Blank uses the Owner's phone.",
     where: "Staff only: customers never see this number or know a copy was sent.",
     ifChanged: "Copies go to the new number from the next incoming text.",
+  },
+  vmBoxRules: {
+    what: "Voicemail box choices made on the Voicemail Boxes page: which box each key uses, each box's greeting for open, after hours, Shabbos and Yom Tov, its seconds of silence, whether the MP3 goes with its alert emails and texts, and boxes removed from the list (their messages are kept). Blank means today's rules.",
+    where: "Callers leaving a voicemail, and the new-message alerts.",
+    ifChanged: "Edited on Phone > Voicemail Boxes. The next caller and the next alert follow the new choices.",
   },
   voicemailMms: {
     what: "Attaches the voicemail recording as a sound file to the voicemail alert text (a picture message), so it can be played from the phone.",

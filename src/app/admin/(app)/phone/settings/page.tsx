@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatPhone } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import NotActive from "@/components/NotActive";
@@ -5,28 +6,35 @@ import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import FeedbackNameForm from "../../settings/FeedbackNameForm";
 import RoutingForm from "../../settings/RoutingForm";
+import { saveExtraLinesAction } from "../../settings/routing-actions";
+import { trustedMsg } from "@/lib/url-message";
 import BlockingForm from "../../settings/BlockingForm";
 import RecordingForm from "../../settings/RecordingForm";
 import TextingForm from "../../settings/TextingForm";
 import { PROMPTS } from "@/lib/ivr/prompts";
-import { RING_KEYS, afterHoursWindow, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
+import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
+import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
+import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
+  const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
-      <p className="mb-5 text-muted">Who rings for each main-menu key, how long each phone rings, call recording and caller blocking.</p>
+      <p className="mb-5 text-muted">Who rings for each main-menu key, how long each phone rings, call recording and caller blocking. Voicemail boxes (keys, greetings, alerts): <Link className="font-semibold text-navy underline" href="/admin/phone/settings/voicemail-boxes">Voicemail Boxes</Link>.</p>
       {(() => {
         const fwd = toE164(config.forwardPhone());
         return fwd && isLoopNumber(fwd) && !routeTargets(settings).length ? (
@@ -69,21 +77,72 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             const own = k === "0" ? { targets: settings.operatorTargets, mode: settings.operatorMode, accept: settings.operatorAcceptPrompt } : { targets: settings[`ringTargets${k}`], mode: settings[`ringMode${k}`], accept: settings[`ringAccept${k}`] };
             return (
               <div key={k}>
-                <h3 className="mb-2 font-extrabold">{RING_KEY_LABELS[k]}</h3>
+                <h3 className="mb-2 font-extrabold">{lineLabel(settings, k)}</h3>
                 <RoutingForm
                   ringKey={k}
-                  initial={{ ...own, name: settings[`ringName${k}`], attempts: settings[`ringAttempts${k}`], afterHours: settings[`ringAfterHours${k}`], announce: settings[`ringAnnounce${k}`], ...(() => { const w = afterHoursWindow(k, settings); return { afterFrom: w.from, afterTo: w.to, erevTo: w.erevTo, erevToSummer: w.erevToSummer, erevBefore: w.erevBefore }; })() }}
+                  initial={{ ...own, name: settings[`ringName${k}`], attempts: settings[`ringAttempts${k}`], afterHours: settings[`ringAfterHours${k}`], announce: settings[`ringAnnounce${k}`], number: extensionNumber(settings, k), lineOn: settings[`ringOn${k}`] !== false, fallback: k === "0" ? undefined : settings[`ringFallback${k}`], showHotline: settings[`ringShowHotline${k}`] === true, ...(() => { const w = afterHoursWindow(k, settings); return { afterFrom: w.from, afterTo: w.to, erevTo: w.erevTo, erevToSummer: w.erevToSummer, erevBefore: w.erevBefore }; })() }}
                   summary={`${list.usesOperatorList ? "No numbers yet, so it uses the operator list: " : ""}${routeSummary(list.targets, list.mode)}`}
                 />
               </div>
             );
           })}
+          {/* New plan 9C item 21 (Abraham, Dec 2, 2026): extensions the Owner adds; they need Claude to connect them to a key */}
+          <div data-extra-lines id="extra-lines">
+            {extraMsg && <p role="status" className="mb-2 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{extraMsg}</p>}
+            <h3 className="mb-2 font-extrabold">Add an Extension</h3>
+            <form action={saveExtraLinesAction} className="grid gap-2">
+              <label className="block">
+                <span className="label">New Extensions, One per Line: Number | Name</span>
+                <textarea name="lines" rows={2} defaultValue={String(settings.ringExtraLines ?? "")} className="input font-mono text-sm" placeholder="6 | Party Planning" />
+              </label>
+              {parseExtraLines(settings.ringExtraLines).lines.map((l) => (
+                <p key={l.number} className="text-sm"><b>Extension {l.number}: {l.name}</b> <span className="font-semibold text-coral">Needs Claude to Connect</span> (its ring list, key and voicemail box are set up when Claude connects it)</p>
+              ))}
+              <button className="btn-ghost w-fit px-3 py-1 text-sm">Save Extensions</button>
+            </form>
+          </div>
           <div>
             <h3 className="mb-2 font-extrabold">Key 9: Feedback and Comments (Voicemail Only)</h3>
             <FeedbackNameForm initial={settings.ringName9} />
           </div>
         </div>
       </section>
+      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): the recorded jumping balloons, their order on the phone and which are read */}
+      {(() => {
+        const list = parseBalloonList(settings.phoneBalloonList);
+        const menu = balloonMenu(settings as Record<string, unknown>);
+        const place = (n: string) => [...list.order, ...BALLOON_MENU.map((b) => b.number).filter((x) => !list.order.includes(x))].indexOf(n) + 1;
+        const rows = [...BALLOON_MENU].sort((a, b) => place(a.number) - place(b.number));
+        return (
+          <section className="card mb-6 p-5" id="balloons" data-balloon-list>
+            <h2 className="mb-1 text-lg font-extrabold">Jumping Balloons on the Phone</h2>
+            <p className="mb-3 text-sm text-muted">
+              The order of the 12 recorded balloons on the phone list and which of them are read. Each balloon keeps its own recorded name and item number; its key
+              is its place in the order. A balloon that is off is not read and its key does nothing. Default: the list as recorded (Soft Hop is key 1). Balloons added
+              in Catalog come after these (keys 13 and on). A balloon switched off in Catalog is not read either.
+            </p>
+            {balloonMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{balloonMsg}</p>}
+            <form action={saveBalloonListAction} className="grid gap-2 text-sm">
+              {rows.map((b) => (
+                <div key={b.number} className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2">
+                    <span className="font-semibold">Place</span>
+                    <input name={`pos-${b.number}`} type="number" min={1} max={BALLOON_MENU.length} defaultValue={place(b.number)} className="input w-20" aria-label={`Place of ${b.name}`} />
+                  </label>
+                  <Segmented name={`on-${b.number}`} defaultOn={!list.off.includes(b.number)} ariaLabel={`${b.name} on the phone`} />
+                  <span>
+                    {b.name} (item {b.number}){menu.find((m) => m.number === b.number) ? `: key ${menu.find((m) => m.number === b.number)!.key}` : ": off"}
+                  </span>
+                </div>
+              ))}
+              <button className="btn-dark w-fit">Save Balloon List</button>
+            </form>
+            <form action={undoBalloonListAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to the balloon list?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <section className="card mb-6 p-5" id="texting">
         <h2 className="mb-3 text-lg font-extrabold">Customer Texts</h2>
         <TextingForm everyone={!settings.smsTestOnly} testNumbers={String(settings.smsTestNumbers ?? "").split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} forwardOn={Boolean(settings.smsForwardEnabled)} forwardPhone={settings.smsForwardPhone ? formatPhone(settings.smsForwardPhone) : ""} />
