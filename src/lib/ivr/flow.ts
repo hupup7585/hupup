@@ -686,6 +686,7 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
   const { phoneHoldMinutes, refreshOrderTotals } = await import("@/lib/orders");
   const ids = callCartIds(ctx);
   if (!ids.length) return null;
+  const holdMinutes = await phoneHoldMinutes(); // read before the transaction (item 11)
   // Deep check 06:00 M53 (Nov 27, 2026): the whole cart is checked as ONE, in one locked step (items, groups and laser
   // pools locked in id order, like checkout), so two items sharing a unit (the maze group, a laser pool, the same item
   // on two days) can never both be held again when only one is free, and another caller can't take it in between.
@@ -705,7 +706,7 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
     let taken: { p: number; d: string } | null = null;
     const kept: number[] = [];
     for (const o of ords) {
-      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + (await phoneHoldMinutes()) * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
+      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + holdMinutes * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
       const gone = await recheckOrderLines(tx as never, o);
       if (gone.length) taken ??= { p: gone[0].productId, d: o.eventDate };
       const [left] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
