@@ -32,10 +32,10 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
         <div>
           <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.explore)}</h2>
           <ul className="space-y-2 text-white/85">
-            {nav.map(([label, href]) => (
-              <li key={href}>
+            {nav.map(([label, href], i) => (
+              <li key={`${i}-${href}`}>
                 <a href={href} className="hover:text-hu-yellow">
-                  {label}
+                  {titleCase(label)}
                 </a>
               </li>
             ))}

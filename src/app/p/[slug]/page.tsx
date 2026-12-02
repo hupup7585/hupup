@@ -18,7 +18,7 @@ async function findPage(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await findPage((await params).slug);
   if (!p) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: `${p.title} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  return { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
 }
 
 /** One of the Owner's pages (Admin > All settings > Website: pages), shown only while it is on. */
