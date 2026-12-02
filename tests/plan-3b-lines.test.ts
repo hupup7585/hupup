@@ -34,3 +34,11 @@ describe("Text changed after the recording (3F item 10)", () => {
     expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("The text changed after this recording. Make a new recording.");
   });
 });
+
+describe("Combined recordings (3C items 2 and 4)", () => {
+  it("lists the lines a combined recording covers and says when it no longer matches", () => {
+    const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+    expect(page).toContain("data-combo-covers");
+    expect(page).toContain("The combined recording no longer matches this screen. Make a new combined recording.");
+  });
+});

@@ -59,7 +59,7 @@ describe("combined recordings stop when the menu changes", () => {
   it("choosing a combined recording saves its fingerprint; the screen page says when it is out of date", () => {
     expect(readFileSync("src/lib/prompt-recordings.ts", "utf8")).toContain('lineSet = lineSetFingerprint(key.slice("whole_".length), await loadPromptOverrides())');
     const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
-    expect(page).toContain("Combined recording out of date: separate lines play");
+    expect(page).toContain("The combined recording no longer matches this screen. Make a new combined recording."); // new plan 3C item 4 (Dec 2, 2026)
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).toContain("wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts)");
     expect(flow).toContain("wholeFits(id, parts, editorOf(ctx).e.layouts.book, ctx.prompts)");

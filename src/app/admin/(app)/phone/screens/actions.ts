@@ -56,9 +56,15 @@ export async function addLineAction(fd: FormData) {
   const text = String(fd.get("text") ?? "").trim();
   if (!ref && name && text) {
     const existing = allSlots([], {}, await customSlots()).map((s) => ({ key: s.key, group: s.group }));
-    const r = await addCustomSlot({ name, group: "Menu lines", text, lookup: `${screen} ${name}` }, existing, o.userId);
-    if (!r.ok) return back(screen, `err=${encodeURIComponent(r.message)}`);
+    // New plan 3B item 2: a contraction is refused unless the Owner ticks the override for an approved exception (logged)
+    const allowContraction = fd.get("allowContraction") === "on";
+    const r = await addCustomSlot({ name, group: "Menu lines", text, lookup: `${screen} ${name}`, allowContraction }, existing, o.userId);
+    if (!r.ok) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.message} If these exact words are an approved exception, tick "Approved exception: keep the contraction" and add it again.`)}`);
     ref = r.key;
+    if (allowContraction) {
+      const { db, schema } = await import("@/lib/db");
+      await db.insert(schema.auditLog).values({ userId: o.userId, action: "phone.screen_line_contraction_allowed", entityType: "recording_slot", entityId: ref, after: { text } });
+    }
   }
   if (!ref) return back(screen, `err=${encodeURIComponent("Pick a recording from the list, or type a name and the exact words for a new one.")}`);
   const at = fd.get("at") === "" || fd.get("at") === null ? undefined : Number(fd.get("at"));

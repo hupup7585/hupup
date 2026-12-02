@@ -19,6 +19,7 @@ import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
 import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction } from "../actions";
 import Segmented from "@/components/Segmented";
+import { SubmitButton } from "@/components/staff/SubmitButton";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { promptRecordingLink } from "@/lib/signed-link";
@@ -130,13 +131,13 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                     {LINE_PAUSES.map((ms) => <option key={ms} value={ms}>{PAUSE_LABEL[ms]}</option>)}
                   </select>
                 </label>
-                <button className="btn-ghost !py-1 text-xs">Save</button>
+                <SubmitButton className="btn-ghost !py-1 text-xs">Save</SubmitButton>
               </form>
             )}
-            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</button></form>
-            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><button className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</button></form>
-            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><button className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</button></form>
-            {(!layout || addedHere.includes(l.ref)) && <form action={removeLineAction}><H /><button className="text-sm font-bold text-[#C83A2F]">Remove</button></form>}
+            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><SubmitButton className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</SubmitButton></form>
+            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><SubmitButton className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</SubmitButton></form>
+            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><SubmitButton className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</SubmitButton></form>
+            {(!layout || addedHere.includes(l.ref)) && <form action={removeLineAction}><H /><SubmitButton className="text-sm font-bold text-[#C83A2F]">Remove</SubmitButton></form>}
           </li>
         );
       })}
@@ -148,7 +149,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       <input type="hidden" name="layout" value={layout ?? ""} />
       <label className="block md:col-span-2"><span className="label">Add a Recording From the List</span>{pickList("ref")}</label>
       <label className="block"><span className="label">Or a New Line: Its Name</span><input name="name" className="input" placeholder="e.g. Holiday note" /></label>
-      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /></label>
+      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /><span className="text-xs text-muted">No contractions (say &ldquo;do not&rdquo;, not &ldquo;don&rsquo;t&rdquo;): a contraction is refused.</span></label>
+      <label className="flex items-center gap-2 text-xs font-semibold md:col-span-2" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved exception: keep the contraction (only for words Abraham approved exactly)</label>
       <label className="block"><span className="label">Where</span>
         <select name="at" className="input" defaultValue="">
           <option value="0">At the Start</option>
@@ -156,7 +158,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <option value="">At the End</option>
         </select>
       </label>
-      <div className="flex items-end"><button className="btn-dark">Add (Starts Off)</button></div>
+      <div className="flex items-end"><SubmitButton className="btn-dark">Add (Starts Off)</SubmitButton></div>
     </form>
   );
   const keyName = (k: KeyDef) => {
@@ -269,8 +271,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           </p>
         )}
       </details>
-      {sp.ok && <p className="my-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{sp.ok === "1" ? "Saved to the draft. Publish to make it live." : sp.ok}</p>}
-      {sp.err && <p className="my-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
+      {/* New plan 3A item 7: green Saved after the server confirms; red Not saved, with nothing changed */}
+      {sp.ok && <p className="my-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status" data-save-ok>{sp.ok === "1" ? "Saved. It is in the draft; press Make Live to put it on the phone line." : sp.ok}</p>}
+      {sp.err && <p className="my-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert" data-save-err>{/^Not saved/.test(sp.err) ? sp.err : `Not saved. Please try again. ${sp.err}`}</p>}
 
       {layouts.length === 0 && (
         <section className="card my-5 p-5">
@@ -299,8 +302,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   ) : applyLayout(e.layouts[l], MENU_COMBOS[c] ?? []).join("|") === (MENU_COMBOS[c] ?? []).join("|") && wholeCurrent(c, overrides) ? (
                     <b className="text-[#13895C]">in use (plays instead of the lines above)</b>
                   ) : (
-                    <b className="text-[#C83A2F]" data-combo-outdated>Combined recording out of date: separate lines play</b>
+                    <b className="text-[#C83A2F]" data-combo-outdated>The combined recording no longer matches this screen. Make a new combined recording.</b>
                   )}
+                  {/* New plan 3C item 2: the lines this combined recording is meant to cover, in order */}
+                  <span className="mt-1 block text-xs text-muted" data-combo-covers={c}>
+                    Covers: {(MENU_COMBOS[c] ?? []).filter((x) => x !== "pause").map((x) => info(x).name).join(", then ")}.
+                  </span>
                 </span>
               ))}
             </div>
@@ -338,7 +345,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                     <td className="td">
                       {protectedKeys(id).includes(d) ? <b className="text-navy" data-key-protected>Protected{s.keys.includes(d) ? " (as built)" : ""}</b> : own ? <>{keyName(own)} {own.on ? <b className="text-[#13895C]">(on)</b> : <span className="text-muted">(off)</span>}{own.line ? <span className="text-muted"> · line: {info(own.line).name}</span> : null}</> : s.keys.includes(d) ? "As built" : <span className="text-muted">Not used</span>}
                     </td>
-                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><button className="text-xs font-bold text-[#C83A2F]">Back to as Built</button></form>}</td>
+                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><SubmitButton className="text-xs font-bold text-[#C83A2F]">Back to as Built</SubmitButton></form>}</td>
                   </tr>
                 );
               })}
@@ -372,12 +379,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <label className="block"><span className="label">Open This Item List</span><select name="categoryId" className="input">{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging Up (Optional)</span>{pickList("byeLine")}</label>
+            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging up (Optional)</span>{pickList("byeLine")}</label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
             <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
               <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)
             </label>
-            <div className="flex items-end"><button className="btn-dark">Save Key</button></div>
+            <div className="flex items-end"><SubmitButton className="btn-dark">Save Key</SubmitButton></div>
           </form>
           )}
           {!isProtectedScreen(id) && <p className="mt-2 text-xs text-muted">Only the box that matches &ldquo;What it does&rdquo; is used.</p>}
@@ -399,7 +406,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                 <form action={undoScreenChangeAction}>
                   <input type="hidden" name="screen" value={id} />
                   <input type="hidden" name="version" value={h.id} />
-                  <button className="btn-ghost !py-1 text-sm">Undo This Change</button>
+                  <SubmitButton className="btn-ghost !py-1 text-sm">Undo This Change</SubmitButton>
                 </form>
               </li>
             ))}
