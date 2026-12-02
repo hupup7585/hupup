@@ -177,6 +177,7 @@ const EXACT: Record<string, Spec> = {
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
   signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45
   // Item 42 (Dec 2, 2026): Delivery settings > Rental days
   rentalDeliveryWindow: page("/admin/delivery-settings", "Bookings", { label: "Rental days: delivery window" }),
   rentalPickupBy: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup time" }),

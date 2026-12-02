@@ -43,6 +43,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signInCodeTriesPerDay": [
   "lib/auth.ts"
  ],
+ "orderNumberPrefix": [
+  "app/admin/(app)/owner-settings/order-number/actions.ts",
+  "app/admin/(app)/owner-settings/order-number/page.tsx"
+ ],
  "rentalDeliveryWindow": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",

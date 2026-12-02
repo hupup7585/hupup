@@ -295,6 +295,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  orderNumberPrefix: {
+    what: "Letters shown before every order number, like HU. None to start. The next order number is set on the same page and can only go up.",
+    where: "Settings > Order number. Shown to customers only once Claude connects it and Abraham approves it.",
+    ifChanged: "Nothing changes for customers until it is connected.",
+  },
   rentalDeliveryWindow: {
     what: "The delivery window for whole rental days, like 9:00 AM – 12:00 PM. Blank uses 9:00 AM – 12:00 PM.",
     where: "Delivery and pickup lists, New booking, the order page and the paid order summary.",

@@ -25,6 +25,8 @@ export const SETTING_DEFAULTS = {
   signInCodeTriesPerDay: "20",
   /** Item 43 (Abraham, Dec 2, 2026): the phone booking window (src/lib/phone-booking-window.ts). Today: 3 months, from today. */
   /** Item 42 (Abraham, Dec 2, 2026): Delivery settings > Rental days (src/lib/rental-days.ts). Blank = today's times. */
+  /** Item 45 (Abraham, Dec 2, 2026): a prefix for order numbers (none to start; shown once connected and approved) */
+  orderNumberPrefix: "",
   rentalDeliveryWindow: "",
   rentalPickupBy: "",
   rentalSameDayReuse: "yes",
