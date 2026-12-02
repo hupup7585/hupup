@@ -176,6 +176,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
+  phoneUnitRequiredOn: {
+    what: "On (default, today): an address that the directory lists with units must type a unit number. Off: it gets the approved question instead (if this address has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Callers at those addresses can go on without a unit; staff see Unit not verified.",
+  },
   phoneAddressLookupOn: {
     what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
     where: "Callers checking out by phone.",
@@ -1065,6 +1070,11 @@ const OTHER: Record<string, Explanation> = {
     what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
     where: "Callers booking jumping balloons by phone.",
     ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferTakenOrder: {
+    what: "The order of the two choices when an item is taken: closest sizes on key 1 and nearest days on key 2 (default, today), or nearest days first. The keys are said by one recorded line, so nearest days first is used only once that line's approved words or recording say it.",
+    where: "Bookings on the phone, when the item asked for is taken on that date.",
+    ifChanged: "Once the line says it, callers press 1 for the nearest days and 2 for the closest sizes.",
   },
   phoneOfferOceanItems: {
     what: "Which jumping balloons lead to the ocean balls offer on the phone. All checked (default) is today: every jumping balloon. An unchecked one is added without the offer.",

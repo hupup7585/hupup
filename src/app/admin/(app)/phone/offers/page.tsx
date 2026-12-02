@@ -4,7 +4,9 @@ import { getSettings } from "@/lib/settings";
 import { trustedMsg } from "@/lib/url-message";
 import Segmented from "@/components/Segmented";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
-import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHES, phoneOffers } from "@/lib/phone-offers";
+import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHES, TAKEN_DATES_FIRST_WORDS, phoneOffers, takenKeys } from "@/lib/phone-offers";
+import { loadPromptOverrides, promptText } from "@/lib/ivr/prompts";
+import { heardWords } from "@/lib/menu-words";
 import { saveOffersAction, undoOffersAction } from "./actions";
 import { balloonCategoryProducts } from "@/lib/balloon-admin";
 
@@ -22,6 +24,8 @@ export default async function PhoneOffersPage({ searchParams }: { searchParams?:
   const s = (await getSettings()) as Record<string, unknown>;
   const o = phoneOffers(s);
   const balloons = await balloonCategoryProducts().catch(() => []);
+  const prompts: Awaited<ReturnType<typeof loadPromptOverrides>> = await loadPromptOverrides().catch(() => ({}));
+  const taken = takenKeys(o, heardWords(prompts.item_not_available, promptText(prompts, "item_not_available")));
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Offers During the Call</h1>
@@ -69,6 +73,25 @@ export default async function PhoneOffersPage({ searchParams }: { searchParams?:
           <input name="phoneOfferLaserMaxSets" type="number" min={LASER_SETS_MIN} max={LASER_SETS_MAX} defaultValue={o.laserMaxSets} className="input w-28" />
           <span className="mt-1 block text-xs text-muted">From {LASER_SETS_MIN} to {LASER_SETS_MAX}. Default 3. With 1 the another-set offer is never made. The third set is offered only while the half-price switch is on.</span>
         </label>
+        <label className="block" data-taken-order>
+          <span className="label">Item Taken: Order of the Two Choices</span>
+          <select name="phoneOfferTakenOrder" defaultValue={o.takenOrder} className="input w-96 max-w-full">
+            <option value="sizes">Key 1 Closest Sizes, Key 2 Nearest Days (Default)</option>
+            <option value="dates">Key 1 Nearest Days, Key 2 Closest Sizes</option>
+          </select>
+          <span className="mt-1 block text-xs text-muted">
+            The keys are said by one recorded line (item_not_available in{" "}
+            <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>), so nearest days first is used only once that line&apos;s
+            approved words or recording say it.{" "}
+            {o.takenOrder === "dates" && !taken.live ? (
+              <>
+                <span className="font-semibold text-coral">Waiting for Abraham:</span> suggested words: <i>{TAKEN_DATES_FIRST_WORDS}</i>
+              </>
+            ) : (
+              <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+            )}
+          </span>
+        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label">Item Taken: Days Searched Before the Date</span>
@@ -90,7 +113,6 @@ export default async function PhoneOffersPage({ searchParams }: { searchParams?:
         <p><b>Third laser set at half price:</b> the half-price switch on <Link className="font-semibold text-navy underline" href="/admin/offers">Offers</Link>.</p>
         <p><b>Extra gun packs only with a maze:</b> <Link className="font-semibold text-navy underline" href="/admin/catalog">Catalog</Link>, each add-on.</p>
         <p><b>Thursday to Sunday:</b> the Thursday to Sunday switch on <Link className="font-semibold text-navy underline" href="/admin/offers">Offers</Link>.</p>
-        <p><b>Item taken, the order of keys 1 (other sizes) and 2 (nearest dates):</b> locked: the recorded line says the keys, so changing the order needs a new recording approved by Abraham.</p>
         <p><b>Which items count as jumping balloons, laser sets and paddle boats:</b> <Link className="font-semibold text-navy underline" href="/admin/catalog/types">Catalog, Item Types</Link>.</p>
       </section>
     </div>

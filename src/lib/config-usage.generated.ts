@@ -1115,6 +1115,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/offers/page.tsx",
   "lib/phone-offers.ts"
  ],
+ "phoneOfferTakenOrder": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
  "phonePayHoldLineOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
@@ -1811,6 +1816,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/checkout-steps.ts"
  ],
+ "phoneUnitRequiredOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",
@@ -2432,6 +2442,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerSpokenSilence": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSpokenSilenceName": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSpokenSilenceStreet": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
