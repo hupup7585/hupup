@@ -5,6 +5,7 @@ import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
+import { checkHomeSections } from "@/lib/home-sections";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -139,9 +140,13 @@ const EXACT: Record<string, Spec> = {
   taxRatesByZone: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Sales tax per delivery zone (list)", type: "json" }),
   laserAddonsMazeOnly: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on packs only with a maze", type: "bool" }),
   laserAddonPriceRules: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on prices with and without a maze (by item)", type: "json" }),
+  payLinkOwnMethodsOn: page("/admin/settings#payment-methods", "Payments", { label: "Show your own payment methods on the payment link", type: "bool" }),
+  payLinkOwnMethodsTitle: page("/admin/settings#payment-methods", "Payments", { label: "Payment link: heading above your own payment methods (draft)", type: "text" }),
   paymentMethodList: page("/admin/settings#payment-methods", "Payments", { label: "Payment methods (list)", type: "json" }),
   addedFees: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Added fees (list)", type: "json" }),
   discountRules: page("/admin/discounts", "Offers and discounts", { label: "Discounts for groups and everyone (list)", type: "json" }),
+  phoneSaysDiscount: page("/admin/discounts", "Offers and discounts", { label: "Say the discount on the phone (box 156)", type: "bool" }),
+  offerWordsDraft: page("/admin/offers", "Offers and discounts", { label: "Draft words for the offer note and name (waits for Abraham)", type: "json" }),
   customOffers: page("/admin/offers", "Offers and discounts", { label: "The Owner's own offers (list)", type: "json" }),
   offersStacking: { mode: "edit", label: "How offers combine", group: "Offers and discounts", type: "choice", choices: ["best", "add"] },
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
@@ -168,6 +173,7 @@ const EXACT: Record<string, Spec> = {
   calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbos and Yom Tov closing" }),
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
   promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
+  handPriceOn: page("/admin/settings", "Offers and discounts", { label: "Price on an order by hand (Owner, with a reason)", type: "bool" }),
   joinInviteOn: page("/admin/campaigns", "Texts and emails", { label: "JOIN invitation by text (on or off)", type: "bool" }),
   promoStartHour: { mode: "edit", label: "Promo texts: earliest hour (8 = 8 AM; never earlier)", group: "Texts and emails", type: "int", min: 8, max: 20 },
   promoEndHour: { mode: "edit", label: "Promo texts: stop at this hour (21 = 9 PM; never later)", group: "Texts and emails", type: "int", min: 9, max: 21 },
@@ -277,6 +283,7 @@ const EXACT: Record<string, Spec> = {
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
   mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),
   mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: regular weeks" }),
+  mutzeAloneDaysUse: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos alone: how the days charged are used (draft)" }), // Books bug 2
   phoneMutzeRegularWeeks: lock("Waits for Abraham's approval of the phone lines for regular weeks; switched only on the Offers page.", "Offers and discounts", { label: "Phone offers Mutze Shabbos on regular weeks", page: "/admin/offers" }),
   deliveryZoneList: { mode: "edit", label: "Delivery zones: on or off, order and which prices each zone uses", group: "Delivery", type: "json", rule: (v) => checkZoneListSetting(v) },
   deliveryMapUrl: { mode: "edit", label: "Delivery map link (Google My Maps; empty = today's map)", group: "Delivery", type: "text", rule: (v) => checkMapUrlSetting(v) },
@@ -285,6 +292,10 @@ const EXACT: Record<string, Spec> = {
   deliveryAreas: page("/admin/delivery-settings", "Delivery", { label: "Delivery map areas", type: "json" }),
   localStreets: page("/admin/delivery-settings", "Delivery", { label: "Kiryas Joel $10 streets", type: "list" }),
   phoneStreetMatchesMax: page("/admin/phone/settings", "Phone: address steps", { label: "Street search: most matches read", type: "number" }),
+  phoneAttractionLines: page("/admin/phone/settings", "Phone: menus", { label: "Key 2 and key 6: recordings per attraction", type: "json" }),
+  phoneWelcomeBackOn: page("/admin/phone/settings", "Phone: bookings", { label: "Welcome back (unfinished cart) on", type: "bool" }),
+  phoneWelcomeBackCalls: page("/admin/phone/settings", "Phone: bookings", { label: "Welcome back: earlier calls counted", type: "number" }),
+  phoneWelcomeBackDays: page("/admin/phone/settings", "Phone: bookings", { label: "Welcome back: days back (0 = no limit)", type: "number" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
   blockedCallers: page("/admin/phone/settings", "Phone: ringing", { label: "Blocked callers", type: "list" }),
@@ -359,13 +370,35 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteFooterExplore: "Footer: first column heading",
   siteFooterRentals: "Footer: second column heading",
   siteFooterContact: "Footer: third column heading",
+  siteAreaMainLabel: "Service Area: small label in the first card",
+  siteAreaMain: "Service Area: main area (big name in the first card)",
+  siteAreaMainSub: "Service Area: line under the main area",
+  siteAreaAlsoTitle: "Service Area: small label in the second card",
+  siteAreaTowns: "Service Area: nearby towns (one per line)",
+  siteAreaRegion: "Service Area: the county line under the towns",
+  siteFooterBlurb: "Footer: short description under the name",
+  siteHeroCallButton: "Home page: the Call button at the top",
+  siteHeroExploreButton: "Home page: the button to Our Rentals at the top",
+  siteCallBandButton: "Yellow call band: the Call button",
+  sitePayReviewTitle: "Pay page: line under the heading ({number} = order number)",
+  sitePayButton: "Pay page: the button to the secure card page",
+  sitePayButtonPending: "Pay page: the button while it opens the card page",
+  sitePaySecureLine: "Pay page: line under the button",
+  sitePayNotWaiting: "Pay page: when the order is not waiting for payment",
+  sitePaidThanks: "After paying: heading while the payment is confirmed",
+  sitePaidBeingConfirmed: "After paying: line while the payment is confirmed ({order})",
+  sitePaidFailedTitle: "After paying: heading when the card did not go through",
+  sitePaidFailedLine: "After paying: line when the card did not go through ({phone})",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : k.startsWith("sitePay") || k.startsWith("sitePaid") ? "Website: pay page" : "Website: home page", type: k === "siteWhyList" || k === "siteAreaTowns" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
+
+/** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Search listing (website Phase W3): each public page's title and description, customer words. */
 for (const k of SEO_KEYS) {

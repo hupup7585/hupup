@@ -168,6 +168,12 @@ export const orders = pgTable(
     /** Offers (Abraham, Nov 17, 2026): the discount already taken off subtotal_cents, and which offer */
     offerDiscountCents: integer("offer_discount_cents").notNull().default(0),
     offerNote: text("offer_note"),
+    /** Price on an order by hand (new plan item 58, Dec 2, 2026): the rentals amount the Owner set, with the reason, who
+     *  and when. Null = the usual price. Sales tax is still worked out on it; offers do not apply on top. */
+    handPriceCents: integer("hand_price_cents"),
+    handPriceReason: text("hand_price_reason"),
+    handPriceBy: text("hand_price_by"),
+    handPriceAt: timestamp("hand_price_at", { withTimezone: true }),
     /** Custom-amount services added by staff (Abraham, Nov 26, 2026): their total and the sales tax on the taxable ones.
      *  Both are already inside tax_cents and total_cents once the order is priced. */
     servicesCents: integer("services_cents").notNull().default(0),

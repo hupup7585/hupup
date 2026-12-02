@@ -146,6 +146,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers giving a delivery address by phone, keypad street search.",
     ifChanged: "Fewer or more streets are read to choose from.",
   },
+  phoneAttractionLines: {
+    what: "Which recordings play for each attraction (jumping balloons, laser tag, paddle boats): the instruction lines on main-menu key 2 and the line about it on key 6. Blank means today's lines. Only recording slots can be chosen, so the words keep the draft, approve and version history in Hotline prompts.",
+    where: "Callers on main-menu key 2 (instructions) and key 6 (learn about our rentals).",
+    ifChanged: "Callers hear the chosen recordings for that attraction.",
+  },
+  phoneWelcomeBackOn: {
+    what: "On (default): a caller whose earlier call ended with items still in the cart is offered them again (welcome back). Off: never offered; the items go back to stock as their holds end.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Returning callers hear the welcome back or not.",
+  },
+  phoneWelcomeBackCalls: {
+    what: "How many of this number's earlier calls count for welcome back (1 to 10; default 1: only the last call, as today). With more, the items left in each of those calls are offered together, each item and date once.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Items left on older calls are offered too, or only the last call's.",
+  },
+  phoneWelcomeBackDays: {
+    what: "How many days back an earlier call may be for welcome back (0 to 365; default 0: no limit, as today). Items whose dates have passed are never offered.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Older carts are offered or not.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
@@ -760,6 +780,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "Edited on the Music page. Blank means no music there.",
   },
+  handPriceOn: { what: "When on, the Owner can set an order's rentals amount by hand on the order page, with a reason that is kept in Activity, and take it back. Delivery and sales tax are still added. Only before any payment; nothing is charged or refunded.", where: "General Settings > Price on an Order by Hand; then each order's page.", ifChanged: "Off: the box is hidden and no one can set a price by hand; prices already set by hand stay until taken back.", askAccountant: true },
   emailLook: { what: "The look of every email: the main color (business name, links, bottom line), the button color, the line under the logo, the background around the email, the logo on or off and its size, and the text size.", where: "General Settings > Email Look.", ifChanged: "The next email that goes out has the new look. The words, the signature and the unsubscribe footer do not change." },
   emailSignature: {
     what: "The signature at the bottom of emails to customers. Blank uses the approved signature.",
@@ -957,6 +978,11 @@ const OTHER: Record<string, Explanation> = {
     what: "When a caller is on Sola's payment line and Sola shows no result for this many minutes, we hang up the Sola line and the try counts as not gone through (3 as before).",
     where: "Callers paying by card on the phone.",
     ifChanged: "Shorter brings a stuck caller back sooner; too short can cut off a caller who is slow to type the card. Sola is checked once more before anything is said.",
+  },
+  phoneSaysDiscount: {
+    what: "On (as today, Abraham, Nov 19, 2026): before payment, box 156 tells a caller with a discount the total, the discount and the new total. Off: the phone says only the total with the discount, and box 156 is not played.",
+    where: "Callers booking by phone who have a discount.",
+    ifChanged: "Calls from now on follow it. The discount itself is the same either way.",
   },
   phonePayEmailsOff: {
     what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
@@ -1494,6 +1520,101 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
+  siteAreaMainLabel: {
+    what: "The small label at the top of the first Service Area card (now \"Main service area:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMain: {
+    what: "The big name in the first Service Area card, which opens Google Maps when tapped (now \"Kiryas Joel\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMainSub: {
+    what: "The line under the main area (now \"Town of Palm Tree, Orange County, NY\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaAlsoTitle: {
+    what: "The small label at the top of the second Service Area card (now \"We also deliver to these nearby towns:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaTowns: {
+    what: "The nearby towns in the second Service Area card, one per line, each in its own box (now Monroe, Blooming Grove, Woodbury and Highland Mills, Chester, Harriman, Washingtonville). Up to 12. Middletown is never shown on the website (refused here).",
+    where: "Website visitors, in the Service Area section of the home page; also the places Google reads in the page's business details.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Where the house is checked for delivery does not change: that is the delivery map in Delivery settings.",
+  },
+  siteAreaRegion: {
+    what: "The county in the line under the towns (now \"Orange County, NY\", shown as \"All in Orange County, NY. Delivery fee applies, call for pricing.\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteFooterBlurb: {
+    what: "The short description under the business name at the bottom of every page (now \"Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayReviewTitle: {
+    what: "The line under the pay page heading (now \"Review and Pay for Order #{number}\"); {number} is filled in with the order number and must stay.",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButton: {
+    what: "The button that opens the secure card page (now \"Continue to Secure Payment\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButtonPending: {
+    what: "What the button says while the card page opens (now \"One Moment…\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaySecureLine: {
+    what: "The small line under the button (now \"You will pay on our payment provider’s secure page.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayNotWaiting: {
+    what: "Shown when the order is no longer waiting for payment (now \"This order is not waiting for payment. Questions? Call (845) 777-7585.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidThanks: {
+    what: "The heading while the payment is being confirmed (now \"Thank You!\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidBeingConfirmed: {
+    what: "The line under it (now \"{order} is being confirmed. You will receive a text as soon as it's done.\"); {order} becomes \"Order #1234\" (or \"Your order\") and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedTitle: {
+    what: "The heading when the card did not go through (now \"Payment Did Not Go Through\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedLine: {
+    what: "The line under it (now \"Please try the link again, or call us at {phone}.\"); {phone} becomes the hotline number and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteHeroCallButton: {
+    what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
+    where: "Website visitors, at the top of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteHeroExploreButton: {
+    what: "The white button beside it that scrolls to Our Rentals (now \"Explore Our Rentals\").",
+    where: "Website visitors, at the top of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
+  siteCallBandButton: {
+    what: "The navy button in the yellow call band that dials the hotline (now \"Call Now to Book\").",
+    where: "Website visitors, in the yellow call band on the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",
@@ -1543,6 +1664,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The short description of the Text updates sign-up page (/text-alerts) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  siteHomeSections: {
+    what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
+    where: "Website visitors, on the home page. The menu links to a hidden section simply scroll nowhere, so hide only what you do not want.",
+    ifChanged: "The home page changes within about a minute of publishing. Not customer words, so no word approval is needed; every change is in the history and Undo puts back the order before.",
   },
   siteCatalogCardOn: {
     what: "Shows the catalog card on the home page, with the \"Email me the catalog\" and \"Text me the catalog\" boxes. Off: the card and both boxes are gone, and only the approved line to email info@ for the catalog stays; a box sent from an old open page answers that it could not send.",
@@ -1697,14 +1823,18 @@ const OTHER: Record<string, Explanation> = {
   laserAddonsMazeOnly: { what: "On: an additional laser gun pack can only be booked together with an inflatable maze (as before). Off: it can be booked without one, at its price without a maze.", where: "Website and staff bookings; the phone keeps its own menu rule until it is connected.", ifChanged: "New bookings follow it." },
   laserAddonPriceRules: { what: "Each laser tag add-on pack's own price with a maze and without one. Blank: with a maze, the item's catalog price; without one, the price of the guns-only set of the same size (as before).", where: "Every booking with an add-on pack: website, phone and staff.", ifChanged: "New bookings and carts are priced with it." },
   payStartEachTime: { what: "Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than the time left.", where: "Customers paying on a payment link.", ifChanged: "Links opened from now on follow it." },
+  payLinkOwnMethodsOn: { what: "Off (as before): the payment link shows only the card form. On: your own paid-by-hand methods that tick Payment Link show under the heading below, each with its How to pay words. Turning it on is your OK of those words.", where: "Customers' payment links.", ifChanged: "Links opened from now on follow it. Payments by these methods are still marked paid by hand." },
+  payLinkOwnMethodsTitle: { what: "The heading above your own payment methods on the payment link (a draft until you turn the switch on).", where: "Customers' payment links, only while the switch is on.", ifChanged: "Links opened from now on show the new heading." },
   paymentMethodList: { what: "Every way to pay, in one list: on or off, its order, and where it shows (phone line, New booking, payment link page, Bookkeeping). A new method is paid outside the system and marked paid by hand on the order (recorded as Other with its name).", where: "The order page's Record a payment now; the other screens once they are connected.", ifChanged: "Record a payment shows the new list at once." },
   addedFees: { what: "Fees such as late pickup, setup, cancellation or holiday: amount, when it applies, taxed or not, said on the phone or not. Each waits as Needs Claude to connect before it is charged by itself; staff add such a charge to an order as a service.", where: "Admin only for now.", ifChanged: "Nothing is charged until a fee is connected." },
   discountRules: { what: "Discounts that are not for one phone number: for everyone (on chosen items, days or dates), a customer's first booking, or a school or organization (its phone numbers). A coupon code is saved but waits until a box to type it in is connected. Each has a minimum order, On/Off, a place in the list and whether it combines.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },
+  offerWordsDraft: { what: "Draft words for the Thursday to Sunday order note and the free Sunday offer name, for when those numbers change. A draft only: the order note and name stay as today until Abraham approves the words and Claude connects them.", where: "Nowhere yet (draft).", ifChanged: "Nothing changes for customers; only the draft is saved." },
   customOffers: { what: "The Owner's own offers, built on the Offers page from items, days or dates, percent or dollars off or times the price, every Nth item and a minimum order. Each has On/Off, a place in the list (priority) and whether it combines with other discounts.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },
   closedDayPriceTimes: { what: "An item kept over a closed day (for example Friday through Shabbos, picked up after) costs this many times its own day price. Every item counts, ocean balls and laser tag included.", where: "Website, phone and staff bookings that keep an item over a closed day.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   closedDayOfferOn: { what: "Whether callers and staff are offered keeping an item from the day before a closed day to the day after (yes, as today).", where: "Phone, website and staff bookings for a closed day.", ifChanged: "No: a closed day is simply not bookable; nothing else is offered." },
   closedDayHolidayTimes: { what: "On Chanukah and Chol Hamoed, an item kept over a closed day costs this many times its own day price (2 to start, 1 to 3).", where: "Bookings kept over a closed day in Chanukah or Chol Hamoed.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
+  mutzeAloneDaysUse: { what: "How the Mutze Shabbos alone days charged are used in the price (a draft until Abraham approves).", where: "Bookings of Mutze Shabbos alone (picked up Sunday).", ifChanged: "Nothing until approved; then new bookings: days times the one-day price, with or without the Mutze Shabbos price." },
   holidayMutzeAloneDays: { what: "How many rental days are charged for Mutze Shabbos alone.", where: "Customers booking only Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
 };
 

@@ -260,6 +260,9 @@ export const SETTING_DEFAULTS = {
   /** New plan item 36 (Dec 2, 2026), Campaigns: the JOIN invitation switch (off, as today) and the promo sending hours
    *  (8 AM to 9 PM today; never wider: src/lib/area-code-tz.ts) */
   joinInviteOn: false,
+  /** New plan item 58 (Dec 2, 2026): the Owner may set an order's rentals amount by hand, with a reason (General
+   *  Settings switch). Off = today: nobody changes a price by hand. */
+  handPriceOn: false,
   /** New plan item 37 (Dec 2, 2026): Messages and triggers > Owner alerts (JSON, src/lib/owner-alert-routes.ts). Empty
    *  = today: every alert on, by email to the Owner; info@ texts to (845) 777-7585. */
   ownerAlertRoutes: "",
@@ -299,7 +302,8 @@ export const SETTING_DEFAULTS = {
   phonePayCallsPerDay: "5",
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
   phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
-  phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
+  phonePayEmailsOff: "",
+  phoneSaysDiscount: true, // payments audit, question 50 parked for Abraham: box 156 tells the caller the discount (as today, Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,
@@ -328,6 +332,7 @@ export const SETTING_DEFAULTS = {
   thuSunTimes: "1.5",
   fourthSundayAfter: "3",
   customOffers: "",
+  offerWordsDraft: "", // question 49 parked for Abraham: draft words for the Thursday to Sunday note and the free Sunday name (not used until approved)
   // Item 50 (Abraham, Dec 2, 2026): Admin > Discounts, discounts for everyone, a category, a date range, first
   // bookings, schools and organizations (JSON list; empty = none)
   discountRules: "",
@@ -343,8 +348,12 @@ export const SETTING_DEFAULTS = {
   laserAddonsMazeOnly: true,
   laserAddonPriceRules: "",
   // Item 59 (Abraham, Dec 2, 2026): General settings > Payment Methods (JSON list; empty = today's methods as they are)
-  paymentMethodList: "", // JSON list; empty = no offers of the Owner's own
+  paymentMethodList: "",
+  payLinkOwnMethodsOn: false, // payments audit: your own methods on the payment link (off: as before; on = Abraham's OK of the words)
+  payLinkOwnMethodsTitle: "Other Ways to Pay", // draft heading above them on the payment link // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
+  /** Bug 2 (parked): how the days box above is used ("off" = not used, as today; draft until Abraham approves). */
+  mutzeAloneDaysUse: "off",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
   phonePayDeclineHangupSeconds: "6",
@@ -545,6 +554,12 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
+  phoneWelcomeBackOn: true,
+  phoneWelcomeBackCalls: "1",
+  phoneWelcomeBackDays: "0",
+  /** 9C item 23 (Dec 2, 2026): key 2 and key 6 recordings per attraction type (src/lib/attraction-lines.ts); blank = today's */
+  phoneAttractionLines: "",
   /** 9C item 26 (Dec 2, 2026): the most streets read after a keypad street search (1 to 9, keys 1 to 9); default 9 as today */
   phoneStreetMatchesMax: "9",
   ringName0: "",

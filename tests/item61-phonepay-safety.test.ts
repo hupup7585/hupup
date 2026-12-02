@@ -91,3 +91,11 @@ describe("payments audit: the minutes with no result from Sola are editable (3 a
     expect(src).toContain("await sameAmountElsewhere(a), silenceMs); // HS1");
   });
 });
+
+describe("payments audit: Card Blocks shows the Admin hours, not a fixed 24", () => {
+  it("reads the card block window", () => {
+    const src = readFileSync("src/app/admin/(app)/phone/card-blocks/page.tsx", "utf8");
+    expect(src).toContain("blockHoursOf(settings)");
+    expect(src).not.toMatch(/card tries in 24 hours( \(|, with)/);
+  });
+});

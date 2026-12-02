@@ -1,5 +1,6 @@
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON } from "@/lib/catalog-request-copy";
 import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
+import { SERVICE_AREA } from "@/lib/site-copy";
 import { FINAL_CTA_TEXT, FINAL_CTA_TITLE, HOW_IT_WORKS_DELIVERY, INTRO, SERVICE_AREA_DELIVERY_NOTE, SLOGAN, STEPS, WEBSITE_HOURS_NOTE, WHY } from "@/lib/site-copy";
 
 /**
@@ -74,6 +75,28 @@ export const SITE_WORD_DEFAULTS = {
   siteFooterExplore: "Explore",
   siteFooterRentals: "Rentals",
   siteFooterContact: "Contact",
+  // Website plan item 66 (Abraham, Dec 2, 2026): the Service Area box and the footer's short description, starting as
+  // today's words exactly
+  siteAreaMainLabel: SERVICE_AREA.mainLabel,
+  siteAreaMain: SERVICE_AREA.main,
+  siteAreaMainSub: SERVICE_AREA.mainSub,
+  siteAreaAlsoTitle: SERVICE_AREA.alsoTitle,
+  siteAreaTowns: SERVICE_AREA.also.join("\n"),
+  siteAreaRegion: SERVICE_AREA.region,
+  // Website plan item 66: the pay page and the page after paying ({number}, {order} and {phone} are filled in)
+  siteHeroCallButton: "Call Now to Book",
+  siteHeroExploreButton: "Explore Our Rentals",
+  siteCallBandButton: "Call Now to Book",
+  sitePayReviewTitle: "Review and Pay for Order #{number}",
+  sitePayButton: "Continue to Secure Payment",
+  sitePayButtonPending: "One Moment…",
+  sitePaySecureLine: "You will pay on our payment provider\u2019s secure page.",
+  sitePayNotWaiting: "This order is not waiting for payment. Questions? Call (845) 777-7585.",
+  sitePaidThanks: "Thank You!",
+  sitePaidBeingConfirmed: "{order} is being confirmed. You will receive a text as soon as it's done.",
+  sitePaidFailedTitle: "Payment Did Not Go Through",
+  sitePaidFailedLine: "Please try the link again, or call us at {phone}.",
+  siteFooterBlurb: "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -136,6 +159,25 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteFooterExplore: 40,
   siteFooterRentals: 40,
   siteFooterContact: 40,
+  siteAreaMainLabel: 40,
+  siteAreaMain: 40,
+  siteAreaMainSub: 80,
+  siteAreaAlsoTitle: 80,
+  siteAreaTowns: 400,
+  siteAreaRegion: 40,
+  siteFooterBlurb: 240,
+  sitePayReviewTitle: 60,
+  sitePayButton: 40,
+  sitePayButtonPending: 30,
+  sitePaySecureLine: 120,
+  sitePayNotWaiting: 160,
+  sitePaidThanks: 40,
+  sitePaidBeingConfirmed: 160,
+  sitePaidFailedTitle: 60,
+  sitePaidFailedLine: 160,
+  siteHeroCallButton: 30,
+  siteHeroExploreButton: 30,
+  siteCallBandButton: 30,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -144,6 +186,18 @@ export function checkSiteWords(key: SiteWordKey, v: string): string | null {
   if (!t) return "The website needs words here; it cannot be empty.";
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
   if (t.length > SITE_WORD_MAX[key]) return `Keep it to ${SITE_WORD_MAX[key]} characters or fewer, so it fits the page on phones (now ${t.length}).`;
+  // CLAUDE.md: Middletown is served but never shown on the public website
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
+  // the filled-in parts must stay (the order number, the order, the phone number)
+  const NEEDS: Partial<Record<SiteWordKey, string>> = { sitePayReviewTitle: "{number}", sitePaidBeingConfirmed: "{order}", sitePaidFailedLine: "{phone}" };
+  const need = NEEDS[key];
+  if (need && !t.includes(need)) return `Keep ${need} in the words: it is filled in with the ${need === "{number}" ? "order number" : need === "{order}" ? "order (\"Order #1234\" or \"Your order\")" : "hotline number"}.`;
+  if (key === "siteAreaTowns") {
+    const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 12) return "Up to 12 towns: one per line.";
+    if (lines.some((l) => l.length > 40)) return "Each town 40 characters or fewer.";
+    return null;
+  }
   if (key === "siteWhyList") {
     const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length > 6) return "Up to 6 lines: one per item (each line has its own picture).";
@@ -181,6 +235,13 @@ export type SiteWords = {
   /** Website Phase W8: the catalog card's buttons, box hints and messages. */
   /** Website Phase W9: small labels and the footer headings. */
   labels: { callCard: string; customerService: string; business: string; phone: string; email: string; area: string; hours: string; footerExplore: string; footerRentals: string; footerContact: string };
+  /** Website plan item 66: the Service Area box (the towns also go to Google's listing data) and the footer's description. */
+  area: { mainLabel: string; main: string; mainSub: string; alsoTitle: string; towns: string[]; region: string };
+  footerBlurb: string;
+  /** Website plan item 66: the two buttons at the top and the yellow call band's button. */
+  buttons: { heroCall: string; heroExplore: string; callBand: string };
+  /** Website plan item 66: the pay page and the page after paying. */
+  pay: { reviewTitle: string; button: string; buttonPending: string; secureLine: string; notWaiting: string; paidThanks: string; paidBeingConfirmed: string; failedTitle: string; failedLine: string };
   catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
 };
 
@@ -208,6 +269,27 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     signupDoneTitle: get("siteSignupDoneTitle"),
     signupDoneLine: get("siteSignupDoneLine"),
     promoJoinedLine: get("siteSignupJoinedLine"),
+    area: {
+      mainLabel: get("siteAreaMainLabel"),
+      main: get("siteAreaMain"),
+      mainSub: get("siteAreaMainSub"),
+      alsoTitle: get("siteAreaAlsoTitle"),
+      towns: get("siteAreaTowns").split("\n").map((l) => l.trim()).filter(Boolean),
+      region: get("siteAreaRegion"),
+    },
+    footerBlurb: get("siteFooterBlurb"),
+    buttons: { heroCall: get("siteHeroCallButton"), heroExplore: get("siteHeroExploreButton"), callBand: get("siteCallBandButton") },
+    pay: {
+      reviewTitle: get("sitePayReviewTitle"),
+      button: get("sitePayButton"),
+      buttonPending: get("sitePayButtonPending"),
+      secureLine: get("sitePaySecureLine"),
+      notWaiting: get("sitePayNotWaiting"),
+      paidThanks: get("sitePaidThanks"),
+      paidBeingConfirmed: get("sitePaidBeingConfirmed"),
+      failedTitle: get("sitePaidFailedTitle"),
+      failedLine: get("sitePaidFailedLine"),
+    },
     textUpdatesHeading: get("siteTextUpdatesHeading"),
     textUpdatesIntro: get("siteTextUpdatesIntro"),
     stayKicker: get("siteStayKicker"),

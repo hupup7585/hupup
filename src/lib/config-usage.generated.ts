@@ -569,8 +569,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phonePayChoiceNoKey": [
-  "lib/ivr/no-key.ts",
-  "lib/screen-no-key-moves.ts"
+  "lib/ivr/no-key.ts"
  ],
  "phoneWaitOutLines": [
   "lib/ivr/flow.ts"
@@ -693,6 +692,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/campaigns/page.tsx",
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
+ ],
+ "handPriceOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/settings/look-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
+  "lib/hand-price.ts"
  ],
  "ownerAlertRoutes": [
   "lib/owner-alert-routes.ts"
@@ -822,6 +827,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-safety.ts"
  ],
+ "phoneSaysDiscount": [
+  "app/admin/(app)/discounts/actions.ts",
+  "app/admin/(app)/discounts/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -923,6 +933,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offer-list-admin.ts",
   "lib/offers.ts"
  ],
+ "offerWordsDraft": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts"
+ ],
  "discountRules": [
   "app/admin/(app)/discounts/actions.ts",
   "app/admin/(app)/discounts/page.tsx",
@@ -973,14 +988,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/actions.ts",
   "app/admin/(app)/settings/PaymentMethodsSection.tsx",
-  "app/admin/(app)/settings/payment-methods-actions.ts"
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/payment-methods.ts"
+ ],
+ "payLinkOwnMethodsOn": [
+  "app/admin/(app)/settings/PaymentMethodsSection.tsx",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/payment-methods.ts"
+ ],
+ "payLinkOwnMethodsTitle": [
+  "app/admin/(app)/settings/PaymentMethodsSection.tsx",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "app/pay/[orderId]/page.tsx"
  ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
+  "lib/mutze-price.ts",
   "lib/staff-mutze.ts"
+ ],
+ "mutzeAloneDaysUse": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/mutze-price.ts"
  ],
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
@@ -1679,6 +1712,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/balloon-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/balloon-menu.ts"
+ ],
+ "phoneWelcomeBackOn": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneWelcomeBackCalls": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneWelcomeBackDays": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneAttractionLines": [
+  "app/admin/(app)/phone/settings/attraction-actions.ts",
+  "lib/attraction-lines.ts"
  ],
  "phoneStreetMatchesMax": [
   "app/admin/(app)/phone/settings/page.tsx",

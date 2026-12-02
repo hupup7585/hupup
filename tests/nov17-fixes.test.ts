@@ -83,6 +83,6 @@ describe("payment Thank you page", () => {
     expect(page).not.toContain("/logo.svg");
     expect(page).toContain("HEADER_LOGO");
     for (const c of ["#FFD84D", "#8CCBFF", "#123D73"]) expect(page).toContain(c);
-    expect(page).toContain("Payment Did Not Go Through");
+    expect(page).toContain("titleCase(pw.failedTitle)"); // website plan item 66: Admin website word, starting "Payment Did Not Go Through"
   });
 });

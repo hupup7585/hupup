@@ -63,7 +63,15 @@ export async function getSiteContent(): Promise<SiteContent> {
   }
   return {
     logoUrl: str(settings.get(SITE_KEYS.logoUrl)),
-    serviceArea: SERVICE_AREA,
+    // Website plan item 66 (Dec 2, 2026): the Service Area box's words and towns from Admin (starting as today's)
+    serviceArea: await (async () => {
+      try {
+        const a = siteWordsFrom(await getSettings()).area;
+        return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: a.towns, region: a.region };
+      } catch {
+        return SERVICE_AREA;
+      }
+    })(),
     hours: str(settings.get(SITE_KEYS.hours)),
     // Office hours from the business-hours settings (same source as the POS and hotline), plus Abraham's note.
     officeHours: await officeHours(),

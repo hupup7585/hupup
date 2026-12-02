@@ -82,6 +82,7 @@ export const calendarRules: Record<string, Rule> = {
   closeMinorFasts: rules.oneOf(["yes", "no"]),
   closeLagBaomer: rules.oneOf(["yes", "no"]),
   closeMutzeShabbos: rules.oneOf(["yes", "no"]),
+  mutzeAloneDaysUse: rules.oneOf(["off", "daysTimesRule", "daysOnly"]),
   calendarOverrides: (v) => {
     const bad = v
       .split(/\r?\n/)

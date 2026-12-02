@@ -421,9 +421,25 @@ export async function openInvoices(asOf?: string) {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
     const o = i.orderId != null ? byId.get(i.orderId) : undefined;
-    const owed = !o ? i.amountCents : o.status === "CANCELLED" ? Math.min(i.amountCents, p + c) : Math.min(i.amountCents, o.total ?? o.sub);
+    const owed = invoiceOwed(i.amountCents, p, c, o);
     return { ...i, paidCents: p, creditCents: c, balanceCents: owed - p - c };
   });
+}
+
+/**
+ * What an invoice is owed (B43): its total; one made from a booking, never more than the booking's total now, and
+ * nothing more once the booking is cancelled. One rule for money owed to you, the aging report, the reminders, and
+ * (Books audit Dec 2, 2026) the Invoices list and the invoice page, which showed a cancelled booking's invoice as owed.
+ */
+export function invoiceOwed(amountCents: number, paidCents: number, creditCents: number, o?: { status: string; total: number | null; sub: number }) {
+  if (!o) return amountCents;
+  return o.status === "CANCELLED" ? Math.min(amountCents, paidCents + creditCents) : Math.min(amountCents, o.total ?? o.sub);
+}
+/** The bookings behind these invoices, for invoiceOwed. */
+export async function ordersForInvoices(orderIds: (number | null)[]) {
+  const ids = [...new Set(orderIds.filter((x): x is number => x != null))];
+  const ords = ids.length ? await db.select({ id: schema.orders.id, status: schema.orders.status, total: schema.orders.totalCents, sub: schema.orders.subtotalCents }).from(schema.orders).where(inArray(schema.orders.id, ids)) : [];
+  return new Map(ords.map((o) => [o.id, o]));
 }
 
 /**

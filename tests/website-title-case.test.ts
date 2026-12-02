@@ -93,8 +93,9 @@ describe("Title Case on every public page (source check)", () => {
   });
   it("labels shared with texts or emails, or editable in Admin, are Title Cased where the page shows them", () => {
     const pay = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
-    for (const s of ["titleCase(PAY_HEADING)", "titleCase(LINK_TEXT.expiredTitle)", "titleCase(LINK_TEXT.checkButton)", "titleCase(BREAKDOWN_LABELS.totalDue)", "Review and Pay for Order #"]) expect(pay).toContain(s);
-    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain('"Continue to Secure Payment"');
+    for (const s of ["titleCase(PAY_HEADING)", "titleCase(LINK_TEXT.expiredTitle)", "titleCase(LINK_TEXT.checkButton)", "titleCase(BREAKDOWN_LABELS.totalDue)", "titleCase(payWords.reviewTitle"]) expect(pay).toContain(s);
+    // website plan item 66: the pay page's words are Admin website words, shown in Title Case
+    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain("titleCase(pending ? words.pending : words.button)");
     expect(readFileSync("src/app/page.tsx", "utf8")).toContain("{titleCase(w.hoursNote)}");
   });
   it("the rule is in the website notes (CLAUDE.md)", () => {
