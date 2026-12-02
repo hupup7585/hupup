@@ -1421,6 +1421,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
   },
+  phoneZipMenu: {
+    what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Once the zip menu says the new list, callers press the new keys for the towns.",
+  },
   phoneEmailEndings: {
     what: "The email endings a caller picks by key when the catalog is sent by email: the first ending is key 1 and so on, and the next key types another ending. Up to 8. Today: gmail.com, outlook.com, yahoo.com and icloud.com. The ending menu is one line that says each ending and its key, so a changed list is used only once that line's approved words name exactly these endings and keys.",
     where: "Main-menu key 8, catalog by email, on the keypad.",

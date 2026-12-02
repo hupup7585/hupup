@@ -14,12 +14,14 @@ import TextingForm from "../../settings/TextingForm";
 import { PROMPTS, loadPromptOverrides } from "@/lib/ivr/prompts";
 import { ENDINGS_MAX, endingKeys, endingMenuHeard, endingMenuWords } from "@/lib/email-endings";
 import { saveEmailEndingsAction, undoEmailEndingsAction } from "./endings-actions";
+import { zipMenuHeard, zipMenuKeys, zipMenuWords, zipTown } from "@/lib/zip-menu";
+import { ZIP_CODES } from "@/lib/streets";
 import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
-import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
+import { saveStreetMatchesAction, saveZipMenuAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
@@ -55,6 +57,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const base = config.baseUrl();
   const settings = await getSettings();
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
+  const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
@@ -375,9 +378,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>
         <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
         <p className="mb-3 text-sm text-muted">
-          The zip menu (Monroe, Highland Mills, Chester, Washingtonville, Central Valley, Harriman, 7 for another zip) is one recording that says each town and
-          its key, so its towns and their order change only with a new recording approved by Abraham. The keypad street search compares the first four letters,
-          as its line says.
+          The keypad street search compares the first four letters, as its line says.
         </p>
         {streetMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{streetMsg}</p>}
         <form action={saveStreetMatchesAction} className="grid gap-2 text-sm">
@@ -390,6 +391,36 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoStreetMatchesAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the most streets read?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* New plan 9C item 26: the zip menu's towns */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="zip-menu">Zip Menu Towns</h3>
+        <p className="mb-2 text-sm text-muted">
+          The first zip is key 1 and so on; the next key types another zip. The zip menu is one line (addr_zip in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>) that says each town, its zip and its key, so a changed
+          list is used only once that line&apos;s approved words (or its recording&apos;s words) name exactly this list. Until then today&apos;s keys stay. Only zip codes
+          with a street list: {ZIP_CODES.map((z) => `${zipTown(z)} ${z}`).join(", ")}. Another zip code needs its street list first:{" "}
+          <span className="font-semibold text-coral">Needs Claude to Connect</span>.
+        </p>
+        <p className="mb-2 text-sm" data-zip-status>
+          {zipNow.live ? (
+            <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+          ) : (
+            <>
+              <span className="font-semibold text-coral">Waiting for Abraham:</span> the zip menu does not say this list yet. Suggested words for addr_zip:{" "}
+              <i>{zipMenuWords(zipNow.list)}</i>
+            </>
+          )}
+        </p>
+        <form action={saveZipMenuAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Zip Codes, in Key Order</span>
+            <textarea name="phoneZipMenu" rows={6} defaultValue={zipNow.list.join("\n")} className="input w-40 font-mono" />
+            <span className="text-xs text-muted">One per line. Default: 10950, 10930, 10918, 10992, 10917, 10926.</span>
+          </label>
+          <button className="btn-dark w-fit">Save Zip Menu</button>
+        </form>
+        <form action={undoZipMenuAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the zip menu?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="texting">

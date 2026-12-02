@@ -107,6 +107,7 @@ import { attractionLines } from "@/lib/attraction-lines";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
+import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -5830,12 +5831,14 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return back(vr, "addr-house"); // star: one step back (Nov 25, 2026: the zip comes after the house number)
     // The zip menu, keys 1 to 7 (Abraham, Nov 24, 2026, matching the approved recording); Blooming Grove uses Monroe 10950
-    const zip = ZIP_MENU_KEYS[d ?? ""];
+    // New plan 9C item 26: the Owner's towns once the zip menu's words name them (else today's 1 to 6, 7 another zip)
+    const zips = zipMenuKeys((await getSettings()) as Record<string, unknown>, zipMenuHeard(ctx.prompts));
+    const zip = zips.keys[d ?? ""];
     if (zip) {
       await updateSession(ctx.callSid, { data: { zip } }, ctx.session);
       return back(vr, "addr-street");
     }
-    if (d === "7") return back(vr, "addr-zip-enter");
+    if (d === zips.other) return back(vr, "addr-zip-enter");
     sp(vr, ctx, "not_valid");
     return back(vr, "addr-zip");
   },
