@@ -5,6 +5,7 @@ import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
+import { checkHomeSections } from "@/lib/home-sections";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -326,6 +327,9 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteAreaTowns: "Service Area: nearby towns (one per line)",
   siteAreaRegion: "Service Area: the county line under the towns",
   siteFooterBlurb: "Footer: short description under the name",
+  siteHeroCallButton: "Home page: the Call button at the top",
+  siteHeroExploreButton: "Home page: the button to Our Rentals at the top",
+  siteCallBandButton: "Yellow call band: the Call button",
   sitePayReviewTitle: "Pay page: line under the heading ({number} = order number)",
   sitePayButton: "Pay page: the button to the secure card page",
   sitePayButtonPending: "Pay page: the button while it opens the card page",
@@ -342,6 +346,9 @@ for (const k of SITE_WORD_KEYS)
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
+
+/** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Search listing (website Phase W3): each public page's title and description, customer words. */
 for (const k of SEO_KEYS) {
