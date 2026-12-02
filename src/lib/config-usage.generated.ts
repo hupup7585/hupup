@@ -1486,6 +1486,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerVmGreetingRestarts": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerVoicemailOptions": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"

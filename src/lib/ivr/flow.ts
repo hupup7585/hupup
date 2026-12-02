@@ -2486,8 +2486,8 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
 /** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
 const PAY_QUEUE_MAX_SECONDS = 300;
 
-/** Times a voicemail greeting starts over after a key that is not pound (then the tone). */
-const VM_GREETING_REPLAYS = 3;
+/** Times a voicemail greeting starts over after a key that is not pound (then the tone): Admin, 3 (new plan 9A item 7). */
+const VM_GREETING_REPLAYS = (vr: VR) => T(vr, "timerVmGreetingRestarts");
 
 /**
  * Every voicemail greeting (Nov 19, 2026): pound skips to the tone; other keys are not choices (the greeting starts
@@ -3988,7 +3988,7 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 22: pound skips to the tone, as on every voicemail greeting (it said "not a valid selection" and
     // played the message again); wrong keys replay it at most VM_GREETING_REPLAYS times, then the tone
     const wrong = Number(ctx.query.get("n") || 0) + 1;
-    if (d === "#" || wrong > VM_GREETING_REPLAYS) {
+    if (d === "#" || wrong > VM_GREETING_REPLAYS(vr)) {
       const live = await vmBoxLive("4");
       if (!live.box.enabled) return vmOffLine(ctx, vr);
       return vmRecord(vr, live.box, live.x);
@@ -7381,7 +7381,7 @@ const handlers: Record<string, Handler> = {
   async "closed-key"(ctx, vr) {
     const d = ctx.body.Digits ?? "";
     const n = Number(ctx.query.get("n") || 0);
-    if (d && n < VM_GREETING_REPLAYS) {
+    if (d && n < VM_GREETING_REPLAYS(vr)) {
       // Deep check Nov 30 15:00 C12: in the 15 minutes before candle lighting the message was played by the cut-off (not
       // yet the lock), so it plays again from the same cut-off, never straight to the tone
       const { cut } = await phoneCutoff();
@@ -7405,7 +7405,7 @@ const handlers: Record<string, Handler> = {
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
-    if (!d || n >= VM_GREETING_REPLAYS) return vmRecord(vr, box, x);
+    if (!d || n >= VM_GREETING_REPLAYS(vr)) return vmRecord(vr, box, x);
     const gq = ctx.query.get("g");
     const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreeting(x, ctx.prompts);
     return vmGreetingThenTone(vr, ctx, box, x, greet, n + 1);
