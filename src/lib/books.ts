@@ -203,6 +203,9 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
     if (o.correctsId) throw new BooksError("This entry is itself a correction. Add a new entry instead.");
     const [already] = await tx.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(eq(schema.bookEntries.correctsId, id));
     if (already) throw new BooksError("This entry was already corrected.");
+    // Books audit Dec 2, 2026: a bank or card statement line matched to this entry stayed "matched" to an entry that no
+    // longer counts, so it never showed again as needing a match. It goes back to the lines waiting for a match.
+    await tx.execute(sql`UPDATE book_bank_lines SET status = 'unmatched', matched_entry_ids = '[]'::jsonb, match_note = ${`Back to unmatched: entry number ${id} was corrected`} WHERE status = 'matched' AND matched_entry_ids @> ${JSON.stringify([id])}::jsonb`);
     return addEntry(
       {
         entryDate: date,

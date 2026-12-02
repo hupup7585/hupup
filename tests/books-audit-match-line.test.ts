@@ -161,3 +161,20 @@ describe("equipment in a locked month", () => {
     expect(await call(addEquipmentAction, { name: "Slide", purchaseDate: "2025-12-20", cost: "500", qty: "1", lifeYears: "5" })).toContain("Slide added to equipment.");
   });
 });
+
+describe("correcting an entry matched to a statement line", () => {
+  it("puts the line back with the lines waiting for a match; other lines stay matched", async () => {
+    const { matchLineAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const { reverseEntry } = await import("@/lib/books");
+    const a = await addEntry({ entryDate: "2027-07-01", kind: "expense", category: "Fuel", amountCents: 3_100, method: "card" } as never, null);
+    const b = await addEntry({ entryDate: "2027-07-01", kind: "expense", category: "Fuel", amountCents: 3_200, method: "card" } as never, null);
+    const la = await line("Corrected later");
+    const lb = await line("Stays matched");
+    await call(matchLineAction, { id: String(la.id), entryIds: String(a.id) });
+    await call(matchLineAction, { id: String(lb.id), entryIds: String(b.id) });
+    await reverseEntry(a.id, "Wrong amount", null, "2027-07-02");
+    expect(await status(la.id)).toMatchObject({ status: "unmatched", matchedEntryIds: [] });
+    expect((await status(la.id)).matchNote).toContain(`entry number ${a.id} was corrected`);
+    expect(await status(lb.id)).toMatchObject({ status: "matched", matchedEntryIds: [b.id] });
+  });
+});
