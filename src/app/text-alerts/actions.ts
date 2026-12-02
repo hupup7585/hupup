@@ -189,8 +189,9 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   // promotions box: no YES request, no second confirmation. The order texts box, if also checked, goes on as usual.
   // Phone check (Nov 30, 2026): a number on the list only through a website box saved without the code is not "already
   // signed up": this proven sign-up is recorded (the confirmation text still goes only once per number, Z7)
-  const { unprovenWebPromo } = await import("@/lib/signup-code");
-  const alreadyPromo = promo && Boolean(customer?.marketingOptIn) && !(await unprovenWebPromo(phone));
+  // (only once the code check runs: until then the live site treats every sign-up as today, D18 line included)
+  const { signupCodeActive, unprovenWebPromo } = await import("@/lib/signup-code");
+  const alreadyPromo = promo && Boolean(customer?.marketingOptIn) && !(signupCodeActive() && (await unprovenWebPromo(phone)));
   if (alreadyPromo && !orders) return { ok: true, alreadyPromo: true, verified };
   const promoNew = promo && !alreadyPromo;
 

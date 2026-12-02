@@ -60,6 +60,18 @@ describe("the code check's approval switch", () => {
     expect(sms).toContain("if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec)))"); // ... but only counts once the check runs
   });
 
+  it("live site, not approved: a number already on the list gets Abraham's D18 line as today (no second record or text)", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.TWILIO_MESSAGING_SERVICE_SID = "MG-test";
+    process.env.PUBLIC_BASE_URL = "https://hupup.example";
+    await signUpForTexts({}, form({ phone: "845-555-2802", marketing: "on" }));
+    h.texts.length = 0;
+    const r = await signUpForTexts({}, form({ phone: "845-555-2802", marketing: "on" }));
+    expect(r).toMatchObject({ ok: true, alreadyPromo: true });
+    expect(h.texts).toEqual([]);
+    expect(await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, "+18455552802"))).toHaveLength(1);
+  });
+
   it("the pages show today's done lines without the code, Abraham's line only after it", () => {
     expect(readFileSync("src/app/text-alerts/SignUpForm.tsx", "utf8")).toContain("if (state.promo && state.verified) {");
     expect(readFileSync("src/components/site/StayInformed.tsx", "utf8")).toContain(") : s.verified ? (");
