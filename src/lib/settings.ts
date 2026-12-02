@@ -267,6 +267,15 @@ export const SETTING_DEFAULTS = {
   /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
    *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
    *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  /** New plan 9C item 24 (Dec 2, 2026): offers during the call (src/lib/phone-offers.ts); defaults are today's */
+  phoneOfferSecondDayOn: true,
+  phoneOfferLaserSetOn: true,
+  phoneOfferSecondOneOn: true,
+  phoneOfferOceanOn: true,
+  phoneOfferOceanRepeat: "once",
+  phoneOfferLaserMaxSets: "3",
+  phoneOfferNearestBefore: "60",
+  phoneOfferNearestAfter: "90",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",

@@ -697,6 +697,38 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-watch.ts"
  ],
+ "phoneOfferSecondDayOn": [
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferLaserSetOn": [
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferSecondOneOn": [
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferOceanOn": [
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferOceanRepeat": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferLaserMaxSets": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferNearestBefore": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferNearestAfter": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
  "phonePayHoldLineOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",

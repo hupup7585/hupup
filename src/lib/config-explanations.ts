@@ -727,6 +727,46 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
   },
+  phoneOfferSecondDayOn: {
+    what: "On: after an item's price the phone offers the next day too (key 2), when that day is open and the item is free. Off: the offer is not made. The price stays as the price rules set it.",
+    where: "Callers booking an item by phone (Offers During the Call page).",
+    ifChanged: "Callers hear the second-day offer or not.",
+  },
+  phoneOfferLaserSetOn: {
+    what: "On: after a laser set is added the phone offers another set (key 9). Off: no offer.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "Callers hear the another-set offer or not.",
+  },
+  phoneOfferSecondOneOn: {
+    what: "On: after the first paddle boat is added the phone offers a second one (key 1) while another is free that date. Off: no offer.",
+    where: "Callers booking paddle boats by phone.",
+    ifChanged: "Callers hear the second-boat offer or not.",
+  },
+  phoneOfferOceanOn: {
+    what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferOceanRepeat: {
+    what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers booking several balloons hear the offer once or each time.",
+  },
+  phoneOfferLaserMaxSets: {
+    what: "The most laser sets the another-set offer goes up to on one booking (1 to 3; default 3). The third set is offered only while the half-price switch is on.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "The offer stops sooner (1: never offered).",
+  },
+  phoneOfferNearestBefore: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days before the date the phone searches (default 60; never before today).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "An earlier free date is found or not.",
+  },
+  phoneOfferNearestAfter: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days after the date the phone searches (default 90; never past the last date the phone books).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "A later free date is found or not.",
+  },
   phonePayHoldLineOn: {
     what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",
     where: "Every card payment by phone (Sola PhonePay page).",

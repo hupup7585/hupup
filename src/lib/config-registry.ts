@@ -301,6 +301,7 @@ for (const k of SEO_KEYS) {
 const FAMILIES: [RegExp, Spec][] = [
   [/^timer[A-Z]/, { mode: "edit", group: "Phone: timing", type: "int" }], // limits filled in from timers.ts below
   [/^(ring[A-Z][A-Za-z]*\d|operator(Targets|Mode|AcceptPrompt))$/, page("/admin/phone/settings", "Phone: ringing")],
+  [/^phoneOffer/, page("/admin/phone/offers", "Phone: offers")],
   [/^(solaPhonePay|phonePay)/, page("/admin/phone/phonepay", "Payments")],
   [/^music[A-Z]/, page("/admin/phone/music", "Phone: music")],
   [/^(deliveryFee|deliveryPromo|deliveryExtraItem|deliveryExtraBoat|deliveryBounce|deliveryLaser|deliveryPaddle)/, page("/admin/delivery-settings", "Fees and tax")],
