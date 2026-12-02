@@ -67,7 +67,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
-  const off = dashboardCardsOff((await getSettings()).dashboardCardsOff); // the cards the Owner switched off
+  const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
+  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
@@ -208,7 +209,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <td className="td whitespace-nowrap"><DualDate yi iso={o.event_date} style="short" /> <span className="text-muted">→ pickup <DualDate yi iso={o.pickup_date} style="short" /></span></td>
                   <td className="td">{o.items}</td>
                   <td className="td">{o.channel === "PHONE" ? "Phone" : o.channel === "WEB" ? "Website" : "In person"}</td>
-                  <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}<div className={`text-xs font-normal ${payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).declined ? "font-bold text-coral-dark" : "text-muted"}`}>{payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).state}</div></td>
+                  <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}<div className={`text-xs font-normal ${payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).declined ? "font-bold text-coral-dark" : "text-muted"}`}>{payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }, cap).state}</div></td>
                   <td className="td"><StatusBadge status={o.status} paidCents={o.paid_cents} paymentResult={o.payment_result} solaRefNum={(o as { sola_ref_num?: string | null }).sola_ref_num ?? null} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} /></td>
                 </tr>
               ))}

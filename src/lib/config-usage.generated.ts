@@ -655,6 +655,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
  ],
+ "cardApprovedShowPaid": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/pay-label.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
