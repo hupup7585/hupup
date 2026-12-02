@@ -15,7 +15,7 @@ import { SCREENS, screenLabel } from "@/lib/ivr/screens";
  */
 export type StuckProblem = { screen: string; problem: string };
 
-const SPOKEN = (part: string) => part !== "pause" && part !== "star";
+const SPOKEN = (part: string) => part !== "pause" && part !== "star" && !part.startsWith("pause:");
 
 export function stuckProblems(raw: Editor): StuckProblem[] {
   const e = parseEditor(raw); // the same cleaning the phone line uses (a stored draft may hold stray values)
@@ -30,8 +30,8 @@ export function stuckProblems(raw: Editor): StuckProblem[] {
   // 2. No way out on the main menu: every key 0 to 9 only plays lines or goes back
   const menuKeys = (e?.keys?.menu ?? []).filter((k) => k.on);
   const digits = "0123456789".split("");
-  if (digits.every((d) => menuKeys.some((k) => k.key === d && (k.action.type === "play" || k.action.type === "back")))) {
-    out.push({ screen: "menu", problem: "Every key on the main menu only plays lines or goes back, so a caller could never book, reach a person or leave a message. Give at least one key a way out." });
+  if (digits.every((d) => menuKeys.some((k) => k.key === d && (k.action.type === "play" || k.action.type === "back" || k.action.type === "hangup")))) {
+    out.push({ screen: "menu", problem: "Every key on the main menu only plays lines, goes back or hangs up, so a caller could never book, reach a person or leave a message. Give at least one key a way out." });
   }
   // 3. Loop with no key: "play lines" with nothing to play replays the same screen at once
   for (const [screen, list] of Object.entries(e?.keys ?? {})) {

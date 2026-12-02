@@ -1,7 +1,9 @@
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
-import { KIND_HELP, KIND_LABEL, libraryReconciliation, recordingLibrary, type LibraryKind } from "@/lib/recording-library";
+import { KIND_HELP, KIND_LABEL, STATUS_LABEL, libraryReconciliation, libraryStatus, recordingLibrary, type LibraryKind, type LibraryStatus } from "@/lib/recording-library";
+import { db, schema } from "@/lib/db";
+import { areaOf, AREA_ORDER } from "@/lib/ivr/screen-order";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
 
@@ -13,14 +15,30 @@ export const dynamic = "force-dynamic";
  * is recorded, which screens play it, and whether anything plays it now. Recordings are uploaded and approved on
  * Hotline prompts (unchanged); this page is the map. Nothing here deletes a recording.
  */
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string }> }) {
+const PER_PAGE = 50; // new plan 3F item 8
+
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string; status?: string; page?: string }> }) {
   await requireOwner();
   const retired = await (await import("@/lib/custom-slots")).retiredCustomSlots(); // new plan 3F item 9
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
   const kind = (Object.keys(KIND_LABEL) as LibraryKind[]).find((k) => k === sp.kind);
   const r = libraryReconciliation();
-  const list = recordingLibrary().filter((e) => (!kind || e.kind === kind) && (!q || `${e.key} ${e.label} ${e.text} ${e.screens.join(" ")}`.toLowerCase().includes(q)));
+  // New plan 3F items 2, 3 and 8: status, a status filter, grouped by extension in caller order, 50 per page
+  const chosen = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((x) => x.rec).map((x) => x.key));
+  const uploaded = new Set((await db.selectDistinct({ key: schema.promptRecordings.promptKey }).from(schema.promptRecordings)).map((x) => x.key));
+  const status = (Object.keys(STATUS_LABEL) as LibraryStatus[]).find((k) => k === sp.status);
+  const extOf = (e: { screens: string[]; kind: LibraryKind }) => (e.screens.length > 1 && e.kind !== "combined" ? "Shared lines" : e.screens.length ? areaOf(e.screens[0]) : "Not on a key screen");
+  const rank = (a: string) => (a === "Shared lines" ? AREA_ORDER.length : a === "Not on a key screen" ? AREA_ORDER.length + 1 : Math.max(0, (AREA_ORDER as readonly string[]).indexOf(a)));
+  const all = recordingLibrary()
+    .map((e) => ({ ...e, status: libraryStatus(e, chosen, uploaded), ext: extOf(e) }))
+    .filter((e) => (!kind || e.kind === kind) && (!status || e.status === status) && (!q || `${e.key} ${e.label} ${e.text} ${e.screens.join(" ")}`.toLowerCase().includes(q)))
+    .sort((a, b) => rank(a.ext) - rank(b.ext));
+  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const list = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const counts = Object.fromEntries((Object.keys(STATUS_LABEL) as LibraryStatus[]).map((k) => [k, recordingLibrary().filter((e) => libraryStatus(e, chosen, uploaded) === k).length]));
+  const pageLink = (n: number) => ({ pathname: "/admin/phone/library", query: { ...(sp.q ? { q: sp.q } : {}), ...(kind ? { kind } : {}), ...(status ? { status } : {}), page: String(n) } });
   return (
     <div className="w-full" data-recording-library>
       <h1 className="text-2xl font-black sm:text-3xl">Recording Library</h1>
@@ -50,14 +68,24 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={sp.q ?? ""} className="input max-w-md" placeholder="Search the words, a name or a screen" />
         {kind && <input type="hidden" name="kind" value={kind} />}
+        <select name="status" defaultValue={status ?? ""} className="input w-auto" aria-label="Status">
+          <option value="">Every Status</option>
+          {(Object.keys(STATUS_LABEL) as LibraryStatus[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]} ({counts[k]})</option>)}
+        </select>
         <button className="btn-dark">Search</button>
-        {(kind || q) && <Link className="self-center text-sm text-navy underline" href="/admin/phone/library">Show All</Link>}
+        {(kind || q || status) && <Link className="self-center text-sm text-navy underline" href="/admin/phone/library">Show All</Link>}
       </form>
-      <p className="mb-2 text-sm text-muted">{list.length} lines shown.</p>
+      <p className="mb-2 text-sm text-muted" data-library-page={page}>
+        {all.length} lines{all.length > PER_PAGE ? `, page ${page} of ${pages}` : ""}.{" "}
+        {page > 1 && <Link className="text-navy underline" href={pageLink(page - 1)}>Previous 50</Link>}{" "}
+        {page < pages && <Link className="text-navy underline" href={pageLink(page + 1)}>Next 50</Link>}
+      </p>
       <ul className="grid gap-2">
-        {list.map((e) => (
+        {list.map((e, i) => (
           <li key={e.key} className="rounded-xl border border-line p-3" data-library-line={e.key}>
+            {(i === 0 || list[i - 1].ext !== e.ext) && <h2 className="-mt-1 mb-1 text-sm font-black text-navy" data-library-ext={e.ext}>{e.ext}</h2>}
             <div className="flex flex-wrap items-baseline gap-2">
+              <span className={`rounded-full px-2 text-xs font-bold ${e.status === "live" ? "bg-mint/15 text-[#13895C]" : e.status === "uploaded" ? "bg-[#FFF8E1] text-[#5C4600]" : "bg-bg text-muted"}`} data-library-status={e.status}>{STATUS_LABEL[e.status]}</span>
               <span className="font-bold">{writtenShabbos(e.label)}</span>
               <span className="rounded-full bg-bg px-2 text-xs font-bold text-muted">{KIND_LABEL[e.kind]}</span>
               {e.unused && <span className="rounded-full bg-[#FFF8E1] px-2 text-xs font-bold text-[#5C4600]">Not played now</span>}

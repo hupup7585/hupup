@@ -10,14 +10,15 @@ import { PROMPTS } from "@/lib/ivr/prompts";
  * when the key is saved, checked again when the screens are published, and listed on the screen page (for example
  * an item archived later).
  */
-export type KeyTargets = { products: Map<number, { name: string; active: boolean }>; lines: Set<string>; hotline: string | null };
+export type KeyTargets = { products: Map<number, { name: string; active: boolean }>; lines: Set<string>; hotline: string | null; categories?: Map<number, { name: string; active: boolean }> };
 
 export async function loadKeyTargets(): Promise<KeyTargets> {
   const products = new Map((await db.select({ id: schema.products.id, name: schema.products.name, active: schema.products.active }).from(schema.products)).map((p) => [p.id, { name: p.name, active: p.active }]));
   const { customSlots } = await import("@/lib/custom-slots");
   const lines = new Set<string>([...Object.keys(PROMPTS), ...(await customSlots()).map((s) => s.key)]);
   const { toE164 } = await import("@/lib/phone");
-  return { products, lines, hotline: toE164(process.env.TWILIO_PHONE_NUMBER ?? "") ?? null };
+  const categories = new Map((await db.select({ id: schema.categories.id, name: schema.categories.name, active: schema.categories.active }).from(schema.categories)).map((c) => [c.id, { name: c.name, active: c.active }]));
+  return { products, lines, hotline: toE164(process.env.TWILIO_PHONE_NUMBER ?? "") ?? null, categories };
 }
 
 const BOXES = new Set<string>([...RING_KEYS, "9"]);
@@ -52,6 +53,13 @@ export function keyTargetProblem(a: KeyAction, t: KeyTargets): string | null {
       return a.text.trim() ? null : "Type the text to send.";
     case "back":
       return null;
+    case "category": {
+      const c = t.categories?.get(a.categoryId);
+      if (!c) return "That item list (category) no longer exists. Choose another.";
+      return c.active ? null : `The item list ${c.name} is switched off. Choose another or turn it back on in Catalog.`;
+    }
+    case "hangup":
+      return !a.line || t.lines.has(a.line) ? null : "That goodbye line does not exist any more. Choose another.";
   }
 }
 

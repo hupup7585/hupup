@@ -13,7 +13,11 @@ import { SCREENS } from "@/lib/ivr/screens";
  * Stored in the setting `screenEditor` (JSON).
  */
 
-export type Line = { ref: string; on: boolean };
+/** pause (new plan 3B item 1h): milliseconds of quiet after the line (500, 750 or 1000); none when absent. */
+export type Line = { ref: string; on: boolean; pause?: LinePause };
+export const LINE_PAUSES = [500, 750, 1000] as const;
+export type LinePause = (typeof LINE_PAUSES)[number];
+export const PAUSE_LABEL: Record<LinePause, string> = { 500: "Half a second", 750: "Three quarters of a second", 1000: "One second" };
 export type KeyAction =
   | { type: "screen"; target: string }
   | { type: "ring"; ext: string }
@@ -22,7 +26,10 @@ export type KeyAction =
   | { type: "text"; text: string; picture?: string }
   | { type: "forward"; phone: string }
   | { type: "item"; productId: number }
-  | { type: "back" };
+  | { type: "back" }
+  // New plan 3D item 4 (Dec 2, 2026), only with the Owner's "Use the Phone screens editor" switch on:
+  | { type: "category"; categoryId: number }
+  | { type: "hangup"; line?: string };
 export type KeyDef = { key: string; on: boolean; line?: string; action: KeyAction };
 export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]> };
 
@@ -35,6 +42,8 @@ export const KEY_ACTIONS: Record<KeyAction["type"], string> = {
   text: "Send a text or picture text",
   forward: "Forward the call to a phone number",
   item: "Add an item to the cart",
+  category: "Open an item list (a category)",
+  hangup: "Hang up after a goodbye line",
   back: "Go back (the same as star)",
 };
 
@@ -56,7 +65,12 @@ export function defaultLayout(layoutId: string): Line[] {
 
 export function parseEditor(v: unknown): Editor {
   const x = (v && typeof v === "object" ? v : {}) as Partial<Editor>;
-  const lines = (l: unknown): Line[] => (Array.isArray(l) ? l.filter((y) => y && typeof y.ref === "string").map((y) => ({ ref: String(y.ref), on: y.on !== false })) : []);
+  const lines = (l: unknown): Line[] =>
+    Array.isArray(l)
+      ? l
+          .filter((y) => y && typeof y.ref === "string")
+          .map((y) => ({ ref: String(y.ref), on: y.on !== false, ...((LINE_PAUSES as readonly number[]).includes(Number(y.pause)) ? { pause: Number(y.pause) as LinePause } : {}) }))
+      : [];
   const rec = <T>(o: unknown, f: (y: unknown) => T): Record<string, T> => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).map(([k, y]) => [k, f(y)]));
   return {
     layouts: rec(x.layouts, lines),
@@ -93,6 +107,8 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
     if (u) {
       if (l.on) emit(u);
     } else if (l.on && !isBuiltRef(l.ref)) out.push(l.ref); // an added line (only when on)
+    // New plan 3B item 1h: the Owner's pause after this line ("pause:<ms>"; only stored pauses, see stripPauses)
+    if (l.on && l.pause && (u || !isBuiltRef(l.ref))) out.push(`pause:${l.pause}`);
     endAt.set(l.ref, out.length);
   }
   // built parts the layout does not know (new in the code): after the part before them, as built; when that part is
@@ -105,6 +121,24 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
     out.splice(at, 0, ...Array(u.pre).fill("pause"), u.part);
   });
   return out;
+}
+
+/** Key actions added by the new plan: they act only with the Owner's switch on. */
+export const NEW_PLAN_KEY_TYPES: readonly KeyAction["type"][] = ["category", "hangup"];
+
+/**
+ * The editor without the new-plan choices (the Phone screens editor switch is off): no pauses after lines and no keys
+ * with a new-plan action, so the phone line is exactly today's.
+ */
+export function stripPauses(e: Editor): Editor {
+  const strip = (o: Record<string, Line[]>) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.map(({ ref, on }) => ({ ref, on }))]));
+  const keys = Object.fromEntries(Object.entries(e.keys).map(([k, list]) => [k, list.filter((d) => !NEW_PLAN_KEY_TYPES.includes(d.action.type))]));
+  return { layouts: strip(e.layouts), extra: strip(e.extra), keys };
+}
+
+/** Set (or clear, with null) the pause after one line. */
+export function setLinePause(e: Editor, where: { layout?: string; screen?: string }, index: number, pause: LinePause | null): Editor {
+  return edit(e, where, (l) => l.map((x, i) => (i !== index ? x : pause ? { ...x, pause } : { ref: x.ref, on: x.on })));
 }
 
 /** A line the code itself plays somewhere (a recording slot of a screen, or a built part), not an added line. */

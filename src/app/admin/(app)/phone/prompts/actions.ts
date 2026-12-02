@@ -173,3 +173,23 @@ export async function recordingAlertChoiceAction(slot: string, choice: string): 
   revalidatePath("/admin", "layout");
   return { ok: true, message: choice === "A" ? "Saved. Callers hear the new words in the computer voice until the new recording is uploaded." : "Saved. Callers hear the split recordings with the new number until the new recording is uploaded." };
 }
+
+/**
+ * Rename a recording file (Abraham, Nov 21, 2026; new plan 3F item 5): the same audio under a new name. The file type
+ * (.mp3 or .wav) is kept; nothing else changes and nothing is deleted. Owner only, logged.
+ */
+export async function renameRecordingAction(id: number, name: string): Promise<R> {
+  const s = await requireOwner();
+  const rec = await getRecording(id);
+  if (!rec) return { ok: false, message: "That recording was not found." };
+  const ext = (rec.fileName.match(/\.(mp3|wav)$/i)?.[0] ?? "").toLowerCase();
+  const base = name.trim().replace(/[\\/]+/g, " ").replace(/\.(mp3|wav)$/i, "").replace(/\s+/g, " ");
+  if (!base || base.length > 150) return { ok: false, message: "Type a name under 150 letters." };
+  const fileName = `${base}${ext}`;
+  if (fileName === rec.fileName) return { ok: true, message: "Saved" };
+  await db.update(schema.promptRecordings).set({ fileName }).where(eq(schema.promptRecordings.id, id));
+  await log(s.userId, "voice_prompt.recording_renamed", rec.promptKey, { recordingId: id, from: rec.fileName, to: fileName });
+  revalidatePath("/admin/phone/prompts");
+  revalidatePath("/admin/phone/prompts/slots");
+  return { ok: true, message: "Saved" };
+}

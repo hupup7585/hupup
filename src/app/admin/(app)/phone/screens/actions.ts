@@ -80,6 +80,8 @@ export async function setKeyAction(fd: FormData) {
     : type === "text" ? { type, text: v("text"), ...(v("picture") ? { picture: v("picture") } : {}) }
     : type === "forward" ? { type, phone: v("phone") }
     : type === "item" ? { type, productId: Number(v("productId")) }
+    : type === "category" ? { type, categoryId: Number(v("categoryId")) }
+    : type === "hangup" ? { type, ...(v("byeLine") ? { line: v("byeLine") } : {}) }
     : { type: "back" };
   // Every target must be real (Hark's review item 4): screen, extension, box, item, number and recordings
   const { keyTargetProblem, loadKeyTargets } = await import("@/lib/screen-keys");
@@ -137,4 +139,15 @@ export async function undoScreenChangeAction(fd: FormData) {
   if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);
   revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
   back(screen, `ok=${encodeURIComponent("The screen as it was before that change is now a draft. Press Make Live to put it on the phone line.")}`);
+}
+
+/** New plan 3B item 1h: the pause after a line (none, half a second, three quarters, one second); a draft change. */
+export async function setLinePauseAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_PAUSES, setLinePause } = await import("@/lib/ivr/menu-editor");
+  const ms = Number(fd.get("pause"));
+  const pause = (LINE_PAUSES as readonly number[]).includes(ms) ? (ms as (typeof LINE_PAUSES)[number]) : null;
+  await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
+  back(screen, "ok=1");
 }
