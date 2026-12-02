@@ -24,6 +24,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
     help: "Phone menus, recordings, timing, music, card payments by phone, ringing and blocking.",
     links: [
       ["/admin/phone/settings", "Phone settings"],
+      ["/admin/phone/settings/voicemail-boxes", "Voicemail boxes"],
       ["/admin/phone/prompts", "Hotline prompts"],
       ["/admin/phone/screens", "Phone screens"],
       ["/admin/phone/library", "Recording library"],

@@ -266,7 +266,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Copies go to the new number from the next incoming text.",
   },
   vmBoxRules: {
-    what: "Voicemail box choices made on the Voicemail Boxes page: which box each key uses, each box's greeting for open, after hours, Shabbes and Yom Tov, its seconds of silence, whether the MP3 goes with its alert emails and texts, and boxes removed from the list (their messages are kept). Blank means today's rules.",
+    what: "Voicemail box choices made on the Voicemail Boxes page: which box each key uses, each box's greeting for open, after hours, Shabbos and Yom Tov, its seconds of silence, whether the MP3 goes with its alert emails and texts, and boxes removed from the list (their messages are kept). Blank means today's rules.",
     where: "Callers leaving a voicemail, and the new-message alerts.",
     ifChanged: "Edited on Phone > Voicemail Boxes. The next caller and the next alert follow the new choices.",
   },

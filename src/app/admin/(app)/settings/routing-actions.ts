@@ -31,7 +31,7 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   const lineOn = form.get("lineOn") === "on";
   const fallback = form.get("fallback") === "voicemail" ? "voicemail" : "operator";
   const showHotline = form.get("showHotline") === "on";
-  const roundsIn = Number(form.get("attempts"));
+  const roundsIn = Number(String(form.get("attempts") ?? "").trim() || "3");
   if (!(Number.isInteger(roundsIn) && roundsIn >= 1 && roundsIn <= RING_ROUNDS_MAX)) return { ok: false, message: `Times to ring the list: 1 to ${RING_ROUNDS_MAX}.` };
   const mode = form.get("mode") === "simultaneous" ? "simultaneous" : "sequential";
   const accept = form.get("accept") === "on";
