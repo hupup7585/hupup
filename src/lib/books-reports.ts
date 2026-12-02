@@ -220,7 +220,8 @@ export async function salesTaxSummary(from: string, to: string) {
 }
 
 export async function salesTaxYear(year: number) {
-  return Promise.all(salesTaxPeriods(year).map(async (p) => ({ ...p, ...(await salesTaxSummary(p.from, p.to)) })));
+  const { booksSettings, salesTaxFrequency } = await import("@/lib/books-settings");
+  return Promise.all(salesTaxPeriods(year, salesTaxFrequency(await booksSettings())).map(async (p) => ({ ...p, ...(await salesTaxSummary(p.from, p.to)) })));
 }
 
 /** Straight-line depreciation list for the accountant (the accountant chooses the real tax method, e.g. Section 179). */

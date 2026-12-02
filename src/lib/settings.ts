@@ -61,6 +61,9 @@ export const SETTING_DEFAULTS = {
   booksBankMatchDays: "5",
   books1099Cents: "",
   books1099AccountantOk: "",
+  /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
+  booksSalesTaxFrequency: "",
+  booksTaxAccountantOk: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",

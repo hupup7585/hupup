@@ -171,6 +171,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksSalesTaxFrequency": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "lib/books-settings.ts"
+ ],
+ "booksTaxAccountantOk": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts"
+ ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
   "lib/deposit-rules.ts",

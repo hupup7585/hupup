@@ -467,6 +467,18 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Off: the law's 1099 amount is used again.",
     askAccountant: true,
   },
+  booksSalesTaxFrequency: {
+    what: "How often sales tax is filed: every quarter (New York's periods, today) or once a year (only when New York State assigned it). Once a year needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, Sales Tax tab, the reports and the reminders. Set in Bookkeeping, Settings.",
+    ifChanged: "The Sales Tax tab, the reports and the reminders show one period from March to February, due March 20.",
+    askAccountant: true,
+  },
+  booksTaxAccountantOk: {
+    what: "Shows the accountant said OK to filing sales tax once a year. Without it the quarterly periods are used.",
+    where: "Staff only: Bookkeeping, Settings.",
+    ifChanged: "Off: the quarterly periods are used again.",
+    askAccountant: true,
+  },
   pronunciations: {
     what: "Words the live voice says differently from how they are written, for example Chanukah said \"Hanukkah\" and Chol Hamoed said \"Hola moed\" (today's two).",
     where: "Callers: the live voice on the phone line, once Claude connects the list. Set in Phone, Pronunciation.",

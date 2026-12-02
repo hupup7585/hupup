@@ -236,6 +236,8 @@ const EXACT: Record<string, Spec> = {
   booksBankMatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank match days", type: "int" }),
   books1099Cents: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: 1099 amount (cents; empty = the law's)" }),
   books1099AccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant said OK to the 1099 amount" }),
+  booksSalesTaxFrequency: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: how often sales tax is filed" }),
+  booksTaxAccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant said OK to the sales tax filing" }),
   pronunciations: page("/admin/phone/pronunciation", "Phone", { label: "Pronunciation: how the live voice says a word" }),
   statusLists: page("/admin/owner-settings/statuses", "Bookings", { label: "Statuses, stages and unit conditions: order, on or off, added entries" }),
   // Item 64 (Dec 2, 2026): sign-in numbers and ways, on the Staff page
