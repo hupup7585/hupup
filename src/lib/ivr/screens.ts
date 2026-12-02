@@ -217,6 +217,25 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "book_r2"
     ]
   },
+  "cats-more": {
+    "choice": "cats-more-choice",
+    "lines": [
+      "cats_more_item",
+      "cart_key",
+      "book_back"
+    ],
+    "keys": "0123456789",
+    "combos": []
+  },
+  "qty-ask": {
+    "choice": "qty-choice",
+    "lines": [
+      "qty_ask",
+      "book_back"
+    ],
+    "keys": "123456789",
+    "combos": []
+  },
   "category": {
     "choice": "category-choice",
     "lines": [
