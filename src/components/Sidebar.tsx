@@ -95,6 +95,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/compliance", ShieldCheck, "Compliance", OS],
       ["/admin/phone/settings", PhoneForwarded, "Phone settings", O],
       ["/admin/phone/settings/voicemail-boxes", Voicemail, "Voicemail boxes", O], // Phone Line 9C item 20 (Dec 2, 2026): each key's box, greetings and rules
+      ["/admin/phone/offers", BadgePercent, "Offers during the call", O], // Phone Line 9C item 24 (Dec 2, 2026): which offers the phone makes
       ["/admin/phone/timing", Gauge, "Phone timing", O], // every wait on the phone line (Phase 3, Nov 26, 2026)
       ["/admin/phone/music", Music, "Music", O], // Abraham, Nov 17, 2026: songs for waiting and payment
       ["/admin/phone/phonepay", CreditCard, "Sola PhonePay", O], // card payments by phone (Abraham, Nov 14, 2026)

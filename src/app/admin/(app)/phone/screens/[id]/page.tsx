@@ -1,3 +1,4 @@
+import { SCREEN_SETTINGS_LINKS } from "@/lib/screen-settings-links";
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -254,6 +255,16 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
         </ul>
         <p className="mt-1 text-xs text-muted">Change these on <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: timing; one screen&rsquo;s own values go in Phone screen timing, for example &ldquo;{id}: wait=8&rdquo;).</p>
       </section>
+      {SCREEN_SETTINGS_LINKS[id] && (
+        <section className="card mt-3 p-4 text-sm" data-screen-settings-links>
+          <h2 className="font-black">Settings for This Screen</h2>
+          <ul className="mt-1 grid gap-0.5">
+            {SCREEN_SETTINGS_LINKS[id].map((l) => (
+              <li key={l.href + l.what}><Link className="font-semibold text-navy underline" href={l.href}>{l.label}</Link>: <span className="text-muted">{l.what}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
         {(["from", "next"] as const).map((dir) => {
