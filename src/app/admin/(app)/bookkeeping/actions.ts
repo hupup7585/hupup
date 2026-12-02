@@ -3,7 +3,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq, ne, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, inArray, ne, sql, type AnyColumn } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
 import { saveSetting } from "@/lib/settings";
@@ -287,10 +287,14 @@ export async function addBillAction(f: FormData) {
     const vendor = s(f, "vendor");
     if (!vendor) throw new BooksError("Enter the vendor.");
     assertNoCardNumber(vendor, s(f, "notes"));
+    // Books audit Dec 2, 2026: a due date before the bill date (a typo) showed the bill overdue from the day it was added
+    const billDate = date(f, "billDate", "bill date");
+    const dueDate = date(f, "dueDate", "due date");
+    if (dueDate < billDate) throw new BooksError("The due date can't be before the bill date.");
     const fileId = await saveFile(f, "file", userId);
     const [b] = await db
       .insert(schema.bookBills)
-      .values({ vendor, category: s(f, "category") || null, billDate: date(f, "billDate", "bill date"), dueDate: date(f, "dueDate", "due date"), amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
+      .values({ vendor, category: s(f, "category") || null, billDate, dueDate, amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
       .returning();
     await bookAudit(userId, "bill_added", "book_bill", b.id, { ...b });
     return `Bill number ${b.id} saved.`;
@@ -537,6 +541,21 @@ export async function matchLineAction(f: FormData) {
     const ids = s(f, "entryIds").split(/[\s,#]+/).filter(Boolean).map(Number).filter((x) => Number.isInteger(x) && x > 0);
     const ignore = s(f, "ignore") === "1";
     if (!ignore && !ids.length) throw new BooksError("Enter the entry number(s) this line matches.");
+    // Books audit Dec 2, 2026: the numbers were never checked, so a typo matched the line to an entry that does not
+    // exist (the line left the unmatched list with nothing behind it), and one entry could be matched to two lines
+    // (automatic matching never does that). Each number must be an entry in the books not matched to another line.
+    const [cur] = await db.select({ status: schema.bookBankLines.status }).from(schema.bookBankLines).where(eq(schema.bookBankLines.id, id));
+    if (cur?.status !== "unmatched") throw new BooksError("That statement line was not found, or it is already matched or ignored.");
+    if (!ignore) {
+      const uniq = [...new Set(ids)];
+      const found = new Set((await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(inArray(schema.bookEntries.id, uniq))).map((r) => r.id));
+      const missing = uniq.filter((x) => !found.has(x));
+      if (missing.length) throw new BooksError(`There is no entry number ${missing.join(", ")} in the books. Check the number${missing.length === 1 ? "" : "s"}.`);
+      const used = new Set<number>();
+      for (const l of await db.select({ id: schema.bookBankLines.id, ids: schema.bookBankLines.matchedEntryIds }).from(schema.bookBankLines).where(and(eq(schema.bookBankLines.status, "matched"), ne(schema.bookBankLines.id, id)))) for (const x of l.ids ?? []) used.add(x);
+      const taken = uniq.filter((x) => used.has(x));
+      if (taken.length) throw new BooksError(`Entry number ${taken.join(", ")} is already matched to another statement line.`);
+    }
     // Deep check Nov 30 06:00 A32: only a line still waiting is matched or ignored (a line already matched, or added to
     // the books as its own entry, lost its link to that entry)
     const done = await db
@@ -560,7 +579,8 @@ export async function addEquipmentAction(f: FormData) {
     if (!name) throw new BooksError("Choose the rental item or enter a name.");
     const qty = Number(s(f, "qty") || 1);
     const life = Number(s(f, "lifeYears") || 5);
-    if (!(qty >= 1 && qty <= 999) || !(life >= 1 && life <= 40)) throw new BooksError("Check the quantity and years.");
+    // Books audit Dec 2, 2026: whole numbers only (2.5 passed the check and the save failed with a page error)
+    if (!(Number.isInteger(qty) && qty >= 1 && qty <= 999) || !(Number.isInteger(life) && life >= 1 && life <= 40)) throw new BooksError("Check the quantity and years.");
     const [q] = await db.insert(schema.bookEquipment).values({ productId, name, purchaseDate: date(f, "purchaseDate", "purchase date"), costCents: money(f, "cost", "cost per unit"), qty, lifeYears: life, notes: s(f, "notes") || null }).returning();
     await bookAudit(userId, "equipment_added", "book_equipment", q.id, { ...q });
     return `${name} added to equipment.`;
