@@ -97,7 +97,8 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       ))}
 
       <section className="card mb-5 p-5" data-building-blocks>
-        <h2 className="mb-3 text-lg font-black">Building Blocks (Everything Already Built)</h2>
+        <h2 className="mb-1 text-lg font-black">Building Blocks (Everything Already Built)</h2>
+        <p className="mb-3 text-sm"><Link className="font-semibold text-navy underline" href="/admin/phone/screens/building-blocks">Every Building Block, Its Settings and the Screens That Use It</Link></p>
         <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {BLOCKS.map(([name, what]) => (
             <div key={name}>

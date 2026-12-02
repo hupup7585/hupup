@@ -64,6 +64,7 @@ const EXTRA_PATHS: [string, string][] = [
   ["/admin/website", "/admin/owner-settings"],
   ["/admin/phone/screens/recordings", "/admin/phone/screens"],
   ["/admin/phone/screens/changing-parts", "/admin/phone/screens"], // new plan 3H (Dec 2, 2026)
+  ["/admin/phone/screens/building-blocks", "/admin/phone/screens"], // new plan 3E (Dec 2, 2026)
   ["/admin/phone/prompts/slots", "/admin/phone/prompts"],
 ];
 
