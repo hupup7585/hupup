@@ -29,3 +29,9 @@ describe("menu links: capitals and repeats", () => {
     expect(checkNav("Home | /#top\nStart | /#top")).toMatch(/used twice/);
   });
 });
+
+describe("the sitemap refreshes with Admin", () => {
+  it("is rebuilt at least hourly (Owner pages and the Terms switch)", async () => {
+    expect((await import("@/app/sitemap")).revalidate).toBe(3600);
+  });
+});

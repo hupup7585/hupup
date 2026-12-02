@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
+/** Rebuilt at least hourly, so the Owner's pages and the Terms switch reach Google within about an hour (website audit). */
+export const revalidate = 3600;
+
 /** Public pages, on the live site only (previews have no sitemap). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isLiveSite()) return [];
