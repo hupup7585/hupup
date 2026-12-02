@@ -631,7 +631,11 @@ export function solaFee(cents: number, percent: string, fixedCents: string) {
 export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5) {
   const lines = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"));
   if (!lines.length) return 0;
-  const entries = await db.select().from(schema.bookEntries);
+  // Books audit Dec 2, 2026: an entry that was corrected (cancelled out) and its correction are never a bank line's
+  // match: a payment booked twice and corrected matched the line to the cancelled copy, leaving the real one unmatched
+  const all = await db.select().from(schema.bookEntries);
+  const corrected = new Set(all.filter((e) => e.correctsId != null).map((e) => e.correctsId!));
+  const entries = all.filter((e) => e.correctsId == null && !corrected.has(e.id));
   const used = new Set<number>();
   for (const l of await db.select().from(schema.bookBankLines).where(inArray(schema.bookBankLines.status, ["matched"]))) for (const id of l.matchedEntryIds) used.add(id);
   let n = 0;
