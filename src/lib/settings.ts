@@ -61,6 +61,8 @@ export const SETTING_DEFAULTS = {
   orderPrefixWords: "",
   booksAgingDays: "",
   booksBankMatchDays: "5",
+  /** Books audit Dec 2, 2026: towns added to the sales tax county list, one county per line ("Rockland: Hillcrest"). Empty = the built-in list. */
+  booksCountyTowns: "",
   books1099Cents: "",
   books1099AccountantOk: "",
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
