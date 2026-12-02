@@ -1,5 +1,5 @@
 import { MENU_COMBOS } from "@/lib/ivr/prompts";
-import { applyLayout, defaultLayout, type Editor } from "@/lib/ivr/menu-editor";
+import { applyLayout, defaultLayout, parseEditor, type Editor } from "@/lib/ivr/menu-editor";
 import { SCREENS, screenLabel } from "@/lib/ivr/screens";
 
 /**
@@ -17,7 +17,8 @@ export type StuckProblem = { screen: string; problem: string };
 
 const SPOKEN = (part: string) => part !== "pause" && part !== "star";
 
-export function stuckProblems(e: Editor): StuckProblem[] {
+export function stuckProblems(raw: Editor): StuckProblem[] {
+  const e = parseEditor(raw); // the same cleaning the phone line uses (a stored draft may hold stray values)
   const out: StuckProblem[] = [];
   // 1. No lines: the layout plays no line at all (pauses and the star line do not count)
   for (const [id, layout] of Object.entries(e?.layouts ?? {})) {

@@ -17,7 +17,7 @@ import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
 import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction } from "../actions";
 import Segmented from "@/components/Segmented";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
@@ -44,6 +44,10 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
+  // New plan 3A item 6: this screen's published changes, each with Undo this change
+  const { screenHistory } = await import("@/lib/screen-history");
+  const history = await screenHistory(id).catch(() => []);
+  const people = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
   // New plan 3J item 3: warnings before a change would leave a caller stuck (Make Live refuses them too)
   const { stuckProblems } = await import("@/lib/screen-stuck");
   const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
@@ -356,6 +360,31 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           {!isProtectedScreen(id) && <p className="mt-2 text-xs text-muted">Only the box that matches &ldquo;What it does&rdquo; is used.</p>}
         </section>
       )}
+      <section className="card my-5 p-5" data-screen-history>
+        <h2 className="mb-1 text-lg font-black">History</h2>
+        <p className="mb-3 text-sm text-muted">Every change made live on this screen. Undo This Change puts the screen back as it was before that change, as a draft; press Make Live to put it on the phone line.</p>
+        {history.length ? (
+          <ol className="grid gap-2 text-sm">
+            {history.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3" data-screen-history-row={h.id}>
+                <span>
+                  <span className="font-semibold">{h.at ? h.at.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET" : "Date not saved"}</span>
+                  {h.by ? <span className="text-muted"> · {people.get(h.by) ?? "Staff"}</span> : null}
+                  {h.current ? <span className="ml-1 rounded-full bg-mint/15 px-2 text-xs font-bold text-[#13895C]">Live Now</span> : null}
+                  <span className="block text-muted">{h.what}{h.reason ? ` Reason: ${h.reason}` : ""}</span>
+                </span>
+                <form action={undoScreenChangeAction}>
+                  <input type="hidden" name="screen" value={id} />
+                  <input type="hidden" name="version" value={h.id} />
+                  <button className="btn-ghost !py-1 text-sm">Undo This Change</button>
+                </form>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">No change has been made live on this screen yet: it plays as built.</p>
+        )}
+      </section>
     </div>
   );
 }

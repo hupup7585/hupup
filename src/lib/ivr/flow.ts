@@ -7180,9 +7180,14 @@ const handlers: Record<string, Handler> = {
     // Key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday (its recording, else the Google voice reads
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
-    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours", "delivery_charges"])) {
-      if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
-    }
+    const parts = ["key7_cs_hours", "delivery_charges"];
+    // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
+    // exactly these lines (none off, moved or added); else the separate lines, as before
+    if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    else
+      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts)) {
+        if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
+      }
     shortPause(vr);
     return back(vr, "menu");
   },
