@@ -9,7 +9,8 @@ import { eq } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { R2_STOP_BYTES, r2Put, r2Used } from "@/lib/r2";
-import { saveSetting } from "@/lib/settings";
+import { getSettings, saveSetting } from "@/lib/settings";
+import { parsePlaceRules } from "@/lib/music-places";
 import { MUSIC_PLACES, ORIGINAL_MAX_BYTES, ORIGINAL_PIECE_BYTES, PIECE_SECONDS, originalKey, pieceKey, type MusicPlace } from "@/lib/music";
 
 /* Music in Admin (Abraham, Nov 17, 2026): Owner only. The browser turns each song into phone-quality pieces. */
@@ -89,10 +90,21 @@ export async function trashTrackAction(fd: FormData) {
 /** Which songs play where, in order. */
 export async function savePlacesAction(fd: FormData) {
   const owner = await requireOwner();
+  const rules = parsePlaceRules((await getSettings()).musicPlaceRules);
   for (const place of Object.keys(MUSIC_PLACES) as MusicPlace[]) {
     const ids = fd.getAll(place).map(String).filter((x) => /^\d+$/.test(x));
-    await saveSetting(MUSIC_PLACES[place].setting as "musicStaffWait", ids.join(","), owner.userId);
+    // New plan 9B item 13 (Abraham, Dec 2, 2026): the order numbers (ties keep the order on the page), and shuffle
+    const pos = (id: string) => {
+      const n = Number(fd.get(`${place}-pos-${id}`));
+      return Number.isFinite(n) ? n : 999;
+    };
+    const sorted = ids.map((id, i) => ({ id, i })).sort((a, b) => pos(a.id) - pos(b.id) || a.i - b.i).map((x) => x.id);
+    await saveSetting(MUSIC_PLACES[place].setting as "musicStaffWait", sorted.join(","), owner.userId);
+    const shuffle = fd.get(`${place}-shuffle`) === "1";
+    rules[place] = { ...rules[place], shuffle: shuffle || undefined };
+    if (!Object.values(rules[place]).some((v) => v !== undefined)) delete rules[place];
   }
+  await saveSetting("musicPlaceRules", Object.keys(rules).length ? JSON.stringify(rules) : "", owner.userId);
   revalidatePath("/admin/phone/music");
   // Phone audit 23 (Nov 24, 2026): the Owner sees that it saved
   redirect(`/admin/phone/music?${msgQuery("Saved.")}#places`);

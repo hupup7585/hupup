@@ -491,6 +491,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers waiting to be connected to staff.",
     ifChanged: "Edited on the Music page. The next waiting caller hears the new songs; blank means the song \"2 Phone Holding Music\" when it is uploaded (with the hold music switch on).",
   },
+  musicPlaceRules: {
+    what: "The rules for each music place, set on the Music page: for now whether the chosen songs play in the order shown or shuffled. Blank means in order, as before.",
+    where: "Callers waiting with music (waiting for staff, connecting to the payment line).",
+    ifChanged: "Edited on the Music page. The next song a waiting caller hears follows the new rules.",
+  },
   musicPayConnect: {
     what: "The songs callers hear while the card payment line is being connected.",
     where: "Callers paying by card on the phone.",

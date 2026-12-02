@@ -95,6 +95,8 @@ export const SETTING_DEFAULTS = {
   catalogEmailSubjectText: "",
   catalogEmailBodyText: "",
   musicPayConnect: "",
+  /** New plan 9B (Abraham, Dec 2, 2026): each music place's rules (JSON, src/lib/music-places.ts); blank = today's behavior */
+  musicPlaceRules: "",
   /** Batch 4 (Abraham, Nov 25, 2026): two separate payment-link holds. Links sent from the phone line: 10 minutes.
    * Links staff send from Admin New booking: 25 minutes. The spoken and texted wording says these times. */
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */

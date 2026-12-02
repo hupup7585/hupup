@@ -2,6 +2,7 @@ import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
+import { nextSongPos, placeRule } from "@/lib/music-places";
 
 /*
  * Music like a radio (Abraham, Nov 17, 2026, item 10). Each song is kept as short pieces. For each place (waiting for
@@ -60,6 +61,8 @@ export async function placeTracks(place: MusicPlace): Promise<{ id: number; piec
 export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ trackId: number; piece: number; url: string } | null> {
   const tracks = await placeTracks(place);
   if (!tracks.length) return null;
+  // New plan 9B item 13 (Abraham, Dec 2, 2026): shuffle per place (read before the transaction, never inside it)
+  const shuffle = Boolean(placeRule((await getSettings()) as Record<string, unknown>, place).shuffle);
   return db.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO music_radio (place, track_pos, piece, started_at) VALUES (${place}, 0, 0, ${now.toISOString()}::timestamptz) ON CONFLICT (place) DO NOTHING`); // a new place starts at the first piece, now
     const r = await (tx as unknown as Exec).execute(sql`SELECT track_pos, piece, started_at FROM music_radio WHERE place = ${place} FOR UPDATE`);
@@ -76,7 +79,7 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
       piece += 1;
       if (piece >= tracks[pos].pieces) {
         piece = 0;
-        pos = (pos + 1) % tracks.length;
+        pos = nextSongPos(pos, tracks.length, shuffle);
       }
     } else {
       // Still playing: join the same piece

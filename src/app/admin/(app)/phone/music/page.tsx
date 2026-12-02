@@ -8,6 +8,7 @@ import MusicUpload from "./MusicUpload";
 import PayMusicWarning from "@/components/PayMusicWarning";
 import { savePlacesAction, saveStaffWaitAction, trashTrackAction } from "./actions";
 import { placeTracks } from "@/lib/music";
+import { parsePlaceRules } from "@/lib/music-places";
 import { trustedMsg } from "@/lib/url-message";
 
 export const metadata = { title: "Music · Hup Up Attractions", robots: { index: false } };
@@ -23,6 +24,12 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
   const ringFirst = Number(s.timerStaffRingBeforeMusic ?? 0);
   const staffMode = !s.staffHoldMusicOn ? "ringing" : ringFirst > 0 ? "ring-then-music" : "music";
   const staffSongs = (await placeTracks("staff")).length > 0;
+  const rules = parsePlaceRules(s.musicPlaceRules);
+  const done = tracks.filter((t) => t.complete);
+  const ordered = (place: MusicPlace) => {
+    const ids = chosen(place);
+    return [...ids.map((id) => done.find((t) => String(t.id) === id)).filter((t): t is (typeof done)[number] => Boolean(t)), ...done.filter((t) => !ids.includes(String(t.id)))];
+  };
   const mins = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="w-full">
@@ -79,16 +86,23 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
       <section className="card mb-5 p-5" id="places">
         <h2 className="text-xl font-black">Where Each Song Plays</h2>
         {saved && <p role="status" className="mt-2 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{saved}</p>}
-        <p className="mb-3 mt-1 text-sm text-muted">Tick the songs for each place; they play in the order shown. No song ticked: no music there, except while callers wait for staff, where the song "2 Phone Holding Music" plays when it is uploaded.</p>
+        <p className="mb-3 mt-1 text-sm text-muted">Tick the songs for each place; they play in the order of the numbers (or shuffled). No song ticked: no music there, except while callers wait for staff, where the song "2 Phone Holding Music" plays when it is uploaded.</p>
         <form action={savePlacesAction} className="grid gap-5 sm:grid-cols-2" data-music-places>
           {(Object.keys(MUSIC_PLACES) as MusicPlace[]).map((place) => (
             <fieldset key={place}>
               <legend className="label">{MUSIC_PLACES[place].label}</legend>
-              {tracks.filter((t) => t.complete).map((t) => (
-                <label key={t.id} className="flex items-center gap-2 py-1">
-                  <input type="checkbox" name={place} value={t.id} defaultChecked={chosen(place).includes(String(t.id))} /> {t.name}
-                </label>
+              {/* New plan 9B item 13 (Abraham, Dec 2, 2026): the order per place (chosen songs first, in their order), and shuffle */}
+              {ordered(place).map((t, i) => (
+                <div key={t.id} className="flex items-center gap-2 py-1">
+                  <input type="number" name={`${place}-pos-${t.id}`} min={1} max={999} defaultValue={i + 1} className="input w-16 px-2 py-1" aria-label={`Order of ${t.name}`} data-music-pos={`${place}-${t.id}`} />
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name={place} value={t.id} defaultChecked={chosen(place).includes(String(t.id))} /> {t.name}
+                  </label>
+                </div>
               ))}
+              <label className="mt-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" name={`${place}-shuffle`} value="1" defaultChecked={Boolean(rules[place]?.shuffle)} data-music-shuffle={place} /> Shuffle (a different song each time one ends)
+              </label>
             </fieldset>
           ))}
           <button className="btn-dark w-fit sm:col-span-2">Save</button>
