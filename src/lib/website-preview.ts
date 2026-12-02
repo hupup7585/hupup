@@ -9,7 +9,7 @@ import { SEO_KEYS, SEO_PAGES, seoFor, type SeoPage } from "@/lib/site-seo";
  * listing and the website switches as they are live now, beside how they will be once the open drafts are published.
  * It only reads: nothing is saved, published or shown to the public.
  */
-export const PREVIEW_KEYS = [...SITE_WORD_KEYS, ...SEO_KEYS, "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay"] as const;
+export const PREVIEW_KEYS = [...SITE_WORD_KEYS, ...SEO_KEYS, "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay", "siteHomeSections", "sitePages", "siteLogoUrl", "siteColors"] as const;
 
 export type PreviewRow = { key: string; label: string; group: string; live: string; draft: string | null; draftBy: string | null };
 export type WebsitePreview = {
@@ -18,6 +18,8 @@ export type WebsitePreview = {
   seo: { page: SeoPage; path: string; name: string; live: { title: string; description: string }; draft: { title: string; description: string } }[];
   switches: { live: { cardOn: boolean; perDay: string }; draft: { cardOn: boolean; perDay: string } };
   draftCount: number;
+  /** Website plan item 68: the brand colors and the logo, live now and after the drafts are published */
+  look: { live: { colors: Record<string, string>; logo: string }; draft: { colors: Record<string, string>; logo: string } };
 };
 
 const show = (v: unknown) => (typeof v === "boolean" ? (v ? "On" : "Off") : String(v ?? ""));
@@ -33,7 +35,13 @@ export async function websitePreview(): Promise<WebsitePreview> {
     if (d) withDrafts[key] = dv;
     rows.push({ key, label: def?.label ?? key, group: def?.group ?? "", live: show(live[key]), draft: d ? show(dv) : null, draftBy: d?.reason ?? null });
   }
+  const { siteColors } = await import("@/lib/site-colors");
+  const look = {
+    live: { colors: siteColors(live.siteColors), logo: String(live.siteLogoUrl ?? "") },
+    draft: { colors: siteColors(withDrafts.siteColors), logo: String(withDrafts.siteLogoUrl ?? "") },
+  };
   return {
+    look,
     rows,
     words: { live: siteWordsFrom(live), draft: siteWordsFrom(withDrafts) },
     seo: (Object.keys(SEO_PAGES) as SeoPage[]).map((page) => ({ page, path: SEO_PAGES[page].path, name: SEO_PAGES[page].name, live: seoFor(page, live), draft: seoFor(page, withDrafts) })),

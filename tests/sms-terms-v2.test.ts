@@ -130,7 +130,7 @@ describe("WRONG NUMBER (v2) and the terms page", () => {
   });
 
   it("SMS Terms v3 replaces the whole page (word-for-word check in sms-terms-v2-lines.test.ts)", async () => {
-    const page = SmsTerms() as unknown as { type: (p: unknown) => unknown; props: unknown };
+    const page = (await SmsTerms()) as unknown as { type: (p: unknown) => unknown; props: unknown };
     expect(String(page.type)).toContain("SmsTermsV3");
   });
 

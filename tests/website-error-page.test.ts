@@ -42,11 +42,11 @@ describe("website error page", () => {
     expect(html).not.toContain("<button"); // one button only (no Try again)
   });
 
-  it("global-error (the main layout itself failed) and the not-found page show the same page; no database needed", () => {
+  it("global-error (the main layout itself failed) and the not-found page show the same page; no database needed", async () => {
     const g = renderToStaticMarkup(createElement(GlobalError as never, { error: forcedServerError, reset: () => {} }));
     expect(g).toMatch(/^<html lang="en"/);
     expect(visible(g)).toContain(EXACT);
-    const nf = renderToStaticMarkup(createElement(NotFound));
+    const nf = renderToStaticMarkup(await NotFound()); // reads the website's phone from Admin (item 68); the hotline's when there is no database
     expect(visible(nf)).toContain(EXACT);
   });
 

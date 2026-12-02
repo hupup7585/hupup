@@ -85,7 +85,7 @@ describe("service area", () => {
     const header = readFileSync("src/components/site/SiteHeader.tsx", "utf8");
     expect(page).toContain("<ServiceAreaC c={c} />");
     expect(readFileSync("src/components/site/ServiceAreaC.tsx", "utf8")).toContain('"service-area"');
-    expect(header).toContain('["Service Area", "/#service-area"]');
+    expect(readFileSync("src/lib/site-nav.ts", "utf8")).toContain('["Service Area", "/#service-area"]'); // the menu links moved to src/lib/site-nav.ts (website plan item 67)
     const saComp = readFileSync("src/components/site/ServiceArea.tsx", "utf8");
     expect(saComp.indexOf("serviceArea.mainLabel")).toBeLessThan(saComp.indexOf("serviceArea.alsoTitle"));
     expect(page).toContain("areaServed");
@@ -167,6 +167,7 @@ describe("Jumping Balloons and no slashes", () => {
       t
         .replace(/export const metadata[\s\S]*?\n};\n/g, "")
         .replace(/export async function generateMetadata[\s\S]*?\n}\n/g, "") // website W3: the same hints, built from Admin
+        .replace(/const BASE_METADATA: Metadata = \{[\s\S]*?\n};\n/g, "") // the site's description (item 68: its phone from Admin)
         .replace(/const jsonLd = \{[\s\S]*?\n  \};\n/g, "");
     const all = visible
       .map((f) => stripHints(readFileSync(f, "utf8")))
@@ -364,7 +365,7 @@ describe("Contact Us heading and icons (Abram)", () => {
     // every contact icon tile is light blue
     const after = page.slice(page.indexOf('id="contact"'));
     const contact = after.slice(0, after.indexOf("</section>"));
-    expect(contact.match(/<IconTile icon=\{\w+\} tone="sky" \/>/g)).toHaveLength(5); // business, phone, email, area, hours (when set)
+    expect(contact.match(/<IconTile icon=\{\w+\} tone="sky" \/>/g)).toHaveLength(6); // business, phone, email, address (when set, website plan item 68), area, hours (when set)
     expect(contact).not.toContain('tone="yellow"');
     expect(page.match(/kickerSpacing=/g)).toBeNull();
     const parts = readFileSync("src/components/site/parts.tsx", "utf8");
@@ -467,10 +468,10 @@ describe("SEO rule (Abraham)", () => {
     }
     expect(readFileSync("CLAUDE.md", "utf8")).toContain("Website SEO and tone rule");
   });
-  it("LocalBusiness data has the name, phone, service area and hours", () => {
+  it("LocalBusiness data has the name, phone, service area and hours", async () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain('"@type": "LocalBusiness"');
-    expect(page).toContain('telephone: "+1-845-777-7585"');
+    expect(page).toContain('telephone: c.phoneE164.replace('); expect((await import("@/lib/site-words")).siteWordsFrom({}).business.phoneE164).toBe("+18457777585"); // the website's phone from Admin (item 68), today's number
     expect(page).toContain("areaServed");
     expect(page).toContain("openingHoursSpecification");
   });

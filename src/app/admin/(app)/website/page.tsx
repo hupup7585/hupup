@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { websitePreview, type WebsitePreview } from "@/lib/website-preview";
 import { websiteSections as parts } from "@/lib/website-preview-sections";
+import { COLOR_LABELS, COLOR_NAMES, readability } from "@/lib/site-colors";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -88,6 +89,37 @@ export default async function WebsitePreviewPage() {
         <Side live={p.switches.live.cardOn ? "On" : "Off"} draft={p.switches.draft.cardOn ? "On" : "Off"} />
         <div className="mb-1 mt-3 text-sm font-semibold">Most catalog sends from one internet address in 24 hours</div>
         <Side live={p.switches.live.perDay} draft={p.switches.draft.perDay} />
+      </section>
+
+      {/* Website plan item 68 (Abraham, Dec 2, 2026): colors and logo are previewed here before they are published */}
+      <h2 className="mb-2 mt-8 text-xl font-bold">Colors and Logo</h2>
+      <section className="card p-4" data-preview-look>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(["live", "draft"] as const).map((side) => (
+            <div key={side} className="rounded-lg border border-line p-3" data-look={side}>
+              <div className="text-xs font-bold text-muted">{side === "live" ? "Live Now" : "After the Drafts Are Published"}</div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {COLOR_NAMES.map((n) => (
+                  <div key={n} className="flex items-center gap-2 text-sm">
+                    <span className="inline-block h-6 w-6 rounded border border-line" style={{ background: p.look[side].colors[n] }} aria-hidden />
+                    <span>{COLOR_LABELS[n]}: {p.look[side].colors[n].toUpperCase()}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 rounded-lg p-3" style={{ background: p.look[side].colors.sky, color: p.look[side].colors.deep }}>
+                <div className="text-sm font-extrabold" style={{ opacity: 0.85 }}>Right to Your Door</div>
+                <div className="text-xl font-extrabold">Service Area</div>
+                <span className="mt-2 inline-block rounded-full px-4 py-1 font-bold" style={{ background: p.look[side].colors.yellow }}>Call to Book</span>
+              </div>
+              <ul className="mt-2 text-xs text-muted">
+                {readability(p.look[side].colors as never).map((r) => (
+                  <li key={r.pair}>{r.pair}: {r.ratio.toFixed(2)} to 1{r.ratio < 4.5 ? " (too low)" : ""}</li>
+                ))}
+              </ul>
+              <div className="mt-2 text-sm">Logo: {p.look[side].logo || "today's logo"}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <h2 className="mb-2 mt-8 text-xl font-bold">Every Website Setting</h2>

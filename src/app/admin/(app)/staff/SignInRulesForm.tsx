@@ -9,10 +9,10 @@ export default function SignInRulesForm({ initial, roles, ways }: { initial: Sig
   const [f, setF] = useState<SignInForm>(initial);
   const [msg, setMsg] = useState<SignInResult | null>(null);
   const [pending, start] = useTransition();
-  const num = (k: "lockMinutes" | "codeMinutes" | "codeTries" | "sessionHours", label: string, help: string) => (
+  const num = (k: "lockMinutes" | "codeMinutes" | "codeTries" | "sessionHours" | "codeSends" | "passTries" | "codeTriesDay", label: string, help: string) => (
     <label className="block">
       <span className="label">{label}</span>
-      <input className="input" inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <input className="input" inputMode="numeric" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
       <span className="mt-1 block text-xs text-muted">{help}</span>
     </label>
   );
@@ -25,9 +25,12 @@ export default function SignInRulesForm({ initial, roles, ways }: { initial: Sig
   return (
     <div className="space-y-4" data-sign-in-rules>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {num("passTries", "Wrong Passwords Before the Lock", "In a row. 3 to 20. Today 5.")}
         {num("lockMinutes", "Lock Minutes After Wrong Passwords", "5 to 120. Today 15.")}
+        {num("codeTriesDay", "Wrong Codes a Day Before a 24-hour Lock", "5 to 100. Today 20.")}
         {num("codeMinutes", "Minutes a Code Works", "5 to 30. Today 10.")}
         {num("codeTries", "Wrong Tries for One Code", "3 to 10. Today 5.")}
+        {num("codeSends", "Codes per 10 Minutes", "How many codes one person can ask for in 10 minutes. 3 to 10. Today 5.")}
         {num("sessionHours", "Hours a Sign-in Lasts", "1 to 24. Today 12 (kept devices stay signed in).")}
       </div>
       <div className="space-y-2">
@@ -46,7 +49,7 @@ export default function SignInRulesForm({ initial, roles, ways }: { initial: Sig
             ))}
           </div>
         ))}
-        <p className="text-xs text-muted">Locked: the Owner may always sign in every way, so the Owner is never locked out. Each role keeps at least one way.</p>
+        <p className="text-xs text-muted">Locked: the Owner may always sign in every way, so the Owner is never locked out; passwords need at least 10 characters. Each role keeps at least one way.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => saveSignInRulesAction(f))}>{pending ? "Saving..." : "Save"}</button>

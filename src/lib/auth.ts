@@ -21,7 +21,6 @@ export const SESSION_COOKIE = "hup_admin";
 import { roleMayUse, signInNumbers, signInSettings } from "@/lib/sign-in-rules";
 /** Item 64 (Dec 2, 2026): the sign-in numbers from Admin (All Settings, Sign-in), within safe limits; today's to start. */
 const signInNums = async () => signInNumbers(await signInSettings());
-const MAX_SENDS_PER_10_MIN = 5;
 /** A session kept signed in has no end of its own (signed out or removed only); this is just a far date. */
 const KEPT_YEARS = 50;
 const SHORT_SESSION_HOURS = 12;
@@ -158,7 +157,7 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
     return { ok: false, message: DAY_LIMIT_MESSAGE };
   }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
-  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
+  if ((recent.rows[0] as { n: number }).n >= (await signInNums()).codeSends) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "email" });
     return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
   }
@@ -276,7 +275,7 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
     return { ok: false, message: DAY_LIMIT_MESSAGE };
   }
   const recent = await db.execute(sql`SELECT COUNT(*)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > now() - interval '10 minutes'`);
-  if ((recent.rows[0] as { n: number }).n >= MAX_SENDS_PER_10_MIN) {
+  if ((recent.rows[0] as { n: number }).n >= (await signInNums()).codeSends) {
     await audit("login.code_limit", staff.userId, { role: staff.role, by: "text" });
     return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
   }

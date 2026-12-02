@@ -58,3 +58,36 @@ describe("Bookkeeping > Invoices", () => {
     expect(page).toContain('d.kind === "invoice" && d.status === "open" && d.balanceCents > 0 ? (');
   });
 });
+
+describe("parked: the customer's invoice for a cancelled booking (Abraham's open question)", () => {
+  it("starts as today and is a draft: nothing changes even with 'nothing more owed' picked", async () => {
+    const { CANCELLED_INVOICE_APPROVED, cancelledInvoiceZero } = await import("@/lib/invoices");
+    const { SETTING_DEFAULTS, saveSetting } = await import("@/lib/settings");
+    expect(SETTING_DEFAULTS.invoiceCancelledBooking).toBe("asToday");
+    expect(CANCELLED_INVOICE_APPROVED).toBe(false);
+    expect(cancelledInvoiceZero("nothingOwed")).toBe(false);
+    await saveSetting("invoiceCancelledBooking", "nothingOwed");
+    const id = await bookingInvoice("CANCELLED");
+    const d = (await docDetail(id))!;
+    expect(d.balanceCents).toBe(10000);
+    expect(d.cancelled).toBe(false);
+    await saveSetting("invoiceCancelledBooking", "asToday");
+  });
+  it("once approved, 'nothing more owed' applies and 'as today' never does", async () => {
+    const { cancelledInvoiceZero } = await import("@/lib/invoices");
+    expect(cancelledInvoiceZero("nothingOwed", true)).toBe(true);
+    expect(cancelledInvoiceZero("asToday", true)).toBe(false);
+  });
+  it("the invoice shows the grey badge only for a cancelled booking; Admin card is Owner only and says draft", () => {
+    const doc = readFileSync("src/components/InvoiceDocument.tsx", "utf8");
+    expect(doc).toContain('doc.kind === "invoice" && d.cancelled ? (');
+    const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
+    const card = page.slice(page.indexOf("async function CancelledInvoice"), page.indexOf("async function SettingsTab"));
+    expect(card).toContain('me?.role !== "owner"');
+    expect(card).toContain("data-cancelled-invoice-draft");
+    const actions = readFileSync("src/app/admin/(app)/bookkeeping/actions.ts", "utf8");
+    const save = actions.slice(actions.indexOf("export async function saveCancelledInvoiceAction"), actions.indexOf("export async function saveRefundSwitchesAction"));
+    expect(save).toContain('me?.role !== "owner"');
+    expect(save).toContain("bookAudit(");
+  });
+});

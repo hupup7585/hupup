@@ -16,7 +16,8 @@ describe("public email: info@hupupattractions.com everywhere (Abraham, Nov 10, 2
     expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("publicEmail(process.env");
     for (const f of ["src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/sms-terms/page.tsx"]) {
       const s = readFileSync(f, "utf8");
-      expect(s, f).toMatch(/\{(?:v2 \? email : )?publicEmail\(\)\}/); // SMS Terms v2 (preview) uses the email that works today
+      // SMS Terms keeps the public email; Privacy and Terms show the website's email from Admin (item 68), which starts as it
+      expect(s, f).toMatch(f.includes("sms-terms") ? /\{(?:v2 \? email : )?publicEmail\(\)\}/ : /\{contact\.email\}/);
       expect(s, f).not.toContain('"hupupattractions@gmail.com"');
     }
     const home = readFileSync("src/app/page.tsx", "utf8");

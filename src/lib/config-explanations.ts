@@ -166,6 +166,51 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers who hung up with items in the cart and call again.",
     ifChanged: "Older carts are offered or not.",
   },
+  phoneCheckoutDirectionsOn: {
+    what: "On (default): checkout asks for special delivery instructions (box 34). Off: the question is skipped, as when no key is pressed. While box 34 offers the Setup service it always plays.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers are asked for delivery instructions or not.",
+  },
+  phoneCheckoutBreakdownOn: {
+    what: "On (default): after the total, the phone reads the breakdown of the total (box 56: \"That includes ...\", each rental type and delivery). Off: the total only. It changes what is read, never an amount.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers hear the breakdown or the total only.",
+  },
+  phoneAddressLookupOn: {
+    what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers are offered their address from the directory or not.",
+  },
+  phoneErrorLine: {
+    what: "The recording slot said when a phone step fails on our side (a database or server problem). Default tech_error, today's line.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
+  },
+  phoneErrorAction: {
+    what: "What the phone does after that line: hang up (default, after the goodbye lines), ring the operator, voicemail or the main menu. If the next step fails again in the same call, the call ends.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers are sent to the chosen place instead of being hung up on.",
+  },
+  phoneUnknownStepLine: {
+    what: "The recording slot said when the phone is asked for a step that does not exist (for example an old link after a change). Default went_wrong, today's line.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers hear the chosen line instead.",
+  },
+  phoneUnknownStepAction: {
+    what: "Where the phone goes after an unknown step: the main menu (default), the operator, voicemail or hang up.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers go to the chosen place instead of the main menu.",
+  },
+  hotlineVoiceRate: {
+    what: "How fast the computer voice says lines that have no recording: 1 is normal (today), 0.75 is a quarter slower, 1.5 is half again as fast. Recorded lines and household names (their own speed) are not changed.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear those lines faster or slower.",
+  },
+  hotlineVoice: {
+    what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear another voice for lines that have no recording, next to the recordings made in Puck.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
@@ -440,6 +485,31 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Reports page and the Excel or CSV downloads.",
     ifChanged: "The Reports page lists the reports at once; a report turned off cannot be downloaded.",
   },
+  depositWordsDraft: {
+    what: "The Owner's draft of the words customers read about a deposit and the balance due. Customers never see a draft.",
+    where: "Staff only: Settings, Deposit.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the deposit is connected.",
+  },
+  depositWords: {
+    what: "The approved deposit words (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: the payment page and the receipt, once the deposit is connected. Set in Settings, Deposit.",
+    ifChanged: "Once the deposit is connected, customers read the new words.",
+  },
+  orderPrefixWordsDraft: {
+    what: "The Owner's draft of how customers see the order number with its prefix. Customers never see a draft.",
+    where: "Staff only: Settings, Order Number.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the prefix is connected.",
+  },
+  orderPrefixWords: {
+    what: "The approved words for how customers see the order number (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: texts, emails, the payment page and receipts, once the prefix is connected. Set in Settings, Order Number.",
+    ifChanged: "Once the prefix is connected, customers see the order number this way.",
+  },
+  customBookReports: {
+    what: "Bookkeeping reports the Owner made on Bookkeeping, Reports: each starts from a built-in bookkeeping report, with chosen columns in a chosen order.",
+    where: "Staff only: Bookkeeping, Reports, and the Excel or CSV downloads. Whoever may use Bookkeeping may download them.",
+    ifChanged: "The list shows at once; a report turned off cannot be downloaded.",
+  },
   booksAgingDays: {
     what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
     where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
@@ -460,6 +530,18 @@ const OTHER: Record<string, Explanation> = {
     what: "Shows the accountant said OK to the Owner's 1099 amount. Without it the law's amount is used.",
     where: "Staff only: Bookkeeping, Settings.",
     ifChanged: "Off: the law's 1099 amount is used again.",
+    askAccountant: true,
+  },
+  booksSalesTaxFrequency: {
+    what: "How often sales tax is filed: every quarter (New York's periods, today) or once a year (only when New York State assigned it). Once a year needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, Sales Tax tab, the reports and the reminders. Set in Bookkeeping, Settings.",
+    ifChanged: "The Sales Tax tab, the reports and the reminders show one period from March to February, due March 20.",
+    askAccountant: true,
+  },
+  booksTaxAccountantOk: {
+    what: "Shows the accountant said OK to filing sales tax once a year. Without it the quarterly periods are used.",
+    where: "Staff only: Bookkeeping, Settings.",
+    ifChanged: "Off: the quarterly periods are used again.",
     askAccountant: true,
   },
   pronunciations: {
@@ -491,6 +573,11 @@ const OTHER: Record<string, Explanation> = {
     what: "How many hours a normal Admin sign-in lasts before signing in again. 12 to start (1 to 24). A device kept signed in is not affected.",
     where: "Staff only: every Admin screen. Set on the Staff page, Sign-In Rules.",
     ifChanged: "Sign-ins after the change last the new number of hours. Turning off Keep signed in for a role shortens its kept sign-ins to this number.",
+  },
+  signInCodeSends: {
+    what: "How many sign-in codes (texted or emailed) one person can ask for in 10 minutes. 5 to start (3 to 10).",
+    where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-in Rules.",
+    ifChanged: "The next code asked for counts against the new number.",
   },
   signInWays: {
     what: "Which ways each role may sign in: password, emailed code, texted code. To start: the Secretary all three, delivery drivers texted code only. Locked: the Owner may always use every way.",
@@ -1558,6 +1645,31 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers on the page they come back to after the secure card page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteNavLinks: {
+    what: "The website's menu links, one per line as name | address, in the order shown (now: Home | /#top, Our Rentals | /#rentals, How It Works | /#how-it-works, Service Area | /#service-area, Hours | /#hours, Contact Us | /#contact). Add a line to add a link, delete a line to remove it, move lines to reorder. Addresses: a page or section of this website (starting with /) or a secure link (https://). Up to 8. Locked, with the reason: the footer's Privacy Policy, text message terms and Text Updates links always stay (the texting approval needs them on every page).",
+    where: "Website visitors, in the menu at the top of every page (and the phone menu) and the footer's first column. A link to a home page section you turned off simply scrolls nowhere.",
+    ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
+  },
+  siteBusinessPhone: {
+    what: "The phone number the website shows and dials when tapped (now (845) 777-7585). Write it like (845) 777-7585. This changes the website only: every website page and its Google and share details (including the Privacy and Terms contact lines and the page-not-found screen). Kept on the hotline number, with the reason: the text message terms page (it must match the texting registration), the pay page and the page after paying (the pay line), and the error screen shown when the site itself breaks (it cannot read Admin then). The phone line itself, texts and emails keep the hotline number.",
+    where: "Website visitors: the top of every page, Call to Book, Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessEmail: {
+    what: "The email address the website shows and opens when tapped (now info@hupupattractions.com). The website only (including the Privacy and Terms contact lines and the page-not-found screen): the text message terms page, the pay pages, texts, emails and invoices keep their own.",
+    where: "Website visitors: Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessAddress: {
+    what: "A business address to show on the website, in Contact Us and in the page's business details for Google. Empty (now): no address is shown, as today.",
+    where: "Website visitors, in Contact Us on the home page, once you add one.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteContactAddressLabel: {
+    what: "The small label above the address in Contact Us (\"Address\"); shown only when an address is set. Always shown in Title Case.",
+    where: "Website visitors, in Contact Us on the home page, once an address is set.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
   siteHeroCallButton: {
     what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
     where: "Website visitors, at the top of the home page.",
@@ -1623,6 +1735,56 @@ const OTHER: Record<string, Explanation> = {
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
   },
+  legalPrivacyText: {
+    what: "The whole Privacy Policy page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Privacy Policy page, exactly.",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalPrivacyDate: {
+    what: "The date shown at the top of the Privacy Policy page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsText: {
+    what: "The whole Terms and Conditions page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Terms and Conditions page, exactly. Customers who accept the Terms accept this text; until Payments, New booking and the phone are connected to it, they keep recording today's Terms text.",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsDate: {
+    what: "The date shown at the top of the Terms and Conditions page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsText: {
+    what: "The whole text message terms page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's text message terms page, exactly. The texting approval (A2P registration) lists this page: a change here may also need to be sent to the texting provider.",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsDate: {
+    what: "The date shown at the top of the text message terms page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  termsLiveOn: {
+    what: "Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: until then they keep today's Terms setting, so turn this on together with them.",
+    where: "Website visitors: the Terms and Conditions page (/terms), the footer link and Google's list of pages.",
+    ifChanged: "The website changes within about an hour. Not customer words; every change is in the history and Undo puts back the setting before.",
+  },
+  siteLogoUrl: {
+    what: "The logo at the top of every website page. Empty (now): today's Hup Up Attractions logo. To change it: a secure link (https://) to the picture, ending in .png, .jpg, .webp or .svg. Uploading a picture here: not yet (Needs Claude to connect); a link works now.",
+    where: "Website visitors, at the top of every page, and the logo Google shows with the business.",
+    ifChanged: "Look at it on the Website preview first. The website shows the new logo within about a minute of publishing; Undo puts back the logo before.",
+  },
+  siteColors: {
+    what: "The website's four brand colors, one per line as name and code: yellow #FFD84D (buttons, the call band), sky #8CCBFF (the top of the page, Service Area), deep #123D73 (the navy words and borders), tint #EEF7FF (light section backgrounds). Now: today's colors. Locked, with the reason: a change is refused when words would be hard to read (it needs 4.5 to 1: navy words on white, the tint, sky blue and yellow; white words on navy; and the softer section labels).",
+    where: "Website visitors, on every website page (the pay page and the page after paying keep their own colors).",
+    ifChanged: "Look at the colors on the Website preview first (Abraham's rule for anything visual). The website changes within about a minute of publishing; Undo puts back the colors before.",
+  },
+  sitePages: {
+    what: "Your own website pages, for example party tips or a holiday notice. Each page is a block; put a line with only --- between pages. The first line of a block is: name | Title | on or off | menu or no menu (for example: party-tips | Party Tips | on | menu); the lines under it are the page's text, a blank line between paragraphs. The name is the page's address (hupupattractions.com/p/name). The order of the blocks is the order in the menu. Up to 10 pages; each title must be different from every other page's (Google needs it). Now: no pages. Pictures on these pages: not yet (Needs Claude to connect a picture upload).",
+    where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. The menu links to a hidden section simply scroll nowhere, so hide only what you do not want.",
@@ -1663,6 +1825,31 @@ const OTHER: Record<string, Explanation> = {
     what: "Older setting for the staff accept words. The announcement now comes from each line's settings.",
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
+  },
+  phoneZipMenu: {
+    what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Once the zip menu says the new list, callers press the new keys for the towns.",
+  },
+  phoneEmailEndings: {
+    what: "The email endings a caller picks by key when the catalog is sent by email: the first ending is key 1 and so on, and the next key types another ending. Up to 8. Today: gmail.com, outlook.com, yahoo.com and icloud.com. The ending menu is one line that says each ending and its key, so a changed list is used only once that line's approved words name exactly these endings and keys.",
+    where: "Main-menu key 8, catalog by email, on the keypad.",
+    ifChanged: "Once the ending menu says the new list, callers press the new keys for the endings.",
+  },
+  phoneWithheldList: {
+    what: "What a hidden number shows as, one per line: words Twilio sends for a hidden number (anonymous, private and so on) and numbers that stand for one. A blank caller number always counts. A withheld line in the block list blocks all of these.",
+    where: "Callers with a hidden number, when the block list has a withheld line.",
+    ifChanged: "Callers whose number shows as an added line are treated as withheld; a removed one reaches the hotline as a normal number.",
+  },
+  phoneBlockedAction: {
+    what: "What a blocked caller gets: a busy signal (default, the call is never answered), a recording and then the end of the call, or the voicemail.",
+    where: "Callers on the block list.",
+    ifChanged: "Blocked callers are answered with the chosen line or the voicemail instead of a busy signal.",
+  },
+  phoneBlockedLine: {
+    what: "The recording slot said to a blocked caller when the choice is a line. Empty means a busy signal.",
+    where: "Callers on the block list, when they get a line.",
+    ifChanged: "Blocked callers hear this line before the call ends.",
   },
   blockedCallers: {
     what: "Phone numbers that are blocked, one per line: an exact number, a pattern, or \"withheld\".",
@@ -1792,6 +1979,8 @@ const OTHER: Record<string, Explanation> = {
   closedDayOfferOn: { what: "Whether callers and staff are offered keeping an item from the day before a closed day to the day after (yes, as today).", where: "Phone, website and staff bookings for a closed day.", ifChanged: "No: a closed day is simply not bookable; nothing else is offered." },
   closedDayHolidayTimes: { what: "On Chanukah and Chol Hamoed, an item kept over a closed day costs this many times its own day price (2 to start, 1 to 3).", where: "Bookings kept over a closed day in Chanukah or Chol Hamoed.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
+  invoiceTermsDays: { what: "How many days a customer has to pay a new invoice, to start with (0 = due now).", where: "New invoices in Bookkeeping and Send invoice on an order.", ifChanged: "New invoices get a later due date; each invoice can still be changed when it is made." },
+  invoiceCancelledBooking: { what: "What the customer's invoice shows once its booking is cancelled (a draft until Abraham approves).", where: "The invoice page customers open and print.", ifChanged: "Nothing until approved; then a cancelled booking's invoice shows nothing more owed and a grey badge." },
   mutzeAloneDaysUse: { what: "How the Mutze Shabbos alone days charged are used in the price (a draft until Abraham approves).", where: "Bookings of Mutze Shabbos alone (picked up Sunday).", ifChanged: "Nothing until approved; then new bookings: days times the one-day price, with or without the Mutze Shabbos price." },
   holidayMutzeAloneDays: { what: "How many rental days are charged for Mutze Shabbos alone.", where: "Customers booking only Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
 };

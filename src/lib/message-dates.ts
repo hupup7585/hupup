@@ -10,11 +10,13 @@ export const MESSAGE_DATES_KEY = "messageDates";
 export type DateStyle = "en" | "both";
 
 export const MESSAGE_DATE_LIST = [
-  { id: "phone_pay_link", label: "Payment link text after a phone booking", channel: "Text" },
-  { id: "staff_pay_link", label: "Payment link text sent from Admin (new booking or the order page)", channel: "Text" },
-  { id: "payment_received", label: "Payment received: the confirmation", channel: "Text and email" },
-  { id: "paid_summary", label: "Payment received: the order details under it (delivery and pickup)", channel: "Text and email" },
-  { id: "owner_paid", label: "New paid order text to the Owner", channel: "Text" },
+  { id: "phone_pay_link", label: "Payment link text after a phone booking", channel: "Text", def: "en" },
+  { id: "staff_pay_link", label: "Payment link text sent from Admin (new booking or the order page)", channel: "Text", def: "en" },
+  { id: "payment_received", label: "Payment received: the confirmation", channel: "Text and email", def: "en" },
+  { id: "paid_summary", label: "Payment received: the order details under it (delivery and pickup)", channel: "Text and email", def: "en" },
+  { id: "owner_paid", label: "New paid order text to the Owner", channel: "Text", def: "en" },
+  // audit (Dec 2, 2026): the order details emailed to the Owner have always shown both dates; now a choice, both by default
+  { id: "owner_email", label: "New paid order email to the Owner (the order details)", channel: "Email", def: "both" },
 ] as const;
 export type MessageDateId = (typeof MESSAGE_DATE_LIST)[number]["id"];
 
@@ -44,7 +46,8 @@ export const checkMessageDatesSetting = (raw: string) => {
 /** Hebrew too for this message? From the saved setting (a broken value = English, as today). */
 export function hebrewOn(id: MessageDateId, raw: unknown): boolean {
   const r = parseMessageDates(typeof raw === "string" ? raw : "");
-  return r.ok && r.value[id] === "both";
+  const def = MESSAGE_DATE_LIST.find((m) => m.id === id)?.def ?? "en";
+  return ((r.ok ? r.value[id] : undefined) ?? def) === "both";
 }
 
 /** The date for one message as the Owner set it. */
@@ -59,7 +62,7 @@ export async function dateFor(id: MessageDateId): Promise<(iso: string) => strin
   return (iso: string) => messageDate(iso, on);
 }
 
-/** Any message with the Hebrew date (for the feature switches list). */
+/** Any customer message with the Hebrew date (for the feature switches list); the Owner's email has had both from the start. */
 export function anyHebrew(raw: unknown): boolean {
-  return MESSAGE_DATE_LIST.some((m) => hebrewOn(m.id, raw));
+  return MESSAGE_DATE_LIST.some((m) => m.def === "en" && hebrewOn(m.id, raw));
 }

@@ -74,6 +74,8 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
       section: "Pay page and after paying",
       items: [p("Line under the heading", (w) => w.pay.reviewTitle), p("Button", (w) => w.pay.button), p("Button while opening", (w) => w.pay.buttonPending), p("Line under the button", (w) => w.pay.secureLine), p("Not waiting for payment", (w) => w.pay.notWaiting), p("After paying: heading", (w) => w.pay.paidThanks), p("After paying: line", (w) => w.pay.paidBeingConfirmed), p("Card did not go through: heading", (w) => w.pay.failedTitle), p("Card did not go through: line", (w) => w.pay.failedLine)],
     },
+    { section: "Business details (every page)", items: [p("Phone", (w) => w.business.phone), p("Email", (w) => w.business.email), p("Address (empty = none)", (w) => w.business.address || "(none)"), p("Label above the address", (w) => w.business.addressLabel)] },
+    { section: "Menu links (every page and the footer)", items: [p("Links, in order", (w) => w.nav.map(([l, h]) => `${l} | ${h}`).join("\n"))] },
     { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact), p("Short description", (w) => w.footerBlurb)] },
   ];
 }

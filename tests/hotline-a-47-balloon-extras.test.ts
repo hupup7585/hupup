@@ -65,11 +65,11 @@ describe("Hotline A item 47: balloons added in Admin", () => {
     // the recorded keys never move: 1 alone is still the Soft Hop
     expect(redirect(await call("balloon-pick", {}, `c=${c}&k=1`))).toBe(`balloon?p=${soft}`);
   });
-  it("live line: nothing changes until Abraham approves the line (no added lines; 13 is not a choice)", async () => {
+  it("live line (Hotline item 47, Abraham, Dec 2, 2026): an added balloon is read by the hotline voice and 13 books it", async () => {
     process.env.VERCEL_ENV = "production";
     const text = said(await call("balloons", {}, `c=${c}`));
-    expect(text).not.toContain("Splash Castle");
+    expect(text).toContain("For the Splash Castle, press 13.");
     const xml = await call("balloon-pick", {}, `c=${c}&k=13`);
-    expect(redirect(xml)).toBe(`balloons?c=${c}`);
+    expect(redirect(xml)).toMatch(/^date\?p=\d+$/);
   });
 });
