@@ -85,6 +85,7 @@ import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-li
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
+import { silencePath } from "./silence";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
@@ -266,7 +267,7 @@ function byeSplit(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: s
       liveLine(ctx.prompts, byeLeadKey(key));
       say(target, lead);
     }
-    target.play(`${config.baseUrl()}${BYE_GAP_FILE}`);
+    target.play(`${config.baseUrl()}${pauseFile(target, "timerByeGapMs", BYE_GAP_FILE)}`);
   }
   sp(target, ctx, BYE_FOR_NOW_KEY);
 }
@@ -459,6 +460,8 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** Item 8: the response each key wait belongs to (so a pause inside a menu reads this request's Admin lengths). */
+const GATHER_OF = new WeakMap<object, VR>();
 /** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
 const NO_KEY = new WeakMap<object, NoKeyRules>();
 /** This request played the wrong-key line (counted after the step, item 3). */
@@ -2176,13 +2179,23 @@ async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "enter
  */
 export const SHORT_PAUSE_FILE = "/audio/pause-750ms.wav";
 function shortPause(target: VR | Gather) {
-  target.play(`${config.baseUrl()}${SHORT_PAUSE_FILE}`);
+  target.play(`${config.baseUrl()}${pauseFile(target, "timerShortPauseMs", SHORT_PAUSE_FILE)}`);
 }
 
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
-  target.play(`${config.baseUrl()}${HALF_PAUSE_FILE}`);
+  target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
+}
+
+/**
+ * New plan 9A item 8 (Abraham, Dec 2, 2026): each fixed pause's length from Admin, in milliseconds. Today's length plays
+ * today's file; another length plays a silent clip of exactly that length (src/lib/ivr/silence.ts).
+ */
+function pauseFile(target: VR | Gather, key: "timerHalfPauseMs" | "timerShortPauseMs" | "timerByeGapMs", file: string): string {
+  const owner = (isGather(target) ? GATHER_OF.get(target) : target) as VR | undefined;
+  const ms = owner ? T(owner, key) : PHONE_TIMERS.find((t) => t.key === key)!.default;
+  return ms === PHONE_TIMERS.find((t) => t.key === key)!.default ? file : silencePath(ms);
 }
 
 /** The website hours lines, as spoken: "11:30 AM - 7:00 PM" -> "11:30 AM to 7:00 PM", one sentence per line. */
@@ -7848,6 +7861,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   vr.gather = ((attrs?: Parameters<typeof gather0>[0]) => {
     const g = gather0(attrs);
     LAST_GATHER.set(vr, g);
+    GATHER_OF.set(g, vr);
     return g;
   }) as typeof vr.gather;
   const allSettings = (await getSettings()) as Record<string, unknown>;
