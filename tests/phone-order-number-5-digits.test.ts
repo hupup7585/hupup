@@ -35,7 +35,9 @@ beforeAll(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   const [c] = await db.insert(schema.customers).values({ name: "Klein, Sara", phone: "+18455550571" }).returning();
   const base = { status: "CONFIRMED" as const, channel: "PHONE" as const, customerId: c.id, eventDate: "2026-12-14", pickupDate: "2026-12-15", subtotalCents: 20000, totalCents: 20000, paidCents: 20000 };
-  oldId = (await db.insert(schema.orders).values(base).returning())[0].id;
+  // explicit ids for both: Admin's migration 0118 moves the id sequence to 10000, so an order without an id would itself
+  // take 10001; an old 4-digit order (id 438, order 1438) next to the first new one (id 10001, order 11001)
+  oldId = (await db.insert(schema.orders).values({ ...base, id: 438 }).returning())[0].id;
   await db.insert(schema.orders).values({ ...base, id: NEW_ID });
 });
 
