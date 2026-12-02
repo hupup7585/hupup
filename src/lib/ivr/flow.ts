@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config, safeVoice } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonSlots, balloonSizes, balloonKeyWords, digitWords, slotForKey, slotRecorded } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -527,9 +527,6 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
 /** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
 const VM_RULES = new WeakMap<object, VmBoxRules>();
-/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
-const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
-const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -3054,10 +3051,6 @@ type Handler = (ctx: Ctx, vr: VR) => Promise<VR> | VR;
 /** The date screens' keys (Hotline A item 44): 4 digits; star ends the entry at once; the step always answers. */
 const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "*", actionOnEmptyResult: true });
 
-/** Hotline A item 47: the Admin-added balloons (keys 13 and on) are offered once their line may play: on preview, or on
- *  live once Abraham approves balloon_extra. */
-const balloonExtrasOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "balloon_extra"));
-
 /**
  * Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): the same Setup service and price as the pay page
  * (src/lib/setup-addon.ts): the Services price for the first item, the Additional item price for each other item, and
@@ -4353,17 +4346,18 @@ const handlers: Record<string, Handler> = {
     const f = ctx.query.get("f") ?? undefined;
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
+    // Hotline item 47: the list from Admin (Catalog, in the Phone settings order); today's list by default
+    const slots = balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(Number(c)));
     await playMenu(g, ctx, "balloons", (g) => {
-      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
-      for (const b of menu) {
-        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
-        // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
-        sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
-        sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
-        sp(g, ctx, `balloon_key_${b.key}` as PromptKey);
+      for (const x of slots) {
+        if (x.off || !items.some((p) => p.id === x.productId)) continue; // off, not in Catalog, or not free that date: not read
+        if (slotRecorded(x)) {
+          // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
+          sp(g, ctx, `balloon_name_${x.number}` as PromptKey);
+          sp(g, ctx, `balloon_num_${x.number}` as PromptKey);
+          sp(g, ctx, `balloon_key_${x.key}` as PromptKey);
+        } else sp(g, ctx, "balloon_extra", { item: x.name, key: x.key }); // no recording: the hotline voice, the same words
       }
-      // Hotline A item 47: balloons added in Admin, keys 13 and on (preview only until Abraham approves balloon_extra)
-      if (balloonExtrasOn(ctx)) for (const x of extraBalloons(items)) spPreviewDraft(g, ctx, "balloon_extra", { item: x.product.name, key: x.key });
     });
     return bookNoInput(vr, ctx, "balloons", { c, f });
   },
@@ -4375,9 +4369,10 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "balloons", { c, f });
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     if (d === "0") return back(vr, "cart", { c, f }); // "To go to your shopping cart, press 0."
-    // Hotline A item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
-    if (d !== "1" && /^[2-9]$/.test(d) && balloonExtrasOn(ctx)) {
-      const last = BALLOON_MENU.length + extraBalloons(await listItems(Number(c), f ?? null)).length;
+    // Hotline item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
+    if (d !== "1" && /^[2-9]$/.test(d)) {
+      const slots = balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(Number(c)));
+      const last = Math.max(0, ...slots.filter((x) => !x.off).map((x) => Number(x.key)));
       if (Number(d) * 10 <= last) {
         vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f, k: d }), method: "POST", actionOnEmptyResult: true });
         return back(vr, "balloon-pick", { c, f, k: d });
@@ -4405,7 +4400,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
+    const p = slotForKey(k, balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(c)), await listItems(c, f ?? null)); // item 47
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -8239,7 +8234,6 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
-  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();

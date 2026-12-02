@@ -3,32 +3,37 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { saveSetting } from "@/lib/settings";
+import { getSettings, saveSetting } from "@/lib/settings";
 import { msgQuery } from "@/lib/url-message";
 import { undoLastSettingsChange } from "@/lib/undo-settings";
-import { BALLOON_MENU } from "@/lib/ivr/balloon-menu";
+import { balloonSlots } from "@/lib/ivr/balloon-menu";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 
 /*
- * New plan 9C item 22 (Abraham, Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are
- * read. Owner only; saved in the settings history; Undo on the page. No new wording: every balloon keeps its recorded
- * name, item number and "press N." lines.
+ * New plan 9C item 22 and Hotline item 47 (Abraham, Dec 2, 2026): the order of the jumping balloons on the phone and
+ * which are read: the 12 recorded ones and every balloon added in Catalog. Owner only; saved in the settings history;
+ * Undo on the page. No new wording: the recorded ones keep their recorded lines at keys 1 to 12.
  */
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "bm")}#balloons`);
 
 export async function saveBalloonListAction(form: FormData) {
   const owner = await requireOwner();
-  const rows: { number: string; pos: number }[] = [];
-  for (const [i, b] of BALLOON_MENU.entries()) {
-    const raw = String(form.get(`pos-${b.number}`) ?? "").trim();
-    const pos = raw ? Number(raw) : i + 1;
-    if (!(Number.isInteger(pos) && pos >= 1 && pos <= BALLOON_MENU.length)) back(`Not saved: each place must be a whole number from 1 to ${BALLOON_MENU.length}.`);
-    rows.push({ number: b.number, pos });
+  const now = (await getSettings()) as Record<string, unknown>;
+  const slots = balloonSlots(now, await balloonCategoryProducts());
+  const n = slots.length;
+  const rows: { id: string; pos: number }[] = [];
+  for (const x of slots) {
+    const raw = String(form.get(`pos-${x.id}`) ?? "").trim();
+    const pos = raw ? Number(raw) : Number(x.key);
+    if (!(Number.isInteger(pos) && pos >= 1 && pos <= n)) back(`Not saved: each place must be a whole number from 1 to ${n}.`);
+    rows.push({ id: x.id, pos });
   }
-  if (new Set(rows.map((r) => r.pos)).size !== rows.length) back("Not saved: two balloons have the same place. Give each balloon its own place from 1 to 12.");
-  const order = [...rows].sort((a, b) => a.pos - b.pos).map((r) => r.number);
-  const off = BALLOON_MENU.filter((b) => form.get(`on-${b.number}`) !== "on").map((b) => b.number);
-  const asRecorded = order.every((n, i) => n === BALLOON_MENU[i].number) && !off.length;
-  await saveSetting("phoneBalloonList", asRecorded ? "" : JSON.stringify({ order, off }), owner.userId, "Phone settings: jumping balloons on the phone");
+  if (new Set(rows.map((r) => r.pos)).size !== rows.length) back(`Not saved: two balloons have the same place. Give each balloon its own place from 1 to ${n}.`);
+  const order = [...rows].sort((a, b) => a.pos - b.pos).map((r) => r.id);
+  const off = slots.filter((x) => form.get(`on-${x.id}`) !== "on").map((x) => x.id);
+  const defaultOrder = balloonSlots({}, await balloonCategoryProducts()).map((x) => x.id); // today: the 12 as recorded, then Catalog order
+  const same = !off.length && order.every((id, i) => id === defaultOrder[i]);
+  await saveSetting("phoneBalloonList", same ? "" : JSON.stringify({ order, off }), owner.userId, "Phone settings: jumping balloons on the phone");
   revalidatePath("/admin/phone/settings");
   back("Saved. It is live from the next call.");
 }
