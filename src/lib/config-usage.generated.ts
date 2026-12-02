@@ -812,6 +812,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/mutze-price.ts"
  ],
+ "invoiceCancelledBooking": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/invoices.ts"
+ ],
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",

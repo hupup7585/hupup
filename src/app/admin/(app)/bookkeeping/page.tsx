@@ -98,6 +98,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} />}
       {tab === "settings" && <RefundSwitches />}
+      {tab === "settings" && <CancelledInvoice />}
     </div>
   );
 }
@@ -835,6 +836,25 @@ async function RefundSwitches() {
             the wording you approved on Nov 15, 2026. Off: the button says it is turned off; the customer link can still be copied.
           </span>
         </div>
+        <Save />
+      </form>
+    </Card>
+  );
+}
+
+/** Books audit Dec 2, 2026 (parked, Abraham's open question): a cancelled booking's invoice. Owner only; a draft. */
+async function CancelledInvoice() {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (me?.role !== "owner") return null;
+  const v = String((await getSettings()).invoiceCancelledBooking ?? "asToday");
+  const { CANCELLED_INVOICE_APPROVED, CANCELLED_BADGE_DRAFT } = await import("@/lib/invoices");
+  return (
+    <Card title="A Cancelled Booking's Invoice (Owner)" note="Cancelling a booking does not void its invoice. This sets what the customer's invoice shows after that.">
+      <form action={A.saveCancelledInvoiceAction} className="space-y-3" data-cancelled-invoice>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="asToday" defaultChecked={v !== "nothingOwed"} /><span><b>As today</b>: the invoice keeps its balance due and the Unpaid badge.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="nothingOwed" defaultChecked={v === "nothingOwed"} /><span><b>Nothing more owed</b>: balance due $0.00 and a grey &ldquo;{CANCELLED_BADGE_DRAFT}&rdquo; badge.</span></label>
+        {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
         <Save />
       </form>
     </Card>
