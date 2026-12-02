@@ -243,6 +243,9 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
 export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } = {}) {
   try {
     if (cents <= 0) return;
+    // Books audit Dec 2, 2026: the Owner's added towns are read before the transaction (a read outside it, while it holds
+    // the connection, would wait for it)
+    const extraTowns = await ownerCountyTowns();
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
     // check (read, then insert) and booked the income twice. The check and the insert now run as one step per order.
     await db.transaction(async (db) => {
@@ -310,7 +313,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
         orderId,
         ref: ref ?? null,
-        county: countyFor(o.deliveryAddress),
+        county: countyFor(o.deliveryAddress, extraTowns),
         taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0), // tax exempt order (Nov 29, 2026)
         source: "auto",
         // deep check Nov 29 T7: a payment recorded on the booking's invoice keeps the invoice, check number and note
@@ -345,12 +348,23 @@ const COUNTY_TOWNS: Record<string, string[]> = {
   Rockland: ["monsey", "spring valley", "new city", "suffern", "airmont", "pomona", "nanuet", "haverstraw", "stony point", "pearl river", "new square", "kaser", "wesley hills", "chestnut ridge", "hillburn", "sloatsburg", "nyack", "valley cottage", "congers", "tappan", "orangeburg", "blauvelt", "west nyack", "garnerville", "thiells", "montebello", "new hempstead", "viola"],
   Sullivan: ["monticello", "woodridge", "south fallsburg", "fallsburg", "liberty", "loch sheldrake", "kiamesha lake", "bloomingburg", "wurtsboro", "rock hill", "mountaindale", "hurleyville", "swan lake"],
 };
-export function countyFor(address: string | null | undefined): string {
+/** The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. */
+export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
+  try {
+    const { countyTowns } = await import("@/lib/books-settings");
+    return countyTowns((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  } catch {
+    return {};
+  }
+}
+export function countyFor(address: string | null | undefined, extra: Record<string, string[]> = {}): string {
   const a = ` ${(address ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ")} `;
   // Deep check Nov 30 21:00 E4: the town is the LAST town name in the address (it follows the street), so "12 Monroe
   // Ave, Spring Valley" is Rockland, not Orange from the street's name
   let best: { county: string; end: number } | null = null;
-  for (const [county, towns] of Object.entries(COUNTY_TOWNS))
+  // Books audit Dec 2, 2026: plus the towns the Owner added in Bookkeeping, Settings (booksCountyTowns)
+  const all: [string, string[]][] = [...Object.entries(COUNTY_TOWNS), ...Object.entries(extra)];
+  for (const [county, towns] of all)
     for (const t of towns) {
       const i = a.lastIndexOf(` ${t} `);
       if (i >= 0 && (!best || i + t.length > best.end)) best = { county, end: i + t.length };
@@ -669,7 +683,7 @@ export async function recordAutoMoneyOut(input: { kind: "refund" | "processor_fe
     let orderTax: { taxExempt?: boolean; county?: string } = {};
     if (input.kind === "refund" && input.orderId) {
       const [o] = await db.select({ taxCents: schema.orders.taxCents, subtotalCents: schema.orders.subtotalCents, deliveryAddress: schema.orders.deliveryAddress, taxExempt: schema.orders.taxExempt }).from(schema.orders).where(eq(schema.orders.id, input.orderId));
-      if (o) orderTax = { taxExempt: o.taxExempt || (o.taxCents === 0 && o.subtotalCents > 0), county: countyFor(o.deliveryAddress) };
+      if (o) orderTax = { taxExempt: o.taxExempt || (o.taxCents === 0 && o.subtotalCents > 0), county: countyFor(o.deliveryAddress, await ownerCountyTowns()) };
     }
     await addEntry(
       { entryDate: await firstOpenDate(date), kind: input.kind, category: input.category, amountCents: input.amountCents, ...(input.taxCents ? { taxCents: input.taxCents } : {}), ...orderTax, method: input.method, orderId: input.orderId ?? null, ref: input.ref, notes: input.notes ?? null, source: "auto" },
