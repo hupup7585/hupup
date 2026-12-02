@@ -485,7 +485,7 @@ export async function importStatementAction(f: FormData) {
     if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents);
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
     return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.`;
   });
 }
@@ -493,7 +493,7 @@ export async function importStatementAction(f: FormData) {
 export async function autoMatchAction() {
   return run("bank", async (userId) => {
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents);
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
     await bookAudit(userId, "auto_match", "book_bank_lines", null, { matched });
     return `${matched} line${matched === 1 ? "" : "s"} matched.`;
   });

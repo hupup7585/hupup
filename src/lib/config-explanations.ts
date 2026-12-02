@@ -410,6 +410,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  booksAgingDays: {
+    what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
+    where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
+    ifChanged: "The aging groups show with the new days at once. No entry changes.",
+  },
+  booksBankMatchDays: {
+    what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
+    where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
+    ifChanged: "The next match uses the new days. Lines already matched stay matched.",
+  },
+  books1099Cents: {
+    what: "The yearly amount paid to a person from which a 1099 is needed. Empty = the law's amount ($600 through 2025, $2,000 from 2026). Used only when the accountant's OK is ticked.",
+    where: "Staff only: Bookkeeping, Staff and 1099, and the 1099 report. Set in Bookkeeping, Settings.",
+    ifChanged: "The 1099 list marks people by the new amount.",
+  },
+  books1099AccountantOk: {
+    what: "Shows the accountant said OK to the Owner's 1099 amount. Without it the law's amount is used.",
+    where: "Staff only: Bookkeeping, Settings.",
+    ifChanged: "Off: the law's 1099 amount is used again.",
+  },
   pronunciations: {
     what: "Words the live voice says differently from how they are written, for example Chanukah said \"Hanukkah\" and Chol Hamoed said \"Hola moed\" (today's two).",
     where: "Callers: the live voice on the phone line, once Claude connects the list. Set in Phone, Pronunciation.",

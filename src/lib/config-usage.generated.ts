@@ -125,6 +125,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/pronunciation/actions.ts",
   "lib/pronunciation.ts"
  ],
+ "booksAgingDays": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "lib/books-settings.ts"
+ ],
+ "booksBankMatchDays": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "lib/books-settings.ts"
+ ],
+ "books1099Cents": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts"
+ ],
+ "books1099AccountantOk": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts"
+ ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
   "lib/deposit-rules.ts",

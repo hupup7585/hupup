@@ -47,6 +47,11 @@ export const SETTING_DEFAULTS = {
   statusLists: "{}",
   /** Item 73 (Abraham, Dec 2, 2026): pronunciations for the live voice; empty = today's two (src/lib/pronunciation.ts) */
   pronunciations: "",
+  /** Item 72 (Abraham, Dec 2, 2026): Bookkeeping numbers (src/lib/books-settings.ts). Empty = today's. */
+  booksAgingDays: "",
+  booksBankMatchDays: "5",
+  books1099Cents: "",
+  books1099AccountantOk: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",
