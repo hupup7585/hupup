@@ -2,6 +2,7 @@ import { Menu, Phone, X } from "lucide-react";
 import { CallButton, ICON_STROKE, Wordmark } from "./parts";
 import { MobileMenuClose } from "./MobileMenuClose";
 import { NAV_DEFAULT } from "@/lib/site-nav";
+import { titleCase } from "@/lib/title-case";
 
 /** Today's menu links (website plan item 67: the published list in Admin, Menu links, replaces them). */
 export const NAV = NAV_DEFAULT;
@@ -21,9 +22,9 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164, nav = NAV
           <Wordmark logoUrl={logoUrl} />
         </a>
         <nav aria-label="Main" className="hidden flex-1 items-center justify-evenly text-[15px] font-semibold text-hu-deep lg:-mx-4 lg:flex">
-          {nav.map(([label, href]) => (
-            <a key={href} href={href} className="whitespace-nowrap underline-offset-8 hover:underline">
-              {label}
+          {nav.map(([label, href], i) => (
+            <a key={`${i}-${href}`} href={href} className="whitespace-nowrap underline-offset-8 hover:underline">
+              {titleCase(label)}
             </a>
           ))}
         </nav>
@@ -44,9 +45,9 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164, nav = NAV
             </summary>
             <MobileMenuClose>
             <nav aria-label="Mobile" className="absolute right-0 top-14 w-64 rounded-2xl border-2 border-hu-deep bg-white p-2 shadow-[6px_6px_0_#123D73]">
-              {nav.map(([label, href]) => (
-                <a key={href} href={href} className="block rounded-xl px-4 py-3 text-lg font-semibold text-hu-deep hover:bg-hu-tint">
-                  {label}
+              {nav.map(([label, href], i) => (
+                <a key={`${i}-${href}`} href={href} className="block rounded-xl px-4 py-3 text-lg font-semibold text-hu-deep hover:bg-hu-tint">
+                  {titleCase(label)}
                 </a>
               ))}
               <a href={`tel:${phoneE164}`} className="hu-btn mt-2 w-full">

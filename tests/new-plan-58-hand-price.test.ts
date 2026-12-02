@@ -73,6 +73,19 @@ describe("switched on", () => {
     await refreshOrderTotals(id);
     expect((await order(id)).subtotalCents).toBe(9950);
   });
+  it("the pay page adds up to the new total, lower or higher than the items (Dec 2 audit)", async () => {
+    await on(true);
+    const { getOrderWithItems } = await import("@/lib/orders");
+    const { payBreakdown } = await import("@/lib/pay-breakdown");
+    for (const amount of ["99.50", "350"]) {
+      const id = await newOrder();
+      await setHandPriceAction(id, amount, "Price agreed on the phone");
+      const full = (await getOrderWithItems(id))!;
+      const b = payBreakdown([full as never]);
+      expect(b.totalDueCents).toBe(full.order.totalCents);
+      expect(b.days[0].lines.some((l) => l.label === "Rentals")).toBe(true); // the line the pay page already uses, no new words
+    }
+  });
   it("back to the usual price", async () => {
     await on(true);
     const id = await newOrder();

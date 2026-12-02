@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
 
 /*
  * Website plan item 67 (part 3, Abraham, Dec 2, 2026): the Owner's own pages, one Admin setting ("sitePages", customer
@@ -52,5 +57,18 @@ describe("the Owner's pages", () => {
     expect(route.match(/<h1/g)).toHaveLength(1);
     expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain(".filter((p) => p.on && p.inMenu).map((p) => [p.title, `/p/${p.slug}`]");
     expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain(".filter((p) => p.on).map((p) => `/p/${p.slug}`)");
+  });
+});
+
+describe("audit: Owner page titles against the search listing's published titles (both ways)", () => {
+  it("a page cannot take a title another page has now, and a search title cannot take an Owner page's", async () => {
+    vi.resetModules();
+    const { saveDraft, publishDraft } = await import("@/lib/config-versions");
+    const d = await saveDraft("seoPrivacyTitle", "Our Promise | Hup Up Attractions", null, "test");
+    await publishDraft("seoPrivacyTitle", d.id, null, { approveWords: true });
+    await expect(saveDraft("sitePages", "promise | Our Promise | on | menu\nSome text.", null, "test")).rejects.toThrow(/its own title: this is the title of the Privacy Policy page/);
+    const ok = await saveDraft("sitePages", "tips | Party Tips | on | menu\nBook early.", null, "test");
+    await publishDraft("sitePages", ok.id, null, { approveWords: true });
+    await expect(saveDraft("seoTermsTitle", "Party Tips | Hup Up Attractions", null, "test")).rejects.toThrow(/your page \/p\/tips/);
   });
 });
