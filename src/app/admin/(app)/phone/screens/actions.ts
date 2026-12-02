@@ -125,3 +125,16 @@ export async function discardScreensAction(fd: FormData) {
 export async function undoScreensAction(fd: FormData) {
   await draftAction(fd, (u) => undoScreens(u), "The screens from before the last publish are ready as a draft. Publish them to make them live.");
 }
+
+/** New plan 3A item 6: undo one published change on this screen; its lines and keys from before it become a draft. */
+export async function undoScreenChangeAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const version = Number(fd.get("version"));
+  if (!SCREENS[screen] || !Number.isInteger(version)) return back(screen, "err=Unknown change.");
+  const { undoScreenChange } = await import("@/lib/screen-history");
+  const r = await undoScreenChange(screen, version, o.userId);
+  if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);
+  revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
+  back(screen, `ok=${encodeURIComponent("The screen as it was before that change is now a draft. Press Make Live to put it on the phone line.")}`);
+}
