@@ -392,6 +392,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   </tr>
                 );
               })}
+              {/* New plan 3D item 8: on lists of 10 or more choices, keys 10, 11, 12 ... pick the item with that number */}
+              {["category", "balloons", "balloon-key", "remove"].includes(id) &&
+                ["10", "11", "12"].map((d) => (
+                  <tr key={d} data-key-two-digit={d}>
+                    <td className="td font-black">{d}</td>
+                    <td className="td"><b className="text-navy">As built:</b> the choice numbered {d} in the list, when the list has that many (the caller presses {d.split("").join(" then ")}; the phone waits {tv.timerTwoDigit} seconds for the second key).</td>
+                    <td className="td" />
+                  </tr>
+                ))}
               {/* New plan 3D item 3: star and pound stay as built and cannot be changed here */}
               <tr data-key-locked="star">
                 <td className="td font-black">*</td>
