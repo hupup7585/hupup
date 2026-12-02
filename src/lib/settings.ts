@@ -568,6 +568,8 @@ export const SETTING_DEFAULTS = {
   ringShowHotline8: false,
   /** Item 21: extensions the Owner added (one per line "number | name"); they need Claude to connect them to a key. */
   ringExtraLines: "",
+  /** Parked question (Dec 2, 2026): each added extension rings like one of the lines, JSON {number: line key}; blank = not connected */
+  ringExtraRoutes: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
   /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
