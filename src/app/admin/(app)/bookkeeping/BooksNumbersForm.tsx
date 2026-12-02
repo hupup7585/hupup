@@ -20,7 +20,7 @@ export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksN
         <label className="block">
           <span className="label">Aging Days</span>
           <input className="input" value={f.agingDays} onChange={(e) => setF({ ...f, agingDays: e.target.value })} />
-          <span className="mt-1 block text-xs text-muted">Where each &ldquo;days late&rdquo; group ends. Today 30, 60, 90 (1-30, 31-60, 61-90, 90+).</span>
+          <span className="mt-1 block text-xs text-muted">Where each &ldquo;days late&rdquo; group ends. Today 30, 60, 90 (1-30, 31-60, 61-90, 90+). Blank goes back to that.</span>
         </label>
         <label className="block">
           <span className="label">Bank Match Days</span>
