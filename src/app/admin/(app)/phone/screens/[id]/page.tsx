@@ -302,8 +302,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   ) : applyLayout(e.layouts[l], MENU_COMBOS[c] ?? []).join("|") === (MENU_COMBOS[c] ?? []).join("|") && wholeCurrent(c, overrides) ? (
                     <b className="text-[#13895C]">in use (plays instead of the lines above)</b>
                   ) : (
-                    <b className="text-[#C83A2F]" data-combo-outdated>Combined recording out of date: separate lines play</b>
+                    <b className="text-[#C83A2F]" data-combo-outdated>The combined recording no longer matches this screen. Make a new combined recording.</b>
                   )}
+                  {/* New plan 3C item 2: the lines this combined recording is meant to cover, in order */}
+                  <span className="mt-1 block text-xs text-muted" data-combo-covers={c}>
+                    Covers: {(MENU_COMBOS[c] ?? []).filter((x) => x !== "pause").map((x) => info(x).name).join(", then ")}.
+                  </span>
                 </span>
               ))}
             </div>
