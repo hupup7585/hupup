@@ -137,6 +137,16 @@ describe("the staff screens", () => {
     expect(page).toContain("staffDeliveryDay(o.event_date, o.delivery_time, mutzeCutoff)");
     expect(page).toContain("mutzeTimeLabel(o.event_date, o.delivery_time, mutzeCutoff)");
   });
+  it("the Orders list date filter: June 26 to June 26, 2027 has the after-midnight orders; June 27 has only the morning one", async () => {
+    const { listOrders } = await import("@/lib/admin-queries");
+    const sat = (await listOrders({ status: "ALL", from: SAT, to: SAT })).map((o) => o.id).sort();
+    expect(sat).toEqual([ids.booked, ids.typed, ids.sameDayPickup, ids.satEvening].sort());
+    const sun = (await listOrders({ status: "ALL", from: SUN, to: SUN })).map((o) => o.id);
+    expect(sun).toEqual([ids.sunday]);
+    const both = await listOrders({ status: "ALL", from: SAT, to: SUN });
+    expect(both).toHaveLength(5);
+    expect(await listOrders({ status: "ALL", from: SAT, to: SAT, limit: 2 })).toHaveLength(2); // the limit still holds
+  });
   it("the cut-off is editable in Admin > Offers (a morning time; anything else is refused)", () => {
     expect(readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8")).toContain('name="mutzeNightCutoff" type="time"');
     const act = readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8");

@@ -161,7 +161,9 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
   else if (f.status === "ALL" || !f.status) conds.push(sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)`); // hide abandoned phone carts
   else conds.push(sql`o.status = ${f.status}`);
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
-  if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): the list shows a Sunday delivery from midnight until
+  // the cut-off under the Saturday before, so a date filter reads one day further and keeps each order by that staff day
+  if (f.to) conds.push(sql`o.event_date <= ${addDays(f.to, 1)}::date`);
   // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line, the Owner, one staff member, or not recorded
   const pb = filters.placedBy ?? "";
   if (pb === "web") conds.push(sql`o.channel = 'WEB'`);
@@ -186,7 +188,8 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
       ${orderNo > 0 ? sql`OR o.id = ${orderNo}` : sql``})`);
   }
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
-  return rows<OrderListRow>(sql`
+  const limit = f.limit ?? 200;
+  const list = await rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
            o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
            o.created_by_staff_id, o.created_by_role, o.created_by_name, o.delivery_time,
@@ -197,7 +200,16 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
     FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
     WHERE ${where}
     ORDER BY ${filters.soonestFirst ? sql`o.event_date ASC, o.id ASC` : sql`o.event_date DESC, o.id DESC`}
-    LIMIT ${f.limit ?? 200}`);
+    LIMIT ${f.from || f.to ? limit + 50 : limit}`);
+  if (!f.from && !f.to) return list;
+  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  return list
+    .filter((o) => {
+      const d = staffDeliveryDay(o.event_date, o.delivery_time, cutoff);
+      return (!f.from || d >= f.from) && (!f.to || d <= f.to);
+    })
+    .slice(0, limit);
 }
 
 /** How many abandoned phone carts (cancelled, never given a customer) "All" leaves out (Admin bug 2, Nov 24, 2026). */
