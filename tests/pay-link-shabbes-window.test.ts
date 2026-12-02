@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* Payment link page (Abraham, Sun Nov 29, 2026, 12:09 AM ET): every pay page heading "Thank you for booking with Hup Up
@@ -16,6 +16,8 @@ import { db, schema } from "@/lib/db";
 import { PAY_HEADING, holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { SHABBES_EXTRA_MINUTES, bookingLock, erevCandleLighting } from "@/lib/jewish-calendar";
 import { linkExpired } from "@/lib/late-payment";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const et = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);

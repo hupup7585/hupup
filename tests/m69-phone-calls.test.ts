@@ -272,8 +272,9 @@ describe("item 27: the keypad card retry never starts a new card try after the S
     const again = await sub("retry", { Digits: "1" }, q);
     expect(again).toMatch(/<Pay [^>]*paymentConnector=/);
   });
-  it("Friday 4:30 PM (after the cut-off): 1 never starts a new card try (back to the hotline call, which plays the cut-off)", async () => {
-    at("2027-01-15T21:30:00Z");
+  // closing line (Abraham, Dec 1, 2026): the phone's cut-off is 1 minute before candle lighting (4:37 PM): 4:36 PM
+  it("Friday 4:36 PM (after the cut-off): 1 never starts a new card try (back to the hotline call, which plays the cut-off)", async () => {
+    at("2027-01-15T21:36:30Z");
     const { sub, q } = await declined();
     const again = await sub("retry", { Digits: "1" }, q);
     expect(again).not.toContain("<Pay");

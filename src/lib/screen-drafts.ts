@@ -97,6 +97,10 @@ export async function publishScreens(userId: number | null, reason: string, opts
     // Hark's review item 4: every key's target is checked again (an item archived since, a recording removed ...)
     const broken = brokenKeys(draft as never, targets);
     if (broken.length) throw new ScreenDraftError(`Not published. These keys do not work: ${broken.map((b) => `${b.screen} key ${b.key} (${b.problem})`).join("; ")}`);
+    // New plan 3J item 3: never leave a caller stuck (a screen with no lines, a main menu with no way out, a loop)
+    const { stuckProblems } = await import("@/lib/screen-stuck");
+    const stuck = stuckProblems(draft as never);
+    if (stuck.length) throw new ScreenDraftError(`Not made live. A caller could get stuck: ${stuck.map((x) => x.problem).join(" ")}`);
     await writeSettingValue(tx, LIVE_KEY, draft, userId);
     await writeSettingValue(tx, DRAFT_KEY, null, userId);
     await tx.update(schema.configVersions).set({ status: "replaced" }).where(and(eq(schema.configVersions.key, LIVE_KEY), eq(schema.configVersions.status, "live")));

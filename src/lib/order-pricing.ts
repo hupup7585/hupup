@@ -152,6 +152,8 @@ export type BookingQuote = {
   totalCents: number | null;
   /** Why there is no delivery price (then no payment link is sent) */
   problem: string | null;
+  /** "Your free fourth Sunday was applied. Only one discount ..." when a discount was left out (null = none) */
+  oneDiscount?: string | null;
 };
 
 /**
@@ -180,17 +182,32 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const isLaser = (id: number) => /laser/i.test(byId.get(id)!.cat);
   const units = known.flatMap((i) => (isLaser(i.productId) ? Array.from({ length: i.qty }, () => ({ productId: i.productId, qty: 1 })) : [i]));
   const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents })));
-  const lines = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat }));
+  const priced = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat }));
+  // Q29 (Abraham, Dec 2, 2026): paddle boats at the first price, then the later price from the Admin boat number on,
+  // as the saved order's lines (orders.ts repricePaddleBoats)
+  const { isPaddleCat, paddleSplit, paddleTierRule } = await import("@/lib/orders");
+  const paddles = priced.filter((l) => isPaddleCat(l.category));
+  const rule = paddles.length ? await paddleTierRule(db) : null;
+  const split = rule ? paddleSplit(paddles, rule) : new Map<number, { first: number; later: number }>();
+  const lines = priced.flatMap((l) => {
+    const t = split.get(l.productId);
+    if (!rule || !t || !isPaddleCat(l.category)) return [l];
+    split.delete(l.productId); // one pair of lines per boat item
+    return [
+      { ...l, qty: t.first, unitPriceCents: rule.first ?? byId.get(l.productId)!.priceCents },
+      { ...l, id: l.id + 10_000, qty: t.later, unitPriceCents: rule.later },
+    ].filter((x) => x.qty > 0);
+  });
   const itemsCents = lines.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const { addDays, todayISO } = await import("@/lib/dates");
   const { pickupDateFor } = await import("@/lib/availability");
   const pickupDate = input.thuSun ? addDays(input.eventDate, 4) : pickupDateFor(input.eventDate, s);
   const customerId = input.phone ? ((await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, input.phone)).limit(1))[0]?.id ?? null) : null;
-  const { bestOfferFor, offerSwitches } = await import("@/lib/offers");
+  const { offerChoice, offerSwitches } = await import("@/lib/offers");
   const { discountForPhone } = await import("@/lib/customer-discounts");
   const offer = lines.length
-    ? await bestOfferFor(db, { id: 0, customerId, eventDate: input.eventDate, pickupDate, spanDays: 0 }, lines, await offerSwitches(db), () => discountForPhone(db as never, input.phone, todayISO()))
-    : { discountCents: 0, note: null };
+    ? await offerChoice(db, { id: 0, customerId, eventDate: input.eventDate, pickupDate, spanDays: 0 }, lines, await offerSwitches(db), () => discountForPhone(db as never, input.phone, todayISO()))
+    : { discountCents: 0, note: null, applied: [], leftOut: [] };
   const subtotalCents = itemsCents - offer.discountCents;
   const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known) : null;
   return {
@@ -203,5 +220,11 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
     taxPercent: t?.taxPercent != null ? Number(t.taxPercent) : null,
     totalCents: t?.totalCents ?? null,
     problem: t || !lines.length ? null : await addressProblem(input.address, s, input.eventDate),
+    oneDiscount: await (async () => {
+      // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, his approved words): only when a discount was left out
+      const { oneDiscountKind, oneDiscountText } = await import("@/lib/discount-combine");
+      const kind = oneDiscountKind(offer.applied, offer.leftOut);
+      return kind && t?.totalCents != null ? oneDiscountText(kind, t.totalCents) : null;
+    })(),
   };
 }

@@ -171,6 +171,9 @@ describe("(b) ocean balls on a two-day booking", () => {
 
 describe("(c) Friday: the payment link sent before the cut-off, opened during Shabbes, after Shabbes, and 61 minutes after", () => {
   it("refused for Shabbes (items kept), open at Shabbes end, expired 61 minutes after unless paid", async () => {
+    // written with the times before the closing line (Dec 1, 2026): cut-off 15 minutes before candle lighting
+    const { oldClosingTimes } = await import("./helpers/old-closing-times");
+    await oldClosingTimes();
     at("2027-01-15T21:08:00Z"); // Friday 4:08 PM; candle lighting 4:37 PM, cut-off 4:22 PM
     const r = await run([...BOOK("0119"), ...CHECKOUT, "1", "1", null]);
     ok(r);
@@ -196,6 +199,9 @@ describe("(c) Friday: the payment link sent before the cut-off, opened during Sh
     // 121 minutes after: expired (not paid)
     at(new Date(end.getTime() + 121 * 60_000).toISOString());
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(true);
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("phoneClosingMinutes" as never, "16" as never, null, "test");
+    await saveSetting("closingLinkOpenAfterMinutes" as never, "1" as never, null, "test");
   });
 });
 

@@ -13,12 +13,12 @@ import { addDays } from "@/lib/dates";
  *    had different items). A Thursday to Sunday booking does not count as one of the Sundays. Delivery still has a
  *    minimum: $20 in Kiryas Joel, $30 in the nearby towns, $40 anywhere else in Orange County.
  */
-export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string };
+export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown };
 const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -113,12 +113,18 @@ export async function fourthSundayDiscount(exec: Exec, o: { id: number; customer
 
 /** The one offer for this booking (the biggest saving), or none. Positive = money off; negative = Thursday to Sunday extra. */
 export async function bestOffer(exec: Exec, orderId: number, s: OfferSettings): Promise<{ discountCents: number; note: string | null }> {
+  const c = await bestOfferChoice(exec, orderId, s);
+  return { discountCents: c.discountCents, note: c.note };
+}
+
+/** bestOffer with what was applied and left out (the combine rules). */
+export async function bestOfferChoice(exec: Exec, orderId: number, s: OfferSettings): Promise<OfferChoice> {
   const r = await exec.execute(sql`SELECT id, customer_id, event_date::text AS event_date, pickup_date::text AS pickup_date, span_days, offer_note FROM orders WHERE id = ${orderId}`);
   const o = r.rows[0] as { id: number; customer_id: number | null; event_date: string; pickup_date: string; span_days: number | null; offer_note: string | null } | undefined;
-  if (!o) return { discountCents: 0, note: null };
+  if (!o) return { discountCents: 0, note: null, applied: [], leftOut: [] };
   const { discountForOrder } = await import("@/lib/customer-discounts");
   const { todayISO } = await import("@/lib/dates");
-  return bestOfferFor(
+  return offerChoice(
     exec,
     { id: Number(o.id), customerId: o.customer_id ? Number(o.customer_id) : null, eventDate: o.event_date, pickupDate: o.pickup_date, spanDays: Number(o.span_days ?? 0), offerNote: o.offer_note ?? null },
     await lines(exec, orderId),
@@ -139,6 +145,25 @@ export async function bestOfferFor(
   s: OfferSettings,
   customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
 ): Promise<{ discountCents: number; note: string | null }> {
+  const c = await offerChoice(exec, o, ls, s, customerDiscount);
+  return { discountCents: c.discountCents, note: c.note };
+}
+
+export type OfferChoice = { discountCents: number; note: string | null; applied: DiscountKey[]; leftOut: DiscountKey[] };
+type DiscountKey = import("@/lib/discount-combine").DiscountKey;
+
+/**
+ * bestOfferFor with what was applied and what was left out by the combine rules (Abraham, Dec 2, 2026, 12:04-12:11 AM,
+ * discount-combine.ts): the "Only one discount can be used per order" lines play only when something was left out.
+ */
+export async function offerChoice(
+  exec: Exec,
+  o: { id: number; customerId: number | null; eventDate: string; pickupDate: string; spanDays: number; offerNote?: string | null },
+  ls: Line[],
+  s: OfferSettings,
+  customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
+): Promise<OfferChoice> {
+  const plain = (discountCents: number, note: string | null, applied: DiscountKey[] = []): OfferChoice => ({ discountCents, note, applied, leftOut: [] });
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026): no promos, discounts or offers those weeks
   const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun, thuSunBlocked } = await import("@/lib/holiday-rentals");
   // A14: the whole Thursday to Sunday and the Monday pickup are checked against the full calendar settings
@@ -148,69 +173,76 @@ export async function bestOfferFor(
     const { dayInfo } = await import("@/lib/jewish-calendar");
     return thuSunBlocked(thu, cal, (iso) => dayInfo(iso, cal).closed);
   };
-  // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): one and a half days, its own price, never an offer
+  // Laser tag's every 3rd pack (Q30): already in the line prices; `full` = the lines without it
+  const half = await laserHalfSaving(exec, ls);
+  const full = half.cents > 0 ? ls.map((l) => ({ ...l, unitPriceCents: half.full.get(l.id) ?? l.unitPriceCents })) : ls;
+  const laserKeys: DiscountKey[] = half.cents > 0 ? ["laserPack"] : [];
+
+  // A booking's own price (always applies; a money-off discount joins it only when both may combine)
+  let price: { key: DiscountKey; adj: (lines: Line[]) => number; note: string } | null = null;
+  // Friday plus Mutze Shabbes (box 149, Abraham, Nov 18, 2026): its own price
   // Deep check Nov 29 14:58 V39-5: a Chanukah Friday to Sunday booked before decision 38 (saved as Friday plus Mutze
   // Shabbes) keeps the price it was booked and paid at; refreshing its total no longer adds half a day more
   const bookedAsFriMutze = isFriMutzeNote(o.offerNote) && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
   if (bookedAsFriMutze || isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
-    // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): set to 2 or 3 days by the Owner, every item and add-on is charged
-    // the full days (ocean balls and laser sets too), never the rentals only; one and a half days as before
-    // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day is its own day price times the days, EVERY
-    // item (ocean balls and laser tag included), no exceptions: one and a half days = 1.5 x each item's day price
-    return { discountCents: -extraDays(ls, days), note: OFFER_NOTES.friMutze };
+    // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM) and Q26 (Dec 2, 2026, 12:07 AM): every item and add-on (ocean
+    // balls and laser sets too) is charged its own day price times the days, no exceptions
+    if (days !== 1.5) return plain(-extraDays(ls, days), OFFER_NOTES.friMutze, laserKeys);
+    price = { key: "secondDay", adj: (lines) => -extraDays(lines, days), note: OFFER_NOTES.friMutze };
   }
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
-  // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks), its own price, never an offer. At 100
-  // percent (the starting value) nothing changes: the booking is priced exactly as before.
-  {
+  // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks). At 100 percent nothing changes.
+  if (!price) {
     const { isMutzeAlone, mutzeAdjustment, mutzeRuleFor } = await import("@/lib/mutze-price");
     if (isMutzeAlone(o)) {
-      const adj = mutzeAdjustment(ls.filter(isRental), mutzeRuleFor(o.eventDate, s as never));
-      if (adj) return adj;
+      const rule = mutzeRuleFor(o.eventDate, s as never);
+      const adj = mutzeAdjustment(ls.filter(isRental), rule);
+      if (adj) price = { key: "mutze", adj: (lines) => mutzeAdjustment(lines.filter(isRental), rule)?.discountCents ?? 0, note: adj.note ?? "" };
     }
   }
-  // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price, never an offer.
+  // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price.
   // Decision 38 (Nov 29, 2026): a Chanukah Friday to Sunday is two full days, priced as the other Chanukah closed days
-  const span = chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never) ? 2 : o.spanDays;
-  if (span > 1) {
-    // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day
-    // prices)." On a booking priced as full days, every item and add-on (ocean balls and laser sets included) is
-    // charged each extra day at its full price, never the 50% second-day rate. One and a half days are unchanged.
-    // Q26 (Abraham, Dec 2, 2026, 12:07 AM): the closed-day price (box 17) is every item's own day price times the days
-    // the booking was made with (1.5 to start, Admin: closedDayPriceTimes), ocean balls and laser tag included
-    return { discountCents: -extraDays(ls, span), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
+  if (!price) {
+    const span = chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never) ? 2 : o.spanDays;
+    // Decision 47 and Q26 (Abraham, Dec 2, 2026, 12:07 AM): every item's own day price times the days the booking was
+    // made with (1.5 to start, Admin: closedDayPriceTimes), ocean balls and laser tag included
+    const note = `Closed day: ${span === 1.5 ? "one and a half" : span} days`;
+    if (span > 1 && span !== 1.5) return plain(-extraDays(ls, span), note, laserKeys);
+    if (span === 1.5) price = { key: "secondDay", adj: (lines) => -extraDays(lines, span), note };
   }
   // Q28 (Abraham, Dec 2, 2026, 12:08 AM): a booking already made as Thursday to Sunday keeps its price when the Owner
   // later turns the option off (or a later setting would block it); only new bookings follow the switch
-  if (o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
-  if (noPromosOn(o.eventDate, s as never)) return { discountCents: 0, note: null };
-  // Thursday to Sunday is its own price (1.5 times), never combined with the others (a customer discount included)
-  if (on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
-  const options: { discountCents: number; note: string }[] = [];
-  // Laser tag's third set at half price never stacks with a customer discount or the 4th Sunday (Abraham, Nov 26,
-  // 2026): those are worked out on the full catalog prices, and only a bigger saving than the half price replaces it
-  const half = await laserHalfSaving(exec, ls);
-  const full = half.cents > 0 ? ls.map((l) => ({ ...l, unitPriceCents: half.full.get(l.id) ?? l.unitPriceCents })) : ls;
-  // A customer discount (Abraham, Nov 18, 2026) is one more choice: never combined, the bigger saving applies
+  if (!price && o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines), note: OFFER_NOTES.thuSun };
+  // Chanukah and Chol Hamoed: no other discounts; the laser every 3rd pack stays on (Q30 rule 2)
+  if (!price && noPromosOn(o.eventDate, s as never)) return plain(0, null, laserKeys);
+  // Thursday to Sunday is its own price (1.5 times)
+  if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines), note: OFFER_NOTES.thuSun };
+
+  // The money-off discounts, each worked out on the full catalog prices (Abraham, Nov 26, 2026)
   const { discountCents, discountNote } = await import("@/lib/customer-discounts");
   const cd = await customerDiscount();
-  // Extra check K3 / deep check 06:00 M49: "dollars or percent off the rentals" (Admin Discounts): worked out on the
-  // rental lines only, never on extras such as ocean balls
-  if (cd) options.push({ discountCents: discountCents(cd, full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0)), note: discountNote(cd) });
-  if (on(s.offerFourthSundayOn)) options.push({ discountCents: await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full), note: OFFER_NOTES.fourthSunday });
-  // How offers combine (Admin handoff, Abraham, Nov 26, 2026): "best" (the default, as always) = only the biggest
-  // saving; "add" = the customer discount and the 4th Sunday both apply, on top of the laser half price, never more
-  // than the rentals cost
-  if (s.offersStacking === "add" && options.length) {
-    const rentals = ls.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    const sum = options.reduce((t, x) => t + Math.max(0, x.discountCents), 0);
-    const kept = options.filter((x) => x.discountCents > 0);
-    return kept.length ? { discountCents: Math.min(sum, rentals), note: kept.map((x) => x.note).join(" + ") } : { discountCents: 0, note: null };
-  }
-  const best = options.filter((x) => x.discountCents > half.cents).sort((a, b) => b.discountCents - a.discountCents)[0];
-  // The lines keep their half price, so the offer takes off only what it saves beyond it (the same total either way)
-  return best ? { discountCents: best.discountCents - half.cents, note: best.note } : { discountCents: 0, note: null };
+  // Extra check K3 / deep check 06:00 M49: the personal discount is off the rental lines only, never extras
+  const rentalsFull = full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
+  const money: Partial<Record<DiscountKey, { cents: number; note: string }>> = {};
+  if (cd) money.personal = { cents: discountCents(cd, full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0)), note: discountNote(cd) };
+  if (on(s.offerFourthSundayOn)) money.fourthSunday = { cents: await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full), note: OFFER_NOTES.fourthSunday };
+  const { parseCombine, bestGroup } = await import("@/lib/discount-combine");
+  const cfg = parseCombine((s as { discountCombine?: unknown }).discountCombine, s.offersStacking);
+  // the order of the choices decides a tie: the laser price stays (as before), then the personal discount, then the 4th Sunday
+  const options: { key: DiscountKey; cents: number }[] = [{ key: "laserPack", cents: half.cents }, { key: "personal", cents: money.personal?.cents ?? 0 }, { key: "fourthSunday", cents: money.fourthSunday?.cents ?? 0 }];
+  /** What a group saves against the full prices (never more off the rentals than they cost). */
+  const value = (g: DiscountKey[]) => {
+    const laser = g.includes("laserPack") ? half.cents : 0;
+    const off = Math.min((g.includes("personal") ? money.personal!.cents : 0) + (g.includes("fourthSunday") ? money.fourthSunday!.cents : 0), Math.max(0, rentalsFull - laser));
+    return laser + off + (price ? price.adj(g.includes("laserPack") ? ls : full) : 0);
+  };
+  // the laser pack stays with a booking's own price as before: the phone says it (question for Abraham)
+  const best = bestGroup(cfg, options, value, price?.key, ["laserPack"]);
+  // the lines keep the laser price, so the result is what the group saves beyond it
+  const discount = value(best.keys) - half.cents;
+  const notes = [price?.note, ...(["personal", "fourthSunday"] as const).filter((k) => best.keys.includes(k)).map((k) => money[k]!.note)].filter((x): x is string => Boolean(x));
+  return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys], leftOut: best.leftOut };
 }
 
 /** What the laser third-set half price takes off these lines, and each laser line's price without it. */

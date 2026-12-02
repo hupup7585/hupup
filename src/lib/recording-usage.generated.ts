@@ -914,6 +914,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "office_closed": [
   "lib/ivr/flow.ts"
  ],
+ "one_discount_free_sunday": [
+  "lib/ivr/flow.ts"
+ ],
+ "one_discount_personal": [
+  "lib/ivr/flow.ts"
+ ],
  "only_some_left": [],
  "operator_unavailable": [],
  "paddle_open": [

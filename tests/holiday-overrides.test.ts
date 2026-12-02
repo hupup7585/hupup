@@ -63,7 +63,7 @@ describe("the admin list", () => {
   it("is Owner-only, needs no database table, and nothing on the website uses it", () => {
     expect(readFileSync("src/app/admin/(app)/holidays/page.tsx", "utf8")).toContain("await requireOwner()");
     const a = readFileSync("src/app/admin/(app)/holidays/actions.ts", "utf8");
-    expect((a.match(/await requireOwner\(\)/g) || []).length).toBe(2);
+    expect((a.match(/await requireOwner\(\)/g) || []).length).toBe(3); // save, add a day, undo (Books item 54)
     expect(a).toContain('saveSetting("calendarOverrides"');
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
     expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/holidays", "Business hours & holidays"]');

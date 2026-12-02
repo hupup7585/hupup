@@ -73,10 +73,10 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
               className="font-bold text-[#b3261e] underline-offset-2 hover:underline"
               data-delete-slot
               onClick={() => {
-                if (window.confirm(`Are you sure you want to delete the slot "${props.custom!.name}"? This cannot be undone.`)) run(() => deleteSlotAction(props.slotKey));
+                if (window.confirm(`Retire the slot "${props.custom!.name}"? It stops playing and is kept as Not used, with its recordings.`)) run(() => deleteSlotAction(props.slotKey));
               }}
             >
-              Delete
+              Retire
             </button>
           </span>
         )}

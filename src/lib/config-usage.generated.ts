@@ -321,7 +321,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/vm-access.ts"
  ],
  "closingLinkZman": [
-  "lib/closing-line.ts"
+  "lib/closing-line.ts",
+  "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
@@ -337,6 +338,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
+ ],
+ "phoneScreensEditorOn": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/ivr/flow.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -528,6 +533,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
+ "laserPackEvery": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatPriceCents": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatLaterPriceCents": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatLaterFrom": [
+  "lib/orders.ts"
+ ],
+ "laserPackPercent": [
+  "lib/orders.ts"
+ ],
+ "discountCombine": [
+  "app/admin/(app)/owner-settings/discount-combine/actions.ts",
+  "app/admin/(app)/owner-settings/discount-combine/page.tsx",
+  "lib/discount-combine.ts",
+  "lib/offers.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -655,16 +681,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/jewish-calendar.ts"
  ],
- "calendarLatitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
- "calendarLongitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
  "erevShabbosClose": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
@@ -705,13 +721,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCutoffMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/paid-after-cutoff.ts",
-  "lib/payments-closed.ts",
-  "lib/sms.ts",
-  "lib/stripe-pay-voice.ts"
+  "lib/payments-closed.ts"
  ],
  "shabbesSaveMinutes": [
-  "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts"
  ],
  "candleLightingMinutes": [
@@ -737,13 +749,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/jewish-calendar.ts"
  ],
  "closePurim": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeTishaBav": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeMinorFasts": [
@@ -756,6 +774,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/jewish-calendar.ts"
  ],
+ "closeMutzeShabbos": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
  "calendarOverrides": [
   "app/admin/(app)/holidays/actions.ts",
   "app/admin/(app)/holidays/data.ts",
@@ -763,6 +787,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/business-hours.ts",
+  "lib/jewish-calendar.ts"
+ ],
+ "calendarDayExtras": [
+  "app/admin/(app)/holidays/actions.ts",
+  "app/admin/(app)/holidays/data.ts",
   "lib/jewish-calendar.ts"
  ],
  "hoursSchedules": [
@@ -1358,6 +1387,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "offersStacking": [
+  "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/offers.ts"
  ],
  "siteCatalogCardOn": [

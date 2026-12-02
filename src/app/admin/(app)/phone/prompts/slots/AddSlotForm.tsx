@@ -1,5 +1,7 @@
 "use client";
 
+import { parseUploadCsv, slotForFile } from "@/lib/upload-map";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { recordingChunkAction, startRecordingAction } from "../actions";
@@ -34,15 +36,17 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
     </button>
   );
 
-  async function uploadMany(files: File[]) {
-    const norm = (s: string) => s.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "");
+  async function uploadMany(picked: File[]) {
+    // New plan 3F item 7: a CSV picked with the files says which file goes into which slot
+    const csvFile = picked.find((f) => /\.csv$/i.test(f.name));
+    const csv = csvFile ? parseUploadCsv(await csvFile.text()) : undefined;
+    const files = picked.filter((f) => f !== csvFile);
     const out: string[] = [];
     let good = 0;
     for (const f of files) {
-      const n = norm(f.name);
-      const slot = slots.find((s) => [s.label, s.label.replace(/^[^-]+ - /, ""), s.text, s.lookup ?? "", s.key.replace(/^[a-z]+:/, "")].some((x) => x && norm(x) === n));
+      const slot = slotForFile(f.name, slots, csv);
       if (!slot) {
-        out.push(`${f.name}: no slot with that name`);
+        out.push(`${f.name}: no slot with that name${csv?.has(f.name.toLowerCase()) ? ` (the CSV names "${csv.get(f.name.toLowerCase())}", which is not a slot)` : ""}`);
         continue;
       }
       setMsg({ ok: true, text: `Uploading ${f.name}...` });
@@ -165,9 +169,9 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
       )}
       {open === "audio" && (
         <div className="card space-y-3 p-4" data-upload-many>
-          <p className="text-sm text-muted">Pick many MP3 or WAV files at once. Each file goes to the slot whose name, text or lookup key matches the file name (for example &ldquo;Acres Road.mp3&rdquo;). A slot takes a recording only after its text is confirmed, and nothing plays until the Owner presses Use this one.</p>
+          <p className="text-sm text-muted">Pick many MP3 or WAV files at once. Each file goes to the slot whose name, text or lookup key matches the file name (for example &ldquo;Acres Road.mp3&rdquo;). A slot takes a recording only after its text is confirmed, and nothing plays until the Owner presses Use this one. To say exactly which file goes where, pick a CSV with the files: one row per file, &ldquo;file name, slot&rdquo; (the slot&rsquo;s key or name).</p>
           <div className="flex flex-wrap items-center gap-3">
-            <input type="file" multiple accept=".mp3,.wav,audio/mpeg,audio/wav" className="text-sm" onChange={(e) => e.target.files?.length && start(() => uploadMany([...e.target.files!]))} />
+            <input type="file" multiple accept=".mp3,.wav,.csv,audio/mpeg,audio/wav,text/csv" className="text-sm" onChange={(e) => e.target.files?.length && start(() => uploadMany([...e.target.files!]))} />
             <Result msg={msg} />
           </div>
         </div>

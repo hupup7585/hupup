@@ -9,16 +9,21 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { MENU_COMBOS, PROMPTS, loadPromptOverrides, promptArea, wholeCurrent } from "@/lib/ivr/prompts";
 import { RING_KEYS, RING_KEY_LABELS } from "@/lib/ivr/routing";
-import { KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
+import { LINE_PAUSES, PAUSE_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
-import { editingEditor } from "@/lib/screen-drafts";
+import { draftChanges, editingEditor } from "@/lib/screen-drafts";
+import { screenHasDraft } from "@/lib/ivr/screen-order";
+import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction } from "../actions";
 import Segmented from "@/components/Segmented";
+import { SubmitButton } from "@/components/staff/SubmitButton";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { promptRecordingLink } from "@/lib/signed-link";
+import { textChangedSinceRecording } from "@/lib/ivr/screen-order";
 
 export const dynamic = "force-dynamic";
 
@@ -40,8 +45,25 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
+  const editorOn = Boolean(((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>).phoneScreensEditorOn);
+  // New plan 3A item 6: this screen's published changes, each with Undo this change
+  const { screenHistory } = await import("@/lib/screen-history");
+  const history = await screenHistory(id).catch(() => []);
+  const people = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
+  // New plan 3J item 3: warnings before a change would leave a caller stuck (Make Live refuses them too)
+  const { stuckProblems } = await import("@/lib/screen-stuck");
+  const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
   const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
+  // New plan 3B item 1d-e: each line's recording (file name and size) and a play button
+  const recFiles = new Map(
+    (await db
+      .select({ key: schema.voicePrompts.key, id: schema.promptRecordings.id, fileName: schema.promptRecordings.fileName, size: schema.promptRecordings.sizeBytes, wording: schema.promptRecordings.wording, text: schema.voicePrompts.text })
+      .from(schema.voicePrompts)
+      .innerJoin(schema.promptRecordings, eq(schema.promptRecordings.id, schema.voicePrompts.recordingId))).map((r) => [r.key, r]),
+  );
+  // New plan 3B item 4: a line used on several screens says so (changing its words or recording changes it on every one)
+  const usedOn = (ref: string) => Object.keys(SCREENS).filter((x) => SCREENS[x].lines.includes(ref));
   const info = (ref: string): Info => {
     if (ref === "star") return { name: "Shared: go back", text: PROMPTS.book_back.text };
     if (ref === "hours_lines") return { name: "The hours, read from the Hours page", text: "Built from Settings > Hours each call." };
@@ -83,11 +105,39 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{x.name} {recorded.has(l.ref) ? <span className="text-xs text-[#13895C]">(recorded)</span> : <span className="text-xs text-muted">(Google voice reads the text)</span>}</span>
               <span className="block text-sm text-muted">&ldquo;{x.text}&rdquo;</span>
+              {recFiles.get(l.ref) && (
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-line-recording>
+                  Recording: {recFiles.get(l.ref)!.fileName} ({Math.max(1, Math.round(recFiles.get(l.ref)!.size / 1024))} KB)
+                  <audio controls preload="none" src={promptRecordingLink(recFiles.get(l.ref)!.id)} className="h-8 max-w-[14rem]" aria-label={`Play: ${x.name}`} />
+                </span>
+              )}
+              {recFiles.get(l.ref) && textChangedSinceRecording(recFiles.get(l.ref)!.text ?? x.text, recFiles.get(l.ref)!.wording) && (
+                <span className="mt-1 block text-xs font-bold text-[#C83A2F]" data-line-text-changed>The text changed after this recording. Make a new recording.</span>
+              )}
+              {usedOn(l.ref).length > 1 && (
+                <span className="mt-1 block text-xs font-semibold text-navy" data-line-shared>
+                  Shared, used on {usedOn(l.ref).length} screens: changing its words or recording changes it on every one (
+                  {usedOn(l.ref).filter((x2) => x2 !== id).slice(0, 6).map((x2, j) => <span key={x2}>{j ? ", " : ""}<Link className="underline" href={`/admin/phone/screens/${encodeURIComponent(x2)}`}>{screenLabel(x2)}</Link></span>)}
+                  {usedOn(l.ref).length > 7 ? " and more" : ""}).
+                </span>
+              )}
             </span>
-            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</button></form>
-            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><button className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</button></form>
-            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><button className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</button></form>
-            {(!layout || addedHere.includes(l.ref)) && <form action={removeLineAction}><H /><button className="text-sm font-bold text-[#C83A2F]">Remove</button></form>}
+            {layout && (
+              <form action={setLinePauseAction} className="flex items-center gap-1" data-line-pause>
+                <H />
+                <label className="text-xs font-semibold">Pause After
+                  <select name="pause" defaultValue={String(l.pause ?? 0)} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="0">None</option>
+                    {LINE_PAUSES.map((ms) => <option key={ms} value={ms}>{PAUSE_LABEL[ms]}</option>)}
+                  </select>
+                </label>
+                <SubmitButton className="btn-ghost !py-1 text-xs">Save</SubmitButton>
+              </form>
+            )}
+            <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><SubmitButton className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</SubmitButton></form>
+            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><SubmitButton className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</SubmitButton></form>
+            <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><SubmitButton className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</SubmitButton></form>
+            {(!layout || addedHere.includes(l.ref)) && <form action={removeLineAction}><H /><SubmitButton className="text-sm font-bold text-[#C83A2F]">Remove</SubmitButton></form>}
           </li>
         );
       })}
@@ -99,7 +149,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       <input type="hidden" name="layout" value={layout ?? ""} />
       <label className="block md:col-span-2"><span className="label">Add a Recording From the List</span>{pickList("ref")}</label>
       <label className="block"><span className="label">Or a New Line: Its Name</span><input name="name" className="input" placeholder="e.g. Holiday note" /></label>
-      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /></label>
+      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /><span className="text-xs text-muted">No contractions (say &ldquo;do not&rdquo;, not &ldquo;don&rsquo;t&rdquo;): a contraction is refused.</span></label>
+      <label className="flex items-center gap-2 text-xs font-semibold md:col-span-2" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved exception: keep the contraction (only for words Abraham approved exactly)</label>
       <label className="block"><span className="label">Where</span>
         <select name="at" className="input" defaultValue="">
           <option value="0">At the Start</option>
@@ -107,7 +158,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <option value="">At the End</option>
         </select>
       </label>
-      <div className="flex items-end"><button className="btn-dark">Add (Starts Off)</button></div>
+      <div className="flex items-end"><SubmitButton className="btn-dark">Add (Starts Off)</SubmitButton></div>
     </form>
   );
   const keyName = (k: KeyDef) => {
@@ -119,13 +170,22 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       : a.type === "text" ? `Text the caller: "${a.text}"${a.picture ? " with a picture" : ""}`
       : a.type === "forward" ? `Forward the call to ${a.phone}`
       : a.type === "item" ? `Add item number ${a.productId}`
+      : a.type === "category" ? `Open the item list ${cats.find((c) => c.id === a.categoryId)?.name ?? `number ${a.categoryId}`} (only with the editor switch on)`
+      : a.type === "hangup" ? `Hang up${a.line ? ` after ${info(a.line).name}` : ""} (only with the editor switch on)`
       : "Go back (the same as star)";
   };
   const products = await catalogItems();
+  const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.active, true));
   return (
     <div className="w-full" data-screen-editor={id}>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
       <h1 className="text-2xl font-black sm:text-3xl">{screenLabel(id)}</h1>
+      {/* New plan 3A item 5: this screen's own state */}
+      {screenHasDraft(id, await draftChanges()) ? (
+        <p className="mt-1 inline-block rounded-full bg-[#FFF8E1] px-3 py-0.5 text-sm font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</p>
+      ) : (
+        <p className="mt-1 inline-block rounded-full bg-mint/15 px-3 py-0.5 text-sm font-bold text-[#13895C]" data-screen-state="live">Live</p>
+      )}
       {SCREEN_EXPLANATIONS[id] && (
         <dl className="mt-2 grid gap-0.5 text-sm" data-screen-explain>
           <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].what}</dd></div>
@@ -134,8 +194,38 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
+      {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
+        {(["from", "next"] as const).map((dir) => {
+          const list = (SCREEN_GRAPH[id]?.[dir] ?? []).filter((x) => x in SCREENS);
+          return (
+            <div key={dir} className="rounded-xl border border-line p-3" data-screen-links-dir={dir}>
+              <p className="font-bold">{dir === "from" ? "Where Callers Come From" : "Where Callers Go Next"}</p>
+              {list.length ? (
+                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                  {list.map((x) => <li key={x}><Link className="text-navy underline" href={`/admin/phone/screens/${encodeURIComponent(x)}`}>{screenLabel(x)}</Link></li>)}
+                </ul>
+              ) : (
+                <p className="mt-1 text-muted">{dir === "from" ? "Reached from the start of a call or from a step that picks it from a list." : "Rings a person, takes a payment, or ends the call (no other screen)."}</p>
+              )}
+            </div>
+          );
+        })}
+        <p className="text-xs text-muted md:col-span-2">Worked out from the call flow. A step the phone picks from a list (an item, a category, a zip code) can be missing here.</p>
+      </div>
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
+      {!editorOn && (
+        <p className="mb-3 rounded-xl bg-bg p-3 text-sm" data-editor-switch-off>
+          <b>Use the Phone screens editor is off.</b> New choices such as a pause after a line are saved and shown in Test This Screen only when it is on; callers hear the phone line exactly as today. Turn it on in <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: booking), first on the preview site.
+        </p>
+      )}
+      {stuck.length > 0 && (
+        <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" role="alert" data-stuck-caller>
+          A caller could get stuck on this screen. Make Live is refused until this is fixed:
+          <ul className="mt-1 list-disc pl-5">{stuck.map((x, i) => <li key={i}>{x.problem}</li>)}</ul>
+        </div>
+      )}
       <details className="card my-3 p-4" data-screen-test>
         <summary className="cursor-pointer font-bold">Test This Screen</summary>
         {preview ? (
@@ -164,7 +254,14 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             )}
             <details className="mt-2 text-xs">
               <summary className="cursor-pointer text-muted">The Phone Instructions Sent to Twilio (For Checking)</summary>
-              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              {preview.draft ? (
+                <div className="mt-1 grid gap-2 md:grid-cols-2" data-screen-test-xml>
+                  <div><p className="font-semibold">Live</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre></div>
+                  <div><p className="font-semibold">Draft</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2" data-screen-test-draft-xml>{preview.draft.xml}</pre></div>
+                </div>
+              ) : (
+                <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              )}
             </details>
           </>
         ) : (
@@ -174,8 +271,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           </p>
         )}
       </details>
-      {sp.ok && <p className="my-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{sp.ok === "1" ? "Saved to the draft. Publish to make it live." : sp.ok}</p>}
-      {sp.err && <p className="my-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
+      {/* New plan 3A item 7: green Saved after the server confirms; red Not saved, with nothing changed */}
+      {sp.ok && <p className="my-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status" data-save-ok>{sp.ok === "1" ? "Saved. It is in the draft; press Make Live to put it on the phone line." : sp.ok}</p>}
+      {sp.err && <p className="my-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert" data-save-err>{/^Not saved/.test(sp.err) ? sp.err : `Not saved. Please try again. ${sp.err}`}</p>}
 
       {layouts.length === 0 && (
         <section className="card my-5 p-5">
@@ -204,8 +302,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   ) : applyLayout(e.layouts[l], MENU_COMBOS[c] ?? []).join("|") === (MENU_COMBOS[c] ?? []).join("|") && wholeCurrent(c, overrides) ? (
                     <b className="text-[#13895C]">in use (plays instead of the lines above)</b>
                   ) : (
-                    <b className="text-[#C83A2F]" data-combo-outdated>Combined recording out of date: separate lines play</b>
+                    <b className="text-[#C83A2F]" data-combo-outdated>The combined recording no longer matches this screen. Make a new combined recording.</b>
                   )}
+                  {/* New plan 3C item 2: the lines this combined recording is meant to cover, in order */}
+                  <span className="mt-1 block text-xs text-muted" data-combo-covers={c}>
+                    Covers: {(MENU_COMBOS[c] ?? []).filter((x) => x !== "pause").map((x) => info(x).name).join(", then ")}.
+                  </span>
                 </span>
               ))}
             </div>
@@ -243,10 +345,21 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                     <td className="td">
                       {protectedKeys(id).includes(d) ? <b className="text-navy" data-key-protected>Protected{s.keys.includes(d) ? " (as built)" : ""}</b> : own ? <>{keyName(own)} {own.on ? <b className="text-[#13895C]">(on)</b> : <span className="text-muted">(off)</span>}{own.line ? <span className="text-muted"> · line: {info(own.line).name}</span> : null}</> : s.keys.includes(d) ? "As built" : <span className="text-muted">Not used</span>}
                     </td>
-                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><button className="text-xs font-bold text-[#C83A2F]">Back to as Built</button></form>}</td>
+                    <td className="td">{own && <form action={removeKeyAction}><input type="hidden" name="screen" value={id} /><input type="hidden" name="key" value={d} /><SubmitButton className="text-xs font-bold text-[#C83A2F]">Back to as Built</SubmitButton></form>}</td>
                   </tr>
                 );
               })}
+              {/* New plan 3D item 3: star and pound stay as built and cannot be changed here */}
+              <tr data-key-locked="star">
+                <td className="td font-black">*</td>
+                <td className="td"><b className="text-navy">Locked:</b> goes back one step{id === "menu" || id === "pay-approved" ? " (on this screen it repeats it)" : ""}, as today.</td>
+                <td className="td" />
+              </tr>
+              <tr data-key-locked="pound">
+                <td className="td font-black">#</td>
+                <td className="td"><b className="text-navy">Locked:</b> skips, only where a skip is allowed, or ends a typed entry, as today.</td>
+                <td className="td" />
+              </tr>
             </tbody>
           </table>
           {isProtectedScreen(id) ? (
@@ -265,13 +378,43 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block md:col-span-2"><span className="label">Text to Send</span><input name="text" className="input" /></label>
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
+            <label className="block"><span className="label">Open This Item List</span><select name="categoryId" className="input">{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging up (Optional)</span>{pickList("byeLine")}</label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
-            <div className="flex items-end"><button className="btn-dark">Save Key</button></div>
+            <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
+              <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)
+            </label>
+            <div className="flex items-end"><SubmitButton className="btn-dark">Save Key</SubmitButton></div>
           </form>
           )}
           {!isProtectedScreen(id) && <p className="mt-2 text-xs text-muted">Only the box that matches &ldquo;What it does&rdquo; is used.</p>}
         </section>
       )}
+      <section className="card my-5 p-5" data-screen-history>
+        <h2 className="mb-1 text-lg font-black">History</h2>
+        <p className="mb-3 text-sm text-muted">Every change made live on this screen. Undo This Change puts the screen back as it was before that change, as a draft; press Make Live to put it on the phone line.</p>
+        {history.length ? (
+          <ol className="grid gap-2 text-sm">
+            {history.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3" data-screen-history-row={h.id}>
+                <span>
+                  <span className="font-semibold">{h.at ? h.at.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET" : "Date not saved"}</span>
+                  {h.by ? <span className="text-muted"> · {people.get(h.by) ?? "Staff"}</span> : null}
+                  {h.current ? <span className="ml-1 rounded-full bg-mint/15 px-2 text-xs font-bold text-[#13895C]">Live Now</span> : null}
+                  <span className="block text-muted">{h.what}{h.reason ? ` Reason: ${h.reason}` : ""}</span>
+                </span>
+                <form action={undoScreenChangeAction}>
+                  <input type="hidden" name="screen" value={id} />
+                  <input type="hidden" name="version" value={h.id} />
+                  <SubmitButton className="btn-ghost !py-1 text-sm">Undo This Change</SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">No change has been made live on this screen yet: it plays as built.</p>
+        )}
+      </section>
     </div>
   );
 }

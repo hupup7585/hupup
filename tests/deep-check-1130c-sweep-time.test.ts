@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
  * Decision 14 on the Sola safety net (sola-confirm / sola-sweep / the /paid return): the sale's own time decides
@@ -22,6 +22,8 @@ import { db, schema } from "@/lib/db";
 import { orderNumber } from "@/lib/orders";
 import { confirmFromSola } from "@/lib/sola-confirm";
 import { erevCandleLighting, bookingLock } from "@/lib/jewish-calendar";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes);
 
 afterEach(() => vi.useRealTimers());
 

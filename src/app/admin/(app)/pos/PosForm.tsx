@@ -544,6 +544,8 @@ export default function PosForm(props: {
           {quote && quote.offerCents !== 0 && (
             <div className="flex justify-between"><span className="text-muted">{quote.offerNote}</span><span className="font-semibold">{quote.offerCents > 0 ? `−${money(quote.offerCents)}` : `+${money(-quote.offerCents)}`}</span></div>
           )}
+          {/* One discount per order (Abraham, Dec 2, 2026, 12:04 AM): his line, to read to the customer */}
+          {quote?.oneDiscount && <p className="text-xs text-muted" data-pos-one-discount>{quote.oneDiscount}</p>}
           {props.setup && (
             <label className="flex cursor-pointer items-center gap-2 py-1" data-pos-setup>
               <input type="checkbox" checked={setupOn} onChange={(e) => setSetupOn(e.target.checked)} className="h-4 w-4 accent-navy" />

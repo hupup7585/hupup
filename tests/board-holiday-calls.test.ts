@@ -112,7 +112,8 @@ describe("holiday weeks: whole calls", () => {
     // night (Rabbeinu Tam; the phone opens 2 minutes later), for two hours
     const rt = new Date(ends.getTime() - 2 * 60_000);
     expect(await paymentsClosed(new Date(rt.getTime() - 60_000))).not.toBeNull();
-    expect(c!.reopens!.getTime()).toBe(rt.getTime());
+    // closing line (Abraham, Dec 1, 2026): the link opens 1 minute after the zman (Admin closingLinkOpenAfterMinutes)
+    expect(c!.reopens!.getTime()).toBe(rt.getTime() + 60_000);
     expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2029-05-21");
     expect(await paymentsClosed(c!.reopens!)).toBeNull();
   });

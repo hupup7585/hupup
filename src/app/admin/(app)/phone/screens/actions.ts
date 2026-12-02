@@ -56,9 +56,15 @@ export async function addLineAction(fd: FormData) {
   const text = String(fd.get("text") ?? "").trim();
   if (!ref && name && text) {
     const existing = allSlots([], {}, await customSlots()).map((s) => ({ key: s.key, group: s.group }));
-    const r = await addCustomSlot({ name, group: "Menu lines", text, lookup: `${screen} ${name}` }, existing, o.userId);
-    if (!r.ok) return back(screen, `err=${encodeURIComponent(r.message)}`);
+    // New plan 3B item 2: a contraction is refused unless the Owner ticks the override for an approved exception (logged)
+    const allowContraction = fd.get("allowContraction") === "on";
+    const r = await addCustomSlot({ name, group: "Menu lines", text, lookup: `${screen} ${name}`, allowContraction }, existing, o.userId);
+    if (!r.ok) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.message} If these exact words are an approved exception, tick "Approved exception: keep the contraction" and add it again.`)}`);
     ref = r.key;
+    if (allowContraction) {
+      const { db, schema } = await import("@/lib/db");
+      await db.insert(schema.auditLog).values({ userId: o.userId, action: "phone.screen_line_contraction_allowed", entityType: "recording_slot", entityId: ref, after: { text } });
+    }
   }
   if (!ref) return back(screen, `err=${encodeURIComponent("Pick a recording from the list, or type a name and the exact words for a new one.")}`);
   const at = fd.get("at") === "" || fd.get("at") === null ? undefined : Number(fd.get("at"));
@@ -80,11 +86,17 @@ export async function setKeyAction(fd: FormData) {
     : type === "text" ? { type, text: v("text"), ...(v("picture") ? { picture: v("picture") } : {}) }
     : type === "forward" ? { type, phone: v("phone") }
     : type === "item" ? { type, productId: Number(v("productId")) }
+    : type === "category" ? { type, categoryId: Number(v("categoryId")) }
+    : type === "hangup" ? { type, ...(v("byeLine") ? { line: v("byeLine") } : {}) }
     : { type: "back" };
   // Every target must be real (Hark's review item 4): screen, extension, box, item, number and recordings
   const { keyTargetProblem, loadKeyTargets } = await import("@/lib/screen-keys");
   const problem = keyTargetProblem(action, await loadKeyTargets());
   if (problem) return back(screen, `err=${encodeURIComponent(`Not saved. ${problem}`)}`);
+  // New plan 3D item 5: a key that works today changes only after the Owner confirms
+  if (fd.get("on") === "on" && (SCREENS[screen]?.keys ?? "").includes(v("key")) && fd.get("confirmChange") !== "on") {
+    return back(screen, `err=${encodeURIComponent(`Not saved. Key ${v("key")} works today. Callers who press it will get the new action. Tick "Yes, change this key" and save again.`)}`);
+  }
   const r = await edit(screen, o.userId, "phone.screen_key_set", (d) => setKey(d, screen, { key: v("key"), on: fd.get("on") === "on", line: v("line") || undefined, action }));
   if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);
   back(screen, "ok=1");
@@ -120,4 +132,28 @@ export async function discardScreensAction(fd: FormData) {
 }
 export async function undoScreensAction(fd: FormData) {
   await draftAction(fd, (u) => undoScreens(u), "The screens from before the last publish are ready as a draft. Publish them to make them live.");
+}
+
+/** New plan 3A item 6: undo one published change on this screen; its lines and keys from before it become a draft. */
+export async function undoScreenChangeAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const version = Number(fd.get("version"));
+  if (!SCREENS[screen] || !Number.isInteger(version)) return back(screen, "err=Unknown change.");
+  const { undoScreenChange } = await import("@/lib/screen-history");
+  const r = await undoScreenChange(screen, version, o.userId);
+  if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);
+  revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
+  back(screen, `ok=${encodeURIComponent("The screen as it was before that change is now a draft. Press Make Live to put it on the phone line.")}`);
+}
+
+/** New plan 3B item 1h: the pause after a line (none, half a second, three quarters, one second); a draft change. */
+export async function setLinePauseAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_PAUSES, setLinePause } = await import("@/lib/ivr/menu-editor");
+  const ms = Number(fd.get("pause"));
+  const pause = (LINE_PAUSES as readonly number[]).includes(ms) ? (ms as (typeof LINE_PAUSES)[number]) : null;
+  await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
+  back(screen, "ok=1");
 }

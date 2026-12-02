@@ -29,7 +29,7 @@ import {
 import { payPageLink } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
-import { getSettings } from "@/lib/settings";
+import { getSettings, unwrapValue } from "@/lib/settings";
 import { totalsWithFee } from "@/lib/pricing";
 import { deliveryQuote, fallbackQuote, type DeliveryQuote } from "@/lib/delivery-areas";
 import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
@@ -86,7 +86,7 @@ import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { silencePath } from "./silence";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, type Editor, type KeyDef } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
@@ -364,12 +364,16 @@ function backLine(g: Gather, ctx: { prompts: PromptOverrides }) {
 const EDITOR = new WeakMap<PromptOverrides, { e: Editor; texts: Record<string, string> }>();
 const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) ?? { e: EMPTY_EDITOR, texts: {} };
 
-async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string> }> {
+async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
-    return { e: parseEditor(get("screenEditor")), texts: Object.fromEntries(custom.filter((c) => c && c.key).map((c) => [c.key, String(c.text ?? "")])) };
+    // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
+    const sw = unwrapValue(get("phoneScreensEditorOn"));
+    const on = sw === true || sw === "true";
+    const e = parseEditor(get("screenEditor"));
+    return { on, e: on ? e : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }
@@ -408,6 +412,7 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   for (const part of run) {
     if (part === "star") backLine(g, ctx);
     else if (part === "pause") halfPause(g);
+    else if (part.startsWith("pause:")) linePause(g, part);
     else playRef(g, ctx, part);
   }
 }
@@ -440,7 +445,8 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
   const lay = menu === "book" ? editorOf(ctx).e.layouts.book : undefined;
   const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x))).map((x) => (x === "star" ? "book_back" : x)) : order;
   for (const part of run) {
-    if (part === "balloon_items") await items?.(g);
+    if (part.startsWith("pause:")) linePause(g, part);
+    else if (part === "balloon_items") await items?.(g);
     else if (part === "book_back") backLine(g, ctx);
     else if (!(part in PROMPTS)) playRef(g, ctx, part);
     else sp(g, ctx, part as PromptKey);
@@ -778,6 +784,9 @@ async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: num
   const groups = box56Groups(days.map((d, i) => ({ subtotalCents: subtotals[i] ?? 0, lines: d.items.map((it) => ({ categoryName: catOf.get(it.productId) ?? "", productName: it.name, qty: it.qty, cents: it.qty * it.unitPriceCents, setKind: kindOf.get(it.productId) })) })));
   // The order number is spoken only after the payment is approved (Abraham, Nov 26, 2026): not here, before payment
   void orderId;
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): right before the total, only when a discount was left out
+  const one = await (await import("@/lib/discount-combine")).oneDiscountNotice(days.map((d) => d.order.id), totals.totalCents);
+  if (one) sp(vr, ctx, one.kind === "fourthSunday" ? "one_discount_free_sunday" : "one_discount_personal", { total: spokenMoney(totals.totalCents) });
   sp(vr, ctx, "checkout_total", { total: spokenMoney(totals.totalCents) });
   const piece = (n: number) => clipUrls(ctx.prompts, [`checkout_includes#${n}`]);
   // Hotline A item 36: staff-added services are in the total, so they are in the breakdown too, each as its amount and
@@ -2185,6 +2194,14 @@ async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "enter
 export const SHORT_PAUSE_FILE = "/audio/pause-750ms.wav";
 function shortPause(target: VR | Gather) {
   target.play(`${config.baseUrl()}${pauseFile(target, "timerShortPauseMs", SHORT_PAUSE_FILE)}`);
+}
+
+/** The Owner's pause after a line (new plan 3B item 1h, "pause:<ms>"): 500 and 750 ms are silent clips, 1000 is <Pause>. */
+function linePause(target: VR | Gather, part: string) {
+  const ms = Number(part.slice(6));
+  if (ms === 500) halfPause(target);
+  else if (ms === 750) shortPause(target);
+  else if (ms === 1000) pause(target, 1);
 }
 
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
@@ -7257,9 +7274,15 @@ const handlers: Record<string, Handler> = {
     // Key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday (its recording, else the Google voice reads
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
-    for (const part of applyLayout(editorOf(ctx).e.layouts.hours, ["key7_cs_hours", "delivery_charges"])) {
-      if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
-    }
+    const parts = ["key7_cs_hours", "delivery_charges"];
+    // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
+    // exactly these lines (none off, moved or added); else the separate lines, as before
+    if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    else
+      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts)) {
+        if (part.startsWith("pause:")) linePause(vr, part);
+        else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
+      }
     shortPause(vr);
     return back(vr, "menu");
   },
@@ -7777,6 +7800,14 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     }
     case "back":
       return handlers[ctx.action]({ ...ctx, body: { ...ctx.body, Digits: "*" } }, vr);
+    // New plan 3D item 4 (only with the Owner's switch on; see loadEditor)
+    case "category":
+      return back(vr, "category", { c: a.categoryId });
+    case "hangup":
+      if (a.line) playRef(vr, ctx, a.line);
+      await track(ctx.callSid, "step", `Hung up (key ${k.key} on ${screen})`, {});
+      vr.hangup();
+      return vr;
   }
 }
 
@@ -7894,7 +7925,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   }
   const loaded = await loadEditor();
   // Test this screen, Draft column (Hark's review item 8): only a preview call may use another set of screens
-  EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: editorOverride } : loaded);
+  EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: loaded.on ? editorOverride : stripPauses(editorOverride) } : loaded);
   const ctx = { ...input, prompts };
   const handler = handlers[ctx.action];
   if (!handler) {

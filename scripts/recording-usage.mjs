@@ -8,7 +8,7 @@ const prompts = readFileSync("src/lib/ivr/prompts.ts", "utf8");
 const block = prompts.slice(prompts.indexOf("export const PROMPTS"));
 const keys = [...new Set([...block.matchAll(/^  ([a-z0-9_]+): \{/gm)].map((m) => m[1]))].sort();
 const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.(ts|tsx)$/.test(f) ? [join(d, f)] : []));
-const skip = ["src/lib/ivr/prompts.ts", OUT, "src/lib/ivr/screens.ts", "src/lib/config-explanations.ts"];
+const skip = ["src/lib/ivr/prompts.ts", OUT, "src/lib/ivr/screens.ts", "src/lib/config-explanations.ts", "src/lib/ivr/screen-graph.generated.ts", "src/lib/building-blocks.ts"]; // these name steps to explain them; they do not play recordings
 const src = files("src").filter((f) => !skip.includes(f)).map((f) => [f, readFileSync(f, "utf8")]);
 const out = {};
 // A line is used when its exact name is in the code, or when the code builds names from its prefix
