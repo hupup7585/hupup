@@ -777,7 +777,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
+  "lib/mutze-price.ts",
   "lib/staff-mutze.ts"
+ ],
+ "mutzeAloneDaysUse": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/mutze-price.ts"
  ],
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
