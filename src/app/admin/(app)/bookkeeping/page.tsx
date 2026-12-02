@@ -43,6 +43,7 @@ import CustomReportsEditor from "../reports/CustomReportsEditor";
 import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
+import CardStatuses from "./CardStatuses";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
       {tab === "processor" && <Processor from={from} to={to} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} />}
+      {tab === "processor" && <CardStatuses from={from} to={to} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
       {tab === "bank" && <Bank cats={activeCats} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}

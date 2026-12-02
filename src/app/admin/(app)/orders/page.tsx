@@ -146,7 +146,7 @@ export default async function OrdersPage({
                   )}
                 </td>
                 <td className="td">
-                  <StatusBadge status={o.status} paidCents={o.paid_cents} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} />
+                  <StatusBadge status={o.status} paidCents={o.paid_cents} paymentResult={o.payment_result} solaRefNum={o.sola_ref_num} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} />
                   {o.hold_expires_at && o.status === "ON_HOLD" && (
                     <div data-staff-hold-end className="mt-1 text-xs font-semibold text-navy">{holdUntilLabel(new Date(o.hold_expires_at))}</div>
                   )}

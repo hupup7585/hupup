@@ -18,7 +18,7 @@ import { saveSetting } from "@/lib/settings";
 describe("order status names on Settings > Wording", () => {
   it("every status has a word with a plain explanation; the names start as before", () => {
     const ids = WORD_DEFS.filter((d) => d.section === "status").map((d) => d.id);
-    expect(ids).toHaveLength(9);
+    expect(ids).toHaveLength(12); // + Card Approved, Card Declined, Order Confirmed (Abraham, Dec 2, 2026, 3:01 PM ET)
     expect(WORD_SECTIONS.status.title).toBe("Order status names (staff screens only)");
     expect(WORD_DEFS.filter((d) => d.section === "status").every((d) => d.explain.length > 10)).toBe(true);
     expect(STATUS_LABEL.PENDING_PAYMENT).toBe("Awaiting payment");
