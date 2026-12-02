@@ -156,6 +156,18 @@ describe("3. ocean balls only after the first balloon of the call", () => {
     expect(h.session.data.oceanOffered).toBe(true);
     expect(redirect(await call("add", {}, `p=${balloon}&d=${day}&q=1`))).toBe("added-menu");
   });
+  it("deep audit (item 24): only the balloons checked on Offers During the Call lead to the offer; blank = every one", async () => {
+    const day = "2027-03-16";
+    h.session.orderId = null;
+    h.session.data = {};
+    await saveSetting("phoneOfferOceanItems", String(balloon + 1000));
+    expect(redirect(await call("add", {}, `p=${balloon}&d=${day}&q=1`))).toBe("added-menu");
+    expect(h.session.data.oceanOffered).toBeUndefined();
+    await saveSetting("phoneOfferOceanItems", String(balloon));
+    h.session.orderId = null;
+    expect(redirect(await call("add", {}, `p=${balloon}&d=${day}&q=1`))).toBe(`added-menu?o=${day}`);
+    await saveSetting("phoneOfferOceanItems", "");
+  });
 });
 
 describe("4. ocean balls from the cart (Nov 25, 2026, 14:08: key 9, live)", () => {

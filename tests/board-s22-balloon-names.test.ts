@@ -63,7 +63,7 @@ const form = (id: number, name: string, tick = false) => {
 };
 
 describe("S22: balloons on the phone menu", () => {
-  it("simulated call: the 12 menu balloons are read, a balloon outside the 12 names is not (Catalog marks it 'Not on the phone')", async () => {
+  it("simulated call: the 12 menu balloons are read, and a balloon outside the 12 names is key 13 (Catalog shows that key)", async () => {
     // Hotline item 47 (Abraham, Dec 2, 2026): a balloon outside the 12 names is read on the live line too, as key 13, by
     // the hotline voice in the same words ("For the Rainbow, press 13."); the 12 keep their recordings and keys
     const was = process.env.VERCEL_ENV;
@@ -78,8 +78,15 @@ describe("S22: balloons on the phone menu", () => {
     expect(lines.join(" ")).toMatch(/Rainbow.*press 13\./);
     expect(lines).toHaveLength(1 + 12 * 3 + 1 + 2);
     const page = readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8");
-    expect(page).toContain("data-balloon-not-on-phone");
+    // Hotline item 47: Catalog shows each balloon's real key from the same list the phone reads, not "Not on the phone"
+    expect(page).not.toContain("data-balloon-not-on-phone");
+    expect(page).toContain("balloonSlots(st as unknown as Record<string, unknown>, await balloonCategoryProducts())");
     expect(page).toContain("data-balloon-key");
+    expect(page).toContain("data-balloon-off");
+    const { balloonSlots } = await import("@/lib/ivr/balloon-menu");
+    const { balloonCategoryProducts } = await import("@/lib/balloon-admin");
+    const slots = balloonSlots({}, await balloonCategoryProducts());
+    expect(slots.find((x) => x.name === "Rainbow Castle")?.key).toBe("13"); // the key the call above read
   });
   it("renaming a phone-menu balloon is refused without the tick, and key 1 still books it on a call", async () => {
     await expect(saveProductAction(form(ids["Soft Hop"], "Soft Hop Deluxe"))).rejects.toThrow("NEXT_REDIRECT");

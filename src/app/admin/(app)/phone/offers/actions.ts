@@ -6,6 +6,7 @@ import { requireOwner } from "@/lib/auth";
 import { getSettings, saveSetting, type Settings } from "@/lib/settings";
 import { msgQuery } from "@/lib/url-message";
 import { undoLastSettingsChange } from "@/lib/undo-settings";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHES } from "@/lib/phone-offers";
 
 /*
@@ -13,7 +14,7 @@ import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHE
  * anything is saved; each save is in the settings history; Undo steps back one save.
  */
 const PAGE = "/admin/phone/offers";
-const KEYS = ["phoneOfferSecondDayOn", "phoneOfferLaserSetOn", "phoneOfferSecondOneOn", "phoneOfferOceanOn", "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter"] as const;
+const KEYS = ["phoneOfferSecondDayOn", "phoneOfferLaserSetOn", "phoneOfferSecondOneOn", "phoneOfferOceanOn", "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter", "phoneOfferOceanItems", "phoneOfferTakenOrder"] as const;
 const back = (m: string): never => redirect(`${PAGE}?${msgQuery(m)}`);
 const whole = (form: FormData, k: string, min: number, max: number, what: string) => {
   const n = Number(String(form.get(k) ?? "").trim());
@@ -27,7 +28,15 @@ export async function saveOffersAction(form: FormData) {
   const before = whole(form, "phoneOfferNearestBefore", NEAREST_MIN, NEAREST_MAX, "the days searched before the date");
   const after = whole(form, "phoneOfferNearestAfter", NEAREST_MIN, NEAREST_MAX, "the days searched after the date");
   const repeat = String(form.get("phoneOfferOceanRepeat") ?? "once");
+  const takenRaw = form.get("phoneOfferTakenOrder");
+  const taken = takenRaw == null ? null : String(takenRaw);
+  if (taken !== null && taken !== "sizes" && taken !== "dates") back("Not saved: choose the order of the item taken choices.");
   if (repeat !== "once" && repeat !== "every") back("Not saved: choose how often the ocean balls offer is made.");
+  // deep audit: the balloons that lead to the ocean balls offer (all checked = blank = every one, today)
+  const shown = form.get("oceanItemsShown") === "1";
+  const balloons = shown ? (await balloonCategoryProducts()).map((p) => p.id) : [];
+  const chosen = form.getAll("phoneOfferOceanItems").map(Number).filter((n) => balloons.includes(n));
+  if (shown && balloons.length && !chosen.length) back("Not saved: check at least one jumping balloon for the ocean balls offer, or switch the offer off.");
   const now = (await getSettings()) as Record<string, unknown>;
   const next: Record<string, unknown> = {
     ...Object.fromEntries(OFFER_SWITCHES.map(([k]) => [k, form.get(k) === "on"])),
@@ -35,6 +44,8 @@ export async function saveOffersAction(form: FormData) {
     phoneOfferLaserMaxSets: sets,
     phoneOfferNearestBefore: before,
     phoneOfferNearestAfter: after,
+    phoneOfferTakenOrder: taken ?? String(now.phoneOfferTakenOrder ?? "sizes"),
+    phoneOfferOceanItems: !shown ? String(now.phoneOfferOceanItems ?? "") : chosen.length === balloons.length ? "" : chosen.join("\n"),
   };
   const changed = KEYS.filter((k) => String(now[k]) !== String(next[k]));
   for (const k of changed) await saveSetting(k as keyof Settings, next[k] as never, owner.userId, "Offers During the Call page");

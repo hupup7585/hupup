@@ -16,6 +16,7 @@ vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/
 
 import { db, schema } from "@/lib/db";
 import { handleVoice } from "@/lib/ivr/flow";
+import { saveSetting } from "@/lib/settings";
 const call = (action: string) => handleVoice({ action, query: new URLSearchParams(), body: { CallSid: "CAb7" }, callSid: "CAb7", from: "+18455550193" });
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
 
@@ -34,6 +35,19 @@ describe("unit step and the directory", () => {
     expect(redirect(await call("addr-unit-ask"))).toBe("addr-check");
   });
   it("a building where every entry has a unit: the unit is asked", async () => {
+    h.session.data = { house: "7", street: "Garfield Road", zip: "10950" };
+    expect(redirect(await call("addr-unit-ask"))).toBe("addr-unit");
+  });
+  it("deep audit (item 25): unit required switched off: that building gets the approved 1 unit, 2 no unit question", async () => {
+    await saveSetting("phoneUnitRequiredOn", false);
+    h.session.data = { house: "7", street: "Garfield Road", zip: "10950" };
+    const xml = await call("addr-unit-ask");
+    expect(xml).toContain("addr-unit-ask-choice");
+    expect(redirect(xml)).not.toBe("addr-unit");
+    // a one-family house still never asks
+    h.session.data = { house: "12", street: "Forest Road", zip: "10950" };
+    expect(redirect(await call("addr-unit-ask"))).toBe("addr-check");
+    await saveSetting("phoneUnitRequiredOn", true);
     h.session.data = { house: "7", street: "Garfield Road", zip: "10950" };
     expect(redirect(await call("addr-unit-ask"))).toBe("addr-unit");
   });

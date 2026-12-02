@@ -176,6 +176,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
+  phoneUnitRequiredOn: {
+    what: "On (default, today): an address that the directory lists with units must type a unit number. Off: it gets the approved question instead (if this address has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Callers at those addresses can go on without a unit; staff see Unit not verified.",
+  },
   phoneAddressLookupOn: {
     what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
     where: "Callers checking out by phone.",
@@ -514,6 +519,12 @@ const OTHER: Record<string, Explanation> = {
     what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
     where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
     ifChanged: "The aging groups show with the new days at once. No entry changes.",
+  },
+  booksCountyTowns: {
+    what: "Towns added to the list the sales tax report uses to find the county of a delivery, one county per line (\"Rockland: Hillcrest, Pomona\"). Empty = the built-in list only; a town on no list shows as \"Orange (check)\".",
+    where: "Staff only: Bookkeeping, Sales tax report and the county on booking payments. Set in Bookkeeping, Settings.",
+    ifChanged: "New payments get the county at once, and the sales tax report puts earlier \"Orange (check)\" payments from those towns in their county.",
+    askAccountant: true,
   },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
@@ -1060,6 +1071,16 @@ const OTHER: Record<string, Explanation> = {
     what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
     where: "Callers booking jumping balloons by phone.",
     ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferTakenOrder: {
+    what: "The order of the two choices when an item is taken: closest sizes on key 1 and nearest days on key 2 (default, today), or nearest days first. The keys are said by one recorded line, so nearest days first is used only once that line's approved words or recording say it.",
+    where: "Bookings on the phone, when the item asked for is taken on that date.",
+    ifChanged: "Once the line says it, callers press 1 for the nearest days and 2 for the closest sizes.",
+  },
+  phoneOfferOceanItems: {
+    what: "Which jumping balloons lead to the ocean balls offer on the phone. All checked (default) is today: every jumping balloon. An unchecked one is added without the offer.",
+    where: "Bookings on the phone, after a jumping balloon is added.",
+    ifChanged: "Only the checked balloons are followed by the ocean balls offer.",
   },
   phoneOfferOceanRepeat: {
     what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
@@ -1838,6 +1859,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Checkout on the phone: the street search with the keypad.",
     ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
   },
+  phoneAttractionTypes: {
+    what: "The attractions on main-menu key 2 (instructions) and key 6 (learn about our rentals), in key order: add one from a category, remove one or change the order. Each menu is one recorded line that says every attraction and its key, so a menu uses this list only once its approved words or recording say exactly this list; until then today's three keys stay.",
+    where: "Main-menu keys 2 and 6 on the phone.",
+    ifChanged: "Once the menu words say it, callers hear and press the attractions in this order.",
+  },
   phoneCatsMore: {
     what: "Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live line does not offer key 9.",
     where: "Bookings on the phone, the categories menu.",
@@ -1998,6 +2024,7 @@ const OTHER: Record<string, Explanation> = {
   offerWordsDraft: { what: "Draft words for the Thursday to Sunday order note and the free Sunday offer name, for when those numbers change. A draft only: the order note and name stay as today until Abraham approves the words and Claude connects them.", where: "Nowhere yet (draft).", ifChanged: "Nothing changes for customers; only the draft is saved." },
   customOffers: { what: "The Owner's own offers, built on the Offers page from items, days or dates, percent or dollars off or times the price, every Nth item and a minimum order. Each has On/Off, a place in the list (priority) and whether it combines with other discounts.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },
   closedDayPriceTimes: { what: "An item kept over a closed day (for example Friday through Shabbos, picked up after) costs this many times its own day price. Every item counts, ocean balls and laser tag included.", where: "Website, phone and staff bookings that keep an item over a closed day.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
+  editDeliveredOrders: { what: "Whether the Owner and the Secretary see Edit Order on a Delivered or Picked-up order, to add more items (its date, quantities and customer stay locked). Yes, as today.", where: "Staff only: the Orders list, the order page and New Booking's edit.", ifChanged: "No: Edit Order is hidden on Delivered and Picked-up orders, as in Message 82; it still shows on every other order except Cancelled." },
   closedDayOfferOn: { what: "Whether callers and staff are offered keeping an item from the day before a closed day to the day after (yes, as today).", where: "Phone, website and staff bookings for a closed day.", ifChanged: "No: a closed day is simply not bookable; nothing else is offered." },
   closedDayHolidayTimes: { what: "On Chanukah and Chol Hamoed, an item kept over a closed day costs this many times its own day price (2 to start, 1 to 3).", where: "Bookings kept over a closed day in Chanukah or Chol Hamoed.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },

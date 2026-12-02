@@ -91,3 +91,30 @@ describe("parked: the customer's invoice for a cancelled booking (Abraham's open
     expect(save).toContain("bookAudit(");
   });
 });
+
+describe("parked: the customer statement follows the same choice", () => {
+  async function named(name: string, status: string) {
+    const id = await bookingInvoice(status);
+    await db.update(schema.bookInvoices).set({ customerName: name }).where(eq(schema.bookInvoices.id, id));
+    return id;
+  }
+  it("today (draft, or 'as today'): a cancelled booking's invoice shows its whole total on the statement", async () => {
+    const { statement } = await import("@/lib/invoices");
+    const { saveSetting } = await import("@/lib/settings");
+    await named("Stmt Cancelled", "CANCELLED");
+    await saveSetting("invoiceCancelledBooking", "nothingOwed");
+    expect((await statement("Stmt Cancelled")).at(-1)!.balanceCents).toBe(10000);
+    await saveSetting("invoiceCancelledBooking", "asToday");
+    expect((await statement("Stmt Cancelled", true)).at(-1)!.balanceCents).toBe(10000);
+  });
+  it("once approved with 'nothing more owed': nothing due, the same as the invoice page; a booking not cancelled is unchanged", async () => {
+    const { statement } = await import("@/lib/invoices");
+    const { saveSetting } = await import("@/lib/settings");
+    await named("Stmt Cancelled 2", "CANCELLED");
+    await named("Stmt Confirmed", "CONFIRMED");
+    await saveSetting("invoiceCancelledBooking", "nothingOwed");
+    expect((await statement("Stmt Cancelled 2", true)).at(-1)!.balanceCents).toBe(0);
+    expect((await statement("Stmt Confirmed", true)).at(-1)!.balanceCents).toBe(10000);
+    await saveSetting("invoiceCancelledBooking", "asToday");
+  });
+});

@@ -71,11 +71,11 @@ const form = (o: Record<string, string>) => {
   for (const [k, v] of Object.entries(o)) f.set(k, v);
   return f;
 };
-const ALL = { phoneCheckoutDirectionsOn: "on", phoneCheckoutBreakdownOn: "on", phoneAddressLookupOn: "on" };
+const ALL = { phoneCheckoutDirectionsOn: "on", phoneCheckoutBreakdownOn: "on", phoneAddressLookupOn: "on", phoneUnitRequiredOn: "on" };
 
 describe("9C item 25: checkout steps", () => {
   it("defaults are today's: all on", async () => {
-    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true });
+    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true });
     await cart(["laser"]);
     expect(said(await call("finalize"))[1]).toMatch(/^That includes 300 dollars for the laser tag set, /);
     expect(await call("directions")).toContain("directions-choice");
@@ -97,7 +97,7 @@ describe("9C item 25: checkout steps", () => {
     expect(now.directions).toBe(true);
     expect(now.breakdown).toBe(false);
     await expect(saveCheckoutStepsAction(form(ALL))).rejects.toThrow(/Saved/);
-    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true });
+    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true });
   });
   it("the lookup switch is read at every place the lookup starts; box 34 always plays with the Setup offer", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8");

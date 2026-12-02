@@ -9,7 +9,7 @@ import { undoLastSettingsChange } from "@/lib/undo-settings";
 
 /* New plan 9C item 25 (Abraham, Dec 2, 2026): checkout steps the Owner can switch off. Owner only; in the settings
    history; Undo on the page. */
-const KEYS = ["phoneCheckoutDirectionsOn", "phoneCheckoutBreakdownOn", "phoneAddressLookupOn"] as const;
+const KEYS = ["phoneCheckoutDirectionsOn", "phoneCheckoutBreakdownOn", "phoneAddressLookupOn", "phoneUnitRequiredOn"] as const;
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "cm")}#checkout-steps`);
 
 export async function saveCheckoutStepsAction(form: FormData) {

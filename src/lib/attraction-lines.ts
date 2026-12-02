@@ -1,3 +1,4 @@
+import { menuSaysInOrder } from "@/lib/menu-words";
 /**
  * New plan 9C item 23 (Abraham, Dec 2, 2026): main-menu key 2 (instructions) and key 6 (learn about our rentals): which
  * recordings play for each attraction type, set on Phone settings (setting phoneAttractionLines, JSON by type key).
@@ -11,7 +12,9 @@ export const ATTRACTION_TYPES = [
   { key: "2", label: "Laser Tag", instr: ["instr_laser_1", "instr_laser_2", "instr_laser_3"], learn: "learn_laser" },
   { key: "3", label: "Paddle Boats", instr: ["instr_paddle"], learn: "learn_paddle" },
 ] as const;
-export type AttractionKey = (typeof ATTRACTION_TYPES)[number]["key"];
+/** A built-in type ("1", "2", "3") or an added one, c<category id> (9C item 23: add, remove, reorder). */
+export type AttractionKey = string;
+const isKey = (k: string) => ATTRACTION_TYPES.some((t) => t.key === k) || /^c\d{1,9}$/.test(k);
 export type AttractionLines = Partial<Record<AttractionKey, { instr?: string[]; learn?: string }>>;
 export const MAX_INSTR_PARTS = 5;
 
@@ -26,7 +29,8 @@ export function parseAttractionLines(text: unknown): AttractionLines {
   }
   const out: AttractionLines = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const t of ATTRACTION_TYPES) {
+  for (const key of Object.keys(raw as Record<string, unknown>).filter(isKey)) {
+    const t = { key };
     const r = (raw as Record<string, unknown>)[t.key];
     if (!r || typeof r !== "object") continue;
     const x = r as Record<string, unknown>;
@@ -39,7 +43,37 @@ export function parseAttractionLines(text: unknown): AttractionLines {
 
 /** The lines for a type: the Owner's choice, else today's. */
 export function attractionLines(settings: Record<string, unknown> | undefined, key: AttractionKey): { instr: string[]; learn: string } {
-  const t = ATTRACTION_TYPES.find((x) => x.key === key)!;
+  const t = ATTRACTION_TYPES.find((x) => x.key === key);
   const own = parseAttractionLines(settings?.phoneAttractionLines)[key] ?? {};
-  return { instr: own.instr ?? [...t.instr], learn: own.learn ?? t.learn };
+  // an added type has no lines of its own until the Owner chooses them (instructions: customer service; key 6: its items)
+  return { instr: own.instr ?? (t ? [...t.instr] : []), learn: own.learn ?? t?.learn ?? "" };
+}
+
+/*
+ * New plan 9C item 23, the types themselves (Abraham, Dec 2, 2026): add, remove and reorder the attractions on keys 2
+ * and 6 (setting phoneAttractionTypes: one per line, 1, 2, 3 or c<category id> for an added one; blank = today's 1, 2,
+ * 3). Each menu is one recorded line that says every attraction and its key (key 2: instr_menu, key 6:
+ * attraction_choice), so a menu follows the Owner's list only once its words name exactly that list; until then
+ * today's three keys stay.
+ */
+export const ATTRACTION_DEFAULT = ["1", "2", "3"];
+export const ATTRACTION_MAX = 9;
+export function parseAttractionTypes(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw.trim()) return ATTRACTION_DEFAULT;
+  const list = [...new Set(raw.split(/[\s,]+/).filter(Boolean))];
+  return list.length && list.length <= ATTRACTION_MAX && list.every(isKey) ? list : ATTRACTION_DEFAULT;
+}
+/** What each menu says for a type: key 2 "For jumping balloon instructions, press 1", key 6 "For jumping balloons, press 1". */
+const BUILT_IN: Record<string, { i: string; l: string }> = { "1": { i: "jumping balloon instructions", l: "jumping balloons" }, "2": { i: "laser tag", l: "laser tag" }, "3": { i: "paddle boats", l: "paddle boats" } };
+export const attractionName = (key: string, m: "i" | "l", names: Record<string, string>) => BUILT_IN[key]?.[m] ?? names[key] ?? key;
+const phrase = (key: string, i: number, m: "i" | "l", names: Record<string, string>) => `For ${attractionName(key, m, names)}, press ${i + 1}`;
+/** The suggested words for a menu with this list (today's pattern), for Abraham to approve. */
+export const attractionMenuWords = (list: string[], m: "i" | "l", names: Record<string, string>) => list.map((k, i) => `${phrase(k, i, m, names)}.`).join(" ");
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+/** The keys in use on a menu: the Owner's list once that menu's heard words name it, else today's three. */
+export function attractionMenuKeys(settings: Record<string, unknown> | undefined, m: "i" | "l", heard: string | null, names: Record<string, string>) {
+  const list = parseAttractionTypes(settings?.phoneAttractionTypes);
+  const live = same(list, ATTRACTION_DEFAULT) || (heard != null && menuSaysInOrder(heard, list.map((k, i) => phrase(k, i, m, names)), phrase(list[list.length - 1], list.length - 1, m, names), list.length));
+  const use = live ? list : ATTRACTION_DEFAULT;
+  return { list, live, keys: Object.fromEntries(use.map((k, i) => [String(i + 1), k])) as Record<string, string> };
 }
