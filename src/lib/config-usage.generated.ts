@@ -1472,6 +1472,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerCartHoldMinutes": [
+  "lib/ivr/timers.ts",
+  "lib/orders.ts"
+ ],
+ "timerCartKeepAfterHangup": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerCartHoldCheck": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"

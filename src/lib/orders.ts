@@ -12,6 +12,12 @@ const { orders, orderItems, products, customers } = schema;
 
 /** How long a phone cart holds stock if the call-ended webhook never arrives. */
 export const PHONE_HOLD_MINUTES = 15;
+/** New plan 9A item 11 (Abraham, Dec 2, 2026): the phone cart hold from Admin (15 minutes by default). */
+export async function phoneHoldMinutes(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const { timerValues } = await import("@/lib/ivr/timers");
+  return timerValues((await getSettings()) as Record<string, unknown>).timerCartHoldMinutes;
+}
 /** How long a texted payment link holds stock before it's released. */
 export const PAYMENT_HOLD_MINUTES = 10; // Abraham, Nov 13, 2026: rentals are held 10 minutes while the caller pays
 /** Admin New booking payment link: rentals held 25 minutes (Abraham, Nov 13, 2026; was 60). */
@@ -729,7 +735,7 @@ export async function recheckHolds(orderIds: number[]): Promise<{ orderId: numbe
     for (const o of ords) {
       // Back in the count, then its items are put back one at a time, each checked with the ones before it counted
       // (Hark's website list A1: two items sharing the maze or a laser pool never both pass when only one is free)
-      await tx.update(orders).set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) }).where(eq(orders.id, o.id));
+      await tx.update(orders).set({ holdExpiresAt: minutesFromNow(await phoneHoldMinutes()) }).where(eq(orders.id, o.id));
       const gone = await recheckOrderLines(tx, o);
       for (const l of gone) taken.push({ orderId: o.id, productId: l.productId, eventDate: o.eventDate, qty: l.qty });
       if (gone.length) await recalcSubtotal(tx, o.id);
@@ -747,7 +753,7 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
     .update(orders)
     // Deep check Nov 30 11:58 B2: never shortens a hold (a cart saved at the Shabbos / Yom Tov cut-off runs until after
     // Yom Tov; the closed greeting's next step must not cut it back to 15 minutes)
-    .set({ holdExpiresAt: sql`GREATEST(${orders.holdExpiresAt}, ${minutesFromNow(PHONE_HOLD_MINUTES).toISOString()}::timestamptz)` })
+    .set({ holdExpiresAt: sql`GREATEST(${orders.holdExpiresAt}, ${minutesFromNow(await phoneHoldMinutes()).toISOString()}::timestamptz)` })
     .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
   if (!opts.keyPressed) return;
   // Deep check Nov 29 U40: an ended hold stopped counting, so another customer may have booked its last unit meanwhile.
@@ -762,7 +768,7 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
       await lockStock(tx, [...new Set(lines.map((l) => l.productId))].sort((x, y) => x - y));
       const [renewed] = await tx
         .update(orders)
-        .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
+        .set({ holdExpiresAt: minutesFromNow(await phoneHoldMinutes()) })
         .where(and(eq(orders.id, o.id), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`))
         .returning({ id: orders.id });
       if (!renewed) return true; // renewed or released meanwhile

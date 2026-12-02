@@ -14,7 +14,7 @@ import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import {
   PAYMENT_HOLD_MINUTES,
-  PHONE_HOLD_MINUTES,
+  phoneHoldMinutes,
   cancelHold,
   getOrderWithItems,
   orderTextPhone,
@@ -683,7 +683,7 @@ function callCartIds(ctx: Ctx): number[] {
  * Only this call's orders whose hold simply ran out (still HOLD, or released by the hourly tidy-up) are held again.
  */
 async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
-  const { PHONE_HOLD_MINUTES, refreshOrderTotals } = await import("@/lib/orders");
+  const { phoneHoldMinutes, refreshOrderTotals } = await import("@/lib/orders");
   const ids = callCartIds(ctx);
   if (!ids.length) return null;
   // Deep check 06:00 M53 (Nov 27, 2026): the whole cart is checked as ONE, in one locked step (items, groups and laser
@@ -705,7 +705,7 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
     let taken: { p: number; d: string } | null = null;
     const kept: number[] = [];
     for (const o of ords) {
-      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + PHONE_HOLD_MINUTES * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
+      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + (await phoneHoldMinutes()) * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
       const gone = await recheckOrderLines(tx as never, o);
       if (gone.length) taken ??= { p: gone[0].productId, d: o.eventDate };
       const [left] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
@@ -1331,12 +1331,12 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   // paid on this call. An ended hold comes back only if its items are still free (locked check, as S45); one taken
   // meanwhile stays out of the cart and ends with its hold.
   const pendingLeft = rows.filter((o) => !gone.has(o.id) && o.status === "PENDING_PAYMENT" && o.paidCents === 0).map((o) => o.id);
-  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, PHONE_HOLD_MINUTES) : []);
+  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, await phoneHoldMinutes()) : []);
   const backToCart = pendingLeft.filter((id) => !takenLeft.has(id));
   if (backToCart.length) {
     await db
       .update(orders)
-      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), updatedAt: new Date() })
+      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), updatedAt: new Date() })
       .where(and(inArray(orders.id, backToCart), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)));
   }
   const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
@@ -1596,7 +1596,7 @@ async function addResumeLine(ctx: Ctx, lines: ResumeLine[], i: number) {
     await refreshOrderTotals(day.order.id);
     cartOrder = day.order.id;
   }
-  await db.update(orders).set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) }).where(eq(orders.id, cartOrder));
+  await db.update(orders).set({ holdExpiresAt: minutesFromNow(await phoneHoldMinutes()) }).where(eq(orders.id, cartOrder));
   lines[i] = { ...l, state: "added" };
   const ids = [...new Set([...(session.data?.dayOrderIds ?? []), cartOrder])];
   await updateSession(ctx.callSid, { orderId: cartOrder, outcome: "carted", data: { day: l.d, dayOrderIds: ids, resumeLines: lines, lastAdded: { name: l.name, qty: l.qty, date: l.d } } }, session);
@@ -1622,7 +1622,8 @@ async function releaseSavedCart(ctx: Ctx) {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return;
   const last = await cartSession(ctx, from);
-  if (!last?.data?.shabbesSaved) return;
+  // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
+  if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) return;
   for (const id of last.data.cartLeft ?? []) await cancelHold(id);
 }
 
@@ -3856,7 +3857,7 @@ const handlers: Record<string, Handler> = {
     for (const l of old) {
       // each item its own hold, outside the cart, until the caller adds it
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
-      const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: l.pickup });
+      const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: l.pickup });
       if (r.ok && l.span) {
         await db.update(orders).set({ spanDays: l.span }).where(eq(orders.id, r.orderId));
         await refreshOrderTotals(r.orderId);
@@ -3870,7 +3871,7 @@ const handlers: Record<string, Handler> = {
       const l = lines[i];
       for (const m of lines) {
         if (m === l || m.state !== "free" || !m.holdId || m.d !== l.d || m.pk !== l.pk) continue;
-        const r = await reserveItem({ orderId: m.holdId, productId: l.p, qty: l.qty, eventDate: l.d, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid });
+        const r = await reserveItem({ orderId: m.holdId, productId: l.p, qty: l.qty, eventDate: l.d, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid });
         if (r.ok) {
           lines[i] = { ...l, holdId: m.holdId, state: "free" };
           break;
@@ -4681,7 +4682,7 @@ const handlers: Record<string, Handler> = {
       qty: q,
       eventDate: date,
       channel: "PHONE",
-      holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES),
+      holdExpiresAt: minutesFromNow(await phoneHoldMinutes()),
       callSid: ctx.callSid,
       pickupDate: keptPickup(ctx, date),
     });
@@ -4859,7 +4860,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "packs", { d: date });
     }
     const day = await dayOrder(ctx, date); // the same rental as the item it goes with (audit H1)
-    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: keptPickup(ctx, date) });
+    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: keptPickup(ctx, date) });
     if (r.ok) {
       await track(ctx.callSid, "item_added", `Added ${pick.name} for ${spokenDate(date)}`, { item: pick.name, productId: pick.id, qty: 1, date, orderId: r.orderId });
       const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), r.orderId])];
@@ -4922,7 +4923,7 @@ const handlers: Record<string, Handler> = {
     }
     // On the same day's order as the balloon, so it is on the order and in the payment total
     const day = await oceanDay(ctx, date); // the balloon's own booking (D8), else the same rental (audit H1)
-    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: day?.order.pickupDate ?? keptPickup(ctx, date) });
+    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: day?.order.pickupDate ?? keptPickup(ctx, date) });
     if (r.ok) {
       await track(ctx.callSid, "item_added", `Added ${pick.name} for ${spokenDate(date)}`, { item: pick.name, productId: pick.id, qty: 1, date, orderId: r.orderId });
       const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), r.orderId])];
@@ -8000,6 +8001,15 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   return vr.toString();
 }
 
+/** Item 11: an unpaid cart's holds (HOLD only) run until `minutes` from now instead of being released at hang-up. */
+async function keepAfterHangup(ids: number[], minutes: number, callSid: string) {
+  await updateSession(callSid, { data: { keptAfterHangup: true } }).catch(() => null);
+  await db
+    .update(orders)
+    .set({ holdExpiresAt: new Date(Date.now() + minutes * 60_000), updatedAt: new Date() })
+    .where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), eq(orders.paidCents, 0)));
+}
+
 /** Twilio call status callback: release held stock when the call ends. */
 /**
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
@@ -8032,6 +8042,12 @@ async function messageRecordingOnCall(callSid: string): Promise<boolean> {
 async function releaseIfCallEnded(callSid: string) {
   const s = await getSession(callSid);
   if (!s || s.status !== "completed" || s.data?.shabbesSaved) return;
+  // item 11: a hung-up cart kept held by the Owner's setting is not released here either
+  if (timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
+    const ids = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
+    if (ids.length) await keepAfterHangup(ids, timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup, callSid);
+    return;
+  }
   for (const id of new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])) await cancelHold(id);
   for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await cancelHold(l.holdId);
 }
@@ -8060,7 +8076,12 @@ export async function handleCallStatus(callSid: string, status: string) {
   const release = (id: number) => cancelHold(id).catch((e) => console.error(`[call ended] hold release failed for order ${id}`, e));
   // The closing line / call-back line (Abraham, Dec 1, 2026): a held order stays held until the line's end time, also
   // when the caller pressed 1 and then hung up before paying
-  if (!s.data?.shabbesSaved && !s.data?.closingLine) for (const id of dayIds) await release(id);
+  // New plan 9A item 11: the Owner can keep a hung-up cart held for some minutes (a call back gets it); 0 = release now
+  const keep = timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
+  if (!s.data?.shabbesSaved && !s.data?.closingLine) {
+    if (keep > 0 && dayIds.length) await keepAfterHangup(dayIds, keep, callSid).catch((e) => console.error("[call ended] keep cart held", e));
+    else for (const id of dayIds) await release(id);
+  }
   // Items from the last call that were held while the caller decided (not added to the cart)
   for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await release(l.holdId);
   // Where the caller hung up (the last menu or question they reached) and whether a booking was finished
