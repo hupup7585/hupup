@@ -290,6 +290,17 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   </tr>
                 );
               })}
+              {/* New plan 3D item 3: star and pound stay as built and cannot be changed here */}
+              <tr data-key-locked="star">
+                <td className="td font-black">*</td>
+                <td className="td"><b className="text-navy">Locked:</b> goes back one step{id === "menu" || id === "pay-approved" ? " (on this screen it repeats it)" : ""}, as today.</td>
+                <td className="td" />
+              </tr>
+              <tr data-key-locked="pound">
+                <td className="td font-black">#</td>
+                <td className="td"><b className="text-navy">Locked:</b> skips, only where a skip is allowed, or ends a typed entry, as today.</td>
+                <td className="td" />
+              </tr>
             </tbody>
           </table>
           {isProtectedScreen(id) ? (
@@ -309,6 +320,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
+            <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
+              <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)
+            </label>
             <div className="flex items-end"><button className="btn-dark">Save Key</button></div>
           </form>
           )}

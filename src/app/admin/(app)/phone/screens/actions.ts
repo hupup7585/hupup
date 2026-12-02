@@ -85,6 +85,10 @@ export async function setKeyAction(fd: FormData) {
   const { keyTargetProblem, loadKeyTargets } = await import("@/lib/screen-keys");
   const problem = keyTargetProblem(action, await loadKeyTargets());
   if (problem) return back(screen, `err=${encodeURIComponent(`Not saved. ${problem}`)}`);
+  // New plan 3D item 5: a key that works today changes only after the Owner confirms
+  if (fd.get("on") === "on" && (SCREENS[screen]?.keys ?? "").includes(v("key")) && fd.get("confirmChange") !== "on") {
+    return back(screen, `err=${encodeURIComponent(`Not saved. Key ${v("key")} works today. Callers who press it will get the new action. Tick "Yes, change this key" and save again.`)}`);
+  }
   const r = await edit(screen, o.userId, "phone.screen_key_set", (d) => setKey(d, screen, { key: v("key"), on: fd.get("on") === "on", line: v("line") || undefined, action }));
   if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);
   back(screen, "ok=1");
