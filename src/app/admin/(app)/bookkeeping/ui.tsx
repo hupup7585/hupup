@@ -1,5 +1,5 @@
 import { formatMoney } from "@/lib/money";
-import { METHODS } from "@/lib/books";
+import { METHODS, ownBookMethods } from "@/lib/books";
 
 /** Small shared pieces for the Bookkeeping screens (server components, plain forms). */
 
@@ -43,13 +43,26 @@ export function Card({ title, children, note }: { title: string; children: React
   );
 }
 
-export function MethodSelect({ defaultValue }: { defaultValue?: string }) {
+/** The Owner's own payment methods for Bookkeeping (General settings > Payment Methods; none set = none). */
+export async function ownMethodOptions() {
+  const { parseMethods } = await import("@/lib/payment-methods");
+  const { getSettings } = await import("@/lib/settings");
+  return ownBookMethods(parseMethods((await getSettings()).paymentMethodList));
+}
+
+export async function MethodSelect({ defaultValue }: { defaultValue?: string }) {
+  const own = await ownMethodOptions();
   return (
     <select name="method" defaultValue={defaultValue ?? ""} className="input">
       <option value="">Choose How It Was Paid</option>
       {METHODS.map((m) => (
         <option key={m} value={m}>
           {m === "zelle" ? "Zelle" : m[0].toUpperCase() + m.slice(1)}
+        </option>
+      ))}
+      {own.map((m) => (
+        <option key={m.value} value={m.value} data-own-method>
+          {m.label}
         </option>
       ))}
     </select>
