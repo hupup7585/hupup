@@ -10,7 +10,8 @@ import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { R2_STOP_BYTES, r2Put, r2Used } from "@/lib/r2";
 import { getSettings, saveSetting } from "@/lib/settings";
-import { VOLUME_MAX, VOLUME_MIN, okVolume, parsePlaceRules } from "@/lib/music-places";
+import { BETWEEN_EVERY_MAX, BETWEEN_EVERY_MIN, START_AFTER_MAX, STOP_AFTER_MAX, STOP_PLACES, VOLUME_MAX, VOLUME_MIN, okVolume, parsePlaceRules, type PlaceRule } from "@/lib/music-places";
+import { PROMPTS } from "@/lib/ivr/prompts";
 import { MUSIC_PLACES, ORIGINAL_MAX_BYTES, ORIGINAL_PIECE_BYTES, PIECE_SECONDS, originalKey, pieceKey, type MusicPlace } from "@/lib/music";
 
 /* Music in Admin (Abraham, Nov 17, 2026): Owner only. The browser turns each song into phone-quality pieces. */
@@ -92,6 +93,44 @@ export async function savePlacesAction(fd: FormData) {
   const owner = await requireOwner();
   // Item 14: every volume is checked before anything is saved
   for (const [k, raw] of fd.entries()) if (/-vol-\d+$/.test(k) && String(raw).trim() !== "" && !okVolume(Number(raw))) redirect(`/admin/phone/music?${msgQuery(`Volume: a whole number from ${VOLUME_MIN} to ${VOLUME_MAX} percent.`)}#places`);
+  // Item 15: the numbers and recording slots are checked before anything is saved
+  const bad = (m: string) => redirect(`/admin/phone/music?${msgQuery(m)}#places`);
+  const num = (k: string, lo: number, hi: number, what: string) => {
+    const raw = String(fd.get(k) ?? "").trim();
+    if (raw === "") return 0;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < lo || n > hi) bad(`${what}: a whole number from ${lo} to ${hi}.`);
+    return n;
+  };
+  const slotOf = (k: string, what: string) => {
+    const v = String(fd.get(k) ?? "").trim();
+    if (v === "" || v === "none") return undefined;
+    if (!(v in PROMPTS)) bad(`${what}: "${v}" is not a recording slot (use a slot name from Hotline prompts, or none).`);
+    return v;
+  };
+  const play: Record<string, PlaceRule> = {};
+  for (const place of Object.keys(MUSIC_PLACES) as MusicPlace[]) {
+    const r: PlaceRule = {};
+    if (fd.get(`${place}-style`) === "start") r.style = "start";
+    const start = Number(fd.get(`${place}-start`));
+    if (Number.isInteger(start) && start > 0) r.startSong = start;
+    const after = num(`${place}-after`, 0, START_AFTER_MAX, "Start the music after");
+    if (after) r.startAfter = after;
+    if ((STOP_PLACES as readonly string[]).includes(place)) {
+      const stop = num(`${place}-stop`, 0, STOP_AFTER_MAX, "Stop after");
+      if (stop) r.stopAfter = stop;
+      const line = slotOf(`${place}-stopline`, "Line before the voicemail");
+      if (line) r.stopLine = line;
+    }
+    const between = slotOf(`${place}-between`, "Between songs");
+    const every = num(`${place}-every`, 0, BETWEEN_EVERY_MAX, "Between songs, every");
+    if (between) {
+      if (every < BETWEEN_EVERY_MIN) bad(`Between songs, every: a whole number from ${BETWEEN_EVERY_MIN} to ${BETWEEN_EVERY_MAX}.`);
+      r.betweenLine = between;
+      r.betweenEvery = every;
+    }
+    play[place] = r;
+  }
   const rules = parsePlaceRules((await getSettings()).musicPlaceRules);
   for (const place of Object.keys(MUSIC_PLACES) as MusicPlace[]) {
     const ids = fd.getAll(place).map(String).filter((x) => /^\d+$/.test(x));
@@ -111,7 +150,8 @@ export async function savePlacesAction(fd: FormData) {
       const n = Number(raw);
       if (n !== 100) volumes[m[1]] = n;
     }
-    rules[place] = { ...rules[place], shuffle: shuffle || undefined, volumes: Object.keys(volumes).length ? volumes : undefined };
+    const { style, startSong, startAfter, stopAfter, stopLine, betweenLine, betweenEvery } = play[place];
+    rules[place] = { ...rules[place], shuffle: shuffle || undefined, volumes: Object.keys(volumes).length ? volumes : undefined, style, startSong, startAfter, stopAfter, stopLine, betweenLine, betweenEvery };
     if (!Object.values(rules[place]).some((v) => v !== undefined)) delete rules[place];
   }
   await saveSetting("musicPlaceRules", Object.keys(rules).length ? JSON.stringify(rules) : "", owner.userId);

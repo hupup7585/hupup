@@ -9,7 +9,28 @@ export type PlaceRule = {
   shuffle?: boolean;
   /** Item 14: volume in percent per song (track id); missing = 100 (as uploaded). */
   volumes?: Record<string, number>;
+  /** Item 15: "radio" (today: callers waiting together hear the same music) or "start" (each caller from the start song). */
+  style?: "radio" | "start";
+  /** Item 15: the song a caller hears first with "start" (a track id; missing = the first song in the order). */
+  startSong?: number;
+  /** Item 15: seconds of quiet before the music starts (0 = at once). */
+  startAfter?: number;
+  /** Item 15: minutes of music before the wait ends (0 = no limit of its own); staff waits only. */
+  stopAfter?: number;
+  /** Item 15: the recording slot played when that limit ends the wait, before the line's voicemail (missing = none). */
+  stopLine?: string;
+  /** Item 15: a recording slot played between songs (missing = none)... */
+  betweenLine?: string;
+  /** ...at most once every this many minutes. */
+  betweenEvery?: number;
 };
+/** Item 15: limits for the numbers (Music page checks them; anything outside is left out). */
+export const START_AFTER_MAX = 120;
+export const STOP_AFTER_MAX = 60;
+export const BETWEEN_EVERY_MIN = 1;
+export const BETWEEN_EVERY_MAX = 30;
+/** Item 15: places where the music may end the wait. The payment line's wait has its own fixed limit (item 17). */
+export const STOP_PLACES = ["staff"] as const;
 /** Item 14: the volume range in percent (above 100 can distort loud songs; 100 = as uploaded). */
 export const VOLUME_MIN = 10;
 export const VOLUME_MAX = 200;
@@ -35,6 +56,17 @@ export function parsePlaceRules(text: unknown): PlaceRules {
     if (obj(r.volumes)) {
       const v = Object.fromEntries(Object.entries(r.volumes).filter(([id, n]) => /^\d+$/.test(id) && okVolume(n) && n !== 100));
       if (Object.keys(v).length) rule.volumes = v as Record<string, number>;
+    }
+    if (r.style === "start") rule.style = "start";
+    if (Number.isInteger(r.startSong) && (r.startSong as number) > 0) rule.startSong = r.startSong as number;
+    const int = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : undefined);
+    const slot = (v: unknown) => (typeof v === "string" && /^[a-z0-9_]{1,80}$/.test(v) && v !== "none" ? v : undefined);
+    if (int(r.startAfter, 1, START_AFTER_MAX)) rule.startAfter = r.startAfter as number;
+    if (int(r.stopAfter, 1, STOP_AFTER_MAX) && (STOP_PLACES as readonly string[]).includes(place)) rule.stopAfter = r.stopAfter as number;
+    if (slot(r.stopLine)) rule.stopLine = r.stopLine as string;
+    if (slot(r.betweenLine) && int(r.betweenEvery, BETWEEN_EVERY_MIN, BETWEEN_EVERY_MAX)) {
+      rule.betweenLine = r.betweenLine as string;
+      rule.betweenEvery = r.betweenEvery as number;
     }
     out[place] = rule;
   }
@@ -77,4 +109,20 @@ export function scaleWav(bytes: Uint8Array, percent: number): Uint8Array {
     at += 8 + len + (len % 2);
   }
   return bytes; // no sound data found: as uploaded
+}
+
+/** Item 15: a fixed order for one caller ("start" with shuffle): the start song first, then the rest mixed by the call. */
+export function startOrder<T extends { id: number }>(tracks: T[], startSong: number | undefined, shuffle: boolean, seed: string): T[] {
+  const first = tracks.findIndex((t) => t.id === startSong);
+  const rot = first > 0 ? [...tracks.slice(first), ...tracks.slice(0, first)] : [...tracks];
+  if (!shuffle || rot.length < 3) return rot;
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const rest = rot.slice(1);
+  for (let i = rest.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    const j = h % (i + 1);
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [rot[0], ...rest];
 }

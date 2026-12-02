@@ -36,7 +36,8 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
-import { nextPiece, placeTracks } from "@/lib/music";
+import { placeTracks } from "@/lib/music";
+import { placeRule } from "@/lib/music-places";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -2987,6 +2988,44 @@ async function resumeFromEmailHold(orderId: number, callSid: string) {
   for (const r of done) await explainStatus(r.id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
 }
 
+/**
+ * One turn of a caller's music wait (a queue's waitUrl). New plan 9B item 15 (Abraham, Dec 2, 2026), all per place on
+ * the Music page, each off by default (then exactly as before: the shared radio, no lines, no limit of its own):
+ * quiet for the first N seconds; "from the start" (each caller from the start song) or the radio; a line between songs
+ * at most every N minutes; staff waits: after N minutes of music a line, then the line's voicemail (the queue exit).
+ */
+async function musicTurn(ctx: Ctx, vr: VR, place: "staff" | "pay"): Promise<VR> {
+  const settings = await getSettings();
+  const rule = placeRule(settings as Record<string, unknown>, place);
+  const qt = Number(ctx.body.QueueTime ?? 0);
+  if (rule.stopAfter && qt >= rule.stopAfter * 60) {
+    await track(ctx.callSid, "step", `Music wait ended after ${rule.stopAfter} minutes (Music page)`).catch(() => undefined);
+    if (rule.stopLine && rule.stopLine in PROMPTS) sp(vr, ctx, rule.stopLine as PromptKey);
+    vr.leave();
+    return vr;
+  }
+  if (rule.startAfter && qt < rule.startAfter) {
+    vr.pause({ length: Math.max(1, Math.min(rule.startAfter - qt, T(vr, "timerNoMusicPause"))) });
+    return vr;
+  }
+  const keep = rule.style === "start" || Boolean(rule.betweenLine);
+  const prev = (ctx.session?.data as CallData | undefined)?.music;
+  const st = !prev || prev.place !== place || qt < prev.qt ? { place, n: 0, qt, lineAt: qt } : { ...prev, qt };
+  const music = await import("@/lib/music");
+  const piece = rule.style === "start" ? await music.pieceFromStart(place, st.n, ctx.callSid) : await music.nextPiece(place);
+  if (!piece) {
+    vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
+    return vr;
+  }
+  if (rule.betweenLine && rule.betweenEvery && piece.piece === 0 && st.n > 0 && qt - st.lineAt >= rule.betweenEvery * 60 && rule.betweenLine in PROMPTS) {
+    sp(vr, ctx, rule.betweenLine as PromptKey);
+    st.lineAt = qt;
+  }
+  vr.play(piece.url);
+  if (keep) await updateSession(ctx.callSid, { data: { music: { ...st, n: st.n + 1 } } }, ctx.session).catch(() => undefined);
+  return vr;
+}
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -3016,10 +3055,7 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
     }
-    const piece = await nextPiece(place);
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
-    return vr;
+    return musicTurn(ctx, vr, place);
   },
 
   async incoming(ctx, vr) {
@@ -7202,10 +7238,7 @@ const handlers: Record<string, Handler> = {
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
     }
-    const piece = await (await import("@/lib/music")).nextPiece("staff");
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no song chosen yet: the same quiet wait as elsewhere
-    return vr;
+    return musicTurn(ctx, vr, "staff");
   },
 
   /** The caller left the staff queue: after a conversation the call ends; no answer at all (safety leave): voicemail. */

@@ -2,7 +2,7 @@ import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
-import { nextSongPos, placeRule, songVolume } from "@/lib/music-places";
+import { nextSongPos, placeRule, songVolume, startOrder } from "@/lib/music-places";
 
 /*
  * Music like a radio (Abraham, Nov 17, 2026, item 10). Each song is kept as short pieces. For each place (waiting for
@@ -65,8 +65,10 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
   // New plan 9B item 13 (Abraham, Dec 2, 2026): shuffle per place (read before the transaction, never inside it)
   const rule = placeRule((await getSettings()) as Record<string, unknown>, place);
   const shuffle = Boolean(rule.shuffle);
+  // Item 15: the radio starts (and starts over after a list change) at the start song; none set = the first song
+  const startPos = Math.max(0, tracks.findIndex((t) => t.id === rule.startSong));
   return db.transaction(async (tx) => {
-    await tx.execute(sql`INSERT INTO music_radio (place, track_pos, piece, started_at) VALUES (${place}, 0, 0, ${now.toISOString()}::timestamptz) ON CONFLICT (place) DO NOTHING`); // a new place starts at the first piece, now
+    await tx.execute(sql`INSERT INTO music_radio (place, track_pos, piece, started_at) VALUES (${place}, ${startPos}, 0, ${now.toISOString()}::timestamptz) ON CONFLICT (place) DO NOTHING`); // a new place starts at the first piece, now
     const r = await (tx as unknown as Exec).execute(sql`SELECT track_pos, piece, started_at FROM music_radio WHERE place = ${place} FOR UPDATE`);
     const row = r.rows[0] as { track_pos: number; piece: number; started_at: string | Date };
     let pos = Number(row.track_pos);
@@ -74,7 +76,7 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
     const started = new Date(row.started_at);
     // The list changed (a song removed): start that place from the top
     if (pos >= tracks.length || piece >= tracks[pos].pieces) {
-      pos = 0;
+      pos = startPos;
       piece = 0;
     } else if (now.getTime() >= started.getTime() + tracks[pos].pieceSeconds * 1000) {
       // This piece has finished: on to the next one (next song, then back to the first)
@@ -90,6 +92,24 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
     await tx.execute(sql`UPDATE music_radio SET track_pos = ${pos}, piece = ${piece}, started_at = ${now.toISOString()}::timestamptz WHERE place = ${place}`);
     return { trackId: tracks[pos].id, piece, url: pieceUrl(tracks[pos].id, piece, songVolume(rule, tracks[pos].id)) };
   });
+}
+
+/**
+ * New plan 9B item 15 (Abraham, Dec 2, 2026): "from the start" style: piece n of this caller's own wait (the start song
+ * first; the list repeats). No shared radio row: each caller has their own place in the songs.
+ */
+export async function pieceFromStart(place: MusicPlace, n: number, seed: string): Promise<{ trackId: number; piece: number; url: string } | null> {
+  const tracks = await placeTracks(place);
+  if (!tracks.length) return null;
+  const rule = placeRule((await getSettings()) as Record<string, unknown>, place);
+  const list = startOrder(tracks, rule.startSong, Boolean(rule.shuffle), seed);
+  const total = list.reduce((a, t) => a + t.pieces, 0);
+  let k = ((n % total) + total) % total;
+  for (const t of list) {
+    if (k < t.pieces) return { trackId: t.id, piece: k, url: pieceUrl(t.id, k, songVolume(rule, t.id)) };
+    k -= t.pieces;
+  }
+  return null;
 }
 
 /** One 8 kHz, 16-bit, mono WAV from the sound data of the pieces. */
