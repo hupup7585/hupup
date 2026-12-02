@@ -255,6 +255,8 @@ export const SETTING_DEFAULTS = {
   // Item 59 (Abraham, Dec 2, 2026): General settings > Payment Methods (JSON list; empty = today's methods as they are)
   paymentMethodList: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
+  /** Bug 2 (parked): how the days box above is used ("off" = not used, as today; draft until Abraham approves). */
+  mutzeAloneDaysUse: "off",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
   phonePayDeclineHangupSeconds: "6",

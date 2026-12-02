@@ -1,7 +1,7 @@
 import { trustedMsg } from "@/lib/url-message";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
+import { MUTZE_DAYS_APPROVED, MUTZE_DAYS_USES, MUTZE_DAYS_USE_LABEL, MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
 import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOwnOfferAction, undoOffersAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
@@ -80,6 +80,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <label className="block"><span className="label">Sunday Pickup Time (After Mutze Shabbos)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
           <label className="block"><span className="label">Friday Plus Mutze Shabbos, Days Charged</span><input name="holidayFridayMutzeDays" type="number" step="0.5" min={1} max={3} defaultValue={String(settings.holidayFridayMutzeDays)} className="input" /></label>
           <label className="block"><span className="label">Mutze Shabbos Alone, Days Charged</span><input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" /></label>
+          {/* Books bug 2 (parked Dec 2, 2026): how the days box is used; a draft until Abraham answers and approves the receipt line */}
+          <label className="block" data-mutze-days-use>
+            <span className="label">Mutze Shabbos Alone: How the Days Are Used</span>
+            <select name="mutzeAloneDaysUse" defaultValue={String(settings.mutzeAloneDaysUse ?? "off")} className="input">
+              {MUTZE_DAYS_USES.map((u) => <option key={u} value={u}>{MUTZE_DAYS_USE_LABEL[u]}</option>)}
+            </select>
+            <span className="mt-1 block text-xs text-muted">Starts at &ldquo;Not used (as today)&rdquo;.{MUTZE_DAYS_APPROVED ? " Applies to new bookings." : " Draft: saved here, but no price changes until Abraham approves how the days are used and the line on the receipt."}</span>
+          </label>
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save</button></div>
         </form>
       </section>

@@ -160,7 +160,7 @@ export function offerCents(o: CustomOffer, eventDate: string, rentals: Line[], r
 /** Every setting the Offers page saves (its "Undo the last change" covers these). */
 export const OFFERS_PAGE_KEYS = [
   "laserThirdSetHalfOn", "offerThuSunOn", "offerFourthSundayOn", "thuSunTimes", "fourthSundayAfter", "laserPackEvery", "laserPackPercent", "customOffers", "offersIntro",
-  "holidayPerDayChanukah", "holidayPerDayCholHamoed", "holidayNoPromos", "holidayPickupAfterShabbesMin", "staffMutzeDeliveryAfterMin", "holidaySundayPickup", "mutzeNightCutoff", "holidayFridayMutzeDays", "holidayMutzeAloneDays",
+  "holidayPerDayChanukah", "holidayPerDayCholHamoed", "holidayNoPromos", "holidayPickupAfterShabbesMin", "staffMutzeDeliveryAfterMin", "holidaySundayPickup", "mutzeNightCutoff", "holidayFridayMutzeDays", "holidayMutzeAloneDays", "mutzeAloneDaysUse",
   "mutzePriceChanukah", "mutzePriceCholHamoed", "mutzePriceRegular", "phoneMutzeRegularWeeks",
 ];
 /** Item 50: the discount rules on the Discounts page (its Undo covers these). */
