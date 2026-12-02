@@ -108,6 +108,18 @@ export const SETTING_DEFAULTS = {
   /** Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's closing mode starts this many
    *  minutes before shkiah on Erev Shabbos and Erev Yom Tov (16 = 1 minute before candle lighting in Monroe) */
   phoneClosingMinutes: "16",
+  // New plan 9A items 1 to 3 (Abraham, Dec 2, 2026): no key and wrong key, today's behavior by default
+  phoneMenuNoKeyEnd: "hangup",
+  phoneMenuNoKeyEndLine: "no_input_final",
+  phoneNoKeyLine: "no_choice",
+  phoneNoKeyEnd: "hangup",
+  phoneNoKeyEndLine: "no_input_final",
+  phoneNoKeyVoicemailBox: "main",
+  phoneScreenTiming: "",
+  phoneWrongKeyLine: "not_valid",
+  phoneWrongKeyLimit: "0",
+  phoneWrongKeyEnd: "operator",
+  phoneWrongKeyEndLine: "none",
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",

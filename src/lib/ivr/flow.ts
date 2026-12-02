@@ -84,6 +84,7 @@ import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeS
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
+import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
@@ -167,6 +168,15 @@ async function sayName(target: VR | Gather, text: string) {
  */
 const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
 function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+  // New plan 9A item 3 (Abraham, Dec 2, 2026): a wrong key is counted, and plays the line chosen in Admin (or none)
+  if (key === "not_valid") {
+    WRONG_KEY.add(ctx.prompts);
+    const rules = NO_KEY.get(ctx.prompts);
+    if (rules) {
+      if (!rules.wrongLine) return;
+      key = rules.wrongLine as PromptKey;
+    }
+  }
   spLine(target, ctx, key, vars, opts);
   // Abraham, Nov 30, 2026, 12:56 PM ET (final): the someone-home line no longer plays after the added line; it plays
   // once, at the end of a paid delivery call (the goodbye step)
@@ -442,6 +452,26 @@ function pause(target: VR | Gather, seconds = 1) {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
+const NO_KEY = new WeakMap<object, NoKeyRules>();
+/** This request played the wrong-key line (counted after the step, item 3). */
+const WRONG_KEY = new WeakSet<object>();
+const knownSlot = (k: string) => k in PROMPTS;
+
+/**
+ * The ending after no key or too many wrong keys (items 1 to 3): the chosen line first (or none), then hang up, ring the
+ * operator (key 0's ring list), a voicemail box, or the main menu.
+ */
+async function endingAfter(vr: VR, ctx: Ctx, action: EndAction, line: string | null, why: string) {
+  if (line) sp(vr, ctx, line as PromptKey);
+  const box = NO_KEY.get(ctx.prompts)?.box ?? "main";
+  await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? `voicemail (${box === "main" ? "Main" : `box ${box}`})` : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);
+  if (action === "operator") vr.redirect({ method: "POST" }, url("ring", { k: "0" }));
+  else if (action === "voicemail") vr.redirect({ method: "POST" }, url("voicemail", box === "main" ? {} : { x: box }));
+  else if (action === "menu") vr.redirect({ method: "POST" }, url("menu"));
+  else vr.hangup();
+  return vr;
+}
 function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
@@ -3128,9 +3158,10 @@ const handlers: Record<string, Handler> = {
     const t0 = Number(ctx.query.get("t0")) || Date.now();
     if (await cartSilence(ctx)) return (await disconnectCheckDue(t0)) ? disconnectCheck(vr, ctx) : toStep(vr, ctx, { np, t0 });
     if (np >= T(vr, "timerMenuPlays") && Date.now() - t0 >= T(vr, "timerMenuMinSeconds") * 1000) {
-      sp(vr, ctx, "no_input_final");
-      vr.hangup(); // a voicemail waiting for 1, 2 or 3 is kept when the call ends
-      return vr;
+      // New plan 9A item 1: the line and the ending are chosen in Admin (default: no_input_final, hang up); a voicemail
+      // waiting for 1, 2 or 3 is kept when the call ends
+      const rules = NO_KEY.get(ctx.prompts);
+      return endingAfter(vr, ctx, rules?.menuEnding ?? "hangup", rules ? rules.menuEndLine : "no_input_final", "Main menu, no key");
     }
     return toStep(vr, ctx, { np, t0 });
   },
@@ -3148,12 +3179,15 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "no_choice");
       return toStep(vr, ctx, { nk });
     }
+    // New plan 9A item 2: the no-key line, the ending and its line from Admin (this screen's own, else the default)
+    const rules = NO_KEY.get(ctx.prompts);
+    const own = rules?.screens[ctx.query.get("to") || "menu"];
     if (Date.now() - nk >= T(vr, "timerNoKeyEnd") * 1000) {
-      sp(vr, ctx, "no_input_final");
-      vr.hangup();
-      return vr;
+      const endLine = own?.endLine !== undefined ? (own.endLine === "none" ? null : own.endLine) : rules ? rules.endLine : "no_input_final";
+      return endingAfter(vr, ctx, own?.ending ?? rules?.ending ?? "hangup", endLine, `No key on ${ctx.query.get("to") || "menu"}`);
     }
-    sp(vr, ctx, "no_choice");
+    const noKeyLine = own?.line !== undefined ? (own.line === "none" ? null : own.line) : rules ? rules.noKeyLine : "no_choice";
+    if (noKeyLine) sp(vr, ctx, noKeyLine as PromptKey);
     return toStep(vr, ctx, { nk });
   },
 
@@ -7761,8 +7795,19 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     LAST_GATHER.set(vr, g);
     return g;
   }) as typeof vr.gather;
-  TIMING.set(vr, timerValues((await getSettings()) as Record<string, unknown>)); // Phase 3: every wait from Admin
+  const allSettings = (await getSettings()) as Record<string, unknown>;
+  const timing = timerValues(allSettings);
+  TIMING.set(vr, timing); // Phase 3: every wait from Admin
   const prompts = await loadPromptOverrides();
+  const noKey = noKeyRules(allSettings, knownSlot);
+  NO_KEY.set(prompts, noKey);
+  {
+    // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself
+    // and on its no-key step
+    const own = noKey.screens[raw.action === "idle" ? (raw.query.get("to") ?? "") : raw.action];
+    if (own?.wait) timing.timerNoKey = own.wait;
+    if (own?.end) timing.timerNoKeyEnd = own.end;
+  }
   const loaded = await loadEditor();
   // Test this screen, Draft column (Hark's review item 8): only a preview call may use another set of screens
   EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: editorOverride } : loaded);
@@ -7842,6 +7887,21 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       const g = LAST_GATHER.get(vr);
       const extra = editorOf(ctx).e.extra[ctx.action];
       if (g && extra?.length) for (const l of extra) if (l.on) playRef(g, ctx, l.ref);
+    }
+    // New plan 9A item 3: wrong keys in a row; at the Admin limit the chosen line and ending instead of the screen again
+    if (noKey.wrongLimit > 0 && ctx.callSid && full.session) {
+      const was = Number(full.session.data?.wrongKeys) || 0;
+      if (WRONG_KEY.has(prompts)) {
+        if (was + 1 >= noKey.wrongLimit) {
+          await updateSession(ctx.callSid, { data: { wrongKeys: 0 } }).catch(() => undefined);
+          const out = new twilio.twiml.VoiceResponse();
+          TIMING.set(out, timing);
+          if (noKey.wrongLine) sp(out, ctx, noKey.wrongLine as PromptKey);
+          await endingAfter(out, full, noKey.wrongEnding, noKey.wrongEndLine, `${was + 1} wrong keys in a row`);
+          return out.toString();
+        }
+        await updateSession(ctx.callSid, { data: { wrongKeys: was + 1 } }).catch(() => undefined);
+      } else if (was && ctx.body.Digits) await updateSession(ctx.callSid, { data: { wrongKeys: 0 } }).catch(() => undefined);
     }
     const voice = VOICE_LOG.get(prompts);
     if (voice?.length) await track(ctx.callSid, "step", `Voice: ${voice.join(" | ")}`).catch(() => undefined);

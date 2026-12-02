@@ -861,15 +861,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "mutze_delivery_lead": [],
  "nearest_date": [],
  "no_choice": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
+  "lib/settings.ts"
  ],
  "no_input": [],
  "no_input_final": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
+  "lib/settings.ts"
  ],
  "not_valid": [
   "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
   "lib/ivr/vmail.ts",
+  "lib/settings.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "ocean_200": [

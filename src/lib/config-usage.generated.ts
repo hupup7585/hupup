@@ -259,6 +259,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/closing-line.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneMenuNoKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneMenuNoKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyVoicemailBox": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneScreenTiming": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyLimit": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
  "closingLinkZman": [
   "lib/closing-line.ts"
  ],
