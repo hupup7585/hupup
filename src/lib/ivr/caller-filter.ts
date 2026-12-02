@@ -3,7 +3,22 @@ import { toE164 } from "@/lib/phone";
 /** Caller blocking (plan Round 8A item 13). Checked before the greeting; blocked callers get a busy signal. */
 export type BlockRule = { pattern: string; note: string };
 
-const WITHHELD = new Set(["", "anonymous", "restricted", "unknown", "unavailable", "private", "+266696687", "+86282452253", "+8656696"]);
+/** New plan 9C item 32 (Abraham, Dec 2, 2026): today's withheld list, the default of phoneWithheldList (Phone settings). A
+    blank caller ID always counts as withheld (locked). */
+export const WITHHELD_DEFAULT = ["anonymous", "restricted", "unknown", "unavailable", "private", "+266696687", "+86282452253", "+8656696"];
+export const BLOCKED_ACTIONS = ["busy", "line", "voicemail"] as const;
+export type BlockedAction = (typeof BLOCKED_ACTIONS)[number];
+export function withheldWords(s: Record<string, unknown> | undefined): string[] {
+  const raw = s?.phoneWithheldList;
+  if (typeof raw !== "string") return WITHHELD_DEFAULT;
+  return raw.split(/[\n,]+/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+}
+export function blockedCallerRule(s: Record<string, unknown> | undefined): { action: BlockedAction; line: string } {
+  const a = String(s?.phoneBlockedAction ?? "busy");
+  const line = typeof s?.phoneBlockedLine === "string" ? s.phoneBlockedLine.trim() : "";
+  const action = (BLOCKED_ACTIONS as readonly string[]).includes(a) ? (a as BlockedAction) : "busy";
+  return { action: action === "line" && !line ? "busy" : action, line };
+}
 
 export function parseBlockList(text: string): BlockRule[] {
   return text
@@ -27,13 +42,14 @@ export function normalizePattern(p: string): string {
   return toE164(p) ?? "";
 }
 
-export function isWithheld(from: string | null | undefined) {
-  return WITHHELD.has((from || "").trim().toLowerCase());
+export function isWithheld(from: string | null | undefined, words: string[] = WITHHELD_DEFAULT) {
+  const f = (from || "").trim().toLowerCase();
+  return f === "" || words.includes(f);
 }
 
 /** The first rule that matches this caller, or null. */
-export function matchBlock(from: string | null | undefined, rules: BlockRule[]): BlockRule | null {
-  const withheld = isWithheld(from);
+export function matchBlock(from: string | null | undefined, rules: BlockRule[], words: string[] = WITHHELD_DEFAULT): BlockRule | null {
+  const withheld = isWithheld(from, words);
   const num = withheld ? null : toE164(from || "") || (from || "").trim();
   for (const r of rules) {
     if (r.pattern === "withheld") {

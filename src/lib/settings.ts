@@ -548,6 +548,13 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
+  hotlineVoice: "",
+  /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
+  phoneErrorLine: "tech_error",
+  phoneErrorAction: "hangup",
+  phoneUnknownStepLine: "went_wrong",
+  phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
   phoneCheckoutDirectionsOn: true,
   phoneCheckoutBreakdownOn: true,
@@ -588,6 +595,11 @@ export const SETTING_DEFAULTS = {
    * Patterns: an exact number, * for any digits (+1845*), ? for one digit (+1845555????), or "withheld".
    */
   blockedCallers: "",
+  /** 9C item 32 (Dec 2, 2026): caller IDs that count as withheld (one per line); defaults today's list (caller-filter.ts) */
+  phoneWithheldList: "anonymous\nrestricted\nunknown\nunavailable\nprivate\n+266696687\n+86282452253\n+8656696",
+  /** 9C item 32: what blocked callers get: busy (today), line (a recording slot, then hang up) or voicemail */
+  phoneBlockedAction: "busy",
+  phoneBlockedLine: "",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

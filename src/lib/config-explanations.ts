@@ -181,6 +181,31 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers are offered their address from the directory or not.",
   },
+  phoneErrorLine: {
+    what: "The recording slot said when a phone step fails on our side (a database or server problem). Default tech_error, today's line.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
+  },
+  phoneErrorAction: {
+    what: "What the phone does after that line: hang up (default, after the goodbye lines), ring the operator, voicemail or the main menu. If the next step fails again in the same call, the call ends.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers are sent to the chosen place instead of being hung up on.",
+  },
+  phoneUnknownStepLine: {
+    what: "The recording slot said when the phone is asked for a step that does not exist (for example an old link after a change). Default went_wrong, today's line.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers hear the chosen line instead.",
+  },
+  phoneUnknownStepAction: {
+    what: "Where the phone goes after an unknown step: the main menu (default), the operator, voicemail or hang up.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers go to the chosen place instead of the main menu.",
+  },
+  hotlineVoice: {
+    what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear another voice for lines that have no recording, next to the recordings made in Puck.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
@@ -1698,6 +1723,21 @@ const OTHER: Record<string, Explanation> = {
     what: "Older setting for the staff accept words. The announcement now comes from each line's settings.",
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
+  },
+  phoneWithheldList: {
+    what: "What a hidden number shows as, one per line: words Twilio sends for a hidden number (anonymous, private and so on) and numbers that stand for one. A blank caller number always counts. A withheld line in the block list blocks all of these.",
+    where: "Callers with a hidden number, when the block list has a withheld line.",
+    ifChanged: "Callers whose number shows as an added line are treated as withheld; a removed one reaches the hotline as a normal number.",
+  },
+  phoneBlockedAction: {
+    what: "What a blocked caller gets: a busy signal (default, the call is never answered), a recording and then the end of the call, or the voicemail.",
+    where: "Callers on the block list.",
+    ifChanged: "Blocked callers are answered with the chosen line or the voicemail instead of a busy signal.",
+  },
+  phoneBlockedLine: {
+    what: "The recording slot said to a blocked caller when the choice is a line. Empty means a busy signal.",
+    where: "Callers on the block list, when they get a line.",
+    ifChanged: "Blocked callers hear this line before the call ends.",
   },
   blockedCallers: {
     what: "Phone numbers that are blocked, one per line: an exact number, a pattern, or \"withheld\".",

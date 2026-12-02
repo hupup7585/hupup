@@ -1708,6 +1708,31 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/balloon-menu.ts"
  ],
+ "hotlineVoice": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/voice-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneErrorLine": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneErrorAction": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneUnknownStepLine": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneUnknownStepAction": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
  "phoneCheckoutDirectionsOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
@@ -1862,6 +1887,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/BlockingForm.tsx",
   "app/admin/(app)/settings/blocking-actions.ts",
   "lib/ivr/flow.ts"
+ ],
+ "phoneWithheldList": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
+ ],
+ "phoneBlockedAction": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
+ ],
+ "phoneBlockedLine": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
  ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",

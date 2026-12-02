@@ -21,6 +21,12 @@ import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actio
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
+import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
+import { saveErrorStepsAction, undoErrorStepsAction } from "./error-actions";
+import { saveBlockedCallersAction, undoBlockedCallersAction } from "./withheld-actions";
+import { blockedCallerRule, withheldWords } from "@/lib/ivr/caller-filter";
+import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-steps";
+import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
@@ -31,10 +37,13 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);
+  const errorMsg = trustedMsg((await searchParams)?.em, (await searchParams)?.ems);
+  const blockedMsg = trustedMsg((await searchParams)?.km, (await searchParams)?.kms);
   const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
@@ -156,6 +165,73 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       })()}
       {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
       {/* New plan 9C item 23 (Abraham, Dec 2, 2026): key 2 and key 6 recordings per attraction type */}
+      {/* New plan 9C item 30 (Abraham, Dec 2, 2026): the hotline voice for lines with no recording */}
+      <section className="card mb-6 p-5" id="hotline-voice" data-hotline-voice>
+        <h2 className="mb-1 text-lg font-extrabold">Hotline Voice</h2>
+        <p className="mb-3 text-sm text-muted">
+          The computer voice for every line that has no recording yet. Recorded lines keep their recordings (made in Puck). Only voices Twilio accepts are offered,
+          the same kind as Puck. Listen to samples on <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>. Now:{" "}
+          <b>{(settings.hotlineVoice ? safeVoice(String(settings.hotlineVoice)) : config.voice()).replace(/^Google\.en-US-Chirp3-HD-/, "").replace(/^Google\./, "")}</b>.
+        </p>
+        {voiceMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{voiceMsg}</p>}
+        <form action={saveHotlineVoiceAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Voice</span>
+            <select name="hotlineVoice" defaultValue={String(settings.hotlineVoice ?? "")} className="input w-72">
+              <option value="">Today&apos;s Voice (Default)</option>
+              {TWILIO_CHIRP3_HD.map((n) => <option key={n} value={`Google.en-US-Chirp3-HD-${n}`}>{n}</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-muted">
+            The voice for names and the live parts made by Google (switched off; it costs money) and the speaking speed: <span className="font-semibold text-coral">Needs Claude to Connect</span>.
+          </p>
+          <button className="btn-dark w-fit">Save Voice</button>
+        </form>
+        <form action={undoHotlineVoiceAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the hotline voice?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 31 (Abraham, Dec 2, 2026): what the phone does on a system error */}
+      {(() => {
+        const e = errorSteps(settings as Record<string, unknown>);
+        const rows = [
+          ["phoneErrorLine", "phoneErrorAction", e.line, e.action, "A Step Fails (Server or Database Problem)", "tech_error", "Hang Up", "Default: tech_error, the goodbye lines, then hang up."],
+          ["phoneUnknownStepLine", "phoneUnknownStepAction", e.unknownLine, e.unknownAction, "An Unknown Step (an Old Link)", "went_wrong", "Main Menu", "Default: went_wrong, then the main menu."],
+        ] as const;
+        return (
+          <section className="card mb-6 p-5" id="errors" data-error-steps>
+            <h2 className="mb-1 text-lg font-extrabold">Errors</h2>
+            <p className="mb-3 text-sm text-muted">
+              What a caller hears and where the call goes when something fails on our side. The line is a recording slot from{" "}
+              <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved; pick one whose words fit
+              the place it goes (tech_error asks the caller to call back later). If the place it goes fails again in the same call, the call ends with the line and the goodbye.
+            </p>
+            {errorMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{errorMsg}</p>}
+            <form action={saveErrorStepsAction} className="grid gap-3 text-sm">
+              {rows.map(([lk, ak, line, action, label, dLine, dAction, help]) => (
+                <fieldset key={lk} className="grid gap-2 sm:grid-cols-2">
+                  <legend className="font-extrabold">{label}</legend>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Line</span>
+                    <input name={lk} defaultValue={line} placeholder={dLine} className="input font-mono" />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Then</span>
+                    <select name={ak} defaultValue={action} className="input">
+                      {ERROR_ACTIONS.map((a) => <option key={a} value={a}>{ERROR_ACTION_LABELS[a]}{ERROR_ACTION_LABELS[a] === dAction ? " (Default)" : ""}</option>)}
+                    </select>
+                  </label>
+                  <span className="text-xs text-muted sm:col-span-2">{help}</span>
+                </fieldset>
+              ))}
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoErrorStepsAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to errors?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       {/* New plan 9C item 25 (Abraham, Dec 2, 2026): checkout steps on the phone */}
       {(() => {
         const c = checkoutSteps(settings as Record<string, unknown>);
@@ -318,12 +394,52 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         <h2 className="mb-3 text-lg font-extrabold">Caller Blocking</h2>
         <BlockingForm initial={settings.blockedCallers} />
       </section>
+      {/* New plan 9C item 32 (Abraham, Dec 2, 2026): withheld caller IDs and what blocked callers get */}
+      {(() => {
+        const r = blockedCallerRule(settings as Record<string, unknown>);
+        return (
+          <section className="card mb-6 p-5" id="blocked-callers" data-blocked-callers>
+            <h2 className="mb-1 text-lg font-extrabold">Blocked and Withheld Callers</h2>
+            <p className="mb-3 text-sm text-muted">
+              A withheld line in the block list above blocks every caller whose caller ID is on this list. A blank caller ID always counts as withheld.
+            </p>
+            {blockedMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{blockedMsg}</p>}
+            <form action={saveBlockedCallersAction} className="grid gap-3 text-sm">
+              <label className="grid gap-1">
+                <span className="font-semibold">Withheld Caller IDs</span>
+                <textarea name="phoneWithheldList" rows={6} defaultValue={withheldWords(settings as Record<string, unknown>).join("\n")} className="input w-72 font-mono" />
+                <span className="text-xs text-muted">One per line: a word Twilio sends for a hidden number, or a number that stands for one. Default: anonymous, restricted, unknown, unavailable, private and 3 spam numbers.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">What Blocked Callers Get</span>
+                <select name="phoneBlockedAction" defaultValue={r.action} className="input w-72">
+                  <option value="busy">Busy Signal (Default)</option>
+                  <option value="line">A Line, Then the End of the Call</option>
+                  <option value="voicemail">Voicemail</option>
+                </select>
+                <span className="text-xs text-muted">A busy signal never answers the call. A line and the voicemail answer it.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">Line for Blocked Callers</span>
+                <input name="phoneBlockedLine" defaultValue={r.line} placeholder="recording slot" className="input w-72 font-mono" />
+                <span className="text-xs text-muted">
+                  A recording slot from <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved. Used only with a line.
+                </span>
+              </label>
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoBlockedCallersAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to blocked and withheld callers?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <details className="card p-5" data-developer-notes>
         <summary className="cursor-pointer font-bold">Developer Notes: Twilio Phone Number Setup</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">
           <li>Voice → “A call comes in”: <b>Webhook</b>, <code className="rounded bg-bg px-1">{base}/api/voice/incoming</code>, HTTP POST</li>
           <li>Voice → “Call status changes”: <code className="rounded bg-bg px-1">{base}/api/voice/status</code> (releases cart holds when callers hang up)</li>
-          <li>Hotline voice: <b>{config.voice()}</b> (change with IVR_VOICE)</li>
+          <li>Hotline voice: <b>{settings.hotlineVoice ? safeVoice(String(settings.hotlineVoice)) : config.voice()}</b> (Hotline Voice above; blank uses IVR_VOICE)</li>
           <li>“Press 0” rings: <b>{routeSummary(routeTargets(settings), settings.operatorMode)}</b> (edit above)</li>
         </ol>
       </details>
