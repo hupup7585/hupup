@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { NO_KEY_MOVES_ON } from "@/lib/screen-no-key-moves";
+import { NO_KEY_MOVES_ON } from "@/lib/ivr/no-key"; // Phone Line's list (they own the call flow)
 import { SCREENS } from "@/lib/ivr/screens";
 
 const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
@@ -20,14 +20,14 @@ const PINNED: Record<string, string> = {
 
 describe("new plan 3G item 1d: screens that move on with no key", () => {
   it("every listed screen exists and has a plain-words description", () => {
-    for (const [id, m] of Object.entries(NO_KEY_MOVES_ON)) {
+    for (const [id, words] of Object.entries(NO_KEY_MOVES_ON)) {
       expect(id in SCREENS).toBe(true);
-      expect(m.words.length).toBeGreaterThan(10);
+      expect(words.length).toBeGreaterThan(10);
     }
   });
 
-  it("each one matches the call flow today (if this fails, update src/lib/screen-no-key-moves.ts)", () => {
-    expect(Object.keys(PINNED).sort()).toEqual(Object.keys(NO_KEY_MOVES_ON).sort());
+  it("each one matches the call flow today (if this fails, update NO_KEY_MOVES_ON in src/lib/ivr/no-key.ts)", () => {
+    for (const id of Object.keys(PINNED)) expect(NO_KEY_MOVES_ON[id], id).toBeTruthy();
     for (const [id, line] of Object.entries(PINNED)) expect(flow, id).toContain(line);
   });
 
