@@ -65,6 +65,15 @@ export async function setHandPrice(orderId: number, cents: number | null, reason
       .where(eq(schema.orders.id, orderId));
     await recalcSubtotal(tx as never, orderId);
     const [after] = await tx.select({ subtotalCents: schema.orders.subtotalCents, totalCents: schema.orders.totalCents }).from(schema.orders).where(eq(schema.orders.id, orderId));
+    // audit (Dec 2, 2026): a line in the order's Status History too, like every other change to an order
+    const m = (c: number | null | undefined) => `$${((c ?? 0) / 100).toFixed(2)}`;
+    await tx.insert(schema.orderStatusHistory).values({
+      orderId,
+      fromStatus: o.status as never,
+      toStatus: o.status as never,
+      userId: by.userId,
+      reason: (cents === null ? `Rentals back to the usual price (${m(after?.subtotalCents)}, was ${m(o.subtotalCents)} set by hand) by ${by.name}` : `Rentals set by hand to ${m(cents)} (was ${m(o.subtotalCents)}) by ${by.name}: ${why}`).slice(0, 1000),
+    });
     await tx.insert(schema.auditLog).values({
       userId: by.userId,
       action: cents === null ? "order.hand_price_removed" : "order.hand_price_set",
