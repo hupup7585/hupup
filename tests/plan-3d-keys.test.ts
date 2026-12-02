@@ -39,3 +39,11 @@ describe("Waits and timers on each screen (3A item 3d, 3G)", () => {
     expect(page).toContain("this screen's own value");
   });
 });
+
+describe("Two-digit keys on long lists (3D item 8)", () => {
+  it("shows keys 10, 11 and 12 as their own rows on the long-list screens", () => {
+    const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+    expect(page).toContain("data-key-two-digit");
+    expect(page).toContain('["category", "balloons", "balloon-key", "remove"]');
+  });
+});
