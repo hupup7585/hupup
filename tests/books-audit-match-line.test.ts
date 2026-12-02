@@ -67,3 +67,17 @@ describe("bills", () => {
     expect(await call(addBillAction, { vendor: "Fuel Co", billDate: "2027-03-10", dueDate: "2027-03-10", amount: "50" })).toMatch(/Bill number \d+ saved\./);
   });
 });
+
+describe("categories", () => {
+  it("renaming to a name another category has is refused with a plain message; too long is refused", async () => {
+    const { toggleCategoryAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const [a] = await db.insert(schema.bookCategories).values({ name: "Audit Fuel", kind: "expense" }).returning();
+    await db.insert(schema.bookCategories).values({ name: "Audit Tolls", kind: "expense" });
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "Audit Tolls", active: "on" })).toContain('There is already a category called "Audit Tolls".');
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "x".repeat(61), active: "on" })).toContain("60 characters at most");
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "Audit Gas", active: "on" })).toContain("Category updated.");
+    expect(await call(toggleCategoryAction, { id: String(a.id), active: "" })).toContain("Category updated.");
+    const [row] = await db.select().from(schema.bookCategories).where(eq(schema.bookCategories.id, a.id));
+    expect(row).toMatchObject({ name: "Audit Gas", active: false });
+  });
+});

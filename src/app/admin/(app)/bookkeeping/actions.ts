@@ -400,6 +400,13 @@ export async function toggleCategoryAction(f: FormData) {
     const [c] = await db.select().from(schema.bookCategories).where(eq(schema.bookCategories.id, id));
     if (!c) throw new BooksError("Not found.");
     const name = s(f, "rename") || c.name;
+    // Books audit Dec 2, 2026: a new name taken by another category failed with "Something went wrong", and a name of
+    // any length was saved (a new category allows 60 characters)
+    if (name.length > 60) throw new BooksError("A category name is 60 characters at most.");
+    if (name !== c.name) {
+      const [other] = await db.select({ id: schema.bookCategories.id }).from(schema.bookCategories).where(and(eq(schema.bookCategories.name, name), ne(schema.bookCategories.id, id)));
+      if (other) throw new BooksError(`There is already a category called "${name}".`);
+    }
     await db.update(schema.bookCategories).set({ active: s(f, "active") === "on", name }).where(eq(schema.bookCategories.id, id));
     await bookAudit(userId, "category_changed", "book_category", id, { before: c, active: s(f, "active") === "on", name });
     return "Category updated.";
