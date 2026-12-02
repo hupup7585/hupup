@@ -138,6 +138,8 @@ const EXACT: Record<string, Spec> = {
   taxRatesByZone: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Sales tax per delivery zone (list)", type: "json" }),
   laserAddonsMazeOnly: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on packs only with a maze", type: "bool" }),
   laserAddonPriceRules: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on prices with and without a maze (by item)", type: "json" }),
+  payLinkOwnMethodsOn: page("/admin/settings#payment-methods", "Payments", { label: "Show your own payment methods on the payment link", type: "bool" }),
+  payLinkOwnMethodsTitle: page("/admin/settings#payment-methods", "Payments", { label: "Payment link: heading above your own payment methods (draft)", type: "text" }),
   paymentMethodList: page("/admin/settings#payment-methods", "Payments", { label: "Payment methods (list)", type: "json" }),
   addedFees: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Added fees (list)", type: "json" }),
   discountRules: page("/admin/discounts", "Offers and discounts", { label: "Discounts for groups and everyone (list)", type: "json" }),

@@ -271,6 +271,18 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         {rules && held && due > 0 && <p data-held-again className="mt-4 rounded-lg bg-[#e5f4e4] px-3 py-2 text-sm font-semibold">{LINK_TEXT.heldAgain(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)))}</p>}
         {/* Q17: the time actually left; with 1 minute or less left the line is left out (never "1 minutes"; the add-time button shows then) */}
         {rules && o.status === "PENDING_PAYMENT" && due > 0 && !(o.holdExpiresAt && minutesLeft(o.holdExpiresAt) < 2) && <p data-card-note className="mt-3 text-sm">{LINK_TEXT.cardNote(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)), (await (await import("@/lib/late-payment")).payTimer()).start, !(await (await import("@/lib/late-payment")).cardPageExtraGiven(group.orders.map((d) => d.order.id))))}</p>}
+        {/* Payments audit (Dec 2, 2026): the Owner's own paid-by-hand methods, only while his switch is on (off to start) */}
+        {o.status === "PENDING_PAYMENT" && due > 0 && !paidInFull && (await (async () => {
+          const { payLinkMethods } = await import("@/lib/payment-methods");
+          const st = await getSettings();
+          const own = payLinkMethods(st as never);
+          return own.length ? (
+            <section data-pay-own-methods className="mt-4 rounded-lg border border-hu-deep/15 px-3 py-2 text-sm">
+              <h2 className="font-extrabold">{titleCase(String(st.payLinkOwnMethodsTitle ?? "").trim() || "Other Ways to Pay")}</h2>
+              <ul className="mt-1 space-y-1">{own.map((m) => <li key={m.key} data-pay-own-method={m.key}><b>{m.name}:</b> {m.instructions}</li>)}</ul>
+            </section>
+          ) : null;
+        })())}
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
         <div className="mt-6">

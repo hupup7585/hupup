@@ -785,7 +785,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/actions.ts",
   "app/admin/(app)/settings/PaymentMethodsSection.tsx",
-  "app/admin/(app)/settings/payment-methods-actions.ts"
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/payment-methods.ts"
+ ],
+ "payLinkOwnMethodsOn": [
+  "app/admin/(app)/settings/PaymentMethodsSection.tsx",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/payment-methods.ts"
+ ],
+ "payLinkOwnMethodsTitle": [
+  "app/admin/(app)/settings/PaymentMethodsSection.tsx",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
+  "app/pay/[orderId]/page.tsx"
  ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
