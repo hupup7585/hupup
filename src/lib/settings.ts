@@ -105,6 +105,10 @@ export const SETTING_DEFAULTS = {
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
   phoneCardStopMinutes: "10",
+  /** Q24 (Abraham, Dec 2, 2026): Sola checks after a caller hung up during a phone card payment (minutes after the hang-up) */
+  phoneHangupCheck1Minutes: "5",
+  phoneHangupCheck2Minutes: "10",
+  phoneHangupBackupMinutes: "60",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */

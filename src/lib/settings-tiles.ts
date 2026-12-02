@@ -33,7 +33,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
       ["/admin/phone/phonepay", "Sola PhonePay"],
     ],
   },
-  { title: "Payments", help: "Stripe backup for when Sola fails (the switch, the Stripe keys, the Twilio Pay connector, connection tests) and charging a saved card for Edit Order additions (Off by default).", links: [["/admin/owner-settings/stripe-backup", "Stripe Backup"], ["/admin/owner-settings/saved-card", "Saved Card Charges"]] },
+  { title: "Payments", help: "Stripe backup for when Sola fails (the switch, the Stripe keys, the Twilio Pay connector, connection tests) and charging a saved card for Edit Order additions (Off by default).", links: [["/admin/owner-settings/stripe-backup", "Stripe Backup"], ["/admin/owner-settings/saved-card", "Saved Card Charges"], ["/admin/config?q=hung up", "Phone Hang-Up Sola Checks"]] },
   { title: "Payment link", help: "The words on the payment link page while payments are closed for Shabbos and Yom Tov, with this week's times.", links: [["/admin/owner-settings/payment-link", "Payment link words"]] },
   { title: "Texts and emails", help: "Order texts, emails and promo limits.", links: [["/admin/config?q=Texts", "Texts and emails settings"], ["/admin/owner-settings/auto-replies", "Automatic Replies (texts and emails)"], ["/admin/campaigns", "Campaigns"]] },
   { title: "Shabbos and hours", help: "Opening hours of every line, Shabbos and Yom Tov closing, holidays.", links: [["/admin/hours", "Hours"], ["/admin/holidays", "Business hours & holidays"]] },

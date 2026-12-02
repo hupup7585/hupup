@@ -254,6 +254,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCardStopMinutes": [
   "lib/payments-closed.ts"
  ],
+ "phoneHangupCheck1Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupCheck2Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupBackupMinutes": [
+  "lib/hangup-checks.ts"
+ ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
