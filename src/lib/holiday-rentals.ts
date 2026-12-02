@@ -102,8 +102,8 @@ export function isFriMutze(o: { eventDate: string; pickupDate: string }, s: Holi
 }
 
 /** Q26 (Abraham, Dec 2, 2026, 12:07 AM): the closed-day price, times each item's day price (Admin, 1.5 to start). */
-export function closedDayTimes(s: { closedDayPriceTimes?: unknown }): number {
-  const x = Number(s.closedDayPriceTimes ?? 1.5);
+export function closedDayTimes(s: object): number {
+  const x = Number((s as { closedDayPriceTimes?: unknown }).closedDayPriceTimes ?? 1.5);
   return Number.isFinite(x) && x >= 1 && x <= 3 ? x : 1.5;
 }
 
