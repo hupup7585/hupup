@@ -101,8 +101,10 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   }
   // The business gets the full order details by email
   if (config.adminEmail()) {
+    const { getSettings } = await import("@/lib/settings");
+    const ownerEmailHebrew = (await import("@/lib/message-dates")).hebrewOn("owner_email", (await getSettings().catch(() => null))?.messageDates);
     for (const d of days) {
-      const mail = businessOrderEmail(d, days.length > 1 ? (d.order.totalCents ?? d.order.subtotalCents) : cents);
+      const mail = businessOrderEmail(d, days.length > 1 ? (d.order.totalCents ?? d.order.subtotalCents) : cents, ownerEmailHebrew);
       await sendEmail(config.adminEmail(), mail.subject, mail.text);
     }
   }

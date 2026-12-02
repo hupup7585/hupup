@@ -510,7 +510,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/message-triggers/DatesTab.tsx",
   "lib/feature-switches.ts",
   "lib/message-dates.ts",
-  "lib/paid-summary.ts"
+  "lib/paid-summary.ts",
+  "lib/payment-result.ts"
  ],
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
