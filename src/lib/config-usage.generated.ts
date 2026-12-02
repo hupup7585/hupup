@@ -185,6 +185,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/music.ts"
  ],
  "staffHoldMusicOn": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "app/admin/(app)/phone/music/page.tsx",
   "lib/ivr/flow.ts"
  ],
  "emailSignature": [
@@ -1547,6 +1549,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerStaffAcceptPlays": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerStaffRingBeforeMusic": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "app/admin/(app)/phone/music/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

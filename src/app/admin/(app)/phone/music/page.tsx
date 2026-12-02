@@ -6,7 +6,8 @@ import { MUSIC_PLACES, type MusicPlace } from "@/lib/music";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import MusicUpload from "./MusicUpload";
 import PayMusicWarning from "@/components/PayMusicWarning";
-import { savePlacesAction, trashTrackAction } from "./actions";
+import { savePlacesAction, saveStaffWaitAction, trashTrackAction } from "./actions";
+import { placeTracks } from "@/lib/music";
 import { trustedMsg } from "@/lib/url-message";
 
 export const metadata = { title: "Music · Hup Up Attractions", robots: { index: false } };
@@ -19,6 +20,9 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
   const tracks = await db.select().from(schema.musicTracks).where(isNull(schema.musicTracks.trashedAt)).orderBy(asc(schema.musicTracks.createdAt));
   const s = (await getSettings()) as Record<string, unknown>;
   const chosen = (place: MusicPlace) => String(s[MUSIC_PLACES[place].setting] ?? "").split(",").filter(Boolean);
+  const ringFirst = Number(s.timerStaffRingBeforeMusic ?? 0);
+  const staffMode = !s.staffHoldMusicOn ? "ringing" : ringFirst > 0 ? "ring-then-music" : "music";
+  const staffSongs = (await placeTracks("staff")).length > 0;
   const mins = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   return (
     <div className="w-full">
@@ -51,6 +55,26 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
           ))}
           {!tracks.length && <li className="py-3 text-muted">No songs yet.</li>}
         </ul>
+      </section>
+      {/* New plan 9B item 12 (Abraham, Dec 2, 2026): what callers hear while staff are rung */}
+      <section className="card mb-5 p-5" id="staff-wait" data-staff-wait={staffMode}>
+        <h2 className="text-xl font-black">While Callers Wait for Staff</h2>
+        <p className="mb-3 mt-1 text-sm text-muted">What a caller hears while staff phones are rung (customer service, the operator and the other lines). With music, staff phones show the hotline number instead of the customer&apos;s number.</p>
+        {staffMode !== "ringing" && !staffSongs && (
+          <p role="alert" className="mb-3 rounded-lg bg-coral/10 p-2 text-sm font-semibold text-coral" data-staff-wait-no-song>
+            No song is ticked for waiting for staff and &quot;2 Phone Holding Music&quot; is not uploaded, so callers hear ringing until a song is chosen below.
+          </p>
+        )}
+        <form action={saveStaffWaitAction} className="grid gap-2">
+          <label className="flex items-center gap-2"><input type="radio" name="mode" value="ringing" defaultChecked={staffMode === "ringing"} /> Ringing</label>
+          <label className="flex items-center gap-2"><input type="radio" name="mode" value="music" defaultChecked={staffMode === "music"} /> Music</label>
+          <label className="flex flex-wrap items-center gap-2">
+            <input type="radio" name="mode" value="ring-then-music" defaultChecked={staffMode === "ring-then-music"} /> Ringing First, Then Music, After
+            <input type="number" name="seconds" min={6} max={300} defaultValue={ringFirst || 30} className="input w-24" aria-label="Seconds of ringing" /> seconds
+          </label>
+          <p className="text-sm text-muted">Default: ringing. Ringing first counts in 6-second ring cycles.</p>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
       </section>
       <section className="card mb-5 p-5" id="places">
         <h2 className="text-xl font-black">Where Each Song Plays</h2>

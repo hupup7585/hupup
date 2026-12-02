@@ -97,3 +97,20 @@ export async function savePlacesAction(fd: FormData) {
   // Phone audit 23 (Nov 24, 2026): the Owner sees that it saved
   redirect(`/admin/phone/music?${msgQuery("Saved.")}#places`);
 }
+
+/**
+ * New plan 9B item 12 (Abraham, Dec 2, 2026): what callers hear while staff are rung. Ringing (the switch off), music
+ * (on, 0 seconds), or ringing for N seconds and then music. Saved in the same two settings All settings shows, with
+ * history and Undo there.
+ */
+export async function saveStaffWaitAction(fd: FormData) {
+  const owner = await requireOwner();
+  const mode = String(fd.get("mode") ?? "");
+  const secs = Number(fd.get("seconds"));
+  if (!["ringing", "music", "ring-then-music"].includes(mode)) redirect(`/admin/phone/music?${msgQuery("Choose ringing, music, or ringing then music.")}#staff-wait`);
+  if (mode === "ring-then-music" && !(Number.isInteger(secs) && secs >= 6 && secs <= 300)) redirect(`/admin/phone/music?${msgQuery("Seconds of ringing: a whole number from 6 to 300.")}#staff-wait`);
+  await saveSetting("staffHoldMusicOn", mode !== "ringing", owner.userId);
+  if (mode !== "ringing") await saveSetting("timerStaffRingBeforeMusic", String(mode === "music" ? 0 : secs), owner.userId);
+  revalidatePath("/admin/phone/music");
+  redirect(`/admin/phone/music?${msgQuery("Saved.")}#staff-wait`);
+}

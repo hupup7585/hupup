@@ -797,7 +797,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing to change by hand.",
   },
   staffHoldMusicOn: {
-    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
+    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number. To ring first and then play music, set the seconds of ringing on the Music page (While Callers Wait for Staff).",
     where: "Every transfer to a person on the phone.",
     ifChanged: "Callers hear music or ringing while staff are called; no answer still goes to the line's voicemail.",
   },

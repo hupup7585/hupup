@@ -7195,7 +7195,9 @@ const handlers: Record<string, Handler> = {
       vr.leave();
       return vr;
     }
-    if (ctx.query.get("rb") === "1") {
+    // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
+    const ringFirst = Number(settings.timerStaffRingBeforeMusic ?? 0);
+    if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
