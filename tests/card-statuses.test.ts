@@ -208,3 +208,40 @@ describe("card statuses: Bookkeeping", () => {
     expect(none).toContain("No card orders in this range.");
   });
 });
+
+describe("card statuses: a staff hold (Admin New booking) marked Card Approved", () => {
+  it("its hold ending never just ends it: still not in Sola, it goes to Needs staff attention", async () => {
+    const { expireStaffHolds } = await import("@/lib/staff-hold");
+    const id = await pendingOrder(nextDate(), "CA-SH");
+    await db.update(schema.orders).set({ status: "ON_HOLD" }).where(eq(schema.orders.id, id));
+    await markCardApproved(id, { ref: "900077", cents: 15000, source: "test" });
+    expect(cardStatusOf(await get(id))).toBe("CARD_APPROVED");
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    const key = process.env.SOLA_API_KEY;
+    delete process.env.SOLA_API_KEY;
+    try {
+      await expireStaffHolds();
+    } finally {
+      if (key !== undefined) process.env.SOLA_API_KEY = key;
+    }
+    const o = await get(id);
+    expect([o.status, o.paidCents]).toEqual(["NEEDS_ATTENTION", 0]);
+  });
+
+  it("a plain staff hold (no card approval) still ends as Hold expired, as before", async () => {
+    const { expireStaffHolds } = await import("@/lib/staff-hold");
+    const id = await pendingOrder(nextDate(), "SH-plain");
+    await db.update(schema.orders).set({ status: "ON_HOLD", holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, id));
+    await expireStaffHolds();
+    expect((await get(id)).status).toBe("HOLD_EXPIRED");
+  });
+});
+
+describe("card statuses: the payment line in Admin", () => {
+  it("Card Approved says it is waiting for Sola, never Not paid", async () => {
+    const { payState } = await import("@/lib/pay-label");
+    expect(payState({ totalCents: 15000, subtotalCents: 15000, paidCents: 0, paymentResult: "card_approved" }).state).toBe("Card approved · waiting for Sola");
+    expect(payState({ totalCents: 15000, subtotalCents: 15000, paidCents: 0, paymentResult: "declined" }).state).toBe("Not paid · card declined");
+    expect(payState({ totalCents: 15000, subtotalCents: 15000, paidCents: 15000, paymentResult: "approved" }).state).toBe("Paid in full");
+  });
+});
