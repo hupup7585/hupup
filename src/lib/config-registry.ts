@@ -237,6 +237,7 @@ const EXACT: Record<string, Spec> = {
   deliveryCounties: { mode: "edit", label: "Counties we deliver to outside every zone", group: "Delivery", type: "text", rule: (v) => checkCountiesSetting(v) },
   deliveryAreas: page("/admin/delivery-settings", "Delivery", { label: "Delivery map areas", type: "json" }),
   localStreets: page("/admin/delivery-settings", "Delivery", { label: "Kiryas Joel $10 streets", type: "list" }),
+  phoneStreetMatchesMax: page("/admin/phone/settings", "Phone: address steps", { label: "Street search: most matches read", type: "number" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
   blockedCallers: page("/admin/phone/settings", "Phone: ringing", { label: "Blocked callers", type: "list" }),
@@ -328,6 +329,7 @@ for (const k of SEO_KEYS) {
 const FAMILIES: [RegExp, Spec][] = [
   [/^timer[A-Z]/, { mode: "edit", group: "Phone: timing", type: "int" }], // limits filled in from timers.ts below
   [/^(ring[A-Z][A-Za-z]*\d|operator(Targets|Mode|AcceptPrompt))$/, page("/admin/phone/settings", "Phone: ringing")],
+  [/^phoneOffer/, page("/admin/phone/offers", "Phone: offers")],
   [/^(solaPhonePay|phonePay)/, page("/admin/phone/phonepay", "Payments")],
   [/^music[A-Z]/, page("/admin/phone/music", "Phone: music")],
   [/^(deliveryFee|deliveryPromo|deliveryExtraItem|deliveryExtraBoat|deliveryBounce|deliveryLaser|deliveryPaddle)/, page("/admin/delivery-settings", "Fees and tax")],

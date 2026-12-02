@@ -17,6 +17,7 @@ import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
+import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
 import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
@@ -24,10 +25,11 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
@@ -143,6 +145,27 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           </section>
         );
       })()}
+      {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
+      <section className="card mb-6 p-5" id="address-steps" data-address-steps>
+        <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
+        <p className="mb-3 text-sm text-muted">
+          The zip menu (Monroe, Highland Mills, Chester, Washingtonville, Central Valley, Harriman, 7 for another zip) is one recording that says each town and
+          its key, so its towns and their order change only with a new recording approved by Abraham. The keypad street search compares the first four letters,
+          as its line says.
+        </p>
+        {streetMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{streetMsg}</p>}
+        <form action={saveStreetMatchesAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Most Streets Read After a Keypad Street Search</span>
+            <input name="phoneStreetMatchesMax" type="number" min={1} max={9} defaultValue={String(settings.phoneStreetMatchesMax ?? "9")} className="input w-28" />
+            <span className="text-xs text-muted">From 1 to 9, each with its own key. Default 9. More matches than this: the first ones in A to Z order.</span>
+          </label>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoStreetMatchesAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the most streets read?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
       <section className="card mb-6 p-5" id="texting">
         <h2 className="mb-3 text-lg font-extrabold">Customer Texts</h2>
         <TextingForm everyone={!settings.smsTestOnly} testNumbers={String(settings.smsTestNumbers ?? "").split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} forwardOn={Boolean(settings.smsForwardEnabled)} forwardPhone={settings.smsForwardPhone ? formatPhone(settings.smsForwardPhone) : ""} />
