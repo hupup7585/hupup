@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { getSettings, saveSetting } from "@/lib/settings";
+import { MIN_LINK_HOLD_MINUTES, getSettings, saveSetting } from "@/lib/settings";
 
 /** Owner: the two payment-link holds (Abraham, Nov 25, 2026: kept separate, phone 10 and Admin 25). Audited. */
 export async function saveLinkHoldsAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
   const owner = await requireOwner();
   const phone = Math.floor(Number(form.get("phone")));
   const admin = Math.floor(Number(form.get("admin")));
-  if (!(phone >= 1 && phone <= 240) || !(admin >= 1 && admin <= 240)) return { ok: false, message: "Not saved. Each time must be a number of minutes from 1 to 240." };
+  // Abraham, Dec 1, 2026, 4:51 PM ET: the lowest is 2 minutes (at 1 the phone would say "one minutes")
+  if (!(phone >= MIN_LINK_HOLD_MINUTES && phone <= 240) || !(admin >= MIN_LINK_HOLD_MINUTES && admin <= 240)) return { ok: false, message: `Not saved. Each time must be a number of minutes from ${MIN_LINK_HOLD_MINUTES} to 240 (the lowest is ${MIN_LINK_HOLD_MINUTES} minutes).` };
   try {
     const s = await getSettings();
     await saveSetting("phoneLinkHoldMinutes", String(phone), owner.userId);

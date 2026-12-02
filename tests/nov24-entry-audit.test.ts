@@ -62,8 +62,8 @@ describe("H1: another day goes on to the categories, never the bookings menu", (
 });
 
 describe("M3: pound after the date digits", () => {
-  it("the date Gather finishes on pound and '1229#' is read as December 29", async () => {
-    expect(await call("date", {}, "a=1")).toMatch(/<Gather [^>]*finishOnKey="#"/);
+  it("'1229#' is read as December 29 (the pound is never part of the date; Hotline A item 44: star now ends the entry, the date is 4 keys)", async () => {
+    expect(await call("date", {}, "a=1")).toMatch(/<Gather [^>]*finishOnKey="\*"/);
     expect(redirect(await call("date-heard", { Digits: "1229#" }, "a=1"))).toBe(`date-ask?d=${D}&a=1`);
   });
 });

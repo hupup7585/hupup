@@ -14,6 +14,17 @@ import { sttActive } from "@/lib/speech-to-text";
 
 export type Blocker = { key: string; area: string; active: boolean; reason: string; where: string };
 
+/** The info@ line on this page, from what really happened (src/lib/inbound-email-health.ts). */
+async function inboundCatalogStatus(env: Record<string, string | undefined>): Promise<{ active: boolean; reason: string }> {
+  const { inboundEmailHealth } = await import("@/lib/inbound-email-health");
+  const h = await inboundEmailHealth(env).catch(() => null);
+  if (!h) return { active: false, reason: "Could not check the info@ mail status." };
+  if (h.warning) return { active: false, reason: h.warning };
+  if (h.lastReceivedAt) return { active: true, reason: "" };
+  const secret = h.source === "set" ? "INBOUND_EMAIL_SECRET is set in Vercel" : "the secret is made from AUTH_SECRET (INBOUND_EMAIL_SECRET is not set in Vercel)";
+  return { active: false, reason: `No info@ email has reached the Admin Inbox yet. Needs info@ set to "Send to a Worker" (hupup-info-inbox) in Cloudflare Email Routing and one test email; ${secret}.` };
+}
+
 export async function blockers(env: Record<string, string | undefined> = process.env): Promise<Blocker[]> {
   const s = await getSettings().catch(() => null);
   const twilio = Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_PHONE_NUMBER);
@@ -60,8 +71,9 @@ export async function blockers(env: Record<string, string | undefined> = process
     {
       key: "info-catalog",
       area: "Catalog auto-reply to info@ emails",
-      active: false,
-      reason: "Waiting for Abraham to approve the reply wording and the Cloudflare Email Worker DNS change.",
+      // Other bug 1 / audit (Dec 1, 2026): the reply words were approved on Nov 13, 2026; what is left is the mail route.
+      // Active once info@ mail has really reached the Admin Inbox through the Worker (the secret matched)
+      ...(await inboundCatalogStatus(env)),
       where: "/admin/catalog-send",
     },
     {

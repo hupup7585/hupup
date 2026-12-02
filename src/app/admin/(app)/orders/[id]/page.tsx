@@ -157,7 +157,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="space-y-5">
           <div className="card p-5">
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
-              <div><div className="label">Delivery</div><div className="font-bold"><DualDate yi iso={o.eventDate} /></div></div>
+              <div>
+                <div className="label">Delivery</div>
+                {/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): shown under the Saturday, with its time */}
+                {await (async () => {
+                  const { mutzeTimeLabel, staffDeliveryDay } = await import("@/lib/mutze-night");
+                  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+                  const label = mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff);
+                  return (
+                    <>
+                      <div className="font-bold"><DualDate yi iso={staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff)} /></div>
+                      {label && <div className="text-sm font-semibold text-navy" data-mutze-time>{label}</div>}
+                    </>
+                  );
+                })()}
+              </div>
               <div><div className="label">Pickup</div><div className="font-bold"><DualDate yi iso={o.pickupDate} /></div></div>
             </div>
             <table className="w-full text-sm">

@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { addService, removeService, ServiceError, updateService, type ServiceInput } from "@/lib/order-services";
@@ -35,16 +37,19 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 }
 
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;

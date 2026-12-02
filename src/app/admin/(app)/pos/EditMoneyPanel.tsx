@@ -103,7 +103,7 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
             </div>
           </div>
         )}
-        {!props.isOwner && <p>The Owner can refund it on the order page.</p>}
+        {!props.isOwner && <p>Refund it with the refund box on the order page (the Owner, or a Secretary the Owner allowed to refund).</p>}
         {msg && <p className={`font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
         <Link className="underline" href={orderPath(props.orderId)}>Open Order</Link>
       </div>

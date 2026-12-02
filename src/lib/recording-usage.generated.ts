@@ -100,6 +100,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "attraction_menu_back": [],
  "automated_only": [],
  "back_to_menu": [],
+ "balloon_extra": [
+  "lib/ivr/flow.ts"
+ ],
  "balloon_key_1": [
   "lib/ivr/flow.ts"
  ],
@@ -286,6 +289,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box18_second": [
   "lib/ivr/flow.ts"
  ],
+ "box18_thusun": [
+  "lib/ivr/flow.ts"
+ ],
  "box25_added": [
   "lib/ivr/flow.ts"
  ],
@@ -296,6 +302,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "box34_record": [
+  "lib/ivr/flow.ts"
+ ],
+ "box34_setup_added": [
+  "lib/ivr/flow.ts"
+ ],
+ "box34_setup_menu": [
   "lib/ivr/flow.ts"
  ],
  "box34_thanks": [
@@ -502,6 +514,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "disconnect_goodbye": [
   "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
+ ],
+ "email_failed_pay_now": [
+  "lib/ivr/flow.ts"
  ],
  "email_skip": [],
  "email_unclear": [],
@@ -1201,6 +1216,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "thanks_order": [],
+ "thusun_price": [
+  "lib/ivr/flow.ts"
+ ],
  "transfer_connecting": [
   "lib/ivr/flow.ts"
  ],
@@ -1395,12 +1413,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "vm_shared_menu": [
   "lib/ivr/vmail.ts"
  ],
- "vma_box": [
-  "lib/ivr/flow.ts"
- ],
- "vma_calling": [
-  "lib/ivr/flow.ts"
- ],
+ "vma_box": [],
+ "vma_calling": [],
  "vma_charge_amount": [],
  "vma_charge_back": [
   "lib/ivr/flow.ts"
@@ -1410,55 +1424,28 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "vma_charge_readback": [],
- "vma_count": [
-  "lib/ivr/flow.ts"
- ],
- "vma_end": [
-  "lib/ivr/flow.ts"
- ],
- "vma_heard": [
-  "lib/ivr/flow.ts"
- ],
+ "vma_count": [],
+ "vma_end": [],
+ "vma_heard": [],
  "vma_locked": [
-  "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
  ],
- "vma_message": [
-  "lib/ivr/flow.ts"
- ],
- "vma_newpin": [
-  "lib/ivr/flow.ts"
- ],
- "vma_newpin_again": [
-  "lib/ivr/flow.ts"
- ],
- "vma_newpin_bad": [
-  "lib/ivr/flow.ts"
- ],
- "vma_newpin_saved": [
-  "lib/ivr/flow.ts"
- ],
- "vma_no_number": [
-  "lib/ivr/flow.ts"
- ],
- "vma_none": [
-  "lib/ivr/flow.ts"
- ],
- "vma_options": [
-  "lib/ivr/flow.ts"
- ],
+ "vma_message": [],
+ "vma_newpin": [],
+ "vma_newpin_again": [],
+ "vma_newpin_bad": [],
+ "vma_newpin_saved": [],
+ "vma_no_number": [],
+ "vma_none": [],
+ "vma_options": [],
  "vma_out_bad": [
   "lib/ivr/flow.ts"
  ],
  "vma_out_enter": [
   "lib/ivr/flow.ts"
  ],
- "vma_pin": [
-  "lib/ivr/flow.ts"
- ],
- "vma_wrong": [
-  "lib/ivr/flow.ts"
- ],
+ "vma_pin": [],
+ "vma_wrong": [],
  "voicemail_none": [],
  "voicemail_off": [
   "lib/ivr/flow.ts"

@@ -366,13 +366,16 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   // The house decides (Abraham, Nov 15, 2026): its spot on the map. Main service, then the two free backups (Nov 27, 2026)
   const on = (v: unknown) => v !== false && v !== "false";
   const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn) };
-  let at = await geocode(address, fetcher, opts);
-  if (!at) {
-    // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): no map service answered, so the town gave the price. First one
-    // more try, fresh, without the unit ("unit 103" can stop a lookup); found = remembered for the address as typed too
-    const bare = withoutUnit(address);
+  const first = await geocodeDetail(address, fetcher, opts);
+  let at = first.found;
+  // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): one more try without the unit ("unit 103" can stop a lookup); found =
+  // remembered for the address as typed too. Deep audit (Dec 1): only when the services answered "not found" (a quick
+  // second look); when they did not answer at all, a second round would run past the phone's 15 seconds (Twilio), so the
+  // street list prices it now and the automatic re-check tries the map again every 15 minutes
+  const bare = withoutUnit(address);
+  if (!at && bare !== address && first.allAnswered) {
     at = await geocode(bare, fetcher, { ...opts, fresh: true });
-    if (at && bare !== address) await rememberHit(address, at).catch(() => undefined);
+    if (at) await rememberHit(address, at).catch(() => undefined);
   }
   if (!at) {
     // Every map service failed (Abraham, Nov 27, 2026): the customer is not blocked. The price comes from the street

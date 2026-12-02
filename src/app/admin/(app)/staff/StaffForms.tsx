@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { Role } from "@/lib/db/schema";
-import { createStaffAction, liftLockoutAction, setActiveAction, setOwnerUsernameAction, setPasswordAction, setGoogleEmailAction, setUsernameAction } from "./actions";
+import { createStaffAction, liftLockoutAction, setRefundPermissionAction, setActiveAction, setOwnerUsernameAction, setPasswordAction, setGoogleEmailAction, setUsernameAction } from "./actions";
 
 export function AddStaffForm() {
   const [f, setF] = useState({ name: "", phone: "", role: "secretary" as Role, email: "", password: "", username: "" });
@@ -51,7 +51,7 @@ export function AddStaffForm() {
   );
 }
 
-export function StaffRowActions({ userId, role, active, username, googleEmail, locked }: { userId: number; role: Role; active: boolean; username?: string | null; googleEmail?: string | null; locked?: boolean }) {
+export function StaffRowActions({ userId, role, active, username, googleEmail, locked, canRefund }: { userId: number; role: Role; active: boolean; username?: string | null; googleEmail?: string | null; locked?: boolean; /** Secretary: the Owner's "Can Refund" switch */ canRefund?: boolean }) {
   const [pw, setPw] = useState("");
   const [un, setUn] = useState(username ?? "");
   const [ge, setGe] = useState(googleEmail ?? "");
@@ -64,6 +64,13 @@ export function StaffRowActions({ userId, role, active, username, googleEmail, l
         <button type="button" className="btn-dark" disabled={pending} onClick={() => start(async () => setMsg(await liftLockoutAction(userId)))} data-lift-lock>
           Lift Sign-In Lock
         </button>
+      )}
+      {/* Refund anytime (Nov 30, 2026): the Owner lets a Secretary refund; off until switched on */}
+      {role === "secretary" && (
+        <label className="flex items-center gap-2 text-sm font-semibold" data-can-refund>
+          <input type="checkbox" defaultChecked={Boolean(canRefund)} disabled={pending} onChange={(e) => { const on = e.target.checked; start(async () => setMsg(await setRefundPermissionAction(userId, on))); }} />
+          Can Refund
+        </label>
       )}
       {role === "owner" ? (
         <p className="text-xs text-muted">The Owner&rsquo;s username is changed at the top of this page.</p>

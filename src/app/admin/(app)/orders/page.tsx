@@ -18,6 +18,7 @@ import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
 import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
 import { saveCsvColumnsAction } from "./csv-actions";
+import { mutzeTimeLabel, staffDeliveryDay } from "@/lib/mutze-night";
 
 export default async function OrdersPage({
   searchParams,
@@ -40,6 +41,7 @@ export default async function OrdersPage({
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
+  const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -111,7 +113,12 @@ export default async function OrdersPage({
                   <div className="text-xs text-muted">{formatPhone(o.customer_phone)}</div>
                   {o.unit_not_verified && <div data-unit-not-verified className="mt-1 inline-block rounded bg-sun px-1.5 text-xs font-bold text-navy">Unit not verified</div>}
                 </td>
-                <td className="td whitespace-nowrap"><DualDate yi iso={o.event_date} style="short" /><div className="text-xs text-muted">→ <DualDate yi iso={o.pickup_date} style="short" /></div></td>
+                {/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): under the Saturday, with "Mutze Shabbos, 12:15 AM" */}
+                <td className="td whitespace-nowrap">
+                  <DualDate yi iso={staffDeliveryDay(o.event_date, o.delivery_time, mutzeCutoff)} style="short" />
+                  {mutzeTimeLabel(o.event_date, o.delivery_time, mutzeCutoff) && <div className="text-xs font-semibold text-navy" data-mutze-time>{mutzeTimeLabel(o.event_date, o.delivery_time, mutzeCutoff)}</div>}
+                  <div className="text-xs text-muted">→ <DualDate yi iso={o.pickup_date} style="short" /></div>
+                </td>
                 <td className="td">{o.items}</td>
                 <td className="td">{o.channel === "PHONE" ? "Phone" : o.channel === "WEB" ? "Website" : "In person"}</td>
                 <td className="td text-xs" data-placed-by-cell>{placedBy({ channel: o.channel, createdByRole: o.created_by_role ?? null, createdByName: o.created_by_name ?? null, createdByStaffId: o.created_by_staff_id ?? null }, o.caller_phone ?? null)}</td>

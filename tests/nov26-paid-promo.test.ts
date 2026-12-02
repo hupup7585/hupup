@@ -80,8 +80,8 @@ describe("after a paid order", () => {
     expect(await call("promo-consent")).toMatch(/<Play>[^<]*5150[^<]*<\/Play>/);
   });
   it("press 1, then the number calling: promotional texts only, recorded with the exact words; the joined line; then the goodbye", async () => {
-    expect(redirect(await call("promo-consent-answer", { Digits: "1" }))).toBe("tx-which?p=promo");
-    const xml = await call("tx-which-choice", { Digits: "1" }, "p=promo");
+    // Abraham, Dec 1, 2026, 4:47 PM ET: press 1 signs up the number calling at once (no "which number" step)
+    const xml = await call("promo-consent-answer", { Digits: "1" });
     expect(said(xml)).toEqual([PROMPTS.promo_joined.text]);
     expect(redirect(xml)).toBe("goodbye");
     const rows = await marketing();

@@ -78,5 +78,17 @@ describe("the Owner lifts a driver's sign-in lock", () => {
     expect(page).toContain("codeLockedUntil(u.phone)");
     expect(page).toContain("locked={lockedNow(u)}");
     expect(readFileSync("src/app/admin/(app)/staff/StaffForms.tsx", "utf8")).toContain("Lift Sign-In Lock");
+    // the simple Staff page (?new=1) too (deep audit, Dec 1, 2026)
+    expect(readFileSync("src/app/admin/(app)/staff/SimpleStaff.tsx", "utf8")).toContain("liftLockoutAction(u.id)");
+    expect(page).toContain("locked: lockedNow(u)");
+  });
+});
+
+describe("Lift Sign-In Lock also clears a password lock", () => {
+  it("a Secretary locked after wrong passwords can try her password again once the Owner lifts the lock", async () => {
+    const [sec] = await db.insert(schema.adminUsers).values({ name: "Pw Locked", phone: "+18457770197", role: "secretary", active: true, failedLogins: 5, lockedUntil: new Date(Date.now() + 15 * 60_000) }).returning();
+    expect(await liftLockoutAction(sec.id)).toMatchObject({ ok: true });
+    const [after] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, sec.id));
+    expect([after.failedLogins, after.lockedUntil]).toEqual([0, null]);
   });
 });

@@ -377,6 +377,8 @@ export const SETTING_DEFAULTS = {
   promosPerYear: "5",
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
+  /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
+  mutzeNightCutoff: "06:00",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",
   mutzePriceCholHamoed: "percent:100",
@@ -522,9 +524,15 @@ export async function deleteSetting(key: string) {
   await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
 }
 
+/** The lowest payment link hold (Abraham, Dec 1, 2026, 4:51 PM ET): at 1 the phone would say "one minutes". */
+export const MIN_LINK_HOLD_MINUTES = 2;
+
 /** How long a payment link holds the rentals (Batch 4, Nov 25, 2026): "phone" (10) or "admin" New booking (25). */
 export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> {
   const s = (await getSettings()) as Record<string, unknown>;
-  const n = Math.floor(Number(s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"]));
-  return n >= 1 && n <= 240 ? n : kind === "phone" ? 10 : 25;
+  const raw = s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"];
+  const n = Math.floor(Number(raw));
+  if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
+  // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
+  return Math.max(MIN_LINK_HOLD_MINUTES, n);
 }

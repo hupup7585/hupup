@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
-import { LINE_IDS, addGroup, effectiveLine, loadHours, scheduleWords, parseDateOverrides, parseWindows, removeFromGroup, setSchedule, type HoursData, type LineId, type Schedule } from "@/lib/hours-schedule";
+import { MIDNIGHT_WORDS, crossesMidnight, LINE_IDS, addGroup, effectiveLine, loadHours, scheduleWords, parseDateOverrides, parseWindows, removeFromGroup, setSchedule, type HoursData, type LineId, type Schedule } from "@/lib/hours-schedule";
 
 /** The Hours page (Abraham, Nov 25, 2026, 4:54 PM): Owner only, audited; live on the next call or page view. */
 const back = (q: string) => redirect(`/admin/hours?${q}`);
@@ -40,6 +40,8 @@ export async function saveScheduleAction(fd: FormData) {
   }
   for (let d = 0; d <= 6; d++) {
     const ws = parseWindows(String(fd.get(`day${d}`) ?? ""), d === 5, d === 5 && season);
+    // Phone Line's report (Dec 1, 2026): a window over midnight is refused with the reason, not "not clear"
+    if (!ws && crossesMidnight(String(fd.get(`day${d}`) ?? ""))) return back(`err=${encodeURIComponent(`${names[d]}: ${MIDNIGHT_WORDS}`)}`);
     if (!ws) return back(`err=${encodeURIComponent(`${names[d]}: these hours are not clear. Example: 11:00-14:00, 19:30-22:00${d === 5 ? (season ? " (Friday may end at Season closing: 09:30-Season closing, or Chatzos)" : " (Friday may end at Chatzos: 11:00-Chatzos)") : ""}, or Closed.`)}`);
     days[String(d) as "0"] = { closed: ws.length === 0, windows: ws };
   }
@@ -50,6 +52,8 @@ export async function saveScheduleAction(fd: FormData) {
   };
   const chanukah = holiday("chanukah", "Chanukah");
   const cholHamoed = holiday("cholHamoed", "Chol Hamoed");
+  const overMidnight = (k: "chanukah" | "cholHamoed") => fd.get(`${k}Same`) !== "on" && crossesMidnight(String(fd.get(k) ?? ""));
+  if (overMidnight("chanukah") || overMidnight("cholHamoed")) return back(`err=${encodeURIComponent(`${overMidnight("chanukah") ? "Chanukah" : "Chol Hamoed"}: ${MIDNIGHT_WORDS}`)}`);
   if (typeof chanukah === "string" || typeof cholHamoed === "string") return back(`err=${encodeURIComponent(`${typeof chanukah === "string" ? "Chanukah" : "Chol Hamoed"}: these hours are not clear. Example: 09:00-22:30, or tick Same as weekday.`)}`);
   const o = parseDateOverrides(String(fd.get("overrides") ?? ""));
   if (o.error) return back(`err=${encodeURIComponent(o.error)}`);

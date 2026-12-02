@@ -12,7 +12,7 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }) }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }), requireStaff: async () => ({ userId: null, role: who.role, name: "Owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendEmail: async () => ({ sent: true }), sendSms: async () => ({ sent: false }) }));
 vi.mock("@/lib/delivery-areas", async (orig) => ({
@@ -136,6 +136,7 @@ describe("Edit Order", () => {
     expect(canEditOrder("secretary", "PENDING_PAYMENT")).toBe(true);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
     expect(canEditOrder("owner", "CANCELLED")).toBe(false);
+    expect(canEditOrder("owner", "HOLD")).toBe(false); // a phone cart still being built (deep audit, Dec 1)
     for (const s of ["DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(true);
     const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
     await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, id));
@@ -298,5 +299,111 @@ describe("Services on an existing order and the Services list (Abraham, Nov 30, 
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/services", Wrench, "Services", O]');
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-edit-services");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');
+  });
+});
+
+describe("Admin deep audit (Dec 1, 2026): a paid booking waiting for the added items' difference stays on Deliveries", () => {
+  it("after a payment link for the difference it still shows to drivers and can be marked delivered; an unpaid hold never shows", async () => {
+    const { toDeliver, onDeliveries } = await import("@/lib/delivery-stops");
+    const { markDoneAction } = await import("@/app/admin/deliveries/actions");
+    const { todayISO } = await import("@/lib/dates");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], todayISO());
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    await sendPayLinkAction(id);
+    const o = await get(id);
+    expect([o.status, o.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+    expect([toDeliver(o), onDeliveries(o)]).toEqual([true, true]); // before the fix: off the Deliveries screen
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt))');
+    expect((await markDoneAction(id, "delivery")).ok).toBe(true);
+    expect((await get(id)).status).toBe("DELIVERED");
+    // an unpaid payment-link hold is never a stop
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 0, holdExpiresAt: new Date() })).toBe(false);
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 500, holdExpiresAt: new Date() })).toBe(false);
+  });
+});
+
+
+describe("Admin deep audit (Dec 1, 2026): a day of a booking over several days keeps its date", () => {
+  it("moving the date is refused (nothing changes); changing its items still works", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-10-05");
+    await db.update(schema.orders).set({ paymentGroupId: id }).where(eq(schema.orders.id, id));
+    const moved = await editOrderAction(id, await input(id, { date: "2027-10-12" }));
+    expect(moved).toMatchObject({ ok: false });
+    expect(moved.message).toMatch(/booked together with other days/);
+    expect((await get(id)).eventDate).toBe("2027-10-05");
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 2 } }))).ok).toBe(true);
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): an item turned off in Catalog after it was booked", () => {
+  it("the order can still be edited: the item can be kept or lowered, never added to", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Edit Test Old", sortOrder: 2 }).returning();
+    const old = (await db.insert(schema.products).values({ categoryId: c.id, name: "Old Popcorn Machine", priceCents: 5000, quantity: 4, active: true }).returning())[0].id;
+    const id = await paidBooking([{ productId: slide, qty: 1 }, { productId: old, qty: 2 }], "2027-10-19");
+    await db.update(schema.products).set({ active: false }).where(eq(schema.products.id, old));
+    // a notes change sends the turned-off item back as it was: saved (before the fix: "no longer in the Catalog")
+    expect((await editOrderAction(id, await input(id, { notes: "Gate on the left." }))).ok).toBe(true);
+    // lowered: fine
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 1 } }))).ok).toBe(true);
+    // more of it: refused, nothing changes
+    const more = await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 3 } }));
+    expect(more).toMatchObject({ ok: false, message: "Not saved. One of the items is no longer in the Catalog." });
+    const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id));
+    expect(lines.filter((l) => l.productId === old).reduce((n, l) => n + l.qty, 0)).toBe(1);
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("(turned off in Catalog)");
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): an edit while a payment link is open", () => {
+  it("says to send the link again when the total changed; not when nothing changed or no link is open", async () => {
+    const { createOrderWithItems: create } = await import("@/lib/orders");
+    const r = await create({ items: [{ productId: slide, qty: 1 }], eventDate: "2027-10-26", channel: "POS", status: "PENDING_PAYMENT", holdExpiresAt: new Date(Date.now() + 3600_000), customer: { name: "Link Open", phone: "+18455556999", address: ADDRESS } });
+    if (!r.ok) throw new Error("setup");
+    await ensurePriced(r.orderId);
+    const changed = await editOrderAction(r.orderId, await input(r.orderId, { items: { [slide]: 2 } }));
+    expect(changed.message).toBe(`Saved order number ${orderNumber(r.orderId)}. A payment link is open with the old amount: send the payment link again so the customer pays the new total.`);
+    const same = await editOrderAction(r.orderId, await input(r.orderId, { notes: "Side door." }));
+    expect(same.message).toBe(`Saved order number ${orderNumber(r.orderId)}.`);
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): the Edit Order page's total counts the order's services", () => {
+  it("items quote + services + their tax = the order's real total (to the cent)", async () => {
+    const { addService } = await import("@/lib/order-services");
+    const { quoteAction } = await import("@/app/admin/(app)/pos/actions");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-02");
+    await addService(id, { name: "Setup", amount: "50.00", taxable: true }, null);
+    const o = await get(id);
+    const p = (await editPrefill(id))!;
+    expect([p.servicesCents, p.servicesTaxCents]).toEqual([5000, o.servicesTaxCents]);
+    const q = (await quoteAction({ date: p.date, items: p.items, phone: p.form.phone, address: p.form.address, thuSun: false }))!;
+    expect(Math.abs(q.totalCents! + p.servicesCents + p.servicesTaxCents - o.totalCents!)).toBeLessThanOrEqual(1);
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("quote.totalCents + (svc ? svc.cents + svc.tax : 0)");
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): a Mutze Shabbos delivery time does not follow the order to a weekday", () => {
+  it("cleared on an ordinary day; any other time is kept", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-09");
+    await db.update(schema.orders).set({ deliveryTime: "Mutze Shabbos, delivery from 8:10 PM" }).where(eq(schema.orders.id, id));
+    expect((await editOrderAction(id, await input(id, { notes: "Moved from Mutze Shabbos." }))).ok).toBe(true);
+    expect((await get(id)).deliveryTime).toBeNull();
+    await db.update(schema.orders).set({ deliveryTime: "10:00 AM" }).where(eq(schema.orders.id, id));
+    await editOrderAction(id, await input(id, { notes: "Same day." }));
+    expect((await get(id)).deliveryTime).toBe("10:00 AM");
+  });
+});
+
+describe("Edit Order point 5 (Abraham, Nov 30, 10:05 PM ET): the extra charge is booked split like other bookings", () => {
+  it("the difference's Bookkeeping entry has its own rentals and sales tax parts, adding up to the amount", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-16");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    await markPaid(id, due, "sola", `SPLIT-${id}`);
+    const [e] = (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id))).filter((x) => x.ref === `SPLIT-${id}`);
+    expect(e.amountCents).toBe(due);
+    expect(e.rentalCents).toBeGreaterThan(0);
+    expect(e.taxCents).toBeGreaterThan(0);
+    expect(e.rentalCents + e.deliveryCents + e.taxCents + e.tipCents + e.servicesCents).toBe(due);
   });
 });
