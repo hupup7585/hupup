@@ -1,21 +1,16 @@
 import { Menu, Phone, X } from "lucide-react";
 import { CallButton, ICON_STROKE, Wordmark } from "./parts";
 import { MobileMenuClose } from "./MobileMenuClose";
+import { NAV_DEFAULT } from "@/lib/site-nav";
 
-export const NAV = [
-  ["Home", "/#top"],
-  ["Our Rentals", "/#rentals"],
-  ["How It Works", "/#how-it-works"],
-  ["Service Area", "/#service-area"],
-  ["Hours", "/#hours"],
-  ["Contact Us", "/#contact"],
-] as const;
+/** Today's menu links (website plan item 67: the published list in Admin, Menu links, replaces them). */
+export const NAV = NAV_DEFAULT;
 
 /**
  * Links spread evenly between the logo and the contact block. The phone number sits with CALL TO BOOK behind a
  * thin divider so it doesn't read as another nav link (Abraham).
  */
-export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164 }: { logoUrl: string | null; phoneDisplay: string; phoneE164: string }) {
+export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164, nav = NAV }: { logoUrl: string | null; phoneDisplay: string; phoneE164: string; nav?: readonly (readonly [string, string])[] }) {
   return (
     <header className="sticky top-0 z-40 border-b-2 border-hu-deep/10 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 min-[400px]:px-4 sm:gap-4 sm:px-6">
@@ -23,7 +18,7 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164 }: { logoU
           <Wordmark logoUrl={logoUrl} />
         </a>
         <nav aria-label="Main" className="hidden flex-1 items-center justify-evenly text-[15px] font-semibold text-hu-deep lg:-mx-4 lg:flex">
-          {NAV.map(([label, href]) => (
+          {nav.map(([label, href]) => (
             <a key={href} href={href} className="whitespace-nowrap underline-offset-8 hover:underline">
               {label}
             </a>
@@ -46,7 +41,7 @@ export default function SiteHeader({ logoUrl, phoneDisplay, phoneE164 }: { logoU
             </summary>
             <MobileMenuClose>
             <nav aria-label="Mobile" className="absolute right-0 top-14 w-64 rounded-2xl border-2 border-hu-deep bg-white p-2 shadow-[6px_6px_0_#123D73]">
-              {NAV.map(([label, href]) => (
+              {nav.map(([label, href]) => (
                 <a key={href} href={href} className="block rounded-xl px-4 py-3 text-lg font-semibold text-hu-deep hover:bg-hu-tint">
                   {label}
                 </a>

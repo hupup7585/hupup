@@ -1355,6 +1355,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers on the page they come back to after the secure card page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteNavLinks: {
+    what: "The website's menu links, one per line as name | address, in the order shown (now: Home | /#top, Our Rentals | /#rentals, How It Works | /#how-it-works, Service Area | /#service-area, Hours | /#hours, Contact Us | /#contact). Add a line to add a link, delete a line to remove it, move lines to reorder. Addresses: a page or section of this website (starting with /) or a secure link (https://). Up to 8. Locked, with the reason: the footer's Privacy Policy, text message terms and Text Updates links always stay (the texting approval needs them on every page).",
+    where: "Website visitors, in the menu at the top of every page (and the phone menu) and the footer's first column. A link to a home page section you turned off simply scrolls nowhere.",
+    ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
+  },
   siteHeroCallButton: {
     what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
     where: "Website visitors, at the top of the home page.",
