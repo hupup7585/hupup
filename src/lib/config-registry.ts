@@ -123,6 +123,8 @@ const EXACT: Record<string, Spec> = {
   adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 2, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
+  closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
+  closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
   closedDayPriceTimes: { mode: "edit", label: "Closed day kept from the day before to the day after: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 },
   paddleBoatPriceCents: { mode: "edit", label: "Paddle boats: price of each of the first boats on an order (cents; empty = the item's catalog price)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
   paddleBoatLaterPriceCents: { mode: "edit", label: "Paddle boats: price of each boat from the lower-price boat on (cents)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
@@ -205,7 +207,44 @@ const EXACT: Record<string, Spec> = {
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
   signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  depositOn: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit confirms the order", type: "bool" }), // item 46
+  depositKind: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: percent or amount" }),
+  depositValue: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: the percent or amount" }),
+  depositBalanceDaysBefore: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: rest due days before delivery" }),
+  jobsOff: page("/admin/status", "System", { label: "Jobs turned off" }), // item 70
+  backupWeekday: page("/admin/status", "System", { label: "Weekly backup day" }),
+  voicemailKeepDays: page("/admin/status", "System", { label: "Days deleted voicemails are kept" }),
+  jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
+  businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
+  infoAlertPhone: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: info@ email alerts by text" }),
+  callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
+  orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45
+  // Item 42 (Dec 2, 2026): Delivery settings > Rental days
+  rentalDeliveryWindow: page("/admin/delivery-settings", "Bookings", { label: "Rental days: delivery window" }),
+  rentalPickupBy: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup time" }),
+  rentalSameDayReuse: page("/admin/delivery-settings", "Bookings", { label: "Rental days: same-day reuse", type: "bool" }),
+  rentalPickupRules: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup rule for each weekday" }),
+  rentalTypeTimes: page("/admin/delivery-settings", "Bookings", { label: "Rental days: each item type's own times" }),
+  // Item 43 (Dec 2, 2026): the phone booking window, on Catalog > Item types
+  phoneBookAheadMonths: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: months ahead" }),
+  phoneBookAheadDays: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: days ahead instead of months" }),
+  phoneBookEarliestDays: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: earliest day (days from today)" }),
+  phoneBookWindowByCategory: page("/admin/catalog/types", "Bookings", { label: "Phone booking window for each category" }),
   signInCodeTriesPerDay: { mode: "edit", label: "Sign-in: wrong codes in 24 hours before the lock", group: "Sign-in", type: "int", min: 5, max: 100 },
+  customReports: page("/admin/reports", "Reports", { label: "Reports made by the Owner: columns, filter and who may download them" }),
+  booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
+  booksBankMatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank match days", type: "int" }),
+  books1099Cents: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: 1099 amount (cents; empty = the law's)" }),
+  books1099AccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant said OK to the 1099 amount" }),
+  pronunciations: page("/admin/phone/pronunciation", "Phone", { label: "Pronunciation: how the live voice says a word" }),
+  statusLists: page("/admin/owner-settings/statuses", "Bookings", { label: "Statuses, stages and unit conditions: order, on or off, added entries" }),
+  // Item 64 (Dec 2, 2026): sign-in numbers and ways, on the Staff page
+  signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
+  signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
+  signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
+  signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
+  signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),

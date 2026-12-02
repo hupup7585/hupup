@@ -26,6 +26,7 @@ export type CalendarSettings = Pick<
   | "erevYomTovClose"
   | "candleLightingMinutes"
   | "reopenAfter"
+  | "reopenExtraMinutes"
   | "closeCholHamoed"
   | "closeChanukah"
   | "closePurim"
@@ -340,7 +341,7 @@ export function openNow(at: Date = new Date(), s: CalendarSettings = calendarDef
   const iso = localISO(at);
   const info = dayInfo(iso, s);
   // the same 2 extra minutes as every other reopen after Shabbes / Yom Tov (bookingLock)
-  const plus = (d: Date | null): Date | null => (d ? new Date(d.getTime() + SHABBES_EXTRA_MINUTES * 60_000) : d);
+  const plus = (d: Date | null): Date | null => (d ? new Date(d.getTime() + reopenExtraMinutes(s) * 60_000) : d);
   if (info.closed) {
     const reopens = plus(info.reopensAt);
     if (reopens && at >= reopens) return { open: true, reason: null, reopensAt: null };
@@ -374,8 +375,17 @@ export function checkEventDate(iso: string, s: CalendarSettings = calendarDefaul
  * Admin (Rabbeinu Tam, 72 minutes after sunset). Working days (Chol Hamoed, Chanukah, Purim, Tisha B'Av, Lag BaOmer)
  * are never locked by this. Nobody has to switch it on or off.
  */
-/** Minutes after Rabbeinu Tam (Monroe) the hotline stays closed after Shabbes (Abraham, Nov 19, 2026). */
+/** Minutes after Rabbeinu Tam (Monroe) the hotline stays closed after Shabbes (Abraham, Nov 19, 2026). The default. */
 export const SHABBES_EXTRA_MINUTES = 2;
+/**
+ * Item 48 (new plan, Abraham, Dec 2, 2026): the extra minutes after the reopen time are the Owner's to change on the
+ * calendar settings (0 to 30; the starting value is 2, today's rule). Closing stays locked.
+ */
+export function reopenExtraMinutes(s?: Partial<Pick<Settings, "reopenExtraMinutes">> | null): number {
+  const raw = String(s?.reopenExtraMinutes ?? "").trim();
+  const n = /^\d+$/.test(raw) ? Number(raw) : SHABBES_EXTRA_MINUTES;
+  return Math.min(30, Math.max(0, n));
+}
 
 export function bookingLock(at: Date = new Date(), s: CalendarSettings = calendarDefaults()): { locked: boolean; reason: "Shabbes" | "Yom Tov" | null; opensAt: Date | null } {
   const iso = localISO(at);
@@ -389,7 +399,7 @@ export function bookingLock(at: Date = new Date(), s: CalendarSettings = calenda
     // Hark for Abraham, Nov 19, 2026: after Shabbes the hotline stays closed until 2 minutes after Rabbeinu Tam.
     // Item 34 (Nov 30, 2026, 12:53 AM ET): the night a weekday Yom Tov ends is treated exactly like Saturday night,
     // so every run (Shabbes or Yom Tov) reopens 2 minutes after its reopen time.
-    return opens ? new Date(opens.getTime() + SHABBES_EXTRA_MINUTES * 60_000) : opens;
+    return opens ? new Date(opens.getTime() + reopenExtraMinutes(s) * 60_000) : opens;
   };
   if (shabbosOrYomTov(iso)) {
     const opensAt = reopenFrom(iso);

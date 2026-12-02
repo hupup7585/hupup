@@ -75,7 +75,7 @@ export async function GET(req: Request) {
   await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job", { lookBackDays: (await import("@/lib/sola-sweep")).CATCH_UP_DAYS, timeoutMs: 20_000 }));
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
-  await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted());
+  await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted(new Date(), (await import("@/lib/job-settings")).voicemailKeepDays(await (await import("@/lib/job-settings")).jobSettings())));
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)

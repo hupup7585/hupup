@@ -45,7 +45,7 @@ describe("Voicemail, Campaigns and Compliance words are editable", () => {
       expect(src).toContain("await loadWords();");
       for (const d of WORD_DEFS.filter((x) => x.section === section)) expect(src, d.id).toContain(`"${d.id}"`);
     }
-    expect(v).toContain("3 wrong tries lock the box for {VM_LOCK_MINUTES} minutes"); // fixed on purpose
+    expect(v).toContain("{vmRules.tries} wrong tries lock the box for {vmRules.lockMinutes} minutes"); // the numbers from Admin (Phone Line 9A item 10)
     expect(k).toContain("{ max: PROMOS_PER_YEAR }"); // the limit is the code's, never a word
   });
 

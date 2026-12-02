@@ -23,6 +23,51 @@ export const SETTING_DEFAULTS = {
   signInPassTries: "5",
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
   signInCodeTriesPerDay: "20",
+  /** Item 43 (Abraham, Dec 2, 2026): the phone booking window (src/lib/phone-booking-window.ts). Today: 3 months, from today. */
+  /** Item 42 (Abraham, Dec 2, 2026): Delivery settings > Rental days (src/lib/rental-days.ts). Blank = today's times. */
+  /** Item 45 (Abraham, Dec 2, 2026): a prefix for order numbers (none to start; shown once connected and approved) */
+  orderNumberPrefix: "",
+  /** Item 65 (Abraham, Dec 2, 2026): business numbers (src/lib/business-numbers.ts). Blank = today's number. */
+  /** Item 70 (Abraham, Dec 2, 2026): System status > Jobs (src/lib/job-settings.ts) */
+  jobsOff: "[]",
+  backupWeekday: "Sunday",
+  voicemailKeepDays: "30",
+  jobFailureEmails: "",
+  businessHotline: "",
+  infoAlertPhone: "",
+  callbackCallerId: "",
+  sharedNumbers: "[]",
+  /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
+  signInLockMinutes: "15",
+  signInCodeMinutes: "10",
+  signInCodeTries: "5",
+  signInSessionHours: "12",
+  signInWays: "{}",
+  /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
+  statusLists: "{}",
+  /** Item 73 (Abraham, Dec 2, 2026): pronunciations for the live voice; empty = today's two (src/lib/pronunciation.ts) */
+  pronunciations: "",
+  /** Item 72 (Abraham, Dec 2, 2026): Bookkeeping numbers (src/lib/books-settings.ts). Empty = today's. */
+  /** Item 71 (Abraham, Dec 2, 2026): reports made on the Reports page (src/lib/custom-reports.ts) */
+  customReports: "[]",
+  booksAgingDays: "",
+  booksBankMatchDays: "5",
+  books1099Cents: "",
+  books1099AccountantOk: "",
+  /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
+  depositOn: "no",
+  depositKind: "percent",
+  depositValue: "50",
+  depositBalanceDaysBefore: "0",
+  rentalDeliveryWindow: "",
+  rentalPickupBy: "",
+  rentalSameDayReuse: "yes",
+  rentalPickupRules: "{}",
+  rentalTypeTimes: "{}",
+  phoneBookAheadMonths: "3",
+  phoneBookAheadDays: "",
+  phoneBookEarliestDays: "0",
+  phoneBookWindowByCategory: "{}",
   // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
   newDeviceAlertOn: true,
   incomingTextEmail: true,
@@ -260,6 +305,9 @@ export const SETTING_DEFAULTS = {
   holidayFridayMutzeDays: "1.5",
   // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
   closedDayPriceTimes: "1.5",
+  // Item 47 (Abraham, Dec 2, 2026): the closed-day offer On/Off, and its price on Chanukah and Chol Hamoed (2 day prices)
+  closedDayOfferOn: "yes",
+  closedDayHolidayTimes: "2",
   // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
   laserPackEvery: "3",
   // Q29 (Abraham, Dec 2, 2026): paddle boats per order, boats 1-2 at $60, boat 3 and after at $45 (item pricing)
@@ -384,6 +432,8 @@ export const SETTING_DEFAULTS = {
   candleLightingMinutes: "15", // Abraham, Nov 14, 2026: Monroe lights 15 minutes before the first shkia
   /** Reopen after Shabbes / Yom Tov: minutes after sunset, or "tzeis" for nightfall at 8.5 degrees */
   reopenAfter: "72", // Abraham, Nov 14, 2026: reopen at Rabbeinu Tam, 72 minutes after sunset
+  /** Item 48 (Abraham, Dec 2, 2026): extra minutes after the reopen time before the phone opens again (0 to 30) */
+  reopenExtraMinutes: "2",
   closeCholHamoed: "no",
   closeChanukah: "no",
   closePurim: "yes",

@@ -18,8 +18,9 @@ import type { Role } from "@/lib/db/schema";
 const { loginCodes, adminSessions, adminUsers } = schema;
 
 export const SESSION_COOKIE = "hup_admin";
-const CODE_TTL_MIN = 10;
-const MAX_ATTEMPTS = 5;
+import { roleMayUse, signInNumbers, signInSettings } from "@/lib/sign-in-rules";
+/** Item 64 (Dec 2, 2026): the sign-in numbers from Admin (All Settings, Sign-in), within safe limits; today's to start. */
+const signInNums = async () => signInNumbers(await signInSettings());
 const MAX_SENDS_PER_10_MIN = 5;
 /** A session kept signed in has no end of its own (signed out or removed only); this is just a far date. */
 const KEPT_YEARS = 50;
@@ -144,9 +145,11 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
   const staff = await staffForPhone(rawPhone);
   // Abraham: the code goes to that staff member's saved email (the Owner: the business email if none is saved).
   // Delivery staff sign in by text code only.
-  const to = !staff || staff.role === "delivery" ? null : await staffEmail(staff);
+  // item 64: which roles may use an emailed code is the Owner's (Delivery: texted code only, to start)
+  const mayEmail = staff ? roleMayUse(staff.role, "email", await signInSettings()) : false;
+  const to = !staff || !mayEmail ? null : await staffEmail(staff);
   if (!staff || !to) {
-    await audit("login.email_code_refused", staff?.userId ?? null, { phone: toE164(rawPhone), role: staff?.role ?? null, reason: !staff ? "unknown" : staff.role === "delivery" ? "delivery_text_only" : "no_email" });
+    await audit("login.email_code_refused", staff?.userId ?? null, { phone: toE164(rawPhone), role: staff?.role ?? null, reason: !staff ? "unknown" : !mayEmail ? (staff.role === "delivery" ? "delivery_text_only" : "way_not_allowed") : "no_email" });
     return { ok: true, message: GENERIC_EMAIL };
   }
   const channel = deviceChannel(`email:${staff.phone}`, await ownerDevice(staff));
@@ -160,6 +163,7 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
     return { ok: false, message: "Too many codes requested. Please wait a few minutes." };
   }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  const CODE_TTL_MIN = (await signInNums()).codeMinutes;
   const res = await sendEmail(to, `${BUSINESS_NAME} sign-in code: ${code}`, `${BUSINESS_NAME} staff sign-in code: ${code}\n\nIt expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this email.`, undefined, { kind: "code" });
   await audit("login.email_code_sent", staff.userId, { role: staff.role, sent: res.sent });
   if (!res.sent) return { ok: false, message: EMAIL_NOT_SET_UP };
@@ -259,6 +263,11 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
     await audit("login.code_unknown_number", null, { phone: toE164(rawPhone) });
     return { ok: true, message: GENERIC };
   }
+  // item 64: a role the Owner took the texted code from gets the same reply, and nothing is sent
+  if (!roleMayUse(staff.role, "text", await signInSettings())) {
+    await audit("login.code_refused_way", staff.userId, { role: staff.role, by: "text" });
+    return { ok: true, message: GENERIC };
+  }
   // Rate limit per staff phone (not business-wide, so one person can't block everyone else's codes); the Owner's
   // remembered device has its own (Nov 29, 2026)
   const channel = deviceChannel(`sms:${staff.phone}`, await ownerDevice(staff));
@@ -273,8 +282,9 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
   }
 
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  const CODE_TTL_MIN = (await signInNums()).codeMinutes;
   await db.insert(loginCodes).values({ userId: staff.userId, channel, codeHash: hmac(code), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) });
-  const msg = `${BUSINESS_NAME} staff sign-in code: ${code}. It expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this message.`;
+  const msg =`${BUSINESS_NAME} staff sign-in code: ${code}. It expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this message.`;
   const res = await sendSms(staff.phone, msg, { kind: "system", event: "login_code", log: false });
   await audit("login.code_sent", staff.userId, { role: staff.role, sent: res.sent });
   if (!res.sent) return { ok: false, message: res.error || "Could not send the code." };
@@ -313,7 +323,7 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   const allowed = staff.role === "owner" ? st.keepSignedInOwner : staff.role === "secretary" ? st.keepSignedInOffice : st.keepSignedInDriver;
   const kept = trustDevice && Boolean(allowed);
   const kd = await import("@/lib/known-devices");
-  const expiresAt = kept ? new Date(Date.now() + KEPT_YEARS * 365 * 86_400_000) : new Date(Date.now() + SHORT_SESSION_HOURS * 3_600_000);
+  const expiresAt = kept ? new Date(Date.now() + KEPT_YEARS * 365 * 86_400_000) : new Date(Date.now() + signInNumbers(st as unknown as Record<string, unknown>).sessionHours * 3_600_000);
   const h = await headers();
   const ua = h.get("user-agent")?.slice(0, 300) ?? null;
   const location = kd.requestLocation(h);
@@ -342,7 +352,7 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
   const clean = code.replace(/\D/g, "");
   if (clean.length !== 6) return { ok: false, error: "Enter the 6-digit code." };
   const staff = await staffForPhone(rawPhone);
-  if (!staff || (via === "email" && staff.role === "delivery")) return { ok: false, error: "That code is not valid. Request a new one." };
+  if (!staff || !roleMayUse(staff.role, via === "email" ? "email" : "text", await signInSettings())) return { ok: false, error: "That code is not valid. Request a new one." };
   const [latest] = await db
     .select()
     .from(loginCodes)
@@ -357,7 +367,7 @@ export async function verifyLoginCode(rawPhone: string, code: string, trustDevic
   const counted = await db
     .update(loginCodes)
     .set({ attempts: sql`${loginCodes.attempts} + 1` })
-    .where(and(eq(loginCodes.id, latest.id), sql`${loginCodes.attempts} < ${MAX_ATTEMPTS}`, isNull(loginCodes.usedAt)))
+    .where(and(eq(loginCodes.id, latest.id), sql`${loginCodes.attempts} < ${(await signInNums()).codeTries}`, isNull(loginCodes.usedAt)))
     .returning({ id: loginCodes.id });
   if (!counted.length) {
     await audit("login.code_locked", staff.userId, { role: staff.role });
@@ -384,9 +394,10 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
     await audit("login.password_failed", u?.id ?? null, { reason: !u ? "unknown" : !u.active ? "inactive" : "no_password" });
     return { ok: false, error: generic };
   }
-  if (u.role === "delivery") {
-    await audit("login.password_refused_delivery", u.id, {});
-    return { ok: false, error: "Delivery accounts sign in with a texted code." };
+  // item 64: which roles may use a password is the Owner's choice (Staff page); today only delivery cannot
+  if (!roleMayUse(u.role, "password", await signInSettings())) {
+    await audit("login.password_refused_delivery", u.id, { role: u.role });
+    return { ok: false, error: u.role === "delivery" ? "Delivery accounts sign in with a texted code." : "This account signs in with a code." };
   }
   // The Owner's remembered device (Abraham, Nov 29, 2026, 12:14 AM): never locked by wrong tries from elsewhere; its own
   // 5 tries (used up before the compare, as below), then 15 minutes
@@ -426,13 +437,13 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
   if ((c?.lockedUntil && c.lockedUntil > new Date()) || failures > maxFailures) {
     // Deep check 11-28 N3: past the 5 tries with no lock written (the try that reached 5 stopped before writing it), the
     // lock is written now, so it runs out by itself after the usual minutes instead of refusing passwords for good
-    if (!c?.lockedUntil) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) }).where(and(eq(adminUsers.id, u.id), isNull(adminUsers.lockedUntil)));
+    if (!c?.lockedUntil) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + (await signInNums()).lockMinutes * 60_000) }).where(and(eq(adminUsers.id, u.id), isNull(adminUsers.lockedUntil)));
     await audit("login.password_locked", u.id, { failures });
     return { ok: false, error: `${generic} Too many tries: try again later or use a texted code.` };
   }
   if (!(await bcrypt.compare(password, u.passwordHash))) {
     // Deep check B2: counted in the database in one step (above), so guesses sent at the same moment all count
-    const lock = failures >= maxFailures ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
+    const lock = failures >= maxFailures ? new Date(Date.now() + (await signInNums()).lockMinutes * 60_000) : null;
     if (lock) await db.update(adminUsers).set({ lockedUntil: lock }).where(eq(adminUsers.id, u.id));
     await audit(lock ? "login.locked" : "login.password_failed", u.id, { failures });
     return { ok: false, error: lock ? `${generic} Too many tries: try again later or use a texted code.` : generic };
@@ -575,7 +586,7 @@ export async function revokeSessions(userId: number) {
 export async function setOwnPassword(current: string, next: string): Promise<{ ok: boolean; message: string }> {
   const me = await currentStaff();
   if (!me?.userId) return { ok: false, message: "Please sign in again." };
-  if (me.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only." };
+  if (!roleMayUse(me.role, "password", await signInSettings())) return { ok: false, message: "Delivery accounts sign in with a texted code only." };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, me.userId)).limit(1);
   if (!u) return { ok: false, message: "Account not found." };
   if (u.passwordHash) {
@@ -612,7 +623,7 @@ export async function setOwnPassword(current: string, next: string): Promise<{ o
 export async function shortenKeptSessions(role: Role, now = new Date()): Promise<number> {
   const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.role, role))).map((u) => u.id);
   if (!users.length) return 0;
-  const hours = sql.raw(`interval '${SHORT_SESSION_HOURS} hours'`);
+  const hours = sql.raw(`interval '${Math.trunc(signInNumbers(await signInSettings()).sessionHours)} hours'`);
   const at = now.toISOString();
   const ids = sql.join(users.map((u) => sql`${u}`), sql`, `);
   const r = await db.execute(

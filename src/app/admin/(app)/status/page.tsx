@@ -4,6 +4,8 @@ import { requireOwner } from "@/lib/auth";
 import { blockers, scanForTestData } from "@/lib/system-status";
 import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
+import JobsForm from "./JobsForm";
+import { JOB_LIST, WEEKDAY_NAMES, backupDay, jobsOff, voicemailKeepDays } from "@/lib/job-settings";
 
 export const dynamic = "force-dynamic";
 const money = (c: number) => "$" + (c / 100).toFixed(2);
@@ -32,10 +34,20 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
       <section className="card mb-5 p-5" data-backup>
         <h2 className="mb-1 text-lg font-bold">Backups</h2>
         <p className="mb-3 text-sm text-muted">
-          A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Every Sunday a copy is emailed to you; you can also download one now.
+          A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Once a week (the day is chosen under Jobs) a copy is emailed to you; you can also download one now.
         </p>
         <a href="/api/admin/backup" className="btn-dark">Download a Backup Now</a>
       </section>
+      {await (async () => {
+        const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        return (
+          <section className="card mb-5 p-5" id="jobs" data-job-settings>
+            <h2 className="mb-1 text-lg font-bold">Jobs</h2>
+            <p className="mb-3 text-sm text-muted">Turn a job off, choose the backup day, how long deleted voicemails are kept, and who is emailed when a job fails. Jobs that protect money or bookings always run.</p>
+            <JobsForm jobs={JOB_LIST} weekdays={WEEKDAY_NAMES} initial={{ off: jobsOff(st), backupWeekday: backupDay(st), voicemailKeepDays: String(voicemailKeepDays(st)), emails: String(st.jobFailureEmails ?? "") }} />
+          </section>
+        );
+      })()}
       <section className="card mb-5 p-5" data-job-runs>
         <h2 className="mb-1 text-lg font-bold">Timed Jobs</h2>
         <p className="mb-3 text-sm text-muted">Each job runs every 3 hours (some also run while the system is in use, and the address re-checks and held texts run when they are due). If one fails, it tries again up to 3 times, and you are emailed if it still fails.</p>

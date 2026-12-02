@@ -7,6 +7,8 @@ import { AddStaffForm, OwnerUsernameForm, StaffRowActions } from "./StaffForms";
 import { getSettings } from "@/lib/settings";
 import { SimpleStaff } from "./SimpleStaff";
 import { DevicesSection } from "./DevicesSection";
+import SignInRulesForm from "./SignInRulesForm";
+import { DEFAULT_WAYS, SIGN_IN_WAYS, parseWays, signInNumbers, type SignInWay } from "@/lib/sign-in-rules";
 import { RolesSection, type PersonRow } from "./RolesSection";
 import { ACTIONS, SECTIONS } from "@/lib/permissions";
 
@@ -62,6 +64,18 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     if (!lastLift.has(id)) lastLift.set(id, `Sign-in lock last lifted by ${nameOf(l.by)} on ${l.at.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })} ET.`);
   }
   const tries = await (await import("@/lib/auth")).signInTryLimits();
+  // Item 64 (Dec 2, 2026): sign-in numbers and ways, Owner only
+  const signNums = signInNumbers(settings as unknown as Record<string, unknown>);
+  const savedWays = parseWays((settings as unknown as Record<string, unknown>).signInWays);
+  const signInSection = me.role === "owner" && (
+    <Section title="Sign-in Rules">
+      <SignInRulesForm
+        initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
+        roles={[{ id: "secretary", name: n.secretary }, { id: "delivery", name: n.delivery }]}
+        ways={(Object.keys(SIGN_IN_WAYS) as SignInWay[]).map((id) => ({ id, name: SIGN_IN_WAYS[id] }))}
+      />
+    </Section>
+  );
   const lockedNow = (u: (typeof users)[number]) => Boolean(codeLocks.get(u.id)) || Boolean(u.lockedUntil && u.lockedUntil > new Date());
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
   if ((await searchParams).new === "1") {
@@ -79,6 +93,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </ul>
         </details>
         {rolesSection}
+        {signInSection}
         {me.role === "owner" && <DevicesSection />}
       </div>
     );
@@ -117,9 +132,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </ul>
       </Section>
       <p className="text-sm text-muted" data-sign-in-tries>
-        Sign-in locks after {tries.password} wrong passwords in a row (for 15 minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in <a className="underline" href="/admin/config?q=sign-in">All Settings, Sign-in</a>.</>}
+        Sign-in locks after {tries.password} wrong passwords in a row (for {signNums.lockMinutes} minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in <a className="underline" href="/admin/config?q=sign-in">All Settings, Sign-in</a>.</>}
       </p>
       {rolesSection}
+      {signInSection}
       {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
       {me.role === "owner" && <DevicesSection />}
       <Section title="What Each Role Can Do">
