@@ -53,7 +53,8 @@ export async function stripeApi<T = Record<string, unknown>>(
   params: Record<string, unknown> = {},
   opts: { idempotencyKey?: string; fetcher?: typeof fetch } = {},
 ): Promise<T> {
-  const key = stripeKey(use);
+  // Q22: without the Vercel key, the secret key saved in Admin > Stripe Backup (refunds of backup payments)
+  const key = stripeKey(use) || (await (await import("@/lib/stripe-backup")).backupSecret("secret").catch(() => null));
   if (!key) throw new StripeError(`Not active yet: ${STRIPE_KEY_NAMES[use]} isn't in Vercel.`);
   const body = formEncode(params).join("&");
   const url = `https://api.stripe.com${path}${method === "GET" && body ? `?${body}` : ""}`;

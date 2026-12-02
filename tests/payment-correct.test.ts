@@ -56,9 +56,9 @@ describe("Correct a recorded payment amount", () => {
   it("the same amount again is no change", async () => {
     expect((await correctPaymentAction(id, "0", "again")).ok).toBe(false);
   });
-  it("the button is on the order page for the Owner only", () => {
+  it("the button is on the order page for the Owner only (or someone he ticked: roles and permissions, Dec 1, 2026)", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
-    expect(page).toContain('{staff.role === "owner" && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}');
+    expect(page).toContain('{(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}');
     expect(readFileSync("src/lib/payment-correct.ts", "utf8")).not.toMatch(/chargeCard|refundCard|sola\.refund/);
   });
 });

@@ -5,15 +5,29 @@ import { withCallbackAlert } from "@/lib/ops-alerts";
 export const dynamic = "force-dynamic";
 
 /** Stripe's notices (disputes, refunds made in Stripe's dashboard). Checked with STRIPE_WEBHOOK_SECRET. A failure
- * emails the Owner and returns 500 so Stripe sends it again (gap review, Nov 26, 2026). */
+ * emails the Owner and returns 500 so Stripe sends it again (gap review, Nov 26, 2026).
+ * Q22 (Abraham, Dec 1, 2026): also checked with the webhook signing secret saved in Admin > Stripe Backup, and the
+ * backup's finished checkout pages (checkout.session.completed) are charged or released here (stripe-backup.ts). */
 export async function POST(req: Request) {
   return withCallbackAlert("Stripe", () => handle(req));
 }
 
 async function handle(req: Request): Promise<Response> {
   const payload = await req.text();
-  if (!verifyStripeSignature(payload, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) return new Response("Bad signature", { status: 400 });
+  const sig = req.headers.get("stripe-signature");
+  const { backupSecret } = await import("@/lib/stripe-backup");
+  const saved = await backupSecret("webhook").catch(() => null);
+  const ok = verifyStripeSignature(payload, sig, process.env.STRIPE_WEBHOOK_SECRET) || verifyStripeSignature(payload, sig, saved ?? undefined);
+  if (!ok) return new Response("Bad signature", { status: 400 });
   const event = JSON.parse(payload) as { type: string; data: { object: Record<string, unknown> } };
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    const s = event.data.object as { id?: string; metadata?: Record<string, string> | null };
+    if (s.metadata?.hup_backup === "1" && s.id) {
+      const { captureOrRelease } = await import("@/lib/stripe-backup");
+      await captureOrRelease(s.id);
+    }
+    return new Response("ok");
+  }
   await handleStripeEvent(event);
   return new Response("ok");
 }

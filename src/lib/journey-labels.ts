@@ -424,7 +424,9 @@ function voiceLine(label: string, catalog: Record<string, string>): string {
  * The call log Journey lines: one short line per menu or step, with the key or value, and the full saved text in
  * `details` (shown to the Owner behind "Details"). The same step logged twice in a row is one line.
  */
-export function journeyLines(events: JourneyEvent[], catalog: Record<string, string> = {}): JourneyLine[] {
+export function journeyLines(events: JourneyEvent[], catalog: Record<string, string> = {}, names: Record<string, string> = {}): JourneyLine[] {
+  // Q54 (Abraham, Dec 1, 2026): each menu shown at its current name (Admin > Phone System > Menu Names), by step ID
+  const label = (st: string) => names[st] ?? stepLabel(st);
   const out: JourneyLine[] = [];
   for (const e of events) {
     const d = (e.detail ?? {}) as Record<string, unknown>;
@@ -436,11 +438,11 @@ export function journeyLines(events: JourneyEvent[], catalog: Record<string, str
       const said = typeof d.said === "string" ? d.said : null;
       const step = e.step ?? null;
       const menuKey = step === "menu-choice" ? (key ?? /^Main menu key (\S+)/.exec(e.label)?.[1] ?? null) : null;
-      if (menuKey) text = `Main menu: ${MAIN_KEYS[menuKey] ?? "not a menu choice"} (${menuKey})`;
+      if (menuKey) text = `${names.menu ?? "Main menu"}: ${MAIN_KEYS[menuKey] ?? "not a menu choice"} (${menuKey})`;
       else if (step === "date-heard" && key && spokenTypedDate(key, new Date(e.at))) text = `Date entered: ${spokenTypedDate(key, new Date(e.at))}`;
       else if (step === "idle" || step === "no-key") text = "No key pressed";
-      else if (step) text = (key || said ? stepLabel(step).replace(/: key pressed$/, "") : stepLabel(step)) + (key ? `: ${key}` : said ? `: ${cap(said, 5)}` : "");
-      else if (/^[a-z0-9-]+$/.test(e.label)) text = stepLabel(e.label) + (key ? `: ${key}` : "");
+      else if (step) text = (key || said ? label(step).replace(/: key pressed$/, "") : label(step)) + (key ? `: ${key}` : said ? `: ${cap(said, 5)}` : "");
+      else if (/^[a-z0-9-]+$/.test(e.label)) text = label(e.label) + (key ? `: ${key}` : "");
       else text = freeLine(e.label) ?? (cap(upper(plainWords(e.label))) || "Step");
     } else text = cap(upper(plainWords(e.label)), MAX_WORDS + 3) || e.label; // items and dates keep their name
     const prev = out[out.length - 1];

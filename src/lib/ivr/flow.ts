@@ -6733,6 +6733,11 @@ const handlers: Record<string, Handler> = {
       await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, result: NOT_CONNECTED, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
       // Abraham, Dec 1, 2026, 12:17 PM ET: the card did not go through = back to the payment line, every time. The payment
       // line never answered, so no card was typed and this does not count as a try (the retry line, then Sola again)
+      // Q22 (Abraham, Dec 1, 2026, 11:38 PM ET): Sola's payment line is down: with the Stripe backup On, the card is taken
+      // on the keypad through Twilio Pay with the Stripe connector (the keypad lines approved Nov 13, 2026); Off, as before
+      // and the Owner is emailed
+      const viaStripe = await stripeBackupRoute(ctx, o, status);
+      if (viaStripe) return back(vr, "pay-keypad", { o });
       await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): not counted as a try; back to the payment line`, { attempt: a });
       return back(vr, "phonepay-retry", { o, n: await connectedTries(ctx.callSid, o), nc: 1 });
     }
@@ -7745,6 +7750,30 @@ async function cardCutoffLine(ctx: Ctx, vr: VR) {
   if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) sp(vr, ctx, "card_cutoff_soon");
 }
 
+/**
+ * Q22: Sola PhonePay could not be reached on either number. Stripe backup On (keys saved, the failure switched on in
+ * Admin), the payment subaccount set up, the Stripe keypad tries not used up and Sola has nothing paid or going for the
+ * order: true = the Stripe keypad. Every Sola failure is logged and the Owner emailed (at most every 30 minutes).
+ */
+async function stripeBackupRoute(ctx: Ctx, o: number, status: string): Promise<boolean> {
+  const sb = await import("@/lib/stripe-backup");
+  const failure = status === "no-answer" ? "timeout" : "down";
+  const b = await sb.getBackup();
+  const { phonePayConfigured } = await import("@/lib/phone-pay");
+  const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
+  const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+  const use =
+    b.on &&
+    sb.backupReadyFrom(b).ready &&
+    sb.switchesFor(b, failure) &&
+    phonePayConfigured() &&
+    handoffs * perHandoff < phonePayLimits(await getSettings()).triesPerCall &&
+    !(await sb.solaPaidOrPending(o));
+  await sb.solaFailed("phone", failure, { orderId: o, backupUsed: use });
+  if (use) await track(ctx.callSid, "step", `Sola's payment line did not answer (${status}): Stripe backup, card by keypad (order #${orderNumber(o)})`).catch(() => undefined);
+  return use;
+}
+
 async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promise<"pay-keypad" | "phonepay-go" | null> {
   // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new card payment in the last minutes before the Shabbos cut-off: the link
   if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) return null;
@@ -7961,7 +7990,10 @@ export async function handleCallStatus(callSid: string, status: string) {
   if (!s) return;
   // Hotline deep check B item 9 (Dec 1, 2026): a card try of this call still open (the caller hung up on Sola's line) is
   // checked in Sola now, so an approved charge is recorded and its order is never released unpaid
+  // Q24 (Abraham, Dec 2, 2026): the tries still unfinished when the caller hung up get their checks (5, 10 and 60 minutes)
+  const unfinished = await (await import("@/lib/hangup-checks")).unfinishedTries(callSid).catch(() => [] as number[]);
   await (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ callSid }).catch(() => []);
+  if (unfinished.length) await (await import("@/lib/hangup-checks")).startHangupChecks(unfinished).catch((e) => console.error("[hang-up checks]", (e as Error).message));
   // Every day's held order on this call (cancelHold only affects orders still in HOLD)
   const dayIds = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
   // Welcome back (Abraham, Nov 23, 2026): remember which carts this call ended with, still holding at least one item

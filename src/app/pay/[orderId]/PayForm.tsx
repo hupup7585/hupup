@@ -7,8 +7,10 @@ import TextConsentBoxes from "@/components/TextConsentBoxes";
 import { BILLING_SAME_AS_DELIVERY } from "@/lib/billing-address";
 
 /** askTerms false (live site while the Terms are a draft, decision 53): no Terms box, the button works without it. */
-export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean }) {
+/** saveCardLabel (Q23): the box to save the card for later additions; null (never shown) until Abraham approves its words. */
+export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true, saveCardLabel = null }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null }) {
   const [agreed, setAgreed] = useState(false);
+  const [saveCard, setSaveCard] = useState(false);
   const [billingSame, setBillingSame] = useState(false);
   const [sms, setSms] = useState({ transactional: false, marketing: false });
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +21,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await agreeAndPayAction(orderId, token, agreed, sms, deliveryAddress ? billingSame : false);
+          const r = await agreeAndPayAction(orderId, token, agreed, sms, deliveryAddress ? billingSame : false, Boolean(saveCardLabel) && saveCard);
           if (r?.error) setError(r.error);
         });
       }}
@@ -44,6 +46,18 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
             {BILLING_SAME_AS_DELIVERY}
             <span className="block text-sm text-hu-deep/70">{deliveryAddress}</span>
           </span>
+        </label>
+      )}
+      {saveCardLabel && (
+        <label className="flex items-start gap-3 text-base" data-save-card>
+          <input
+            type="checkbox"
+            name="saveCard"
+            checked={saveCard}
+            onChange={(e) => setSaveCard(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-hu-deep"
+          />
+          <span>{saveCardLabel}</span>
         </label>
       )}
       <TextConsentBoxes transactionalText={consent.transactionalText} marketingText={consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={consent.smsNumber} helpLine={PAY_SMS_HELP_LINE} />

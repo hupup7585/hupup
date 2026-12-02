@@ -461,7 +461,7 @@ export const ANSWER_BUDGET_MS = 12_000;
 /** One Sola void never waits longer than this. */
 export const VOID_TIMEOUT_MS = 5_000;
 
-export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
+export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean; quiet?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
@@ -589,7 +589,8 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
     await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at, c.paid.cardType);
     if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, c.paid.amountCents, c.paid.refNum, c.paid.at); // Q19
-    if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
+    // Q24: quiet = a charge found by the 1-hour check after the hold was released: no customer message (Owner emailed)
+    if (newlyCounted(counted) && !deps.quiet) await paymentReceivedNotices(orderId, c.paid.amountCents);
     // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
     // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
     const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));

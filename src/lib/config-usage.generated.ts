@@ -30,6 +30,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts"
  ],
+ "signInPassTries": [
+  "lib/auth.ts"
+ ],
+ "signInCodeTriesPerDay": [
+  "lib/auth.ts"
+ ],
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -298,6 +304,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
  ],
+ "phoneHangupCheck1Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupCheck2Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupBackupMinutes": [
+  "lib/hangup-checks.ts"
+ ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
@@ -487,6 +502,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
+ "closedDayPriceTimes": [
+  "lib/holiday-rentals.ts",
+  "lib/offers.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -564,7 +583,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/phone-pay.ts"
+  "lib/phone-pay.ts",
+  "lib/stripe-pay-voice.ts"
  ],
  "deliveryAreas": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1217,6 +1237,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/mutze-night.ts"
+ ],
+ "phoneMenuNames": [
+  "app/admin/(app)/phone/menu-names/actions.ts",
+  "lib/menu-names.ts"
  ],
  "joinInviteText": [
   "app/admin/(app)/campaigns/actions.ts",

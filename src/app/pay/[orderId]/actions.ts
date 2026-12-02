@@ -16,7 +16,7 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 
 
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
-export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean): Promise<{ error: string } | void> {
+export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false): Promise<{ error: string } | void> {
   {
     const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
     const closed = await paymentsClosed();
@@ -86,6 +86,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     });
   }
   // The two optional text-consent boxes (never required to pay); saved like every other consent
+  // Q23: the box to save the card (shown only once Abraham approves its words and the Owner turns the option on)
+  if (saveCard) {
+    const sc = await import("@/lib/saved-card");
+    if (await sc.savedCardOffered()) await sc.recordSavedCardAgreement(pendingDays.map((d) => d.order.id), sc.SAVED_CARD_AGREE_PROPOSED, (h.get("x-forwarded-for") || "").split(",")[0].trim() || null, h.get("user-agent")?.slice(0, 500) ?? null);
+  }
   await recordBookingConsents({
     phone: full.customer?.phone,
     transactional: sms.transactional === true,
@@ -106,7 +111,48 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   const billing = billingSame === undefined ? undefined : billingSame && deliveryAddress ? splitBillingAddress(deliveryAddress) : {};
   const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), ...(billing ? { billing } : {}) });
   if (!link) return { error: PAYMENT_UNAVAILABLE };
-  redirect(link);
+  // Q22 (Abraham, Dec 1, 2026, 11:38 PM ET): Stripe backup when Sola fails (down, no answer in time, server error)
+  const backup = await stripeBackupLink(full.order.id, due, token, full.customer?.email ?? null);
+  redirect(backup ?? link);
+}
+
+/**
+ * Q22: Stripe backup On and Sola's card page failing: Stripe's checkout page for this order (after Sola is checked for
+ * the order, so nobody pays twice). Backup Off: Sola as always; a failing Sola is noticed after the answer and the Owner
+ * is emailed. Null = Sola's page.
+ */
+async function stripeBackupLink(orderId: number, due: number, token: string, email: string | null): Promise<string | null> {
+  const sb = await import("@/lib/stripe-backup");
+  const b = await sb.getBackup();
+  if (!(b.on && sb.backupReadyFrom(b).ready)) {
+    // Off: never slows the customer down; Sola is looked at after the answer, only to tell the Owner
+    try {
+      const { after } = await import("next/server");
+      after(async () => {
+        const f = await sb.checkSolaPage(b.timeoutSec);
+        if (f) await sb.solaFailed("website", f, { orderId, backupUsed: false });
+      });
+    } catch {
+      /* outside a request (tests): nothing to check */
+    }
+    return null;
+  }
+  const failure = await sb.checkSolaPage(b.timeoutSec);
+  if (!failure || !sb.switchesFor(b, failure)) {
+    if (failure) await sb.solaFailed("website", failure, { orderId, backupUsed: false });
+    return null;
+  }
+  // paid or being paid in Sola: never a second charge (the pay page then shows the order as it is now)
+  if (await sb.solaPaidOrPending(orderId)) return `/pay/${orderNumber(orderId)}?t=${encodeURIComponent(token)}`;
+  try {
+    const url = await sb.createBackupCheckout({ orderId, amountCents: due, email, token });
+    await sb.solaFailed("website", failure, { orderId, backupUsed: true });
+    return url;
+  } catch (e) {
+    console.error("[stripe backup] checkout", (e as Error).message);
+    await sb.solaFailed("website", failure, { orderId, backupUsed: false });
+    return null;
+  }
 }
 
 /** Expired link: "Check availability again". Free items are held again; taken ones get their nearest options. */
