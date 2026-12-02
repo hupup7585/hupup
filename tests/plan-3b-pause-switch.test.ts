@@ -78,3 +78,33 @@ describe("New key actions (3D item 4): open an item list, hang up after a goodby
     expect(keyTargetProblem({ type: "hangup", line: "nope" }, t)).toMatch(/does not exist/);
   });
 });
+
+describe("When a line plays (3B item 1g)", () => {
+  it("model: kept only for known cases; a case that does not hold turns the line off for that step", async () => {
+    const { applyLayout, setLineWhen, wholeFits } = await import("@/lib/ivr/menu-editor");
+    expect(parseEditor({ layouts: { book_r2: [{ ref: "x", on: true, when: "nonsense" }] } }).layouts.book_r2[0].when).toBeUndefined();
+    const e = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "officeClosed");
+    const parts = defaultLayout("book_r2").map((l) => l.ref);
+    expect(applyLayout(e.layouts.book_r2, parts, { officeClosed: false })).not.toContain(parts[0]);
+    expect(applyLayout(e.layouts.book_r2, parts, { officeClosed: true })).toContain(parts[0]);
+    expect(applyLayout(e.layouts.book_r2, parts)).toContain(parts[0]); // no facts: plays
+    expect(wholeFits("book_r2", parts, e.layouts.book_r2, { whole_book_r2: { recordingId: 1 } } as never)).toBe(false); // a condition stops the combined recording
+    expect(stripPauses(e).layouts.book_r2[0].when).toBeUndefined();
+  });
+
+  it("on the call: with the switch on, an after-hours-only line is skipped while the office is open (mocked open)", async () => {
+    const { setLineWhen } = await import("@/lib/ivr/menu-editor");
+    await set("phoneScreensEditorOn", false);
+    await set("screenEditor", {});
+    const before = await call("cats");
+    const e = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "officeClosed");
+    await set("screenEditor", e);
+    expect(await call("cats")).toBe(before); // switch off: as today
+    await set("phoneScreensEditorOn", true);
+    const on = await call("cats");
+    expect(on).not.toContain("For jumping balloons, press 1.");
+    expect(on).toContain("To go back, press star.");
+    await set("phoneScreensEditorOn", false);
+    await set("screenEditor", {});
+  });
+});

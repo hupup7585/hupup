@@ -9,7 +9,7 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { MENU_COMBOS, PROMPTS, loadPromptOverrides, promptArea, wholeCurrent } from "@/lib/ivr/prompts";
 import { RING_KEYS, RING_KEY_LABELS } from "@/lib/ivr/routing";
-import { LINE_PAUSES, PAUSE_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
+import { LINE_PAUSES, LINE_WHENS, PAUSE_LABEL, WHEN_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
@@ -17,7 +17,7 @@ import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
 import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction, setLineWhenAction } from "../actions";
 import Segmented from "@/components/Segmented";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
@@ -137,6 +137,18 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                 </span>
               )}
             </span>
+            {layout && (
+              <form action={setLineWhenAction} className="flex items-center gap-1" data-line-when>
+                <H />
+                <label className="text-xs font-semibold">When It Plays
+                  <select name="when" defaultValue={l.when ?? ""} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="">Every Time</option>
+                    {LINE_WHENS.map((w) => <option key={w} value={w}>{WHEN_LABEL[w]}</option>)}
+                  </select>
+                </label>
+                <SubmitButton className="btn-ghost !py-1 text-xs">Save</SubmitButton>
+              </form>
+            )}
             {layout && (
               <form action={setLinePauseAction} className="flex items-center gap-1" data-line-pause>
                 <H />
