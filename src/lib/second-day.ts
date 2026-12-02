@@ -54,8 +54,11 @@ const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat/i; /
  */
 export function secondDayItemLines(items: SdItem[], o: { offerNote: string | null; offerDiscountCents: number | null; eventDate: string }, ocean = OCEAN_SECOND_DAY_LIVE) {
   if (!isHalfDayExtra(o.offerNote) || (o.offerDiscountCents ?? 0) >= 0) return null;
+  // Q26 (Abraham, Dec 2, 2026, 12:07 AM): over a closed day (and Friday plus Mutze Shabbos) EVERY item has its second
+  // day, no exceptions; Thursday to Sunday stays the rentals and the ocean balls
+  const every = !(o.offerNote ?? "").trim().startsWith("Thursday to Sunday");
   const lines = items
-    .filter((i) => i.qty > 0 && !/ocean/i.test(i.categoryName ?? "") ? HALF_DAY_CATEGORY.test(i.categoryName ?? "") : i.qty > 0 && ocean && /ocean/i.test(i.categoryName ?? ""))
+    .filter((i) => (i.qty > 0 && every) || (i.qty > 0 && !/ocean/i.test(i.categoryName ?? "") ? HALF_DAY_CATEGORY.test(i.categoryName ?? "") : i.qty > 0 && ocean && /ocean/i.test(i.categoryName ?? "")))
     .map((i) => ({ name: i.name, qty: i.qty, unitCents: Math.round(i.unitPriceCents / 2), cents: Math.round((i.qty * i.unitPriceCents) / 2) }));
   if (!lines.length || lines.reduce((t, l) => t + l.cents, 0) !== -(o.offerDiscountCents ?? 0)) return null;
   const date = secondDayDate(o.offerNote, o.eventDate);

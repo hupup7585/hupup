@@ -177,6 +177,8 @@ export const SETTING_DEFAULTS = {
   holidayMutzeDeliveryAfterMin: "120", // Abraham, Nov 22, 2026: about two hours after Shabbes, everywhere
   holidaySundayPickup: "09:00",
   holidayFridayMutzeDays: "1.5",
+  // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
+  closedDayPriceTimes: "1.5",
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.

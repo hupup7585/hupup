@@ -101,6 +101,12 @@ export function isFriMutze(o: { eventDate: string; pickupDate: string }, s: Holi
   return friMutzeOffered(o.eventDate, s) && o.pickupDate === friMutzePickup(o.eventDate);
 }
 
+/** Q26 (Abraham, Dec 2, 2026, 12:07 AM): the closed-day price, times each item's day price (Admin, 1.5 to start). */
+export function closedDayTimes(s: { closedDayPriceTimes?: unknown }): number {
+  const x = Number(s.closedDayPriceTimes ?? 1.5);
+  return Number.isFinite(x) && x >= 1 && x <= 3 ? x : 1.5;
+}
+
 /**
  * A closed day (Abraham, Nov 20, 2026): "You can get it the day before ... and keep it until {the day after}, at
  * 9:00 AM". Offered only when the day before and the day after are both open (and the day before is not past).
@@ -119,6 +125,6 @@ export function closedDayOffer(
   // Decision 38: never offered for a Shabbes in Chanukah (the Friday to Sunday the customer picks is two full days)
   if (chanukahFriSun({ eventDate: before, pickupDate: after }, s)) return null;
   if (friMutzeOffered(before, s) && after === friMutzePickup(before)) return { before, after, days: friMutzeDays(s), spanDays: null };
-  const days = perDayRules(before, s) || perDayRules(after, s) ? 2 : 1.5;
+  const days = perDayRules(before, s) || perDayRules(after, s) ? 2 : closedDayTimes(s);
   return { before, after, days, spanDays: days };
 }

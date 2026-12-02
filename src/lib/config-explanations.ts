@@ -1272,6 +1272,7 @@ const OTHER: Record<string, Explanation> = {
   holidayPickupAfterShabbesMin: { what: "During those weeks, Friday rentals are picked up this many minutes after Shabbos.", where: "Customers with a Friday holiday rental.", ifChanged: "Pickup moves earlier or later." },
   holidayMutzeDeliveryAfterMin: { what: "Mutze Shabbos deliveries start this many minutes after Shabbos ends.", where: "Customers booking for Mutze Shabbos.", ifChanged: "Deliveries start earlier or later." },
   holidaySundayPickup: { what: "The pickup time on Sunday morning for holiday rentals.", where: "Customers with a Mutze Shabbos holiday rental.", ifChanged: "Pickup moves to the new time." },
+  closedDayPriceTimes: { what: "An item kept over a closed day (for example Friday through Shabbos, picked up after) costs this many times its own day price. Every item counts, ocean balls and laser tag included.", where: "Website, phone and staff bookings that keep an item over a closed day.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
   holidayMutzeAloneDays: { what: "How many rental days are charged for Mutze Shabbos alone.", where: "Customers booking only Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
 };
