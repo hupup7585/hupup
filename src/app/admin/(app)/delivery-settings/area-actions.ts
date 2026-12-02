@@ -15,6 +15,13 @@ export async function saveAreasAction(form: FormData) {
   const owner = await requireOwner();
   const areas = savedAreas((await getSettings()).deliveryAreas);
   const before = areas.map((a) => ({ id: a.id, name: a.name, priceCents: a.priceCents }));
+  // audit (Dec 2, 2026): every zone off would leave no delivery price for any address; refused before anything is saved
+  {
+    const { parseZoneList: parse } = await import("@/lib/delivery-zone-list");
+    const now = parse(String((await getSettings()).deliveryZoneList ?? ""));
+    const isOff = (id: string) => (form.getAll("zone").includes(id) ? form.get(`on:${id}`) !== "on" : Boolean(now.ok && now.value.zones[id]?.off));
+    if (areas.length && areas.every((a) => isOff(a.id))) return back("Not saved: at least one delivery zone must stay on, or no address gets a delivery price.");
+  }
   for (const a of areas) {
     const name = String(form.get(`name:${a.id}`) ?? "").trim();
     if (name) a.name = name.slice(0, 80);

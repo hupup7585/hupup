@@ -71,6 +71,14 @@ describe("item 57: delivery zones", () => {
     await call(() => undoZoneAction());
     expect((await getSettings()).deliveryZoneList).toBe("");
   });
+  it("every zone off is refused, and nothing is saved", async () => {
+    const f = zoneForm({ "name:Local#0": "Renamed" });
+    for (const a of AREAS) f.delete(`on:${a.id}`);
+    expect(await call(() => saveAreasAction(f))).toContain("at least one delivery zone must stay on");
+    const s = await getSettings();
+    expect(s.deliveryZoneList).toBe("");
+    expect(JSON.parse(String(s.deliveryAreas))[0].name).toBe("Kiryas Joel");
+  });
   it("move up and down; the first one cannot move up", async () => {
     await call(() => moveZoneAction(fd({ move: "Chester#0|-1" })));
     const list = parseZoneList(String((await getSettings()).deliveryZoneList));
