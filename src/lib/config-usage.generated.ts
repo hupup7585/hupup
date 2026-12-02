@@ -1508,6 +1508,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/balloon-menu.ts"
  ],
+ "phoneCheckoutDirectionsOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
+ "phoneCheckoutBreakdownOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
+ "phoneAddressLookupOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",

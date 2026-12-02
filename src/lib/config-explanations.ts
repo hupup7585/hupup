@@ -166,6 +166,21 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers who hung up with items in the cart and call again.",
     ifChanged: "Older carts are offered or not.",
   },
+  phoneCheckoutDirectionsOn: {
+    what: "On (default): checkout asks for special delivery instructions (box 34). Off: the question is skipped, as when no key is pressed. While box 34 offers the Setup service it always plays.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers are asked for delivery instructions or not.",
+  },
+  phoneCheckoutBreakdownOn: {
+    what: "On (default): after the total, the phone reads the breakdown of the total (box 56: \"That includes ...\", each rental type and delivery). Off: the total only. It changes what is read, never an amount.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers hear the breakdown or the total only.",
+  },
+  phoneAddressLookupOn: {
+    what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
+    where: "Callers checking out by phone.",
+    ifChanged: "Callers are offered their address from the directory or not.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
