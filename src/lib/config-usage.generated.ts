@@ -130,6 +130,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "pronunciations": [
   "app/admin/(app)/phone/pronunciation/PronunciationForm.tsx",
   "app/admin/(app)/phone/pronunciation/actions.ts",
+  "lib/feature-switches.ts",
   "lib/pronunciation.ts"
  ],
  "customReports": [
@@ -145,11 +146,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
-  "lib/draft-words.ts"
+  "lib/draft-words.ts",
+  "lib/feature-switches.ts"
  ],
  "depositWords": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
-  "lib/draft-words.ts"
+  "lib/draft-words.ts",
+  "lib/feature-switches.ts"
  ],
  "orderPrefixWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
@@ -157,7 +160,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderPrefixWords": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
-  "lib/draft-words.ts"
+  "lib/draft-words.ts",
+  "lib/feature-switches.ts"
  ],
  "booksAgingDays": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
@@ -977,6 +981,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pricing.ts"
  ],
  "addedFees": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
   "app/admin/(app)/settings/fees-actions.ts",
   "lib/fees-tax.ts"
@@ -2016,6 +2022,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/page.tsx",
   "lib/availability.ts",
   "lib/delivery-flat.ts",
+  "lib/feature-switches.ts",
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts",
