@@ -42,6 +42,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // drivers' "today" is still the Saturday, so a 12:15 AM Mutze Shabbos delivery is on the list they have open
   const { mutzeTimeLabel, staffDeliveryDay, staffTimeSortKey, staffToday } = await import("@/lib/mutze-night");
   const cutoff = (await getSettings()).mutzeNightCutoff;
+  // item 44 (Dec 2, 2026): stages the Owner turned off (Settings > Statuses) hide their buttons
+  const stagesOff = (await import("@/lib/status-lists")).statusList("stage", (await getSettings()) as unknown as Record<string, unknown>).filter((e) => !e.on).map((e) => e.id);
   const { window: DELIVERY_WINDOW, pickupBy: PICKUP_BY } = rentalTimes((await getSettings()) as unknown as Record<string, unknown>); // item 42
   const day = sp.d && isValidISO(sp.d) ? sp.d : staffToday(new Date(), cutoff);
   const nextDay = addDays(day, 1);
@@ -240,7 +242,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
-                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} />
+                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} stagesOff={stagesOff} />
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
                     return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} /> : null;

@@ -13,10 +13,10 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/aut
 
 import { getSettings } from "@/lib/settings";
 import { parseWays, roleMayUse, signInNumbers } from "@/lib/sign-in-rules";
-import { saveSignInRulesAction, undoSignInRulesAction } from "@/app/admin/(app)/staff/sign-in-actions";
+import { saveSignInRulesAction, undoSignInRulesAction, type SignInForm } from "@/app/admin/(app)/staff/sign-in-actions";
 
 const st = async () => (await getSettings()) as unknown as Record<string, unknown>;
-const today = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHours: "12", ways: { secretary: ["password", "email", "text"], delivery: ["text"] } } as const;
+const today: SignInForm = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHours: "12", ways: { secretary: ["password", "email", "text"], delivery: ["text"] } };
 
 describe("Item 64: sign-in rules", () => {
   it("with nothing changed works as today", async () => {
@@ -42,7 +42,7 @@ describe("Item 64: sign-in rules", () => {
     expect((await saveSignInRulesAction({ ...today, lockMinutes: "500" })).ok).toBe(false);
     expect((await saveSignInRulesAction({ ...today, codeTries: "1" })).ok).toBe(false);
     expect((await saveSignInRulesAction({ ...today, ways: { secretary: [], delivery: ["text"] } })).ok).toBe(false);
-    expect((await saveSignInRulesAction({ ...today, ways: { ...today.ways } } as never)).message).toBe("No changes.");
+    expect((await saveSignInRulesAction({ ...today, ways: { ...today.ways } })).message).toBe("No changes.");
     expect((await saveSignInRulesAction({ ...today, codeMinutes: "20", ways: { secretary: ["password", "email", "text"], delivery: ["text", "password"] } })).ok).toBe(true);
     const s = await st();
     expect(signInNumbers(s).codeMinutes).toBe(20);
@@ -59,7 +59,7 @@ describe("Item 64: sign-in rules", () => {
     expect(auth).toContain("codeTries");
     expect(auth).toContain("lockMinutes");
     const page = readFileSync("src/app/admin/(app)/staff/page.tsx", "utf8");
-    expect(page).toContain("Sign-In Rules");
+    expect(page).toContain("Sign-in Rules");
     expect(readFileSync("src/app/admin/(app)/staff/SignInRulesForm.tsx", "utf8")).toContain("Undo the Last Change");
   });
 });

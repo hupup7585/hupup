@@ -116,6 +116,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
  ],
+ "statusLists": [
+  "app/admin/(app)/owner-settings/statuses/actions.ts",
+  "lib/status-lists.ts"
+ ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
   "lib/deposit-rules.ts",

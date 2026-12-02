@@ -54,7 +54,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
       <div className="sm:col-span-2"><label className="label">Price per Rental ($) *</label><input name="price" defaultValue={p ? (p.priceCents / 100).toFixed(2) : ""} className="input" inputMode="decimal" required /></div>
       <div className="sm:col-span-2"><label className="label">Units Owned *</label><input name="quantity" type="number" min={0} defaultValue={p?.quantity ?? 1} className="input" required /></div>
       {/* Item 41 (Dec 2, 2026): shared stock. Items with the same group name share one unit (booked together at most the units owned a day). */}
-      <div className="sm:col-span-2"><label className="label">Shares Stock With (Group Name)</label><input name="stockGroup" defaultValue={p?.stockGroup ?? ""} maxLength={40} placeholder="Blank: its own stock" className="input" list="stock-groups" data-stock-group /></div>
+      <div className="sm:col-span-2"><label className="label">Shares Stock with (Group Name)</label><input name="stockGroup" defaultValue={p?.stockGroup ?? ""} maxLength={40} placeholder="Blank: its own stock" className="input" list="stock-groups" data-stock-group /></div>
       <div className="sm:col-span-2"><label className="label">Phone Menu Order</label><input name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-2" data-size-order>
         <label className="label" htmlFor={`size-${p?.id ?? "new"}`}>Size Order (1 = Smallest)</label>

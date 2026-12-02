@@ -17,7 +17,7 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /** `labels`: the stage names in the Owner's words (Settings > Wording, Delivery stage names), from the server page. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string> }) {
+export default function StopActions({ orderId, phone, stop, done, stage, labels, stagesOff }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; stagesOff?: string[] }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [tpl, setTpl] = useState<TemplateKey>(stop === "delivery" ? "on_the_way" : "pickup_reminder");
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
@@ -70,7 +70,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels 
           />
         </label>
       </div>
-      {!done && stage !== "out_for_delivery" && stage !== "out_for_pickup" && (
+      {!done && stage !== "out_for_delivery" && stage !== "out_for_pickup" && !stagesOff?.includes(stop === "delivery" ? "out_for_delivery" : "out_for_pickup") && (
         <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup")))}>
           <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? (labels?.out_for_delivery ?? "Out for delivery") : (labels?.out_for_pickup ?? "Out for pickup")}
         </button>

@@ -68,7 +68,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const signNums = signInNumbers(settings as unknown as Record<string, unknown>);
   const savedWays = parseWays((settings as unknown as Record<string, unknown>).signInWays);
   const signInSection = me.role === "owner" && (
-    <Section title="Sign-In Rules">
+    <Section title="Sign-in Rules">
       <SignInRulesForm
         initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
         roles={[{ id: "secretary", name: n.secretary }, { id: "delivery", name: n.delivery }]}

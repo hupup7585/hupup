@@ -28,7 +28,7 @@ export default function SignInRulesForm({ initial, roles, ways }: { initial: Sig
         {num("lockMinutes", "Lock Minutes After Wrong Passwords", "5 to 120. Today 15.")}
         {num("codeMinutes", "Minutes a Code Works", "5 to 30. Today 10.")}
         {num("codeTries", "Wrong Tries for One Code", "3 to 10. Today 5.")}
-        {num("sessionHours", "Hours a Sign-In Lasts", "1 to 24. Today 12 (kept devices stay signed in).")}
+        {num("sessionHours", "Hours a Sign-in Lasts", "1 to 24. Today 12 (kept devices stay signed in).")}
       </div>
       <div className="space-y-2">
         {roles.map((r) => (

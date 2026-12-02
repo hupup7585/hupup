@@ -54,7 +54,7 @@ describe("Item 41: add-ons and shared stock", () => {
 
   it("the Catalog shows the Shares Stock With box and the groups", () => {
     const page = readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8");
-    expect(page).toContain("Shares Stock With (Group Name)");
+    expect(page).toContain("Shares Stock with (Group Name)");
     expect(page).toContain("data-stock-groups");
     expect(readFileSync("src/app/admin/(app)/catalog/types/TypeListEditor.tsx", "utf8")).toContain("data-addon-required");
   });

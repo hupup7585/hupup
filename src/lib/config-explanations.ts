@@ -410,6 +410,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  statusLists: {
+    what: "The order of the order statuses, delivery stages, unit statuses and unit conditions, which are turned off, and entries added by the Owner. Statuses the system sets stay on.",
+    where: "Staff only: the Orders filter, the driver's buttons on Deliveries, and Equipment units. Set in Settings, Statuses.",
+    ifChanged: "The lists show in the new order at once. A stage turned off hides its button; an added entry waits until Claude connects it.",
+  },
   signInLockMinutes: {
     what: "How many minutes a staff member's password sign-in stays locked after too many wrong passwords in a row. 15 to start (5 to 120).",
     where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
