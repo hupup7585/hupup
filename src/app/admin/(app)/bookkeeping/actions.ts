@@ -17,6 +17,7 @@ import {
   paidByNote,
   bookAudit,
   isoDate,
+  isLocked,
   nextRecurring,
   parseMoney,
   parseStatementCsv,
@@ -611,6 +612,8 @@ export async function addMileageAction(f: FormData) {
     const miles = Number(s(f, "miles"));
     if (!(miles > 0 && miles < 2000)) throw new BooksError("Enter the miles driven.");
     const tripDate = date(f, "tripDate", "trip date");
+    // Books audit Dec 2, 2026: a locked month takes nothing new ("Nothing dated in it can be added"); trips were added
+    if (await isLocked(tripDate)) throw new BooksError(`${tripDate.slice(0, 7)} is locked. Date the trip in an open month.`);
     const [t] = await db
       .insert(schema.bookMileage)
       .values({ tripDate, vehicle: s(f, "vehicle") || null, driver: s(f, "driver") || null, milesTenths: Math.round(miles * 10), purpose: s(f, "purpose") || "Delivery", orderId: bookingId(f), notes: s(f, "notes") || null, createdBy: userId })
