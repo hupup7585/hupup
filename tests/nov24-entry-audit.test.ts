@@ -82,10 +82,10 @@ describe("H2: speech to text starts recording as the tone ends", () => {
     process.env.GOOGLE_TTS_API_KEY = "k";
     const quiet = async (f: string) => (await call("ask", {}, `f=${f}`)).match(/<Record [^>]*timeout="(\d+)"/)?.[1];
     expect(await quiet("name")).toBe("3");
-    await saveSetting("timerSpokenSilenceName", 6);
+    await saveSetting("timerSpokenSilenceName", "6");
     expect(await quiet("name")).toBe("6");
     expect(await quiet("street")).toBe("3");
-    await saveSetting("timerSpokenSilenceName", 0);
+    await saveSetting("timerSpokenSilenceName", "0");
     expect(await quiet("name")).toBe("3");
     delete process.env.GOOGLE_TTS_API_KEY;
   });
