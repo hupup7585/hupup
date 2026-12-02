@@ -335,13 +335,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-auto-replies.ts"
  ],
  "smsCatalogRepeatDays": [
-  "lib/sms-auto-replies.ts"
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms-auto-replies.ts",
+  "lib/text-rules.ts"
  ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
  "messageTriggers": [
   "lib/message-triggers.ts"
+ ],
+ "orderStopGapDays": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms.ts",
+  "lib/text-rules.ts"
+ ],
+ "helpReplyText": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms-inbound.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraStopWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraHelpWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraNopromoWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
  ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",

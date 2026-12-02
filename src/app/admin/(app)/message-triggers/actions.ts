@@ -117,3 +117,20 @@ export async function moveTriggerAction(f: FormData) {
 export async function undoTriggersAction() {
   await run("triggers", "", (u) => undoNow(TRIGGERS_KEY, u), "The triggers from before the last change are back.");
 }
+
+/* Text rules (new plan item 35): only these settings can be saved from this tab; each is checked by its own rule */
+const RULE_KEYS = ["orderStopGapDays", "smsCatalogRepeatDays", "helpReplyText", "extraStopWords", "extraHelpWords", "extraNopromoWords"];
+export async function saveRuleAction(f: FormData) {
+  const key = str(f, "key");
+  await run("rules", key, async (u) => {
+    if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");
+    await publishNow(key, str(f, "value").trim(), u, "Changed on Messages and triggers > Text rules");
+  }, "Saved. It works from the next text.");
+}
+export async function undoRuleAction(f: FormData) {
+  const key = str(f, "key");
+  await run("rules", key, async (u) => {
+    if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");
+    await undoNow(key, u);
+  }, "The value from before the last change is back.");
+}

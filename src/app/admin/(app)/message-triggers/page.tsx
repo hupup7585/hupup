@@ -9,6 +9,7 @@ import { PROMPTS, loadPromptOverrides, promptText, type PromptDef, type PromptKe
 import { DELIVERY_TEMPLATES, type TemplateKey } from "@/lib/delivery-templates";
 import { MAX_LABEL_CHARS, MAX_TEMPLATE_CHARS, TEMPLATES_KEY, driverOrder, loadTemplates } from "@/lib/message-templates";
 import TriggersTab from "./TriggersTab";
+import RulesTab from "./RulesTab";
 import { addTemplateAction, approveTemplateAction, discardTemplateAction, draftTemplateAction, moveTemplateAction, removeTemplateAction, renameTemplateAction, toggleTemplateAction, undoTemplatesAction } from "./actions";
 
 export const metadata = { title: "Messages and Triggers | Hup Up Attractions" };
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
 const MESSAGE_TABS: { id: string; label: string }[] = [
   { id: "templates", label: "Templates" },
   { id: "triggers", label: "Triggers" },
+  { id: "rules", label: "Text Rules" },
 ];
 
 const eastern = (d: Date | string | null) => (d ? new Date(d).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
@@ -43,6 +45,7 @@ export default async function MessageTriggersPage({ searchParams }: { searchPara
       {err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]">{err}</p>}
       {tab === "templates" && <TemplatesTab />}
       {tab === "triggers" && <TriggersTab />}
+      {tab === "rules" && <RulesTab />}
     </div>
   );
 }
