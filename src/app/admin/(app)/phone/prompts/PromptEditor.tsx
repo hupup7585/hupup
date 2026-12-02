@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { approveDraftAction, approvePromptAction, discardDraftAction, googleVoiceAction, makeGoogleRecordingAction, recordingChunkAction, restoreVersionAction, savePromptAction, selectRecordingAction, startRecordingAction } from "./actions";
+import { approveDraftAction, approvePromptAction, discardDraftAction, googleVoiceAction, makeGoogleRecordingAction, recordingChunkAction, restoreVersionAction, savePromptAction, renameRecordingAction, selectRecordingAction, startRecordingAction } from "./actions";
 
 export type RecordingView = { id: number; source: "upload" | "google"; fileName: string; createdAt: string; wording: string | null; src: string };
 
@@ -201,6 +201,7 @@ export default function PromptEditor(props: {
               <span className="text-xs text-muted">
                 {active.fileName}, {active.createdAt}
               </span>
+              <RenameButton id={active.id} name={active.fileName} disabled={pending} run={run} />
             </div>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -233,6 +234,7 @@ export default function PromptEditor(props: {
                       <span className="text-xs text-muted">
                         {u.fileName}, {u.createdAt}
                       </span>
+                      <RenameButton id={u.id} name={u.fileName} disabled={pending} run={run} />
                       <button className="btn-ghost !py-1 text-xs" disabled={pending} onClick={() => start(async () => setMsg(await selectRecordingAction(props.promptKey, u.id)))}>
                         Use This One
                       </button>
@@ -245,5 +247,23 @@ export default function PromptEditor(props: {
       )}
       {msg?.message && <p className={`mt-2 text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
     </div>
+  );
+}
+
+/** Rename a recording file (new plan 3F item 5): the same audio under a new name; the .mp3 or .wav ending is kept. */
+function RenameButton({ id, name, disabled, run }: { id: number; name: string; disabled: boolean; run: (fn: () => Promise<{ ok: boolean; message: string }>) => void }) {
+  return (
+    <button
+      type="button"
+      className="btn-ghost !py-1 text-xs"
+      disabled={disabled}
+      data-rename-recording={id}
+      onClick={() => {
+        const next = window.prompt("New name for this recording file (the same audio):", name.replace(/\.(mp3|wav)$/i, ""));
+        if (next && next.trim()) run(() => renameRecordingAction(id, next));
+      }}
+    >
+      Rename
+    </button>
   );
 }
