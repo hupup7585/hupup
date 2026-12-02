@@ -11,7 +11,8 @@ import { categoryKind, parseItemTypes } from "@/lib/item-types";
 import { getSettings } from "@/lib/settings";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
-import { balloonEntry, balloonMenu, type BalloonMenuEntry } from "@/lib/ivr/balloon-menu";
+import { balloonEntry, balloonMenu, balloonSlots, type BalloonMenuEntry } from "@/lib/ivr/balloon-menu";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 import Segmented from "@/components/Segmented";
 
 function CategoryForm({ c }: { c?: Category }) {
@@ -98,6 +99,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const types = parseItemTypes(st.itemTypes);
   // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
+  // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
+  const slots = balloonSlots(st as unknown as Record<string, unknown>, await balloonCategoryProducts());
   const isAddons = (c: Category) => categoryKind({ id: c.id, name: c.name }, types) === "laser_addons";
   // Item 41 (Dec 2, 2026): the shared-stock groups, with their items
   const groups = new Map<string, string[]>();
@@ -124,7 +127,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {cats.map((c) => {
         const items = prods.filter((p) => p.categoryId === c.id && !p.trashedAt);
         // the jumping balloons category: the one whose items are on the phone's balloon menu (S22)
-        const balloons = items.some((p) => balloonEntry(p.name, menu));
+        const balloons = items.some((p) => balloonEntry(p.name, menu) || slots.some((x) => x.productId === p.id));
         return (
           <section key={c.id} className={`card mb-5 p-5 ${c.active ? "" : "opacity-60"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,12 +149,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 <details className="min-w-0 flex-1">
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
                     {balloons ? (
-                      // S22 (Nov 29, 2026): balloons have fixed phone keys (with their own recordings), found by name
-                      balloonEntry(p.name, menu) ? (
-                        <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-navy px-1 text-sm font-black text-white" title={`Phone key ${balloonEntry(p.name, menu)!.key} on the jumping balloons menu (item ${balloonEntry(p.name, menu)!.number})`} data-balloon-key>{balloonEntry(p.name, menu)!.key}</span>
-                      ) : (
-                        <span className="rounded-lg bg-[#FFE6E4] px-2 py-1 text-xs font-bold text-[#C83A2F]" title="The phone's jumping balloons menu has 12 keys, each with its own recordings, found by the balloon's name. This balloon's name is not one of them, so callers can't book it by phone (staff and the website can). Adding it needs its menu lines recorded first." data-balloon-not-on-phone>Not on the phone</span>
-                      )
+                      // Hotline item 47 (Dec 2, 2026): the key the phone really uses (Phone settings order); a balloon
+                      // turned off there, or not active, is not read on the phone
+                      ((slot) =>
+                        slot && !slot.off ? (
+                          <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-navy px-1 text-sm font-black text-white" title={`Phone key ${slot.key} on the jumping balloons menu${slot.number ? ` (item ${slot.number})` : ""}`} data-balloon-key>{slot.key}</span>
+                        ) : slot ? (
+                          <a href="/admin/phone/settings" className="rounded-lg bg-[#FFF4D6] px-2 py-1 text-xs font-bold text-[#8A5A00]" title={`Key ${slot.key} is turned off on Phone settings, so callers don't hear it.`} data-balloon-off>Off on the Phone</a>
+                        ) : (
+                          <span className="grid h-7 w-7 place-items-center rounded-lg bg-navy text-sm font-black text-white" title="Not active, so not on the phone">–</span>
+                        ))(slots.find((x) => x.productId === p.id))
                     ) : (
                       <span className="grid h-7 w-7 place-items-center rounded-lg bg-navy text-sm font-black text-white" title="Phone key in this category">{p.active ? items.filter((x) => x.active).indexOf(p) + 1 : "–"}</span>
                     )}
