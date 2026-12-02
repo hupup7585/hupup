@@ -125,3 +125,54 @@ export function phoneMutzeSaturday(saturday: string, s: { phoneMutzeRegularWeeks
   return Boolean(holidayWeek(saturday)) || phoneMutzeRegularWeek(saturday, s);
 }
 
+
+/**
+ * Bug 2 (Books, parked Dec 2, 2026: "It should work even they have questions"): the Offers page's "Mutze Shabbos
+ * Alone, Days Charged" box (holidayMutzeAloneDays) was saved but never used in the price. Abraham has not yet said how
+ * it should combine with the Mutze Shabbos price above, so all three answers are built and the Owner picks one
+ * (mutzeAloneDaysUse):
+ *  - "off" (the starting value): the days box is not used; the price is exactly as today (the Mutze Shabbos price);
+ *  - "daysTimesRule": each item's one-day price times the days, then the Mutze Shabbos price (percent or minus);
+ *  - "daysOnly": each item's one-day price times the days; the Mutze Shabbos price is not used.
+ * Draft: the line it puts on the receipt and invoice is new customer wording, so the choice is saved but changes no
+ * price until Abraham approves it (MUTZE_DAYS_APPROVED). Until then every booking is priced as today.
+ */
+export const MUTZE_DAYS_USES = ["off", "daysTimesRule", "daysOnly"] as const;
+export type MutzeDaysUse = (typeof MUTZE_DAYS_USES)[number];
+export const MUTZE_DAYS_USE_LABEL: Record<MutzeDaysUse, string> = {
+  off: "Not used (as today): the Mutze Shabbos price only",
+  daysTimesRule: "Days times the one-day price, then the Mutze Shabbos price",
+  daysOnly: "Days times the one-day price only (the Mutze Shabbos price is not used)",
+};
+/** Abraham's answer to bug 2 and the receipt line wording: false until he approves (then set true). */
+export const MUTZE_DAYS_APPROVED = false;
+export const parseMutzeDaysUse = (v: unknown): MutzeDaysUse => ((MUTZE_DAYS_USES as readonly string[]).includes(String(v)) ? (v as MutzeDaysUse) : "off");
+const daysOf = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0.5 && n <= 3 ? n : 1;
+};
+/** Draft receipt and invoice line (not shown to customers until approved). */
+export const mutzeDaysLabelDraft = (use: MutzeDaysUse, days: number, r: MutzeRule) =>
+  use === "daysOnly" ? `Mutze Shabbes price (${days} days)` : `${mutzeLabel(r).replace(/\)$/, "")}, ${days} days)`;
+
+/**
+ * The Mutze Shabbos alone adjustment with the days choice. With the choice "off", or before it is approved, it is
+ * exactly mutzeAdjustment (today's price).
+ */
+export function mutzeAloneAdjustment(
+  lines: { qty: number; unitPriceCents: number }[],
+  r: MutzeRule,
+  s: { mutzeAloneDaysUse?: unknown; holidayMutzeAloneDays?: unknown },
+  approved = MUTZE_DAYS_APPROVED,
+): { discountCents: number; note: string } | null {
+  const use = parseMutzeDaysUse(s.mutzeAloneDaysUse);
+  if (!approved || use === "off") return mutzeAdjustment(lines, r);
+  const days = daysOf(s.holidayMutzeAloneDays);
+  const unit = (oneDay: number) => {
+    const base = Math.round(oneDay * days);
+    return use === "daysOnly" ? base : mutzeUnitCents(base, r);
+  };
+  const discountCents = lines.reduce((t, l) => t + l.qty * (l.unitPriceCents - unit(l.unitPriceCents)), 0);
+  if (discountCents === 0 && days === 1 && (use === "daysOnly" || (r.mode === "percent" && r.percent === 100))) return null;
+  return { discountCents, note: mutzeDaysLabelDraft(use, days, r) };
+}

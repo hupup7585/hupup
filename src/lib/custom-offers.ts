@@ -159,8 +159,8 @@ export function offerCents(o: CustomOffer, eventDate: string, rentals: Line[], r
 
 /** Every setting the Offers page saves (its "Undo the last change" covers these). */
 export const OFFERS_PAGE_KEYS = [
-  "laserThirdSetHalfOn", "offerThuSunOn", "offerFourthSundayOn", "thuSunTimes", "fourthSundayAfter", "laserPackEvery", "laserPackPercent", "customOffers", "offersIntro",
-  "holidayPerDayChanukah", "holidayPerDayCholHamoed", "holidayNoPromos", "holidayPickupAfterShabbesMin", "staffMutzeDeliveryAfterMin", "holidaySundayPickup", "mutzeNightCutoff", "holidayFridayMutzeDays", "holidayMutzeAloneDays",
+  "laserThirdSetHalfOn", "offerThuSunOn", "offerFourthSundayOn", "thuSunTimes", "fourthSundayAfter", "laserPackEvery", "laserPackPercent", "customOffers", "offerWordsDraft", "offersIntro",
+  "holidayPerDayChanukah", "holidayPerDayCholHamoed", "holidayNoPromos", "holidayPickupAfterShabbesMin", "staffMutzeDeliveryAfterMin", "holidaySundayPickup", "mutzeNightCutoff", "holidayFridayMutzeDays", "holidayMutzeAloneDays", "mutzeAloneDaysUse",
   "mutzePriceChanukah", "mutzePriceCholHamoed", "mutzePriceRegular", "phoneMutzeRegularWeeks",
 ];
 /** Item 50: the discount rules on the Discounts page (its Undo covers these). */
@@ -248,4 +248,21 @@ export function describeOffer(o: CustomOffer, kindLabel: (k: string) => string =
   const min = o.minOrderCents ? `, with rentals of at least ${money(o.minOrderCents)}` : "";
   const who = o.who === "firstBooking" ? " on a customer's first booking" : o.who === "organization" ? ` for ${o.phones?.length ?? 0} phone number${o.phones?.length === 1 ? "" : "s"}` : "";
   return `${how} ${nth}${items}${who}${days}${dates}${min}. ${o.combine ? "Adds on top of other discounts." : "Not with other discounts: the bigger saving wins."}`;
+}
+
+/**
+ * Question 49 parked for Abraham (Dec 2, 2026): draft words for the Thursday to Sunday order note and the free Sunday
+ * offer name, for when those numbers change. Stored only; today's words stay in use (the notes are matched by their
+ * words on receipts and in the second-day line, so approved words need Claude to connect them).
+ */
+export type OfferWordsDraft = { thuSunNote: string; fourthSundayName: string };
+export function parseOfferWordsDraft(raw: unknown, today: OfferWordsDraft): OfferWordsDraft {
+  let v: Partial<OfferWordsDraft> = {};
+  try {
+    v = typeof raw === "string" && raw.trim() ? JSON.parse(raw) : typeof raw === "object" && raw ? (raw as Partial<OfferWordsDraft>) : {};
+  } catch {
+    v = {};
+  }
+  const t = (x: unknown, d: string) => (typeof x === "string" && x.trim() ? x.trim().slice(0, 120) : d);
+  return { thuSunNote: t(v.thuSunNote, today.thuSunNote), fourthSundayName: t(v.fourthSundayName, today.fourthSundayName) };
 }

@@ -11,7 +11,7 @@ import { categoryKind, parseItemTypes } from "@/lib/item-types";
 import { getSettings } from "@/lib/settings";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
-import { balloonEntry } from "@/lib/ivr/balloon-menu";
+import { balloonEntry, balloonMenu, type BalloonMenuEntry } from "@/lib/ivr/balloon-menu";
 import Segmented from "@/components/Segmented";
 
 function CategoryForm({ c }: { c?: Category }) {
@@ -29,7 +29,8 @@ function CategoryForm({ c }: { c?: Category }) {
   );
 }
 
-function ProductForm({ p, categories, categoryId }: { p?: Product; categories: Category[]; categoryId?: number }) {
+function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[] }) {
+  const entry = p ? balloonEntry(p.name, menu) : null;
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
       {p && <input type="hidden" name="id" value={p.id} />}
@@ -37,10 +38,10 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
         <label className="label">Item Name *</label>
         <input name="name" defaultValue={p?.name} className="input" required />
         {/* S22 (Nov 29, 2026): the phone's jumping balloons menu finds each balloon by its name */}
-        {p && balloonEntry(p.name) && (
+        {p && entry && (
           <label className="mt-1 flex items-start gap-2 text-xs text-muted" data-phone-menu-rename>
             <input type="checkbox" name="phoneMenuOk" className="mt-0.5" />
-            <span>On the phone as key {balloonEntry(p.name)!.key} (item {balloonEntry(p.name)!.number}), found by this name. A new name takes it off the phone menu until its recordings are changed; tick to rename anyway.</span>
+            <span>On the phone as key {entry.key} (item {entry.number}), found by this name. A new name takes it off the phone menu until its recordings are changed; tick to rename anyway.</span>
           </label>
         )}
       </div>
@@ -52,6 +53,8 @@ function ProductForm({ p, categories, categoryId }: { p?: Product; categories: C
       </div>
       <div className="sm:col-span-2"><label className="label">Price per Rental ($) *</label><input name="price" defaultValue={p ? (p.priceCents / 100).toFixed(2) : ""} className="input" inputMode="decimal" required /></div>
       <div className="sm:col-span-2"><label className="label">Units Owned *</label><input name="quantity" type="number" min={0} defaultValue={p?.quantity ?? 1} className="input" required /></div>
+      {/* Item 41 (Dec 2, 2026): shared stock. Items with the same group name share one unit (booked together at most the units owned a day). */}
+      <div className="sm:col-span-2"><label className="label">Shares Stock with (Group Name)</label><input name="stockGroup" defaultValue={p?.stockGroup ?? ""} maxLength={40} placeholder="Blank: its own stock" className="input" list="stock-groups" data-stock-group /></div>
       <div className="sm:col-span-2"><label className="label">Phone Menu Order</label><input name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-2" data-size-order>
         <label className="label" htmlFor={`size-${p?.id ?? "new"}`}>Size Order (1 = Smallest)</label>
@@ -91,8 +94,14 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     db.select().from(schema.products).orderBy(asc(schema.products.sortOrder), asc(schema.products.id)),
   ]);
   // item 52: the laser tag add-ons category (Catalog > Item types, else by its name)
-  const types = parseItemTypes((await getSettings()).itemTypes);
+  const st = await getSettings();
+  const types = parseItemTypes(st.itemTypes);
+  // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
+  const menu = balloonMenu(st as unknown as Record<string, unknown>);
   const isAddons = (c: Category) => categoryKind({ id: c.id, name: c.name }, types) === "laser_addons";
+  // Item 41 (Dec 2, 2026): the shared-stock groups, with their items
+  const groups = new Map<string, string[]>();
+  for (const p of prods) if (p.stockGroup && !p.trashedAt) groups.set(p.stockGroup, [...(groups.get(p.stockGroup) ?? []), p.name]);
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,12 +111,20 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <p className="mb-5 mt-1 text-muted">
         Categories with a phone key appear in the hotline menu automatically (“For Bounce Houses, press 1”). Items are read in phone-menu order (10 or more: item 10 is press 10). What callers get by email and text is on Catalog email & text.
       </p>
+      <datalist id="stock-groups">{[...groups.keys()].map((g) => <option key={g} value={g} />)}</datalist>
+      {groups.size > 0 && (
+        <section className="card mb-5 p-4" data-stock-groups>
+          <h2 className="text-lg font-extrabold">Shared Stock</h2>
+          <p className="text-sm text-muted">Items in one group share one unit: together they are booked at most the units owned a day. Change an item&rsquo;s group in its Shares Stock With box.</p>
+          <ul className="mt-2 space-y-1 text-sm">{[...groups].map(([g, names]) => <li key={g}><b>{g}:</b> {names.join(", ")}</li>)}</ul>
+        </section>
+      )}
       {sp.ok && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{sp.ok}</p>}
       {sp.error && <p className="mb-4 rounded-xl bg-coral/10 p-3 font-semibold text-coral-dark">{sp.error}</p>}
       {cats.map((c) => {
         const items = prods.filter((p) => p.categoryId === c.id && !p.trashedAt);
         // the jumping balloons category: the one whose items are on the phone's balloon menu (S22)
-        const balloons = items.some((p) => balloonEntry(p.name));
+        const balloons = items.some((p) => balloonEntry(p.name, menu));
         return (
           <section key={c.id} className={`card mb-5 p-5 ${c.active ? "" : "opacity-60"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -130,8 +147,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
                     {balloons ? (
                       // S22 (Nov 29, 2026): balloons have fixed phone keys (with their own recordings), found by name
-                      balloonEntry(p.name) ? (
-                        <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-navy px-1 text-sm font-black text-white" title={`Phone key ${balloonEntry(p.name)!.key} on the jumping balloons menu (item ${balloonEntry(p.name)!.number})`} data-balloon-key>{balloonEntry(p.name)!.key}</span>
+                      balloonEntry(p.name, menu) ? (
+                        <span className="grid h-7 min-w-7 place-items-center rounded-lg bg-navy px-1 text-sm font-black text-white" title={`Phone key ${balloonEntry(p.name, menu)!.key} on the jumping balloons menu (item ${balloonEntry(p.name, menu)!.number})`} data-balloon-key>{balloonEntry(p.name, menu)!.key}</span>
                       ) : (
                         <span className="rounded-lg bg-[#FFE6E4] px-2 py-1 text-xs font-bold text-[#C83A2F]" title="The phone's jumping balloons menu has 12 keys, each with its own recordings, found by the balloon's name. This balloon's name is not one of them, so callers can't book it by phone (staff and the website can). Adding it needs its menu lines recorded first." data-balloon-not-on-phone>Not on the phone</span>
                       )
@@ -145,7 +162,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
                     <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
-                    <ProductForm p={p} categories={cats} />
+                    <ProductForm p={p} categories={cats} menu={menu} />
                   </div>
                 </details>
                 {/* Every item, on its own row (Abraham, Nov 17, 2026): Put in Garbage without opening Edit */}

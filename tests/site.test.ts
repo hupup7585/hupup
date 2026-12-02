@@ -479,7 +479,7 @@ describe("SEO rule (Abraham)", () => {
 describe("hero buttons (Abraham)", () => {
   it("Call Now to Book has the same navy trim as Explore Our Rentals", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain('label="Call Now to Book" className="!min-h-14 border-2 border-hu-deep');
+    expect(page).toContain('label={titleCase(w.buttons.heroCall)} className="!min-h-14 border-2 border-hu-deep'); // the words are an Admin website word since website plan item 66 (starting "Call Now to Book")
     expect(readFileSync("src/app/globals.css", "utf8")).toMatch(/\.hu-btn-outline \{\s*@apply[^;]*border-2 border-hu-deep/);
   });
 });

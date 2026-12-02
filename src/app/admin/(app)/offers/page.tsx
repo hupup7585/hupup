@@ -1,13 +1,14 @@
 import { trustedMsg } from "@/lib/url-message";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
-import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOwnOfferAction, undoOffersAction } from "./actions";
+import { MUTZE_DAYS_APPROVED, MUTZE_DAYS_USES, MUTZE_DAYS_USE_LABEL, MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
+import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOfferWordsDraftAction, saveOwnOfferAction, undoOffersAction } from "./actions";
+import { OFFER_NOTES } from "@/lib/offers";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOffers } from "@/lib/custom-offers";
+import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOfferWordsDraft, parseOffers } from "@/lib/custom-offers";
 import OfferList from "./OfferList";
 import { canUndoPage } from "@/lib/page-undo";
 import Segmented from "@/components/Segmented";
@@ -47,6 +48,21 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save Numbers</button></div>
         </form>
       </section>
+      {/* Question 49 parked for Abraham: draft words for when the numbers above change (not used until approved) */}
+      <section id="offer-words" className="card mb-5 p-5" data-offer-words-draft>
+        <h2 className="text-xl font-black">Words for These Offers (Draft)</h2>
+        <p className="mb-3 mt-1 text-sm text-muted">If you change the numbers above, the order note and the offer name still say today&rsquo;s words. Write the new words here as a draft. Customers keep seeing today&rsquo;s words until Abraham approves; then {NEEDS_CLAUDE.toLowerCase()} (the words are matched on receipts). Spoken lines are on <Link href="/admin/phone/prompts" className="font-semibold text-navy underline">Hotline Prompts</Link>.</p>
+        {(() => {
+          const d = parseOfferWordsDraft(cur.offerWordsDraft, { thuSunNote: OFFER_NOTES.thuSun, fourthSundayName: OFFER_NOTES.fourthSunday });
+          return (
+            <form action={saveOfferWordsDraftAction} className="grid gap-3 sm:grid-cols-2">
+              <label className="block"><span className="label">Thursday to Sunday Order Note (Draft)</span><input name="thuSunNote" maxLength={120} defaultValue={d.thuSunNote} className="input" /><span className="text-xs text-muted">In use now: &ldquo;{OFFER_NOTES.thuSun}&rdquo;</span></label>
+              <label className="block"><span className="label">Free Sunday Offer Name (Draft)</span><input name="fourthSundayName" maxLength={120} defaultValue={d.fourthSundayName} className="input" /><span className="text-xs text-muted">In use now: &ldquo;{OFFER_NOTES.fourthSunday}&rdquo;</span></label>
+              <div className="sm:col-span-2"><button className="btn-dark w-fit">Save Draft</button></div>
+            </form>
+          );
+        })()}
+      </section>
       {/* New plan item 49: the Owner's own offers, built from blocks */}
       <section className="card mb-5 p-5" data-own-offers>
         <h2 className="text-xl font-black">Your Own Offers</h2>
@@ -80,6 +96,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <label className="block"><span className="label">Sunday Pickup Time (After Mutze Shabbos)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
           <label className="block"><span className="label">Friday Plus Mutze Shabbos, Days Charged</span><input name="holidayFridayMutzeDays" type="number" step="0.5" min={1} max={3} defaultValue={String(settings.holidayFridayMutzeDays)} className="input" /></label>
           <label className="block"><span className="label">Mutze Shabbos Alone, Days Charged</span><input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" /></label>
+          {/* Books bug 2 (parked Dec 2, 2026): how the days box is used; a draft until Abraham answers and approves the receipt line */}
+          <label className="block" data-mutze-days-use>
+            <span className="label">Mutze Shabbos Alone: How the Days Are Used</span>
+            <select name="mutzeAloneDaysUse" defaultValue={String(settings.mutzeAloneDaysUse ?? "off")} className="input">
+              {MUTZE_DAYS_USES.map((u) => <option key={u} value={u}>{MUTZE_DAYS_USE_LABEL[u]}</option>)}
+            </select>
+            <span className="mt-1 block text-xs text-muted">Starts at &ldquo;Not used (as today)&rdquo;.{MUTZE_DAYS_APPROVED ? " Applies to new bookings." : " Draft: saved here, but no price changes until Abraham approves how the days are used and the line on the receipt."}</span>
+          </label>
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save</button></div>
         </form>
       </section>

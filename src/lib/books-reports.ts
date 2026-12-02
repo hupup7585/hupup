@@ -4,6 +4,7 @@ import { todayISO } from "@/lib/dates";
 import { KIND_LABEL, agingBucket, countyFor, openBills, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
 import { getSettings } from "@/lib/settings";
+import { agingDays, booksSettings, law1099Cents, threshold1099For } from "@/lib/books-settings";
 
 /** Bookkeeping reports (Abraham T). All amounts in cents; cash basis (money counted on the day it moves). */
 
@@ -183,11 +184,13 @@ export async function incomeByItem(entries: Entry[]) {
 }
 
 export async function receivablesAging(today = todayISO(), asOf?: string) {
-  return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today) }));
+  const edges = agingDays(await booksSettings());
+  return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
 }
 
 export async function payablesAging(today = todayISO(), asOf?: string) {
-  return (await openBills(asOf)).filter((b) => b.balanceCents > 0).map((b) => ({ ...b, bucket: agingBucket(b.dueDate, today) }));
+  const edges = agingDays(await booksSettings());
+  return (await openBills(asOf)).filter((b) => b.balanceCents > 0).map((b) => ({ ...b, bucket: agingBucket(b.dueDate, today, edges) }));
 }
 
 /** Sales tax for a period: taxable and tax-exempt sales, tax collected by county. */
@@ -249,7 +252,7 @@ export async function depreciation(year: number, throughMonth = 12) {
 }
 
 /** 1099 reporting threshold for nonemployee pay: $600 through 2025 payments, $2,000 from 2026 (confirm with the accountant). */
-export const threshold1099 = (year: number) => (year >= 2026 ? 200_000 : 60_000);
+export const threshold1099 = (year: number) => law1099Cents(year);
 
 export async function people1099(year: number) {
   const entries = (await entriesBetween(`${year}-01-01`, `${year}-12-31`)).filter((e) => e.kind === "contractor");
@@ -261,7 +264,8 @@ export async function people1099(year: number) {
     r.payments += e.amountCents > 0 ? 1 : 0;
     m.set(k, r);
   }
-  return [...m.values()].map((r) => ({ ...r, needs1099: r.cents >= threshold1099(year) })).sort((a, b) => b.cents - a.cents);
+  const limit = threshold1099For(year, await booksSettings()); // item 72: the accountant-approved amount, else the law's
+  return [...m.values()].map((r) => ({ ...r, needs1099: r.cents >= limit })).sort((a, b) => b.cents - a.cents);
 }
 
 export async function mileageSummary(from: string, to: string) {
@@ -432,7 +436,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     }
     case "1099": {
       const year = Number(to.slice(0, 4));
-      return [{ name: `1099 ${year}`, header: ["Person", "Payments", "Total paid", `1099 needed (over $${threshold1099(year) / 100})`], rows: (await people1099(year)).map((p) => [p.name, p.payments, $(p.cents), p.needs1099 ? "yes" : "no"]) }];
+      return [{ name: `1099 ${year}`, header: ["Person", "Payments", "Total paid", `1099 needed (over $${threshold1099For(year, await booksSettings()) / 100})`], rows: (await people1099(year)).map((p) => [p.name, p.payments, $(p.cents), p.needs1099 ? "yes" : "no"]) }];
     }
     case "mileage": {
       const m = await mileageSummary(from, to);

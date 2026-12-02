@@ -9,13 +9,13 @@ import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { orderNumber } from "@/lib/orders";
 import { StatusBadge, STATUS_LABEL } from "@/components/StatusBadge";
-import { ORDER_STATUSES } from "@/lib/db/schema";
 import { db, schema } from "@/lib/db";
 import DualDate from "@/components/DualDate";
 import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
+import { shownStatuses } from "@/lib/status-lists";
 import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
 import { saveCsvColumnsAction } from "./csv-actions";
 import { mutzeTimeLabel, staffDeliveryDay } from "@/lib/mutze-night";
@@ -76,8 +76,9 @@ export default async function OrdersPage({
         <select name="status" defaultValue={sp.status || "ALL"} className="input">
           <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+          {/* item 44: in the Owner's order (Settings > Statuses) */}
+          {shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>).map((s) => (
+            <option key={s} value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>
           ))}
         </select>
         <select name="placedBy" defaultValue={sp.placedBy || ""} className="input" aria-label="Placed By" data-placed-by-filter>

@@ -14,7 +14,7 @@ const STYLE: Record<string, string> = {
 };
 
 /** One recording slot: its exact text, status, and the next step (confirm, mark recorded, upload, use it). */
-export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null }) {
+export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null; name?: string; builtName?: string }) {
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const [progress, setProgress] = useState<string | null>(null);
@@ -55,19 +55,26 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
       <td className="td align-top text-xs text-muted">
         {props.label}
         {props.custom?.plays && <span className="block">Plays: {props.custom.plays}</span>}
-        {props.custom && (
-          <span className="mt-1 flex gap-2">
+        <span className="mt-1 flex gap-2">
+          {/* New plan 3F items 3 and 5: every slot can be renamed (the name Admin shows; empty = the built name) */}
+          {(props.custom || props.name !== undefined) && (
             <button
               type="button"
               className="font-bold text-navy underline-offset-2 hover:underline"
               data-rename-slot
               onClick={() => {
-                const name = window.prompt("New slot name", props.custom!.name);
-                if (name && name.trim() && name.trim() !== props.custom!.name) run(() => renameSlotAction(props.slotKey, name));
+                const cur = props.custom ? props.custom.name : props.name ?? "";
+                const name = window.prompt(props.custom ? "New slot name" : `New slot name (leave empty for the built name: ${props.builtName ?? ""})`, cur);
+                if (name === null || name.trim() === cur) return;
+                if (props.custom && !name.trim()) return;
+                run(() => renameSlotAction(props.slotKey, name));
               }}
             >
               Rename
             </button>
+          )}
+        {props.custom && (
+          <>
             <button
               type="button"
               className="font-bold text-navy underline-offset-2 hover:underline"
@@ -89,8 +96,9 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
             >
               Retire
             </button>
-          </span>
+          </>
         )}
+        </span>
       </td>
       <td className="td align-top font-mono text-sm" data-slot-text>
         {props.text}

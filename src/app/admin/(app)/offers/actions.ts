@@ -62,6 +62,8 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     mutzeNightCutoff: realTime(cut) && cut <= "12:00" ? cut : "06:00",
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),
+    // Books bug 2 (parked): a draft choice; prices follow it only once approved (MUTZE_DAYS_APPROVED)
+    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
   };
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, (s as Record<string, unknown>)[k]]));
@@ -165,4 +167,18 @@ export async function undoOffersAction() {
   const owner = await requireOwner();
   const { undoList } = await import("@/lib/offer-list-admin");
   await undoList(await OFFERS_LIST(), owner.userId);
+}
+
+/** Question 49 parked for Abraham: save the draft words (not used until he approves; then Claude connects them). */
+export async function saveOfferWordsDraftAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { OFFER_NOTES } = await import("@/lib/offers");
+  const { parseOfferWordsDraft } = await import("@/lib/custom-offers");
+  const today = { thuSunNote: OFFER_NOTES.thuSun, fourthSundayName: OFFER_NOTES.fourthSunday };
+  const draft = parseOfferWordsDraft({ thuSunNote: fd.get("thuSunNote"), fourthSundayName: fd.get("fourthSundayName") }, today);
+  const before = (await getSettings()).offerWordsDraft;
+  await saveSetting("offerWordsDraft" as never, JSON.stringify(draft) as never, owner.userId, pageSaveTag("Offers page"));
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offer_words_draft", entityType: "settings", entityId: "offers", before: { offerWordsDraft: before }, after: { offerWordsDraft: draft } });
+  revalidatePath("/admin/offers");
+  redirect(`/admin/offers?${msgQuery("Draft saved. Customers still see today's words until Abraham approves.", "ok")}#offer-words`);
 }

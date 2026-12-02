@@ -5,6 +5,7 @@ import { HEADER_LOGO } from "@/components/site/parts";
 import DualDate from "@/components/DualDate";
 import PaidRecheck from "./PaidRecheck";
 import { orderNumber } from "@/lib/orders";
+import { titleCase } from "@/lib/title-case";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Thank You | Hup Up Attractions", description: "Your Hup Up Attractions payment is being confirmed.", robots: { index: false, follow: false } };
@@ -73,6 +74,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
   const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  // Website plan item 66 (Dec 2, 2026): this page's words from Admin (starting as today's)
+  const pw = (await import("@/lib/site-words")).siteWordsFrom((await getSettings()) as never).pay;
   return (
     <main className="grid min-h-screen place-items-center bg-[#8CCBFF] px-4 py-10" data-paid-page>
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center shadow-2xl ring-1 ring-black/5">
@@ -89,8 +92,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
             </>
           ) : declined && !(signed && paidNow) ? (
             <>
-              <h1 className="text-2xl font-black">Payment Did Not Go Through</h1>
-              <p className="mt-2">Please try the link again, or call us at {config.hotlineDisplay}.</p>
+              <h1 className="text-2xl font-black">{titleCase(pw.failedTitle)}</h1>
+              <p className="mt-2">{pw.failedLine.replace("{phone}", config.hotlineDisplay)}</p>
             </>
           ) : (
             <>
@@ -98,11 +101,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                 <h1 className="text-2xl font-black" data-paid-confirmed>{confirmedLine}</h1>
               ) : (
                 <>
-                  <h1 className="text-2xl font-black">Thank You!</h1>
-                  <p className="mt-2">
-                    {orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order"} is being confirmed. You will receive a
-                    text as soon as it&apos;s done.
-                  </p>
+                  <h1 className="text-2xl font-black">{titleCase(pw.paidThanks)}</h1>
+                  <p className="mt-2">{pw.paidBeingConfirmed.replace("{order}", orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order")}</p>
                   {signed && <PaidRecheck tries={tries} />}
                 </>
               )}

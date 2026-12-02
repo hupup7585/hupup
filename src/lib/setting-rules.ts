@@ -50,6 +50,8 @@ export const calendarRules: Record<string, Rule> = {
     const n = int(t);
     return Number.isNaN(n) || n < REOPEN_MIN || n > REOPEN_MAX ? `Reopen after Shabbos and Yom Tov: enter "tzeis" (nightfall) or whole minutes after sunset from ${REOPEN_MIN} to ${REOPEN_MAX} (72 is Rabbeinu Tam).` : null;
   },
+  // Item 48 (Dec 2, 2026): the extra minutes after reopening, whole minutes 0 to 30
+  reopenExtraMinutes: (v) => (/^\d{1,2}$/.test(v.trim()) && Number(v.trim()) <= 30 ? null : "Extra minutes after reopening: whole minutes from 0 to 30 (2 is today's rule)."),
   sameDayCutoff: (v) => (/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : "Same-day bookings: a time like 15:30 (3:30 PM)."),
   sameDayCutoffErev: (v) => (v.trim().toLowerCase() === "chatzos" || /^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : 'Same-day bookings on Friday and Erev Yom Tov: "chatzos" or a time like 11:30.'),
   // Extra check N4: the "from" hours must be fewer than the "to" hours (4.5-2 was spoken as the delivery time)
@@ -80,6 +82,7 @@ export const calendarRules: Record<string, Rule> = {
   closeMinorFasts: rules.oneOf(["yes", "no"]),
   closeLagBaomer: rules.oneOf(["yes", "no"]),
   closeMutzeShabbos: rules.oneOf(["yes", "no"]),
+  mutzeAloneDaysUse: rules.oneOf(["off", "daysTimesRule", "daysOnly"]),
   calendarOverrides: (v) => {
     const bad = v
       .split(/\r?\n/)
