@@ -588,6 +588,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-watch.ts"
  ],
+ "phonePayHoldLineOn": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayHoldLine": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayHoldMaxWait": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayRetryWaitSeconds": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
  "menuOrders": [
   "app/admin/(app)/phone/menu-order/actions.ts",
   "app/admin/(app)/phone/menu-order/page.tsx",

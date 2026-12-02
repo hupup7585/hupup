@@ -681,6 +681,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
   },
+  phonePayHoldLineOn: {
+    what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",
+    where: "Every card payment by phone (Sola PhonePay page).",
+    ifChanged: "Callers hear the hold line or not before the payment line.",
+  },
+  phonePayHoldLine: {
+    what: "Which recording plays as the hold line before the payment line (a recording slot name; default pay_hold_secure).",
+    where: "Every card payment by phone, when the hold line is on.",
+    ifChanged: "Callers hear a different recording before the payment line. Its wording keeps the draft, approve and version history in Hotline prompts.",
+  },
+  phonePayHoldMaxWait: {
+    what: "The longest the call to Sola waits for the hold line to finish before it joins the caller, in seconds (default 60).",
+    where: "Card payments by phone with music for the payment line.",
+    ifChanged: "A long hold line is cut off sooner or later when Sola is ready first.",
+  },
+  phonePayRetryWaitSeconds: {
+    what: "Seconds to wait before calling the payment line a second time (another try, or Sola dropped the first call). Default 3: Sola can drop a call made right after the last one.",
+    where: "Card payment tries by phone after the first.",
+    ifChanged: "The second call to Sola starts sooner or later.",
+  },
   phonePaySilenceSeconds: {
     what: "Seconds of silence on the Sola call before the system checks the payment and moves the caller on.",
     where: "Callers paying by card.",

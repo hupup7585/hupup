@@ -2519,6 +2519,22 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
   return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
 
+/** New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line (null = off), from the Sola
+ *  PhonePay page; an unknown recording name plays the default line. */
+function payHoldLine(s: Awaited<ReturnType<typeof getSettings>>): PromptKey | null {
+  if (s.phonePayHoldLineOn === false) return null;
+  const k = String(s.phonePayHoldLine ?? "").trim();
+  return (k && k in PROMPTS ? k : "pay_hold_secure") as PromptKey;
+}
+const numIn = (v: unknown, lo: number, hi: number, def: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : def;
+};
+/** Item 17: the longest the call to Sola waits for the hold line (seconds, 10-120, default 60). */
+const payHoldMaxWait = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayHoldMaxWait, 10, 120, 60);
+/** Item 17: the wait before calling Sola a second time (seconds, 1-15, default 3), in milliseconds. */
+const payRetryWaitMs = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayRetryWaitSeconds, 1, 15, 3) * 1000;
+
 /** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
 const PAY_QUEUE_MAX_SECONDS = 300;
 
@@ -3041,9 +3057,15 @@ const handlers: Record<string, Handler> = {
     if (a) {
       const [att] = await db.select({ s: schema.phonepayAttempts.holdStartedAt, d: schema.phonepayAttempts.holdDoneAt }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       if (att && !att.s) {
-        await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
-        sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
-        return vr;
+        // New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line on or off, and which recording (Sola PhonePay page)
+        const hl = payHoldLine(await getSettings());
+        if (hl) {
+          await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+          sp(vr, ctx, hl, undefined, { draftOk: hl === "pay_hold_secure" });
+          return vr;
+        }
+        const now = new Date();
+        await db.update(schema.phonepayAttempts).set({ holdStartedAt: now, holdDoneAt: now }).where(eq(schema.phonepayAttempts.id, a)); // no line: Sola joins as soon as it is ready
       }
       if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
       // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
@@ -6522,7 +6544,7 @@ const handlers: Record<string, Handler> = {
       const callerSid = ctx.callSid;
       const done = url("phonepay-done", { o, a: attempt.id, nr: 1 });
       runLater(async () => {
-        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : 3000 });
+        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
         if (ok) return;
         // Sola could not be called: the waiting caller goes on (the backup number), never left in the queue
         const { getTwilio } = await import("@/lib/twilio-client");
@@ -6531,8 +6553,9 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", `Card payment try ${n}: call to Sola starts after the 3-second wait, during the hold line`, { attempt: attempt.id });
       return enqueue();
     }
-    // The direct way (no songs for the payment line): the hold line, then the dial
-    sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
+    // The direct way (no songs for the payment line): the hold line (item 17: on or off, which recording), then the dial
+    const holdLine = payHoldLine(s);
+    if (holdLine) sp(vr, ctx, holdLine, undefined, { draftOk: holdLine === "pay_hold_secure" });
     // Sola hang-up helper (option a, once the Owner turns it on after the real test call): Sola's voice is what we send
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
@@ -6566,8 +6589,9 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting)
-    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < 60) {
+    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting,
+    // the Sola PhonePay page, new plan 9B item 17)
+    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < payHoldMaxWait(await getSettings())) {
       vr.pause({ length: 1 });
       return back(vr, "pay-leg-wait", { a, n: n + 1 });
     }
@@ -6628,7 +6652,7 @@ const handlers: Record<string, Handler> = {
     }
     if (!redialed) {
       const s = await getSettings();
-      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : 3000 });
+      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
       if (ok) {
         await track(attempt.callSid, "step", "Payment line: calling Sola again once", { attempt: a });
         return vr;
