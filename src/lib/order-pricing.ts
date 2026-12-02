@@ -89,7 +89,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   const s0 = await getSettings();
-  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
+  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   // Offers first (the customer is on the order now): the rentals total after the one offer (Nov 17, 2026)
   const { refreshOrderTotals } = await import("@/lib/orders");
   await refreshOrderTotals(orderId);
@@ -164,13 +164,13 @@ export type BookingQuote = {
 export async function quoteBooking(input: { items: { productId: number; qty: number }[]; eventDate: string; thuSun: boolean; phone: string | null; address: string | null; taxExempt?: boolean }): Promise<BookingQuote> {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): the live total has no sales tax, the same as the saved order
   const s0 = await getSettings();
-  const s = input.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
+  const s = input.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   const { inArray, sql } = await import("drizzle-orm");
   const items = input.items.filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId); // the saved order's line order
   const ids = items.map((i) => i.productId);
   const prods = ids.length
     ? await db
-        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, cat: sql<string>`COALESCE(${schema.categories.name}, '')` })
+        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, categoryId: schema.products.categoryId, cat: sql<string>`COALESCE(${schema.categories.name}, '')` })
         .from(schema.products)
         .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
         .where(inArray(schema.products.id, ids))
@@ -182,7 +182,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const isLaser = (id: number) => /laser/i.test(byId.get(id)!.cat);
   const units = known.flatMap((i) => (isLaser(i.productId) ? Array.from({ length: i.qty }, () => ({ productId: i.productId, qty: 1 })) : [i]));
   const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents })));
-  const priced = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat }));
+  const priced = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat, categoryId: byId.get(i.productId)!.categoryId ?? null }));
   // Q29 (Abraham, Dec 2, 2026): paddle boats at the first price, then the later price from the Admin boat number on,
   // as the saved order's lines (orders.ts repricePaddleBoats)
   const { isPaddleCat, paddleSplit, paddleTierRule } = await import("@/lib/orders");

@@ -7,6 +7,8 @@ import NotActive from "@/components/NotActive";
 import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
+import FeesTaxSection from "./FeesTaxSection";
+import { trustedMsg } from "@/lib/url-message";
 import EmailSignatureForm from "./EmailSignatureForm";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
 
@@ -19,7 +21,9 @@ function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string
   );
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string; ok?: string; oks?: string }> }) {
+  const sp = (await searchParams) ?? {};
+  const feesMsg = trustedMsg(sp.ok, sp.oks) ?? trustedMsg(sp.m, sp.ms);
   await requireOwner();
   const base = config.baseUrl();
   const settings = await getSettings();
@@ -68,6 +72,7 @@ export default async function SettingsPage() {
         <h2 className="mb-3 text-lg font-extrabold">Sales Tax</h2>
         <SalesTaxForm initial={settings.salesTaxPercent} />
       </section>
+      <FeesTaxSection message={feesMsg} />
       <p className="text-sm text-muted">
         Other settings now live with their topic: <a className="underline" href="/admin/phone/settings">Phone Settings</a>, <a className="underline" href="/admin/delivery-settings">Delivery Settings</a> and{" "}
         <a className="underline" href="/admin/holidays">Business Hours &amp; Holidays</a>.
