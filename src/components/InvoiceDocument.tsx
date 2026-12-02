@@ -26,7 +26,7 @@ export function isDeliveryLine(l: { lineKind?: string | null; description: strin
 
 /**
  * Invoice design (Abraham, Nov 29, 2026, 12:23-12:56 AM ET, final): the header with "Hup Up Attractions Inc.", the tagline
- * and the phone, website and email on the left, the logo top right; under it the title with a PAID (green) or UNPAID
+ * and the phone, website and email on the left, the logo top right; under it the title with a Paid (green) or Unpaid
  * (red) badge from the real balance, the order number then the date on the right; the items as "Category - Item" with
  * their date under the name; the totals "Rentals subtotal", Delivery, Subtotal, Sales tax, Total, each payment, Total
  * due. No terms line. Every word from Settings > Wording.
@@ -38,6 +38,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
   const deliveries = d.lines.filter((l) => isDeliveryLine(l));
   const rentals = items.reduce((n, l) => n + l.lineCents, 0);
   const paid = doc.kind === "invoice" && d.balanceCents <= 0;
+  const fromBooking = Boolean(doc.orderId); // made from a booking: its address is the order's delivery address
   return (
     <article className="card bg-white p-8 print:p-0 print:shadow-none" data-invoice>
       <header className="mb-5 flex items-start justify-between gap-4 border-b border-line pb-5" data-invoice-header>
@@ -72,11 +73,20 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
       <section className="mb-6 text-sm leading-6">
         <div className="text-xs font-bold tracking-wider text-muted">{titleCase(word("invoice.billTo"))}</div>
         <div className="font-bold">{doc.customerName}</div>
-        {doc.billingAddress && <div>{doc.billingAddress}</div>}
+        {doc.billingAddress && !fromBooking && <div>{doc.billingAddress}</div>}
         {doc.customerEmail && <div>{doc.customerEmail}</div>}
         {doc.customerPhone && <div>{doc.customerPhone}</div>}
         {doc.taxExempt && <div className="mt-1 font-semibold">{word("invoice.taxExempt")}{doc.exemptCertNo ? `, certificate ${doc.exemptCertNo}` : ""}</div>}
       </section>
+      {/* Q52 (Abraham, Dec 1, 2026, 10:44 PM ET): on a document made from a booking the address is the delivery address,
+          under its own heading "Delivery Address" (editable in Admin), so it no longer runs into the items */}
+      {doc.billingAddress && fromBooking && (
+        <section className="mb-6 text-sm leading-6" data-invoice-delivery-address>
+          <div className="text-xs font-bold tracking-wider text-muted">{word("invoice.deliveryAddressHeading")}</div>
+          <div>{doc.billingAddress}</div>
+        </section>
+      )}
+      <div className="text-xs font-bold tracking-wider text-muted" data-invoice-items-heading>{word("invoice.itemsHeading")}</div>
       <table className="mb-6 w-full text-sm">
         <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
         <tbody>

@@ -102,14 +102,14 @@ describe("(a) card payment not confirmed", () => {
     delete process.env.SOLA_PHONEPAY_PIN;
   });
 
-  it("the payment line and the backup do not answer: the line, then key 1 texts the payment link", async () => {
+  it("the payment line and the backup do not answer (Abraham, Dec 1, 2026): not a try, the retry line; key 1 = the payment line again", async () => {
     at("2027-01-12T17:00:00Z");
     sola({});
     h.texts.length = 0;
-    const r = await run([...BOOK("0301"), ...CHECKOUT, null, "1", "1", null], { dial: () => ({ DialCallStatus: "no-answer" }) });
+    const r = await run([...BOOK("0301"), ...CHECKOUT, null, "1", null, null], { dial: () => ({ DialCallStatus: "no-answer" }) });
     ok(r);
-    expect(heard(r)).toContain(NOT_CONFIRMED);
-    expect(visited(r)).toContain("tx-which");
+    expect(heard(r)).toContain("We are sorry, your card did not go through. To try again, press 1.");
+    expect(heard(r)).not.toContain(NOT_CONFIRMED);
     const [o] = await ordersOf(`CAboard${n}`);
     expect(o.paidCents).toBe(0);
     expect(o.status).toBe("PENDING_PAYMENT");
@@ -132,24 +132,25 @@ describe("(a) card payment not confirmed", () => {
     expect(visited(r)).toContain("phonepay-retry");
     expect(heard(r)).not.toContain(NOT_CONFIRMED);
   });
-  it("Sola still cannot be checked on the second look: the line; no key: the call ends; nothing paid; staff told", async () => {
+  it("Sola still cannot be checked on the second look (Abraham, Dec 1, 2026): the retry line; a silent caller: asked twice, then the call ends; nothing paid", async () => {
     at("2027-01-12T17:00:00Z");
     sola({ failAll: true });
     h.emails.length = 0;
-    const r = await run([...BOOK("0304"), ...CHECKOUT, null, null]);
+    const r = await run([...BOOK("0304"), ...CHECKOUT, null, null, null, null]);
     ok(r);
-    expect(heard(r)).toContain(NOT_CONFIRMED);
+    expect(heard(r)).toContain("We are sorry, your card did not go through. To try again, press 1.");
     expect(r.ended).toBe("hangup");
     const [o] = await ordersOf(`CAboard${n}`);
     expect(o.paidCents).toBe(0);
     expect(o.holdExpiresAt!.getTime()).toBeGreaterThan(Date.now()); // the items stay reserved for the call back
   });
-  it("a wrong key on the line: not valid, the line again (no second staff alert)", async () => {
+  it("a wrong key on the retry line: not valid, the same question again (Abraham, Dec 1, 2026)", async () => {
     at("2027-01-12T17:00:00Z");
     sola({ failAll: true });
-    const r = await run([...BOOK("0305"), ...CHECKOUT, null, "5", null]);
+    const r = await run([...BOOK("0305"), ...CHECKOUT, null, "5", null, null]);
     ok(r);
-    expect(r.steps.filter((s) => s.action === "pay-unconfirmed" && s.said.join(" ").includes(NOT_CONFIRMED)).length).toBe(2);
+    expect(heard(r)).toContain("Sorry, that is not a valid selection.");
+    expect(r.steps.filter((s) => s.action === "phonepay-retry" && s.said.join(" ").includes("We are sorry, your card did not go through. To try again, press 1.")).length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -189,19 +190,19 @@ describe("(c) Friday: the payment link sent before the cut-off, opened during Sh
     at(end.toISOString());
     expect(await paymentsClosed(new Date())).toBeNull();
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(false);
-    // 59 minutes after: still open
-    at(new Date(end.getTime() + 59 * 60_000).toISOString());
+    // 119 minutes after: still open (two hours, Abraham, Dec 1, 2026, 11:04 PM ET)
+    at(new Date(end.getTime() + 119 * 60_000).toISOString());
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(false);
-    // 61 minutes after: expired (not paid)
-    at(new Date(end.getTime() + 61 * 60_000).toISOString());
+    // 121 minutes after: expired (not paid)
+    at(new Date(end.getTime() + 121 * 60_000).toISOString());
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(true);
   });
 });
 
 describe("(S list) phone items marked fixed on branches, verified by simulated calls on the merged code", () => {
   afterAll(() => at("2027-01-12T17:00:00Z"));
-  it("S8 (= M45): Friday 4:19 PM, the first item is added just after the 4:22 PM cut-off with an empty cart: the closed greeting, nothing held", async () => {
-    at("2027-01-15T21:19:40Z"); // 8 seconds a step: the add step lands at about 4:22:20 PM
+  it("S8 (= M45): Friday 4:33 PM, the first item is added just after the 4:36 PM cut-off with an empty cart: the closed greeting, nothing held", async () => {
+    at("2027-01-15T21:33:40Z"); // 8 seconds a step: the add step lands at about 4:36:20 PM (16 minutes before shkiah since Dec 1)
     const r = await run(["1", "1", "1", null, "1", "0120", "1", null, null], { sid: "CAs8", from: "+18455550908" });
     ok(r);
     const add = r.steps.find((s) => s.action === "add");

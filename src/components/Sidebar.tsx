@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
-import { BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
+import { CalendarSearch, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, MessageSquareText, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
 import { titleCase } from "@/lib/title-case";
+import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
+import { sectionFor } from "@/lib/permissions";
 
 const O: Role[] = ["owner"];
 const OS: Role[] = ["owner", "secretary"];
@@ -59,10 +61,12 @@ export const NAV_GROUPS: Group[] = [
     items: [
       ["/admin/calendar", CalendarDays, "Calendar", OS],
       ["/admin/orders", ClipboardList, "Orders", OS],
+      ["/admin/bookings-by-date", CalendarSearch, "Bookings by Date", OS], // Abraham, Dec 1, 2026, 4:36 PM ET: every order for one date, past or future
       ["/admin/pos", PlusCircle, "New booking", OS],
       ["/admin/customers", Contact, "Customers", OS],
       ["/admin/customers/directory", BookUser, "Directory list", O], // Abraham, Nov 23, 2026: Owner only, under Customers
       ["/admin/catalog", Package, "Catalog", O],
+      ["/admin/services", Wrench, "Services", O], // the Services list (Abraham, Nov 30, 2026, 10:38 PM ET)
       ["/admin/catalog-send", FileText, "Catalog email & text", O], // Abraham, Nov 17, 2026: catalog PDF + text pictures
       ["/admin/offers", Percent, "Offers", O], // Abraham, Nov 17, 2026: offers on their own page
       ["/admin/discounts", BadgePercent, "Discounts", O], // a discount for one customer (Abraham, Nov 17-18, 2026)
@@ -82,10 +86,12 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/calls", PhoneCall, "Call log", OS],
       ["/admin/voicemail", Voicemail, "Voicemail", OS],
       ["/admin/campaigns", Megaphone, "Campaigns", OS],
+      ["/admin/message-triggers", MessageSquareText, "Messages and triggers", O], // new plan items 33-39 (Abraham, Dec 2, 2026)
       ["/admin/phone/prompts", Mic, "Hotline prompts", O],
       ["/admin/phone/screens", Mic, "Phone screens", O], // every screen's lines and keys, set in Admin (Nov 26, 2026)
       ["/admin/phone/library", BookOpen, "Recording library", O], // every line, how it is recorded, where it plays (Phase 3)
       ["/admin/phone/menu-order", ListOrdered, "Menu order", O], // Nov 19, 2026: the order of each menu's recordings
+      ["/admin/phone/menu-names", FileText, "Menu names", O], // Q54 (Dec 1, 2026): the menu names the call log shows
       ["/admin/compliance", ShieldCheck, "Compliance", OS],
       ["/admin/phone/settings", PhoneForwarded, "Phone settings", O],
       ["/admin/phone/timing", Gauge, "Phone timing", O], // every wait on the phone line (Phase 3, Nov 26, 2026)
@@ -109,8 +115,14 @@ export const NAV_GROUPS: Group[] = [
 export const NAV_BOTTOM: Item[] = [["/admin/owner-settings", Settings, "Settings", O], ["/admin/account", CircleUser, "My account", OS]];
 
 /** The groups (and items) this role may see; empty groups are dropped. */
-export function navFor(role: Role): Group[] {
-  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(([, , , roles]) => roles.includes(role)) })).filter((g) => g.items.length > 0);
+export function navFor(role: Role, sections: string[] | null = null): Group[] {
+  // roles and permissions (Abraham, Dec 1, 2026): someone other than the Owner sees exactly the screens ticked for them
+  const shown = ([href, , , roles]: Item) => {
+    if (role === "owner" || !sections) return roles.includes(role);
+    const sec = sectionFor(href);
+    return sec ? sections.includes(sec) : roles.includes(role);
+  };
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(shown) })).filter((g) => g.items.length > 0);
 }
 
 /** Group a section's items into folders by their small group name (items without one stay as plain links). */
@@ -140,12 +152,12 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
 /** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
-export default function Sidebar({ logout, role = "owner", name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
+export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
   const active = (href: string) => isActive(path, href, tab);
-  const groups = navFor(role);
+  const groups = navFor(role, sections);
   // Which groups are open: the group of the current page starts open; a click opens or closes any group.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Bookkeeping folders: the one the Owner clicked open ("" = all closed); otherwise the one holding the open page.
@@ -209,9 +221,13 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
         <span className="font-display text-lg font-extrabold tracking-tight">
           Hup Up <span className="text-sun">Attractions</span>
         </span>
-        <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-1">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): on every Admin page, phone top bar */}
+          <CalculatorButton bar quote={role !== "delivery"} />
+          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
       <aside className={`${open ? "block" : "hidden"} no-print bg-navy px-3 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto`}>
         {/* Centered under the logo on desktop and in the phone menu (Abraham) */}
@@ -270,6 +286,8 @@ export default function Sidebar({ logout, role = "owner", name, taskBadge, inbox
           })}
         </nav>
         <div className="mt-8 space-y-0.5 border-t border-white/10 pt-3 lg:mt-auto">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the menu button on a computer (the phone has it in the top bar) */}
+          <div className="hidden lg:block" data-calculator-menu><CalculatorButton quote={role !== "delivery"} /></div>
           {NAV_BOTTOM.filter(([, , , roles]) => roles.includes(role)).map(link)}
         </div>
         <form action={logout} className="mt-1">

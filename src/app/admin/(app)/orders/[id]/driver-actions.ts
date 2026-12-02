@@ -16,6 +16,8 @@ import { msgQuery } from "@/lib/url-message";
  */
 export async function assignDriversAction(orderId: number, form: FormData) {
   const s = await requireStaff(["owner", "secretary"]);
+  // deep audit (Dec 1, 2026): a crafted order id never reaches the database (Z24)
+  if (!(await import("@/lib/db-id")).isDbId(orderId)) redirect("/admin/orders");
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   const problems: string[] = [];
   for (const stop of ["delivery", "pickup"] as const) {

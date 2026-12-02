@@ -223,5 +223,8 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
     // a line set 08:00-13:00 rang until shortly before candle lighting); a Friday time replaces it, as before
     end = erevTo === null ? Math.min(end, beforeCandles) : Math.min(erevTo, beforeCandles);
   }
+  // Hotline A item 24: a window that crosses midnight (8 PM to 2 AM) rings from "from" to midnight and from midnight
+  // to "to" (it never rang: no moment is both after 8 PM and before 2 AM)
+  if (from > end) return now >= from || now < end;
   return now >= from && now < end;
 }

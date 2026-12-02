@@ -97,3 +97,80 @@ describe("HU8: the cart goes back to the same filtered list", () => {
     expect(redirect(await call("ocean-choice", { Digits: "0" }, `d=${F}&n=cart&c=${catId}&f=${F}`))).toBe(`cart?c=${catId}&f=${F}`);
   });
 });
+
+/* HU7, remove screens (Hark's hand-off): "how many to remove" gave only the 2-second two-digit timer before the FIRST
+   key. Now the usual no-key wait, and only a first key that can start a two-digit amount waits for a second. */
+describe("HU7: how many to remove", () => {
+  const D = "2026-12-16";
+  let line = 0;
+  let small = 0;
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T17:00:00Z"));
+    const [big] = await db.insert(schema.products).values({ categoryId: catId, name: "Popcorn Bag", priceCents: 100, quantity: 50, sortOrder: 20, active: true }).returning();
+    const [few] = await db.insert(schema.products).values({ categoryId: catId, name: "Snow Cone Cup", priceCents: 100, quantity: 50, sortOrder: 21, active: true }).returning();
+    h.session.data = {};
+    await call("add", {}, `p=${big.id}&d=${D}&q=12`);
+    await call("add", {}, `p=${few.id}&d=${D}&q=3`);
+    line = big.id;
+    small = few.id;
+    vi.useRealTimers();
+  });
+  const itemOf = async (pid: number) => (await db.select().from(schema.orderItems)).find((x) => x.productId === pid)!;
+  const setQty = async (pid: number, qty: number) => {
+    const { eq } = await import("drizzle-orm");
+    await db.update(schema.orderItems).set({ qty }).where(eq(schema.orderItems.productId, pid));
+  };
+  it("the first key gets the usual no-key wait, one key at a time (never the 2-second, 2-digit gather)", async () => {
+    await setQty(line, 12);
+    const it12 = await itemOf(line);
+    const g = gather(await call("remove-qty", {}, `i=${it12.id}`));
+    expect(g).toMatch(/numDigits="1"/);
+    expect(g).not.toMatch(/timeout="2"/);
+  });
+  it("12 in the cart: 1 waits for a second digit, 1 then 0 removes 10", async () => {
+    await setQty(line, 12);
+    const it12 = await itemOf(line);
+    const xml = await call("remove-qty-choice", { Digits: "1" }, `i=${it12.id}`);
+    expect(gather(xml)).toMatch(/timeout="2"/);
+    expect(gather(xml)).toContain(`k=1`);
+    await call("remove-qty-choice", { Digits: "0" }, `i=${it12.id}&k=1`);
+    expect((await itemOf(line)).qty).toBe(2);
+  });
+  it("12 in the cart: 5 removes 5 at once (no wait)", async () => {
+    await setQty(line, 12);
+    const it12 = await itemOf(line);
+    const xml = await call("remove-qty-choice", { Digits: "5" }, `i=${it12.id}`);
+    expect(xml).not.toMatch(/timeout="2"/);
+    expect((await itemOf(line)).qty).toBe(7);
+  });
+  it("3 in the cart: 2 removes 2 at once; star goes back to the remove list", async () => {
+    await setQty(small, 3);
+    const it3 = await itemOf(small);
+    expect(redirect(await call("remove-qty-choice", { Digits: "*" }, `i=${it3.id}`))).toBe("remove");
+    const xml = await call("remove-qty-choice", { Digits: "2" }, `i=${it3.id}`);
+    expect(xml).not.toMatch(/timeout="2"/);
+    expect((await itemOf(small)).qty).toBe(1);
+  });
+});
+
+/* Hotline Deep Check A items 37 and 38: 1 then star (while the list waits for a second digit) is star, never item 1. */
+describe("Hotline A items 37 and 38: 1 then star goes back", () => {
+  it("item 38: a list of 10 or more items, 1 then star: the categories menu, not item 1", async () => {
+    expect(redirect(await call("category-choice", { Digits: "*" }, `c=${catId}&k=1`))).toBe("cats");
+  });
+  it("item 38: the jumping balloon list, 1 then star: the categories menu, not the Soft Hop", async () => {
+    expect(redirect(await call("balloon-key2", { Digits: "*" }, `c=${catId}`))).toBe("cats");
+  });
+  it("item 37: the remove list of 10 or more, 1 then star: back to the cart, nothing removed", async () => {
+    const before = (await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",");
+    expect(redirect(await call("remove-choice", { Digits: "*" }, "k=1"))).toBe("cart");
+    expect((await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",")).toBe(before);
+  });
+  it("item 37: how many to remove, 1 then star: back to the remove list, nothing removed", async () => {
+    const rows = await db.select().from(schema.orderItems);
+    const before = rows.map((x) => `${x.id}:${x.qty}`).join(",");
+    expect(redirect(await call("remove-qty-choice", { Digits: "*" }, `i=${rows[0].id}&k=1`))).toBe("remove");
+    expect((await db.select().from(schema.orderItems)).map((x) => `${x.id}:${x.qty}`).join(",")).toBe(before);
+  });
+});

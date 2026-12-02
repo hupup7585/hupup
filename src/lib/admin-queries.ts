@@ -64,13 +64,21 @@ export async function kpis(from: string, to: string) {
 }
 
 export async function todaysRuns(today: string) {
-  const [r] = await rows<{ deliveries: number; pickups: number }>(sql`
-    SELECT
-      COUNT(*) FILTER (WHERE o.event_date = ${today}::date)::int AS deliveries,
-      COUNT(*) FILTER (WHERE o.pickup_date = ${today}::date)::int AS pickups
-    FROM orders o WHERE o.status IN ('CONFIRMED','DELIVERED','PENDING_PAYMENT','NEEDS_ATTENTION') -- HQ1: holds its items
-       OR (o.status = 'PICKED_UP' AND o.pickup_date = ${today}::date)`);
-  return r;
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off
+  // counts on the Saturday before, the same rule as every other staff screen
+  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  const next = addDays(today, 1);
+  const list = await rows<{ event_date: string; delivery_time: string | null; pickup_date: string; status: OrderStatus }>(sql`
+    SELECT o.event_date::text AS event_date, o.delivery_time, o.pickup_date::text AS pickup_date, o.status
+    FROM orders o
+    WHERE (o.status IN ('CONFIRMED','DELIVERED','PENDING_PAYMENT','NEEDS_ATTENTION') -- HQ1: holds its items
+       OR (o.status = 'PICKED_UP' AND o.pickup_date = ${today}::date))
+      AND (o.event_date IN (${today}::date, ${next}::date) OR o.pickup_date = ${today}::date)`);
+  return {
+    deliveries: list.filter((o) => staffDeliveryDay(o.event_date, o.delivery_time, cutoff) === today).length,
+    pickups: list.filter((o) => o.pickup_date === today).length,
+  };
 }
 
 /** Booked revenue by event week: the last few weeks plus upcoming weeks already on the books. */
@@ -112,6 +120,13 @@ export async function channelSplit(from: string, to: string) {
 
 export type OrderListRow = {
   id: number;
+  /** Mutze Shabbos after midnight (Dec 1, 2026): the Orders list shows such a delivery under the Saturday */
+  delivery_time?: string | null;
+  /** Placed By (Nov 30, 2026) */
+  created_by_staff_id?: number | null;
+  created_by_role?: string | null;
+  created_by_name?: string | null;
+  caller_phone?: string | null;
   offer_discount_cents?: number | null;
   offer_note?: string | null;
   status: OrderStatus;
@@ -138,15 +153,26 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number; soonestFirst?: boolean }) {
+export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
   if (f.status === "OPEN") conds.push(sql`o.status IN ('PENDING_PAYMENT','CONFIRMED','DELIVERED')`);
-  else if (f.status === "ALL" || !f.status) conds.push(sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)`); // hide abandoned phone carts
+  // Q70 (Abraham, Dec 1, 2026, 10:32 PM ET): cancelled orders are left out of the default list (never deleted); "Show
+  // Cancelled" (or a search) brings them back. Abandoned phone carts stay hidden under "All" either way.
+  else if (f.status === "ALL" || !f.status) conds.push(filters.showCancelled || f.q ? sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)` : sql`o.status <> 'CANCELLED'`);
   else conds.push(sql`o.status = ${f.status}`);
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
-  if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): the list shows a Sunday delivery from midnight until
+  // the cut-off under the Saturday before, so a date filter reads one day further and keeps each order by that staff day
+  if (f.to) conds.push(sql`o.event_date <= ${addDays(f.to, 1)}::date`);
+  // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line, the Owner, one staff member, or not recorded
+  const pb = filters.placedBy ?? "";
+  if (pb === "web") conds.push(sql`o.channel = 'WEB'`);
+  else if (pb === "phone") conds.push(sql`o.channel = 'PHONE'`);
+  else if (pb === "owner") conds.push(sql`o.channel = 'POS' AND o.created_by_role = 'owner' AND o.created_by_staff_id IS NULL`);
+  else if (pb === "none") conds.push(sql`o.channel = 'POS' AND o.created_by_role IS NULL`);
+  else if (/^staff:\d{1,9}$/.test(pb)) conds.push(sql`o.channel = 'POS' AND o.created_by_staff_id = ${Number(pb.slice(6))}`);
   if (f.q) {
     const like = likeContains(f.q); // Extra check HD9: % and _ are searched as typed
     const digits = f.q.replace(/\D/g, "");
@@ -164,16 +190,39 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
       ${orderNo > 0 ? sql`OR o.id = ${orderNo}` : sql``})`);
   }
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
-  return rows<OrderListRow>(sql`
+  const limit = f.limit ?? 200;
+  const list = await rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
            o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
+           o.created_by_staff_id, o.created_by_role, o.created_by_name, o.delivery_time,
+           (SELECT s.from_number FROM call_sessions s WHERE s.call_sid = o.call_sid LIMIT 1) AS caller_phone,
            c.name AS customer_name, c.phone AS customer_phone,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
     FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
     WHERE ${where}
     ORDER BY ${filters.soonestFirst ? sql`o.event_date ASC, o.id ASC` : sql`o.event_date DESC, o.id DESC`}
-    LIMIT ${f.limit ?? 200}`);
+    LIMIT ${f.from || f.to ? limit + 50 : limit}`);
+  if (!f.from && !f.to) return list;
+  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  return list
+    .filter((o) => {
+      const d = staffDeliveryDay(o.event_date, o.delivery_time, cutoff);
+      return (!f.from || d >= f.from) && (!f.to || d <= f.to);
+    })
+    .slice(0, limit);
+}
+
+/** Q70: how many cancelled orders (not abandoned carts) the default list leaves out. */
+export async function hiddenCancelledCount(raw: { from?: string; to?: string }) {
+  const { cleanFilters } = await import("@/lib/filter-params");
+  const f = cleanFilters(raw);
+  const conds = [sql`o.status = 'CANCELLED' AND o.customer_id IS NOT NULL`];
+  if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
+  if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  const r = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM orders o WHERE ${sql.join(conds.map((c) => sql`(${c})`), sql` AND `)}`);
+  return Number(r[0]?.n ?? 0);
 }
 
 /** How many abandoned phone carts (cancelled, never given a customer) "All" leaves out (Admin bug 2, Nov 24, 2026). */
@@ -188,21 +237,31 @@ export async function abandonedCartCount(raw: { from?: string; to?: string }) {
 }
 
 export async function runsForDay(day: string) {
-  return rows<{
-    id: number; kind: "delivery" | "pickup"; status: OrderStatus; delivery_time: string | null;
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off is
+  // the Saturday before's run: read the next day's deliveries too, then keep each delivery on its staff day
+  const { addDays } = await import("@/lib/dates");
+  const { staffDeliveryDay, staffTimeSortKey } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  const next = addDays(day, 1);
+  const all = await rows<{
+    id: number; kind: "delivery" | "pickup"; status: OrderStatus; delivery_time: string | null; event_date: string;
     customer_name: string | null; customer_phone: string | null; delivery_address: string | null; items: string | null;
   }>(sql`
-    SELECT o.id, k.kind, o.status,
+    SELECT o.id, k.kind, o.status, o.event_date::text AS event_date,
            o.delivery_time, c.name AS customer_name, c.phone AS customer_phone, o.delivery_address,
            (SELECT string_agg(oi.qty || ' × ' || p.name, ', ' ORDER BY oi.id) FROM order_items oi
               JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id) AS items
     FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
     -- Deep check A19 (Nov 27, 2026): an order delivered and picked up the same day is on the day twice (both runs)
     JOIN (VALUES ('delivery'), ('pickup')) AS k(kind)
-      ON (k.kind = 'delivery' AND o.event_date = ${day}::date) OR (k.kind = 'pickup' AND o.pickup_date = ${day}::date)
+      ON (k.kind = 'delivery' AND o.event_date IN (${day}::date, ${next}::date)) OR (k.kind = 'pickup' AND o.pickup_date = ${day}::date)
     -- Extra check HQ1 (Nov 27, 2026): a "Needs attention" order holds its items (usually part-paid): it is on the day too
     WHERE (o.status IN ('PENDING_PAYMENT','CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION'))
     ORDER BY k.kind, o.delivery_time NULLS LAST, o.id`);
+  // deliveries by time; an after-midnight Mutze Shabbos time comes after the Saturday's other times
+  // (deliveries first, as before; pickups keep their order: the sort is stable)
+  const at = (r: (typeof all)[number]) => (r.kind === "delivery" ? staffTimeSortKey(r.event_date, r.delivery_time, cutoff) : 10000);
+  return all.filter((r) => r.kind === "pickup" || staffDeliveryDay(r.event_date, r.delivery_time, cutoff) === day).sort((a, b) => at(a) - at(b));
 }
 
 export async function recentCalls(limit = 100, q?: string) {

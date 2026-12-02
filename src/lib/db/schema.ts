@@ -105,7 +105,8 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const CHANNELS = ["PHONE", "POS"] as const;
+/** PHONE: the hotline. POS: made by staff in Admin. WEB: the website's own booking (Placed By, Nov 30, 2026). */
+export const CHANNELS = ["PHONE", "POS", "WEB"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 export const orders = pgTable(
@@ -124,6 +125,13 @@ export const orders = pgTable(
     unitNotVerified: boolean("unit_not_verified").notNull().default(false),
     /** The number this order's texts go to (Nov 25, 2026); null = the customer's phone */
     textPhone: text("text_phone"),
+    /**
+     * Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the staff member signed in to Admin who made the order, saved when
+     * it is made and never edited (null id with role "owner" = the Owner's own sign-in, which has no staff row).
+     */
+    createdByStaffId: integer("created_by_staff_id"),
+    createdByRole: text("created_by_role"),
+    createdByName: text("created_by_name"),
     /** Driver for the delivery and for the pickup (Abraham, Nov 12, 2026); a Delivery login sees only its own stops. */
     /** Items taken out of an expired payment link because someone else booked them (Abraham, Nov 13, 2026); the
      *  customer is offered the nearest options for each. Kept on the order the link opens. */
@@ -238,7 +246,30 @@ export const orderServices = pgTable(
   (t) => [index("order_services_order_idx").on(t.orderId)],
 );
 
+/**
+ * The Services list (Abraham, Nov 30, 2026, 10:38 PM ET): services the Owner can add to any order (Delivery, Setup...),
+ * each with its price, taxable yes or no, and on or off. Adding one to an order copies its name, price and tax choice
+ * onto the order (order_services), so a later price change never changes an order already made.
+ */
+export const serviceCatalog = pgTable("service_catalog", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  /** Each additional item's price (Abraham, Dec 1, 2026, 3:49 PM ET: Setup "$90 for first and $35 for additional");
+   *  null = no extra charge for more items */
+  additionalPriceCents: integer("additional_price_cents"),
+  /** Outside Kiryas Joel the first item costs this much more (Abraham, Dec 1, 2026, 3:53 PM ET: Setup $15); null = none */
+  outsideKjExtraCents: integer("outside_kj_extra_cents"),
+  taxable: boolean("taxable").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type CallData = {
+  /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */
+  quote?: { a: string; d: string; q: { ok: boolean; [k: string]: unknown } };
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */
   stripeHandoffs?: number;
   /** Product being added (between date & quantity prompts) */
@@ -291,6 +322,8 @@ export type CallData = {
   /** Chanukah and Chol Hamoed (Nov 18, 2026): Fridays kept for Mutze Shabbes (picked up Sunday 9:00 AM), and a Friday
    *  whose box 149 still needs its item price (the date came before the item) */
   mutzeDays?: string[];
+  /** Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): Thursdays the caller kept to Sunday (picked up Monday) */
+  thuSunDays?: string[];
   mutzeAnnounce?: string;
   /** Item 26 (Abraham, Nov 29, 2026): "Please make sure someone is home to receive it." already played on this call */
   someoneHomeSaid?: boolean;
@@ -323,11 +356,15 @@ export type CallData = {
   cartLeft?: number[];
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
+  /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
+  outsideTries?: number;
   /** Hold music while staff are rung (Nov 27, 2026): the staff calls ringing now, and the one that took the call */
   staffLegs?: string[];
   staffBridged?: string;
   /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
   callerLeftQueue?: boolean;
+  /** Hotline A item 19: the caller left the staff queue for any reason (time limit, hang-up): no staff phone rings again */
+  staffQueueDone?: boolean;
   /** Deep check Nov 29 T5: a staff member answered and talked with the caller (a ring list's call ended as completed). */
   staffTalked?: boolean;
   /** Deep check Nov 29 08:58 D11: the caller reached a voicemail greeting (with or without items in the cart) */
@@ -336,6 +373,10 @@ export type CallData = {
   endedLegs?: string[];
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */
   shabbesSaved?: string;
+  /** Closing line (Abraham, Dec 1, 2026, 11:35 PM ET): the days it reserved, until when, and Shabbes or Yom Tov */
+  closingLine?: { reason: "Shabbes" | "Yom Tov"; until: string; ids: number[] };
+  /** the caller pressed 1 on the closing line: the payment-link steps go on past the cut-off (never a card) */
+  closingLink?: number;
   /** Deep check 09:00 P38: the Terms link was already texted on this call (key 1 at the Terms step texts it once) */
   termsTexted?: number;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */
@@ -344,6 +385,9 @@ export type CallData = {
   kt?: { text: string; key?: string; n?: number; star?: boolean };
   /** Key 8 catalog: the number to text, the two parts of the email, and keys typed so far */
   catPhone?: string;
+  /** Hotline A item 58: the number / email this call's catalog already went to (never sent twice on one call) */
+  catTextSentTo?: string;
+  catEmailSentTo?: string;
   /** Shared text steps (boxes 142 to 144): what the number is for, and the order whose payment link it gets */
   txFor?: "cat" | "pay";
   /** Delivery address in steps (Abraham, Nov 17, 2026) */
@@ -462,6 +506,20 @@ export const adminUsers = pgTable("admin_users", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The role the Owner chose for this person (Admin > Staff > Roles); empty = the preset of their kind. */
+  roleId: integer("role_id"),
+  /** The person's PIN (kept as a hash), set by the Owner. */
+  pinHash: text("pin_hash"),
+});
+
+/** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
+export const staffRoles = pgTable("staff_roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  perms: text("perms").array().notNull().default(sql`'{}'::text[]`),
+  preset: text("preset").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const userPermissionOverrides = pgTable(

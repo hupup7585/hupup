@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 /*
  * Invoice design (Abraham, Nov 29, 2026, 12:23-12:56 AM ET + D7 at 3:00 PM, final and approved; built after PHONE READY):
  *  1-3 header: "Hup Up Attractions Inc.", "The Rental For All Your Occasions", (845) 777-7585, hupupattractions.com,
- *      info@hupupattractions.com; no street address. 4 the logo top right. 5 INVOICE + PAID (green) / UNPAID (red) from
+ *      info@hupupattractions.com; no street address. 4 the logo top right. 5 INVOICE + Paid (green) / Unpaid (red) (Q49, Dec 1) from
  *      the real balance; order number, then date. 6-8 ITEM / QTY / PRICE / AMOUNT, "Category - Item" with its date under
  *      it, first-day items first, each second-day line "{date} – Second day (50% off)"; two full days: full price, no
  *      50% label. 9 "Rentals subtotal", Delivery, Subtotal, Sales tax, Total, payments, Total due. 10 D7 "Paid:" then
@@ -72,7 +72,7 @@ describe("the invoice design", () => {
     for (const t of ["Hup Up Attractions Inc.", "The Rental For All Your Occasions", "(845) 777-7585", "hupupattractions.com", "info@hupupattractions.com"]) expect(h).toContain(t);
     expect(h).toContain("data-invoice-logo");
     expect(h.indexOf("data-invoice-business")).toBeLessThan(h.indexOf("data-invoice-logo")); // the name block left, the logo right
-    expect(html).toMatch(/data-invoice-badge="paid"[^>]*>PAID</);
+    expect(html).toMatch(/data-invoice-badge="paid"[^>]*>Paid</);
     expect(html).toMatch(/bg-\[#13895C\][^>]*data-invoice-badge="paid"/);
     expect(h).not.toMatch(/Forest Road|Monroe|Suite|Unit/);
     expect(html).not.toMatch(/terms/i);
@@ -83,7 +83,7 @@ describe("the invoice design", () => {
     const o = await order({ items: [[P.wheel, 16500]], delivery: 1500, tax: 1463 });
     await pay(o.id, 5000);
     const { html, d } = await render(o.id);
-    expect(html).toMatch(/bg-\[#C83A2F\][^>]*data-invoice-badge="unpaid"[^>]*>UNPAID</);
+    expect(html).toMatch(/bg-\[#C83A2F\][^>]*data-invoice-badge="unpaid"[^>]*>Unpaid</);
     expect(d.balanceCents).toBe(o.total - 5000);
     expect(html).toContain(`Total due:</span><span>$${((o.total - 5000) / 100).toFixed(2)}`);
   });

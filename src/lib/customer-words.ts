@@ -45,6 +45,12 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   orderscols: { title: "Orders list column names (staff screens only)", help: "The column names at the top of the Orders list. Customers never see these. Changing a name changes only the heading, never what the column shows.", staff: true },
   unitstatus: { title: "Equipment unit status names (staff screens only)", help: "The names staff see for each equipment unit's status on Equipment units (the list, the change box and the history) and in the email when a unit is taken out of service. Customers never see these. Changing a name changes only the words: only Available units can be booked, whatever their name.", staff: true },
   deliverytexts: { title: "Delivery texts to customers", help: "The four texts a driver (or staff) can send a customer from Deliveries: on the way, delivered, delay and pickup reminder (Abraham's approved words, Round 7). Drivers pick one; they can never type their own. They go only to customers who agreed to order texts, with the stop's newest photo when there is one." },
+  // New plan item 33 (Abraham, Dec 2, 2026): the payment link texts staff send from Admin, today's words to start
+  paylinktexts: { title: "Payment link texts sent from Admin", help: "The text (and email, when there is no text consent) with the payment link that staff send from New booking and from an order's page. Today's words to start. {number}, {date}, {amount}, {minutes} and {link} are filled in by themselves; the link is always the order's own." },
+  // Settings plan "Not editable yet" (Hark for Abraham, Dec 1, 2026): the Voicemail, Campaigns and Compliance pages
+  compliance: { title: "Compliance page words (staff screens only)", help: "The headings and help lines on the SMS Compliance page (and the report page other staff see). Customers never see these. Changing a word changes only the words, never the checks, the records or who is notified. {days}, {interval} and {count} are filled in by themselves.", staff: true },
+  campaigns: { title: "Campaigns page words (staff screens only)", help: "The headings and help lines on the Campaigns page. Customers never see these: the campaign texts themselves are written on the page, with their required start and ending. Changing a word here never changes a limit (texts a year, sending hours, length). {max} and {chars} are filled in by themselves.", staff: true },
+  voicemail: { title: "Voicemail page words (staff screens only)", help: "The headings, help lines and buttons on the Voicemail page. Customers never see these, and the phone's own recordings are not here (Hotline prompts). The voicemail password limits (3 wrong tries, then locked 15 minutes) stay fixed on purpose: they stop someone guessing a password.", staff: true },
   taxexempt: { title: "Tax exempt certificate form", help: "The email and text that send a tax exempt customer the New York form ST-119.1 to fill in, sign and send back (Abraham's approved words, Nov 29, 2026). They go out by themselves once when a tax exempt booking is saved without its certificate, and again each time staff press Send certificate form." },
 };
 
@@ -56,8 +62,8 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.phone", "Phone line", "(845) 777-7585", "The phone number in the header, under the tagline.", "(845) 777-7585"),
   W("invoice", "invoice.website", "Website line", "hupupattractions.com", "The website in the header.", "hupupattractions.com"),
   W("invoice", "invoice.email", "Email line", "info@hupupattractions.com", "The email address in the header.", "info@hupupattractions.com"),
-  W("invoice", "invoice.badgePaid", "Badge: paid", "PAID", "The green badge next to the title (Invoice) when nothing is left to pay.", "PAID"),
-  W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "UNPAID", "The red badge next to the title (Invoice) when there is a balance due.", "UNPAID"),
+  W("invoice", "invoice.badgePaid", "Badge: paid", "Paid", "The green badge next to the title (Invoice) when nothing is left to pay.", "Paid"),
+  W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "Unpaid", "The red badge next to the title (Invoice) when there is a balance due.", "Unpaid"),
   W("invoice", "invoice.rentalsSubtotal", "Rentals subtotal", "Rentals subtotal", "The first line of the totals: the item lines added up (before delivery and tax).", "Rentals subtotal $350.00"),
   // The invoice email (Abraham's approved words, Nov 15, 2026), editable here (settings plan, step 2)
   W("invoice", "invoice.emailSubject", "Invoice email: subject", "Hup Up Attractions Invoice #{number}", "The subject of the email that sends a customer their invoice. {number} is the invoice number.", "Hup Up Attractions Invoice #1004"),
@@ -77,6 +83,8 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.due", "Due date line", "Due: {date}", "When the invoice should be paid. {date} is filled in.", "Due: 2026-12-06"),
   W("invoice", "invoice.order", "Order line", "Order {order}", "The booking the invoice is for. {order} is the order number.", "Order 1068"),
   W("invoice", "invoice.billTo", "Bill to heading", "Bill to", "The small heading above the customer's name and address.", "Bill to"),
+  W("invoice", "invoice.deliveryAddressHeading", "Delivery address heading", "Delivery Address", "The small heading above the delivery address on an invoice made from a booking.", "Delivery Address"),
+  W("invoice", "invoice.itemsHeading", "Items heading", "Items", "The small heading above the list of items.", "Items"),
   W("invoice", "invoice.taxExempt", "Tax exempt line", "Tax exempt", "Shown under the customer when no sales tax is charged (the certificate number follows).", "Tax exempt, certificate 12345"),
   W("invoice", "invoice.colDescription", "Column: item", "Item", "The first column of the lines.", "Item"),
   W("invoice", "invoice.colQty", "Column: quantity", "Qty", "The quantity column.", "Qty"),
@@ -114,6 +122,7 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.optionsIntro", "Nearest options", "Here are the nearest options that are free for you right now. Tap one to hold it for you:", "Above the nearest free options for a taken item.", "Here are the nearest options that are free for you right now..."),
   // Payment link timer (Abraham, Nov 30, 2026, 12:19 AM ET: approved words; {minutes} from Admin, 5 and 3 to start)
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
+  W("paylink", "paylink.addTimeLastWarning", "Last extra time warning", "This is the last time to add {minutes} minutes.", "Shown with the more time button before the customer adds the last extra minutes (Abraham's approved words, Dec 1, 2026, 10:56 PM ET). {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "This is the last time to add 3 minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
   // Bookkeeping tab names (settings plan, step 7; src/lib/bookkeeping-tabs.ts)
@@ -213,12 +222,12 @@ export const WORD_DEFS: WordDef[] = [
   W("newbooking", "newbooking.pay_hold", "Payment choice: hold", "Put on hold", "The put-on-hold button.", "Put on hold", 120),
   W("newbooking", "newbooking.bookButton", "Book button", "Book it", "The big button that saves the booking.", "Book it", 120),
   // The smaller lines inside the form (settings plan "Not editable yet", Dec 1, 2026)
-  W("newbooking", "newbooking.taxExempt", "Tax exempt box", "Tax exempt", "The tax exempt check box.", "Tax exempt", 120),
+  W("newbooking", "newbooking.taxExempt", "Tax exempt box", "Tax Exempt", "The tax exempt check box.", "Tax Exempt", 120),
   W("newbooking", "newbooking.taxExemptExplain", "Tax exempt explanation", "Check this for a school or organization with a New York tax exempt certificate. No sales tax will be charged.", "The small line under the tax exempt box.", "Check this for a school or organization with a New York tax exempt certificate. No sales tax will be charged.", 300),
   W("newbooking", "newbooking.exemptNumber", "Exempt number label", "Exempt Organization Number (6 Digits)", "Above the exempt number box.", "Exempt Organization Number (6 Digits)", 120),
   W("newbooking", "newbooking.exemptFile", "Certificate label", "Certificate (PDF or Photo)", "Above the certificate file box.", "Certificate (PDF or Photo)", 120),
-  W("newbooking", "newbooking.holdLength", "Hold: for how long", "For how long", "The first hold choice (a length of time).", "For how long", 120),
-  W("newbooking", "newbooking.holdExact", "Hold: until a date", "Until a date and time", "The second hold choice (an exact end).", "Until a date and time", 120),
+  W("newbooking", "newbooking.holdLength", "Hold: for how long", "For How Long", "The first hold choice (a length of time).", "For How Long", 120),
+  W("newbooking", "newbooking.holdExact", "Hold: until a date", "Until a Date and Time", "The second hold choice (an exact end).", "Until a Date and Time", 120),
   W("newbooking", "newbooking.billingDelivery", "Billing: same as delivery", "Billing address is the same as the delivery address", "The card billing box for the delivery address.", "Billing address is the same as the delivery address", 160),
   W("newbooking", "newbooking.billingHome", "Billing: same as home", "Billing address is the same as the home address", "The card billing box for the customer's home address.", "Billing address is the same as the home address", 160),
   W("newbooking", "newbooking.billingExplain", "Billing explanation", "Check a box to use that address as the card's billing address. Leave both empty to type a different billing address.", "The small line under the billing boxes.", "Check a box to use that address as the card's billing address. Leave both empty to type a different billing address.", 300),
@@ -260,6 +269,7 @@ export const WORD_DEFS: WordDef[] = [
   W("orderscols", "orderscols.total", "Total column", "Total", "The order total.", "Total", 40),
   W("orderscols", "orderscols.paid", "Paid column", "Paid", "How much is paid so far.", "Paid", 40),
   W("orderscols", "orderscols.status", "Status column", "Status", "The order's status (the names are under Order status names).", "Status", 40),
+  W("orderscols", "orderscols.placedBy", "Placed By column", "Placed By", "Who placed the order: Website, Phone Line, or the staff member signed in to Admin (Nov 30, 2026).", "Placed By", 40),
   // Equipment unit status names (settings plan, step 4; src/lib/units.ts)
   W("unitstatus", "unitstatus.available", "Available", "Available", "The unit is ready and can be booked.", "Available", 40),
   W("unitstatus", "unitstatus.maintenance", "In maintenance", "Under maintenance", "The unit is being fixed or cleaned and cannot be booked.", "Under maintenance", 40),
@@ -271,6 +281,8 @@ export const WORD_DEFS: WordDef[] = [
   W("deliverytexts", "deliverytext.delivered", "Delivery completed", "Hello, your Hup Up Attractions delivery has been completed. Your rental items have been delivered. Thank you for choosing Hup Up Attractions!", "Sent after the items are delivered.", "Hello, your Hup Up Attractions delivery has been completed. Your rental items have been delivered. Thank you for choosing Hup Up Attractions!", 320),
   W("deliverytexts", "deliverytext.delay", "Delivery delay", "Hello, this is Hup Up Attractions. Your delivery is experiencing a delay. We will update you as soon as possible. Thank you for your patience.", "Sent when the delivery is running late.", "Hello, this is Hup Up Attractions. Your delivery is experiencing a delay. We will update you as soon as possible. Thank you for your patience.", 320),
   W("deliverytexts", "deliverytext.pickup_reminder", "Pickup reminder", "Hello, this is Hup Up Attractions. This is a reminder that your rental pickup is scheduled. Thank you!", "Sent before the pickup.", "Hello, this is Hup Up Attractions. This is a reminder that your rental pickup is scheduled. Thank you!", 320),
+  W("paylinktexts", "paylinktext.newBooking", "From New booking (payment link)", "Hup Up Attractions order #{number} for {date}: ${amount}. Pay securely within {minutes} minutes to confirm: {link}", "Sent when staff save a booking on New booking with Payment link. {minutes} is the Admin payment link hold.", "Hup Up Attractions order #1094 for Sunday, December 6: $150.00. Pay securely within 25 minutes to confirm: https://hupupattractions.com/pay/1094"),
+  W("paylinktexts", "paylinktext.orderPage", "From an order's page (Send payment link)", "Hup Up Attractions order #{number} for {date}: ${amount} due. Pay securely here: {link}", "Sent when staff press Send payment link on an order's page. {amount} is what is still due.", "Hup Up Attractions order #1094 for Sunday, December 6: $150.00 due. Pay securely here: https://hupupattractions.com/pay/1094"),
   W("taxexempt", "taxexempt.emailSubject", "Email subject", "Tax Exempt Form for Your Order #{order}", "The subject of the email with the form attached. {order} is the order number.", "Tax Exempt Form for Your Order #1094"),
   W(
     "taxexempt",
@@ -289,6 +301,46 @@ export const WORD_DEFS: WordDef[] = [
     "The text from the hotline number, with a link to the form. {order} is the order number, {date} the event day, {link} the link to the form.",
     "Hup Up Attractions: Your order #1094 for Sunday, December 6, 2026 is tax exempt. Please fill out, sign and send back NYS Form ST-119.1 (also sent to your email): https://hupupattractions.com/forms/hup-up-st-119-1.pdf. ...",
   ),
+  // The Compliance, Campaigns and Voicemail pages (settings plan "Not editable yet", Dec 1, 2026): today's words
+  W("compliance", "compliance.title", "Page heading", "SMS Compliance", "The big heading on the Compliance page (Owner).", "SMS Compliance", 80),
+  W("compliance", "compliance.intro", "Help line", "Last {days} days. Review at least every {interval} days: system checks, employee access, consent records, opt-outs, and promotional messages.", "Under the heading. {days} is the period shown, {interval} how often to review.", "Last 30 days. Review at least every 90 days: system checks, employee access, consent records, opt-outs, and promotional messages.", 300),
+  W("compliance", "compliance.reportTitle", "Report page heading", "Report a Compliance Issue", "The heading the Secretary and Delivery see (they can only report).", "Report a Compliance Issue", 80),
+  W("compliance", "compliance.reportHelp", "Report page help line", "Report any suspected SMS compliance problem or unauthorized access to customer information right away. The owner is notified immediately.", "Under the report heading.", "Report any suspected SMS compliance problem or unauthorized access to customer information right away. The owner is notified immediately.", 300),
+  W("compliance", "compliance.review", "Periodic Review heading", "Periodic Review", "The box where the Owner marks a review done.", "Periodic Review", 80),
+  W("compliance", "compliance.checks", "Automatic Checks heading", "Automatic Checks", "The list of problems the system found.", "Automatic Checks", 80),
+  W("compliance", "compliance.consent", "Consent Records heading", "Consent Records", "The count of text consents in the period.", "Consent Records", 80),
+  W("compliance", "compliance.promos", "Promotional Messages heading", "Promotional Messages", "The count of promo texts in the period.", "Promotional Messages", 80),
+  W("compliance", "compliance.optOuts", "Opt-Outs heading", "Opt-Outs Processed ({count})", "The STOP and other opt-outs. {count} is how many.", "Opt-Outs Processed (4)", 80),
+  W("compliance", "compliance.access", "Employee Access heading", "Employee Access", "Who can sign in to Admin.", "Employee Access", 80),
+  W("compliance", "compliance.accessHelp", "Employee Access help line", "Owner sign-ins without a staff account: {count}. Deactivate anyone who no longer needs access.", "Under the staff list. {count} is the number of Owner sign-ins.", "Owner sign-ins without a staff account: 2. Deactivate anyone who no longer needs access.", 300),
+  W("compliance", "compliance.issues", "Reported Issues heading", "Reported Issues ({count})", "Issues staff reported. {count} is how many.", "Reported Issues (0)", 80),
+  W("compliance", "compliance.newIssue", "Report a New Issue heading", "Report a New Issue", "Above the report form on the Owner's page.", "Report a New Issue", 80),
+  W("campaigns", "campaigns.title", "Page heading", "Campaigns", "The big heading on the Campaigns page.", "Campaigns", 80),
+  W("campaigns", "campaigns.intro", "Help line", "Seasonal promo texts. Only customers who signed up for promos get them, at most {max} a year each. Texts go out between 8 AM and 9 PM in the customer\u2019s time.", "Under the heading. {max} is the most promo texts a customer gets a year (fixed). Changing the hours here does not change when texts go out.", "Seasonal promo texts. Only customers who signed up for promos get them, at most 5 a year each. Texts go out between 8 AM and 9 PM in the customer\u2019s time.", 300),
+  W("campaigns", "campaigns.join", "JOIN Invitation heading", "JOIN Invitation", "The box about the JOIN invitation text (Owner).", "JOIN Invitation", 80),
+  W("campaigns", "campaigns.list", "Campaigns list heading", "Campaigns", "The heading over the list of campaigns.", "Campaigns", 80),
+  W("campaigns", "campaigns.emptyOwner", "No campaigns yet (Owner)", "No campaigns yet. Write the first one below.", "Shown to the Owner when there are no campaigns.", "No campaigns yet. Write the first one below.", 200),
+  W("campaigns", "campaigns.emptyStaff", "No campaigns yet (Secretary)", "No campaigns yet. The Owner writes and approves campaigns; approved ones show here for you to send.", "Shown to the Secretary when there are no campaigns.", "No campaigns yet. The Owner writes and approves campaigns; approved ones show here for you to send.", 200),
+  W("campaigns", "campaigns.write", "Write a Campaign heading", "Write a Campaign", "The heading over the campaign writer (Owner).", "Write a Campaign", 80),
+  W("campaigns", "campaigns.writeHelp", "Write a Campaign help line", "Write only the offer. The required start and ending are added for you, up to {chars} characters in all. Add up to two pictures (catalog photos or your own); the preview shows exactly what customers get. After you approve it, you or the Secretary can send it.", "Under Write a Campaign. {chars} is the longest a promo text can be (fixed).", "Write only the offer. The required start and ending are added for you, up to 1,600 characters in all. Add up to two pictures (catalog photos or your own); the preview shows exactly what customers get. After you approve it, you or the Secretary can send it.", 400),
+  W("campaigns", "campaigns.signups", "Sign-ups heading", "Who Signed up for Promos", "The heading over the list of promo sign-ups.", "Who Signed up for Promos", 80),
+  W("campaigns", "campaigns.signupsEmpty", "No sign-ups yet", "No one has signed up for promo texts yet. Sign-ups come from the website, the phone line, and text replies; each one is confirmed by the customer.", "Shown when no one has signed up.", "No one has signed up for promo texts yet. Sign-ups come from the website, the phone line, and text replies; each one is confirmed by the customer.", 300),
+  W("campaigns", "campaigns.results", "Recipients and Results", "Recipients and Results ({count})", "Under each sent campaign. {count} is how many it went to.", "Recipients and Results (12)", 80),
+  W("voicemail", "voicemail.title", "Page heading", "Voicemail", "The big heading on the Voicemail page.", "Voicemail", 80),
+  W("voicemail", "voicemail.intro", "Help line", "Messages left on the hotline, from every box (Main and each extension).", "Under the heading.", "Messages left on the hotline, from every box (Main and each extension).", 200),
+  W("voicemail", "voicemail.newCount", "New messages", "{count} new.", "After the help line when there are new messages. {count} is how many.", "3 new.", 80),
+  W("voicemail", "voicemail.noNew", "No new messages", "No new messages.", "After the help line when everything was heard.", "No new messages.", 80),
+  W("voicemail", "voicemail.empty", "No messages yet", "No messages yet.", "Shown when there are no messages at all.", "No messages yet.", 120),
+  W("voicemail", "voicemail.markHeard", "Mark as Heard button", "Mark as Heard", "On a new message.", "Mark as Heard", 40),
+  W("voicemail", "voicemail.markNew", "Mark as New button", "Mark as New", "On a message already heard.", "Mark as New", 40),
+  W("voicemail", "voicemail.markUrgent", "Mark Urgent button", "Mark Urgent", "On a message that is not urgent.", "Mark Urgent", 40),
+  W("voicemail", "voicemail.notUrgent", "Not Urgent button", "Not Urgent", "On an urgent message.", "Not Urgent", 40),
+  W("voicemail", "voicemail.deleted", "Deleted Messages heading", "Deleted Messages ({count})", "The Owner's list of hidden messages. {count} is how many.", "Deleted Messages (2)", 80),
+  W("voicemail", "voicemail.deletedHelp", "Deleted Messages help line", "Hidden from the list, recording kept. Only you can show one again or delete it for good.", "Under Deleted Messages.", "Hidden from the list, recording kept. Only you can show one again or delete it for good.", 200),
+  W("voicemail", "voicemail.byPhone", "Voicemail by Phone heading", "Voicemail by Phone (Staff)", "The Owner's box about staff using voicemail by phone (the steps under it stay as they are).", "Voicemail by Phone (Staff)", 80),
+  W("voicemail", "voicemail.actions", "Every Action by Phone heading", "Every Action by Phone", "The list of what staff did by phone.", "Every Action by Phone", 80),
+  W("voicemail", "voicemail.settings", "Voicemail Settings heading", "Voicemail Settings", "The Owner's settings box.", "Voicemail Settings", 80),
+  W("voicemail", "voicemail.save", "Save button", "Save Voicemail Settings", "The button that saves the voicemail settings.", "Save Voicemail Settings", 60),
 ];
 
 const BY_ID = new Map(WORD_DEFS.map((d) => [d.id, d]));
@@ -331,9 +383,13 @@ export async function loadWords(): Promise<void> {
   }
 }
 
+/** Q49 (Abraham, Dec 1, 2026, 10:45 PM ET): the old ALL-CAPS badge words, if saved in Admin before, read as "Paid" / "Unpaid". */
+const OLD_CAPS: Record<string, string> = { "invoice.badgePaid": "PAID", "invoice.badgeUnpaid": "UNPAID" };
+
 /** The word now (the Owner's if set and loaded, else the original), with its blanks filled in. */
 export function word(id: string, vars: Record<string, string | number> = {}): string {
   const d = BY_ID.get(id);
   if (!d) throw new Error(`Unknown customer words: ${id}`);
-  return fill(cache?.map.get(id) ?? d.text, vars);
+  const own = cache?.map.get(id);
+  return fill(own !== undefined && OLD_CAPS[id] === own.trim() ? d.text : (own ?? d.text), vars);
 }

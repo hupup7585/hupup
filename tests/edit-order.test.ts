@@ -12,7 +12,7 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }) }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role, name: who.role === "owner" ? "Owner" : "Secretary" }), requireStaff: async () => ({ userId: null, role: who.role, name: "Owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendEmail: async () => ({ sent: true }), sendSms: async () => ({ sent: false }) }));
 vi.mock("@/lib/delivery-areas", async (orig) => ({
@@ -25,6 +25,8 @@ import { db, schema } from "@/lib/db";
 import { createOrderWithItems, markPaid, orderNumber } from "@/lib/orders";
 import { ensurePriced } from "@/lib/order-pricing";
 import { canEditOrder, editPrefill } from "@/lib/edit-order";
+import { balanceDueCents } from "@/lib/balance-due";
+import { recordPaymentAction, sendPayLinkAction } from "@/app/admin/(app)/orders/actions";
 import { editOrderAction } from "@/app/admin/(app)/pos/edit-actions";
 
 const ADDRESS = "12 Forest Road, Monroe, NY 10950";
@@ -36,6 +38,8 @@ let slide = 0;
 let n = 0;
 
 beforeAll(async () => {
+  process.env.AUTH_SECRET = "test-secret-that-is-long-enough-123"; // the signed payment link
+  process.env.PUBLIC_BASE_URL = "https://hupup.example";
   const [c] = await db.insert(schema.categories).values({ name: "Edit Test Castles", sortOrder: 1 }).returning();
   castle = (await db.insert(schema.products).values({ categoryId: c.id, name: "Edit Castle", priceCents: 20000, quantity: 1, active: true }).returning())[0].id;
   slide = (await db.insert(schema.products).values({ categoryId: c.id, name: "Edit Slide", priceCents: 10000, quantity: 3, active: true }).returning())[0].id;
@@ -64,7 +68,9 @@ describe("Edit Order", () => {
     const r = await editOrderAction(id, await input(id, { items: { [castle]: 1, [slide]: 1 } }));
     expect(r.ok).toBe(true);
     expect(r.orderId).toBe(id);
-    expect(r.message).toBe(`Saved order number ${orderNumber(id)}.`);
+    // Q23 (Dec 1, 2026, 11:46 PM ET): added items on a paid booking: a new payment link for the added amount is sent
+    // (this test customer has no text consent and no email, so the reason it was not sent is shown)
+    expect(r.message).toBe(`Saved order number ${orderNumber(id)}. No new payment link sent: No text consent; call or email.`);
     const after = await get(id);
     expect(after.totalCents! - before.totalCents!).toBeGreaterThan(10000); // the slide plus its sales tax
     expect(r.chargeCents).toBe(after.totalCents! - before.totalCents!);
@@ -127,13 +133,15 @@ describe("Edit Order", () => {
     expect((log?.after as { chargeCents: number }).chargeCents).toBeGreaterThan(0);
   });
 
-  it("who may edit: Owner and Secretary; never a cancelled, delivered or picked-up order", async () => {
+  it("who may edit: Owner and Secretary; any order except a cancelled one (Nov 30, 10:35 PM ET)", async () => {
     expect(canEditOrder("owner", "CONFIRMED")).toBe(true);
     expect(canEditOrder("secretary", "PENDING_PAYMENT")).toBe(true);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
-    for (const s of ["CANCELLED", "DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(false);
+    expect(canEditOrder("owner", "CANCELLED")).toBe(false);
+    expect(canEditOrder("owner", "HOLD")).toBe(false); // a phone cart still being built (deep audit, Dec 1)
+    for (const s of ["DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(true);
     const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
-    await db.update(schema.orders).set({ status: "DELIVERED" }).where(eq(schema.orders.id, id));
+    await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, id));
     expect((await editOrderAction(id, await input(id))).ok).toBe(false);
     who.role = "secretary";
     const id2 = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-03");
@@ -161,5 +169,244 @@ describe("Edit Order on Shabbos", () => {
     spy.mockRestore();
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/^Booking is closed on Shabbos\. It opens again after Shabbos\.$/);
+  });
+});
+
+describe("Add items to an existing order (Abraham, Nov 30, 2026, 10:35 PM ET)", () => {
+  it("adding an item to a paid order: balance due is exactly the difference; nothing is charged by itself", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-10");
+    const before = await get(id);
+    expect(balanceDueCents(before)).toBe(0);
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect(balanceDueCents(after)).toBe(after.totalCents! - before.totalCents!);
+    expect(r.chargeCents).toBe(balanceDueCents(after));
+    expect(after.paidCents).toBe(before.paidCents);
+    // Q23: the new payment link for the added amount: waiting for that payment, with no end time (keeps its items)
+    expect([after.status, after.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+  });
+
+  it("paying the difference by the payment link: the order is Paid in full by itself, each payment on its own line", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-17");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    expect(due).toBeGreaterThan(0);
+    await sendPayLinkAction(id); // a booked order already paid: waiting for the difference, with no end time
+    const waiting = await get(id);
+    expect([waiting.status, waiting.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+    // the customer pays the difference on the payment page (Sola's notice records it)
+    await markPaid(id, due, "sola", `ED-LINK-${id}`);
+    const paid = await get(id);
+    expect([paid.status, balanceDueCents(paid)]).toEqual(["CONFIRMED", 0]);
+    const pays = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id));
+    expect(pays.filter((p) => p.kind === "income").map((p) => p.amountCents)).toEqual([paid.paidCents - due, due]);
+    expect(pays.find((p) => p.amountCents === due)?.ref).toBe(`ED-LINK-${id}`);
+  });
+
+  it("a delivered order can only get more items: adding works (stock checked), lowering or moving it is refused", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-24");
+    await db.update(schema.orders).set({ status: "DELIVERED" }).where(eq(schema.orders.id, id));
+    expect((await editOrderAction(id, await input(id, { items: {} }))).message).toMatch(/items can only be added/);
+    const moved = await editOrderAction(id, await input(id, { date: "2027-08-31", items: { [slide]: 2 } }));
+    expect(moved.ok).toBe(true);
+    const after = await get(id);
+    expect([after.eventDate, after.status]).toEqual(["2027-08-24", "DELIVERED"]); // the date stays
+    expect(balanceDueCents(after)).toBeGreaterThan(0);
+  });
+
+  it("adding an item that is out of stock on the order's dates is blocked with a clear message", async () => {
+    const day = "2027-09-07";
+    await paidBooking([{ productId: castle, qty: 1 }], day); // the only castle
+    const id = await paidBooking([{ productId: slide, qty: 1 }], day);
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 1, [castle]: 1 } }));
+    expect(r).toMatchObject({ ok: false });
+    expect(r.message).toMatch(/^Not saved\. Not enough units available for .* The order was not changed\.$/);
+    expect((await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id))).map((l) => l.productId)).toEqual([slide]);
+  });
+
+  it("the difference can be recorded as Zelle", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-14");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    expect(await recordPaymentAction(id, (due / 100).toFixed(2), "zelle")).toEqual({ ok: true, message: "Payment recorded" });
+    const o = await get(id);
+    expect([balanceDueCents(o), o.paymentMethod]).toEqual([0, "zelle"]);
+  });
+
+  it("the order page shows Paid in full and the payment list; Record offers Zelle", () => {
+    const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
+    expect(page).toContain("data-paid-in-full>Paid in full</div>");
+    expect(page).toContain("data-payments");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('<option value="zelle">Zelle</option>');
+  });
+});
+
+describe("Services on an existing order and the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET)", () => {
+  it("the Owner's Services list: add, change the price, turn off; only services that are on are offered", async () => {
+    const { addCatalogService, listCatalog, updateCatalogService } = await import("@/lib/service-catalog");
+    const setup = await addCatalogService({ name: "Setup", price: "50.00", taxable: true }, null);
+    const gen = await addCatalogService({ name: "Generator", price: "40", taxable: false }, null);
+    await expect(addCatalogService({ name: "setup", price: "10", taxable: true }, null)).rejects.toThrow(/already on the list/);
+    await expect(addCatalogService({ name: "Free thing", price: "0", taxable: true }, null)).rejects.toThrow(/more than/);
+    await updateCatalogService(gen.id, { name: "Generator", price: "45.00", taxable: false, active: false }, null);
+    const on = await listCatalog({ activeOnly: true });
+    expect(on.map((c) => [c.name, c.priceCents])).toEqual([["Setup", 5000]]);
+    expect((await listCatalog()).find((c) => c.id === gen.id)).toMatchObject({ priceCents: 4500, active: false });
+    expect(setup.taxable).toBe(true);
+  });
+
+  it("adding Setup to a paid order: balance due is Setup's price plus its tax; paying by the link: Paid in full by itself", async () => {
+    const { listCatalog } = await import("@/lib/service-catalog");
+    const { addCatalogServiceAction } = await import("@/app/admin/(app)/orders/[id]/services-actions");
+    const setup = (await listCatalog({ activeOnly: true })).find((c) => c.name === "Setup")!;
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-21");
+    const before = await get(id);
+    expect(await addCatalogServiceAction(id, setup.id)).toEqual({ ok: true, message: "Setup added. The total and sales tax are updated." });
+    const after = await get(id);
+    const due = balanceDueCents(after);
+    const rate = Number(after.taxPercent);
+    expect(due).toBe(after.totalCents! - before.totalCents!);
+    expect(Math.abs(due - (5000 + Math.round(5000 * rate) / 100))).toBeLessThanOrEqual(1); // Setup + its tax (one tax line, to the cent)
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.reason === "Service added: Setup $50.00 (taxable) by Owner")).toBe(true);
+    await sendPayLinkAction(id);
+    await markPaid(id, due, "sola", `SVC-LINK-${id}`);
+    const paid = await get(id);
+    expect([paid.status, balanceDueCents(paid)]).toEqual(["CONFIRMED", 0]);
+  });
+
+  it("removing a paid service lowers the total and asks the refund question (nothing refunded by itself)", async () => {
+    const { listCatalog } = await import("@/lib/service-catalog");
+    const { addCatalogServiceAction, removeServiceAction } = await import("@/app/admin/(app)/orders/[id]/services-actions");
+    const { listServices } = await import("@/lib/order-services");
+    const setup = (await listCatalog({ activeOnly: true })).find((c) => c.name === "Setup")!;
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-09-28");
+    await addCatalogServiceAction(id, setup.id);
+    await markPaid(id, balanceDueCents(await get(id)), "sola", `SVC-PAY-${id}`);
+    const paidTotal = (await get(id)).totalCents!;
+    const [svc] = await listServices(id);
+    expect(svc.lockedAt).not.toBeNull(); // paid for
+    const r = await removeServiceAction(id, svc.id);
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect(r.refundCents).toBe(paidTotal - after.totalCents!);
+    expect(r.refundQuestion).toBe(`Refund $${(r.refundQuestionCents! / 100).toFixed(2)} to the card on file? This cannot be undone.`);
+    expect(after.refundedCents).toBe(0);
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.reason === "Service removed: Setup $50.00 by Owner")).toBe(true);
+  });
+
+  it("the Services page is Owner only, in the menu, and Edit Order shows Add Service", () => {
+    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner();");
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/services", Wrench, "Services", O]');
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-edit-services");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');
+  });
+});
+
+describe("Admin deep audit (Dec 1, 2026): a paid booking waiting for the added items' difference stays on Deliveries", () => {
+  it("after a payment link for the difference it still shows to drivers and can be marked delivered; an unpaid hold never shows", async () => {
+    const { toDeliver, onDeliveries } = await import("@/lib/delivery-stops");
+    const { markDoneAction } = await import("@/app/admin/deliveries/actions");
+    const { todayISO } = await import("@/lib/dates");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], todayISO());
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    await sendPayLinkAction(id);
+    const o = await get(id);
+    expect([o.status, o.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
+    expect([toDeliver(o), onDeliveries(o)]).toEqual([true, true]); // before the fix: off the Deliveries screen
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt))');
+    expect((await markDoneAction(id, "delivery")).ok).toBe(true);
+    expect((await get(id)).status).toBe("DELIVERED");
+    // an unpaid payment-link hold is never a stop
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 0, holdExpiresAt: new Date() })).toBe(false);
+    expect(toDeliver({ status: "PENDING_PAYMENT", paidCents: 500, holdExpiresAt: new Date() })).toBe(false);
+  });
+});
+
+
+describe("Admin deep audit (Dec 1, 2026): a day of a booking over several days keeps its date", () => {
+  it("moving the date is refused (nothing changes); changing its items still works", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-10-05");
+    await db.update(schema.orders).set({ paymentGroupId: id }).where(eq(schema.orders.id, id));
+    const moved = await editOrderAction(id, await input(id, { date: "2027-10-12" }));
+    expect(moved).toMatchObject({ ok: false });
+    expect(moved.message).toMatch(/booked together with other days/);
+    expect((await get(id)).eventDate).toBe("2027-10-05");
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 2 } }))).ok).toBe(true);
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): an item turned off in Catalog after it was booked", () => {
+  it("the order can still be edited: the item can be kept or lowered, never added to", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Edit Test Old", sortOrder: 2 }).returning();
+    const old = (await db.insert(schema.products).values({ categoryId: c.id, name: "Old Popcorn Machine", priceCents: 5000, quantity: 4, active: true }).returning())[0].id;
+    const id = await paidBooking([{ productId: slide, qty: 1 }, { productId: old, qty: 2 }], "2027-10-19");
+    await db.update(schema.products).set({ active: false }).where(eq(schema.products.id, old));
+    // a notes change sends the turned-off item back as it was: saved (before the fix: "no longer in the Catalog")
+    expect((await editOrderAction(id, await input(id, { notes: "Gate on the left." }))).ok).toBe(true);
+    // lowered: fine
+    expect((await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 1 } }))).ok).toBe(true);
+    // more of it: refused, nothing changes
+    const more = await editOrderAction(id, await input(id, { items: { [slide]: 1, [old]: 3 } }));
+    expect(more).toMatchObject({ ok: false, message: "Not saved. One of the items is no longer in the Catalog." });
+    const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id));
+    expect(lines.filter((l) => l.productId === old).reduce((n, l) => n + l.qty, 0)).toBe(1);
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("(turned off in Catalog)");
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): an edit while a payment link is open", () => {
+  it("says to send the link again when the total changed; not when nothing changed or no link is open", async () => {
+    const { createOrderWithItems: create } = await import("@/lib/orders");
+    const r = await create({ items: [{ productId: slide, qty: 1 }], eventDate: "2027-10-26", channel: "POS", status: "PENDING_PAYMENT", holdExpiresAt: new Date(Date.now() + 3600_000), customer: { name: "Link Open", phone: "+18455556999", address: ADDRESS } });
+    if (!r.ok) throw new Error("setup");
+    await ensurePriced(r.orderId);
+    const changed = await editOrderAction(r.orderId, await input(r.orderId, { items: { [slide]: 2 } }));
+    expect(changed.message).toBe(`Saved order number ${orderNumber(r.orderId)}. A payment link is open with the old amount: send the payment link again so the customer pays the new total.`);
+    const same = await editOrderAction(r.orderId, await input(r.orderId, { notes: "Side door." }));
+    expect(same.message).toBe(`Saved order number ${orderNumber(r.orderId)}.`);
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): the Edit Order page's total counts the order's services", () => {
+  it("items quote + services + their tax = the order's real total (to the cent)", async () => {
+    const { addService } = await import("@/lib/order-services");
+    const { quoteAction } = await import("@/app/admin/(app)/pos/actions");
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-02");
+    await addService(id, { name: "Setup", amount: "50.00", taxable: true }, null);
+    const o = await get(id);
+    const p = (await editPrefill(id))!;
+    expect([p.servicesCents, p.servicesTaxCents]).toEqual([5000, o.servicesTaxCents]);
+    const q = (await quoteAction({ date: p.date, items: p.items, phone: p.form.phone, address: p.form.address, thuSun: false }))!;
+    expect(Math.abs(q.totalCents! + p.servicesCents + p.servicesTaxCents - o.totalCents!)).toBeLessThanOrEqual(1);
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("quote.totalCents + (svc ? svc.cents + svc.tax : 0)");
+  });
+});
+
+describe("Deep audit (Dec 1, 2026): a Mutze Shabbos delivery time does not follow the order to a weekday", () => {
+  it("cleared on an ordinary day; any other time is kept", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-09");
+    await db.update(schema.orders).set({ deliveryTime: "Mutze Shabbos, delivery from 8:10 PM" }).where(eq(schema.orders.id, id));
+    expect((await editOrderAction(id, await input(id, { notes: "Moved from Mutze Shabbos." }))).ok).toBe(true);
+    expect((await get(id)).deliveryTime).toBeNull();
+    await db.update(schema.orders).set({ deliveryTime: "10:00 AM" }).where(eq(schema.orders.id, id));
+    await editOrderAction(id, await input(id, { notes: "Same day." }));
+    expect((await get(id)).deliveryTime).toBe("10:00 AM");
+  });
+});
+
+describe("Edit Order point 5 (Abraham, Nov 30, 10:05 PM ET): the extra charge is booked split like other bookings", () => {
+  it("the difference's Bookkeeping entry has its own rentals and sales tax parts, adding up to the amount", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-16");
+    await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    const due = balanceDueCents(await get(id));
+    await markPaid(id, due, "sola", `SPLIT-${id}`);
+    const [e] = (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, id))).filter((x) => x.ref === `SPLIT-${id}`);
+    expect(e.amountCents).toBe(due);
+    expect(e.rentalCents).toBeGreaterThan(0);
+    expect(e.taxCents).toBeGreaterThan(0);
+    expect(e.rentalCents + e.deliveryCents + e.taxCents + e.tipCents + e.servicesCents).toBe(due);
   });
 });

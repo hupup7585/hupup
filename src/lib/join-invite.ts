@@ -20,6 +20,15 @@ export function joinInviteText(template = JOIN_INVITE_DRAFT): string {
   return template.replace("{n}", String(PROMOS_PER_YEAR));
 }
 
+/** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the approved invite wording, as the Owner last saved it in Admin > Campaigns. */
+export const JOIN_INVITE_APPROVED = "Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.";
+export const JOIN_INVITE_MAX = 320;
+export async function joinInviteTemplate(): Promise<string> {
+  const { getSettings } = await import("@/lib/settings");
+  const t = String((await getSettings()).joinInviteText ?? "").trim();
+  return t || JOIN_INVITE_APPROVED;
+}
+
 type Candidate = { id: number; phone: string; smsOptOut: boolean; marketingOptIn: boolean; isTest: boolean; timeZone: string | null };
 
 /** Who may get the invitation: order-text consent, a confirmed or finished order, no promo decision ever (joined, declined, NOPROMO), no STOP, not a test entry, never invited. */
@@ -60,8 +69,9 @@ async function claim(phone: string): Promise<boolean> {
  * Daily job: send the invitation to eligible customers, once each, only during promo hours. Does nothing while
  * JOIN_INVITE_ON is false.
  */
-export async function sendJoinInvites(now = new Date(), on = JOIN_INVITE_ON, template = JOIN_INVITE_DRAFT): Promise<{ on: boolean; sent: number; skipped: number }> {
+export async function sendJoinInvites(now = new Date(), on = JOIN_INVITE_ON, templateIn?: string): Promise<{ on: boolean; sent: number; skipped: number }> {
   if (!on) return { on: false, sent: 0, skipped: 0 };
+  const template = templateIn ?? (await joinInviteTemplate()); // Q60: the wording saved in Admin
   const rows = await db
     .selectDistinct({
       id: schema.customers.id,

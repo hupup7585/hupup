@@ -83,16 +83,16 @@ const orderOf = async (sid: string) => (await db.select().from(schema.orders).wh
 const clean = (r: CallResult) => expect(r.problems, transcript(r)).toEqual([]);
 
 describe("card payment not confirmed: whole calls", () => {
-  it("(a) the payment line does not answer: the line, the items held, staff alerted; no key: the call ends", async () => {
+  it("(a) the payment line does not answer (Abraham, Dec 1, 2026): not a try, the retry line (press 1); a silent caller: asked twice, then the call ends; items still held", async () => {
     h.sms = [];
     const { r, sid, heard } = await cardCall("0302", { dial: "no-answer" });
     clean(r);
-    expect(heard, transcript(r)).toContain(LINE);
+    expect(heard, transcript(r)).toContain("We are sorry, your card did not go through. To try again, press 1.");
+    expect(heard).not.toContain(LINE);
     expect(r.ended).toBe("hangup");
     const o = await orderOf(sid);
     expect(o.status).toBe("PENDING_PAYMENT");
     expect(o.paidCents).toBe(0);
-    expect(h.sms.some((m) => m.body.startsWith("Card payment not confirmed"))).toBe(true);
   });
   it("(b) no clear answer, then approved on the second look: paid and confirmed, no alert", async () => {
     h.sms = [];
@@ -112,15 +112,15 @@ describe("card payment not confirmed: whole calls", () => {
     expect(heard).not.toContain(LINE);
     expect((await orderOf(sid)).paidCents).toBe(0);
   });
-  it("(d) nothing on the second look either: the line; key 1: the secure payment link by text", async () => {
+  it("(d) nothing on the second look either (Abraham, Dec 1, 2026): back to the retry line; key 1 = the payment line again", async () => {
     h.sms = [];
-    // stay on for the card, then key 1 on the line, then 1 = text the number calling
-    const { r, sid, heard } = await cardCall("0305", { keysAfter: [null, "1", "1", null, null] });
+    // stay on for the card, then key 1 on the retry line (the payment line again)
+    const { r, sid, heard } = await cardCall("0305", { keysAfter: [null, "1", null, null, null] });
     clean(r);
-    expect(heard, transcript(r)).toContain(LINE);
-    expect(heard).toContain("We just sent you your payment link");
+    expect(heard, transcript(r)).toContain("We are sorry, your card did not go through. To try again, press 1.");
+    expect(heard).not.toContain(LINE);
+    expect(r.steps.filter((x) => x.action.startsWith("phonepay-go")).length).toBeGreaterThanOrEqual(3); // the option, the try, the retry
     const o = await orderOf(sid);
-    expect(o.status).toBe("PENDING_PAYMENT");
     expect(o.paidCents).toBe(0);
   });
 });

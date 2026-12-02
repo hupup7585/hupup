@@ -16,8 +16,7 @@ import { formatPhone } from "@/lib/phone";
 export const VM_ACCESS_LIVE_APPROVED = true;
 /** Key 0 call-out and "call this person back" from (845) 777-7585: off on the live line until Abraham approves the price. */
 export const CALL_OUT_LIVE_APPROVED = false;
-/** Until a password is set (in Admin or by phone), this one works (Abraham, Nov 16, 2026). */
-export const VM_DEFAULT_PIN = "1234";
+/** Hotline deep check A item 13 (Abraham, Dec 1, 2026): no default password; access is refused until one is set. */
 export const VM_ACCESS_KEYS = "*74";
 /** Seconds allowed between the keys of star 7 4. */
 export const VM_ACCESS_KEY_GAP = 3;
@@ -67,7 +66,7 @@ export async function vmPinSet() {
 
 export async function checkVmPin(pin: string) {
   const h = await pinHash();
-  if (!h) return pin === VM_DEFAULT_PIN; // the default until a password is set
+  if (!h) return false; // item 13: no default password (1234 no longer works)
   return Boolean(pin && (await bcrypt.compare(pin, h)));
 }
 
@@ -144,9 +143,18 @@ export function callOutNumber(digits: string | null | undefined): string | null 
   return ten.length === 10 ? callbackNumber(`+1${ten}`) : null;
 }
 
-/** A number we may dial back: US or Canada, never premium 900 or 976. */
+/**
+ * Hotline A item 16 (Dec 2026): +1 area codes that are NOT the US or Canada (the Caribbean and Bermuda share +1; a call
+ * there is international and often a toll scam). US territories (Puerto Rico, the Virgin Islands, Guam) stay allowed.
+ */
+export const NON_US_CANADA_AREA_CODES = new Set([
+  "242", "246", "264", "268", "284", "345", "441", "473", "649", "658", "664", "721", "758", "767", "784", "809", "829", "849", "868", "869", "876",
+]);
+
+/** A number we may dial back: US or Canada, never premium 900 or 976, never a Caribbean or Bermuda +1 number. */
 export function callbackNumber(from: string | null | undefined): string | null {
-  if (!from || !/^\+1[2-9]\d{9}$/.test(from)) return null;
+  if (!from || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(from)) return null;
   if (/^\+1(900|976)/.test(from)) return null;
+  if (NON_US_CANADA_AREA_CODES.has(from.slice(2, 5))) return null;
   return from;
 }

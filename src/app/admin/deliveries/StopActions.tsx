@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { AlertTriangle, Camera, CheckCircle2, MessageSquareText, Phone, Truck } from "lucide-react";
-import { DELIVERY_TEMPLATES, type TemplateKey } from "@/lib/delivery-templates";
+import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
 import { markDoneAction, sendTemplateAction, stageAction, uploadPhotoAction } from "./actions";
 
 /** Shrink a phone photo to at most 1600 pixels on the long side, as a JPEG (keeps uploads small and inside the free tier). */
@@ -17,9 +17,12 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /** `labels`: the stage names in the Owner's words (Settings > Wording, Delivery stage names), from the server page. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string> }) {
+/** `choices`: the driver's list from Messages and triggers > Templates (order, on/off, the Owner's own); today's list if not given. */
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[] }) {
   const [problem, setProblem] = useState<string | null>(null);
-  const [tpl, setTpl] = useState<TemplateKey>(stop === "delivery" ? "on_the_way" : "pickup_reminder");
+  const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
+  const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
+  const [tpl, setTpl] = useState<string>(list.some((c) => c.key === first) ? first : (list[0]?.key ?? ""));
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -33,10 +36,10 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels 
           <span />
         )}
         <div className="flex gap-2">
-          <select className="input" value={tpl} onChange={(e) => setTpl(e.target.value as TemplateKey)} aria-label="Message to send">
-            {Object.entries(DELIVERY_TEMPLATES).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t.label}
+          <select className="input" value={tpl} onChange={(e) => setTpl(e.target.value)} aria-label="Message to send">
+            {list.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
               </option>
             ))}
           </select>

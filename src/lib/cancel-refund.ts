@@ -105,6 +105,8 @@ export async function confirmRefundOffer(orderId: number, amounts: { ref: string
     try {
       const r = await refundOrder(orderId, cents, userId, fetcher, "final", { ref: card.ref }); // a cancelled booking's refund is final (decision 88)
       out.refunded.push({ ref: card.ref, cents, refundId: r?.stripeRefundId ?? null });
+      // audit (Dec 1, 2026): this refund in the order's Status History too, with who and when, as the Refund box writes it
+      if (r) await (await import("@/lib/refund-anytime")).logRefundInHistory(orderId, r, card.provider, userId, mode === "cancel" ? "order cancelled" : "order changed");
     } catch (e) {
       out.failed.push({ ref: card.ref, cents, reason: e instanceof RefundError ? e.message : e instanceof Error ? e.message : String(e) });
     }

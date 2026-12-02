@@ -1,5 +1,8 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+import { eq } from "drizzle-orm";
+
 import { easternInput } from "@/lib/eastern-input";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
@@ -11,6 +14,7 @@ import { redirect } from "next/navigation";
 type R = { ok: boolean; message: string; id?: number };
 
 export async function setReadAction(id: number, read: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await setRead(id, read);
   revalidatePath("/admin", "layout");
@@ -41,8 +45,12 @@ export async function replyFileChunkAction(form: FormData): Promise<R> {
 
 export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null): Promise<R> {
   const s = await requireOwner();
+  // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
+  if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
   try {
+    const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: emailId, to: "", subject: "", body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
+    if (held) return held;
     const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.reply_sent" : "inbox.reply_failed", entityType: "inbox_email", entityId: String(emailId), after: { to: r.toAddress, subject: r.subject, files: fileIds.length } });
@@ -53,11 +61,38 @@ export async function sendReplyAction(emailId: number, body: string, fileIds: nu
   }
 }
 
+/**
+ * Q59 (Abraham, Dec 1, 2026): an info@ email typed during the Shabbos / Yom Tov pause (15 minutes before candle lighting
+ * until 10 minutes after havdalah) is held: saved as a scheduled email for the end of the pause, and sent by itself then.
+ * null = not the pause (send now).
+ */
+async function holdForPause(x: { draftId: number | null; replyToEmailId: number | null; forwardOf?: number | null; attachCatalog?: boolean; to: string; subject: string; body: string; fileIds: number[]; bodyHtml: string | null; userId: number | null }): Promise<R | null> {
+  const { staffPauseNow, heldNotice, HELD_LABEL } = await import("@/lib/staff-pause");
+  const p = await staffPauseNow();
+  if (!p.paused || !p.until) return null;
+  if (!x.body.trim()) return { ok: false, message: "Write your email first." };
+  if (!x.replyToEmailId) {
+    const { validAddress } = await import("@/lib/inbox");
+    if (!validAddress(x.to)) return { ok: false, message: "Enter one email address to send to." };
+    if (!x.subject.trim()) return { ok: false, message: "Write a subject first." };
+  }
+  const d = schema.inboxDrafts;
+  const values = { replyToEmailId: x.replyToEmailId, forwardOfEmailId: x.forwardOf ?? null, toAddress: x.to.trim(), subject: x.subject.trim(), body: x.body, bodyHtml: x.bodyHtml, fileIds: x.fileIds, attachCatalog: Boolean(x.attachCatalog), userId: x.userId, sendAt: p.until, sendError: HELD_LABEL, updatedAt: new Date() };
+  let id = x.draftId;
+  if (id) await db.update(d).set(values).where(eq(d.id, id));
+  else [{ id }] = await db.insert(d).values(values).returning({ id: d.id });
+  await db.insert(schema.auditLog).values({ userId: x.userId, action: "inbox.held_for_pause", entityType: "inbox_draft", entityId: String(id), after: { sendAt: p.until.toISOString(), reply: Boolean(x.replyToEmailId) } });
+  revalidatePath("/admin/inbox");
+  return { ok: true, message: heldNotice(p.until) };
+}
+
 /** Owner: a new email from info@ (not a reply), with attachments. */
 export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null): Promise<R> {
   const s = await requireOwner();
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   try {
+    const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: null, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), to, subject, body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
+    if (held) return held;
     const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.new_email_sent" : "inbox.new_email_failed", entityType: "inbox_reply", entityId: String(r.id), after: { to: r.toAddress, subject: r.subject, files: fileIds.length, catalog: Boolean(attachCatalog) } });
@@ -123,6 +158,7 @@ export async function saveDraftAction(input: { id?: number | null; to: string; s
 }
 
 export async function discardDraftAction(id: number): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Draft not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await discardDraft(id);
   revalidatePath("/admin/inbox");
@@ -131,6 +167,7 @@ export async function discardDraftAction(id: number): Promise<R> {
 
 /** The star on one email (list or reading view). */
 export async function toggleStarAction(id: number, on: boolean): Promise<R> {
+  if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], on ? "star" : "unstar");
   revalidatePath("/admin/inbox");
@@ -139,6 +176,7 @@ export async function toggleStarAction(id: number, on: boolean): Promise<R> {
 
 /** One click on a row (Abraham, Nov 16, 2026): Trash, or Restore from Trash. Trash only hides the email. */
 export async function trashOneAction(id: number, restore = false) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   await bulkEmails([id], restore ? "restore" : "trash");
   revalidatePath("/admin", "layout");
@@ -146,6 +184,7 @@ export async function trashOneAction(id: number, restore = false) {
 
 /** Discard a draft from the Drafts list (it stops showing; nothing was sent). */
 export async function discardDraftRowAction(id: number) {
+  if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await requireOwner();
   const { discardDraft } = await import("@/lib/inbox-folders");
   await discardDraft(id);
@@ -198,7 +237,7 @@ function schedulePreset(key: string): Date | null {
 /** Cancel a scheduled send: back to Drafts. */
 export async function unscheduleAction(form: FormData) {
   await requireOwner();
-  await unscheduleDraft(Number(form.get("id")));
+  if (isDbId(Number(form.get("id")))) await unscheduleDraft(Number(form.get("id"))); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin", "layout");
   redirect("/admin/inbox?f=drafts");
 }

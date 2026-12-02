@@ -8,6 +8,7 @@ import type { BillingInput } from "@/lib/billing-address";
 import { orderPath } from "@/lib/order-path";
 import { chargeCardNowAction } from "../orders/actions";
 import { refundAction } from "../orders/[id]/stripe-actions";
+import { chargeSavedCardAction } from "../owner-settings/saved-card/actions";
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -18,9 +19,10 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
  *   Sola's secure page for exactly that amount. The order page keeps the payment link and the other ways to pay.
  * - Items taken off: the refund question in Abraham's words (refundQuestion), Confirm runs the existing refund (Owner).
  */
-export default function EditMoneyPanel(props: { orderId: number; paidCents: number; chargeCents: number; refundCents: number; refundQuestion?: string; refundQuestionCents?: number; cardLast4: string | null; isOwner: boolean; deliveryAddress: string | null; homeAddress: string | null }) {
+export default function EditMoneyPanel(props: { orderId: number; paidCents: number; chargeCents: number; refundCents: number; refundQuestion?: string; refundQuestionCents?: number; cardLast4: string | null; isOwner: boolean; deliveryAddress: string | null; homeAddress: string | null; savedCardLast4?: string | null }) {
   const [pending, start] = useTransition();
-  const [ask, setAsk] = useState<"charge" | "refund" | null>(null);
+  const [ask, setAsk] = useState<"charge" | "refund" | "saved" | null>(null);
+  const [savedDone, setSavedDone] = useState(false);
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [card, setCard] = useState<{ url: string; cents: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
@@ -35,6 +37,37 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
           <button type="button" className="btn w-full" onClick={() => setAsk("charge")} data-edit-charge-button>
             Charge Card Now ({money(props.chargeCents)})
           </button>
+        )}
+        {/* Q23: Owner only, option On, a card saved on this booking: the exact amount, then the Owner's Confirm */}
+        {props.isOwner && props.savedCardLast4 !== undefined && props.savedCardLast4 !== null && !savedDone && !card && ask !== "saved" && (
+          <button type="button" className="btn-secondary w-full" onClick={() => setAsk("saved")} data-edit-saved-card-button>
+            Charge Saved Card Ending {props.savedCardLast4} ({money(props.chargeCents)})
+          </button>
+        )}
+        {ask === "saved" && (
+          <div role="alertdialog" aria-label="Confirm saved card charge" className="space-y-2" data-edit-saved-card-confirm>
+            <p className="font-bold">{`Charge ${money(props.chargeCents)} to the saved card ending ${props.savedCardLast4} for the added items?`}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-dark !py-1.5"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await chargeSavedCardAction(props.orderId, props.chargeCents);
+                    setMsg(r);
+                    if (r.ok) setSavedDone(true);
+                    setAsk(null);
+                  })
+                }
+              >
+                Confirm
+              </button>
+              <button type="button" className="btn-ghost !py-1.5" disabled={pending} onClick={() => setAsk(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
         {ask === "charge" && !card && (
           <div role="alertdialog" aria-label="Confirm charge" className="space-y-2" data-edit-charge-confirm>
@@ -70,8 +103,8 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
             <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents} />
           </>
         )}
-        {msg && !msg.ok && <p className="font-semibold text-coral-dark">{msg.message}</p>}
-        <Link className="underline" href={orderPath(props.orderId)}>Open Order for a Payment Link or Another Way to Pay</Link>
+        {msg && <p className={`font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
+        <Link className="underline" href={orderPath(props.orderId)}>Open order for a payment link or another way to pay</Link>
       </div>
     );
 
@@ -103,7 +136,7 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
             </div>
           </div>
         )}
-        {!props.isOwner && <p>The Owner can refund it on the order page.</p>}
+        {!props.isOwner && <p>Refund it with the refund box on the order page (the Owner, or a Secretary the Owner allowed to refund).</p>}
         {msg && <p className={`font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`}>{msg.message}</p>}
         <Link className="underline" href={orderPath(props.orderId)}>Open Order</Link>
       </div>

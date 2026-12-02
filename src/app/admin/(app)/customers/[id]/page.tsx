@@ -134,10 +134,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {orders.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <Link href={orderPath(o.id)} className="flex items-center gap-2 font-semibold hover:underline">
-                  {orderNumber(o.id)} <StatusBadge status={o.status} />
+                  {orderNumber(o.id)} <StatusBadge status={o.status} paidCents={o.paidCents} />
                 </Link>
                 <span className="text-sm text-muted">
-                  <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : "Booked in person"}
+                  <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"}
                   {showMoney && ` · ${payState(o).label}`}
                 </span>
                 {/* Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time; logged on the order */}

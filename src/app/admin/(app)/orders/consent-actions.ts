@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
@@ -21,6 +23,7 @@ export type ConsentActionResult = { ok: boolean; message: string };
  * Restricted to signed-in Owner/Secretary accounts (not Delivery). Every attempt is written to the audit log.
  */
 export async function recordStaffConsentAction(orderId: number, form: { scope: ConsentScope; response: StaffResponse; disclosureRead: boolean; timeZone?: string }): Promise<ConsentActionResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const session = await requireAdmin();
   if (session.userId) {
     const [user] = await db.select({ role: schema.adminUsers.role, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, session.userId)).limit(1);

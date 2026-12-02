@@ -20,10 +20,10 @@ import type { SolaTxn } from "@/lib/sola-phonepay";
 export const AUTO_FROM = new Date("2026-11-30T00:15:00Z"); // Nov 29, 2026, 7:15 PM ET
 /*
  * Hark for Abraham, Nov 30, 2026, 10:13 / 10:21 PM ET ("paid orders stay Awaiting payment"): every approved Sola sale of
- * one of our orders that is not on its order is now recorded by the sweep, also the ones from before AUTO_FROM (the
- * hourly job looks back CATCH_UP_DAYS). Never a charge, void or refund: only Sola's own approved sales are recorded,
- * once each (by Sola reference). Orders being recorded by hand are never recorded by the sweep: 1094 and 1097 (Hark,
- * Nov 29, 7:12 PM), 1100 and 1101 (Hark, Nov 30, 10:21 PM).
+ * one of our orders from AUTO_FROM on that is not on its order is recorded by the sweep. Sales from before AUTO_FROM are
+ * only listed (Admin > System status) for Hark to record by hand (Hark, Dec 1, 2026: kept as the Nov 29 rule); the
+ * hourly job looks back CATCH_UP_DAYS so every one of them is listed. Never a charge, void or refund. Orders being
+ * recorded by hand are never recorded by the sweep: 1094 and 1097 (Hark, Nov 29, 7:12 PM), 1100 and 1101 (Nov 30).
  */
 export const HAND_RECORDED_ORDERS = new Set([94, 97, 100, 101]); // order numbers 1094, 1097, 1100, 1101
 export const LOOK_BACK_DAYS = 14;
@@ -52,7 +52,7 @@ export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
     .map((t) => {
       const id = orderIdFromInvoice(t.invoice)!;
       const o = orders.get(id);
-      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
+      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: t.at >= AUTO_FROM && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }

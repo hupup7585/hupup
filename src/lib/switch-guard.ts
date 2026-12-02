@@ -9,7 +9,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
  * PhonePay or the Stripe card provider needs a fresh code sent to the Owner's own phone (and email when set up) plus a
  * typed confirmation, so nobody turns on something that costs money or records callers by a stray click or on a
  * device left signed in. Turning them OFF is never blocked. The check runs only while the Owner switch
- * "sensitiveSwitchGuard" is on (it starts off until Abraham approves the screenshots).
+ * "sensitiveSwitchGuard" is on: locked on since Q62 (Abraham, Dec 1, 2026, 10:32 PM ET), it cannot be switched off.
  */
 export const SENSITIVE_SWITCHES = {
   callRecording: { label: "call recording", phrase: "TURN ON CALL RECORDING" },
@@ -55,7 +55,7 @@ export async function requestSwitchCode(userId: number | null, sw: SensitiveSwit
   const email = config.adminEmail() ? await sendEmail(config.adminEmail(), `${BUSINESS_NAME} Admin code`, text, [], { record: false }).catch(() => ({ sent: false })) : { sent: false };
   await db.insert(schema.auditLog).values({ userId, action: "settings.switch_code_sent", entityType: "settings", entityId: sw, after: { sms: sms.sent, email: email.sent } });
   const dev = "dev" in sms && sms.dev ? code : undefined;
-  if (!sms.sent && !email.sent && !dev) return { ok: false, message: "The code could not be sent (texting and email are not set up). Ask Hark to turn the safety check off on All settings meanwhile." };
+  if (!sms.sent && !email.sent && !dev) return { ok: false, message: "The code could not be sent (texting and email are not set up). Set up texting or email to the Owner first." };
   return { ok: true, message: `A code was sent to the Owner's ${sms.sent ? "phone" : "email"}. It works for ${TTL_MIN} minutes.`, devCode: dev };
 }
 

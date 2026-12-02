@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { requireOwner } from "@/lib/auth";
 import { parseDirectoryCsv } from "@/lib/directory-list";
 import { formatPhone } from "@/lib/phone";
@@ -91,6 +93,7 @@ export async function addDirectoryNameAction(form: FormData, allowShared = false
 
 /** Owner only: removes one entry added with Add a name (a test entry, or a mistake). Audited. */
 export async function removeDirectoryNameAction(id: number): Promise<{ ok: boolean }> {
+  if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const me = await requireOwner();
   const { removeDirectoryEntry } = await import("@/lib/directory");
   const ok = await removeDirectoryEntry(id);
@@ -128,6 +131,7 @@ export async function sheetRowsAction(): Promise<SheetRowT[]> {
 
 /** One cell, or a pasted row. A phone number already in the directory comes back with sharedWith, nothing saved. */
 export async function saveCellsAction(id: number, cells: Partial<Record<SheetKeyT, string>>, allowShared = false): Promise<{ ok: boolean; row?: SheetRowT; error?: string; sharedWith?: string[] }> {
+  if (!isDbId(id)) return { ok: false, error: "Not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const me = await requireOwner();
   try {
     const { saveCells } = await import("@/lib/directory-sheet");
@@ -153,6 +157,7 @@ export async function insertRowAction(where: { at: "end" } | { at: "above" | "be
 
 /** Delete; the deleted entry comes back (as a token) so Undo can restore it exactly. */
 export async function deleteRowAction(id: number): Promise<{ ok: boolean; undo?: string }> {
+  if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const me = await requireOwner();
   try {
     const { deleteRow } = await import("@/lib/directory-sheet");

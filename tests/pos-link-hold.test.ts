@@ -11,7 +11,9 @@ describe("New booking payment link hold", () => {
     // Batch 4 (Nov 25, 2026): the Admin hold is its own setting, default 25, used for the hold and both messages
     expect(a).toContain('const holdMin = await linkHoldMinutes("admin")');
     expect(a).toContain("minutesFromNow(holdMin)");
-    expect(a).toContain("Pay securely within ${holdMin} minutes to confirm: ${link}");
+    // New plan item 33 (Dec 2, 2026): the words are the Owner's (Settings > Wording), filled with the same hold time
+    expect(a).toContain("minutes: holdMin, link");
+    expect(readFileSync("src/lib/customer-words.ts", "utf8")).toContain("Pay securely within {minutes} minutes to confirm: {link}");
     expect(a).toContain("held for ${holdMin} minutes");
     expect(a).not.toMatch(/2 hours|minutesFromNow\(60\)/);
   });

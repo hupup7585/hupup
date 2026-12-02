@@ -43,8 +43,11 @@ describe("Deep check Nov 30 (06:15 merge, item 25): decline resets the add-3 cou
     } finally {
       vi.useRealTimers();
     }
+    // Q17 (Abraham, Dec 1, 2026, 10:54 PM ET): the decline adds its 5 minutes once per link but no longer gives the presses
+    // back (the decline seen on day A counts for the whole link)
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, a.id)))[0].holdExpiresAt!.getTime()).toBe(at(21).getTime());
     const again = await addMinutesOffer(link, at(20.5));
-    expect(again.usesLeft).toBe(2); // the decline gave the 2 uses back
-    expect(again.show).toBe(true);
+    expect(again.usesLeft).toBe(0);
+    expect(again.show).toBe(false);
   });
 });

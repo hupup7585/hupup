@@ -47,10 +47,12 @@ describe("B2: the closed greeting says Mutze Shabbes for an opening on Saturday 
     expect(t).toContain("we will be open again on Mutze Shabbes at 8:15 PM.");
     expect(t).not.toMatch(/Saturday/);
   });
-  it("the Yom Tov cut-off line is never used for a Saturday night ('{day} night' would say 'Saturday night')", async () => {
+  it("the Yom Tov cut-off line ('{day} night') is never used now: the closing line names the day as Mutze Shabbes on a Saturday evening", async () => {
+    // since the closing line (Abraham, Dec 1, 2026, 11:35 PM ET) the cut-off plays closing_line / yt_closing_line only
     const { readFileSync } = await import("node:fs");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toMatch(/cut\.reason === "Yom Tov" && !opensSaturday && untilDay !== "Saturday"/);
+    expect(flow).not.toContain('sp(vr, ctx, "yomtov_cutoff_saved"');
+    expect(flow).toMatch(/return `\$\{reopenDay\(end\)\}\$\{long\.slice/);
   });
 });
 

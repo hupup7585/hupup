@@ -145,8 +145,10 @@ describe("Abraham U checks", () => {
     expect(isCurrentStop({ status: "CONFIRMED", eventDate: "2026-11-20", pickupDate: "2026-11-22" }, now)).toBe(false);
     expect(isCurrentStop({ status: "CANCELLED", eventDate: "2026-11-08", pickupDate: "2026-11-09" }, now)).toBe(false);
     const a = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
-    expect(a).toContain("const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined"); // S37: the approved list only
-    expect(a).toContain("body: await deliveryTextBody(key)"); // the approved list's words as the Owner set them on Settings > Wording, never from the browser
+    // S37: the approved list only (new plan item 33, Dec 2, 2026: or the Owner's own approved driver texts, and only if on)
+    expect(a).toContain('Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key as TemplateKey] : undefined');
+    expect(a).toContain("const t = builtin && (await builtinDriverOn(key as TemplateKey)) ? builtin : custom;");
+    expect(a).toContain("body: custom ? custom.text : await deliveryTextBody(key as TemplateKey)"); // the approved words as the Owner set them, never from the browser
     expect(a).toContain("phone: textTo"); // the order's own text number (Nov 25, 2026), else the customer's phone
     expect(a).toContain("full.order.textPhone || full.customer?.phone");
     expect(a).toContain('staff.role === "delivery" && (!isCurrentStop(full.order) || !hasAnyStop(full.order, staff.userId))');

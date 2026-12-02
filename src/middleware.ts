@@ -17,7 +17,10 @@ export function middleware(req: NextRequest) {
   }
   // "Keep this device signed in" (Abraham, Nov 29, 2026): browsers end any cookie after 400 days, so a kept session's
   // cookie is given a fresh 400 days on each Admin visit; it then lasts until signed out or removed (checked server-side)
-  const res = NextResponse.next();
+  // roles and permissions (Abraham, Dec 1, 2026): the server checks the screen being opened against the person's ticks
+  const fwd = new Headers(req.headers);
+  fwd.set("x-admin-path", pathname);
+  const res = NextResponse.next({ request: { headers: fwd } });
   if (req.cookies.get("hup_keep")?.value === "1") {
     const opts = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: 400 * 86_400 };
     res.cookies.set("hup_admin", req.cookies.get("hup_admin")!.value, opts);

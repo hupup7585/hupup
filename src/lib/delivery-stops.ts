@@ -1,9 +1,21 @@
 import { addDays, todayISO } from "@/lib/dates";
 
+/**
+ * Admin deep audit (Dec 1, 2026): a booked order still to be delivered. Confirmed, or a booking already partly paid that
+ * waits for the rest with no hold end time (items added after it was paid and a payment link sent for the difference;
+ * deep check V43). Such a booking keeps its items, so it must stay on the Deliveries screen and can be delivered like a
+ * pay-on-delivery order; an unpaid hold (with an end time) never shows.
+ */
+export function toDeliver(o: { status: string; paidCents?: number | null; holdExpiresAt?: Date | string | null }): boolean {
+  return o.status === "CONFIRMED" || (o.status === "PENDING_PAYMENT" && (o.paidCents ?? 0) > 0 && !o.holdExpiresAt);
+}
+/** A stop on the Deliveries screen: still to deliver, delivered, or picked up. */
+export const onDeliveries = (o: { status: string; paidCents?: number | null; holdExpiresAt?: Date | string | null }) => toDeliver(o) || o.status === "DELIVERED" || o.status === "PICKED_UP";
+
 /** Is this order one of the current delivery or pickup stops (today, or yesterday's late stop)? */
-export function isCurrentStop(o: { status: string; eventDate: string | null; pickupDate: string | null }, now = new Date()): boolean {
+export function isCurrentStop(o: { status: string; eventDate: string | null; pickupDate: string | null; paidCents?: number | null; holdExpiresAt?: Date | string | null }, now = new Date()): boolean {
   const days = [todayISO(now), addDays(todayISO(now), -1)];
-  return ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status) && (days.includes(o.eventDate ?? "") || days.includes(o.pickupDate ?? ""));
+  return onDeliveries(o) && (days.includes(o.eventDate ?? "") || days.includes(o.pickupDate ?? ""));
 }
 
 /**

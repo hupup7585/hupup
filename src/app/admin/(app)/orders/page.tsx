@@ -4,12 +4,13 @@ import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { abandonedCartCount, listOrders } from "@/lib/admin-queries";
+import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { orderNumber } from "@/lib/orders";
 import { StatusBadge, STATUS_LABEL } from "@/components/StatusBadge";
 import { ORDER_STATUSES } from "@/lib/db/schema";
+import { db, schema } from "@/lib/db";
 import DualDate from "@/components/DualDate";
 import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
@@ -17,11 +18,12 @@ import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
 import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
 import { saveCsvColumnsAction } from "./csv-actions";
+import { mutzeTimeLabel, staffDeliveryDay } from "@/lib/mutze-night";
 
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string; placedBy?: string; cancelled?: string }>;
 }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
@@ -30,11 +32,18 @@ export default async function OrdersPage({
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
   const sp = await searchParams;
   const status = sp.status || "ALL";
-  const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to });
+  const showCancelled = sp.cancelled === "1"; // Q70: cancelled orders are hidden until "Show Cancelled" is ticked
+  const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to, placedBy: sp.placedBy, showCancelled });
+  // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line, the Owner and each staff member
+  const { placedBy, NOT_RECORDED } = await import("@/lib/placed-by");
+  const { OWNER_FULL_NAME } = await import("@/lib/config");
+  const staffList = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name, role: schema.adminUsers.role }).from(schema.adminUsers).orderBy(schema.adminUsers.name);
   // Admin bugs 2 and 12 (Nov 24, 2026): the count, and how many abandoned phone carts "All" leaves out
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
+  const hiddenCancelled = status === "ALL" && !sp.q && !showCancelled ? await hiddenCancelledCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
+  const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -62,21 +71,35 @@ export default async function OrdersPage({
           </form>
         </details>
       )}
-      <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+      <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <input name="q" defaultValue={sp.q} placeholder="Name, phone, address or order number" className="input" />
         <select name="status" defaultValue={sp.status || "ALL"} className="input">
-          <option value="ALL">All (Except Abandoned Carts)</option>
+          <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
           ))}
         </select>
+        <select name="placedBy" defaultValue={sp.placedBy || ""} className="input" aria-label="Placed By" data-placed-by-filter>
+          <option value="">Anyone</option>
+          <option value="web">Website</option>
+          <option value="phone">Phone Line</option>
+          <option value="owner">{OWNER_FULL_NAME} (Owner)</option>
+          {staffList.map((u) => (
+            <option key={u.id} value={`staff:${u.id}`}>{u.name} ({u.role === "owner" ? "Owner" : u.role === "secretary" ? "Secretary" : "Delivery"})</option>
+          ))}
+          <option value="none">{NOT_RECORDED}</option>
+        </select>
         <input type="date" name="from" defaultValue={sp.from} className="input" aria-label="From event date" />
         <input type="date" name="to" defaultValue={sp.to} className="input" aria-label="To event date" />
         <button className="btn-dark">Filter</button>
+        <label className="flex items-center gap-2 text-sm sm:col-span-6" data-show-cancelled>
+          <input type="checkbox" name="cancelled" value="1" defaultChecked={showCancelled} /> Show Cancelled
+        </label>
       </form>
       <p className="mb-2 text-sm text-muted" data-order-count>
         <b className="text-navy">{list.length}</b> {list.length === 1 ? "order" : "orders"}
+        {hiddenCancelled > 0 && <span data-hidden-cancelled> · {hiddenCancelled} cancelled {hiddenCancelled === 1 ? "order" : "orders"} not shown (tick Show Cancelled to see them)</span>}
         {hidden > 0 && <> · {hidden} abandoned phone {hidden === 1 ? "cart" : "carts"} not shown (cancelled before a customer was given; choose Cancelled to see them)</>}
       </p>
       <div className="card overflow-x-auto p-4">
@@ -84,7 +107,7 @@ export default async function OrdersPage({
           <thead>
             <tr>
               {/* the column names in the Owner's words (Settings > Wording, Orders list column names) */}
-              {["number", "customer", "dates", "items", "channel", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
+              {["number", "customer", "dates", "items", "channel", "placedBy", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -96,9 +119,15 @@ export default async function OrdersPage({
                   <div className="text-xs text-muted">{formatPhone(o.customer_phone)}</div>
                   {o.unit_not_verified && <div data-unit-not-verified className="mt-1 inline-block rounded bg-sun px-1.5 text-xs font-bold text-navy">Unit not verified</div>}
                 </td>
-                <td className="td whitespace-nowrap"><DualDate yi iso={o.event_date} style="short" /><div className="text-xs text-muted">→ <DualDate yi iso={o.pickup_date} style="short" /></div></td>
+                {/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): under the Saturday, with "Mutze Shabbos, 12:15 AM" */}
+                <td className="td whitespace-nowrap">
+                  <DualDate yi iso={staffDeliveryDay(o.event_date, o.delivery_time, mutzeCutoff)} style="short" />
+                  {mutzeTimeLabel(o.event_date, o.delivery_time, mutzeCutoff) && <div className="text-xs font-semibold text-navy" data-mutze-time>{mutzeTimeLabel(o.event_date, o.delivery_time, mutzeCutoff)}</div>}
+                  <div className="text-xs text-muted">→ <DualDate yi iso={o.pickup_date} style="short" /></div>
+                </td>
                 <td className="td">{o.items}</td>
-                <td className="td">{o.channel === "PHONE" ? "Phone" : "In person"}</td>
+                <td className="td">{o.channel === "PHONE" ? "Phone" : o.channel === "WEB" ? "Website" : "In person"}</td>
+                <td className="td text-xs" data-placed-by-cell>{placedBy({ channel: o.channel, createdByRole: o.created_by_role ?? null, createdByName: o.created_by_name ?? null, createdByStaffId: o.created_by_staff_id ?? null }, o.caller_phone ?? null)}</td>
                 <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}</td>
                 <td className={`td ${o.paid_cents >= (o.total_cents ?? o.subtotal_cents) && o.subtotal_cents > 0 ? "text-mint font-bold" : "text-muted"}`}>
                   {payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).state}
@@ -125,7 +154,7 @@ export default async function OrdersPage({
               </tr>
             ))}
             {list.length === 0 && (
-              <tr><td colSpan={8} className="py-10 text-center text-muted">No orders match.</td></tr>
+              <tr><td colSpan={9} className="py-10 text-center text-muted">No orders match.</td></tr>
             )}
           </tbody>
         </table>

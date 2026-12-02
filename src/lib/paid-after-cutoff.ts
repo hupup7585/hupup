@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
  * emails the Owner after havdalah). Here: the red tag and its explanation in Admin, and the Owner's Confirm / Cancel.
  */
 export const PAID_AFTER_CUTOFF_REASON = "paid_after_cutoff";
-export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbos cut-off - Owner review";
+export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbos cut-off – Owner review";
 export const PAID_AFTER_CUTOFF_EXPLAIN = "This customer paid after our Shabbos or Yom Tov closing time. Please review before confirming.";
 
 /** The reason saved with NEEDS_ATTENTION (the reason itself, or a reason that starts with it). */
@@ -128,4 +128,16 @@ export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fie
     }
   }
   return true;
+}
+
+/**
+ * Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): a phone card payment (Sola PhonePay or Stripe) that still finishes after the
+ * Shabbos / Yom Tov cut-off is flagged for the Owner's review, the same as a payment-link payment (before the customer's
+ * "payment received" messages, which wait for the Owner's Confirm). Only the days that were waiting for it.
+ */
+export async function flagPhonePaidAfterCutoff(dayIds: number[], cents: number, ref: string | null, paidAt: Date): Promise<boolean> {
+  return flagIfPaidAfterCutoff(dayIds, cents, ref ? { xRefNum: ref } : {}, paidAt).catch((e: Error) => {
+    console.error("[phone pay] paid after cut-off check failed", e.message);
+    return false;
+  });
 }

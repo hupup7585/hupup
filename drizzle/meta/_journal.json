@@ -806,6 +806,41 @@
       "when": 1795990000000,
       "tag": "0114_refund_balance_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796000000000,
+      "tag": "0115_service_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796010000000,
+      "tag": "0116_placed_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796020000000,
+      "tag": "0117_service_additional_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796030000000,
+      "tag": "0118_order_numbers_11001",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796040000000,
+      "tag": "0119_staff_roles",
+      "breakpoints": true
     }
   ]
 }

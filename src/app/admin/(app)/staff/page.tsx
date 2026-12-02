@@ -7,6 +7,8 @@ import { AddStaffForm, OwnerUsernameForm, StaffRowActions } from "./StaffForms";
 import { getSettings } from "@/lib/settings";
 import { SimpleStaff } from "./SimpleStaff";
 import { DevicesSection } from "./DevicesSection";
+import { RolesSection, type PersonRow } from "./RolesSection";
+import { ACTIONS, SECTIONS } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +33,39 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   // Sign-in locks (Hark for Abraham, Dec 1, 2026): the 24-hour code lock (drivers' only way in) or the password lock
   const { codeLockedUntil } = await import("@/lib/auth");
   const codeLocks = new Map(await Promise.all(users.map(async (u) => [u.id, await codeLockedUntil(u.phone)] as const)));
+  // Refund anytime (Nov 30, 2026): which Secretaries the Owner allowed to refund (no row = not allowed, as today)
+  const refundRows = await db.select().from(schema.userPermissionOverrides);
+  const allowedToRefund = new Set(refundRows.filter((r) => r.permission === "refunds" && r.allowed).map((r) => r.userId));
+  // Roles and permissions (Abraham, Dec 1, 2026): the roles, each person's role and own changes
+  const { can, listRoles } = await import("@/lib/staff-perms");
+  const roles = (await listRoles()).map((r) => ({ id: r.id, name: r.name, preset: r.preset, perms: r.perms ?? [] }));
+  const [canRoles, canStaff] = await Promise.all([can(me, "action:manageRoles"), can(me, "action:manageStaff")]);
+  const people: PersonRow[] = users
+    .filter((u) => u.role !== "owner")
+    .map((u) => {
+      const own = Object.fromEntries(refundRows.filter((r) => r.userId === u.id).map((r) => [r.permission, r.allowed]));
+      const roleName = roles.find((r) => (u.roleId ? r.id === u.roleId : r.preset === u.role))?.name ?? u.role;
+      return { id: u.id, name: u.name, kind: u.role, roleId: u.roleId, overrides: own, email: u.email, hasPin: Boolean(u.pinHash), roleName };
+    });
+  const rolesSection = (
+    <Section title="Roles and Permissions">
+      <RolesSection roles={roles} screens={SECTIONS.map(({ key, label, group }) => ({ key, label, group }))} actions={ACTIONS} people={people} canRoles={canRoles} canStaff={canStaff} />
+    </Section>
+  );
+  // Q55 (Abraham, Dec 1, 2026): who lifted each person's sign-in lock last, and when
+  const { desc, eq: eqOp } = await import("drizzle-orm");
+  const lifts = await db.select({ entityId: schema.auditLog.entityId, by: schema.auditLog.userId, at: schema.auditLog.createdAt }).from(schema.auditLog).where(eqOp(schema.auditLog.action, "staff.lockout_lifted")).orderBy(desc(schema.auditLog.createdAt)).limit(500);
+  const nameOf = (id: number | null) => (id ? (users.find((x) => x.id === id)?.name ?? "Staff") : n.owner);
+  const lastLift = new Map<number, string>();
+  for (const l of lifts) {
+    const id = Number(l.entityId);
+    if (!lastLift.has(id)) lastLift.set(id, `Sign-in lock last lifted by ${nameOf(l.by)} on ${l.at.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })} ET.`);
+  }
+  const tries = await (await import("@/lib/auth")).signInTryLimits();
   const lockedNow = (u: (typeof users)[number]) => Boolean(codeLocks.get(u.id)) || Boolean(u.lockedUntil && u.lockedUntil > new Date());
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
   if ((await searchParams).new === "1") {
-    const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId }));
+    const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId, locked: lockedNow(u), canRefund: allowedToRefund.has(u.id), liftedNote: lastLift.get(u.id) ?? null }));
     return (
       <div className="w-full space-y-6">
         <PageHeader title="Staff" subtitle="Who can sign in to Admin, and what they can do." />
@@ -47,16 +78,19 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         </details>
-        <DevicesSection />
+        {rolesSection}
+        {me.role === "owner" && <DevicesSection />}
       </div>
     );
   }
   return (
     <div className="w-full space-y-6">
       <PageHeader title="Staff" subtitle="Accounts are deactivated, never deleted. Deactivating signs the person out everywhere." />
-      <Section title="Your Sign-in Username">
-        <OwnerUsernameForm initial={settings.ownerUsername} />
-      </Section>
+      {me.role === "owner" && (
+        <Section title="Your Sign-in Username">
+          <OwnerUsernameForm initial={settings.ownerUsername} />
+        </Section>
+      )}
       <Section title="Add a Staff Member">
         <AddStaffForm />
       </Section>
@@ -75,14 +109,19 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                   {u.googleEmail && <Badge tone="muted">Google Sign-in</Badge>}
                   {lockedNow(u) && <Badge tone="alert">Locked</Badge>}
                 </div>
+                {lastLift.get(u.id) && <div className="mt-1 text-sm text-muted" data-last-lift>{lastLift.get(u.id)}</div>}
               </div>
-              <StaffRowActions userId={u.id} role={u.role} active={u.active} username={u.username} googleEmail={u.googleEmail} locked={lockedNow(u)} />
+              <StaffRowActions userId={u.id} role={u.role} active={u.active} username={u.username} googleEmail={u.googleEmail} locked={lockedNow(u)} canRefund={allowedToRefund.has(u.id)} />
             </li>
           ))}
         </ul>
       </Section>
+      <p className="text-sm text-muted" data-sign-in-tries>
+        Sign-in locks after {tries.password} wrong passwords in a row (for 15 minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in <a className="underline" href="/admin/config?q=sign-in">All Settings, Sign-in</a>.</>}
+      </p>
+      {rolesSection}
       {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
-      <DevicesSection />
+      {me.role === "owner" && <DevicesSection />}
       <Section title="What Each Role Can Do">
         <table className="w-full text-sm" data-staff-permissions>
           <thead>

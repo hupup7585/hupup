@@ -89,7 +89,8 @@ describe("holiday weeks: whole calls", () => {
   });
   it("Shabbes into Yom Tov (Shavuos, Sat May 19, 2029): a Friday booking crossing the cut-off is saved; Saturday night is still closed; the pay link stays closed until Yom Tov ends", async () => {
     const candles = erevCandleLighting("2029-05-18")!;
-    at(new Date(candles.getTime() - 19 * 60_000).toISOString());
+    // the closing line (Abraham, Dec 1, 2026): the cut-off is 1 minute before candle lighting; the call crosses it
+    at(new Date(candles.getTime() - 4 * 60_000).toISOString()); // the item is added before it, checkout crosses it
     const r = await run("h-shabbes-yt", ["1", "1", "1", null, "1", "0522", "1", ...CHECK, null, null], { sid: "CAshabbesYT", from: "+18455551529" });
     ok(r);
     expect(r.ended).toBe("hangup");
@@ -107,10 +108,12 @@ describe("holiday weeks: whole calls", () => {
     expect(c).not.toBeNull();
     expect(c!.lines.join(" ")).not.toMatch(/Saturday night/);
     const ends = bookingLock(new Date(candles.getTime() + 60_000)).opensAt!;
-    expect(await paymentsClosed(new Date(ends.getTime() - 60_000))).not.toBeNull();
-    // Q41 (Abraham, Nov 30, 2026, 10:26 PM ET): Shabbes and Yom Tov back to back: the next working day at business hours
-    expect(await paymentsClosed(ends)).not.toBeNull();
-    expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2029-05-22");
+    // Q21 (Abraham, Dec 1, 2026, 11:01 PM ET): back to back, only after the last day: right when Yom Tov ends Monday
+    // night (Rabbeinu Tam; the phone opens 2 minutes later), for two hours
+    const rt = new Date(ends.getTime() - 2 * 60_000);
+    expect(await paymentsClosed(new Date(rt.getTime() - 60_000))).not.toBeNull();
+    expect(c!.reopens!.getTime()).toBe(rt.getTime());
+    expect(c!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2029-05-21");
     expect(await paymentsClosed(c!.reopens!)).toBeNull();
   });
 });

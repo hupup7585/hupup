@@ -23,7 +23,8 @@ export async function liveRefundsOn(): Promise<boolean> {
   return s.liveRefundsOn === true || s.liveRefundsOn === "true";
 }
 
-export type Provider = "stripe" | "sola";
+export type CardProvider = "stripe" | "sola";
+export type Provider = CardProvider | "cash" | "check";
 type Ord = typeof schema.orders.$inferSelect;
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -40,7 +41,7 @@ async function orderById(id: number): Promise<Ord | null> {
 }
 
 /** The payment to refund: Stripe payment ID or Sola transaction ref (the first order of a group holds it). */
-export async function paymentRef(o: Ord): Promise<{ provider: Provider; ref: string } | null> {
+export async function paymentRef(o: Ord): Promise<{ provider: CardProvider; ref: string } | null> {
   const lead = !o.stripePaymentId && !o.solaRefNum && o.paymentGroupId ? await orderById(o.paymentGroupId) : null;
   const src = lead ?? o;
   if (o.paymentMethod === "stripe" && src.stripePaymentId) return { provider: "stripe", ref: src.stripePaymentId };
@@ -70,7 +71,7 @@ export function refundable(o: Ord) {
  * Stripe reference) decide: the latest card payment, at most its own amount and never more than the card money still
  * not refunded. A payment group, or an order with no such entries, works as before.
  */
-export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: Provider; ref: string; leftCents: number } | null> {
+export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: CardProvider; ref: string; leftCents: number } | null> {
   const charges = await cardChargesLeft(o, exec);
   if (!charges) return null;
   if (!charges.length) return null;
@@ -84,7 +85,7 @@ export async function cardRefundTarget(o: Ord, exec: Pick<typeof db, "execute"> 
  * no card payment at all. Decision (Abraham, Nov 30, 2026, 10:05 PM ET, "cancel asks to refund"): the cancel question
  * offers each card its own amount.
  */
-export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: Provider; ref: string; leftCents: number }[] | null> {
+export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> = db): Promise<{ provider: CardProvider; ref: string; leftCents: number }[] | null> {
   const old = async () => {
     const pay = await paymentRef(o);
     return pay ? [{ ...pay, leftCents: refundable(o) }] : null;
@@ -92,7 +93,7 @@ export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> =
   if (o.paymentGroupId) return old();
   const all = (
     await exec.execute(
-      sql`SELECT kind, ref, amount_cents AS cents FROM book_entries WHERE order_id = ${o.id} AND source = 'auto' AND ((kind = 'income' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%') OR kind = 'refund') ORDER BY id`,
+      sql`SELECT kind, ref, amount_cents AS cents FROM book_entries WHERE order_id = ${o.id} AND source = 'auto' AND ((kind = 'income' AND ref IS NOT NULL AND ref NOT LIKE 'invoice-%') OR (kind = 'refund' AND COALESCE(method, '') NOT IN ('cash', 'check'))) ORDER BY id`,
     )
   ).rows as { kind: string; ref: string; cents: number }[];
   const rows = all.filter((r) => r.kind === "income");
@@ -120,7 +121,9 @@ export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> =
       amount -= used;
     }
   }
-  let given = Math.max(0, o.refundedCents - booked);
+  // Refund anytime (Nov 30, 2026, 10:50 PM): a cash or check refund is given back from that payment, never a card's
+  const hand = Number(((await exec.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${o.id} AND provider IN ('cash', 'check') AND status <> 'failed'`)).rows[0] as { c?: number } | undefined)?.c ?? 0);
+  let given = Math.max(0, o.refundedCents - hand - booked);
   for (let i = left.length - 1; i >= 0; i--) {
     const used = Math.min(given, left[i].left);
     given -= used;
@@ -128,7 +131,7 @@ export async function cardChargesLeft(o: Ord, exec: Pick<typeof db, "execute"> =
   }
   // never more than the order's own money not refunded, taken from the latest charges first (as before)
   let cap = refundable(o);
-  const out = left.map((l) => ({ provider: (/^(pi|ch|py)_/.test(l.ref) ? "stripe" : "sola") as Provider, ref: l.ref, leftCents: 0 }));
+  const out = left.map((l) => ({ provider: (/^(pi|ch|py)_/.test(l.ref) ? "stripe" : "sola") as CardProvider, ref: l.ref, leftCents: 0 }));
   for (let i = left.length - 1; i >= 0; i--) {
     out[i].leftCents = Math.max(0, Math.min(cap, left[i].left));
     cap -= out[i].leftCents;
@@ -142,7 +145,7 @@ export function refundQuestion(amountCents: number, last4: string | null) {
 }
 
 /** Is this the sandbox (test) setup? Live refunds wait for Abraham's OK. */
-export function refundsSandbox(provider: Provider, env: Record<string, string | undefined> = process.env) {
+export function refundsSandbox(provider: CardProvider, env: Record<string, string | undefined> = process.env) {
   if (provider === "stripe") return /^(rk|sk)_test_/.test(env.STRIPE_REFUNDS_KEY ?? "");
   // Deep check 0600 M37 (Nov 27, 2026): on the live site the Sola "sandbox" setting is never trusted (it could let a
   // real refund through without the Live refunds switch); only test and preview sites use it
@@ -189,7 +192,7 @@ export async function applyRefund(o: Ord, input: { amountCents: number; refundId
     // given back as tax (a "Refunds" entry with its tax), never as an overpayment that leaves the tax "collected"
     const over = Math.min(input.amountCents, Math.max(0, (await overpaidNow(o.id)) - (await taxBookedAbove(o.id))));
     const sale = input.amountCents - over;
-    const who = `${input.provider === "stripe" ? "Stripe" : "Sola"} refund, order #${orderNumber(o.id)}`;
+    const who = `${input.provider === "stripe" ? "Stripe" : input.provider === "sola" ? "Sola" : input.provider === "cash" ? "Cash" : "Check"} refund, order #${orderNumber(o.id)}`;
     if (over > 0) await recordAutoMoneyOut({ kind: "refund", amountCents: over, category: "Overpayment (refund due)", method: input.provider, orderId: o.id, ref: `${input.refundId}:overpayment`, notes: `${who} (overpayment given back)` });
     if (sale > 0) await recordAutoMoneyOut({ kind: "refund", amountCents: sale, taxCents: await refundTaxShare(o.id, sale), category: "Refunds", method: input.provider, orderId: o.id, ref: input.refundId, notes: who });
   }
@@ -330,7 +333,44 @@ export async function settleUnknownStripeRefunds(o: Ord, payRef: string, fetcher
 /** No answer from the card company (timeout or network): the refund may or may not have gone through. */
 export class RefundUnknown extends Error {}
 
-async function solaRefund(ref: string, amount: number, fetcher: typeof fetch = fetch) {
+/**
+ * Refund anytime (Hark for Abraham, Nov 30, 2026, 10:50 PM): when Sola refuses a refund because the sale's batch is not
+ * settled yet, the whole sale is voided instead (a void is how Sola gives back an unsettled sale); for part of it, Sola's
+ * own message is shown as it is (a part refund can be done once the batch settles).
+ */
+const notSettled = (msg: string) => /settl|batch|not\s+closed|open\s+batch/i.test(msg);
+
+async function solaRefund(ref: string, amount: number, fetcher: typeof fetch = fetch, wholeSale = false) {
+  try {
+    return await solaRefundOnly(ref, amount, fetcher);
+  } catch (e) {
+    if (!(e instanceof SolaRefused) || !notSettled(e.raw)) throw e instanceof SolaRefused ? new RefundError(plainReason(e.raw)) : e;
+    if (!wholeSale) throw new RefundError(`Sola says: ${e.raw}. The batch is not settled yet, so only the whole sale can be given back now (void); a part refund works once Sola settles the batch.`);
+    const key = process.env.SOLA_API_KEY;
+    let res: Response;
+    try {
+      res = await fetcher("https://x1.cardknox.com/gatewayjson", {
+        method: "POST",
+        signal: AbortSignal.timeout(25_000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: BUSINESS_NAME, xSoftwareVersion: "1.0", xCommand: "cc:void", xRefNum: ref }),
+      });
+    } catch (err) {
+      throw new RefundUnknown(`No answer from Sola (${err instanceof Error ? err.message : String(err)}).`);
+    }
+    const j = (await res.json().catch(() => ({}))) as { xResult?: string; xStatus?: string; xError?: string; xRefNum?: string };
+    if (j.xResult !== "A") throw new RefundError(`Sola says: ${j.xError || j.xStatus || `answered ${res.status}`}`);
+    return { id: `sola:${j.xRefNum || `void-${ref}`}`, status: "succeeded" };
+  }
+}
+
+class SolaRefused extends Error {
+  constructor(public raw: string) {
+    super(raw);
+  }
+}
+
+async function solaRefundOnly(ref: string, amount: number, fetcher: typeof fetch = fetch) {
   const key = process.env.SOLA_API_KEY;
   if (!key) throw new RefundError("Not active yet: SOLA_API_KEY isn't in Vercel.");
   // Deep check 0600 M33: never wait forever; no answer means the outcome is unknown (never "nothing refunded")
@@ -346,7 +386,7 @@ async function solaRefund(ref: string, amount: number, fetcher: typeof fetch = f
     throw new RefundUnknown(`No answer from Sola (${e instanceof Error ? e.message : String(e)}).`);
   }
   const j = (await res.json().catch(() => ({}))) as { xResult?: string; xStatus?: string; xError?: string; xRefNum?: string };
-  if (j.xResult !== "A" || !j.xRefNum) throw new RefundError(plainReason(j.xError || j.xStatus || `Sola answered ${res.status}`));
+  if (j.xResult !== "A" || !j.xRefNum) throw new SolaRefused(j.xError || j.xStatus || `Sola answered ${res.status}`);
   return { id: `sola:${j.xRefNum}`, status: "succeeded" };
 }
 
@@ -360,18 +400,24 @@ async function alertOwner(o: Ord, amount: number, reason: string) {
  * Refund full or part of a paid order. Throws RefundError with the reason in plain words (and emails Abraham) when it
  * fails; a failed refund is still kept on the order.
  */
-export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, mode: RefundBalanceMode = "final", opts: { ref?: string } = {}) {
+export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string; mode?: RefundBalanceMode } | RefundBalanceMode = {}) {
+  // the 5th argument: decision 88 / D17's balance mode (Admin's Refund panel), or { ref, mode } (the cancel question and
+  // refund anytime name the card payment)
+  const o5 = typeof opts === "string" ? { mode: opts } : opts;
+  const mode: RefundBalanceMode = o5.mode ?? "final";
   const o = await orderById(orderId);
   if (!o) throw new RefundError("Order not found.");
   // Decision 88 / D17: the choice is only for a booking that stays booked; a cancelled booking's refund is always final
   const balanceMode: RefundBalanceMode = mode === "balance" && o.status !== "CANCELLED" ? "balance" : "final";
   // T10: the card payment itself, not the order's last way of paying. The cancel question (Nov 30, 2026) names the charge.
-  const pick = async (x: Ord, exec: Pick<typeof db, "execute"> = db) => (opts.ref ? ((await cardChargesLeft(x, exec)) ?? []).find((c) => c.ref === opts.ref) ?? null : cardRefundTarget(x, exec));
+  const pick = async (x: Ord, exec: Pick<typeof db, "execute"> = db) => (o5.ref ? ((await cardChargesLeft(x, exec)) ?? []).find((c) => c.ref === o5.ref) ?? null : cardRefundTarget(x, exec));
   const pay = await pick(o);
-  if (opts.ref && !pay) throw new RefundError("This card payment was not found on the order.");
+  if (o5.ref && !pay) throw new RefundError("This card payment was not found on the order.");
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
-  if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
-    throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
+  // Q22: a Stripe backup payment with only the Admin-saved key: a test key counts as the sandbox
+  const backupTest = pay.provider === "stripe" && !stripeKey("refunds") && (await (await import("@/lib/stripe-backup")).backupMode().catch(() => null)) === "test";
+  if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider) && !backupTest)
+    throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") && !(await (await import("@/lib/stripe-backup")).backupSecret("secret").catch(() => null)) ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
   // Bug 2 (Dec 1, 2026): an earlier Stripe refund with no answer is settled from Stripe first (never refunded twice)
   if (pay.provider === "stripe") {
     const blocked = await settleUnknownStripeRefunds(o, pay.ref, fetcher);
@@ -400,7 +446,9 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   const amount = reserved.amount;
   let r: { id: string; status: string };
   try {
-    r = pay.provider === "stripe" ? await stripeRefund(pay.ref, amount, o, fetcher, reserved.id) : await solaRefund(pay.ref, amount, fetcher);
+    // the whole sale (nothing refunded on it yet, all of it now): may be voided when its batch is not settled
+    const sale = pay.provider === "sola" ? (((await db.execute(sql`SELECT amount_cents FROM book_entries WHERE order_id = ${o.id} AND kind = 'income' AND ref = ${pay.ref} LIMIT 1`)).rows[0] as { amount_cents?: number } | undefined)?.amount_cents ?? null) : null;
+    r = pay.provider === "stripe" ? await stripeRefund(pay.ref, amount, o, fetcher, reserved.id) : await solaRefund(pay.ref, amount, fetcher, sale !== null && Number(sale) === amount && pay.leftCents === amount);
   } catch (e) {
     if (e instanceof RefundUnknown) {
       // It may have gone through: the row stays counted ("unknown"), so it is never refunded again by mistake

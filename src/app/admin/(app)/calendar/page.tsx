@@ -26,6 +26,7 @@ import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
 import { CALENDAR_SPANS, calendarSpansOn, pickSpan } from "@/lib/calendar-spans";
 import { saveCalendarSpansAction } from "./spans-actions";
+import { mutzeTimeLabel } from "@/lib/mutze-night";
 
 export default async function CalendarPage({
   searchParams,
@@ -38,6 +39,7 @@ export default async function CalendarPage({
   const today = todayISO();
   // 35 = 5 weeks, like a month (Nov 28, 2026); only the lengths the Owner left on (settings plan, step 4)
   const spansOn = calendarSpansOn((await getSettings()).calendarSpansOff);
+  const cutoff = (await getSettings()).mutzeNightCutoff;
   const span: number = pickSpan(sp.span ?? 7, spansOn);
   const dayParam = sp.day && isValidISO(sp.day) ? sp.day : null;
   // Sunday-Shabbes weeks (Abraham); week rows (Nov 28, 2026, 7:43 PM): it always starts on a Sunday, this week first
@@ -87,7 +89,8 @@ export default async function CalendarPage({
             <input type="date" name="day" defaultValue={dayParam ?? ""} className="input !w-auto !py-1.5" aria-label="Search a date" required />
             <button className="btn-ghost">Go</button>
           </form>
-          <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New Booking</Link>
+          <Link className="btn-ghost" href={`/admin/bookings-by-date?date=${selected}`} data-day-bookings-link>Bookings by Date</Link>
+          {selected >= today && <Link className="btn" href={`/admin/pos?date=${selected}`}>+ New Booking</Link>}
         </div>
       </div>
 
@@ -100,7 +103,8 @@ export default async function CalendarPage({
               </th>
               {days.map((d) => (
                 <th key={d} className={`border-b border-l border-line px-1 py-2 text-center text-xs font-semibold ${d === today ? "text-coral" : "text-muted"}`} data-past={d < today || undefined} data-today={d === today || undefined}>
-                  <Link href={q({ day: d })} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
+                  {/* Bookings by Date (Abraham, Dec 1, 2026, 4:36 PM ET): a past day opens that day's bookings (view only; it can't be booked) */}
+                  <Link href={d < today ? `/admin/bookings-by-date?date=${d}` : q({ day: d })} data-past-day-link={d < today || undefined} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
                     {d === today && <span className="block text-[10px] font-black">{word("calendar.today")}</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
@@ -199,7 +203,8 @@ export default async function CalendarPage({
               {list.length === 0 && <p className="text-sm text-muted">None.</p>}
               {list.map((r) => (
                 <Link key={r.id} href={orderPath(r.id)} className="mb-2 flex items-start gap-3 rounded-xl bg-bg p-3 hover:bg-[#ECF1F9]">
-                  <b className="min-w-14 whitespace-nowrap">{kind === "delivery" ? "9–12" : `By ${PICKUP_BY}`}</b>
+                  {/* a Mutze Shabbos delivery shows its own time, also after midnight (Abraham, Dec 1, 2026, 4:54 PM ET) */}
+                  <b className="min-w-14 whitespace-nowrap" data-run-time>{kind === "delivery" ? (mutzeTimeLabel(r.event_date, r.delivery_time, cutoff) ?? "9–12") : `By ${PICKUP_BY}`}</b>
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold">{r.items}</span>
                     <span className="block text-sm text-muted">

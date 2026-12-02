@@ -40,10 +40,14 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     return String(cur[k] ?? d);
   };
   const timeRaw = String(fd.get("holidaySundayPickup") ?? "").trim();
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): the cut-off, a time from 00:00 to 12:00
+  const cutRaw = String(fd.get("mutzeNightCutoff") ?? "").trim();
+  const cut = cutRaw === "" ? String(cur.mutzeNightCutoff ?? "06:00") : cutRaw;
   const time = timeRaw === "" ? String(cur.holidaySundayPickup ?? "09:00") : timeRaw;
   // Deep check 06:00 M69 (F8 leftover): a real clock time only (00:00 to 23:59), never 25:99
   const realTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
   if (!realTime(time)) bad.push(`${timeRaw} (a time like 09:00)`);
+  if (!realTime(cut) || cut > "12:00") bad.push(`${cutRaw} (a morning time like 06:00)`);
   const after = {
     holidayPerDayChanukah: fd.get("holidayPerDayChanukah") === "on",
     holidayPerDayCholHamoed: fd.get("holidayPerDayCholHamoed") === "on",
@@ -53,6 +57,7 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     // box on this page edits that one setting (the older holidayMutzeDeliveryAfterMin is no longer used)
     staffMutzeDeliveryAfterMin: num("staffMutzeDeliveryAfterMin", 0, 360, "150"),
     holidaySundayPickup: realTime(time) ? time : "09:00",
+    mutzeNightCutoff: realTime(cut) && cut <= "12:00" ? cut : "06:00",
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),
   };

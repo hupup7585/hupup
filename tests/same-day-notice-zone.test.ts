@@ -62,3 +62,31 @@ describe("same-day notice after the address", () => {
     expect(said(await call("addr-price"))).not.toContain("same-day");
   });
 });
+
+/* Hand-off from the feature-builds session (Dec 2026): the same-day notice treated ALL of Saturday as Shabbes, so a
+   booking made Saturday night after Shabbes still got the closed (after-hours) version. Shabbes is judged by the clock
+   (candle lighting to the end, bookingLock); after it, customer service's own Saturday-night hours decide. */
+describe("same-day notice on Saturday night after Shabbes", () => {
+  it("Saturday 9:30 PM (Shabbes out), customer service open on its Saturday-night hours: the open version", async () => {
+    process.env.PUBLIC_BASE_URL = "https://hupup.example";
+    process.env.HUP_CALENDAR_NOW = "2027-01-17T02:30:00.000Z"; // Sat Jan 16, 2027, 9:30 PM ET
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-17T02:30:00Z"));
+    await cartFor("2027-01-16");
+    h.open = true;
+    const xml = said(await call("addr-price"));
+    expect(xml).toContain("please call our customer service after the order was placed");
+    expect(xml).not.toContain("please leave a message for customer service");
+    vi.useRealTimers();
+  });
+  it("Saturday 2 PM (still Shabbes): never the open version, even if the line's hours say open", async () => {
+    process.env.HUP_CALENDAR_NOW = "2027-01-16T19:00:00.000Z"; // Sat Jan 16, 2027, 2:00 PM ET
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-16T19:00:00Z"));
+    await cartFor("2027-01-16");
+    h.open = true;
+    expect(said(await call("addr-price"))).not.toContain("please call our customer service after the order was placed");
+    vi.useRealTimers();
+  });
+});
+

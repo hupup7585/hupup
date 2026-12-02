@@ -3,6 +3,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "smsForwardEnabled": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
+  "lib/message-triggers.ts",
   "lib/sms-inbound.ts"
  ],
  "voicemailMms": [
@@ -13,6 +14,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "missedCallAlerts": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
  "keepSignedInOwner": [
@@ -30,6 +32,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts"
  ],
+ "signInPassTries": [
+  "lib/auth.ts"
+ ],
+ "signInCodeTriesPerDay": [
+  "lib/auth.ts"
+ ],
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -38,6 +46,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "incomingTextEmail": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
  "smsForwardPhone": [
@@ -156,6 +165,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/edit-actions.ts",
   "app/admin/(app)/pos/page.tsx",
   "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
   "lib/offers.ts"
  ],
  "offersIntro": [
@@ -247,6 +257,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payDeclineMinutes": [
   "lib/late-payment.ts"
  ],
+ "payReopenWindowMinutes": [
+  "lib/closing-line.ts",
+  "lib/payments-closed.ts"
+ ],
+ "phoneCardStopMinutes": [
+  "lib/payments-closed.ts"
+ ],
+ "phoneClosingMinutes": [
+  "lib/closing-line.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "closingLinkZman": [
+  "lib/closing-line.ts"
+ ],
+ "closingLinkOpenAfterMinutes": [
+  "lib/closing-line.ts"
+ ],
+ "phoneHangupCheck1Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupCheck2Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupBackupMinutes": [
+  "lib/hangup-checks.ts"
+ ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
@@ -301,6 +337,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "smsCatalogRepeatDays": [
   "lib/sms-auto-replies.ts"
  ],
+ "messageTemplates": [
+  "lib/message-templates.ts"
+ ],
+ "messageTriggers": [
+  "lib/message-triggers.ts"
+ ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx"
@@ -320,6 +362,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts"
  ],
  "salesTaxPercent": [
+  "app/admin/(app)/quote-calc-actions.ts",
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
@@ -435,6 +478,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
+ "closedDayPriceTimes": [
+  "lib/holiday-rentals.ts",
+  "lib/offers.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -512,7 +559,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/phone-pay.ts"
+  "lib/phone-pay.ts",
+  "lib/stripe-pay-voice.ts"
  ],
  "deliveryAreas": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -611,7 +659,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCutoffMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/ivr/flow.ts",
   "lib/paid-after-cutoff.ts",
   "lib/payments-closed.ts",
   "lib/sms.ts",
@@ -619,17 +666,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "shabbesSaveMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/ivr/flow.ts"
+  "app/admin/(app)/settings/calendar-keys.ts"
  ],
  "candleLightingMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
   "lib/jewish-calendar.ts"
  ],
  "reopenAfter": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeCholHamoed": [
@@ -1139,6 +1187,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
+  "lib/data-fixes.ts",
   "lib/ivr/flow.ts",
   "lib/paid-summary.ts",
   "lib/staff-mutze.ts"
@@ -1152,6 +1201,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/staff-mutze.ts"
+ ],
+ "mutzeNightCutoff": [
+  "app/admin/(app)/bookings-by-date/page.tsx",
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/admin-queries.ts",
+  "lib/bookings-by-date.ts",
+  "lib/mutze-night.ts"
+ ],
+ "phoneMenuNames": [
+  "app/admin/(app)/phone/menu-names/actions.ts",
+  "lib/menu-names.ts"
+ ],
+ "joinInviteText": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
   "app/admin/(app)/offers/page.tsx",
@@ -1248,6 +1318,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/page.tsx",
   "lib/catalog-request.ts",
   "lib/feature-switches.ts",
+  "lib/message-triggers.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogSendsPerAddressPerDay": [
@@ -1281,6 +1352,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerNoKeyEnd": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerClosingPause": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
@@ -1408,7 +1483,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerPhonePayRetry": [
-  "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerCardNotConfirmedKey": [
@@ -1436,7 +1510,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/vmail.ts"
  ],
  "timerStaffMenus": [
-  "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerStaffDigits": [

@@ -34,8 +34,8 @@ export default function OrderActions(props: {
   paidCents?: number;
   /** The customer's saved home address (the billing box "... the home address") */
   homeAddress?: string | null;
-  /** Owner: a cancel asks to refund the card money (decision, Nov 30, 2026, 10:05 PM ET) */
-  isOwner?: boolean;
+  /** Owner, or a Secretary the Owner allowed to refund: a cancel asks to refund the card money (Nov 30, 2026, 10:05 PM ET) */
+  canRefund?: boolean;
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
@@ -72,7 +72,7 @@ export default function OrderActions(props: {
                   const r = await updateStatusAction(props.orderId, n.status, reason);
                   if (r.ok) setReason("");
                   // Decision (Abraham, Nov 30, 2026, 10:05 PM ET): right after the cancel, the Owner is asked to refund the card money
-                  if (r.ok && n.status === "CANCELLED" && props.isOwner) {
+                  if (r.ok && n.status === "CANCELLED" && props.canRefund) {
                     const offer = await refundOfferAction(props.orderId);
                     if (offer && offer.cards.length) setRefundAsk(offer);
                   }
@@ -123,11 +123,15 @@ export default function OrderActions(props: {
             {card?.cardUrl && <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents ?? 0} />}
           </div>
         )}
+        {/* roles and permissions (Dec 1, 2026): recording a payment is part of Money and charges */}
+        {props.canChargeCard && (
+          <>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="check">Check</option>
+            <option value="zelle">Zelle</option>
             <option value="sola">Card (Sola)</option>
             <option value="other">Other</option>
           </select>
@@ -139,6 +143,8 @@ export default function OrderActions(props: {
             <span className="label">Sola Reference Number (Ref # in Sola)</span>
             <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
           </label>
+        )}
+          </>
         )}
       </div>
 

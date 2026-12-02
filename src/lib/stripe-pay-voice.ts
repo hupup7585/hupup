@@ -7,8 +7,8 @@ import { config, BUSINESS_NAME } from "@/lib/config";
 import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } from "@/lib/orders";
 import { RECEIPT_APPROVED, sendPhoneReceipt } from "@/lib/phone-receipt";
 import { ensureGroupPriced } from "@/lib/order-pricing";
-import { loadPromptOverrides, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
-import { stripePhonePayMode, payConnector, payLast4, verifyPaySip } from "@/lib/phone-pay";
+import { loadPromptOverrides, promptAudio, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
+import { stripePhonePayMode, payLast4, verifyPaySip } from "@/lib/phone-pay";
 import { paymentReceivedNotices, recordPaymentResult } from "@/lib/payment-result";
 import { linkHoldMinutes } from "@/lib/settings";
 
@@ -57,6 +57,18 @@ function line(prompts: PromptOverrides, key: PromptKey) {
   return promptText(prompts, key);
 }
 
+/**
+ * Hotline Deep Check A item 35 (Dec 2026): the keypad payment lines play their uploaded recording (Phone Recordings),
+ * like every hotline line; the computer voice only when none is chosen (they were always the computer voice).
+ */
+function speak(target: { say: (attrs: never, text: string) => unknown; play: (url: string) => unknown }, prompts: PromptOverrides, key: PromptKey) {
+  const audio = promptAudio(prompts, key);
+  if (audio) target.play(audio);
+  else target.say(voice() as never, line(prompts, key));
+}
+/** Wrong keys after a decline before the call goes back to the hotline (its payment link menu). */
+const DECLINED_REPLAYS = 3;
+
 async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, prompts: PromptOverrides, max = MAX_TRIES) {
   const group = await getPaymentGroup(orderId);
   if (!group || group.primary.order.status !== "PENDING_PAYMENT") {
@@ -82,7 +94,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
   // account), so it is paused there before this payment line is dialed (flow.ts "pay-keypad") and resumed after
   // ("pay-done"); this subaccount call is never recorded
   const pay = vr.pay({
-    paymentConnector: payConnector(),
+    paymentConnector: await (await import("@/lib/stripe-backup")).backupConnector(), // Q22: the name saved in Admin, else Vercel's
     chargeAmount: (due / 100).toFixed(2),
     currency: "usd",
     input: "dtmf",
@@ -93,12 +105,19 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
     action: payUrl("result", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max), c: due, ca: amountTok(orderId, sid, due) }),
   });
-  pay.prompt({ for: "payment-card-number" }).say(voice(), line(prompts, "pay_card_number"));
-  pay.prompt({ for: "expiration-date" }).say(voice(), line(prompts, "pay_expiration"));
-  pay.prompt({ for: "security-code" }).say(voice(), line(prompts, "pay_security_code"));
-  pay.prompt({ for: "postal-code" }).say(voice(), line(prompts, "pay_postal_code"));
-  pay.prompt({ for: "payment-processing" }).say(voice(), line(prompts, "pay_processing"));
+  speak(pay.prompt({ for: "payment-card-number" }) as never, prompts, "pay_card_number");
+  speak(pay.prompt({ for: "expiration-date" }) as never, prompts, "pay_expiration");
+  speak(pay.prompt({ for: "security-code" }) as never, prompts, "pay_security_code");
+  speak(pay.prompt({ for: "postal-code" }) as never, prompts, "pay_postal_code");
+  speak(pay.prompt({ for: "payment-processing" }) as never, prompts, "pay_processing");
   return vr;
+}
+
+/** "Sorry, that card did not go through. To try again, press 1. ... press 2." (pound arrives as a key, not as no key) */
+function declinedMenu(vr: VR, orderId: number, sid: string, tries: number, max: number, prompts: PromptOverrides, r: number) {
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
+  speak(g as never, prompts, "pay_declined");
+  vr.hangup();
 }
 
 export async function handlePayVoice(action: string, query: URLSearchParams, body: Record<string, string>): Promise<string> {
@@ -152,7 +171,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     return vr.toString();
   }
   const { getSettings } = await import("@/lib/settings");
-  if (stripePhonePayMode(process.env, await getSettings()) === "off" || (process.env.TWILIO_PAY_ACCOUNT_SID && body.AccountSid !== process.env.TWILIO_PAY_ACCOUNT_SID)) {
+  // Q22: the Stripe backup (On in Admin) uses this keypad too, when Sola's payment line is down
+  if ((stripePhonePayMode(process.env, await getSettings()) === "off" && !(await (await import("@/lib/stripe-backup")).backupActive())) || (process.env.TWILIO_PAY_ACCOUNT_SID && body.AccountSid !== process.env.TWILIO_PAY_ACCOUNT_SID)) {
     vr.hangup();
     return vr.toString();
   }
@@ -161,6 +181,11 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     // The hotline handed the call over with the order in signed SIP headers
     const v = verifyPaySip(body);
     if (!v) {
+      vr.hangup();
+      return vr.toString();
+    }
+    // Q22: as the Stripe backup (Sola is the phone's processor), Sola is checked for the order first: nobody pays twice
+    if ((await getSettings()).phoneCardProvider !== "stripe" && (await (await import("@/lib/stripe-backup")).solaPaidOrPending(v.orderId))) {
       vr.hangup();
       return vr.toString();
     }
@@ -183,36 +208,37 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
     if (result === "success" && body.PaymentConfirmationCode) {
       const code = body.PaymentConfirmationCode;
-      // Duplicate protection: claim the payment ID first, in one atomic update. A repeated result (or two arriving at
-      // the same moment) finds it already claimed, so the order is never marked paid twice.
-      let claimed = group
-        ? await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id })
-        : [];
-      // Bug 4 (Dec 1, 2026, Hark for Abraham): every day of the order already carried another Stripe payment (an earlier
-      // keypad charge), so this charge claimed nothing and was never recorded: no money on the order and no overpaid
-      // email to the Owner, while the card was charged. A new payment ID is claimed once in the activity log instead
-      // (a repeat of the same result finds it claimed), then counted like any payment: an overpayment emails the Owner
-      // to refund it and sends the customer nothing new; a balance still owed is paid and confirmed as usual.
-      if (!claimed.length && group && !group.orders.some((d) => d.order.stripePaymentId === code)) {
-        const first = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-keypad:${code}`}))`);
-          const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`);
-          if (seen.rows.length) return false;
-          await tx.insert(schema.auditLog).values({ action: "payment.stripe_keypad_claim", entityType: "order", entityId: String(orderId), after: { code, orders: ids, note: "a further Stripe keypad charge on an order that already has a Stripe payment" } });
-          return true;
-        });
-        if (first) claimed = [{ id: orderId }];
-      }
-      if (claimed.length && group) {
+      // Hotline Deep Check A item 34 (Dec 2026): the money is recorded FIRST, then the payment ID is claimed. Claiming
+      // first meant a run that stopped between the two (an error, a time-out) left the ID claimed with no money on the
+      // order, and a repeat of the result then counted nothing while the card was charged. markGroupPaid is safe to
+      // repeat with the same reference (a reference already booked on a day is not counted again).
+      const claimedInLog = async () =>
+        (await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`)).rows.length > 0;
+      const repeat = !group || group.orders.some((d) => d.order.stripePaymentId === code) || (await claimedInLog());
+      if (!repeat && group) {
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
         // Hark for Abraham, Nov 30, 2026, 10:23 PM: the Stripe payment id is saved as the payment's reference (Books and the
-        // order's payment list), so staff never type it; a repeated result is never counted twice (claimed above)
+        // order's payment list), so staff never type it
+        const waitedIds = group.orders.filter((d) => ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(d.order.status)).map((d) => d.order.id); // Q19
         const counted = await markGroupPaid(orderId, cents, "stripe", code);
-        await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
-        // Deep check 09:00 P32: money on an order already paid in full (paid by the link while the caller was in the
-        // keypad payment) is an overpayment: the Owner is emailed to refund it and the customer gets no second "paid"
-        // notice or receipt (as on the Sola paths)
+        // Duplicate protection: the payment ID is claimed on the days without one, in one atomic update. Bug 4 (Dec 1,
+        // 2026): every day already carried another Stripe payment, so the new ID is claimed once in the activity log
+        const claimed = await db.update(schema.orders).set({ stripePaymentId: code }).where(and(inArray(schema.orders.id, ids), isNull(schema.orders.stripePaymentId))).returning({ id: schema.orders.id });
+        if (!claimed.length)
+          await db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-keypad:${code}`}))`);
+            const seen = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.stripe_keypad_claim' AND after->>'code' = ${code} LIMIT 1`);
+            if (!seen.rows.length) await tx.insert(schema.auditLog).values({ action: "payment.stripe_keypad_claim", entityType: "order", entityId: String(orderId), after: { code, orders: ids, note: "a further Stripe keypad charge on an order that already has a Stripe payment" } });
+          });
+        // Deep check 09:00 P32: money on an order already paid in full is an overpayment: the Owner is emailed to refund
+        // it and the customer gets no second "paid" notice or receipt (as on the Sola paths). A result arriving twice at
+        // the same moment: the second finds the reference booked (duplicate), so the notices go out once
         const fresh = counted.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
+        await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
+        // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): finished after the Shabbos / Yom Tov cut-off: flagged for the Owner
+        if (fresh) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waitedIds, cents, code, new Date());
+        // Q22: taken as the Stripe backup (Sola is the phone's processor): logged, and the Owner is emailed
+        if (fresh && (await getSettings()).phoneCardProvider !== "stripe") await (await import("@/lib/stripe-backup")).backupPaymentDone(orderId, cents, code, "phone").catch(() => null);
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
         if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)
@@ -221,7 +247,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         if (fresh && !after?.orders.some((d) => d.order.status === "NEEDS_ATTENTION"))
           await sendPhoneReceipt(group.primary.customer?.email, { orderId, paidAt: new Date(), amountCents: cents, last4, name: group.primary.customer?.name }).catch(() => null);
       }
-      vr.say(voice(), line(prompts, "pay_success"));
+      speak(vr as never, prompts, "pay_success");
       vr.hangup(); // back to the hotline call, which carries on
       return vr.toString();
     }
@@ -232,14 +258,26 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup(); // the hotline emails the payment link
       return vr.toString();
     }
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max) }), method: "POST" });
-    g.say(voice(), line(prompts, "pay_declined"));
-    vr.hangup();
+    declinedMenu(vr, orderId, sid, tries, max, prompts, 0);
     return vr.toString();
   }
 
   if (action === "retry") {
-    if (body.Digits === "1") {
+    // Item 35: pound or a key that is not a choice is not "no key": the shared "not a valid selection" line and the
+    // question again (a few times, then back to the hotline's payment link menu). 2, no key, or star: back to the hotline
+    // (its payment link menu), as the line says.
+    const d = body.Digits ?? "";
+    if (d && d !== "1" && d !== "2" && d !== "*") {
+      const r = Number(query.get("r") || 0) + 1;
+      if (r >= DECLINED_REPLAYS) {
+        vr.hangup();
+        return vr.toString();
+      }
+      speak(vr as never, prompts, "not_valid");
+      declinedMenu(vr, orderId, sid, tries, max, prompts, r);
+      return vr.toString();
+    }
+    if (d === "1") {
       // Deep check Nov 27 (item 27): no new card try once the Shabbes / Yom Tov cut-off has started (back to the
       // hotline call, which plays its cut-off)
       const { bookingCutoff } = await import("@/lib/jewish-calendar");

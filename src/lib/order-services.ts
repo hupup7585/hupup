@@ -131,6 +131,17 @@ async function audit(tx: Exec, userId: number | null, action: string, orderId: n
   await (tx as typeof db).insert(schema.auditLog).values({ userId, action, entityType: "order", entityId: String(orderId), before: before as never, after: after as never });
 }
 
+/** The order's history (Abraham, Nov 30, 2026, 10:37 PM ET): who added or removed which service, and when. */
+async function historyLine(tx: Exec, orderId: number, userId: number | null, reason: string) {
+  const [o] = await tx.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  let who = "Staff";
+  if (userId) {
+    const [u] = await tx.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+    who = u?.name ?? who;
+  } else who = "Owner";
+  await (tx as typeof db).insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: o?.status ?? "CONFIRMED", userId, reason: `${reason} by ${who}`.slice(0, 1000) });
+}
+
 export async function addService(orderId: number, input: ServiceInput, userId: number | null): Promise<OrderService> {
   const p = parseService(input);
   if (!p.ok) throw new ServiceError(p.message);
@@ -139,14 +150,17 @@ export async function addService(orderId: number, input: ServiceInput, userId: n
     const [row] = await tx.insert(schema.orderServices).values({ orderId, ...p.value, createdBy: userId }).returning();
     await syncServiceTotals(tx, orderId);
     await audit(tx, userId, "order.service_added", orderId, null, { id: row.id, name: row.name, amountCents: row.amountCents, taxable: row.taxable, note: row.note });
+    await historyLine(tx, orderId, userId, `Service added: ${row.name} ${money(row.amountCents)}${row.taxable ? " (taxable)" : ""}`);
     return row;
   });
 }
 
-async function editable(tx: Exec, orderId: number, serviceId: number) {
+async function editable(tx: Exec, orderId: number, serviceId: number, forRemove = false) {
   const [s] = await tx.select().from(schema.orderServices).where(eq(schema.orderServices.id, serviceId)).limit(1);
   if (!s || s.orderId !== orderId) throw new ServiceError("Service not found on this order.");
-  if (s.lockedAt) throw new ServiceError("This service was already paid for, so it cannot be changed or removed. To give money back, use Refund.");
+  // Abraham, Nov 30, 2026, 10:37 PM ET: "Removing a service lowers the total and uses the existing refund question": a
+  // paid-for service can be removed (never changed); the money is never given back by itself (the refund question)
+  if (s.lockedAt && !forRemove) throw new ServiceError("This service was already paid for, so it cannot be changed or removed. To give money back, use Refund.");
   return s;
 }
 
@@ -167,10 +181,11 @@ export async function updateService(orderId: number, serviceId: number, input: S
 export async function removeService(orderId: number, serviceId: number, userId: number | null): Promise<void> {
   await db.transaction(async (tx) => {
     await orderFor(tx, orderId);
-    const before = await editable(tx, orderId, serviceId);
+    const before = await editable(tx, orderId, serviceId, true);
     await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, serviceId));
     await syncServiceTotals(tx, orderId);
-    await audit(tx, userId, "order.service_removed", orderId, { id: serviceId, name: before.name, amountCents: before.amountCents }, null);
+    await audit(tx, userId, "order.service_removed", orderId, { id: serviceId, name: before.name, amountCents: before.amountCents, wasPaid: Boolean(before.lockedAt) }, null);
+    await historyLine(tx, orderId, userId, `Service removed: ${before.name} ${money(before.amountCents)}`);
   });
 }
 
@@ -192,7 +207,7 @@ export const SERVICE_FIELD_EXPLANATIONS: Record<"name" | "amount" | "note" | "sh
   box: {
     what: "Adds a charge that is not a rental item, with an amount you type, for example extra setup or a late pickup fee. Each one is its own line, numbered in the order you add them.",
     where: "The line shows by its name and amount on this order, the review and pay page, the secure card page, the payment link, the invoice and receipt, and in Bookkeeping as services income.",
-    ifChanged: "The order total and the sales tax change right away. It never touches the calendar, the stock or the equipment units. Once a payment is taken, the services on the order then are locked; a service added after that makes a balance due.",
+    ifChanged: "The order total and the sales tax change right away. It never touches the calendar, the stock or the equipment units. Once a payment is taken, a service that was paid for can't be changed, only removed (the total goes down and you are asked before any refund); a service added after that makes a balance due.",
   },
   name: {
     what: "What the charge is for, as the customer will read it, for example Extra setup or Late pickup fee. Required.",

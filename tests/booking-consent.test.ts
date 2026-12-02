@@ -42,9 +42,9 @@ describe("text-consent boxes on bookings", () => {
   });
 
   it("promotional is optional: order texts alone, or nothing at all, never blocks booking or paying", async () => {
-    expect((await recordBookingConsents({ phone: "+18457771002", transactional: true, marketing: false, source: "web" })).saved).toEqual(["transactional"]);
+    expect((await recordBookingConsents({ phone: "+18457771002", transactional: true, marketing: false, source: "web", orderId: 5, ip: "1.2.3.4", userAgent: "UA", pageUrl: "https://hupup.example/pay/5" })).saved).toEqual(["transactional"]);
     expect((await rows("+18457771002")).map((x) => x.scope)).toEqual(["transactional"]);
-    expect(await recordBookingConsents({ phone: "+18457771003", transactional: false, marketing: false, source: "web" })).toEqual({ saved: [], stopped: false });
+    expect(await recordBookingConsents({ phone: "+18457771003", transactional: false, marketing: false, source: "web", orderId: 5, ip: "1.2.3.4", userAgent: "UA", pageUrl: "https://hupup.example/pay/5" })).toEqual({ saved: [], stopped: false });
     expect(await rows("+18457771003")).toEqual([]);
   });
 
@@ -60,7 +60,7 @@ describe("text-consent boxes on bookings", () => {
 
   it("a number that replied STOP isn't changed (only START + YES can re-enroll)", async () => {
     await db.insert(schema.customers).values({ phone: "+18457771005", smsOptOut: true });
-    expect(await recordBookingConsents({ phone: "+18457771005", transactional: true, marketing: true, source: "web" })).toEqual({ saved: [], stopped: true });
+    expect(await recordBookingConsents({ phone: "+18457771005", transactional: true, marketing: true, source: "web", orderId: 5, ip: "1.2.3.4", userAgent: "UA", pageUrl: "https://hupup.example/pay/5" })).toEqual({ saved: [], stopped: true });
     expect(await rows("+18457771005")).toEqual([]);
     expect(h.sent).toEqual([]);
   });
@@ -72,10 +72,20 @@ describe("text-consent boxes on bookings", () => {
     expect(boxes).toContain('href="/privacy"');
     const pay = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(pay).toContain("useState({ transactional: false, marketing: false })");
-    expect(pay).toContain("disabled={!agreed || pending}"); // only the Terms box gates payment
+    expect(pay).toContain("disabled={(askTerms && !agreed) || pending}"); // only the Terms box gates payment
     const pos = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
     expect(pos).toContain("useState({ transactional: false, marketing: false })");
     expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain('source: "web"');
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain('source: "pos"');
+  });
+  it("Dec 1, 2026: a pay page box with no proof (order, IP address, browser, page address) is not saved, and the reason is logged", async () => {
+    for (const missing of ["orderId", "ip", "userAgent", "pageUrl"] as const) {
+      const input = { phone: "+18457771006", transactional: true, marketing: false, source: "web" as const, orderId: 5, ip: "1.2.3.4", userAgent: "UA", pageUrl: "https://hupup.example/pay/5" };
+      expect(await recordBookingConsents({ ...input, [missing]: missing === "orderId" ? null : "" })).toEqual({ saved: [], stopped: false });
+    }
+    expect(await rows("+18457771006")).toEqual([]);
+    const { eq } = await import("drizzle-orm");
+    const logged = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "consent.not_saved_no_proof"));
+    expect(logged.length).toBeGreaterThanOrEqual(4);
   });
 });

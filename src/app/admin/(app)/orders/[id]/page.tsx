@@ -15,10 +15,12 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
+import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
 import { canEditOrder } from "@/lib/edit-order";
+import { staffName } from "@/lib/placed-by";
 import { staffPromoStep2, staffPromoVisible } from "@/lib/staff-promo";
 import { staffDisclosure } from "@/lib/sms-terms-v2";
 import { NO_TEXT_CONSENT, hasTransactionalConsent } from "@/lib/sms";
@@ -69,8 +71,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
         <StatusBadge status={o.status} paidCents={o.paidCents} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
-        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
+        <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
+      {await (async () => {
+        // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line (the caller's number) or the staff member
+        // signed in to Admin; saved when the order was made and never edited
+        const { placedBy } = await import("@/lib/placed-by");
+        const { eq: eqC } = await import("drizzle-orm");
+        const [call] = o.channel === "PHONE" && o.callSid ? await db.select({ from: schema.callSessions.fromNumber }).from(schema.callSessions).where(eqC(schema.callSessions.callSid, o.callSid)).limit(1) : [];
+        return <p className="-mt-3 mb-5 text-sm" data-placed-by><b>Placed By:</b> {placedBy(o, o.channel === "PHONE" ? call?.from ?? o.textPhone ?? customer?.phone ?? null : null)}</p>;
+      })()}
       {/* Address check with two backups (Abraham, Nov 27, 2026): red while the house is not confirmed on the map */}
       {await (async () => {
         const { addressMarks } = await import("@/lib/address-checks");
@@ -148,7 +158,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="space-y-5">
           <div className="card p-5">
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
-              <div><div className="label">Delivery</div><div className="font-bold"><DualDate yi iso={o.eventDate} /></div></div>
+              <div>
+                <div className="label">Delivery</div>
+                {/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): shown under the Saturday, with its time */}
+                {await (async () => {
+                  const { mutzeTimeLabel, staffDeliveryDay } = await import("@/lib/mutze-night");
+                  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+                  const label = mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff);
+                  return (
+                    <>
+                      <div className="font-bold"><DualDate yi iso={staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff)} /></div>
+                      {label && <div className="text-sm font-semibold text-navy" data-mutze-time>{label}</div>}
+                    </>
+                  );
+                })()}
+              </div>
               <div><div className="label">Pickup</div><div className="font-bold"><DualDate yi iso={o.pickupDate} /></div></div>
             </div>
             <table className="w-full text-sm">
@@ -190,6 +214,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </>
               )}
               <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
+              {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
+              {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
               {o.paymentResult && (
                 <div data-payment-result className={`text-sm ${o.paymentResult === "declined" ? "font-bold text-coral-dark" : "text-[#13895C] font-semibold"}`}>
                   {paymentResultLabel(o)}
@@ -199,7 +225,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Hark for Abraham, Nov 30, 2026, 10:23 PM: every payment on the order, saved by itself for a card payment
                 // (Ref #, way, card, time, where from), the same as one staff recorded by hand
                 const pays = await (await import("@/lib/order-payments")).orderPayments(o.id);
-                if (!pays.length) return null;
+                // Refund anytime (Nov 30, 2026, 10:50 PM): each refund in the same list, "Refunded $X.XX (way) · Sola ref ..."
+                const backs = await (await import("@/lib/refund-anytime")).refundLines(o.id);
+                if (!pays.length && !backs.length) return null;
                 return (
                   <div className="mt-2 text-left" data-order-payments>
                     <div className="text-xs font-bold text-muted">Payments</div>
@@ -207,6 +235,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                       {pays.map((p, n) => (
                         <li key={n} data-order-payment>
                           {inboxWhen(p.at)} · {formatMoney(p.cents)} · {p.way}{p.card ? ` (${p.card})` : ""}{p.ref ? ` · Ref # ${p.ref}` : ""} · {p.source}
+                        </li>
+                      ))}
+                      {backs.map((b, n) => (
+                        <li key={`r${n}`} className="font-semibold text-coral-dark" data-order-refund>
+                          {inboxWhen(b.at)} · {b.text}
                         </li>
                       ))}
                     </ul>
@@ -235,6 +268,33 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               ))}
               {o.stripePaymentId && <div className="text-xs text-muted">Stripe payment {o.stripePaymentId}</div>}
               {due > 0 && <div className="text-sm font-bold text-coral">Balance due {formatMoney(due)}</div>}
+              {/* Add items (Abraham, Nov 30, 2026, 10:35 PM ET): the balance reaches $0: Paid in full */}
+              {due <= 0 && o.paidCents > 0 && o.status !== "CANCELLED" && <div className="text-sm font-bold text-[#13895C]" data-paid-in-full>Paid in full</div>}
+              {(await (async () => {
+                // Each payment on its own line (Nov 30, 10:35 PM ET): amount, how, date and time, and the card reference
+                // Sola or Stripe gave (saved with the payment in Bookkeeping); corrected (undone) entries are left out
+                const { sql: sqlP } = await import("drizzle-orm");
+                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: string | Date }[];
+                if (!pays.length) return null;
+                return (
+                  <table className="mt-2 w-full text-xs" data-payments>
+                    <thead>
+                      <tr><th className="th">Payment</th><th className="th">Amount</th><th className="th">How</th><th className="th">Date and Time</th><th className="th">Reference</th></tr>
+                    </thead>
+                    <tbody>
+                      {pays.map((p, n) => (
+                        <tr key={p.id} data-payment-row>
+                          <td className="td">{n + 1}</td>
+                          <td className="td">{formatMoney(Number(p.amount_cents))}</td>
+                          <td className="td">{paymentSourceLabel(p.method)}</td>
+                          <td className="td">{inboxWhen(new Date(p.created_at))}</td>
+                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })())}
             </div>
           </div>
           {/* Custom-amount services (Abraham, Nov 26, 2026): Owner and Secretary */}
@@ -243,17 +303,29 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cancelled={o.status === "CANCELLED"}
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
+            catalog={await (async () => {
+              // first item (+ the outside-KJ extra outside Kiryas Joel) + each additional item (Abraham, Dec 1, 2026, 3:49 / 3:53 PM ET)
+              const m = await import("@/lib/setup-addon");
+              const items = full.items.reduce((n, i) => n + i.qty, 0);
+              const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
+              const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
+              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
+            })()}
+            isOwner={staff.role === "owner"}
+            cardLast4={o.cardLast4}
+            paidCents={o.paidCents}
           />
-          {staff.role === "owner" && o.paidCents > 0 && (await (async () => {
-            // Deep check Nov 29 T10: shown when a card payment can be refunded (a later cash payment no longer hides it),
-            // for at most that card payment
+          {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
+            // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
+            // status, any amount up to what each payment still has; Owner, and a Secretary the Owner allowed
+            const { refundablePayments } = await import("@/lib/refund-anytime");
+            const payments = await refundablePayments(o.id);
             const target = await (await import("@/lib/refunds")).cardRefundTarget(o);
-            if (!target) return null;
-            // Refund (Owner only; Secretary and Delivery never see it). Stripe phone or Sola website payments.
-            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target.provider === "stripe" ? disputesFor(o.id) : Promise.resolve([])]);
+            const [refunds, disputes] = await Promise.all([refundsFor(o.id), target?.provider === "stripe" && staff.role === "owner" ? disputesFor(o.id) : Promise.resolve([])]);
+            if (!payments.length && !refunds.length) return null;
             const users = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers);
             const who = (r: { source: string; userId: number | null }) => (r.source === "stripe_dashboard" ? "Stripe dashboard" : r.userId ? (users.find((u) => u.id === r.userId)?.name ?? "Staff") : "Owner");
-            const provider = target.provider;
+            const provider = payments.find((p) => p.kind === "card")?.provider ?? target?.provider ?? "sola";
             const ready = (await liveRefundsOn()) || refundsSandbox(provider);
             const notReady =
               provider === "stripe"
@@ -267,9 +339,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <>
                 <RefundPanel
                   orderId={o.id}
-                  provider={provider === "stripe" ? "Stripe" : "Sola"}
-                  leftCents={target.leftCents}
-                  last4={o.cardLast4}
+                  orderNo={orderNumber(o.id)}
+                  payments={payments.map((p) => ({ key: p.key, kind: p.kind, provider: p.provider, last4: p.last4, leftCents: p.leftCents, label: p.label }))}
                   status={refundStatus(o)}
                   ready={ready}
                   notReadyReason={ready ? null : notReady}
@@ -362,14 +433,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="card p-5" data-status-history>
                 <h2 className="mb-3 font-bold">Status History</h2>
                 <ol className="space-y-2 text-sm">
-                  {hist.map(({ h, who }) => (
+                  {hist.map(({ h, who }, n) => (
                     <li key={h.id}>
                       <div>
                         <b>{STATUS_LABEL[h.toStatus] ?? h.toStatus}</b>
                         {h.fromStatus ? <span className="text-muted"> (was {STATUS_LABEL[h.fromStatus] ?? h.fromStatus})</span> : null}
                       </div>
                       <div className="text-muted">
-                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : "System")}
+                        {/* Placed By (Nov 30, 2026): the first line names the staff member who made the order, not "System" */}
+                        <DualDate at={h.at} /> · {who ?? (h.userId ? "Staff" : n === 0 && staffName(o) ? staffName(o) : "System")}
                         {h.reason ? ` · ${h.reason}` : ""}
                       </div>
                     </li>
@@ -492,10 +564,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           deliveryTime={o.deliveryTime ?? ""}
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
-          canChargeCard={staff.role === "owner" || staff.role === "secretary"}
+          canChargeCard={await (await import("@/lib/staff-perms")).can(staff, "action:charge")}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
-          isOwner={staff.role === "owner"}
+          canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
         />
       </div>
     </div>

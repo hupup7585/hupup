@@ -18,9 +18,12 @@ export async function GET(req: Request) {
     status: u.searchParams.get("status") || "ALL",
     from: u.searchParams.get("from") || undefined,
     to: u.searchParams.get("to") || undefined,
+    // Deep audit (Dec 1, 2026): the Placed By filter too, so the file holds exactly the orders the list shows
+    placedBy: u.searchParams.get("placedBy") || undefined,
+    showCancelled: u.searchParams.get("cancelled") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
     limit: 10000,
   });
-  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), rows: list.length }); // D23
+  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), placedBy: u.searchParams.get("placedBy"), rows: list.length }); // D23
   // the columns the Owner switched off on the Orders page are left out (settings plan, step 4)
   const off = csvColumnsOff((await getSettings()).ordersCsvColumnsOff);
   const header = keepOnColumns([...ORDERS_CSV_COLUMNS], off);

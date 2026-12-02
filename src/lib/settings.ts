@@ -16,6 +16,10 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
+  signInPassTries: "5",
+  /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
+  signInCodeTriesPerDay: "20",
   // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
   newDeviceAlertOn: true,
   incomingTextEmail: true,
@@ -101,6 +105,23 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "5",
+  /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
+  payReopenWindowMinutes: "120",
+  /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
+  phoneCardStopMinutes: "10",
+  /** Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's closing mode starts this many
+   *  minutes before shkiah on Erev Shabbos and Erev Yom Tov (16 = 1 minute before candle lighting in Monroe) */
+  phoneClosingMinutes: "16",
+  /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
+   *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
+  closingLinkZman: "rabbeinu_tam",
+  /** ...minutes after that zman the link opens (1); it stays open for payReopenWindowMinutes (two hours), and the hold and
+   *  the spoken {end time} are the end of that window (zman + 2 hours 1 minute) */
+  closingLinkOpenAfterMinutes: "1",
+  /** Q24 (Abraham, Dec 2, 2026): Sola checks after a caller hung up during a phone card payment (minutes after the hang-up) */
+  phoneHangupCheck1Minutes: "5",
+  phoneHangupCheck2Minutes: "10",
+  phoneHangupBackupMinutes: "60",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
@@ -131,6 +152,11 @@ export const SETTING_DEFAULTS = {
    *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
   smsRepeatDays: "30",
   smsCatalogRepeatDays: "7",
+  /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
+   *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
+  messageTemplates: "",
+  /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
+  messageTriggers: "",
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",
@@ -156,7 +182,7 @@ export const SETTING_DEFAULTS = {
   ownerUsername: "",
   solaPhonePayOn: true, // Abraham, Nov 18, 2026: passed the test; on for every caller
   // Card payment by phone limits (Abraham, Nov 17, 2026): tries per call, and declines per caller phone in 24 hours
-  phonePayTriesPerCall: "3",
+  phonePayTriesPerCall: "6", // Abraham, Dec 1, 2026, 12:17 PM ET: 6 card tries per call (was 3)
   phonePayDeclinesPerDay: "5",
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",
@@ -169,6 +195,8 @@ export const SETTING_DEFAULTS = {
   holidayMutzeDeliveryAfterMin: "120", // Abraham, Nov 22, 2026: about two hours after Shabbes, everywhere
   holidaySundayPickup: "09:00",
   holidayFridayMutzeDays: "1.5",
+  // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
+  closedDayPriceTimes: "1.5",
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
@@ -350,7 +378,7 @@ export const SETTING_DEFAULTS = {
   callRecording: false,
   /** Hark's review item 9 (Nov 26, 2026): a fresh code and typed words before turning on call recording, the Google
    *  voice, PhonePay or Stripe. Off until Abraham approves the screenshots. */
-  sensitiveSwitchGuard: false,
+  sensitiveSwitchGuard: true, // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): locked on, it cannot be switched off
   /** Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code, now Owner settings, each at today's value. */
   liveRefundsOn: false,
   invoiceEmailOn: true,
@@ -368,7 +396,7 @@ export const SETTING_DEFAULTS = {
   payClosedReopenNotice: "",
   /** Abraham, Nov 29, 2026, 12:09 AM ET: the pay page during the Shabbes window, his exact words ({start} = Shabbes ends,
    *  Rabbeinu Tam; {end} = one hour later); the line break before "A good Shabbes!" is its own line. */
-  payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Mutze Shabbos at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
+  payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Mutze Shabbos at {start}, and stay open for two hours, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
   /** Admin handoff Phase 4 (Nov 27, 2026): explicit item types from Catalog > Item types (JSON); empty = from the names. */
   itemTypes: "",
   /** Abraham, Nov 26, 2026, 8:34 PM: staff may book Mutze Shabbes every week (not the phone, not the website) */
@@ -377,6 +405,12 @@ export const SETTING_DEFAULTS = {
   promosPerYear: "5",
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
+  /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
+  mutzeNightCutoff: "06:00",
+  /** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the one-time JOIN invite, exact approved wording; editable in Admin > Campaigns */
+  /** Q54 (Abraham, Dec 1, 2026): the Owner's names for the phone menus in the call log ({ menu ID: name }); Admin only */
+  phoneMenuNames: "{}",
+  joinInviteText: "Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",
   mutzePriceCholHamoed: "percent:100",
@@ -456,6 +490,9 @@ export async function getSettings(): Promise<Settings> {
   } catch (e) {
     console.error("settings load failed, using defaults", e);
   }
+  // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): the safety check on sensitive switches (live refunds, live payments) is
+  // locked on: a value saved earlier (off) is never used
+  out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   return out;
@@ -522,9 +559,15 @@ export async function deleteSetting(key: string) {
   await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
 }
 
+/** The lowest payment link hold (Abraham, Dec 1, 2026, 4:51 PM ET): at 1 the phone would say "one minutes". */
+export const MIN_LINK_HOLD_MINUTES = 2;
+
 /** How long a payment link holds the rentals (Batch 4, Nov 25, 2026): "phone" (10) or "admin" New booking (25). */
 export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> {
   const s = (await getSettings()) as Record<string, unknown>;
-  const n = Math.floor(Number(s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"]));
-  return n >= 1 && n <= 240 ? n : kind === "phone" ? 10 : 25;
+  const raw = s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"];
+  const n = Math.floor(Number(raw));
+  if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
+  // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
+  return Math.max(MIN_LINK_HOLD_MINUTES, n);
 }

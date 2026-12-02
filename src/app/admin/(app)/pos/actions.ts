@@ -79,7 +79,7 @@ export async function checkDateFor(date: string): Promise<DateCheck | null> {
 export type PosResult = { ok: boolean; message: string; orderId?: number; /** Credit card by staff: Sola's secure card page for this order */ cardUrl?: string; cardCents?: number };
 
 /** The live total on the booking screen (Nov 24, 2026): the same math the saved booking gets. */
-export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean }): Promise<import("@/lib/order-pricing").BookingQuote | null> {
+export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean; setup?: boolean }): Promise<(import("@/lib/order-pricing").BookingQuote & { setup?: { name: string; cents: number } }) | null> {
   await requireAdmin();
   if (!isValidISO(input.date)) return null;
   const s = await getSettings();
@@ -87,7 +87,7 @@ export async function quoteAction(input: { date: string; items: Record<string, n
   // booking is never held to Monday at a one-day price
   const thuSun = Boolean(input.thuSun) && Boolean(s.offerThuSunOn) && new Date(`${input.date}T12:00:00Z`).getUTCDay() === 4 && !(await import("@/lib/holiday-rentals")).thuSunBlocked(input.date, s as never, (iso) => dayInfo(iso, s).closed);
   const { quoteBooking } = await import("@/lib/order-pricing");
-  return quoteBooking({
+  const q = await quoteBooking({
     items: Object.entries(input.items).map(([id, qty]) => ({ productId: Number(id), qty: Number(qty) })),
     eventDate: input.date,
     thuSun,
@@ -95,6 +95,14 @@ export async function quoteAction(input: { date: string; items: Record<string, n
     address: input.address.trim() || null,
     taxExempt: Boolean(input.taxExempt),
   });
+  // Setup (Abraham, Dec 1, 2026, 1:45 PM ET): the Owner's Setup service, the same math the saved order gets (one sales
+  // tax on rentals + delivery + Setup when the service is taxable)
+  if (!input.setup) return q;
+  const { setupService, quoteWithSetup } = await import("@/lib/setup-addon");
+  const svc = await setupService();
+  const count = Object.values(input.items).reduce((n, v) => n + Math.max(0, Number(v) || 0), 0);
+  // inside or outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET): the delivery check for the address typed; none yet = KJ
+  return svc ? quoteWithSetup(q, svc, count, await (await import("@/lib/setup-addon")).setupInKj(input.address)) : q;
 }
 
 export async function createBookingAction(input: {
@@ -127,6 +135,8 @@ export async function createBookingAction(input: {
   billing?: import("@/lib/billing-address").BillingInput | null;
   /** Thursday to Sunday (Abraham, Nov 17, 2026): delivered Thursday, picked up Monday, 1.5 times the rental */
   thuSun?: boolean;
+  /** Setup (Abraham, Dec 1, 2026): add the Owner's Setup service from Admin > Services to the order */
+  setup?: boolean;
 }): Promise<PosResult> {
   {
     // Abraham, Nov 14, 2026: no booking on Shabbes or Yom Tov (candle lighting until Rabbeinu Tam)
@@ -176,6 +186,9 @@ export async function createBookingAction(input: {
     if (problem) return { ok: false, message: `Not booked. ${problem}` };
   }
   const paidCents = input.payment === "cash" || input.payment === "check" ? parseMoneyToCents(input.amountPaid) ?? 0 : 0;
+  // Setup (Abraham, Dec 1, 2026): only with the Owner's Setup service (a price in Admin > Services); checked before saving
+  const setupSvc = input.setup ? await (await import("@/lib/setup-addon")).setupService() : null;
+  if (input.setup && !setupSvc) return { ok: false, message: "Not booked. Setup has no price yet: the Owner adds a Setup service with its price in Admin > Services." };
   // Put on hold: the end is checked before anything is saved
   let holdEnd: Date | null = null;
   if (input.payment === "hold") {
@@ -229,11 +242,22 @@ export async function createBookingAction(input: {
     if (r.reason === "needs_maze") return { ok: false, message: "Not booked. The additional laser gun packs go only with an inflatable maze on the same booking." };
     return { ok: false, message: "Could not create the booking." };
   }
+  // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the signed-in staff member who made it, saved now, never edited
+  await db.update(schema.orders).set({ createdByStaffId: session.userId ?? null, createdByRole: session.role, createdByName: session.name ?? null }).where(eq(schema.orders.id, r.orderId));
   // Tax exempt: set before ANY pricing (deep check Nov 30 W: a cash or check taken now priced the order, tax included,
   // before the flag was written, so the tax-free amount staff took counted as short and the books showed a taxed sale)
   if (input.taxExempt) {
     await db.update(schema.orders).set({ taxExempt: true, exemptNumber: exemptNumber || null }).where(eq(schema.orders.id, r.orderId));
     await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.tax_exempt", entityType: "order", entityId: String(r.orderId), after: { taxExempt: true, exemptNumber: exemptNumber || null, at: "new booking" } });
+  }
+  // Setup: an order service like one added in Edit Order, before any pricing or payment, so it is in the sales tax, the
+  // total, the card page, the payment link, cash or check taken now, texts, emails, the invoice and the order page
+  if (setupSvc) {
+    const { addService } = await import("@/lib/order-services");
+    // Setup's price (Abraham, Dec 1, 2026, 3:49 PM ET): first item + each additional item, from Admin > Services
+    const { setupPriceFor, setupInKj } = await import("@/lib/setup-addon");
+    const cents = setupPriceFor(setupSvc, items.reduce((n, i) => n + i.qty, 0), await setupInKj(input.address));
+    await addService(r.orderId, { name: setupSvc.name, amount: (cents / 100).toFixed(2), taxable: setupSvc.taxable }, session.userId ?? null);
   }
   // Offers need the customer on the order (4th Sunday free counts their Sundays): the rentals total again
   {
@@ -329,7 +353,12 @@ export async function createBookingAction(input: {
       phone,
       email: input.email || null,
       subject: `${BUSINESS_NAME} order #${orderNumber(r.orderId)} payment link`,
-      body: `${BUSINESS_NAME} order #${orderNumber(r.orderId)} for ${messageDate(input.date)}: $${((full!.order.totalCents ?? full!.order.subtotalCents) / 100).toFixed(2)}. Pay securely within ${holdMin} minutes to confirm: ${link}`,
+      // New plan item 33 (Dec 2, 2026): the Owner's words (Settings > Wording, Payment link texts), today's words to start
+      body: await (async () => {
+        const { loadWords, word } = await import("@/lib/customer-words");
+        await loadWords();
+        return word("paylinktext.newBooking", { number: orderNumber(r.orderId), date: messageDate(input.date), amount: ((full!.order.totalCents ?? full!.order.subtotalCents) / 100).toFixed(2), minutes: holdMin, link });
+      })(),
       orderId: r.orderId,
       customerId: full?.customer?.id ?? null,
       userId: session.userId ?? null,

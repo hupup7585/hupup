@@ -1,11 +1,20 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { addService, removeService, ServiceError, updateService, type ServiceInput } from "@/lib/order-services";
 
 /** Owner and Secretary (requireAdmin keeps Delivery out): add, change or remove a custom-amount service on an order. */
-export type ServiceResult = { ok: boolean; message: string };
+export type ServiceResult = {
+  ok: boolean;
+  message: string;
+  /** a removed service left money above the new total: never refunded by itself, the refund question is shown */
+  refundCents?: number;
+  refundQuestion?: string;
+  refundQuestionCents?: number;
+};
 
 const fromForm = (f: FormData): ServiceInput => ({
   name: String(f.get("name") ?? ""),
@@ -28,16 +37,55 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 }
 
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
-  return run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
+  const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
+  if (!r.ok) return r;
+  return { ...r, ...(await refundAsk(orderId)) };
+}
+
+/** Money kept above the order's total after a service came off: the refund question (Abraham's words), never a refund. */
+async function refundAsk(orderId: number): Promise<Pick<ServiceResult, "refundCents" | "refundQuestion" | "refundQuestionCents">> {
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return {};
+  const { editMoney } = await import("@/lib/edit-order");
+  const { refundCents } = editMoney(o);
+  if (refundCents <= 0) return {};
+  const { cardRefundTarget, refundQuestion } = await import("@/lib/refunds");
+  const target = await cardRefundTarget(o).catch(() => null);
+  if (!target || target.leftCents <= 0) return { refundCents };
+  const cents = Math.min(refundCents, target.leftCents);
+  return { refundCents, refundQuestion: refundQuestion(cents, o.cardLast4), refundQuestionCents: cents };
+}
+
+/**
+ * Add Service from the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): the service's name, price and tax
+ * choice are copied onto this order; the total and tax go up and the difference shows as Balance due.
+ */
+export async function addCatalogServiceAction(orderId: number, catalogId: number): Promise<ServiceResult> {
+  const s = await requireAdmin();
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const [c] = Number.isInteger(catalogId) ? await db.select().from(schema.serviceCatalog).where(eq(schema.serviceCatalog.id, catalogId)).limit(1) : [];
+  if (!c || !c.active) return { ok: false, message: "That service is not on the Services list (or is turned off)." };
+  // An "Additional item price" (Abraham, Dec 1, 2026, 3:49 PM ET, Setup "$90 for first and $35 for additional"): the
+  // first item at the price, each additional item of this order at that price
+  // and outside Kiryas Joel the first item's "Outside KJ extra" (Abraham, Dec 1, 2026, 3:53 PM ET), by the delivery check
+  const { orderAddress, orderItemCount, setupInKj, setupPriceFor } = await import("@/lib/setup-addon");
+  const cents = setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
+  return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }

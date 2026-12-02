@@ -120,6 +120,16 @@ describe("box 56 on a call", () => {
     expect(lines[1].match(/sales tax/g)).toHaveLength(1);
     expect(lines.join(" ")).not.toMatch(/You are all set|Sara/);
   });
+  it("Hotline A item 36: a staff-added service is in the breakdown as well as the total (amount for its name)", async () => {
+    const id = await cart(["castle"]);
+    await db.insert(schema.orderServices).values({ orderId: id, name: "Extra setup", amountCents: 2500, taxable: true });
+    const lines = said(await call("finalize"));
+    const [o] = await db.select().from(schema.orders).where((await import("drizzle-orm")).eq(schema.orders.id, id));
+    const money = (c: number) => `${Math.floor(c / 100)} dollars${c % 100 ? ` and ${c % 100} cents` : ""}`;
+    expect(lines[0]).toBe(`Your total is ${money(o.totalCents!)}.`);
+    expect(lines[1]).toBe(`That includes 120 dollars for the jumping balloon, 25 dollars for Extra setup, ${money(o.deliveryFeeCents)} for delivery, and ${money(o.taxCents)} sales tax.`);
+    expect(o.subtotalCents + 2500 + o.deliveryFeeCents + o.taxCents).toBe(o.totalCents);
+  });
   it("1 laser tag set: singular", async () => {
     await cart(["laser"]);
     expect(said(await call("finalize"))[1]).toMatch(/^That includes 300 dollars for the laser tag set, /);

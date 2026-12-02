@@ -9,17 +9,22 @@ import { sendOrderText } from "@/lib/notify";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DELIVERY_TEMPLATES, type TemplateKey } from "@/lib/delivery-templates";
 import { deliveryTextBody } from "@/lib/delivery-text-words";
-import { NOT_CURRENT_STOP, isCurrentStop, isCurrentStopFor } from "@/lib/delivery-stops";
+import { NOT_CURRENT_STOP, isCurrentStop, isCurrentStopFor, onDeliveries, toDeliver } from "@/lib/delivery-stops";
 import { hasAnyStop, isMyStop } from "@/lib/drivers";
 import { recordStage, type Stage } from "@/lib/delivery-stages";
 
 export type DeliveryResult = { ok: boolean; message: string };
 
 /** Delivery, Owner and Secretary. Template texts only: the body always comes from the approved list, never the browser. */
-export async function sendTemplateAction(orderId: number, key: TemplateKey): Promise<DeliveryResult> {
+export async function sendTemplateAction(orderId: number, key: TemplateKey | string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   // Deep check Nov 29 S37 + S36: only a key of the approved list itself (never "constructor" and the like), and a real id
-  const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined;
+  // New plan item 33 (Dec 2, 2026): or one of the Owner's own driver texts (approved words only); a text turned off on
+  // Messages and triggers > Templates is not sent
+  const { builtinDriverOn, customDriverText } = await import("@/lib/message-templates");
+  const builtin = typeof key === "string" && Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key as TemplateKey] : undefined;
+  const custom = !builtin && typeof key === "string" && key.startsWith("custom.") ? await customDriverText(key) : null;
+  const t = builtin && (await builtinDriverOn(key as TemplateKey)) ? builtin : custom;
   if (!t) return { ok: false, message: "Choose an approved message." };
   if (!isDbId(orderId)) return { ok: false, message: "No customer phone on this order." };
   const full = await getOrderWithItems(orderId);
@@ -36,12 +41,12 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey): Pro
     phone: textTo,
     email: full.customer.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    body: await deliveryTextBody(key), // the Owner's words (Settings > Wording, Delivery texts to customers)
+    body: custom ? custom.text : await deliveryTextBody(key as TemplateKey), // the Owner's words (Settings > Wording, Delivery texts to customers)
     mediaUrls: photo ? [deliveryPhotoLink(photo.id)] : [],
     orderId,
     customerId: full.customer.id,
     userId: staff.userId,
-    event: `delivery_${key}`,
+    event: custom ? "delivery_custom" : `delivery_${key}`,
   });
   return { ok: r.texted || r.emailed, message: r.texted ? `Sent: ${t.label}${photo ? " (with the photo)" : ""}` : r.message };
 }
@@ -68,7 +73,7 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
     if (!photo) return { ok: false, message: `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
   }
   const from = full.order.status;
-  const ok = stop === "delivery" ? from === "CONFIRMED" : from === "DELIVERED";
+  const ok = stop === "delivery" ? toDeliver(full.order) : from === "DELIVERED"; // deep audit Dec 1: or partly paid, waiting for the rest
   if (!ok) return { ok: false, message: stop === "delivery" ? "Only confirmed (paid) orders can be marked delivered." : "Mark it delivered first." };
   const to = stop === "delivery" ? "DELIVERED" : "PICKED_UP";
   // Deep check 0600 M55 (Nov 27, 2026): not a stop more than a day ahead (the evening before is fine), and a double
@@ -125,7 +130,7 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   // pickup once delivered, a problem on a confirmed, delivered or picked-up order (never a cancelled or unpaid one);
   // and, like Delivered (M55), never for a stop more than a day ahead
   const st = full.order.status;
-  const fits = stage === "out_for_delivery" ? st === "CONFIRMED" : stage === "out_for_pickup" ? st === "DELIVERED" : ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(st);
+  const fits = stage === "out_for_delivery" ? toDeliver(full.order) : stage === "out_for_pickup" ? st === "DELIVERED" : onDeliveries(full.order);
   if (!fits) return { ok: false, message: stage === "out_for_pickup" ? "Mark it delivered first." : stage === "problem" ? "This order isn't confirmed, so there is no stop to report on." : "Only confirmed (paid) orders can be marked out for delivery." };
   if (stage !== "problem") {
     const { todayISO, addDays } = await import("@/lib/dates");

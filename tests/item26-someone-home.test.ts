@@ -81,7 +81,11 @@ describe("someone-home line: once, at the end of a paid delivery call (Abraham, 
     expect((await goodbyeFor({ paid: true, address: null })).lines).toEqual([LAST]);
   });
   it("not paid: no someone-home line and no paid goodbye (as before)", async () => {
-    expect((await goodbyeFor({ paid: false, address: "12 Forest Road, Monroe" })).lines).toEqual([]);
+    // Hotline A item 1 (Dec 1, 2026): never a silent hang-up; the before-payment goodbye instead
+    const { lines } = await goodbyeFor({ paid: false, address: "12 Forest Road, Monroe" });
+    expect(lines).not.toContain(HOME);
+    expect(lines.join(" ")).not.toContain("We look forward to serving you again");
+    expect(lines.join(" ")).toContain("Thank you for calling Hup Up Attractions");
   });
   it("the words are Abraham's, the same sentence as the texts and emails", async () => {
     const { DELIVERY_SOMEONE_HOME } = await import("@/lib/delivery-someone-home");

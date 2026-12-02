@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { hashPassword, liftSignInLockout, requireOwner, revokeSessions } from "@/lib/auth";
@@ -10,11 +12,52 @@ import { toE164 } from "@/lib/phone";
 export type StaffResult = { ok: boolean; message: string };
 
 /**
+ * Roles and permissions (Abraham, Dec 1, 2026): only the Owner manages staff records, roles and permissions, unless he
+ * ticks "Add and change staff", "Roles and permissions" or "Lift Sign-In Lock" for someone (Admin > Staff > Roles).
+ * Someone else can never make or change an Owner account. null = not allowed.
+ */
+async function mayDo(key: string) {
+  const s = await requireOwner(); // the Staff screen itself must be ticked for them
+  if (s.role === "owner") return s;
+  return (await (await import("@/lib/staff-perms")).can(s, key)) ? s : null;
+}
+const NOT_ALLOWED = { ok: false, message: "Only the Owner, or someone the Owner allowed, can do this." };
+async function isOwnerAccount(userId: number) {
+  const [u] = await db.select({ role: schema.adminUsers.role }).from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+  return u?.role === "owner";
+}
+
+/**
+ * "Can Refund" for a Secretary (refund anytime, Hark for Abraham, Nov 30, 2026, 10:50 PM ET: "the Owner, and a Secretary
+ * the Owner allowed"). Owner only; starts off for every Secretary (as today: no Secretary can refund until allowed);
+ * each change is in the audit log. Read by canRefund() (src/lib/refund-anytime.ts).
+ */
+export async function setRefundPermissionAction(userId: number, allowed: boolean): Promise<StaffResult> {
+  const owner = await mayDo("action:manageRoles");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.userId === userId) return { ok: false, message: "Your own permissions are changed by the Owner." };
+  if (!Number.isInteger(userId) || userId <= 0) return { ok: false, message: "Staff member not found." };
+  const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+  if (!u) return { ok: false, message: "Staff member not found." };
+  if (u.role === "owner") return { ok: false, message: "The Owner can always refund." };
+  const { and } = await import("drizzle-orm");
+  const [before] = await db.select().from(schema.userPermissionOverrides).where(and(eq(schema.userPermissionOverrides.userId, userId), eq(schema.userPermissionOverrides.permission, "refunds"))).limit(1);
+  await db
+    .insert(schema.userPermissionOverrides)
+    .values({ userId, permission: "refunds", allowed: Boolean(allowed) })
+    .onConflictDoUpdate({ target: [schema.userPermissionOverrides.userId, schema.userPermissionOverrides.permission], set: { allowed: Boolean(allowed) } });
+  await db.insert(schema.auditLog).values({ userId: owner.userId ?? null, action: "staff.permission_changed", entityType: "admin_user", entityId: String(userId), before: { permission: "refunds", allowed: Boolean(before?.allowed) }, after: { permission: "refunds", allowed: Boolean(allowed), name: u.name } });
+  revalidatePath("/admin/staff");
+  return { ok: true, message: allowed ? `${u.name} can refund now.` : `${u.name} can no longer refund.` };
+}
+
+/**
  * Lift a staff member's sign-in lockout (Hark for Abraham, Dec 1, 2026): Delivery logins sign in by text code only, so
  * a driver locked out after too many wrong codes had no way in for 24 hours. Owner only; logged in the audit log.
  */
 export async function liftLockoutAction(userId: number): Promise<StaffResult> {
-  const owner = await requireOwner();
+  const owner = await mayDo("action:liftLock");
+  if (!owner) return NOT_ALLOWED;
   if (!Number.isInteger(userId) || userId <= 0) return { ok: false, message: "Staff member not found." };
   if (!(await liftSignInLockout(userId, owner.userId ?? null))) return { ok: false, message: "Staff member not found." };
   revalidatePath("/admin/staff");
@@ -58,7 +101,9 @@ async function log(userId: number | null, action: string, entityId: number, afte
 
 /** Owner only. */
 export async function createStaffAction(form: { name: string; phone: string; role: Role; email?: string; password?: string; username?: string; googleEmail?: string }): Promise<StaffResult> {
-  const owner = await requireOwner();
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && form.role === "owner") return { ok: false, message: "Only the Owner can add an Owner account." };
   const name = form.name.trim();
   const phone = toE164(form.phone);
   if (!name) return { ok: false, message: "Type the person's name first." };
@@ -109,7 +154,10 @@ export async function createStaffAction(form: { name: string; phone: string; rol
 }
 
 export async function setPasswordAction(userId: number, password: string): Promise<StaffResult> {
-  const owner = await requireOwner();
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && (await isOwnerAccount(userId))) return { ok: false, message: "Only the Owner can change an Owner account." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "Account not found." };
   if (u.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only." };
@@ -127,7 +175,10 @@ export async function setPasswordAction(userId: number, password: string): Promi
 }
 
 export async function setActiveAction(userId: number, active: boolean): Promise<StaffResult> {
-  const owner = await requireOwner();
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && (await isOwnerAccount(userId))) return { ok: false, message: "Only the Owner can change an Owner account." };
   if (owner.userId === userId && !active) return { ok: false, message: "You can't deactivate your own account." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "Account not found." };
@@ -140,7 +191,10 @@ export async function setActiveAction(userId: number, active: boolean): Promise<
 
 /** Owner only: set or clear a staff member's sign-in username (they can still use their phone number or email). */
 export async function setUsernameAction(userId: number, username: string): Promise<StaffResult> {
-  const owner = await requireOwner();
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && (await isOwnerAccount(userId))) return { ok: false, message: "Only the Owner can change an Owner account." };
   const un = cleanUsername(username);
   if (un.error) return { ok: false, message: un.error };
   if (un.value && (await usernameTaken(un.value, userId))) return { ok: false, message: "That username is already taken." };
@@ -154,7 +208,10 @@ export async function setUsernameAction(userId: number, username: string): Promi
 
 /** Owner only: the Google account that may sign in as this staff member (Abraham, Nov 16, 2026). Blank removes it. */
 export async function setGoogleEmailAction(userId: number, googleEmail: string): Promise<StaffResult> {
-  const owner = await requireOwner();
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && (await isOwnerAccount(userId))) return { ok: false, message: "Only the Owner can change an Owner account." };
   const { cleanGoogleEmail } = await import("@/lib/google-login");
   const g = cleanGoogleEmail(googleEmail);
   if (g.error) return { ok: false, message: g.error };
@@ -178,6 +235,7 @@ export async function setGoogleEmailAction(userId: number, googleEmail: string):
 /** Owner only: the Owner's own sign-in username (the Owner has no staff row; kept in settings). */
 export async function setOwnerUsernameAction(username: string): Promise<StaffResult> {
   const owner = await requireOwner();
+  if (owner.role !== "owner") return { ok: false, message: "Only the Owner can do this." };
   const un = cleanUsername(username);
   if (un.error) return { ok: false, message: un.error };
   if (un.value && (await usernameTaken(un.value, -1))) return { ok: false, message: "That username is already taken." };
@@ -194,7 +252,10 @@ export async function setOwnerUsernameAction(username: string): Promise<StaffRes
  * is saved until all of it is right.
  */
 export async function saveStaffAction(userId: number, form: { name: string; phone: string; role: Role; username: string; password: string; googleEmail: string }): Promise<StaffResult> {
-  const owner = await requireOwner();
+  if (!isDbId(userId)) return { ok: false, message: "Staff member not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  const owner = await mayDo("action:manageStaff");
+  if (!owner) return NOT_ALLOWED;
+  if (owner.role !== "owner" && (form.role === "owner" || (await isOwnerAccount(userId)))) return { ok: false, message: "Only the Owner can change an Owner account." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "This account was not found. Reload the page." };
   const name = form.name.trim();
@@ -257,6 +318,7 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
 /** Sign out one sign-in from the report (that browser has to sign in again). */
 export async function signOutSignInAction(form: FormData) {
   const me = await requireOwner();
+  if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
   if (isDbId(id)) await (await import("@/lib/known-devices")).signOutSignIn(id, me.userId);
@@ -266,6 +328,7 @@ export async function signOutSignInAction(form: FormData) {
 /** Remove a remembered device: forgotten (no more lockout bypass) and signed out everywhere it is signed in. */
 export async function removeDeviceAction(form: FormData) {
   const me = await requireOwner();
+  if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
   if (isDbId(id)) await (await import("@/lib/known-devices")).removeDevice(id, me.userId);
@@ -275,6 +338,7 @@ export async function removeDeviceAction(form: FormData) {
 /** "Keep this device signed in" per role, and the new-device alert. */
 export async function saveLoginSettingsAction(form: FormData) {
   const me = await requireOwner();
+  if (me.role !== "owner") return;
   const { saveSetting, getSettings } = await import("@/lib/settings");
   const before = await getSettings();
   for (const k of ["keepSignedInOwner", "keepSignedInOffice", "keepSignedInDriver", "newDeviceAlertOn"] as const) await saveSetting(k, form.get(k) === "on", me.userId);

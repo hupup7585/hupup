@@ -215,7 +215,20 @@ export async function settleBeforeRelease(orderIds: number[], source: string, de
   const recorded: number[] = [];
   const unavailable: number[] = [];
   let lastError = "";
+  // Hotline deep check B item 9 (Dec 1, 2026): a phone card charge carries the caller's phone in Sola's Invoice field, not
+  // the order number, so it is never found by the order-number checks below: the orders' phone card tries are looked at
+  // first (an open try, and a try that could not be confirmed); a charge found pays the order instead of releasing it
+  {
+    const { checkOpenPhoneTries, recheckUnconfirmedPhoneTries } = await import("@/lib/sola-phonepay");
+    await checkOpenPhoneTries({ orderIds, olderThanMin: 20 }, { fetcher: deps.fetcher, now: () => now }).catch(() => []); // a try still going on is left to its call
+    await recheckUnconfirmedPhoneTries(orderIds, { fetcher: deps.fetcher }).catch(() => false);
+  }
   for (const id of orderIds) {
+    const [paidNow] = await db.select({ paid: schema.orders.paidCents }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
+    if ((paidNow?.paid ?? 0) > 0) {
+      recorded.push(id);
+      continue;
+    }
     const r = await confirmFromSola(id, { source, txns, env, now });
     if (r.result === "recorded" || r.result === "already_paid") {
       // A sale found for ANOTHER day of the same booking (Charge card now on day 2, V39-1) pays that day, not this one:

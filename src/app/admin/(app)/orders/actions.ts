@@ -130,14 +130,16 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 }
 
 /** Code audit M6: the ways staff can record a payment by hand (the list on the order page) */
-const RECORD_METHODS = ["cash", "check", "sola", "other"] as const;
+// Zelle added (Abraham, Nov 30, 2026, 10:35 PM ET: "Record (cash, check, Zelle, Other)")
+const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
-  if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, card (Sola) or other." };
+  if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, Zelle, card (Sola) or other." };
   // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
   // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
   // Sola), so the notice is recognised as the same payment.
@@ -176,6 +178,14 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
   // Deep check 09:00 P26: the payment page takes payment only for an order waiting for payment; a link for a confirmed
   // ("Pay on delivery") or Needs attention order would show the customer "This order is not waiting for payment"
   // (an order on hold becomes waiting for payment just below; an ended hold gets its own message)
+  // Add items (Abraham, Nov 30, 2026, 10:35 PM ET): items added to a booked order that was already paid leave a balance
+  // due; a link for that difference moves it to waiting for payment with no end time (as any partly paid booking, deep
+  // check V43: it keeps its items), so the payment page takes the difference and paying it confirms the order again
+  if (full.order.status === "CONFIRMED" && full.order.paidCents > 0) {
+    await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: null }, { reason: "Payment link sent for the balance due (items added)", userId: session.userId ?? null });
+    full.order.status = "PENDING_PAYMENT";
+    full.order.holdExpiresAt = null;
+  }
   if (full.order.status !== "PENDING_PAYMENT" && full.order.status !== "ON_HOLD" && full.order.status !== "HOLD_EXPIRED") return { ok: false, message: "No link sent. The payment page only takes payment for an order waiting for payment, and this order is not. Record the payment when it comes in (Record payment)." };
   const link = payPageLink(orderId); // review-and-pay page: Terms box, then Sola
   // Staff hold (Nov 26, 2026): an order on hold becomes a payment-link order that keeps the hold's time (the later of
@@ -199,7 +209,10 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     // 25 minutes) and stays a staff-hold link, so a days-long hold is never cut to 25 minutes and still ends as Hold expired
     const linkEnd = minutesFromNow(await linkHoldMinutes("admin")); /* Abraham, Nov 25, 2026, 12:13: Admin links hold 25, like New booking */
     const fromStaffHold = full.order.linkHoldKind === "staff_hold" && full.order.holdExpiresAt && full.order.holdExpiresAt > linkEnd;
-    await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
+    // Add items (Nov 30, 10:35 PM ET), as Charge card now (deep check V43): a booking already partly paid keeps its items
+    // with no end time, never a link hold that runs out and lets them go
+    if (full.order.paidCents > 0) await setOrderStatus(orderId, "PENDING_PAYMENT", { holdExpiresAt: null });
+    else await setOrderStatus(orderId, "PENDING_PAYMENT", fromStaffHold ? { holdExpiresAt: full.order.holdExpiresAt!, linkHoldKind: "staff_hold" } : { holdExpiresAt: linkEnd, linkHoldKind: "admin" });
   }
   // Deep check Nov 29 08:58 D15: a booking over several days (one payment group) is paid on one page for every day: each
   // other waiting day's hold is renewed the same way (an ended one only when still free), and the text gives the whole
@@ -224,7 +237,12 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     phone,
     email: full.customer?.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)} payment link`,
-    body: `${BUSINESS_NAME} order #${orderNumber(orderId)} for ${messageDate(full.order.eventDate)}: $${(dueAll / 100).toFixed(2)} due. Pay securely here: ${link}`,
+    // New plan item 33 (Dec 2, 2026): the Owner's words (Settings > Wording, Payment link texts), today's words to start
+    body: await (async () => {
+      const { loadWords, word } = await import("@/lib/customer-words");
+      await loadWords();
+      return word("paylinktext.orderPage", { number: orderNumber(orderId), date: messageDate(full.order.eventDate), amount: (dueAll / 100).toFixed(2), link });
+    })(),
     orderId,
     customerId: full.customer?.id,
     userId: session.userId ?? null,
@@ -337,6 +355,7 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
 export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(session, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can charge a card." };
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
     const { bookingLock } = await import("@/lib/jewish-calendar");
@@ -453,5 +472,22 @@ export async function saveDeliveryInfoAction(orderId: number, text: string): Pro
   const { saveDeliveryInfo } = await import("@/lib/delivery-info");
   const r = await saveDeliveryInfo(Number(orderId), String(text ?? ""), { userId: staff.userId ?? null, name: (staff as { name?: string | null }).name ?? null });
   revalidatePath("/admin", "layout");
+  return r;
+}
+
+/**
+ * Correct (Q57, Abraham, Dec 1, 2026, 10:32 PM ET): Owner only. Fixes the amount recorded as paid on the order, with a
+ * required reason; the old amount, who, when and why are kept. Never charges or refunds a card.
+ */
+export async function correctPaymentAction(orderId: number, amount: string, reason: string): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment"))) return { ok: false, message: "Only the Owner can correct a payment amount." };
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
+  const t = String(amount ?? "").replace(/[$,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };
+  const cents = Math.round(Number(t) * 100);
+  const { correctPaidAmount } = await import("@/lib/payment-correct");
+  const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" });
+  if (r.ok) revalidatePath("/admin", "layout");
   return r;
 }
