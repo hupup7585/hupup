@@ -7285,6 +7285,45 @@ const handlers: Record<string, Handler> = {
    * holidays), word for word as Abraham approved them for the website; dashes are read as "to". If the office is closed
    * right now, the approved "office closed" line plays first. Then the main menu again.
    */
+  /**
+   * The Owner's own screen (new plan 9C item 19): its lines (each on, and its "when it plays" case holds), then a key.
+   * Reached only from a key set in Admin, and only with the Use the Phone screens editor switch on; otherwise the
+   * main menu. No key: the screen again, three times at most, then the main menu.
+   */
+  async "own-screen"(ctx, vr) {
+    const id = String(ctx.query.get("s") ?? "");
+    const e = editorOf(ctx).e;
+    const sc = e.own?.[id];
+    if (!sc?.on) return back(vr, "menu");
+    const n = Number(ctx.query.get("n") ?? "0") || 0;
+    if (n >= 3) return back(vr, "menu");
+    await track(ctx.callSid, "step", `Own screen: ${sc.name}`);
+    const g = keypad(vr, url("own-screen-choice", { s: id }));
+    const facts = whenOf(ctx);
+    for (const l of e.extra[`own:${id}`] ?? []) {
+      if (!l.on) continue;
+      if (facts && l.when && (l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] === false : l.when !== "firstTime" && facts[l.when] === false)) continue;
+      playRef(g, ctx, l.ref);
+      if (l.pause) linePause(g, `pause:${l.pause}`);
+    }
+    vr.redirect({ method: "POST" }, url("own-screen", { s: id, n: n + 1 }));
+    return vr;
+  },
+
+  /** A key on the Owner's own screen: star = the main menu; a key set in Admin; any other key: not valid, the screen again. */
+  async "own-screen-choice"(ctx, vr) {
+    const id = String(ctx.query.get("s") ?? "");
+    const d = ctx.body.Digits ?? "";
+    if (d === "*" || !editorOf(ctx).e.own?.[id]?.on) return back(vr, "menu");
+    const k = (editorOf(ctx).e.keys[`own:${id}`] ?? []).find((x) => x.key === d && x.on);
+    if (k) {
+      await track(ctx.callSid, "step", `Key ${k.key} on own screen ${editorOf(ctx).e.own?.[id]?.name ?? id}: ${k.action.type}`);
+      return ownKey(ctx, vr, `own:${id}`, k);
+    }
+    sp(vr, ctx, "not_valid");
+    return back(vr, "own-screen", { s: id });
+  },
+
   async hours(ctx, vr) {
     const settings = await getSettings();
     const open = officeOpenNow(new Date(), settings);
@@ -7785,8 +7824,11 @@ const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-le
 async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
   const here = Object.fromEntries(ctx.query.entries());
   const a = k.action;
+  // On the Owner's own screen (new plan 9C item 19) "this screen again" is the own-screen step
+  const again = () => (screen.startsWith("own:") ? back(vr, "own-screen", { s: screen.slice(4) }) : back(vr, screen, here));
   switch (a.type) {
     case "screen":
+      if (a.target.startsWith("own:")) return back(vr, "own-screen", { s: a.target.slice(4) });
       return back(vr, (GO_TO_SCREENS as readonly string[]).includes(a.target) ? a.target : "menu");
     case "ring":
       return back(vr, "ring", { k: (RING_KEYS as readonly string[]).includes(a.ext) ? a.ext : "0" });
@@ -7796,19 +7838,19 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
       return back(vr, "voicemail", { x: a.box });
     case "play":
       for (const ref of a.lines) playRef(vr, ctx, ref);
-      return back(vr, screen, here);
+      return again();
     case "text": {
       const to = toE164(ctx.session?.fromNumber ?? ctx.from);
       const r = to && a.text.trim() ? await sendMessage({ to, body: a.text, ...(a.picture ? { mediaUrls: [a.picture] } : {}), kind: "system", event: "menu_key_request", callSid: ctx.callSid }) : null;
       await track(ctx.callSid, "step", r?.sent ? `Texted the caller (key ${k.key} on ${screen})` : `Text not sent (key ${k.key} on ${screen})`, { to });
-      return back(vr, screen, here);
+      return again();
     }
     case "forward": {
       const n = toE164(a.phone);
-      if (!n) return back(vr, screen, here);
+      if (!n) return again();
       // Hotline A item 23: busy or no answer used to end the call (the Dial had no next step); now the caller comes
       // back to the same screen (its own lines play again)
-      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen }), method: "POST" }, n);
+      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen.startsWith("own:") ? "own-screen" : screen }), method: "POST" }, n);
       return vr;
     }
     case "item": {

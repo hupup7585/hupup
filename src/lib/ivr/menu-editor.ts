@@ -46,7 +46,15 @@ export type KeyAction =
   | { type: "category"; categoryId: number }
   | { type: "hangup"; line?: string };
 export type KeyDef = { key: string; on: boolean; line?: string; action: KeyAction };
-export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]> };
+/**
+ * The Owner's own screens (new plan 9C item 19, Dec 2, 2026): a name and on/off here; the screen's lines are
+ * extra["own:<id>"] and its keys keys["own:<id>"], so the usual line and key controls work on it. A caller reaches one
+ * only from a key set to "Go to another screen", and only with the Use the Phone screens editor switch on.
+ */
+export type OwnScreen = { name: string; on: boolean };
+export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]>; own?: Record<string, OwnScreen> };
+export const OWN_PREFIX = "own:";
+export const isOwnScreen = (screen: string) => screen.startsWith(OWN_PREFIX);
 
 export const EMPTY_EDITOR: Editor = { layouts: {}, extra: {}, keys: {} };
 export const KEY_ACTIONS: Record<KeyAction["type"], string> = {
@@ -97,6 +105,15 @@ export function parseEditor(v: unknown): Editor {
     layouts: rec(x.layouts, lines),
     extra: rec(x.extra, lines),
     keys: rec(x.keys, (k) => (Array.isArray(k) ? (k as KeyDef[]).filter((d) => d && /^[0-9]$/.test(d.key) && d.action && d.action.type in KEY_ACTIONS) : [])),
+    ...(x.own && typeof x.own === "object"
+      ? {
+          own: Object.fromEntries(
+            Object.entries(x.own as Record<string, unknown>)
+              .filter(([k, v]) => /^[a-z0-9-]{1,40}$/.test(k) && v && typeof v === "object" && typeof (v as OwnScreen).name === "string")
+              .map(([k, v]) => [k, { name: String((v as OwnScreen).name).slice(0, 80), on: (v as OwnScreen).on !== false }]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -161,8 +178,11 @@ export const NEW_PLAN_KEY_TYPES: readonly KeyAction["type"][] = ["category", "ha
  */
 export function stripPauses(e: Editor): Editor {
   const strip = (o: Record<string, Line[]>) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.map(({ ref, on }) => ({ ref, on }))]));
-  const keys = Object.fromEntries(Object.entries(e.keys).map(([k, list]) => [k, list.filter((d) => !NEW_PLAN_KEY_TYPES.includes(d.action.type))]));
-  return { layouts: strip(e.layouts), extra: strip(e.extra), keys };
+  // own screens are new-plan too: off, they are not reached and no key goes to one
+  const toOwn = (d: KeyDef) => d.action.type === "screen" && isOwnScreen(d.action.target);
+  const keys = Object.fromEntries(Object.entries(e.keys).filter(([k]) => !isOwnScreen(k)).map(([k, list]) => [k, list.filter((d) => !NEW_PLAN_KEY_TYPES.includes(d.action.type) && !toOwn(d))]));
+  const extra = Object.fromEntries(Object.entries(e.extra).filter(([k]) => !isOwnScreen(k)));
+  return { layouts: strip(e.layouts), extra: strip(extra), keys };
 }
 
 /** Set (or clear, with null) when one line plays. */
@@ -262,7 +282,7 @@ export function protectedKeyProblems(e: Editor): string[] {
 /** Set (or replace) a key on a screen. Star and pound are reserved; a key starts as the Owner chose (on or off). */
 export function setKey(e: Editor, screen: string, def: KeyDef): Editor | { error: string } {
   if (!/^[0-9]$/.test(def.key)) return { error: "Choose a key from 0 to 9. Star and pound stay as built." };
-  if (!SCREENS[screen]?.choice) return { error: "This step does not wait for a key." };
+  if (!SCREENS[screen]?.choice && !(isOwnScreen(screen) && e.own?.[screen.slice(OWN_PREFIX.length)])) return { error: "This step does not wait for a key." };
   if (protectedKeys(screen).includes(def.key)) return { error: PROTECTED_REASON };
   const list = (e.keys[screen] ?? []).filter((k) => k.key !== def.key);
   return { ...e, keys: { ...e.keys, [screen]: [...list, def].sort((a, b) => a.key.localeCompare(b.key)) } };

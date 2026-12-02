@@ -39,6 +39,10 @@ export function stuckProblems(raw: Editor): StuckProblem[] {
       if (k.on && k.action.type === "play" && !k.action.lines.length) out.push({ screen, problem: `${screenLabel(screen)} key ${k.key} plays nothing and comes straight back to the same screen (a loop). Choose a line to play.` });
     }
   }
+  // 4. The Owner's own screens (new plan 9C item 19): one that is on must play at least one line
+  for (const [oid, o] of Object.entries(e.own ?? {})) {
+    if (o.on && !(e.extra[`own:${oid}`] ?? []).some((l) => l.on)) out.push({ screen: `own:${oid}`, problem: `Your screen ${o.name} would play no line at all, so callers would hear silence. Turn at least one line on, or turn the screen off.` });
+  }
   // Only screens that exist (an old stored layout for a removed screen is ignored by the phone line too)
-  return out.filter((p) => p.screen in SCREENS || p.screen in MENU_COMBOS);
+  return out.filter((p) => p.screen in SCREENS || p.screen in MENU_COMBOS || p.screen.startsWith("own:"));
 }

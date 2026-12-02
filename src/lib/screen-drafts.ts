@@ -43,7 +43,9 @@ export async function draftChanges(): Promise<string[]> {
   if (!d) return [];
   const l = await liveEditor();
   const ids = new Set([...Object.keys(d.layouts), ...Object.keys(d.extra), ...Object.keys(d.keys), ...Object.keys(l.layouts), ...Object.keys(l.extra), ...Object.keys(l.keys)]);
-  return [...ids].filter((id) => !same(d.layouts[id], l.layouts[id]) || !same(d.extra[id], l.extra[id]) || !same(d.keys[id], l.keys[id])).sort();
+  // the Owner's own screens (new plan 9C item 19): a new, renamed or switched screen counts as a change on it
+  for (const id of new Set([...Object.keys(d.own ?? {}), ...Object.keys(l.own ?? {})])) if (!same(d.own?.[id], l.own?.[id])) ids.add(`own:${id}`);
+  return [...ids].filter((id) => !same(d.layouts[id], l.layouts[id]) || !same(d.extra[id], l.extra[id]) || !same(d.keys[id], l.keys[id]) || (id.startsWith("own:") && !same(d.own?.[id.slice(4)], l.own?.[id.slice(4)]))).sort();
 }
 
 /** Save an edit into the draft (audited). */
