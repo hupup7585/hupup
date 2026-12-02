@@ -143,3 +143,12 @@ describe("automatic bank matching", () => {
     expect((await status(l.id)).matchedEntryIds).toEqual([real.id]);
   });
 });
+
+describe("mileage in a locked month", () => {
+  it("a trip dated in a locked month is refused; an open month is saved", async () => {
+    const { addMileageAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    await db.insert(schema.bookLocks).values({ month: "2026-01" } as never);
+    expect(await call(addMileageAction, { miles: "12", tripDate: "2026-01-15" })).toContain("2026-01 is locked. Date the trip in an open month.");
+    expect(await call(addMileageAction, { miles: "12", tripDate: "2026-02-15" })).toContain("Trip saved (12 miles).");
+  });
+});
