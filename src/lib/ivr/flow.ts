@@ -1193,7 +1193,7 @@ function closingLine(vr: VR, ctx: Ctx, reason: "Shabbes" | "Yom Tov", end: Date,
   const yt = reason === "Yom Tov";
   const g = keypad(vr, url("closing-key", { r: replay }), { timeout: T(vr, "timerClosingPause") });
   const time = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-  sp(g, ctx, yt ? "yt_closing_line" : "closing_line", { date: closingDate(end), time });
+  sp(g, ctx, yt ? "yt_closing_line" : "closing_line", { date: closingDate(end), time, end: time });
   sp(vr, ctx, yt ? "yt_closing_p5" : "closing_p5");
   vr.hangup();
 }
@@ -7913,7 +7913,9 @@ export async function handleCallStatus(callSid: string, status: string) {
   // Hotline A item 10: each release on its own; one that fails (logged) never stops the others or the rest of the
   // hang-up handling (the missed-call alert, the call log)
   const release = (id: number) => cancelHold(id).catch((e) => console.error(`[call ended] hold release failed for order ${id}`, e));
-  if (!s.data?.shabbesSaved) for (const id of dayIds) await release(id);
+  // The closing line / call-back line (Abraham, Dec 1, 2026): a held order stays held until the line's end time, also
+  // when the caller pressed 1 and then hung up before paying
+  if (!s.data?.shabbesSaved && !s.data?.closingLine) for (const id of dayIds) await release(id);
   // Items from the last call that were held while the caller decided (not added to the cart)
   for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await release(l.holdId);
   // Where the caller hung up (the last menu or question they reached) and whether a booking was finished

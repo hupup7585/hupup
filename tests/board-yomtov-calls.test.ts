@@ -71,7 +71,7 @@ afterAll(() => at(new Date("2027-01-12T17:00:00Z")));
 describe("Yom Tov", () => {
   it("Erev Yom Tov: a booking crossing the cut-off is saved, the call ends (never a crash)", async () => {
     const candles = erevCandleLighting("2027-04-21")!;
-    at(min(candles, -19));
+    at(min(candles, -3)); // the closing line (Dec 1, 2026): the cut-off is 1 minute before candle lighting
     const r = await run("yt-cutoff", ["1", "1", "1", null, "1", "0503", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#", null, null]);
     ok(r);
     expect(r.ended).toBe("hangup");
