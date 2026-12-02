@@ -9,6 +9,8 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
       section: "Top of the home page",
       items: [
         p("Yellow sticker", (w) => w.sections.heroSticker),
+        p("Call button", (w) => w.buttons.heroCall),
+        p("Button to Our Rentals", (w) => w.buttons.heroExplore),
         p("Big heading (slogan)", (w) => w.slogan),
         p("Line under the slogan", (w) => w.intro),
         p("Small label above the phone number", (w) => w.labels.callCard),
@@ -46,7 +48,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
       section: "Service Area",
       items: [p("Small label", (w) => w.sections.areaKicker), p("Title", (w) => w.sections.areaTitle), p("Delivery note in the Kiryas Joel box", (w) => w.serviceAreaDeliveryNote), p("First card label", (w) => w.area.mainLabel), p("Main area", (w) => w.area.main), p("Line under the main area", (w) => w.area.mainSub), p("Second card label", (w) => w.area.alsoTitle), p("Nearby towns", (w) => w.area.towns.join(", ")), p("County", (w) => w.area.region)],
     },
-    { section: "Yellow call band", items: [p("Heading", (w) => w.finalCtaTitle), p("Sentence", (w) => w.finalCtaText)] },
+    { section: "Yellow call band", items: [p("Heading", (w) => w.finalCtaTitle), p("Sentence", (w) => w.finalCtaText), p("Call button", (w) => w.buttons.callBand)] },
     {
       section: "Our Hours",
       items: [p("Small label", (w) => w.sections.hoursKicker), p("Title", (w) => w.sections.hoursTitle), p("Box beside the hours", (w) => w.hoursNote), p("Label above customer service's hours", (w) => w.labels.customerService)],

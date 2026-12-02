@@ -84,6 +84,9 @@ export const SITE_WORD_DEFAULTS = {
   siteAreaTowns: SERVICE_AREA.also.join("\n"),
   siteAreaRegion: SERVICE_AREA.region,
   // Website plan item 66: the pay page and the page after paying ({number}, {order} and {phone} are filled in)
+  siteHeroCallButton: "Call Now to Book",
+  siteHeroExploreButton: "Explore Our Rentals",
+  siteCallBandButton: "Call Now to Book",
   sitePayReviewTitle: "Review and Pay for Order #{number}",
   sitePayButton: "Continue to Secure Payment",
   sitePayButtonPending: "One Moment…",
@@ -172,6 +175,9 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   sitePaidBeingConfirmed: 160,
   sitePaidFailedTitle: 60,
   sitePaidFailedLine: 160,
+  siteHeroCallButton: 30,
+  siteHeroExploreButton: 30,
+  siteCallBandButton: 30,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -232,6 +238,8 @@ export type SiteWords = {
   /** Website plan item 66: the Service Area box (the towns also go to Google's listing data) and the footer's description. */
   area: { mainLabel: string; main: string; mainSub: string; alsoTitle: string; towns: string[]; region: string };
   footerBlurb: string;
+  /** Website plan item 66: the two buttons at the top and the yellow call band's button. */
+  buttons: { heroCall: string; heroExplore: string; callBand: string };
   /** Website plan item 66: the pay page and the page after paying. */
   pay: { reviewTitle: string; button: string; buttonPending: string; secureLine: string; notWaiting: string; paidThanks: string; paidBeingConfirmed: string; failedTitle: string; failedLine: string };
   catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
@@ -270,6 +278,7 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
       region: get("siteAreaRegion"),
     },
     footerBlurb: get("siteFooterBlurb"),
+    buttons: { heroCall: get("siteHeroCallButton"), heroExplore: get("siteHeroExploreButton"), callBand: get("siteCallBandButton") },
     pay: {
       reviewTitle: get("sitePayReviewTitle"),
       button: get("sitePayButton"),

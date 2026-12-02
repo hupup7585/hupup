@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { customerServiceHours, websiteHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
@@ -74,12 +75,11 @@ export default async function Home() {
     openingHoursSpecification: websiteOpeningHoursSpec(settings),
   };
 
-  return (
-    <div id="top" className="font-display text-hu-deep">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
-
-      <main>
+  // Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, in the Owner's order, each on or off
+  const sectionList = (await import("@/lib/home-sections")).homeSections((await getSettings())["siteHomeSections" as never]);
+  const SECTIONS: Record<string, React.ReactNode> = {
+    top: (
+      <>
         {/* HERO: big type on the left, a bold "call to book" board on the right */}
         <section className="bg-hu-sky">
           <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12 lg:pt-16">
@@ -92,9 +92,9 @@ export default async function Home() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 {/* Same navy trim as Explore Our Rentals beside it (Abraham) */}
-                <CallButton phone={c.phoneE164} label="Call Now to Book" className="!min-h-14 border-2 border-hu-deep !px-5 text-lg min-[360px]:!px-8" />
+                <CallButton phone={c.phoneE164} label={titleCase(w.buttons.heroCall)} className="!min-h-14 border-2 border-hu-deep !px-5 text-lg min-[360px]:!px-8" />
                 <a href="#rentals" className="hu-btn-outline !min-h-14 !px-5 text-lg min-[360px]:!px-8">
-                  Explore Our Rentals
+                  {titleCase(w.buttons.heroExplore)}
                 </a>
               </div>
             </div>
@@ -128,7 +128,10 @@ export default async function Home() {
           </div>
           <Wave fill={theme.white} />
         </section>
-
+      </>
+    ),
+    rentals: (
+      <>
         {/* OUR RENTALS: full-width numbered rows (not a card grid) */}
         <section id="rentals" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -180,7 +183,10 @@ export default async function Home() {
             )}
           </div>
         </section>
-
+      </>
+    ),
+    why: (
+      <>
         {/* WHY CHOOSE: split layout, icon checklist */}
         <section className="bg-hu-tint py-14 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[min-content_minmax(0,1fr)] lg:items-center lg:gap-16">
@@ -216,7 +222,10 @@ export default async function Home() {
             </ul>
           </div>
         </section>
-
+      </>
+    ),
+    how: (
+      <>
         {/* HOW IT WORKS: numbered timeline */}
         <section id="how-it-works" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -249,22 +258,31 @@ export default async function Home() {
             </div>
           </div>
         </section>
-
+      </>
+    ),
+    area: (
+      <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
         <ServiceAreaC c={c} />
-
+      </>
+    ),
+    call: (
+      <>
         {/* FINAL CTA */}
         <section className="bg-hu-yellow">
           <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-20">
             <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">{titleCase(w.finalCtaTitle)}</h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg font-medium sm:text-xl">{keepName(w.finalCtaText)}</p>
             <a href={`tel:${c.phoneE164}`} className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-full bg-hu-deep px-9 py-4 text-lg font-bold tracking-wide text-white hover:bg-[#0d2f5a]">
-              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> Call Now to Book
+              <Phone className="h-5 w-5" strokeWidth={ICON_STROKE} aria-hidden /> {titleCase(w.buttons.callBand)}
             </a>
             <p className="mt-4 text-2xl font-extrabold">{c.phoneDisplay}</p>
           </div>
         </section>
-
+      </>
+    ),
+    hours: (
+      <>
         {/* CONTACT */}
         {/* HOURS: a dedicated, easy-to-find section right above Contact (Abraham 14:45 CST; preview only) */}
         {/* HOURS: Abraham's simple list, one line per day. No holidays on the website (the phone system handles them). */}
@@ -297,7 +315,10 @@ export default async function Home() {
             </ul>
           </div>
         </section>
-
+      </>
+    ),
+    contact: (
+      <>
         <section id="contact" className="scroll-mt-20 bg-white py-14 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 md:items-start md:gap-10">
             {/* Abraham: same as the other section headings (like the Our Hours heading): left-aligned, top of the column */}
@@ -363,12 +384,29 @@ export default async function Home() {
             </ul>
           </div>
         </section>
+      </>
+    ),
+    stay: (
+      <>
+        {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
+        {smsTermsV2Active() && (
+          <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
+        )}
+      </>
+    ),
+  };
+  return (
+    <div id="top" className="font-display text-hu-deep">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
+
+      <main>
+        {sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (
+          <Fragment key={x.key}>{SECTIONS[x.key]}</Fragment>
+        ))}
       </main>
 
-      {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
-      {smsTermsV2Active() && (
-        <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
-      )}
+      {sectionList.some((x) => x.key === "stay" && x.on) && SECTIONS.stay}
       <SiteFooter c={c} />
     </div>
   );
