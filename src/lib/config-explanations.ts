@@ -824,6 +824,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers on Mutze Shabbos and after Yom Tov.",
     ifChanged: "Changes when the phone starts ringing again.",
   },
+  reopenExtraMinutes: {
+    what: "Extra minutes after the reopen time before the phone and bookings open again after Shabbos and Yom Tov (2 to start, 0 to 30).",
+    where: "Callers, payments and the closing line on Mutze Shabbos and after Yom Tov.",
+    ifChanged: "Everything opens that many minutes after the reopen time. Closing before Shabbos is locked and does not change.",
+  },
   closeCholHamoed: { what: "Closes on Chol Hamoed.", where: "Callers and customers during Chol Hamoed.", ifChanged: "Yes: no ringing or deliveries on those days." },
   closeChanukah: { what: "Closes on Chanukah.", where: "Callers and customers during Chanukah.", ifChanged: "Yes: no ringing or deliveries those days." },
   closePurim: { what: "Closes on Purim.", where: "Callers and customers on Purim.", ifChanged: "No: open on Purim." },

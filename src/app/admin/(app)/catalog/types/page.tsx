@@ -3,8 +3,11 @@ import { asc } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { CATEGORY_KINDS, CATEGORY_KIND_LABEL, LASER_ROLES, LASER_ROLE_LABEL, categoryKind, guessCategoryKind, guessLaserRole, parseItemTypes } from "@/lib/item-types";
+import { BOX56_CLIPS, CATEGORY_KINDS, CATEGORY_KIND_LABEL, LASER_ROLES, LASER_ROLE_LABEL, categoryKind, categoryTypeId, guessCategoryKind, guessLaserRole, parseItemTypes, typeDefs } from "@/lib/item-types";
 import TypesForm from "./TypesForm";
+import TypeListEditor from "./TypeListEditor";
+
+const CLIP_LABEL: Record<(typeof BOX56_CLIPS)[number], string> = { jumping_balloon: "Jumping Balloon", laser_tag_set: "Laser Tag Set", paddle_boat: "Paddle Boat", paddle_boat_package: "Paddle Boat Package" };
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +23,7 @@ export default async function ItemTypesPage() {
     getSettings(),
   ]);
   const types = parseItemTypes((s as { itemTypes?: unknown }).itemTypes);
+  const defs = typeDefs(types);
   return (
     <div className="w-full space-y-5">
       <div>
@@ -32,19 +36,30 @@ export default async function ItemTypesPage() {
           connected to this list.
         </p>
       </div>
+      <section className="space-y-3">
+        <h2 className="text-xl font-black">The Types</h2>
+        <p className="text-sm text-muted">
+          Add, rename, reorder or turn off types. Each category below picks one. A type that works in a new way is marked
+          &ldquo;Needs Claude to Connect&rdquo; and works like Other until then. The spoken names, the Box 56 clip, the add-ons and whether
+          offers cover it are kept here now and are used once the phone line and the offers are connected to this list.
+        </p>
+        <TypeListEditor initial={defs} kinds={CATEGORY_KINDS.map((k) => ({ value: k, label: CATEGORY_KIND_LABEL[k] }))} clips={BOX56_CLIPS.map((c) => ({ value: c, label: CLIP_LABEL[c] }))} />
+      </section>
+      <h2 className="text-xl font-black">Each Category&rsquo;s Type</h2>
       <TypesForm>
         {cats.map((c) => {
           const guess = guessCategoryKind(c.name);
           const kind = categoryKind(c, types);
+          const picked = categoryTypeId(c, types);
           const laser = kind === "laser_tag" || kind === "laser_addons";
           const items = prods.filter((p) => p.categoryId === c.id);
           return (
             <div key={c.id} className="card p-4" data-type-category={c.id}>
               <label className="block">
                 <span className="label">{c.name}{!c.active ? " (Hidden)" : ""}</span>
-                <select name={`cat:${c.id}`} defaultValue={kind} className="input">
-                  {CATEGORY_KINDS.map((k) => (
-                    <option key={k} value={k}>{CATEGORY_KIND_LABEL[k]}{k === guess ? " (From the Name)" : ""}</option>
+                <select name={`cat:${c.id}`} defaultValue={picked} className="input">
+                  {defs.filter((d) => d.on || d.id === picked).map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}{d.id === guess ? " (From the Name)" : ""}{d.on ? "" : " (Off)"}{d.worksLike === "new" ? " (Needs Claude to Connect)" : ""}</option>
                   ))}
                 </select>
               </label>

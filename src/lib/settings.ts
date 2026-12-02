@@ -296,6 +296,8 @@ export const SETTING_DEFAULTS = {
   candleLightingMinutes: "15", // Abraham, Nov 14, 2026: Monroe lights 15 minutes before the first shkia
   /** Reopen after Shabbes / Yom Tov: minutes after sunset, or "tzeis" for nightfall at 8.5 degrees */
   reopenAfter: "72", // Abraham, Nov 14, 2026: reopen at Rabbeinu Tam, 72 minutes after sunset
+  /** Item 48 (Abraham, Dec 2, 2026): extra minutes after the reopen time before the phone opens again (0 to 30) */
+  reopenExtraMinutes: "2",
   closeCholHamoed: "no",
   closeChanukah: "no",
   closePurim: "yes",

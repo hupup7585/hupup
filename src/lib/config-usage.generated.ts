@@ -732,6 +732,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/closing-line.ts",
   "lib/jewish-calendar.ts"
  ],
+ "reopenExtraMinutes": [
+  "app/admin/(app)/settings/CalendarSettingsForm.tsx",
+  "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
+  "lib/jewish-calendar.ts",
+  "lib/payments-closed.ts"
+ ],
  "closeCholHamoed": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
