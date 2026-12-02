@@ -5476,7 +5476,7 @@ const handlers: Record<string, Handler> = {
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line
   "addr-house"(ctx, vr) {
-    const g = keypad(vr, url("addr-house-heard"), { numDigits: 7, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
@@ -5484,7 +5484,8 @@ const handlers: Record<string, Handler> = {
   async "addr-house-heard"(ctx, vr) {
     if ((ctx.body.Digits || "").includes("*")) return back(vr, "ask", { f: "name" }); // star: one step back, the name
     const digits = (ctx.body.Digits || "").replace(/\D/g, "");
-    if (!/^[0-9]{1,6}$/.test(digits) || /^0+$/.test(digits)) {
+    // New plan 9A item 4: the most digits from Admin (6 by default); one digit more is collected to catch a longer number
+    if (!new RegExp(`^[0-9]{1,${T(vr, "timerHouseDigitsMax")}}$`).test(digits) || /^0+$/.test(digits)) {
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-house");
     }
@@ -5532,7 +5533,7 @@ const handlers: Record<string, Handler> = {
   "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 7, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
+    const g = vr.gather({ input: ["dtmf"], numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
   },

@@ -1402,6 +1402,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerHouseDigitsMax": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerUnitDigitsMax": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerSpelling": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
