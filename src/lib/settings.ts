@@ -95,6 +95,8 @@ export const SETTING_DEFAULTS = {
   catalogEmailSubjectText: "",
   catalogEmailBodyText: "",
   musicPayConnect: "",
+  /** New plan 9B (Abraham, Dec 2, 2026): each music place's rules (JSON, src/lib/music-places.ts); blank = today's behavior */
+  musicPlaceRules: "",
   /** Batch 4 (Abraham, Nov 25, 2026): two separate payment-link holds. Links sent from the phone line: 10 minutes.
    * Links staff send from Admin New booking: 25 minutes. The spoken and texted wording says these times. */
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */
@@ -256,6 +258,13 @@ export const SETTING_DEFAULTS = {
   solaListenOn: false,
   // Silence check: no Sola voice, no key tones and no result for this many seconds = check Sola once more, then box 147
   phonePaySilenceSeconds: "20",
+  /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
+   *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
+   *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  phonePayHoldLineOn: true,
+  phonePayHoldLine: "pay_hold_secure",
+  phonePayHoldMaxWait: "60",
+  phonePayRetryWaitSeconds: "3",
   /** Menus made of several recordings: the Owner's order (JSON, src/lib/ivr/menu-order.ts). Empty = the default order. */
   menuOrders: "",
   solaPhonePayOwnerOnly: false,

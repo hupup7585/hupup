@@ -75,3 +75,34 @@ export async function savePhonePayAction(form: FormData) {
   revalidatePath("/admin/phone/phonepay");
   return back("Saved.");
 }
+
+/**
+ * New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line (on or off, which recording), the
+ * longest the call to Sola waits for it (seconds), and the wait before calling Sola again. Owner only; each save is in
+ * the settings history, with Undo Last Change below the form.
+ */
+export async function savePayHoldAction(form: FormData) {
+  const owner = await requireOwner();
+  const back = (m: string) => redirect(`/admin/phone/phonepay?${msgQuery(m)}#pay-hold`);
+  const { PROMPTS } = await import("@/lib/ivr/prompts");
+  const line = String(form.get("holdLine") ?? "").trim();
+  if (!(line in PROMPTS)) return back(`"${line}" is not a recording slot. Use a slot name from Hotline prompts, for example pay_hold_secure.`);
+  const max = Number(form.get("holdMaxWait"));
+  if (!(Number.isInteger(max) && max >= 10 && max <= 120)) return back("The longest wait for the hold line must be a whole number of seconds from 10 to 120.");
+  const retry = Number(form.get("retryWait"));
+  if (!(Number.isInteger(retry) && retry >= 1 && retry <= 15)) return back("The wait before calling Sola again must be a whole number of seconds from 1 to 15.");
+  await saveSetting("phonePayHoldLineOn", form.get("holdLineOn") === "on", owner.userId);
+  await saveSetting("phonePayHoldLine", line, owner.userId);
+  await saveSetting("phonePayHoldMaxWait", String(max), owner.userId);
+  await saveSetting("phonePayRetryWaitSeconds", String(retry), owner.userId);
+  revalidatePath("/admin/phone/phonepay");
+  return back("Saved.");
+}
+
+export async function undoPayHoldAction() {
+  const owner = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(["phonePayHoldLineOn", "phonePayHoldLine", "phonePayHoldMaxWait", "phonePayRetryWaitSeconds"], owner.userId, "Sola PhonePay page: hold line");
+  revalidatePath("/admin/phone/phonepay");
+  redirect(`/admin/phone/phonepay?${msgQuery(r.restored.length ? `Undone: ${r.restored.join(", ")}.` : r.skipped.length ? `Nothing undone: ${r.skipped.join(", ")} changed since.` : "Nothing to undo yet.")}#pay-hold`);
+}

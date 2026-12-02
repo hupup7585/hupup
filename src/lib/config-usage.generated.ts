@@ -186,9 +186,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "musicStaffWait": [
   "app/admin/(app)/phone/music/actions.ts",
+  "lib/music-places.ts",
   "lib/music.ts"
  ],
  "staffHoldMusicOn": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "app/admin/(app)/phone/music/page.tsx",
   "lib/ivr/flow.ts"
  ],
  "emailSignature": [
@@ -231,6 +234,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-send.ts"
  ],
  "musicPayConnect": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "lib/music-places.ts",
+  "lib/music.ts"
+ ],
+ "musicPlaceRules": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "app/admin/(app)/phone/music/page.tsx",
+  "lib/music-places.ts",
   "lib/music.ts"
  ],
  "nameSpeakingRate": [
@@ -663,6 +674,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-watch.ts"
+ ],
+ "phonePayHoldLineOn": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayHoldLine": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayHoldMaxWait": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePayRetryWaitSeconds": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts"
  ],
  "menuOrders": [
   "app/admin/(app)/phone/menu-order/actions.ts",
@@ -1648,6 +1679,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerStaffAcceptPlays": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerStaffRingBeforeMusic": [
+  "app/admin/(app)/phone/music/actions.ts",
+  "app/admin/(app)/phone/music/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

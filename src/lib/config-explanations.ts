@@ -491,6 +491,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers waiting to be connected to staff.",
     ifChanged: "Edited on the Music page. The next waiting caller hears the new songs; blank means the song \"2 Phone Holding Music\" when it is uploaded (with the hold music switch on).",
   },
+  musicPlaceRules: {
+    what: "The rules for each music place, set on the Music page: whether the chosen songs play in the order shown or shuffled, each song's volume there (percent, 100 = as uploaded), and how it plays: like a radio or from the start, the start song, seconds of quiet first, a line between songs every few minutes, and (waiting for staff only) minutes of music before a line and the voicemail. It also keeps each place's name, whether it is on, and the places the Owner added (these need Claude to connect them to the phone). Blank means today's: the radio, in order, full volume, no lines and no limit of its own.",
+    where: "Callers waiting with music (waiting for staff, connecting to the payment line).",
+    ifChanged: "Edited on the Music page. The next song a waiting caller hears follows the new rules.",
+  },
   musicPayConnect: {
     what: "The songs callers hear while the card payment line is being connected.",
     where: "Callers paying by card on the phone.",
@@ -676,6 +681,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
   },
+  phonePayHoldLineOn: {
+    what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",
+    where: "Every card payment by phone (Sola PhonePay page).",
+    ifChanged: "Callers hear the hold line or not before the payment line.",
+  },
+  phonePayHoldLine: {
+    what: "Which recording plays as the hold line before the payment line (a recording slot name; default pay_hold_secure).",
+    where: "Every card payment by phone, when the hold line is on.",
+    ifChanged: "Callers hear a different recording before the payment line. Its wording keeps the draft, approve and version history in Hotline prompts.",
+  },
+  phonePayHoldMaxWait: {
+    what: "The longest the call to Sola waits for the hold line to finish before it joins the caller, in seconds (default 60).",
+    where: "Card payments by phone with music for the payment line.",
+    ifChanged: "A long hold line is cut off sooner or later when Sola is ready first.",
+  },
+  phonePayRetryWaitSeconds: {
+    what: "Seconds to wait before calling the payment line a second time (another try, or Sola dropped the first call). Default 3: Sola can drop a call made right after the last one.",
+    where: "Card payment tries by phone after the first.",
+    ifChanged: "The second call to Sola starts sooner or later.",
+  },
   phonePaySilenceSeconds: {
     what: "Seconds of silence on the Sola call before the system checks the payment and moves the caller on.",
     where: "Callers paying by card.",
@@ -797,7 +822,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing to change by hand.",
   },
   staffHoldMusicOn: {
-    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
+    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number. To ring first and then play music, set the seconds of ringing on the Music page (While Callers Wait for Staff).",
     where: "Every transfer to a person on the phone.",
     ifChanged: "Callers hear music or ringing while staff are called; no answer still goes to the line's voicemail.",
   },
