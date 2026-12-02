@@ -5,7 +5,8 @@ import { allSlots } from "@/lib/recording-slots";
 import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { db, schema } from "@/lib/db";
-import { SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
+import { SCREENS, screenLabel } from "@/lib/ivr/screens";
+import { screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
 
@@ -42,14 +43,16 @@ const PARTS: [string, string, RegExp][] = [
   ["Hours", "Key 7 reads the hours from the Hours page with the number and date word recordings, or plays its own recordings set on the Key 7 screen.", /dates and times|number clips/i],
 ];
 
-export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string }> }) {
+export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string; q?: string }> }) {
   await requireOwner();
   const sp = (await searchParams) ?? {};
+  const q = String(sp.q ?? "").slice(0, 100);
   const slots = allSlots(await catalogItems(), {}, await customSlots());
   const inUse = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const groups = [...new Set(slots.map((s) => s.group))];
-  const areas = new Map<string, string[]>();
-  for (const id of Object.keys(SCREENS).sort()) areas.set(screenArea(id), [...(areas.get(screenArea(id)) ?? []), id]);
+  // New plan 3A item 2: extensions in main-menu key order, screens in the order a caller reaches them, and a search
+  const found = searchScreens(q);
+  const areas = new Map<string, string[]>(screensInCallerOrder(found));
   return (
     <div className="w-full" data-phone-screens>
       <h1 className="text-2xl font-black sm:text-3xl">Phone Screens</h1>
@@ -59,6 +62,16 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       {sp.ok && <p className="mb-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{sp.ok}</p>}
       {sp.err && <p className="mb-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       <DraftBanner />
+
+      <form method="get" className="mb-5 flex flex-wrap items-end gap-2" role="search" data-screens-search>
+        <label className="grow">
+          <span className="block text-sm font-bold">Find a Screen</span>
+          <input name="q" defaultValue={q} className="input w-full" placeholder="A screen's name, its code name, or any word it says" />
+        </label>
+        <button className="btn-dark" type="submit">Search</button>
+        {q && <Link className="text-navy underline" href="/admin/phone/screens">Show All</Link>}
+      </form>
+      {q && <p className="mb-3 text-sm text-muted" role="status" data-search-count>{found.length} {found.length === 1 ? "screen matches" : "screens match"} &ldquo;{q}&rdquo;.</p>}
 
       {[...areas.entries()].map(([area, ids]) => (
         <section key={area} className="card mb-5 p-5" data-screens-area={area}>
