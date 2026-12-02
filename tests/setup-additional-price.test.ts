@@ -110,6 +110,8 @@ describe("Admin > Services: the Additional item price field", () => {
     const form = readFileSync("src/app/admin/(app)/services/ServicesList.tsx", "utf8");
     expect(form).toContain('aria-label="Additional item price ($)"');
     expect(form).toContain('aria-label="Outside KJ extra for first item ($)"');
+    // the Services page tells the Owner which service drives the Setup boxes
+    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toMatch(/data-services-setup-note[\s\S]*offered as a Setup box on New booking and on the customer&rsquo;s pay page/);
   });
 });
 
