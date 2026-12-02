@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { LINE_IDS, LINE_LABEL, effectiveLine, formatDateOverrides, formatWindows, loadHours, OPERATOR_FRIDAY_SEASON, recordedHoursWarnings, scheduleWords, seasonAt, timeWords, type Schedule } from "@/lib/hours-schedule";
 import { addGroupAction, removeFromGroupAction, saveAlwaysClosedAction, saveScheduleAction, undoAlwaysClosedAction } from "./actions";
 import Segmented from "@/components/Segmented";
+import { Lock } from "lucide-react";
 
 export const metadata = { title: "Hours | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -99,7 +100,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
 function AlwaysClosed({ purim, tishaBav, mutze }: { purim: boolean; tishaBav: boolean; mutze: boolean }) {
   const locked = (name: string) => (
     <li className="flex items-center gap-2 text-sm" data-locked-day={name}>
-      <span aria-hidden="true">🔒</span>
+      <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span className="font-semibold">{name}</span>
       <span className="text-muted">Always closed, every line. Locked: the business is never open on {name}.</span>
     </li>
