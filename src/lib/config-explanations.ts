@@ -1719,6 +1719,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Checkout on the phone: the street search with the keypad.",
     ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
   },
+  phoneCatsMore: {
+    what: "Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live line does not offer key 9.",
+    where: "Bookings on the phone, the categories menu.",
+    ifChanged: "Callers can reach categories that have no phone key of their own.",
+  },
   phoneQtyAsk: {
     what: "Which categories ask how many on the phone, each with its highest number (2 to 9). Off for every category by default: each item goes in as one, as today. Never more than are free that day. The question is a new line waiting for Abraham's words; until he approves it the live line does not ask.",
     where: "Bookings on the phone, after an item and its date are chosen.",

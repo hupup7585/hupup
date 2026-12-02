@@ -608,6 +608,8 @@ export const SETTING_DEFAULTS = {
   phoneStreetLetters: "4",
   /** 9C item 22 (Dec 2, 2026): categories that ask the quantity on the phone, JSON {category id: highest 2-9}; blank = none (today) */
   phoneQtyAsk: "",
+  /** 9C item 22 (Dec 2, 2026): key 9 on the categories menu lists categories without a key 1 to 7; off = today */
+  phoneCatsMore: false,
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

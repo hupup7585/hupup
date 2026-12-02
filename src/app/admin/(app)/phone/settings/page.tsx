@@ -37,7 +37,7 @@ import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
 import { activeCategories, balloonCategoryProducts } from "@/lib/balloon-admin";
 import { QTY_MAX, parseQtyAsk } from "@/lib/qty-ask";
-import { saveQtyAskAction, undoQtyAskAction } from "./qty-actions";
+import { saveCatsMoreAction, saveQtyAskAction, undoCatsMoreAction, undoQtyAskAction } from "./qty-actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
@@ -62,6 +62,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const settings = await getSettings();
   const balloonProducts = await balloonCategoryProducts().catch(() => []);
   const qtyCats = await activeCategories().catch(() => []);
+  const moreCats = qtyCats.filter((c) => !(c.ivrDigit != null && c.ivrDigit >= 1 && c.ivrDigit <= 7));
   const qtyNow = parseQtyAsk(settings.phoneQtyAsk);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
@@ -483,6 +484,23 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoQtyAskAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the quantity question?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* 9C item 22: key 9 on the categories menu; off by default */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="more-categories">More Categories on Key 9</h3>
+        <p className="mb-2 text-sm text-muted">
+          The categories menu offers keys 1 to 7 (each category&apos;s phone key in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/catalog">Catalog</Link>). On: key 9 lists the active categories with no key from 1 to 7, up to
+          nine, each &ldquo;For (category), press (key).&rdquo; Off (default, today): those categories are not on the phone. Now without a key 1 to 7:{" "}
+          {moreCats.length ? moreCats.map((c) => c.name).join(", ") : "none"}. <span className="font-semibold text-coral">Waiting for Abraham&apos;s words</span>{" "}
+          (cats_more and cats_more_item in Hotline Prompts): until he approves them, only the preview line offers key 9.
+        </p>
+        <form action={saveCatsMoreAction} className="flex flex-wrap items-center gap-3 text-sm">
+          <Segmented name="phoneCatsMore" defaultOn={settings.phoneCatsMore === true} ariaLabel="More categories on key 9" />
+          <span className="font-semibold">Key 9 for More Categories (Default Off)</span>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoCatsMoreAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to more categories on key 9?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="texting">

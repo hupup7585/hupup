@@ -1870,6 +1870,20 @@ async function phoneCategories() {
     .orderBy(asc(categories.ivrDigit));
 }
 
+/**
+ * New plan 9C item 22 (Dec 2, 2026): active categories with no phone key 1 to 7 (none, or 8), in menu order, at most
+ * nine, offered on key 9 of the categories menu. Empty unless the Owner turned it on (phoneCatsMore) and, on the live
+ * line, until Abraham approves the cats_more line.
+ */
+async function moreCategories(ctx: { prompts: PromptOverrides }) {
+  if ((await getSettings()).phoneCatsMore !== true) return [];
+  if (process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "cats_more") || promptWaiting(ctx.prompts, "cats_more_item"))) return [];
+  const all = await db.select().from(categories).where(eq(categories.active, true)).orderBy(asc(categories.sortOrder), asc(categories.id));
+  const out = [];
+  for (const c of all) if (!(c.ivrDigit != null && c.ivrDigit >= 1 && c.ivrDigit <= 7) && (await phoneProducts(c.id)).length) out.push(c);
+  return out.slice(0, 9);
+}
+
 async function phoneProducts(categoryId: number) {
   // Every item (Abraham, Nov 17, 2026): item 10 is "press 10" (two keys); lists of 10 or more wait briefly for a second key
   return (await categoryProducts(categoryId)).slice(0, 99);
@@ -4260,10 +4274,37 @@ const handlers: Record<string, Handler> = {
    * The categories menu (box 12a, Abraham, Nov 22, 2026): bookings recording 2 (the three categories), the shared cart
    * line, the shared star line. After "same day" on item added, and star in any item list. Star = the bookings menu.
    */
-  cats(ctx, vr) {
+  async cats(ctx, vr) {
     const g = keypad(vr, url("cats-choice"));
     menuRun(g, ctx, "book_r2", ["book_r2", "cart_key", "star"]);
+    // New plan 9C item 22 (Dec 2, 2026): categories without a key 1 to 7 behind key 9 (Phone settings, off by default;
+    // the line is a draft: preview only until Abraham approves it)
+    if ((await moreCategories(ctx)).length) spPreviewDraft(g, ctx, "cats_more");
     return bookNoInput(vr, ctx, "cats");
+  },
+
+  /** 9C item 22: the more categories list, "For {category}, press {key}." each (drafts until approved) */
+  async "cats-more"(ctx, vr) {
+    const list = await moreCategories(ctx);
+    if (!list.length) return back(vr, "cats");
+    const g = keypad(vr, url("cats-more-choice"));
+    list.forEach((c, i) => spPreviewDraft(g, ctx, "cats_more_item", { category: c.name, key: i + 1 }));
+    sp(g, ctx, "cart_key");
+    backLine(g, ctx);
+    return bookNoInput(vr, ctx, "cats-more");
+  },
+
+  async "cats-more-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    if (!d) return bookNoInput(vr, ctx, "cats-more");
+    if (d === "*") return back(vr, "cats");
+    if (d === "0") return back(vr, "cart");
+    const cat = /^[1-9]$/.test(d) ? (await moreCategories(ctx))[Number(d) - 1] : undefined;
+    if (!cat) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "cats-more");
+    }
+    return back(vr, "category", { c: cat.id });
   },
 
   async "cats-choice"(ctx, vr) {
@@ -4271,6 +4312,7 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
     if (d === "0") return back(vr, "cart");
+    if (d === "9" && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default)
     // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
