@@ -697,16 +697,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "extraHelpWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "extraNopromoWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "joinInviteOn": [

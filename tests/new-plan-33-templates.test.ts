@@ -72,6 +72,9 @@ describe("the driver list: reorder, on/off, add", () => {
     expect(applyTemplateOp(s, { op: "approve", id: "c3" })).toMatchObject({ ok: false, error: expect.stringContaining("Hup Up Attractions") });
     const fixed = apply(s, { op: "draft", id: "c3", words: "Hup Up Attractions: we are running late." });
     expect(apply(fixed, { op: "approve", id: "c3" }).custom[0].text).toContain("Hup Up Attractions");
+    // All Settings uses the same check
+    expect(validateConfig(configDef(TEMPLATES_KEY)!, JSON.stringify({ order: [], off: [], custom: [{ id: "c3", label: "Late", use: "driver", text: "We are late.", draft: null }] }))).toMatchObject({ ok: false });
+    expect(validateConfig(configDef(TEMPLATES_KEY)!, JSON.stringify({ order: [], off: [], custom: [{ id: "c3", label: "Late", use: "driver", text: "Hup Up Attractions: we are late.", draft: null }] }))).toMatchObject({ ok: true });
     const other = apply(EMPTY_STATE, { op: "add", id: "c4", label: "Note", use: "other", words: "Thank you." });
     expect(applyTemplateOp(other, { op: "approve", id: "c4" })).toMatchObject({ ok: true });
   });
