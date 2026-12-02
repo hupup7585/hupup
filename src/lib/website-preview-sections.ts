@@ -44,7 +44,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
     },
     {
       section: "Service Area",
-      items: [p("Small label", (w) => w.sections.areaKicker), p("Title", (w) => w.sections.areaTitle), p("Delivery note in the Kiryas Joel box", (w) => w.serviceAreaDeliveryNote)],
+      items: [p("Small label", (w) => w.sections.areaKicker), p("Title", (w) => w.sections.areaTitle), p("Delivery note in the Kiryas Joel box", (w) => w.serviceAreaDeliveryNote), p("First card label", (w) => w.area.mainLabel), p("Main area", (w) => w.area.main), p("Line under the main area", (w) => w.area.mainSub), p("Second card label", (w) => w.area.alsoTitle), p("Nearby towns", (w) => w.area.towns.join(", ")), p("County", (w) => w.area.region)],
     },
     { section: "Yellow call band", items: [p("Heading", (w) => w.finalCtaTitle), p("Sentence", (w) => w.finalCtaText)] },
     {
@@ -68,7 +68,11 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
       section: "Get Text Updates page",
       items: [p("Heading", (w) => w.textUpdatesHeading), p("Line under the heading", (w) => w.textUpdatesIntro), p("After signing up: first line (also in Stay Informed)", (w) => w.signupDoneTitle), p("After signing up: second line", (w) => w.signupDoneLine), p("After the right sign-up code: promotions joined (also in Stay Informed)", (w) => w.promoJoinedLine)],
     },
-    { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact)] },
+    {
+      section: "Pay page and after paying",
+      items: [p("Line under the heading", (w) => w.pay.reviewTitle), p("Button", (w) => w.pay.button), p("Button while opening", (w) => w.pay.buttonPending), p("Line under the button", (w) => w.pay.secureLine), p("Not waiting for payment", (w) => w.pay.notWaiting), p("After paying: heading", (w) => w.pay.paidThanks), p("After paying: line", (w) => w.pay.paidBeingConfirmed), p("Card did not go through: heading", (w) => w.pay.failedTitle), p("Card did not go through: line", (w) => w.pay.failedLine)],
+    },
+    { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact), p("Short description", (w) => w.footerBlurb)] },
   ];
 }
 

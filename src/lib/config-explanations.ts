@@ -1275,6 +1275,86 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
+  siteAreaMainLabel: {
+    what: "The small label at the top of the first Service Area card (now \"Main service area:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMain: {
+    what: "The big name in the first Service Area card, which opens Google Maps when tapped (now \"Kiryas Joel\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMainSub: {
+    what: "The line under the main area (now \"Town of Palm Tree, Orange County, NY\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaAlsoTitle: {
+    what: "The small label at the top of the second Service Area card (now \"We also deliver to these nearby towns:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaTowns: {
+    what: "The nearby towns in the second Service Area card, one per line, each in its own box (now Monroe, Blooming Grove, Woodbury and Highland Mills, Chester, Harriman, Washingtonville). Up to 12. Middletown is never shown on the website (refused here).",
+    where: "Website visitors, in the Service Area section of the home page; also the places Google reads in the page's business details.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Where the house is checked for delivery does not change: that is the delivery map in Delivery settings.",
+  },
+  siteAreaRegion: {
+    what: "The county in the line under the towns (now \"Orange County, NY\", shown as \"All in Orange County, NY. Delivery fee applies, call for pricing.\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteFooterBlurb: {
+    what: "The short description under the business name at the bottom of every page (now \"Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayReviewTitle: {
+    what: "The line under the pay page heading (now \"Review and Pay for Order #{number}\"); {number} is filled in with the order number and must stay.",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButton: {
+    what: "The button that opens the secure card page (now \"Continue to Secure Payment\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButtonPending: {
+    what: "What the button says while the card page opens (now \"One Moment…\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaySecureLine: {
+    what: "The small line under the button (now \"You will pay on our payment provider’s secure page.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayNotWaiting: {
+    what: "Shown when the order is no longer waiting for payment (now \"This order is not waiting for payment. Questions? Call (845) 777-7585.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidThanks: {
+    what: "The heading while the payment is being confirmed (now \"Thank You!\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidBeingConfirmed: {
+    what: "The line under it (now \"{order} is being confirmed. You will receive a text as soon as it's done.\"); {order} becomes \"Order #1234\" (or \"Your order\") and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedTitle: {
+    what: "The heading when the card did not go through (now \"Payment Did Not Go Through\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedLine: {
+    what: "The line under it (now \"Please try the link again, or call us at {phone}.\"); {phone} becomes the hotline number and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",

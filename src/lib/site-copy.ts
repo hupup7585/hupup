@@ -88,8 +88,8 @@ export const SERVICE_AREA = {
 } as const;
 
 /** Individual place names for search engines (combined names split, nothing added). */
-export function serviceAreaPlaces(): string[] {
-  return [SERVICE_AREA.main, ...SERVICE_AREA.also.flatMap((n) => n.split(" and ").map((s) => s.trim()))];
+export function serviceAreaPlaces(area: { main: string; also: readonly string[] } = SERVICE_AREA): string[] {
+  return [area.main, ...area.also.flatMap((n) => n.split(" and ").map((s) => s.trim()))];
 }
 
 /** Keep the business name on one line wherever text wraps ("Why Choose / Hup Up Attractions"). */
