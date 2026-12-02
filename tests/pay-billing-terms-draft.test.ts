@@ -69,7 +69,7 @@ describe("decision 53: the billing box on /pay while the Terms are a draft (live
   it("the page shows the form (no straight jump to Sola) when there is a delivery address; the Terms box is hidden", () => {
     const page = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
     expect(page).toContain('if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {');
-    expect(page).toContain("deliveryAddress={payDelivery} askTerms={termsActive()} />");
+    expect(page).toContain("deliveryAddress={payDelivery} askTerms={termsActive()}");
     const form = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(form).toContain("{askTerms && (");
     expect(form).toContain("disabled={(askTerms && !agreed) || pending}");

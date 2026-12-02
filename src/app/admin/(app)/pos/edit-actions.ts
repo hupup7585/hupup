@@ -32,6 +32,10 @@ export type EditResult = {
   refundQuestionCents?: number;
   cardLast4?: string | null;
   paidCents?: number;
+  /** Q23: a new payment link for the added amount only was sent to the customer (true), or why not (the message) */
+  payLinkSent?: boolean;
+  /** Q23: the Owner may charge the booking's saved card (option On, card saved): its last 4 */
+  savedCardLast4?: string | null;
 };
 
 /**
@@ -183,7 +187,21 @@ export async function editOrderAction(
       refundQuestion = question(refundQuestionCents, after.cardLast4);
     }
   }
-  return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents };
+  // Q23 (Hark for Abraham, Dec 1, 2026, 11:46 PM ET): items added to a booking already paid (or partly paid): the customer
+  // gets a NEW payment link for the added amount only (the existing link, text and rules); no saved card is charged here
+  let payLinkSent: boolean | undefined;
+  if (money.chargeCents > 0 && o.paidCents > 0) {
+    const { sendPayLinkAction } = await import("../orders/actions");
+    const sent = await sendPayLinkAction(orderId);
+    payLinkSent = sent.ok;
+    message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
+  }
+  let savedCardLast4: string | null | undefined;
+  if (money.chargeCents > 0 && session.role === "owner") {
+    const sc = await import("@/lib/saved-card");
+    if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
+  }
+  return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
 }
 
 /**
