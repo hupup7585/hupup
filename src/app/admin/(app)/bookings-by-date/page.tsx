@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { todayISO } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { orderNumber } from "@/lib/orders";
 import { orderPath } from "@/lib/order-path";
 import { StatusBadge } from "@/components/StatusBadge";
 import DualDate from "@/components/DualDate";
-import { mutzeTimeLabel } from "@/lib/mutze-night";
+import { mutzeTimeLabel, staffToday } from "@/lib/mutze-night";
 import { getSettings } from "@/lib/settings";
 import { bookingsForDay, dayOrToday, daySums, nextDay, orderTotal, prevDay, type DayBooking } from "@/lib/bookings-by-date";
 
@@ -20,11 +19,12 @@ export const metadata = { title: "Bookings by Date · Hup Up Attractions", robot
 export default async function BookingsByDatePage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // status names in the Owner's words
   await requireAdmin();
-  const today = todayISO();
+  const cutoff = (await getSettings()).mutzeNightCutoff;
+  // staff "today": from midnight until the cut-off on a Sunday it is still the Saturday (Mutze Shabbos night, Dec 1, 2026)
+  const today = staffToday(new Date(), cutoff);
   const day = dayOrToday((await searchParams).date, today);
   const { rentals, pickups } = await bookingsForDay(day);
   const sums = daySums(rentals);
-  const cutoff = (await getSettings()).mutzeNightCutoff;
   const href = (d: string) => `/admin/bookings-by-date?date=${d}`;
 
   return (

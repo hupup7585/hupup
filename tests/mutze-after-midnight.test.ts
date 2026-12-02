@@ -119,6 +119,7 @@ describe("the staff screens", () => {
     const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
     expect(cal).toContain('mutzeTimeLabel(r.event_date, r.delivery_time, cutoff) ?? "9–12"');
     const bbd = readFileSync("src/app/admin/(app)/bookings-by-date/page.tsx", "utf8");
+    expect(bbd).toContain("const today = staffToday(new Date(), cutoff);"); // at 12:30 AM Sunday, "Today" is still the Saturday
     expect(bbd).toContain("mutzeTimeLabel(o.event_date, o.delivery_time, cutoff)");
     const del = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
     expect(del).toContain("staffToday(new Date(), cutoff)");
