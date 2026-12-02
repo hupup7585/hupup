@@ -70,7 +70,7 @@ export async function linkExpired(days: { order: HoldFields & { id: number }; it
  * out of time, give them an option to add 3 minutes more. If you see the payment is declined, add 5 minutes more, so
  * they do not run out between paying." It replaces the one-time 4 minutes on first opening the link. The minutes are
  * Admin settings (Payments): payStartMinutes 5, payAddMinutes 3 (at most payAddMaxUses 2 times per link, offered when
- * payAddWarnMinutes 1 or less is left), payDeclineMinutes 5. A decline also gives the add-3 uses back. Every change of
+ * payAddWarnMinutes 1 or less is left), payDeclineMinutes 10 (card statuses, Abraham, Dec 2, 2026, 3:01 PM ET: "on a link added 10 minutes"). A decline also gives the add-3 uses back. Every change of
  * the end time is logged on the order. An ended hold is never brought back by any of these.
  */
 /** The button's words (Abraham, Nov 30, 2026, 12:19 AM ET, approved; editable on Settings > Wording). */
@@ -91,7 +91,7 @@ export async function payTimer() {
     const v = Math.floor(Number(s[k] ?? d));
     return Number.isFinite(v) && v >= lo && v <= hi ? v : d;
   };
-  return { start: n("payStartMinutes", 5, 1, 60), add: n("payAddMinutes", 3, 1, 30), maxUses: n("payAddMaxUses", 2, 0, 10), warn: n("payAddWarnMinutes", 1, 1, 30), decline: n("payDeclineMinutes", 5, 0, 60), buttonOn: s.payAddButtonOn === true || s.payAddButtonOn === "true", eachTime: s.payStartEachTime === true || s.payStartEachTime === "true" };
+  return { start: n("payStartMinutes", 5, 1, 60), add: n("payAddMinutes", 3, 1, 30), maxUses: n("payAddMaxUses", 2, 0, 10), warn: n("payAddWarnMinutes", 1, 1, 30), decline: n("payDeclineMinutes", 10, 0, 60), buttonOn: s.payAddButtonOn === true || s.payAddButtonOn === "true", eachTime: s.payStartEachTime === true || s.payStartEachTime === "true" };
 }
 const eastern = (d: Date) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })} ET`;
 async function logHold(ids: number[], action: string, after: Record<string, unknown>) {

@@ -240,6 +240,10 @@ export const WORD_DEFS: WordDef[] = [
   W("status", "status.CANCELLED", "Cancelled", "Cancelled", "The order was cancelled.", "Cancelled", 40),
   W("status", "status.NEEDS_ATTENTION", "Needs staff", "Needs staff attention", "Something needs a person to look at it (for example, paid after the Shabbos cut-off).", "Needs staff attention", 40),
   W("status", "status.ON_HOLD", "On hold", "On hold", "Staff put the order on hold.", "On hold", 40),
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET, his exact names; src/lib/card-status.ts)
+  W("status", "status.CARD_APPROVED", "Card approved, not yet in Sola", "Card Approved", "Sola said the card was approved, but the sale is not found in Sola's records yet. Nothing is counted as paid and the items stay held until it is.", "Card Approved", 40),
+  W("status", "status.CARD_DECLINED", "Card declined", "Card Declined", "The card was declined. No payment was recorded; the order stays on hold (a payment link gets extra minutes).", "Card Declined", 40),
+  W("status", "status.ORDER_CONFIRMED", "Card order confirmed", "Order Confirmed", "The card sale was found in Sola's records for the right amount: paid, approved and confirmed.", "Order Confirmed", 40),
   W("status", "status.HOLD_EXPIRED", "Hold ended", "Hold expired", "The hold time ended before the customer paid, so the items went back into stock.", "Hold expired", 40),
   // Calendar words (settings plan, step 4; src/app/admin/(app)/calendar/page.tsx)
   W("calendar", "calendar.title", "Heading", "Availability", "The big heading at the top of the Calendar (the dates follow it).", "Availability", 300),

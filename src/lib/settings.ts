@@ -177,7 +177,8 @@ export const SETTING_DEFAULTS = {
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
-  payDeclineMinutes: "5",
+  payDeclineMinutes: "10",
+  cardApprovedKeepMinutes: "60",
   /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
