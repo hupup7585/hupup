@@ -396,11 +396,15 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
   return out;
 }
 
-async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
+export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   await repriceLaserAddOns(tx, orderId);
+  // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
+  // tax below is worked out on it as usual. Null = the usual price.
+  const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
+  const hand = handRow?.hand_price_cents === null || handRow?.hand_price_cents === undefined ? null : Number(handRow.hand_price_cents);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer
   const { bestOfferChoice, offerSwitches } = await import("@/lib/offers");
-  const offer = await bestOfferChoice(tx, orderId, await offerSwitches(tx));
+  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
   // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): what was applied when another discount was left out, for
   // the "Only one discount can be used per order" line on the pay page, the receipt and the phone's read-back
   const { oneDiscountKind } = await import("@/lib/discount-combine");
@@ -410,7 +414,7 @@ async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   const was = (await tx.execute(sql`SELECT offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_note: string | null } | undefined;
   await tx.execute(sql`
     UPDATE orders SET
-      subtotal_cents = COALESCE((SELECT SUM(qty * unit_price_cents) FROM order_items WHERE order_id = ${orderId}), 0) - ${offer.discountCents},
+      subtotal_cents = ${hand !== null ? sql`${hand}` : sql`COALESCE((SELECT SUM(qty * unit_price_cents) FROM order_items WHERE order_id = ${orderId}), 0) - ${offer.discountCents}`},
       offer_discount_cents = ${offer.discountCents},
       offer_note = ${offer.note},
       updated_at = now()

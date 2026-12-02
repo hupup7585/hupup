@@ -205,6 +205,9 @@ export const SETTING_DEFAULTS = {
   /** New plan item 36 (Dec 2, 2026), Campaigns: the JOIN invitation switch (off, as today) and the promo sending hours
    *  (8 AM to 9 PM today; never wider: src/lib/area-code-tz.ts) */
   joinInviteOn: false,
+  /** New plan item 58 (Dec 2, 2026): the Owner may set an order's rentals amount by hand, with a reason (General
+   *  Settings switch). Off = today: nobody changes a price by hand. */
+  handPriceOn: false,
   /** New plan item 37 (Dec 2, 2026): Messages and triggers > Owner alerts (JSON, src/lib/owner-alert-routes.ts). Empty
    *  = today: every alert on, by email to the Owner; info@ texts to (845) 777-7585. */
   ownerAlertRoutes: "",

@@ -494,6 +494,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
  ],
+ "handPriceOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/settings/look-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
+  "lib/hand-price.ts"
+ ],
  "ownerAlertRoutes": [
   "lib/owner-alert-routes.ts"
  ],

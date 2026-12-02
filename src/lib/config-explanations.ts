@@ -541,6 +541,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "Edited on the Music page. Blank means no music there.",
   },
+  handPriceOn: { what: "When on, the Owner can set an order's rentals amount by hand on the order page, with a reason that is kept in Activity, and take it back. Delivery and sales tax are still added. Only before any payment; nothing is charged or refunded.", where: "General Settings > Price on an Order by Hand; then each order's page.", ifChanged: "Off: the box is hidden and no one can set a price by hand; prices already set by hand stay until taken back.", askAccountant: true },
   emailLook: { what: "The look of every email: the main color (business name, links, bottom line), the button color, the line under the logo, the background around the email, the logo on or off and its size, and the text size.", where: "General Settings > Email Look.", ifChanged: "The next email that goes out has the new look. The words, the signature and the unsubscribe footer do not change." },
   emailSignature: {
     what: "The signature at the bottom of emails to customers. Blank uses the approved signature.",

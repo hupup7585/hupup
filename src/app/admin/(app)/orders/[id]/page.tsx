@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
+import HandPricePanel from "./HandPricePanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
@@ -547,6 +548,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const { canUseBooks } = await import("@/lib/books");
           const canOpen = Boolean(f) && (await canUseBooks(staff as never).catch(() => false));
           return <TaxExemptPanel orderId={o.id} taxExempt={o.taxExempt} exemptNumber={o.exemptNumber ?? ""} fileName={f?.name ?? null} fileHref={canOpen ? `/admin/bookkeeping/files/${o.exemptFileId}` : null} formSentAt={o.exemptFormSentAt?.toISOString() ?? null} taxCents={o.taxCents} />;
+        })())}
+        {staff.role === "owner" && (await (async () => {
+          // Price by hand (new plan item 58, Dec 2, 2026): Owner only, while the switch in General Settings is on
+          const HP = await import("@/lib/hand-price");
+          if (!(await HP.handPriceOn())) return null;
+          const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
+          return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} />;
         })())}
         {await (async () => {
           // Delivery info (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): every order, any office staff member
