@@ -14,6 +14,7 @@ import { saveStartPayAction, undoStartPayAction } from "./hold-actions";
 import PaymentMethodsSection from "./PaymentMethodsSection";
 import { trustedMsg } from "@/lib/url-message";
 import EmailSignatureForm from "./EmailSignatureForm";
+import EmailLookSection from "./EmailLookSection";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -60,6 +61,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
         <h2 className="mb-3 text-lg font-extrabold">Email Signature</h2>
         <EmailSignatureForm initial={settings.emailSignature} fallback={EMAIL_SIGNATURE_DEFAULT} />
       </section>
+      <EmailLookSection raw={String(settings.emailLook ?? "")} />
       <section className="card mb-6 p-5" id="name-speed">
         <h2 className="mb-3 text-lg font-extrabold">Speed for Spoken Names</h2>
         <NameSpeedForm rate={String(settings.nameSpeakingRate)} />

@@ -99,7 +99,6 @@ import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
 import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
-import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
@@ -1465,7 +1464,7 @@ async function alertUnconfirmed(ctx: Ctx, group: NonNullable<Awaited<ReturnType<
   const { restNow } = await import("@/lib/sms");
   if (restNow()) return;
   const to = config.adminEmail();
-  if (to) await sendEmail(to, `Hup Up Attractions: card payment not confirmed, order #${num}`, `${text}\n\nCheck Sola for this amount before calling the customer back.\n\n${config.baseUrl()}${orderPath(group.primary.order.id)}`).catch(() => null);
+  if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, `Hup Up Attractions: card payment not confirmed, order #${num}`, `${text}\n\nCheck Sola for this amount before calling the customer back.\n\n${config.baseUrl()}${orderPath(group.primary.order.id)}`).catch(() => null);
 }
 
 /** The steps that put an item on hold (deep check 06:00 M45). */
@@ -2788,7 +2787,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   if (taken.length) {
     await track(ctx.callSid, "step", `Payment link not sent: the hold had run out and an item was booked by someone else meanwhile (order${taken.length > 1 ? "s" : ""} ${taken.map(orderNumber).join(", ")}); the Owner was emailed to call back`).catch(() => undefined);
     const to = config.adminEmail();
-    if (to) await sendEmail(to, `Hup Up Attractions: payment link not sent, order #${orderNumber(orderId)}: please call the customer back`, `The caller asked for the payment link for order #${orderNumber(orderId)}, but the hold had run out and an item was booked by someone else meanwhile, so no link was sent. Please call the customer back.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
+    if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("call_back", to, `Hup Up Attractions: payment link not sent, order #${orderNumber(orderId)}: please call the customer back`, `The caller asked for the payment link for order #${orderNumber(orderId)}, but the hold had run out and an item was booked by someone else meanwhile, so no link was sent. Please call the customer back.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
     return "taken";
   }
   const group = await getPaymentGroup(orderId);
@@ -2810,7 +2809,9 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   const link = payPageLink(orderId); // review-and-pay page for the whole reservation, then Sola
   // Custom-amount services (Nov 26, 2026) by name and amount, after the rentals
   const { customerServiceText } = await import("@/lib/order-services");
-  const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${messageDate(o.order.eventDate)} (pickup ${messageDate(o.order.pickupDate)})`;
+  // New plan item 39 (Dec 2, 2026): English, or English and Hebrew, as set on Messages and triggers > Dates
+  const dateOf = await (await import("@/lib/message-dates")).dateFor("phone_pay_link");
+  const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${dateOf(o.order.eventDate)} (pickup ${dateOf(o.order.pickupDate)})`;
   const details = promptText(ctx.prompts, "msg_payment_link", {
     number: num,
     items: days.map(dayText).join("; "),
@@ -2860,7 +2861,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
 async function alertOwnerToSend(ctx: Ctx, orderId: number, what: string) {
   const to = config.adminEmail();
   if (!to) return;
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("call_back", 
     to,
     `Hup Up Attractions: please send it by hand, order #${orderNumber(orderId)}`,
     `On a phone call, ${what}. The caller was told someone from our team will send it.\n\nCaller: ${ctx.session?.fromNumber ?? ctx.from ?? "unknown"}\n${config.baseUrl()}${orderPath(orderId)}`,
@@ -2875,7 +2876,7 @@ async function alertPayLinkFailed(ctx: Ctx, orderId: number | null, via: { phone
   const to = config.adminEmail();
   if (!to) return;
   const num = orderId ? `#${orderNumber(orderId)}` : "(no order found on the call)";
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("call_back", 
     to,
     `Hup Up Attractions: payment link could not be sent, order ${num}: please call the customer back`,
     `The payment link for order ${num} could not be sent by ${via.phone ? `text to ${via.phone}` : `email to ${via.email}`}. The caller was told someone will call back to finish up.\n\nCaller: ${ctx.session?.fromNumber ?? ctx.from ?? "unknown"}${orderId ? `\n${config.baseUrl()}${orderPath(orderId)}` : ""}`,
@@ -7053,7 +7054,7 @@ const handlers: Record<string, Handler> = {
     const due = (await getPaymentGroup(o))?.due ?? 0;
     const tellOwner = async (subject: string, text: string) => {
       const to = config.adminEmail();
-      if (to) await sendEmail(to, subject, `${text}\n\n${config.baseUrl()}${orderPath(o)}`).catch(() => null);
+      if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_failed", to, subject, `${text}\n\n${config.baseUrl()}${orderPath(o)}`).catch(() => null);
     };
     const max = phonePayLimits(await getSettings()).triesPerCall;
     if (n >= max) {

@@ -20,6 +20,25 @@ export async function saveAreasAction(form: FormData) {
     if (name) a.name = name.slice(0, 80);
   }
   await saveSetting("deliveryAreas", JSON.stringify(areas), owner.userId);
+  // New plan item 57 (Dec 2, 2026): each zone on or off and its prices; written with history (Undo on the page)
+  const { ZONE_LIST_KEY, applyZoneOp, parseZoneList } = await import("@/lib/delivery-zone-list");
+  const cur = parseZoneList(String((await getSettings()).deliveryZoneList ?? ""));
+  let list = cur.ok ? cur.value : { zones: {}, order: [] };
+  for (const a of areas) {
+    if (!form.getAll("zone").includes(a.id)) continue;
+    const byName = /^\s*local\s*$/i.test(a.mapName.replace(/\$\s*\d+(\.\d+)?/g, "").replace(/[^a-z\s]/gi, " ")) ? "kj" : "out";
+    const group = form.get(`group:${a.id}`) === "kj" ? "kj" : "out";
+    const off = form.get(`on:${a.id}`) !== "on";
+    const r = applyZoneOp(list, { op: "set", id: a.id, rule: { ...(group !== byName ? { group } : {}), ...(off ? { off: true } : {}) } });
+    if (r.ok) list = r.value;
+  }
+  // nothing set = an empty setting, exactly as today
+  for (const [id, r] of Object.entries(list.zones)) if (!r.group && !r.off) delete list.zones[id];
+  const value = Object.keys(list.zones).length || list.order.length ? JSON.stringify(list) : "";
+  if (value !== String((await getSettings()).deliveryZoneList ?? "")) {
+    const { publishNow } = await import("@/lib/setting-publish");
+    await publishNow(ZONE_LIST_KEY, value, owner.userId, "Delivery zones changed (on or off, prices)");
+  }
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_areas_updated", entityType: "settings", entityId: "delivery_areas", before, after: areas.map((a) => ({ id: a.id, name: a.name, priceCents: a.priceCents })) });
   revalidatePath("/admin/delivery-settings");
   return back("Saved.");
@@ -141,4 +160,62 @@ export async function saveFlatDeliveryAction(form: FormData) {
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_flat_prices_updated", entityType: "settings", entityId: "delivery_flat_prices", before, after });
   revalidatePath("/admin", "layout");
   redirect(`/admin/delivery-settings?${msgQuery("Saved. New orders use these delivery prices; orders already placed keep theirs.")}#flat`);
+}
+
+/** New plan item 57: move a zone up or down the list (the order decides which zone wins when a house is in two). */
+export async function moveZoneAction(form: FormData) {
+  const owner = await requireOwner();
+  const [id, dir] = String(form.get("move") ?? "").split("|");
+  const { ZONE_LIST_KEY, applyZoneOp, parseZoneList, zonesForAdmin } = await import("@/lib/delivery-zone-list");
+  const s = await getSettings();
+  const cur = parseZoneList(String(s.deliveryZoneList ?? ""));
+  const ids = zonesForAdmin(savedAreas(s.deliveryAreas), s.deliveryZoneList).map((a) => a.id);
+  const r = applyZoneOp(cur.ok ? cur.value : { zones: {}, order: [] }, { op: "move", id, dir: dir === "-1" ? -1 : 1, ids });
+  if (!r.ok) return back(r.error);
+  const { publishNow } = await import("@/lib/setting-publish");
+  await publishNow(ZONE_LIST_KEY, JSON.stringify(r.value), owner.userId, "Delivery zone moved");
+  revalidatePath("/admin/delivery-settings");
+  return back("Moved.");
+}
+
+/** New plan item 57: the map link, the line (meters) and the counties served outside every zone. */
+export async function saveZoneMapAction(form: FormData) {
+  const owner = await requireOwner();
+  const { checkMapUrlSetting, checkCountiesSetting, LINE_METERS, DEFAULT_COUNTIES } = await import("@/lib/delivery-zone-list");
+  const url = String(form.get("mapUrl") ?? "").trim();
+  const urlErr = checkMapUrlSetting(url);
+  if (urlErr) return back(`Not saved: ${urlErr}`);
+  const meters = Number(form.get("lineMeters"));
+  if (!Number.isInteger(meters) || meters < LINE_METERS.min || meters > LINE_METERS.max) return back(`Not saved: the line is a whole number of meters from ${LINE_METERS.min} to ${LINE_METERS.max}.`);
+  const picked = form.getAll("county").map(String);
+  if (!picked.length) return back("Not saved: choose at least one county.");
+  const countyErr = checkCountiesSetting(picked.join("\n"));
+  if (countyErr) return back(`Not saved: ${countyErr}`);
+  const counties = picked.length === DEFAULT_COUNTIES.length && picked.every((c) => DEFAULT_COUNTIES.includes(c)) ? "" : picked.join("\n");
+  const s = await getSettings();
+  const { publishNow } = await import("@/lib/setting-publish");
+  if (url !== String(s.deliveryMapUrl ?? "")) await publishNow("deliveryMapUrl", url, owner.userId, "Delivery map link changed");
+  if (String(meters) !== String(s.zoneLineMeters ?? "10")) await publishNow("zoneLineMeters", String(meters), owner.userId, "Zone line distance changed");
+  if (counties !== String(s.deliveryCounties ?? "")) await publishNow("deliveryCounties", counties, owner.userId, "Delivery counties changed");
+  revalidatePath("/admin", "layout");
+  return back("Saved. The next price quoted uses these.");
+}
+
+/** New plan item 57: undo the newest change to the zone list, map link, line or counties. */
+export async function undoZoneAction() {
+  const owner = await requireOwner();
+  const { configHistory } = await import("@/lib/config-versions");
+  const { undoNow } = await import("@/lib/setting-publish");
+  const keys = ["deliveryZoneList", "deliveryMapUrl", "zoneLineMeters", "deliveryCounties"];
+  const newest = (await Promise.all(keys.map(async (k) => (await configHistory(k, 1)).filter((h) => h.status === "live").map((h) => ({ k, at: new Date(h.publishedAt ?? h.createdAt).getTime() })))))
+    .flat()
+    .sort((a, b) => b.at - a.at)[0];
+  if (!newest) return back("Nothing to undo.");
+  try {
+    await undoNow(newest.k, owner.userId);
+  } catch (e) {
+    return back(`Not undone: ${e instanceof Error ? e.message : "something went wrong"}.`);
+  }
+  revalidatePath("/admin", "layout");
+  return back("The last change is undone.");
 }

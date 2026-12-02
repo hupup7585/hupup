@@ -33,7 +33,7 @@ import * as G from "./gl-actions";
 import * as I from "./invoice-actions";
 import { KIND_NAME, listDocs, type DocKind } from "@/lib/invoices";
 import GeneralLedger from "./Ledger";
-import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat, Steps, Table, money } from "./ui";
+import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat, Steps, Table, money, ownMethodOptions, recordMethodsOff } from "./ui";
 
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
@@ -236,6 +236,10 @@ async function Income({ cats }: { cats: string[] }) {
 }
 
 async function Invoices({ today }: { today: string }) {
+  const own = await ownMethodOptions(); // item 59 follow-up: the Owner's own payment methods (none set = none)
+  // an invoice made from a booking takes what "Record a payment" on the order page takes: a record method the Owner
+  // turned off there is not offered (nothing set = all offered, as before)
+  const recordOff = await recordMethodsOff();
   const docs = await listDocs();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
@@ -323,7 +327,7 @@ async function Invoices({ today }: { today: string }) {
                 <input type="hidden" name="invoiceId" value={d.id} />
                 <input type="date" name="date" defaultValue={today} className="input w-36 py-1 text-xs" />
                 <input name="amount" placeholder="Amount $" aria-label="Amount paid" className="input w-24 py-1 text-xs" />
-                <select name="method" aria-label="How paid" className="input w-24 py-1 text-xs" defaultValue="check"><option value="check">Check</option><option value="zelle">Zelle</option><option value="cash">Cash</option><option value="bank">Bank</option><option value="other">Other</option></select>
+                <select name="method" aria-label="How paid" className="input w-24 py-1 text-xs" defaultValue={d.orderId && recordOff.includes("check") ? undefined : "check"}>{([["check", "Check"], ["zelle", "Zelle"], ["cash", "Cash"], ["bank", "Bank"], ["other", "Other"]] as const).filter(([v]) => !(d.orderId && recordOff.includes(v))).map(([v, l]) => <option key={v} value={v}>{l}</option>)}{own.map((m) => <option key={m.value} value={m.value} data-own-method>{m.label}</option>)}</select>
                 <input name="checkNo" placeholder="Check number" aria-label="Check number" className="input w-28 py-1 text-xs" />
                 <button className="text-xs font-bold text-navy">Save</button>
               </form>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
-import { CalendarSearch, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
+import { CalendarSearch, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, BadgePercent, BookOpen, Car, ChartColumn, FileClock, FileText, Gauge, IdCard, Landmark, List, ListOrdered, Percent, Receipt, Settings2, Wrench, CircleUser, ListChecks, CalendarDays, Contact, History, ClipboardList, Inbox, ChevronDown, ChevronRight, LayoutDashboard, Megaphone, LogOut, Menu, MessageSquare, MessageSquareText, Mic, Music, Package, PhoneCall, PhoneForwarded, PlusCircle, Settings, ShieldCheck, SlidersHorizontal, Truck, Users, Voicemail, X, type LucideIcon } from "lucide-react";
 import { titleCase } from "@/lib/title-case";
 import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
@@ -86,6 +86,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/calls", PhoneCall, "Call log", OS],
       ["/admin/voicemail", Voicemail, "Voicemail", OS],
       ["/admin/campaigns", Megaphone, "Campaigns", OS],
+      ["/admin/message-triggers", MessageSquareText, "Messages and triggers", O], // new plan items 33-39 (Abraham, Dec 2, 2026)
       ["/admin/phone/prompts", Mic, "Hotline prompts", O],
       ["/admin/phone/screens", Mic, "Phone screens", O], // every screen's lines and keys, set in Admin (Nov 26, 2026)
       ["/admin/phone/library", BookOpen, "Recording library", O], // every line, how it is recorded, where it plays (Phase 3)
@@ -94,6 +95,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/compliance", ShieldCheck, "Compliance", OS],
       ["/admin/phone/settings", PhoneForwarded, "Phone settings", O],
       ["/admin/phone/settings/voicemail-boxes", Voicemail, "Voicemail boxes", O], // Phone Line 9C item 20 (Dec 2, 2026): each key's box, greetings and rules
+      ["/admin/phone/offers", BadgePercent, "Offers during the call", O], // Phone Line 9C item 24 (Dec 2, 2026): which offers the phone makes
       ["/admin/phone/timing", Gauge, "Phone timing", O], // every wait on the phone line (Phase 3, Nov 26, 2026)
       ["/admin/phone/music", Music, "Music", O], // Abraham, Nov 17, 2026: songs for waiting and payment
       ["/admin/phone/phonepay", CreditCard, "Sola PhonePay", O], // card payments by phone (Abraham, Nov 14, 2026)
