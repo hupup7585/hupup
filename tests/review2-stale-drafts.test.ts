@@ -21,6 +21,6 @@ describe("L1: Publish cannot be pressed twice while it is sending", () => {
     const b = readFileSync("src/components/staff/SubmitButton.tsx", "utf8");
     expect(b).toContain("useFormStatus");
     expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>');
-    expect(readFileSync("src/app/admin/(app)/phone/screens/DraftBanner.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>');
+    expect(readFileSync("src/app/admin/(app)/phone/screens/DraftBanner.tsx", "utf8")).toContain('<SubmitButton pendingLabel="Saving...">Make Live</SubmitButton>');
   });
 });

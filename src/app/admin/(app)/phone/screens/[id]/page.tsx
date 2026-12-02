@@ -13,7 +13,9 @@ import { KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedS
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
-import { editingEditor } from "@/lib/screen-drafts";
+import { draftChanges, editingEditor } from "@/lib/screen-drafts";
+import { screenHasDraft } from "@/lib/ivr/screen-order";
+import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
 import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
 import Segmented from "@/components/Segmented";
@@ -40,6 +42,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
+  // New plan 3J item 3: warnings before a change would leave a caller stuck (Make Live refuses them too)
+  const { stuckProblems } = await import("@/lib/screen-stuck");
+  const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
   const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const info = (ref: string): Info => {
@@ -126,6 +131,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     <div className="w-full" data-screen-editor={id}>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
       <h1 className="text-2xl font-black sm:text-3xl">{screenLabel(id)}</h1>
+      {/* New plan 3A item 5: this screen's own state */}
+      {screenHasDraft(id, await draftChanges()) ? (
+        <p className="mt-1 inline-block rounded-full bg-[#FFF8E1] px-3 py-0.5 text-sm font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</p>
+      ) : (
+        <p className="mt-1 inline-block rounded-full bg-mint/15 px-3 py-0.5 text-sm font-bold text-[#13895C]" data-screen-state="live">Live</p>
+      )}
       {SCREEN_EXPLANATIONS[id] && (
         <dl className="mt-2 grid gap-0.5 text-sm" data-screen-explain>
           <div><dt className="inline font-semibold">What It Does: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].what}</dd></div>
@@ -134,8 +145,33 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
+      {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
+        {(["from", "next"] as const).map((dir) => {
+          const list = (SCREEN_GRAPH[id]?.[dir] ?? []).filter((x) => x in SCREENS);
+          return (
+            <div key={dir} className="rounded-xl border border-line p-3" data-screen-links-dir={dir}>
+              <p className="font-bold">{dir === "from" ? "Where Callers Come From" : "Where Callers Go Next"}</p>
+              {list.length ? (
+                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                  {list.map((x) => <li key={x}><Link className="text-navy underline" href={`/admin/phone/screens/${encodeURIComponent(x)}`}>{screenLabel(x)}</Link></li>)}
+                </ul>
+              ) : (
+                <p className="mt-1 text-muted">{dir === "from" ? "Reached from the start of a call or from a step that picks it from a list." : "Rings a person, takes a payment, or ends the call (no other screen)."}</p>
+              )}
+            </div>
+          );
+        })}
+        <p className="text-xs text-muted md:col-span-2">Worked out from the call flow. A step the phone picks from a list (an item, a category, a zip code) can be missing here.</p>
+      </div>
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
+      {stuck.length > 0 && (
+        <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" role="alert" data-stuck-caller>
+          A caller could get stuck on this screen. Make Live is refused until this is fixed:
+          <ul className="mt-1 list-disc pl-5">{stuck.map((x, i) => <li key={i}>{x.problem}</li>)}</ul>
+        </div>
+      )}
       <details className="card my-3 p-4" data-screen-test>
         <summary className="cursor-pointer font-bold">Test This Screen</summary>
         {preview ? (
@@ -164,7 +200,14 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             )}
             <details className="mt-2 text-xs">
               <summary className="cursor-pointer text-muted">The Phone Instructions Sent to Twilio (For Checking)</summary>
-              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              {preview.draft ? (
+                <div className="mt-1 grid gap-2 md:grid-cols-2" data-screen-test-xml>
+                  <div><p className="font-semibold">Live</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre></div>
+                  <div><p className="font-semibold">Draft</p><pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2" data-screen-test-draft-xml>{preview.draft.xml}</pre></div>
+                </div>
+              ) : (
+                <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-bg p-2">{preview.xml}</pre>
+              )}
             </details>
           </>
         ) : (
@@ -247,6 +290,17 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   </tr>
                 );
               })}
+              {/* New plan 3D item 3: star and pound stay as built and cannot be changed here */}
+              <tr data-key-locked="star">
+                <td className="td font-black">*</td>
+                <td className="td"><b className="text-navy">Locked:</b> goes back one step{id === "menu" || id === "pay-approved" ? " (on this screen it repeats it)" : ""}, as today.</td>
+                <td className="td" />
+              </tr>
+              <tr data-key-locked="pound">
+                <td className="td font-black">#</td>
+                <td className="td"><b className="text-navy">Locked:</b> skips, only where a skip is allowed, or ends a typed entry, as today.</td>
+                <td className="td" />
+              </tr>
             </tbody>
           </table>
           {isProtectedScreen(id) ? (
@@ -266,6 +320,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
+            <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
+              <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)
+            </label>
             <div className="flex items-end"><button className="btn-dark">Save Key</button></div>
           </form>
           )}
