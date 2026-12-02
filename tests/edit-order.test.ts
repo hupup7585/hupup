@@ -234,11 +234,14 @@ describe("Add items to an existing order (Abraham, Nov 30, 2026, 10:35 PM ET)", 
     expect([balanceDueCents(o), o.paymentMethod]).toEqual([0, "zelle"]);
   });
 
-  it("the order page shows Paid in full and the payment list; Record offers Zelle", () => {
+  it("the order page shows Paid in full and the payment list; Record offers Zelle", async () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
     expect(page).toContain("data-paid-in-full>Paid in full</div>");
     expect(page).toContain("data-payments");
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('<option value="zelle">Zelle</option>');
+    // item 59 (Dec 2, 2026): the methods come from General settings > Payment Methods; Zelle is on it from the start
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('{ value: "zelle", label: "Zelle" }');
+    const { parseMethods, recordOptions } = await import("@/lib/payment-methods");
+    expect(recordOptions(parseMethods(""))).toContainEqual({ value: "zelle", label: "Zelle" });
   });
 });
 
