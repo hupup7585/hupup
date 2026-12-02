@@ -314,6 +314,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
               return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
             })()}
+            fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addCatalogServiceAction, addServiceAction, removeServiceAction, updateServiceAction, type ServiceResult } from "./services-actions";
+import { addCatalogServiceAction, addServiceAction, removeServiceAction, updateServiceAction, type ServiceResult, addFeeServiceAction } from "./services-actions";
 import EditMoneyPanel from "../../pos/EditMoneyPanel";
 import Segmented from "@/components/Segmented";
 
@@ -56,7 +56,7 @@ function Fields({ help, s }: { help: Help; s?: Service }) {
   );
 }
 
-export default function ServicesPanel({ orderId, services, help, cancelled, catalog = [], isOwner = false, cardLast4 = null, paidCents = 0 }: { orderId: number; services: Service[]; help: Help; cancelled: boolean; /** the active Services list (Abraham, Nov 30, 10:38 PM ET) */ catalog?: { id: number; name: string; priceCents: number; taxable: boolean }[]; isOwner?: boolean; cardLast4?: string | null; paidCents?: number }) {
+export default function ServicesPanel({ orderId, services, help, cancelled, catalog = [], fees = [], isOwner = false, cardLast4 = null, paidCents = 0 }: { orderId: number; services: Service[]; help: Help; cancelled: boolean; /** the active Services list (Abraham, Nov 30, 10:38 PM ET) */ catalog?: { id: number; name: string; priceCents: number; taxable: boolean }[]; /** Added Fees marked "Added by Staff on an Order" (Payments item 51) */ fees?: { id: string; name: string; amountCents: number; taxed: boolean }[]; isOwner?: boolean; cardLast4?: string | null; paidCents?: number }) {
   const [pick, setPick] = useState("");
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ServiceResult | null>(null);
@@ -82,15 +82,22 @@ export default function ServicesPanel({ orderId, services, help, cancelled, cata
       </div>
       <Hint h={help.box} />
       {/* Add Service from the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): every active service, with its price */}
-      {!cancelled && catalog.length > 0 && (
+      {!cancelled && (catalog.length > 0 || fees.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2" data-add-catalog-service>
           <select className="input max-w-sm" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Add Service">
             <option value="">Add Service…</option>
             {catalog.map((c) => (
               <option key={c.id} value={c.id}>{c.name}, {money(c.priceCents)}{c.taxable ? "" : " (not taxed)"}</option>
             ))}
+            {fees.length > 0 && (
+              <optgroup label="Added Fees">
+                {fees.map((f) => (
+                  <option key={f.id} value={`fee:${f.id}`} data-fee-option>{f.name}, {money(f.amountCents)}{f.taxed ? "" : " (not taxed)"}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
-          <button type="button" className="btn-dark" disabled={pending || !pick} onClick={() => run(() => addCatalogServiceAction(orderId, Number(pick)), () => setPick(""))}>
+          <button type="button" className="btn-dark" disabled={pending || !pick} onClick={() => run(() => (pick.startsWith("fee:") ? addFeeServiceAction(orderId, pick.slice(4)) : addCatalogServiceAction(orderId, Number(pick))), () => setPick(""))}>
             Add
           </button>
         </div>

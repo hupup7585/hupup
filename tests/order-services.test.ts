@@ -241,9 +241,9 @@ describe("receipt, order page, payment link and bookkeeping show the services by
 describe("Admin", () => {
   it("only Owner and Secretary (requireAdmin keeps Delivery out) on every action", () => {
     const src = readFileSync("src/app/admin/(app)/orders/[id]/services-actions.ts", "utf8");
-    // 4 since Nov 30, 10:37 PM ET: Add Service from the Services list
-    expect(src.match(/export async function \w+/g)).toHaveLength(4);
-    expect(src.match(/await requireAdmin\(\)/g)).toHaveLength(4);
+    // 4 since Nov 30, 10:37 PM ET: Add Service from the Services list; 5 since Dec 2: a staff fee from Added Fees
+    expect(src.match(/export async function \w+/g)).toHaveLength(5);
+    expect(src.match(/await requireAdmin\(\)/g)).toHaveLength(5);
   });
   it("the order page shows the Services box with the help text for every field", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
