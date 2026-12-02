@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
@@ -107,22 +107,24 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   }
   if (!route.on) return { sent: false };
   let staff: { email: string | null; phone: string }[] = [];
-  if (route.staff.length) staff = await db.select({ email: schema.adminUsers.email, phone: schema.adminUsers.phone }).from(schema.adminUsers).where(inArray(schema.adminUsers.id, route.staff)).catch(() => []);
+  if (route.staff.length) staff = await db.select({ email: schema.adminUsers.email, phone: schema.adminUsers.phone }).from(schema.adminUsers).where(and(inArray(schema.adminUsers.id, route.staff), eq(schema.adminUsers.active, true))).catch(() => []);
   let sent = false;
-  if (route.via !== "text") {
+  let texted = false;
+  if (route.via !== "email") {
+    const text = subject.length > 300 ? `${subject.slice(0, 297)}...` : subject;
+    for (const p of [process.env.ADMIN_PHONE, ...staff.map((s) => s.phone)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
+      const r = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
+      texted = r.sent || texted;
+    }
+  }
+  // An alert is never lost: set to text only but no text went out (no Owner cell set, or the text failed) = the email
+  if (route.via !== "text" || !texted) {
     for (const e of [to, ...staff.map((s) => s.email)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
       const r = await sendEmail(e, subject, body).catch(() => ({ sent: false }));
       sent = r.sent || sent;
     }
   }
-  if (route.via !== "email") {
-    const text = subject.length > 300 ? `${subject.slice(0, 297)}...` : subject;
-    for (const p of [process.env.ADMIN_PHONE, ...staff.map((s) => s.phone)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
-      const r = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
-      sent = r.sent || sent;
-    }
-  }
-  return { sent };
+  return { sent: sent || texted };
 }
 
 export type AlertOp = { op: "set"; id: string; route: AlertRoute } | { op: "infoPhone"; phone: string };
