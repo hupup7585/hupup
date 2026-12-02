@@ -1096,7 +1096,10 @@ async function nextStaffRound(callerSid: string, k: RingKey, i: number) {
 /** The phone's booking cut-off now (Abraham, Nov 26, 2026, 11:51 PM): 15 minutes before candle lighting (Admin). */
 async function phoneCutoff() {
   const st = await getSettings();
-  return { st, cut: bookingCutoff(calendarNow(), st as never, Number(st.phoneCutoffMinutes ?? 15)) };
+  // Closing line (Abraham, Dec 1, 2026, 11:35 PM ET): from `phoneClosingMinutes` before shkiah (16 = 1 minute before
+  // candle lighting), src/lib/closing-line.ts
+  const { cutoffMinutesBeforeCandles } = await import("@/lib/closing-line");
+  return { st, cut: bookingCutoff(calendarNow(), st as never, cutoffMinutesBeforeCandles(st as never)) };
 }
 
 /**
@@ -1108,6 +1111,8 @@ async function phoneCutoff() {
  * greeting and the general voicemail, as today (or, while that greeting waits on the live line, the main menu).
  */
 async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> {
+  // Closing line key 1 (Abraham, Dec 1, 2026, 11:35 PM ET): the payment-link steps go on (never a new item)
+  if (ctx.session?.data.closingLink && !CART_ADD_ACTIONS.has(ctx.action)) return null;
   const { st, cut } = await phoneCutoff();
   if (!cut.cut) return null;
   // Deep check Nov 30 11:58 B33: on welcome back, the old items still held but not yet added (resumeLines "free") were
@@ -1147,40 +1152,20 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
   }
   const saved = held.filter((o) => withItems.has(o.id) && !unsureHeld.includes(o));
   if (saved.length) {
-    // Abraham y, Nov 27, 2026, 10:33 AM ET: one hour after Shabbes = Rabbeinu Tam (72 minutes, Monroe NY) plus one hour
-    // (this week 5:41 PM + 1 hour = 6:41 PM). The phone itself opens 2 minutes after Rabbeinu Tam, so those 2 minutes are
-    // not counted here. Yom Tov: its own end time plus one hour.
-    const opensRaw = cut.opensAt ?? now;
-    // the phone opens 2 minutes after the reopen time after every Shabbes and Yom Tov (item 34, Nov 30, 2026: a weekday
-    // Yom Tov night is treated like Saturday night); those 2 minutes are not counted in the hour
-    const opens = new Date(opensRaw.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
-    const until = new Date(opens.getTime() + Math.max(0, Number(st.shabbesSaveMinutes ?? 60) || 0) * 60_000);
-    await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, saved.map((o) => o.id)));
-    await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString() } }, ctx.session);
-    await track(ctx.callSid, "step", `${cut.reason ?? "Shabbes"} cut-off at ${where}: ${saved.length} rental day(s) saved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}`).catch(() => undefined);
-    // Yom Tov: no words yet (Abraham will give them); the cart is saved the same way and the closed message plays.
-    // Extra check HT5 (happy-dirac, Nov 27, 2026): the Shabbes line only when the phone really opens Saturday night;
-    // when Yom Tov follows Shabbes (e.g. Shavuos on Sunday) the closed message with the right day and time plays
-    const opensSaturday = new Date(`${localISO(opens)}T12:00:00Z`).getUTCDay() === 6;
-    // Item 34: the night a weekday Yom Tov ends: the Yom Tov line (it waits for Abraham's OK; until then the closed message)
-    // Hark's check (Nov 30, 5:10 PM ET): "{day} night" never says "Saturday night": an opening on a Saturday evening takes
-    // the Shabbes line (Mutze Shabbes) below, and the Yom Tov line is used only for a weekday night
-    const untilDay = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
-    if (cut.reason === "Yom Tov" && !opensSaturday && untilDay !== "Saturday" && !promptWaiting(ctx.prompts, "yomtov_cutoff_saved")) {
-      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-      const day = untilDay;
-      sp(vr, ctx, "yomtov_cutoff_saved", { day, time });
-      vr.hangup();
-      return vr;
-    }
-    if (cut.reason !== "Yom Tov" && opensSaturday) {
-      // Abraham y, Nov 27, 2026, 10:33 AM ET: slot shabbes_cutoff_part1, the time spoken like the other times ("6:41 PM"),
-      // slot shabbes_cutoff_part2. Its last words are the goodbye: no other goodbye after it.
-      const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-      sp(vr, ctx, "shabbes_cutoff_saved", { time });
-      vr.hangup();
-      return vr;
-    }
+    // Closing line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET): wherever the caller is, the order stays reserved
+    // until the end time (the zman + 2 hours 1 minute, the end of the last closed day; src/lib/closing-line.ts), the
+    // closing line plays (1 = a payment link, star = once more) and the call ends. It replaces the saved-items lines.
+    const { closingEnd } = await import("@/lib/closing-line");
+    const { reopenWindowMinutes } = await import("@/lib/payments-closed");
+    const reason = cut.reason === "Yom Tov" ? "Yom Tov" : "Shabbes";
+    const { end: until } = closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never));
+    const ids = saved.map((o) => o.id);
+    await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, ids));
+    await db.insert(schema.auditLog).values(ids.map((id) => ({ action: CLOSING_HOLD, entityType: "order", entityId: String(id), after: { until: until.toISOString(), reason, callSid: ctx.callSid } })));
+    await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString(), closingLine: { reason, until: until.toISOString(), ids } } }, ctx.session);
+    await track(ctx.callSid, "step", `${reason} closing at ${where}: ${ids.length} rental day(s) reserved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}; the closing line`).catch(() => undefined);
+    closingLine(vr, ctx, reason, until, 0);
+    return vr;
   }
   await track(ctx.callSid, "step", `Booking closed (${cut.reason ?? "Shabbes"} cut-off): stopped at ${where}`).catch(() => undefined);
   const closed = await hotlineClosed(ctx, vr, 0, { locked: true, reason: cut.reason, opensAt: cut.opensAt });
@@ -1190,11 +1175,55 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
   return back(vr, "menu");
 }
 
+/** The audit line of a day the closing line reserved (the call-back line finds it). */
+const CLOSING_HOLD = "order.closing_line_hold";
+
+/** "Saturday, December fifth" for the closing line's end; an evening after Shabbes is "Mutze Shabbes, December fifth". */
+function closingDate(end: Date): string {
+  const long = spokenLongDate(end.toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+  return `${reopenDay(end)}${long.slice(long.indexOf(","))}`;
+}
+
+/**
+ * The closing line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET): parts 1 to 4 with the date and the end time, a
+ * 2-second wait for a key (Admin timer), part 5 ("A good Shabbes!") and the call ends. Key 1: the payment-link steps;
+ * star: the whole line once more (`replay` 1), then the call ends.
+ */
+function closingLine(vr: VR, ctx: Ctx, reason: "Shabbes" | "Yom Tov", end: Date, replay: number) {
+  const yt = reason === "Yom Tov";
+  const g = keypad(vr, url("closing-key", { r: replay }), { timeout: T(vr, "timerClosingPause") });
+  const time = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  sp(g, ctx, yt ? "yt_closing_line" : "closing_line", { date: closingDate(end), time });
+  sp(vr, ctx, yt ? "yt_closing_p5" : "closing_p5");
+  vr.hangup();
+}
+
+/**
+ * The call-back line (Abraham, Dec 1, 2026, 11:46 PM ET): this number's days the closing line reserved that are still
+ * held and unpaid (any call from this number), with the line's reason. Null when none.
+ */
+async function closingHeldOrders(ctx: Ctx): Promise<{ ids: number[]; reason: "Shabbes" | "Yom Tov"; until: Date; data: Record<string, unknown> } | null> {
+  const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // a hidden caller ID never shares an order
+  if (!from) return null;
+  const calls = await db.select({ callSid: schema.callSessions.callSid, data: schema.callSessions.data }).from(schema.callSessions).where(and(eq(schema.callSessions.fromNumber, from), sql`${schema.callSessions.callSid} <> ${ctx.callSid}`)).orderBy(desc(schema.callSessions.startedAt)).limit(10);
+  const now = new Date();
+  for (const c of calls) {
+    const line = (c.data as { closingLine?: { reason?: string; ids?: number[] } } | null)?.closingLine;
+    if (!line?.ids?.length) continue;
+    const rows = await db.select().from(orders).where(and(inArray(orders.id, line.ids), inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), eq(orders.paidCents, 0)));
+    const live = rows.filter((o) => o.holdExpiresAt && o.holdExpiresAt > now);
+    if (!live.length) continue;
+    const until = new Date(Math.max(...live.map((o) => o.holdExpiresAt!.getTime())));
+    return { ids: live.map((o) => o.id), reason: line.reason === "Yom Tov" ? "Yom Tov" : "Shabbes", until, data: (c.data ?? {}) as Record<string, unknown> };
+  }
+  return null;
+}
+
 /** Steps the cut-off never interrupts: the call's start, voicemail, ringing staff, and a payment already going on. */
 // Deep check Nov 27 (item 13): staff-* (the hold-music wait for staff, its queue exit and the staff legs) are cut-off free
 // like ring and operator: a caller already waiting for customer service is never hung up mid-wait, and no Record
 // lands inside a queue wait URL
-const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice"]);
+const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice", "closing-key", "callback", "callback-choice"]);
 /** The steps where the same-day cut-off is checked again (deep check 06:00 M66): adding an item, keep shopping,
  *  checkout and the payment steps. */
 const SAME_DAY_RECHECK = new Set(["add", "packs-choice", "ocean-choice", "cats", "finalize", "paylink-choice", "phonepay-go", "pay-keypad"]);
@@ -2591,6 +2620,14 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   }
   await track(ctx.callSid, "step", `Payment link ${sent ? "sent" : "could not be sent"} by ${via.phone ? "text" : "email"} (order #${num})`, { orderId, sent });
   if (!sent) await alertPayLinkFailed(ctx, orderId, via);
+  // Closing line key 1 (Abraham, Dec 1, 2026, 11:35 PM ET): the order stays held to the end time, and the link opens
+  // right after Shabbes for the window that ends then (Payments' Shabbes link record, the same as a link refused for
+  // Shabbes: the pay page, its reopen hour and its hold)
+  const closing = ctx.session?.data.closingLine;
+  if (sent && closing) {
+    const { holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
+    await holdRefusedLinkForShabbes(days.map((d) => d.order.id), new Date(closing.until));
+  }
   return sent;
 }
 
@@ -2923,6 +2960,17 @@ const handlers: Record<string, Handler> = {
     // that box's own greeting. Draft wording: on preview now, on the live line once Abraham approves it.
     const closed = await hotlineClosed(ctx, vr);
     if (closed) return closed;
+    // Closing line (Abraham, Dec 1, 2026, 11:35 PM ET): new callers from the closing moment (16 minutes before shkiah)
+    // hear the existing closed greeting, as on Shabbes
+    {
+      const { cut } = await phoneCutoff();
+      if (cut.cut) {
+        const shut = await hotlineClosed(ctx, vr, 0, { locked: true, reason: cut.reason, opensAt: cut.opensAt });
+        if (shut) return shut;
+      }
+    }
+    // Call-back line (Abraham, Dec 1, 2026, 11:46 PM ET): this number has an order the closing line reserved: that first
+    if (ctx.query.get("cb") !== "1" && (await closingHeldOrders(ctx))) return back(vr, "callback");
     // Call recording (off unless the Owner turns it on): the greeting, then the notice; recording starts only after
     // the notice, then the rest of the start of the call. Recording only with its notice (Abraham, Nov 16, 2026).
     if ((await getSettings()).callRecording && !promptWaiting(ctx.prompts, "recording_notice")) {
@@ -2933,6 +2981,53 @@ const handlers: Record<string, Handler> = {
     }
     // The greeting is part of the main menu so callers can press a key at any time, even during the greeting.
     return back(vr, "menu", { first: 1 });
+  },
+
+  /**
+   * Closing line keys (Abraham, Dec 1, 2026, 11:35 PM ET): 1 = the existing payment-link steps (text or email), the
+   * order stays held; star = the whole line once more, then the call ends; another key: "A good Shabbes!" and the end.
+   */
+  async "closing-key"(ctx, vr) {
+    const line = ctx.session?.data.closingLine;
+    const d = ctx.body.Digits;
+    const reason = line?.reason === "Yom Tov" ? "Yom Tov" : "Shabbes";
+    if (line && d === "1") {
+      await updateSession(ctx.callSid, { data: { closingLink: 1 } }, ctx.session);
+      await track(ctx.callSid, "step", `${reason} closing line: key 1, the payment link`).catch(() => undefined);
+      // the order is priced first when the call had not reached checkout (the name and address steps if missing)
+      const placed = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(inArray(orders.id, line.ids))).find((o) => o.status === "PENDING_PAYMENT");
+      if (placed) return back(vr, "paylink", { o: placed.id });
+      return back(vr, "finalize");
+    }
+    if (line && d === "*" && Number(ctx.query.get("r") || 0) < 1) {
+      closingLine(vr, ctx, reason, new Date(line.until), 1);
+      return vr;
+    }
+    sp(vr, ctx, reason === "Yom Tov" ? "yt_closing_p5" : "closing_p5");
+    vr.hangup();
+    return vr;
+  },
+
+  /** Call-back line (Abraham, Dec 1, 2026, 11:46 PM ET): 1 = that held order's payment step; no key = the main menu. */
+  async callback(ctx, vr) {
+    const held = await closingHeldOrders(ctx);
+    if (!held) return back(vr, "incoming", { cb: 1 });
+    const g = keypad(vr, url("callback-choice"));
+    sp(g, ctx, held.reason === "Yom Tov" ? "callback_yomtov" : "callback_shabbes");
+    return back(vr, "incoming", { cb: 1 }); // no key: the normal start of the call and the main menu (order still held)
+  },
+
+  async "callback-choice"(ctx, vr) {
+    const held = ctx.body.Digits === "1" ? await closingHeldOrders(ctx) : null;
+    if (!held) return back(vr, "incoming", { cb: 1 });
+    // this call takes over the held days (still held, so they never count as taken for this caller) and the details
+    // given on the call before; then the usual checkout: the order total read back and the payment
+    await db.update(orders).set({ status: "HOLD", updatedAt: new Date() }).where(and(inArray(orders.id, held.ids), eq(orders.paidCents, 0)));
+    const keep = ["name", "address", "street", "town", "email", "phone", "dirPhone", "dirPick", "dirArea", "unitUnverified", "termsAccepted", "smsConsent", "directions"] as const;
+    const copied = Object.fromEntries(keep.filter((k) => held.data[k] !== undefined).map((k) => [k, held.data[k]]));
+    await updateSession(ctx.callSid, { orderId: held.ids[0], data: { ...copied, dayOrderIds: held.ids, resumeAsked: 1, closingLine: { reason: held.reason, until: held.until.toISOString(), ids: held.ids } } }, ctx.session);
+    await track(ctx.callSid, "step", `${held.reason} call-back line: key 1, finishing the order held before ${held.reason} (order #${orderNumber(held.ids[0])})`, { orderIds: held.ids }).catch(() => undefined);
+    return back(vr, "finalize");
   },
 
   /** After the recording notice: start recording the call, then the main menu. */
@@ -6011,6 +6106,7 @@ const handlers: Record<string, Handler> = {
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
     const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
+    const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;
     // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery
     // time "every place"): a Saturday-night day booked on the phone keeps the delivery time the caller heard. The label
     // comes from the one place New booking takes it (staffMutze's deliveryLabel, written "Shabbos", Abraham Nov 30,
@@ -6034,7 +6130,8 @@ const handlers: Record<string, Handler> = {
           unitNotVerified: Boolean(data.unitUnverified), // Nov 25, 2026: staff confirm the unit before delivery
           ...(data.directions ? { notes: sql`COALESCE(${orders.notes}, '') || ${`Delivery directions (from the caller): ${data.directions}. `}` } : {}),
           status: "PENDING_PAYMENT",
-          holdExpiresAt: minutesFromNow(await linkHoldMinutes("phone")),
+          // the closing line's key 1 and the call-back line: the order stays reserved at least to its end time
+          holdExpiresAt: keepUntil && keepUntil > minutesFromNow(await linkHoldMinutes("phone")) ? keepUntil : minutesFromNow(await linkHoldMinutes("phone")),
           deliveryZone: t!.zone,
           deliveryFeeCents: t!.deliveryFeeCents,
           taxPercent: t!.taxPercent,
@@ -7617,6 +7714,8 @@ async function cardCutoffLine(ctx: Ctx, vr: VR) {
 async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promise<"pay-keypad" | "phonepay-go" | null> {
   // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new card payment in the last minutes before the Shabbos cut-off: the link
   if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) return null;
+  // the closing line's key 1 (Abraham, Dec 1, 2026): the payment link only, never a card payment
+  if (ctx.session?.data.closingLink && (await phoneCutoff()).cut.cut) return null;
   const payCfg = await getSettings();
   if (payCfg.phoneCardProvider === "stripe") {
     const mode = stripePhonePayMode(process.env, payCfg);

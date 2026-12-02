@@ -67,6 +67,17 @@ export const PIECE_ALIAS: Record<string, string> = {
   // Shabbes cut-off (Abraham y, Nov 27, 2026, 10:33 AM ET): its two pieces are the slots shabbes_cutoff_part1 and part2
   "shabbes_cutoff_saved#1": "shabbes_cutoff_part1",
   "shabbes_cutoff_saved#2": "shabbes_cutoff_part2",
+  // Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET, approved, exact): its pieces are Hark's
+  // slots closing_p1, closing_p2_at, closing_p3 and closing_p4 (yt_closing_* for Yom Tov), with the date and the end
+  // time between them from the existing date and time recordings
+  "closing_line#1": "closing_p1",
+  "closing_line#2": "closing_p2_at",
+  "closing_line#3": "closing_p3",
+  "closing_line#4": "closing_p4",
+  "yt_closing_line#1": "yt_closing_p1",
+  "yt_closing_line#2": "yt_closing_p2_at",
+  "yt_closing_line#3": "yt_closing_p3",
+  "yt_closing_line#4": "yt_closing_p4",
   "closed_day_intro#2": "piece:for",
   "box18_book#2": "piece:for",
   // The address-saved line for 2 and 3+ items (Abraham, Nov 27, 2026, 1:15 AM): the same opening pieces as the 1-item
@@ -785,6 +796,22 @@ export const PROMPTS = {
   // with "Yom Tov" in place of "Shabbes". Built from that rule; "{day} night" (the weekday) goes beyond a word swap, so
   // the line WAITS for Abraham's OK in Hotline prompts. Until he approves it, the cut-off plays today's closed message.
   yomtov_cutoff_saved: { group: "Welcome & main menu", label: "Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, {day} night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["day", "time"], pending: true },
+  // Shabbos / Yom Tov closing line and call-back line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET, approved, exact;
+  // Hark recorded every clip). src/lib/closing-line.ts has the timing.
+  closing_line: { group: "Welcome & main menu", label: "Shabbes closing line (a caller in the middle of an order when the phone closes; pieces closing_p1 to p4, the date and the end time from the date and time recordings)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Shabbes, {date} at {time}. You can call us back right after Shabbes to finish your order, or we can send you a secure payment link by text or email. The link will open right after Shabbes, and will stay open for two hours, until {time}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time"] },
+  closing_p1: { group: "Welcome & main menu", label: "Shabbes closing line, part 1 (before the date)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Shabbes," },
+  closing_p2_at: { group: "Welcome & main menu", label: "Shabbes closing line, part 2 (between the date and the end time)", text: "at" },
+  closing_p3: { group: "Welcome & main menu", label: "Shabbes closing line, part 3 (before the end time again)", text: "You can call us back right after Shabbes to finish your order, or we can send you a secure payment link by text or email. The link will open right after Shabbes, and will stay open for two hours, until" },
+  closing_p4: { group: "Welcome & main menu", label: "Shabbes closing line, part 4 (the keys)", text: "To receive a payment link by text or email, press 1 now. To hear this message again, press the star key." },
+  closing_p5: { group: "Welcome & main menu", label: "Shabbes closing line, part 5 (after a 2-second pause; then the call ends)", text: "A good Shabbes!" },
+  yt_closing_line: { group: "Welcome & main menu", label: "Yom Tov closing line (a caller in the middle of an order when the phone closes; pieces yt_closing_p1 to p4, the date and the end time from the date and time recordings)", text: "Our orders and payments are closing soon for Yom Tov, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Yom Tov, {date} at {time}. You can call us back right after Yom Tov to finish your order, or we can send you a secure payment link by text or email. The link will open right after Yom Tov, and will stay open for two hours, until {time}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time"] },
+  yt_closing_p1: { group: "Welcome & main menu", label: "Yom Tov closing line, part 1 (before the date)", text: "Our orders and payments are closing soon for Yom Tov, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Yom Tov," },
+  yt_closing_p2_at: { group: "Welcome & main menu", label: "Yom Tov closing line, part 2 (between the date and the end time)", text: "at" },
+  yt_closing_p3: { group: "Welcome & main menu", label: "Yom Tov closing line, part 3 (before the end time again)", text: "You can call us back right after Yom Tov to finish your order, or we can send you a secure payment link by text or email. The link will open right after Yom Tov, and will stay open for two hours, until" },
+  yt_closing_p4: { group: "Welcome & main menu", label: "Yom Tov closing line, part 4 (the keys)", text: "To receive a payment link by text or email, press 1 now. To hear this message again, press the star key." },
+  yt_closing_p5: { group: "Welcome & main menu", label: "Yom Tov closing line, part 5 (after a 2-second pause; then the call ends)", text: "A good Yom Tov!" },
+  callback_shabbes: { group: "Welcome & main menu", label: "Call-back line after Shabbes (the same number with an order held by the closing line; 1 = pay it, no key = the main menu)", text: "Welcome back. We kept your order from before Shabbes reserved, and it is still waiting for you. To finish your order and pay, please press 1." },
+  callback_yomtov: { group: "Welcome & main menu", label: "Call-back line after Yom Tov (the same number with an order held by the closing line; 1 = pay it, no key = the main menu)", text: "Welcome back. We kept your order from before Yom Tov reserved, and it is still waiting for you. To finish your order and pay, please press 1." },
   shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at" },
   shabbes_cutoff_part2: { group: "Welcome & main menu", label: "Shabbes cut-off, part 2 (after the time; ends the call)", text: "Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes." },
   closed_shabbos_greeting: { group: "Welcome & main menu", label: "Whole hotline on Shabbes: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "time"] },
