@@ -112,6 +112,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
  ],
+ "signInCodeSends": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
  "signInWays": [
   "app/admin/(app)/staff/page.tsx",
   "app/admin/(app)/staff/sign-in-actions.ts",

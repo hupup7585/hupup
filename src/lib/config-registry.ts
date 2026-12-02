@@ -239,6 +239,7 @@ const EXACT: Record<string, Spec> = {
   signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
   signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
   signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
+  signInCodeSends: page("/admin/staff", "Sign-in", { label: "Sign-in: codes one person can ask for in 10 minutes", type: "int" }),
   signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),

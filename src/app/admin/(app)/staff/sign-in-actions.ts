@@ -6,15 +6,16 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { DEFAULT_WAYS, SIGN_IN_WAYS, type SignInWay } from "@/lib/sign-in-rules";
 
-const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInWays"] as const;
+const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInCodeSends", "signInWays"] as const;
 export type SignInResult = { ok: boolean; message: string };
-export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; ways: Record<string, SignInWay[]> };
+export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; codeSends?: string; ways: Record<string, SignInWay[]> };
 
 const LIMITS = {
   lockMinutes: ["signInLockMinutes", 5, 120, "Minutes a sign-in stays locked after too many wrong passwords"],
   codeMinutes: ["signInCodeMinutes", 5, 30, "Minutes a sign-in code works"],
   codeTries: ["signInCodeTries", 3, 10, "Wrong tries for one code"],
   sessionHours: ["signInSessionHours", 1, 24, "Hours a normal sign-in lasts"],
+  codeSends: ["signInCodeSends", 3, 10, "Codes one person can ask for in 10 minutes"],
 } as const;
 
 /** Item 64 (new plan, Abraham, Dec 2, 2026): the sign-in numbers and ways for each role. Owner only, checked, logged. */
@@ -22,7 +23,7 @@ export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult
   const me = await requireOwner();
   const next: Record<string, string> = {};
   for (const [field, [key, lo, hi, label]] of Object.entries(LIMITS)) {
-    const t = String(v[field as keyof typeof LIMITS] ?? "").trim();
+    const t = String(v[field as keyof typeof LIMITS] ?? (field === "codeSends" ? "5" : "")).trim();
     if (!/^\d{1,3}$/.test(t) || Number(t) < lo || Number(t) > hi) return { ok: false, message: `${label}: a whole number from ${lo} to ${hi}.` };
     next[key] = String(Number(t));
   }

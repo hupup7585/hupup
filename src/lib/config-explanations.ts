@@ -477,6 +477,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: every Admin screen. Set on the Staff page, Sign-In Rules.",
     ifChanged: "Sign-ins after the change last the new number of hours. Turning off Keep signed in for a role shortens its kept sign-ins to this number.",
   },
+  signInCodeSends: {
+    what: "How many sign-in codes (texted or emailed) one person can ask for in 10 minutes. 5 to start (3 to 10).",
+    where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-in Rules.",
+    ifChanged: "The next code asked for counts against the new number.",
+  },
   signInWays: {
     what: "Which ways each role may sign in: password, emailed code, texted code. To start: the Secretary all three, delivery drivers texted code only. Locked: the Owner may always use every way.",
     where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
