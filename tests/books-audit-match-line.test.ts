@@ -114,3 +114,19 @@ describe("the Owner's own payment methods on bills and recurring expenses (item 
     await saveSetting("paymentMethodList", "");
   });
 });
+
+describe("amounts and dates typed in", () => {
+  it("a date that is not on the calendar is refused with a plain message", async () => {
+    const { isoDate } = await import("@/lib/books");
+    expect(isoDate("2027-02-28")).toBe("2027-02-28");
+    expect(isoDate("2028-02-29")).toBe("2028-02-29");
+    for (const bad of ["2027-02-31", "2027-02-29", "2027-13-01", "2027-00-10", "abc", ""]) expect(isoDate(bad)).toBeNull();
+    const { addEntryAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    expect(await call(addEntryAction, { kind: "expense", amount: "10", date: "2027-02-31", tab: "expenses" })).toContain("Enter the date.");
+  });
+  it("a negative tax, tip or delivery is refused", async () => {
+    const { addEntryAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    for (const k of ["tax", "tip", "delivery"]) expect(await call(addEntryAction, { kind: "income", amount: "100", [k]: "-5", date: "2027-02-10", tab: "income" })).toContain(`Check the ${k} amount.`);
+    expect(await call(addEntryAction, { kind: "income", amount: "100", tax: "8.13", date: "2027-02-10", tab: "income" })).toMatch(/Saved entry number \d+\./);
+  });
+});
