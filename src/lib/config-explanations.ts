@@ -519,6 +519,7 @@ const OTHER: Record<string, Explanation> = {
     what: "Towns added to the list the sales tax report uses to find the county of a delivery, one county per line (\"Rockland: Hillcrest, Pomona\"). Empty = the built-in list only; a town on no list shows as \"Orange (check)\".",
     where: "Staff only: Bookkeeping, Sales tax report and the county on booking payments. Set in Bookkeeping, Settings.",
     ifChanged: "New payments get the county at once, and the sales tax report puts earlier \"Orange (check)\" payments from those towns in their county.",
+    askAccountant: true,
   },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
