@@ -722,11 +722,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/config-versions.ts",
   "lib/sms.ts"
  ],
  "promoEndHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/config-versions.ts",
   "lib/sms.ts"
  ],
  "adminLinkHoldMinutes": [

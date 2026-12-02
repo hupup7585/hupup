@@ -70,6 +70,18 @@ describe("sending hours: narrower only", () => {
   });
 });
 
+describe("crossed hours are refused on every page (Dec 2 audit)", () => {
+  it("a start at or after the stop hour is not saved, so sending never falls back to the wider 8 AM - 9 PM", async () => {
+    await publishNow("promoEndHour", "18", null, "test");
+    await expect(publishNow("promoStartHour", "18", null, "All settings")).rejects.toThrow(/before the stop hour/);
+    await publishNow("promoStartHour", "10", null, "test");
+    await expect(publishNow("promoEndHour", "9", null, "All settings")).rejects.toThrow(/before the stop hour/);
+    clearSettingsCache();
+    await refreshSmsCalendar(true);
+    expect(currentPromoHours()).toEqual({ start: 10, end: 18 });
+  });
+});
+
 describe("the compliance report (Dec 2 audit)", () => {
   it("judges past promo texts by the legal 8 AM - 9 PM window, not the Owner's narrower hours", async () => {
     const { findComplianceIssues } = await import("@/lib/compliance");
