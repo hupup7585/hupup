@@ -3,7 +3,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 import { savedAreas } from "@/lib/delivery-areas";
-import { FEES_PAGE_KEYS, FEE_PENDING, FEE_WHEN, FEE_WHEN_LABEL, describeFee, parseFees, parseTaxRates, promoCents, type AddedFee } from "@/lib/fees-tax";
+import { FEES_PAGE_KEYS, FEE_PENDING, FEE_WHEN, FEE_WHEN_LABEL, describeFee, parseFees, parseTaxRates, promoCents, type AddedFee, BUILT_IN_ZONES, orphanTaxZones } from "@/lib/fees-tax";
 import { canUndoPage } from "@/lib/page-undo";
 import { feeCommandAction, saveFeeAction, savePromoPricesAction, saveZoneTaxAction, undoFeesAction } from "./fees-actions";
 
@@ -15,7 +15,8 @@ export default async function FeesTaxSection({ message }: { message: string | nu
   const promo = s as never;
   const rates = parseTaxRates(s.taxRatesByZone);
   const zones = savedAreas(String(s.deliveryAreas ?? "")).map((a) => a.name);
-  const zoneNames = [...new Set([...zones, ...rates.map((r) => r.zone)])];
+  const zoneNames = [...new Set([...zones, ...BUILT_IN_ZONES, ...rates.map((r) => r.zone)])]; // payments audit: the built-in zones too
+  const orphans = orphanTaxZones(rates, zones);
   const fees = parseFees(s.addedFees);
   const canUndo = await canUndoPage(FEES_PAGE_KEYS);
   return (
@@ -34,6 +35,7 @@ export default async function FeesTaxSection({ message }: { message: string | nu
 
       <h3 className="mt-5 font-bold">Sales Tax per Delivery Zone</h3>
       <p className="mb-2 text-sm text-muted">A zone on the delivery map can have its own rate (another county). A zone not listed uses the business-wide rate below ({s.salesTaxPercent}%). A blank percent removes the zone&rsquo;s own rate. Tax-exempt orders stay at 0.</p>
+      {orphans.length > 0 && <p className="mb-2 rounded-xl bg-[#FFF8E1] p-2 text-sm font-semibold" data-zone-tax-orphan>No order gets these zones now (renamed or removed on the delivery map), so their rate is not used: {orphans.join(", ")}. Choose the new zone name or clear the percent.</p>}
       <form action={saveZoneTaxAction} className="grid gap-2" data-zone-tax>
         {[...rates, { zone: "", percent: "" }].map((r, i) => (
           <div key={i} className="grid grid-cols-[1fr_8rem] gap-2">

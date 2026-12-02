@@ -68,3 +68,14 @@ describe("item 51: added fees", () => {
     expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("FEE_PENDING");
   });
 });
+
+describe("payments audit: zone tax rates for the built-in zones, and rates whose zone is gone", () => {
+  it("offers the built-in zones and flags a rate no order can get", async () => {
+    const { BUILT_IN_ZONES, orphanTaxZones, taxPercentFor } = await import("@/lib/fees-tax");
+    expect(BUILT_IN_ZONES).toContain("Anywhere else in Orange County");
+    expect(orphanTaxZones([{ zone: "Monroe" }, { zone: "anywhere else in orange county" }, { zone: "Old Zone" }], ["Monroe"])).toEqual(["Old Zone"]);
+    expect(taxPercentFor("Anywhere else in Orange County", { salesTaxPercent: "8.125", taxRatesByZone: JSON.stringify([{ zone: "Anywhere else in Orange County", percent: "8.375" }]) })).toBe("8.375");
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("data-zone-tax-orphan");
+  });
+});
