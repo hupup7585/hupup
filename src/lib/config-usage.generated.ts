@@ -1405,22 +1405,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "timerMenuWait": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerMenuPlays": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerMenuMinSeconds": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerNoKey": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerNoKeyEnd": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
