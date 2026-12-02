@@ -111,3 +111,16 @@ describe("the HELP reply at send time (Dec 2 audit)", () => {
     expect(helpReply("")).toBe(HELP_REPLY);
   });
 });
+
+describe("an extra word means only one thing (Dec 2 audit)", () => {
+  it("a word already in another list is refused, on any page (the shared publish step)", async () => {
+    for (const k of ["extraStopWords", "extraHelpWords", "extraNopromoWords"]) await db.delete(schema.appSettings).where(eq(schema.appSettings.key, k));
+    clearSettingsCache();
+    await publishNow("extraNopromoWords", "NOMORE", null, "test");
+    await expect(publishNow("extraStopWords", "QUITIT\nNOMORE", null, "test")).rejects.toThrow(/listed twice/);
+    await publishNow("extraStopWords", "QUITIT", null, "test");
+    await expect(publishNow("extraHelpWords", "quitit", null, "test")).rejects.toThrow(/listed twice/);
+    clearSettingsCache();
+    expect(await extraKeywords()).toEqual({ stop: ["QUITIT"], help: [], nopromo: ["NOMORE"] });
+  });
+});

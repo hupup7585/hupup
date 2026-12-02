@@ -44,6 +44,7 @@ describe("Item 64: sign-in rules", () => {
     expect((await saveSignInRulesAction({ ...today, codeTries: "1" })).ok).toBe(false);
     expect((await saveSignInRulesAction({ ...today, ways: { secretary: [], delivery: ["text"] } })).ok).toBe(false);
     expect((await saveSignInRulesAction({ ...today, ways: { ...today.ways } })).message).toBe("No changes.");
+    expect((await saveSignInRulesAction({ ...today, lockMinutes: "", sessionHours: " " })).message).toBe("No changes."); // blank = today's
     expect((await saveSignInRulesAction({ ...today, codeMinutes: "20", ways: { secretary: ["password", "email", "text"], delivery: ["text", "password"] } })).ok).toBe(true);
     const s = await st();
     expect(signInNumbers(s).codeMinutes).toBe(20);

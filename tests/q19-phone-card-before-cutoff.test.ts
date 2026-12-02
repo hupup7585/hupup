@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /*
@@ -80,6 +80,10 @@ describe("Q19: no new phone card payment in the last 10 minutes before the cut-o
 });
 
 describe("Q19 backup: a phone card try that still finishes after the cut-off", () => {
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
   it("a decline after the cut-off adds no extra minutes (before it, the usual 5)", async () => {
     at("2027-01-15T21:30:00Z"); // 4:30 PM, after the cut-off
     const late = await order(new Date("2027-01-15T21:40:00Z"));

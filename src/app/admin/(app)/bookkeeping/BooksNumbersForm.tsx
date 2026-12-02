@@ -20,7 +20,7 @@ export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksN
         <label className="block">
           <span className="label">Aging Days</span>
           <input className="input" value={f.agingDays} onChange={(e) => setF({ ...f, agingDays: e.target.value })} />
-          <span className="mt-1 block text-xs text-muted">Where each &ldquo;days late&rdquo; group ends. Today 30, 60, 90 (1-30, 31-60, 61-90, 90+).</span>
+          <span className="mt-1 block text-xs text-muted">Where each &ldquo;days late&rdquo; group ends. Today 30, 60, 90 (1-30, 31-60, 61-90, 90+). Blank goes back to that.</span>
         </label>
         <label className="block">
           <span className="label">Bank Match Days</span>
@@ -45,6 +45,11 @@ export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksN
         </label>
         <label className="flex items-center gap-2 self-center text-sm">
           <input type="checkbox" checked={Boolean(f.taxAccountantOk)} onChange={(e) => setF({ ...f, taxAccountantOk: e.target.checked })} /> The Accountant Said OK to the Sales Tax Filing
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="label">Towns for Sales Tax</span>
+          <textarea className="input min-h-20" value={f.countyTowns ?? ""} placeholder="Rockland: Hillcrest, Pomona" onChange={(e) => setF({ ...f, countyTowns: e.target.value })} data-county-towns />
+          <span className="mt-1 block text-xs text-muted">Towns to add to the sales tax county list, one county per line. A delivery town not on the list shows as &ldquo;Orange (check)&rdquo;. Empty: the built-in list only.</span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">

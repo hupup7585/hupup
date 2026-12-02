@@ -39,11 +39,14 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
     if (!group) return new Response("unknown order", { status: 404 });
     // Deep check Nov 27 #23: a decline never overwrites "Paid" on a day already paid (a second try on another card, or
     // a late notice); it is marked only on the days still waiting, and always kept in the activity log
-    const waitingIds = group.orders.filter((d) => d.order.paymentResult !== "approved" && d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
-    if (waitingIds.length) await recordPaymentResult(waitingIds, "declined", last4Of(fields), field(fields, "xRefNum") || null);
+    const waitingIds = group.orders.filter((d) => d.order.paymentResult !== "approved" && d.order.paymentResult !== "card_approved" && d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
+    // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): "Card Declined" also on an Admin New booking order On hold (it
+    // stays On hold, no minutes added); never over a "Card Approved" try still being checked in Sola's records
+    const onHoldIds = group.orders.filter((d) => d.order.paymentResult !== "approved" && d.order.paymentResult !== "card_approved" && (d.order.status === "ON_HOLD" || d.order.status === "HOLD") && d.order.paidCents <= 0).map((d) => d.order.id);
+    if (waitingIds.length || onHoldIds.length) await recordPaymentResult([...waitingIds, ...onHoldIds], "declined", last4Of(fields), field(fields, "xRefNum") || null);
     // Abraham, Nov 30, 2026, 10:34 / 10:39 PM ET: a declined card adds 5 minutes to the hold and gives the add-3 uses back
     if (waitingIds.length) await (await import("@/lib/late-payment")).holdAfterDecline(waitingIds, field(fields, "xRefNum") || null).catch((e) => console.error("[sola webhook] decline hold", (e as Error).message));
-    else await db.insert(schema.auditLog).values({ action: "payment.declined", entityType: "order", entityId: String(orderId), after: { orders: [], note: "declined notice on an order already paid or not waiting; order unchanged", solaRef: field(fields, "xRefNum") || null } });
+    else if (!onHoldIds.length) await db.insert(schema.auditLog).values({ action: "payment.declined", entityType: "order", entityId: String(orderId), after: { orders: [], note: "declined notice on an order already paid or not waiting; order unchanged", solaRef: field(fields, "xRefNum") || null } });
     return new Response("ok (declined)");
   }
   if (!isApproved(fields)) return new Response("ignored (not approved)");

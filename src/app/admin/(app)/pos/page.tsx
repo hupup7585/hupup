@@ -40,7 +40,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const { canEditOrder, editPrefill } = await import("@/lib/edit-order");
   const editing = editId ? await editPrefill(editId) : null;
   const editStatus = editing ? (await db.select({ status: schema.orders.status, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, editing.orderId)).limit(1))[0] : null;
-  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status))) {
+  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))) {
     return (
       <div className="w-full">
         <h1 className="mb-5 text-2xl font-black sm:text-3xl">Edit Order</h1>

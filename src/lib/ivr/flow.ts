@@ -102,8 +102,9 @@ import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, by
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { phoneOffers } from "@/lib/phone-offers";
-import { attractionLines } from "@/lib/attraction-lines";
+import { takenKeys, phoneOffers } from "@/lib/phone-offers";
+import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
+import { heardWords } from "@/lib/menu-words";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
@@ -555,6 +556,12 @@ async function endingAfter(vr: VR, ctx: Ctx, action: EndAction, line: string | n
 }
 function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
+}
+/** Deep audit (Timing page, "the quiet that ends a spoken answer, set for each question"): the name and the street
+    have their own quiet; 0 (default) = the shared spoken answers quiet, as before. */
+function spokenQuiet(vr: VR, f: string): number {
+  const own = f === "name" ? T(vr, "timerSpokenSilenceName") : f === "street" ? T(vr, "timerSpokenSilenceStreet") : 0;
+  return own || T(vr, "timerSpokenSilence");
 }
 /** New plan 9A item 6: a checkout question's own wait, or (0) the checkout questions' wait. */
 function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayConsentWait" | "timerPayChoiceWait" | "timerCardRetryWait"): number {
@@ -2005,14 +2012,33 @@ function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
   return repeatMenu(vr, ctx, "learn", { again: 1 });
 }
 
+/** 9C item 23: the names of added attraction types (c<category id>), from their categories. */
+async function attractionNames(): Promise<Record<string, string>> {
+  const ids = parseAttractionTypes((await getSettings()).phoneAttractionTypes).filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
+  if (!ids.length) return {};
+  const rows = await db.select().from(categories).where(eq(categories.active, true));
+  // the same name Admin suggests the menu words with (the category name), so the check and the suggestion agree
+  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, c.name.toLowerCase()]));
+}
+/** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
+async function attractionKeys(ctx: Ctx, m: "i" | "l") {
+  const line = m === "i" ? "instr_menu" : "attraction_choice";
+  return attractionMenuKeys((await getSettings()) as Record<string, unknown>, m, heardWords(ctx.prompts[line], promptText(ctx.prompts, line)), await attractionNames()).keys;
+}
+
 /** The Admin category for a type (by name, so a rename in Admin still works; else the one on that booking key). */
-async function attractionCategory(t: "1" | "2" | "3") {
+async function attractionCategory(t: string) {
+  if (t.startsWith("c")) {
+    // 9C item 23: an added type is its category
+    const [c] = await db.select().from(categories).where(and(eq(categories.id, Number(t.slice(1))), eq(categories.active, true)));
+    return c ?? null;
+  }
   const cats = await phoneCategories();
   // Phase 4: a category the Owner set as this kind first; a category set as another kind never matches by its name
   const types = await phoneItemTypes();
-  const want = ({ "1": "jumping_balloon", "2": "laser_tag", "3": "paddle_boat" } as const)[t];
+  const want = ({ "1": "jumping_balloon", "2": "laser_tag", "3": "paddle_boat" } as const)[t as "1" | "2" | "3"];
   const set = (c: { id: number }) => types.categories[String(c.id)];
-  return cats.find((c) => set(c) === want) ?? cats.find((c) => !set(c) && ATTRACTIONS[t].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
+  return cats.find((c) => set(c) === want) ?? cats.find((c) => !set(c) && ATTRACTIONS[t as "1"].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
 }
 
 /** Is this item in the bounce house (jumping balloons) category? */
@@ -2134,8 +2160,10 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
 }
 const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
 /** 9C item 24: the ocean balls offer is on, and (default) not yet made on this call, or the Owner chose after every balloon. */
-async function oceanMayOffer(ctx: Ctx) {
+async function oceanMayOffer(ctx: Ctx, productId: number) {
   const o = phoneOffers((await getSettings()) as Record<string, unknown>);
+  // deep audit: only after the balloons the Owner chose (blank = every jumping balloon, today)
+  if (o.oceanItems && !o.oceanItems.includes(productId)) return false;
   return o.ocean && (o.oceanRepeat === "every" || !ctx.session?.data.oceanOffered);
 }
 
@@ -3966,30 +3994,35 @@ const handlers: Record<string, Handler> = {
     const menu = m === "l" ? "learn" : "instructions";
     if (!d) return repeatMenu(vr, ctx, menu, { again: 1 });
     if (d === "*") return back(vr, "menu");
-    if (["1", "2", "3"].includes(d)) return back(vr, "attraction", { m, t: d });
+    // 9C item 23: the Owner's list once the menu's words name it, else today's 1, 2, 3
+    const t = (await attractionKeys(ctx, m))[d];
+    if (t) return back(vr, "attraction", { m, t });
     sp(vr, ctx, "not_valid"); // # or any other key
     return back(vr, menu, { again: 1 });
   },
 
   async attraction(ctx, vr) {
     const m = ctx.query.get("m") === "l" ? "l" : "i";
-    const t = (["1", "2", "3"].includes(ctx.query.get("t") ?? "") ? ctx.query.get("t") : "1") as "1" | "2" | "3";
+    const q = ctx.query.get("t") ?? "";
+    // 9C item 23: an added type (c<category id>) only while it is on the Owner's list and its category is active
+    const added = /^c\d+$/.test(q) && parseAttractionTypes((await getSettings()).phoneAttractionTypes).includes(q) ? await attractionCategory(q) : null;
+    const t = added ? q : ((["1", "2", "3"].includes(q) ? q : "1") as "1" | "2" | "3");
     const g = keypad(vr, url("attraction-after", { m, t }));
-    const type = ATTRACTIONS[t];
+    const type = added ? { label: (added.spokenName || added.name).toLowerCase() } : ATTRACTIONS[t as "1" | "2" | "3"];
     // 9C item 23: the Owner's recordings for this type (Phone settings); blank = today's lines
     const lines = attractionLines((await getSettings()) as Record<string, unknown>, t);
     if (m === "i") {
       // Abraham, Nov 25, 2026, 1:08 PM: an entry whose script still waits for approval rings customer service, the
       // same line as main menu key 3 (ring list, hold music, voicemail and after-hours); each entry on its own
       const parts = lines.instr as readonly PromptKey[];
-      if (parts.some((k) => promptWaiting(ctx.prompts, k))) {
+      if (!parts.length || parts.some((k) => promptWaiting(ctx.prompts, k))) {
         await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; customer service`);
         return back(vr, "ring", { k: "4" });
       }
       for (const k of parts) sp(g, ctx, k);
       await track(ctx.callSid, "category_heard", `Heard the instructions for ${type.label}`, { category: type.label, kind: "instructions" });
     } else {
-      sp(g, ctx, lines.learn as PromptKey);
+      if (lines.learn) sp(g, ctx, lines.learn as PromptKey); // an added type with no line chosen: its items only
       const cat = await attractionCategory(t);
       const items = cat ? await phoneProducts(cat.id) : [];
       if (cat && items.length) sp(g, ctx, "learn_items", { category: cat.spokenName || cat.name, items: listPhrase(items.map((p) => p.name)) });
@@ -4168,7 +4201,7 @@ const handlers: Record<string, Handler> = {
       await addResumeLine(ctx, lines, i);
       // Nov 19, 2026: a jumping balloon gets the ocean balls question first, then the old-cart added line
       const prod = await getProduct(l.p);
-      if (prod && (await isBounceHouse(prod.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, l.d))) {
+      if (prod && (await isBounceHouse(prod.categoryId)) && (await oceanMayOffer(ctx, prod.id)) && (await oceanOnOffer(ctx, l.d))) {
         await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session); // once per call (Nov 24, 2026)
         return back(vr, "resume-added", { d: l.d, o: l.d }); // the added line, then "To add ocean balls, press 9." (Nov 25, 2026)
       }
@@ -4798,8 +4831,10 @@ const handlers: Record<string, Handler> = {
     const p = Number(ctx.query.get("p"));
     const date = ctx.query.get("d")!;
     const d = ctx.body.Digits;
-    if (d === "1") return back(vr, "taken-size", { p, d: date });
-    if (d === "2") return back(vr, "nearest-date", { p, d: date });
+    // deep audit (item 24): the Owner's order of the two options, once the item taken line says it (else 1 sizes, 2 days)
+    const keys = takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
+    if (d === keys.sizes) return back(vr, "taken-size", { p, d: date });
+    if (d === keys.dates) return back(vr, "nearest-date", { p, d: date });
     if (d === "0") return back(vr, "cart");
     if (d === "*") return starToCategory(vr, p); // star: one menu back, the item's list
     sp(vr, ctx, "not_valid");
@@ -5037,7 +5072,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 19, 2026: row 11 every time an item is added (no shared cart line after it); a jumping balloon gets
     // the ocean balls question first, a maze or laser guns the extra gun packs first
     // Ocean balls only after the FIRST jumping balloon of the call (Abraham, Nov 24, 2026)
-    if ((await isBounceHouse(p.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, date))) {
+    if ((await isBounceHouse(p.categoryId)) && (await oceanMayOffer(ctx, p.id)) && (await oceanOnOffer(ctx, date))) {
       await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session);
       // Ocean balls v2 (Nov 25, 2026, 14:08): box 25 with "To add ocean balls, press 9." after the added line
       return back(vr, "added-menu", { o: date });
@@ -5424,7 +5459,7 @@ const handlers: Record<string, Handler> = {
       const k = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerHeardKey"), finishOnKey: "", action: url("heard", { f, n }), method: "POST" });
       question(k, false);
       vr.play(tone);
-      vr.record({ maxLength: T(vr, "timerSpokenMax"), timeout: T(vr, "timerSpokenSilence"), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("stt-recorded", { f, n }), method: "POST" });
+      vr.record({ maxLength: T(vr, "timerSpokenMax"), timeout: spokenQuiet(vr, f), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("stt-recorded", { f, n }), method: "POST" });
       // Extra check P1: nothing said after the tone: Twilio skips the action for an empty recording and runs the next
       // step, so silence goes the same way as an empty answer (Abraham, Nov 24, 2026: "did not catch that", after 3
       // tries box 41) instead of ending the call with no word
@@ -5873,7 +5908,8 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { unit: undefined, unitUnverified: undefined } }, ctx.session);
       return back(vr, "addr-check");
     }
-    if (units === "units") return back(vr, "addr-unit");
+    // deep audit (item 25): the Owner can make the unit optional for those too (Phone settings > Checkout Steps)
+    if (units === "units" && checkoutSteps((await getSettings()) as Record<string, unknown>).unitRequired) return back(vr, "addr-unit");
     const g = keypad(vr, url("addr-unit-ask-choice"));
     menuRun(g, ctx, "addr_unit_ask", ["addr_unit_ask", "star"]);
     return repeatMenu(vr, ctx, "addr-unit-ask");

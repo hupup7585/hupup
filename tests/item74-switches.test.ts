@@ -6,7 +6,7 @@ import { featureSwitches } from "@/lib/feature-switches";
 describe("Item 74: the switches list", () => {
   it("lists the new not-connected parts, all off", () => {
     const list = featureSwitches();
-    for (const id of ["item_type_extras", "phone_booking_window", "rental_rules", "order_prefix", "deposit"]) {
+    for (const id of ["item_type_extras", "phone_booking_window", "rental_rules", "order_prefix", "deposit", "pronunciation", "required_addons_web_phone", "draft_words"]) {
       const s = list.find((x) => x.id === id)!;
       expect(s).toBeTruthy();
       expect(s.state).not.toBe("On");

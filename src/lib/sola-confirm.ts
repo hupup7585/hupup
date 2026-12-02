@@ -188,6 +188,14 @@ export async function confirmFromSolaQuick(orderId: number, source: string, ms =
 export const SOLA_UNREADABLE_KEEP_MS = 60 * 60_000;
 
 export async function settleBeforeRelease(orderIds: number[], source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<{ release: number[]; recorded: number[]; kept: number[] }> {
+  const r = await settleWithSola(orderIds, source, deps);
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): an order still "Card Approved" (Sola returned approved, the sale
+  // not found in Sola's records) is never released: it is marked Needs staff attention and the Owner is emailed
+  const held = await (await import("@/lib/card-status")).holdUnverifiedApprovals(r.release).catch(() => [] as number[]);
+  return held.length ? { release: r.release.filter((id) => !held.includes(id)), recorded: r.recorded, kept: [...r.kept, ...held] } : r;
+}
+
+async function settleWithSola(orderIds: number[], source: string, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date } = {}): Promise<{ release: number[]; recorded: number[]; kept: number[] }> {
   const env = deps.env ?? process.env;
   if (!orderIds.length || !solaCheckReady(env)) return { release: orderIds, recorded: [], kept: [] };
   const now = deps.now ?? new Date();
