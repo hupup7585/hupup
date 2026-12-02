@@ -541,7 +541,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
-  "lib/order-services.ts",
   "lib/pricing.ts"
  ],
  "zoneKjPlaces": [
@@ -615,6 +614,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayBlockHours": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-safety.ts"
+ ],
+ "phonePaySolaNoResultMinutes": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-safety.ts",
+  "lib/phonepay-watch.ts"
  ],
  "phonePayEmailsOff": [
   "app/admin/(app)/phone/phonepay/actions.ts",

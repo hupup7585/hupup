@@ -87,18 +87,21 @@ export async function savePhonePaySafetyAction(form: FormData) {
   const back = (m: string, ok = false): never => redirect(`/admin/phone/phonepay?${msgQuery(m, ok ? "safe" : "safeErr")}#safety`);
   const hours = Math.floor(Number(form.get("blockHours")));
   if (!(hours >= 1 && hours <= 168)) back("Not saved. The card block hours must be a whole number from 1 to 168 (one week).");
+  const silentMin = Math.floor(Number(form.get("solaNoResultMinutes")));
+  if (!(silentMin >= 1 && silentMin <= 14)) back("Not saved. The minutes with no result from Sola must be a whole number from 1 to 14.");
   const off = FAIL_EMAILS.filter((e) => form.get(`email_${e.key}`) !== "on").map((e) => e.key).join(",");
   const s = await getSettings();
   const tag = pageSaveTag("Card by phone safety");
   await saveSetting("phonePayBlockHours" as never, String(hours) as never, owner.userId, tag);
   await saveSetting("phonePayEmailsOff" as never, off as never, owner.userId, tag);
+  await saveSetting("phonePaySolaNoResultMinutes" as never, String(silentMin) as never, owner.userId, tag);
   await db.insert(schema.auditLog).values({
     userId: owner.userId,
     action: "settings.phonepay_safety",
     entityType: "settings",
     entityId: "phonepay_safety",
-    before: { blockHours: s.phonePayBlockHours, emailsOff: [...emailsOff(s.phonePayEmailsOff)] },
-    after: { blockHours: hours, emailsOff: off ? off.split(",") : [] },
+    before: { blockHours: s.phonePayBlockHours, emailsOff: [...emailsOff(s.phonePayEmailsOff)], solaNoResultMinutes: s.phonePaySolaNoResultMinutes },
+    after: { blockHours: hours, emailsOff: off ? off.split(",") : [], solaNoResultMinutes: silentMin },
   });
   revalidatePath("/admin/phone/phonepay");
   back("Saved. Card payments by phone follow it from now on.", true);
