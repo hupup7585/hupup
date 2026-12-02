@@ -377,6 +377,8 @@ export const SETTING_DEFAULTS = {
   promosPerYear: "5",
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
+  /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
+  mutzeNightCutoff: "06:00",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",
   mutzePriceCholHamoed: "percent:100",

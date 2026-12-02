@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { OrderStatus } from "@/lib/db/schema";
 import { addDays, isValidISO } from "@/lib/dates";
+import { getSettings } from "@/lib/settings";
+import { staffDeliveryDay, staffTimeSortKey } from "@/lib/mutze-night";
 
 /**
  * Bookings by Date (Abraham, Dec 1, 2026, 4:36 PM ET: "I must have an extra entry with all orders divided by date. The
@@ -46,8 +48,17 @@ export async function bookingsForDay(day: string): Promise<{ rentals: DayBooking
       WHERE ${where} AND NOT ${ABANDONED}
       ORDER BY (o.status = 'CANCELLED'), o.delivery_time NULLS LAST, o.id`)
     ).rows as DayBooking[];
-  const [rentals, pickups] = await Promise.all([rows(sql`o.event_date = ${day}::date`), rows(sql`o.pickup_date = ${day}::date AND o.event_date <> ${day}::date`)]);
-  return { rentals, pickups };
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off
+  // is the Saturday before's Mutze Shabbos, so it is listed on the Saturday (and not on the Sunday)
+  const cutoff = (await getSettings()).mutzeNightCutoff;
+  const next = addDays(day, 1);
+  const [both, pickups] = await Promise.all([rows(sql`o.event_date IN (${day}::date, ${next}::date)`), rows(sql`o.pickup_date = ${day}::date`)]);
+  // listed by time, cancelled last; an after-midnight Mutze Shabbos time comes after the Saturday's other times
+  const key = (b: DayBooking) => (b.status === "CANCELLED" ? 10000 : 0) + staffTimeSortKey(b.event_date, b.delivery_time, cutoff);
+  const rentals = both.filter((b) => staffDeliveryDay(b.event_date, b.delivery_time, cutoff) === day).sort((a, b) => key(a) - key(b) || a.id - b.id);
+  // a pickup is every order picked up this day that is not already a rental of this day: this includes an after-midnight
+  // Mutze Shabbos delivery (saved on the Sunday, listed under Saturday) that is picked up on that same Sunday
+  return { rentals, pickups: pickups.filter((b) => !rentals.some((r) => r.id === b.id)) };
 }
 
 export const orderTotal = (b: Pick<DayBooking, "total_cents" | "subtotal_cents">) => b.total_cents ?? b.subtotal_cents;
