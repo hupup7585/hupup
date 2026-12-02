@@ -41,6 +41,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
+  // New plan 3J item 3: warnings before a change would leave a caller stuck (Make Live refuses them too)
+  const { stuckProblems } = await import("@/lib/screen-stuck");
+  const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
   const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const info = (ref: string): Info => {
@@ -143,6 +146,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       )}
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
+      {stuck.length > 0 && (
+        <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" role="alert" data-stuck-caller>
+          A caller could get stuck on this screen. Make Live is refused until this is fixed:
+          <ul className="mt-1 list-disc pl-5">{stuck.map((x, i) => <li key={i}>{x.problem}</li>)}</ul>
+        </div>
+      )}
       <details className="card my-3 p-4" data-screen-test>
         <summary className="cursor-pointer font-bold">Test This Screen</summary>
         {preview ? (
