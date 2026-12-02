@@ -12,6 +12,8 @@ export function payState(o: { totalCents?: number | null; subtotalCents: number;
   let state: string;
   if (total > 0 && paid >= total) state = "Paid in full";
   else if (paid <= 0 && o.paymentResult === "declined") state = "Not paid · card declined";
+  // Card statuses (Dec 2, 2026): Sola said approved, the sale is not in Sola's records yet (nothing counted until it is)
+  else if (paid <= 0 && o.paymentResult === "card_approved") state = "Card approved · waiting for Sola";
   else if (paid <= 0) state = "Not paid";
   else state = `Paid ${formatMoney(paid)} · ${formatMoney(due)} due`;
   return { total, paid, due, state, declined: paid <= 0 && o.paymentResult === "declined", label: `Total ${formatMoney(total)} · ${state}` };

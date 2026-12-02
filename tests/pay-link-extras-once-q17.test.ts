@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
  * Q17 (Abraham, Tue Dec 1, 2026, 10:54 PM ET): the payment link's extras are given once per link and never restart when
@@ -39,6 +39,10 @@ import { linkHoldMinutes, saveSetting } from "@/lib/settings";
 const reopen = (id: number, m: number) => keepHoldWhileActive([id], at(m));
 
 describe("Q17: hold extras once per link, never restarted by reopening", () => {
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
   it("Agree and Pay +5: given once; reopen and press again: no reset, the time actually left stays", async () => {
     const id = await order(10);
     await reopen(id, 1);

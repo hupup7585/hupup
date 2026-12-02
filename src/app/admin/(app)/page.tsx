@@ -209,7 +209,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <td className="td">{o.items}</td>
                   <td className="td">{o.channel === "PHONE" ? "Phone" : o.channel === "WEB" ? "Website" : "In person"}</td>
                   <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}<div className={`text-xs font-normal ${payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).declined ? "font-bold text-coral-dark" : "text-muted"}`}>{payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).state}</div></td>
-                  <td className="td"><StatusBadge status={o.status} paidCents={o.paid_cents} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} /></td>
+                  <td className="td"><StatusBadge status={o.status} paidCents={o.paid_cents} paymentResult={o.payment_result} solaRefNum={(o as { sola_ref_num?: string | null }).sola_ref_num ?? null} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} /></td>
                 </tr>
               ))}
             </tbody>

@@ -32,7 +32,7 @@ describe("Message 82: Edit Order", () => {
     expect(canEditOrder("owner", "CANCELLED")).toBe(false);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
     const list = readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8");
-    expect(list).toContain("canEditOrder(staff.role, o.status) && <Link");
+    expect(list).toContain("canEditOrder(staff.role, o.status, editSt) && <Link");
     expect(list).toContain("/admin/pos?edit=${o.id}");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("data-edit-order-button>Edit Order</Link>");
   });
@@ -60,6 +60,19 @@ describe("Message 82: Edit Order", () => {
     who.role = "delivery";
     expect((await editCustomerCardAction(id, base)).ok).toBe(false);
     who.role = "secretary";
+  });
+
+  it("open question: Edit Order on Delivered orders follows the Owner's switch (on, as today)", async () => {
+    const { editDeliveredOn } = await import("@/lib/edit-order");
+    expect(canEditOrder("owner", "DELIVERED")).toBe(true); // today
+    expect(canEditOrder("owner", "DELIVERED", { editDeliveredOrders: "yes" })).toBe(true);
+    expect(canEditOrder("owner", "DELIVERED", { editDeliveredOrders: "no" })).toBe(false);
+    expect(canEditOrder("owner", "PICKED_UP", { editDeliveredOrders: "no" })).toBe(false);
+    expect(canEditOrder("owner", "CONFIRMED", { editDeliveredOrders: "no" })).toBe(true); // other orders are not affected
+    expect(editDeliveredOn({})).toBe(true);
+    for (const f of ["src/app/admin/(app)/orders/page.tsx", "src/app/admin/(app)/orders/[id]/page.tsx", "src/app/admin/(app)/pos/page.tsx", "src/app/admin/(app)/pos/edit-actions.ts"]) {
+      expect(readFileSync(f, "utf8")).toMatch(/canEditOrder\([^)]*status, /);
+    }
   });
 
   it("3: the order page shows the Customer card Edit only when allowed", () => {

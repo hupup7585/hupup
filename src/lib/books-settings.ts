@@ -44,6 +44,27 @@ export function bankMatchDays(st: St): number {
 }
 
 /** The law's 1099 amount in cents: $600 through 2025 payments, $2,000 from 2026. */
+/**
+ * Books audit Dec 2, 2026: the sales tax report finds the county from the delivery town, from a list fixed in code; a
+ * town not on it was "Orange (check)" with no way to add it. The Owner adds towns here, one county per line:
+ * "Rockland: Hillcrest, Pomona". Null when the text can't be read. Empty = the built-in list only (as before).
+ */
+export function parseCountyTowns(raw: unknown): Record<string, string[]> | null {
+  const out: Record<string, string[]> = {};
+  const lines = String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 10) return null;
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z][A-Za-z .'-]{1,29})\s*:\s*(.+)$/);
+    if (!m) return null;
+    const county = m[1].trim().replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const towns = m[2].split(",").map((t) => t.trim().toLowerCase().replace(/\s+/g, " ")).filter(Boolean);
+    if (!towns.length || towns.length > 60 || towns.some((t) => !/^[a-z][a-z .'-]{0,39}$/.test(t))) return null;
+    out[county] = [...new Set([...(out[county] ?? []), ...towns.map((t) => t.replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim())])];
+  }
+  return out;
+}
+export const countyTowns = (st: St) => parseCountyTowns(st?.booksCountyTowns) ?? {};
+
 export const law1099Cents = (year: number) => (year >= 2026 ? 200_000 : 60_000);
 
 /** The 1099 amount used: the Owner's amount only when the accountant's OK is ticked; otherwise the law's. */
