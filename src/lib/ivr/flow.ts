@@ -48,7 +48,7 @@ import { addressParts, townPhrase } from "@/lib/spoken-address";
 import { lookupByPhone } from "@/lib/directory";
 import { makeVmHandlers } from "./vmail";
 import { findStreet, streetSlotKey, unitSlotKey } from "@/lib/streets";
-import { closestStreet, exactStreet, streetsByPrefix, streetsForZip } from "@/lib/street-search";
+import { closestStreet, exactStreet, streetLetterCount, streetsByPrefix, streetsForZip } from "@/lib/street-search";
 import { promoConfirmRequestSms, smsTermsV2Active } from "@/lib/sms-terms-v2";
 import { requestPromoConfirmation } from "@/lib/sms-reenroll";
 import {
@@ -108,6 +108,7 @@ import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
+import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -1867,6 +1868,20 @@ async function phoneCategories() {
     .from(categories)
     .where(and(eq(categories.active, true), isNotNull(categories.ivrDigit)))
     .orderBy(asc(categories.ivrDigit));
+}
+
+/**
+ * New plan 9C item 22 (Dec 2, 2026): active categories with no phone key 1 to 7 (none, or 8), in menu order, at most
+ * nine, offered on key 9 of the categories menu. Empty unless the Owner turned it on (phoneCatsMore) and, on the live
+ * line, until Abraham approves the cats_more line.
+ */
+async function moreCategories(ctx: { prompts: PromptOverrides }) {
+  if ((await getSettings()).phoneCatsMore !== true) return [];
+  if (process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "cats_more") || promptWaiting(ctx.prompts, "cats_more_item"))) return [];
+  const all = await db.select().from(categories).where(eq(categories.active, true)).orderBy(asc(categories.sortOrder), asc(categories.id));
+  const out = [];
+  for (const c of all) if (!(c.ivrDigit != null && c.ivrDigit >= 1 && c.ivrDigit <= 7) && (await phoneProducts(c.id)).length) out.push(c);
+  return out.slice(0, 9);
 }
 
 async function phoneProducts(categoryId: number) {
@@ -4259,10 +4274,37 @@ const handlers: Record<string, Handler> = {
    * The categories menu (box 12a, Abraham, Nov 22, 2026): bookings recording 2 (the three categories), the shared cart
    * line, the shared star line. After "same day" on item added, and star in any item list. Star = the bookings menu.
    */
-  cats(ctx, vr) {
+  async cats(ctx, vr) {
     const g = keypad(vr, url("cats-choice"));
     menuRun(g, ctx, "book_r2", ["book_r2", "cart_key", "star"]);
+    // New plan 9C item 22 (Dec 2, 2026): categories without a key 1 to 7 behind key 9 (Phone settings, off by default;
+    // the line is a draft: preview only until Abraham approves it)
+    if ((await moreCategories(ctx)).length) spPreviewDraft(g, ctx, "cats_more");
     return bookNoInput(vr, ctx, "cats");
+  },
+
+  /** 9C item 22: the more categories list, "For {category}, press {key}." each (drafts until approved) */
+  async "cats-more"(ctx, vr) {
+    const list = await moreCategories(ctx);
+    if (!list.length) return back(vr, "cats");
+    const g = keypad(vr, url("cats-more-choice"));
+    list.forEach((c, i) => spPreviewDraft(g, ctx, "cats_more_item", { category: c.name, key: i + 1 }));
+    sp(g, ctx, "cart_key");
+    backLine(g, ctx);
+    return bookNoInput(vr, ctx, "cats-more");
+  },
+
+  async "cats-more-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    if (!d) return bookNoInput(vr, ctx, "cats-more");
+    if (d === "*") return back(vr, "cats");
+    if (d === "0") return back(vr, "cart");
+    const cat = /^[1-9]$/.test(d) ? (await moreCategories(ctx))[Number(d) - 1] : undefined;
+    if (!cat) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "cats-more");
+    }
+    return back(vr, "category", { c: cat.id });
   },
 
   async "cats-choice"(ctx, vr) {
@@ -4270,6 +4312,7 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
     if (d === "0") return back(vr, "cart");
+    if (d === "9" && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default)
     // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
@@ -4890,8 +4933,43 @@ const handlers: Record<string, Handler> = {
       return back(vr, "booked", { p: p.id, d: date });
     }
     // Abraham, Nov 18, 2026: no "How many would you like?" question and never how many are in stock; every item goes
-    // into the cart as one (laser tag and paddle boats then offer one more at a time)
+    // into the cart as one (laser tag and paddle boats then offer one more at a time).
+    // New plan 9C item 22 (Dec 2, 2026): a category the Owner set to ask (Phone settings, off by default) asks how many,
+    // up to its highest quantity and never more than are free; the line waits for Abraham's words (preview only till then)
+    const max = Math.min(qtyMax((await getSettings()) as Record<string, unknown>, p.categoryId), free);
+    if (max >= 2 && !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "qty_ask"))) return back(vr, "qty-ask", { p: p.id, d: date, m: max });
     return back(vr, "add", { p: p.id, d: date, q: 1 });
+  },
+
+  /** 9C item 22: "How many would you like? Please enter a number from 1 to {max}." (draft until approved) */
+  "qty-ask"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const g = keypad(vr, url("qty-choice", { p, d, m }));
+    spPreviewDraft(g, ctx, "qty_ask", { max: m });
+    backLine(g, ctx);
+    return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+  },
+
+  async "qty-choice"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const k = ctx.body.Digits ?? "";
+    if (k === "*") {
+      // star: one step back, the item list it came from
+      const prod = await getProduct(Number(p));
+      if (!prod) return back(vr, "cats");
+      return (await isBounceHouse(prod.categoryId)) ? back(vr, "balloons", { c: prod.categoryId }) : back(vr, "category", { c: prod.categoryId });
+    }
+    if (!k) return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+    const q = Number(k);
+    if (!(Number.isInteger(q) && q >= 1 && q <= m)) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "qty-ask", { p, d, m });
+    }
+    return back(vr, "add", { p, d, q });
   },
 
   async "soldout-choice"(ctx, vr) {
@@ -5757,8 +5835,11 @@ const handlers: Record<string, Handler> = {
   },
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line
-  "addr-house"(ctx, vr) {
-    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+  async "addr-house"(ctx, vr) {
+    // Hotline item 44 (Dec 2, 2026): star at once here too only when the Owner switches it on (Phone settings > Address
+    // Steps; off by default, question for Abraham): the entry then ends on star, and pound waits like a digit
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#" }) });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
@@ -5812,10 +5893,12 @@ const handlers: Record<string, Handler> = {
   },
 
   /** The unit number on the keypad (Nov 25, 2026: required, no skip; pound with nothing typed is a wrong key). */
-  "addr-unit"(ctx, vr) {
+  async "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
+    // Hotline item 44: star at once only when the Owner switches it on (see addr-house)
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-unit-heard", { a }), { numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#", actionOnEmptyResult: true }) });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
   },
@@ -5827,7 +5910,7 @@ const handlers: Record<string, Handler> = {
     const unit = raw.replace(/\D/g, "");
     if (!unit) {
       // Pound with nothing typed: the wrong-key line, then the unit question again; a real timeout: the no-key rule
-      if (ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "addr-unit", { a });
+      if (ctx.body.FinishedOnKey !== "#" && !raw.includes("#")) return idleNoKey(vr, ctx, "addr-unit", { a }); // "#": pound typed (star-at-once mode)
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-unit", { a });
     }
@@ -5913,7 +5996,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street-keys", { again: 1 });
     }
     const list = await streetsForZip(ctx.session?.data.zip);
-    const matches = streetsByPrefix(typed, list);
+    // 9C item 26: the letters compared (Phone settings), or the number the intro line said when it plays
+    const introPlays = !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
+    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, "street_keys_intro") : null);
+    const matches = streetsByPrefix(typed, list, count);
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);

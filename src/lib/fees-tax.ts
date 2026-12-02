@@ -43,10 +43,26 @@ export function parseTaxRates(raw: unknown): ZoneRate[] {
   return out;
 }
 
+/**
+ * Payments audit (Dec 2, 2026): zone names an order can get besides the areas drawn on the map (delivery-areas.ts:
+ * outside every drawn area, or the plain zones when no map is set). Offered in the tax-rate list so each can have a rate.
+ */
+export const BUILT_IN_ZONES = ["Kiryas Joel", "Nearby towns", "Anywhere else in Orange County"];
+
+/** Zones with a rate that no order can get any more (renamed or removed on the map): shown as a warning. */
+export function orphanTaxZones(rates: { zone: string }[], mapZones: string[]): string[] {
+  const known = new Set([...mapZones, ...BUILT_IN_ZONES].map((z) => z.trim().toLowerCase()));
+  return rates.map((r) => r.zone).filter((z) => !known.has(z.trim().toLowerCase()));
+}
+
 /** The sales tax percent for an order in this delivery zone: the zone's own rate, else the business-wide rate. */
 export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown }): string {
   if (!zone || s.taxRatesByZone === undefined) return s.salesTaxPercent;
-  const hit = parseTaxRates(s.taxRatesByZone).find((r) => r.zone.toLowerCase() === zone.trim().toLowerCase());
+  // payments audit: with no delivery map, orders carry the plain codes; they use the built-in zones' rates
+  const rates = parseTaxRates(s.taxRatesByZone);
+  const find = (z: string) => rates.find((r) => r.zone.toLowerCase() === z.trim().toLowerCase());
+  const alias = ({ kj: "Kiryas Joel", area: "Nearby towns" } as Record<string, string>)[zone.trim()];
+  const hit = find(zone) ?? (alias ? find(alias) : undefined);
   return hit ? hit.percent : s.salesTaxPercent;
 }
 

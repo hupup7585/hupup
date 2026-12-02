@@ -76,3 +76,23 @@ describe("the Owner's own triggers: the five controls", () => {
     expect(actions).toContain("addTriggerAction");
   });
 });
+
+describe("every switch named on the list is real (Dec 2 audit)", () => {
+  it("each trigger's switch is a setting, and each link opens a page and anchor that exist", async () => {
+    const { existsSync } = await import("node:fs");
+    const { BUILTIN_TRIGGERS } = await import("@/lib/message-triggers");
+    for (const t of BUILTIN_TRIGGERS) {
+      if (t.switchKey) expect(Object.hasOwn(SETTING_DEFAULTS, t.switchKey), t.id).toBe(true);
+      if (!t.switchPage) continue;
+      const [path, anchor] = t.switchPage.split("#");
+      const rel = path.split("?")[0].replace(/^\/admin/, "");
+      const dir = ["src/app/admin/(app)" + rel, "src/app/admin" + rel].find((d) => existsSync(`${d}/page.tsx`));
+      expect(dir, t.switchPage).toBeTruthy();
+      if (anchor) {
+        const { readdirSync } = await import("node:fs");
+        const files = readdirSync(dir!).filter((f) => f.endsWith(".tsx")).map((f) => readFileSync(`${dir}/${f}`, "utf8")).join("\n");
+        expect(files, t.switchPage).toContain(`id="${anchor}"`);
+      }
+    }
+  });
+});

@@ -71,7 +71,13 @@ function money(f: FormData, k: string, label = "amount") {
   if (c === null || c <= 0) throw new BooksError(`Enter the ${label}, for example 125.00.`);
   return c;
 }
-const optMoney = (f: FormData, k: string) => (s(f, k) ? (parseMoney(s(f, k)) ?? (() => { throw new BooksError(`Check the ${k} amount.`); })()) : 0);
+// Books audit Dec 2, 2026: a negative tax, tip or delivery was saved (a minus tax lowered the sales tax report)
+const optMoney = (f: FormData, k: string) => {
+  if (!s(f, k)) return 0;
+  const c = parseMoney(s(f, k));
+  if (c === null || c < 0) throw new BooksError(`Check the ${k} amount.`);
+  return c;
+};
 const date = (f: FormData, k: string, label = "date") => isoDate(s(f, k)) ?? (() => { throw new BooksError(`Enter the ${label}.`); })();
 /** Item 59 follow-up: the method chosen, as booked (General settings > Payment Methods; nothing set = as before). */
 async function chosenMethod(f: FormData, fallback: string, booking = false) {
@@ -287,10 +293,14 @@ export async function addBillAction(f: FormData) {
     const vendor = s(f, "vendor");
     if (!vendor) throw new BooksError("Enter the vendor.");
     assertNoCardNumber(vendor, s(f, "notes"));
+    // Books audit Dec 2, 2026: a due date before the bill date (a typo) showed the bill overdue from the day it was added
+    const billDate = date(f, "billDate", "bill date");
+    const dueDate = date(f, "dueDate", "due date");
+    if (dueDate < billDate) throw new BooksError("The due date can't be before the bill date.");
     const fileId = await saveFile(f, "file", userId);
     const [b] = await db
       .insert(schema.bookBills)
-      .values({ vendor, category: s(f, "category") || null, billDate: date(f, "billDate", "bill date"), dueDate: date(f, "dueDate", "due date"), amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
+      .values({ vendor, category: s(f, "category") || null, billDate, dueDate, amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
       .returning();
     await bookAudit(userId, "bill_added", "book_bill", b.id, { ...b });
     return `Bill number ${b.id} saved.`;
@@ -303,8 +313,11 @@ export async function payBillAction(f: FormData) {
     if (!b) throw new BooksError("Bill not found.");
     if (b.status === "void") throw new BooksError("This bill was voided. A payment can't be recorded on it."); // deep check A11
     const paid = money(f, "amount");
+    // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
+    // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
+    const how = await chosenMethod(f, "");
     const row = await claimOnce(`bill-pay:${b.id}`, { cents: String(paid), method: s(f, "method") || "" }, userId, () => addEntry( // A4: pressed twice
-      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: s(f, "method") || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: s(f, "notes") || null },
+      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: how.method || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: paidByNote(s(f, "notes") || null, how.name) },
       userId,
     ));
     return `Payment number ${row.id} recorded on bill number ${b.id}.`;
@@ -329,9 +342,12 @@ export async function addRecurringAction(f: FormData) {
     if (!vendor) throw new BooksError("Enter the vendor or subscription.");
     const freq = s(f, "frequency");
     if (!["weekly", "monthly", "quarterly", "yearly"].includes(freq)) throw new BooksError("Choose how often.");
+    // Books audit Dec 2, 2026: an Owner's own method (item 59) was saved as its key and every "Record" then failed
+    // ("Choose a payment method"); now booked as other with its name, carried to each recorded expense
+    const how = await chosenMethod(f, "");
     const [r] = await db
       .insert(schema.bookRecurring)
-      .values({ vendor, category: s(f, "category") || null, amountCents: money(f, "amount"), method: s(f, "method") || null, frequency: freq, nextDate: date(f, "nextDate", "next date"), notes: s(f, "notes") || null })
+      .values({ vendor, category: s(f, "category") || null, amountCents: money(f, "amount"), method: how.method || null, frequency: freq, nextDate: date(f, "nextDate", "next date"), notes: paidByNote(s(f, "notes") || null, how.name) })
       .returning();
     await bookAudit(userId, "recurring_added", "book_recurring", r.id, { ...r });
     return `Recurring expense "${vendor}" saved.`;
@@ -361,7 +377,7 @@ export async function recordRecurringAction(f: FormData) {
         const [b] = await tx.insert(schema.bookBills).values({ vendor: r.vendor, category: r.category, billDate: r.nextDate, dueDate: r.nextDate, amountCents: r.amountCents, recurringId: r.id, createdBy: userId }).returning();
         await bookAudit(userId, "bill_added", "book_bill", b.id, { fromRecurring: r.id }, tx);
       } else {
-        await addEntry({ entryDate: r.nextDate <= todayISO() ? r.nextDate : todayISO(), kind: "expense", category: r.category, amountCents: r.amountCents, method: r.method, party: r.vendor, notes: `Recurring (${r.frequency})` }, userId, tx);
+        await addEntry({ entryDate: r.nextDate <= todayISO() ? r.nextDate : todayISO(), kind: "expense", category: r.category, amountCents: r.amountCents, method: r.method, party: r.vendor, notes: ((by) => (by ? `Recurring (${r.frequency}). ${by}` : `Recurring (${r.frequency})`))(r.notes?.match(/Paid by [^.]+\./)?.[0]) }, userId, tx);
       }
     });
     await bookAudit(userId, "recurring_recorded", "book_recurring", r.id, { next });
@@ -396,6 +412,13 @@ export async function toggleCategoryAction(f: FormData) {
     const [c] = await db.select().from(schema.bookCategories).where(eq(schema.bookCategories.id, id));
     if (!c) throw new BooksError("Not found.");
     const name = s(f, "rename") || c.name;
+    // Books audit Dec 2, 2026: a new name taken by another category failed with "Something went wrong", and a name of
+    // any length was saved (a new category allows 60 characters)
+    if (name.length > 60) throw new BooksError("A category name is 60 characters at most.");
+    if (name !== c.name) {
+      const [other] = await db.select({ id: schema.bookCategories.id }).from(schema.bookCategories).where(and(eq(schema.bookCategories.name, name), ne(schema.bookCategories.id, id)));
+      if (other) throw new BooksError(`There is already a category called "${name}".`);
+    }
     await db.update(schema.bookCategories).set({ active: s(f, "active") === "on", name }).where(eq(schema.bookCategories.id, id));
     await bookAudit(userId, "category_changed", "book_category", id, { before: c, active: s(f, "active") === "on", name });
     return "Category updated.";
