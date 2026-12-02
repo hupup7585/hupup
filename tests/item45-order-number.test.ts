@@ -28,7 +28,10 @@ describe("Item 45: order number", () => {
   it("can be moved up, never down", async () => {
     expect((await saveOrderNumberAction({ next: "11001", prefix: "" })).ok).toBe(false);
     expect((await saveOrderNumberAction({ next: "abc", prefix: "" })).ok).toBe(false);
-    expect((await saveOrderNumberAction({ next: "20000", prefix: "" })).ok).toBe(true);
+    const big = await saveOrderNumberAction({ next: "20000", prefix: "" }); // a big jump can never be undone: confirm first
+    expect(big.ok).toBe(false);
+    expect(big.needsConfirm).toBe(true);
+    expect((await saveOrderNumberAction({ next: "20000", prefix: "", confirmed: true })).ok).toBe(true);
     expect(orderNumber((await newOrder()).id)).toBe("20000");
     expect((await saveOrderNumberAction({ next: "15000", prefix: "" })).ok).toBe(false);
     const logs = await db.select().from(schema.auditLog);

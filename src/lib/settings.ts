@@ -5,6 +5,8 @@ import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
+import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
+import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -42,6 +44,7 @@ export const SETTING_DEFAULTS = {
   signInCodeMinutes: "10",
   signInCodeTries: "5",
   signInSessionHours: "12",
+  signInCodeSends: "5",
   signInWays: "{}",
   /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
   statusLists: "{}",
@@ -50,10 +53,19 @@ export const SETTING_DEFAULTS = {
   /** Item 72 (Abraham, Dec 2, 2026): Bookkeeping numbers (src/lib/books-settings.ts). Empty = today's. */
   /** Item 71 (Abraham, Dec 2, 2026): reports made on the Reports page (src/lib/custom-reports.ts) */
   customReports: "[]",
+  customBookReports: "[]",
+  /** Draft customer words waiting for Abraham's OK, and the approved copy (src/lib/draft-words.ts). Empty to start. */
+  depositWordsDraft: "",
+  depositWords: "",
+  orderPrefixWordsDraft: "",
+  orderPrefixWords: "",
   booksAgingDays: "",
   booksBankMatchDays: "5",
   books1099Cents: "",
   books1099AccountantOk: "",
+  /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
+  booksSalesTaxFrequency: "",
+  booksTaxAccountantOk: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",
@@ -344,6 +356,10 @@ export const SETTING_DEFAULTS = {
   holidayMutzeAloneDays: "1",
   /** Bug 2 (parked): how the days box above is used ("off" = not used, as today; draft until Abraham approves). */
   mutzeAloneDaysUse: "off",
+  /** Books audit (parked): a cancelled booking's invoice: "asToday" or "nothingOwed" (draft until Abraham approves). */
+  invoiceCancelledBooking: "asToday",
+  /** Books audit Dec 2, 2026: the payment terms new invoices start with (days; 0 = due now, as before). */
+  invoiceTermsDays: "0",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
   phonePayDeclineHangupSeconds: "6",
@@ -689,6 +705,20 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
+   *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
+   *  effective date (empty = today's) and Terms on the live website (off, as today). */
+  siteHomeSections: HOME_SECTIONS_DEFAULT,
+  sitePages: "",
+  siteLogoUrl: "",
+  siteColors: COLORS_DEFAULT_TEXT,
+  legalPrivacyText: "",
+  legalPrivacyDate: "",
+  legalTermsText: "",
+  legalTermsDate: "",
+  legalSmsTermsText: "",
+  legalSmsTermsDate: "",
+  termsLiveOn: false,
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",

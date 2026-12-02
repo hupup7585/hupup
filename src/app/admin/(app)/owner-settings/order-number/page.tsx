@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import DraftWordsForm from "../DraftWordsForm";
+import { DRAFT_WORDS, draftWordsState } from "@/lib/draft-words";
 import { ORDER_PREFIX_CONNECTED, nextOrderNumber } from "@/lib/order-number-settings";
 import OrderNumberForm from "./OrderNumberForm";
 
@@ -24,6 +26,8 @@ export default async function OrderNumberPage() {
         the right order; that part is locked. The prefix is saved now and shown once Claude connects it and Abraham approves how customers see it.
       </p>
       <OrderNumberForm next={next} lowest={lowest} prefix={prefix} connected={ORDER_PREFIX_CONNECTED} />
+      {/* Abraham, Dec 2, 2026: "It should work even they have questions": the words wait as a draft for his OK */}
+      <DraftWordsForm id="orderPrefix" title={DRAFT_WORDS.orderPrefix.title} help={DRAFT_WORDS.orderPrefix.help} {...draftWordsState("orderPrefix", (await getSettings()) as unknown as Record<string, unknown>)} />
     </div>
   );
 }

@@ -18,7 +18,7 @@ const FOOTER_HEADINGS_DEFAULT = { explore: SITE_WORD_DEFAULTS.siteFooterExplore,
 /** The footer's short description, today's words (website plan item 66: editable in Admin, Footer: short description). */
 export const FOOTER_BLURB_DEFAULT = "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.";
 
-export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string }) {
+export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT, nav = NAV }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string; nav?: readonly (readonly [string, string])[] }) {
   const year = footerYear(); // deep check 0600 M36: the New York year (UTC showed next year on Dec 31 evening)
   return (
     <footer className="bg-hu-deep text-white">
@@ -32,7 +32,7 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
         <div>
           <h2 className="mb-3 font-display text-lg font-bold">{titleCase(headings.explore)}</h2>
           <ul className="space-y-2 text-white/85">
-            {NAV.map(([label, href]) => (
+            {nav.map(([label, href]) => (
               <li key={href}>
                 <a href={href} className="hover:text-hu-yellow">
                   {label}

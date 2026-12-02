@@ -70,6 +70,18 @@ describe("sending hours: narrower only", () => {
   });
 });
 
+describe("the compliance report (Dec 2 audit)", () => {
+  it("judges past promo texts by the legal 8 AM - 9 PM window, not the Owner's narrower hours", async () => {
+    const { findComplianceIssues } = await import("@/lib/compliance");
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 2, h + 5, 30));
+    const msg = (id: number, h: number) => ({ id, contactPhone: "+18455550100", body: "x", kind: "marketing", event: null, status: "sent", customerId: 1, createdAt: at(h) });
+    setPromoHours(10, 18);
+    const found = findComplianceIssues({ messages: [msg(1, 9), msg(2, 7)], consents: [], customers: [{ id: 1, timeZone: "America/New_York" }] }).filter((f) => f.check === "promo_quiet_hours");
+    expect(found.map((f) => f.messageId)).toEqual([2]);
+    expect(inRecipientPromoHours("+18455550100", at(9), "America/New_York")).toBe(false); // sending still waits for 10 AM
+  });
+});
+
 describe("JOIN invitation switch", () => {
   it("on in Admin turns the daily invitations on; off stops them", async () => {
     await saveSetting("joinInviteOn", true, null, "test");

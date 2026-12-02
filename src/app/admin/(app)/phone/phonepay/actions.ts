@@ -50,20 +50,23 @@ export async function savePhonePayAction(form: FormData) {
   if (payOn && stripeOn && (await guardOn())) return back("Not saved. Turn on one at a time: first PhonePay, Save, then choose Stripe and Save again.");
   const refusal = (await sensitiveRefusal(owner.userId ?? null, "solaPhonePayOn", payOn, form)) ?? (await sensitiveRefusal(owner.userId ?? null, "stripeProvider", stripeOn, form));
   if (refusal) return back(`Not saved. ${refusal}`);
-  await saveSetting("phonePayTriesPerCall", String(tries), owner.userId);
-  await saveSetting("phonePayCallsPerDay", String(declines), owner.userId);
-  if (waitRaw !== "") await saveSetting("phonePayDeclineHangupSeconds", String(waitSec), owner.userId);
-  await saveSetting("phonePaySilenceSeconds", String(silence), owner.userId);
-  await saveSetting("solaListenOn", form.get("listenOn") === "on", owner.userId);
-  await saveSetting("solaPhonePayOn", on, owner.userId);
-  await saveSetting("solaPhonePayOwnerOnly", ownerOnly, owner.userId);
-  await saveSetting("solaPhonePayNumber", number, owner.userId);
-  await saveSetting("solaPhonePayBackup", backup, owner.userId);
-  await saveSetting("solaPhonePayDigits", digits, owner.userId);
-  await saveSetting("solaPhonePayCustomDigits", customDigits, owner.userId);
-  await saveSetting("solaPhonePayCustomCapCents", customCap, owner.userId);
-  await saveSetting("paymentTestNumbers", testNumbers.join("\n"), owner.userId);
-  await saveSetting("phoneCardProvider", provider, owner.userId);
+  // payments audit (rule R6): one tag per save, so "Undo the Last Change" puts back this save's numbers together
+  const { pageSaveTag } = await import("@/lib/page-undo");
+  const tag = pageSaveTag("Sola PhonePay");
+  await saveSetting("phonePayTriesPerCall", String(tries), owner.userId, tag);
+  await saveSetting("phonePayCallsPerDay", String(declines), owner.userId, tag);
+  if (waitRaw !== "") await saveSetting("phonePayDeclineHangupSeconds", String(waitSec), owner.userId, tag);
+  await saveSetting("phonePaySilenceSeconds", String(silence), owner.userId, tag);
+  await saveSetting("solaListenOn", form.get("listenOn") === "on", owner.userId, tag);
+  await saveSetting("solaPhonePayOn", on, owner.userId, tag);
+  await saveSetting("solaPhonePayOwnerOnly", ownerOnly, owner.userId, tag);
+  await saveSetting("solaPhonePayNumber", number, owner.userId, tag);
+  await saveSetting("solaPhonePayBackup", backup, owner.userId, tag);
+  await saveSetting("solaPhonePayDigits", digits, owner.userId, tag);
+  await saveSetting("solaPhonePayCustomDigits", customDigits, owner.userId, tag);
+  await saveSetting("solaPhonePayCustomCapCents", customCap, owner.userId, tag);
+  await saveSetting("paymentTestNumbers", testNumbers.join("\n"), owner.userId, tag);
+  await saveSetting("phoneCardProvider", provider, owner.userId, tag);
   await db.insert(schema.auditLog).values({
     userId: owner.userId,
     action: "settings.phonepay_updated",
@@ -153,4 +156,24 @@ export async function undoPayHoldAction() {
   const r = await undoLastSettingsChange(["phonePayHoldLineOn", "phonePayHoldLine", "phonePayHoldMaxWait", "phonePayRetryWaitSeconds"], owner.userId, "Sola PhonePay page: hold line");
   revalidatePath("/admin/phone/phonepay");
   redirect(`/admin/phone/phonepay?${msgQuery(r.restored.length ? `Undone: ${r.restored.join(", ")}.` : r.skipped.length ? `Nothing undone: ${r.skipped.join(", ")} changed since.` : "Nothing to undo yet.")}#pay-hold`);
+}
+
+/**
+ * Payments audit (rule R6): undo the main form's last save. Locked (R7): an undo never turns on card payments by phone,
+ * Stripe, calls from every number, or the paid hang-up helper; those change only with their own switches above (and the
+ * safety check), so they are left out here.
+ */
+export async function undoPhonePayAction() {
+  const owner = await requireOwner();
+  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
+  let keys: string[] = [];
+  try {
+    keys = await undoLastPageChange((await import("@/lib/phonepay-safety")).PHONEPAY_UNDO_KEYS, owner.userId);
+  } catch (e) {
+    if (e instanceof UndoError) redirect(`/admin/phone/phonepay?${msgQuery(e.message)}`);
+    throw e;
+  }
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.phonepay_undo", entityType: "settings", entityId: "sola_phonepay", before: null, after: { undone: keys } });
+  revalidatePath("/admin/phone/phonepay");
+  redirect(`/admin/phone/phonepay?${msgQuery("The last change to the numbers and digits was undone. Press again to step back one more.")}`);
 }

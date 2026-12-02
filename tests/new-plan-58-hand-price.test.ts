@@ -112,6 +112,8 @@ describe("screens", () => {
     expect(page).toContain('staff.role === "owner" && (await (async () => {\n          // Price by hand');
     expect(page).toContain("if (!(await HP.handPriceOn())) return null;");
     expect(readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8")).toContain('name="handPriceOn"');
+    // the Owner is told that items added later do not change a price set by hand (Dec 2 audit)
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/HandPricePanel.tsx", "utf8")).toContain("adding or removing items does not change it");
     void getSettings;
   });
 });

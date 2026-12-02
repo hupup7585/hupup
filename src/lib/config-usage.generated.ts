@@ -40,9 +40,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts"
  ],
  "signInPassTries": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "signInCodeTriesPerDay": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "orderNumberPrefix": [
@@ -112,6 +114,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
  ],
+ "signInCodeSends": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
  "signInWays": [
   "app/admin/(app)/staff/page.tsx",
   "app/admin/(app)/staff/sign-in-actions.ts",
@@ -131,6 +137,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/reports/page.tsx",
   "lib/custom-reports.ts"
  ],
+ "customBookReports": [
+  "app/admin/(app)/bookkeeping/custom-report-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/api/admin/books/export/route.ts",
+  "lib/custom-book-reports.ts"
+ ],
+ "depositWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "depositWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
  "booksAgingDays": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "lib/books-settings.ts"
@@ -145,6 +173,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/books-settings.ts"
  ],
  "books1099AccountantOk": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts"
+ ],
+ "booksSalesTaxFrequency": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "lib/books-settings.ts"
+ ],
+ "booksTaxAccountantOk": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
@@ -675,7 +712,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/message-triggers/DatesTab.tsx",
   "lib/feature-switches.ts",
   "lib/message-dates.ts",
-  "lib/paid-summary.ts"
+  "lib/paid-summary.ts",
+  "lib/payment-result.ts"
  ],
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
@@ -773,6 +811,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayTriesPerCall": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phonePayDeclinesPerDay": [
@@ -781,6 +820,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayCallsPerDay": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phonePayBlockHours": [
@@ -984,9 +1024,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/mutze-price.ts"
  ],
+ "invoiceCancelledBooking": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/invoices.ts"
+ ],
+ "invoiceTermsDays": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/invoice-send.ts"
+ ],
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "solaListenOn": [
@@ -999,6 +1050,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePaySilenceSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phoneOfferSecondDayOn": [
@@ -1073,6 +1125,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -1080,6 +1133,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -1087,6 +1141,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -1094,16 +1149,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayCustomCapCents": [
   "app/admin/(app)/phone/phonepay/actions.ts",
-  "app/admin/(app)/phone/phonepay/page.tsx"
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts"
  ],
  "paymentTestNumbers": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts"
  ],
  "phoneCardProvider": [
@@ -2130,6 +2188,38 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCatalogSendsPerAddressPerDay": [
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
+ ],
+ "sitePages": [
+  "app/p/[slug]/page.tsx",
+  "app/sitemap.ts",
+  "lib/site-content.ts",
+  "lib/site-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoUrl": [
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
+ "legalPrivacyText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalPrivacyDate": [
+  "lib/legal-pages.ts"
+ ],
+ "legalTermsText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalTermsDate": [
+  "lib/legal-pages.ts"
+ ],
+ "legalSmsTermsText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalSmsTermsDate": [
+  "lib/legal-pages.ts"
+ ],
+ "termsLiveOn": [
+  "lib/legal-pages.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

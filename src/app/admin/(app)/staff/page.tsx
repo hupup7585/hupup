@@ -70,7 +70,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const signInSection = me.role === "owner" && (
     <Section title="Sign-in Rules">
       <SignInRulesForm
-        initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
+        initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), codeSends: String(signNums.codeSends), passTries: String(tries.password), codeTriesDay: String(tries.code), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
         roles={[{ id: "secretary", name: n.secretary }, { id: "delivery", name: n.delivery }]}
         ways={(Object.keys(SIGN_IN_WAYS) as SignInWay[]).map((id) => ({ id, name: SIGN_IN_WAYS[id] }))}
       />
@@ -132,7 +132,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </ul>
       </Section>
       <p className="text-sm text-muted" data-sign-in-tries>
-        Sign-in locks after {tries.password} wrong passwords in a row (for {signNums.lockMinutes} minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in <a className="underline" href="/admin/config?q=sign-in">All Settings, Sign-in</a>.</>}
+        Sign-in locks after {tries.password} wrong passwords in a row (for {signNums.lockMinutes} minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in Sign-in Rules on this page.</>}
       </p>
       {rolesSection}
       {signInSection}

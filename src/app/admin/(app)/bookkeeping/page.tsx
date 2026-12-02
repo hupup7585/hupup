@@ -37,8 +37,10 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
-import { agingBuckets, agingDays, bankMatchDays, law1099Cents, threshold1099For } from "@/lib/books-settings";
+import { agingBuckets, agingDays, bankMatchDays, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
+import CustomReportsEditor from "../reports/CustomReportsEditor";
+import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
 
@@ -97,8 +99,9 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
-      {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} />}
+      {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
+      {tab === "settings" && <CancelledInvoice />}
     </div>
   );
 }
@@ -237,6 +240,7 @@ async function Income({ cats }: { cats: string[] }) {
 }
 
 async function Invoices({ today }: { today: string }) {
+  const settings = await getSettings(); // the Owner's default payment terms (Books audit Dec 2, 2026)
   const own = await ownMethodOptions(); // item 59 follow-up: the Owner's own payment methods (none set = none)
   // an invoice made from a booking takes what "Record a payment" on the order page takes: a record method the Owner
   // turned off there is not offered (nothing set = all offered, as before)
@@ -256,7 +260,7 @@ async function Invoices({ today }: { today: string }) {
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
           <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
           <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
-          <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} defaultValue={0} className="input w-24" /></Field>
+          <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input w-24" /></Field>
           <Save label="Make Draft" />
         </form>
       </Card>
@@ -269,7 +273,7 @@ async function Invoices({ today }: { today: string }) {
             <Field label="Phone"><input name="customerPhone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" /></Field>
             <Field label="Billing Address" wide><input name="billingAddress" className="input" /></Field>
             <Field label="Date"><input type="date" name="issueDate" defaultValue={today} className="input" /></Field>
-            <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} defaultValue={0} className="input" /></Field>
+            <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input" /></Field>
             <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
               <select name="relatedInvoiceId" className="input" defaultValue="">
@@ -587,7 +591,7 @@ async function Bank({ cats }: { cats: string[] }) {
 }
 
 async function Tax({ year }: { year: number }) {
-  const periods = salesTaxPeriods(year);
+  const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
   return (
     <>
@@ -749,6 +753,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           </Field>
         }
       />
+      {/* item 71, Bookkeeping part (Dec 2, 2026): the Owner's own reports */}
+      <OwnBookReports from={from} to={to} group={group} />
       <Card title="Download" note="Excel and CSV for every report; QuickBooks Online (bank-transactions CSV) and QuickBooks Desktop (IIF) for all entries; printable pages to save as PDF.">
         <Table
           head={["Report", "Excel", "CSV (Spreadsheet)", "Print or Save as PDF"]}
@@ -842,7 +848,26 @@ async function RefundSwitches() {
   );
 }
 
-async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string }) {
+/** Books audit Dec 2, 2026 (parked, Abraham's open question): a cancelled booking's invoice. Owner only; a draft. */
+async function CancelledInvoice() {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (me?.role !== "owner") return null;
+  const v = String((await getSettings()).invoiceCancelledBooking ?? "asToday");
+  const { CANCELLED_INVOICE_APPROVED, CANCELLED_BADGE_DRAFT } = await import("@/lib/invoices");
+  return (
+    <Card title="A Cancelled Booking's Invoice (Owner)" note="Cancelling a booking does not void its invoice. This sets what the customer's invoice shows after that.">
+      <form action={A.saveCancelledInvoiceAction} className="space-y-3" data-cancelled-invoice>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="asToday" defaultChecked={v !== "nothingOwed"} /><span><b>As today</b>: the invoice keeps its balance due and the Unpaid badge.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="nothingOwed" defaultChecked={v === "nothingOwed"} /><span><b>Nothing more owed</b>: balance due $0.00 and a grey &ldquo;{CANCELLED_BADGE_DRAFT}&rdquo; badge.</span></label>
+        {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
+        <Save />
+      </form>
+    </Card>
+  );
+}
+
+async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
   return (
     <>
@@ -855,6 +880,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <Field label="Remind Me This Many Days Before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
             <Field label="Opening Cash Balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
             <Field label="Opening Balance Date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
+            <Field label="Payment Terms for New Invoices (Days)" hint="Days the customer has to pay. 0 = due now."><input name="invoiceTermsDays" type="number" min={0} max={365} defaultValue={termsDays} className="input" data-invoice-terms-days /></Field>
           </Grid>
           <Save />
         </form>
@@ -917,10 +943,44 @@ async function BooksNumbersCard() {
   return (
     <Card title="Bookkeeping Numbers" note="With nothing changed everything works as today.">
       <BooksNumbersForm
-        initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes" }}
+        initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes", salesTaxFrequency: salesTaxFrequency(st), taxAccountantOk: String(st.booksTaxAccountantOk ?? "") === "yes" }}
         law1099={(law1099Cents(year) / 100).toLocaleString()}
       />
-      <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax periods (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov, due the 20th) are set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
+      <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax due day (the 20th) is set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
+    </Card>
+  );
+}
+
+/** Item 71, Bookkeeping part (new plan, Abraham, Dec 2, 2026): the Owner's own bookkeeping reports. */
+async function OwnBookReports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
+  const me = await (await import("@/lib/auth")).currentStaff();
+  const { bookReportBases, customBookReports } = await import("@/lib/custom-book-reports");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const mine = customBookReports(st);
+  const q = (id: string, f = "xlsx") => `/api/admin/books/export?report=custom-${id}&from=${from}&to=${to}&group=${group}&format=${f}`;
+  const shown = mine.filter((r) => r.on);
+  return (
+    <Card title="Your Own Reports" note="Start from a report below and choose its columns and their order. The reports below stay as they are.">
+      {shown.length > 0 && (
+        <ul className="mb-4 divide-y divide-line" data-own-book-reports>
+          {shown.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+              <b className="min-w-[12rem]">{r.name}</b>
+              <a className="text-navy underline" href={q(r.id)}>Excel</a>
+              <a className="text-navy underline" href={q(r.id, "csv")}>CSV</a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {me?.role === "owner" && (
+        <CustomReportsEditor
+          initial={mine.map((r) => ({ ...r, status: "", roles: ["owner"] }))}
+          bases={await bookReportBases(todayISO())}
+          statuses={[]}
+          roleNames={{}}
+          books={{ save: saveCustomBookReportsAction as never, undo: undoCustomBookReportsAction }}
+        />
+      )}
     </Card>
   );
 }

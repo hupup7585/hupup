@@ -21,7 +21,7 @@ const today: SignInForm = { lockMinutes: "15", codeMinutes: "10", codeTries: "5"
 describe("Item 64: sign-in rules", () => {
   it("with nothing changed works as today", async () => {
     const s = await st();
-    expect(signInNumbers(s)).toEqual({ lockMinutes: 15, codeMinutes: 10, codeTries: 5, sessionHours: 12 });
+    expect(signInNumbers(s)).toEqual({ lockMinutes: 15, codeMinutes: 10, codeTries: 5, sessionHours: 12, codeSends: 5 });
     expect(roleMayUse("secretary", "password", s)).toBe(true);
     expect(roleMayUse("secretary", "email", s)).toBe(true);
     expect(roleMayUse("delivery", "text", s)).toBe(true);
@@ -30,7 +30,8 @@ describe("Item 64: sign-in rules", () => {
   });
 
   it("keeps numbers in safe limits and the Owner always may use every way", () => {
-    expect(signInNumbers({ signInLockMinutes: "1", signInCodeMinutes: "999", signInCodeTries: "x", signInSessionHours: "-3" })).toEqual({ lockMinutes: 5, codeMinutes: 30, codeTries: 5, sessionHours: 12 });
+    expect(signInNumbers({ signInLockMinutes: "1", signInCodeMinutes: "999", signInCodeTries: "x", signInSessionHours: "-3", signInCodeSends: "2" })).toEqual({ lockMinutes: 5, codeMinutes: 30, codeTries: 5, sessionHours: 12, codeSends: 3 });
+    expect(readFileSync("src/lib/auth.ts", "utf8")).toContain("(await signInNums()).codeSends");
     const s = { signInWays: JSON.stringify({ owner: [], secretary: ["text"], delivery: [] }) };
     expect(parseWays(s.signInWays)).toEqual({ secretary: ["text"] });
     expect(roleMayUse("owner", "password", s)).toBe(true);
@@ -51,6 +52,18 @@ describe("Item 64: sign-in rules", () => {
     const back = await st();
     expect(signInNumbers(back).codeMinutes).toBe(10);
     expect(roleMayUse("delivery", "password", back)).toBe(false);
+  });
+
+  it("wrong-password and wrong-code limits are on the same form, checked and undone", async () => {
+    const { signInTryLimits } = await import("@/lib/auth");
+    expect(await signInTryLimits()).toEqual({ password: 5, code: 20 });
+    expect((await saveSignInRulesAction({ ...today, passTries: "2" })).ok).toBe(false);
+    expect((await saveSignInRulesAction({ ...today, codeTriesDay: "500" })).ok).toBe(false);
+    expect((await saveSignInRulesAction({ ...today, passTries: "7", codeTriesDay: "30" })).ok).toBe(true);
+    expect(await signInTryLimits()).toEqual({ password: 7, code: 30 });
+    expect((await undoSignInRulesAction()).ok).toBe(true);
+    expect(await signInTryLimits()).toEqual({ password: 5, code: 20 });
+    expect(readFileSync("src/app/admin/(app)/staff/SignInRulesForm.tsx", "utf8")).toContain("Wrong Passwords Before the Lock");
   });
 
   it("sign-in reads the rules and the Staff page shows them", () => {

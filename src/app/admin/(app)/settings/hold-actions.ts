@@ -14,8 +14,11 @@ export async function saveLinkHoldsAction(_prev: { ok?: boolean; message?: strin
   if (!(phone >= MIN_LINK_HOLD_MINUTES && phone <= 240) || !(admin >= MIN_LINK_HOLD_MINUTES && admin <= 240)) return { ok: false, message: `Not saved. Each time must be a number of minutes from ${MIN_LINK_HOLD_MINUTES} to 240 (the lowest is ${MIN_LINK_HOLD_MINUTES} minutes).` };
   try {
     const s = await getSettings();
-    await saveSetting("phoneLinkHoldMinutes", String(phone), owner.userId);
-    await saveSetting("adminLinkHoldMinutes", String(admin), owner.userId);
+    // payments audit (rule R6): tagged, so "Undo the Last Change" below puts both back together
+    const { pageSaveTag } = await import("@/lib/page-undo");
+    const tag = pageSaveTag("Payment link holds");
+    await saveSetting("phoneLinkHoldMinutes", String(phone), owner.userId, tag);
+    await saveSetting("adminLinkHoldMinutes", String(admin), owner.userId, tag);
     await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.link_holds_updated", entityType: "settings", entityId: "link_holds", before: { phone: s.phoneLinkHoldMinutes, admin: s.adminLinkHoldMinutes }, after: { phone, admin } });
     revalidatePath("/admin/settings");
     return { ok: true, message: "Saved" };
@@ -70,7 +73,7 @@ export async function undoStartPayAction() {
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {
-    keys = await undoLastPageChange(["payStartMinutes", "payStartEachTime"], owner.userId);
+    keys = await undoLastPageChange(["payStartMinutes", "payStartEachTime", "phoneLinkHoldMinutes", "adminLinkHoldMinutes"], owner.userId); // payments audit: the link holds too
   } catch (e) {
     if (e instanceof UndoError) redirect(`/admin/settings?${msgQuery(e.message, "holdErr")}#start-pay`);
     throw e;

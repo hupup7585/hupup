@@ -37,3 +37,32 @@ describe("Phone screens: settings links for Phone Line items 23 and 28", () => {
     expect(settings).toContain('id="welcome-back"');
   });
 });
+
+describe("Phone screens: settings links for Phone Line item 25", () => {
+  it("directions and the address lookup link Checkout Steps on the Phone", () => {
+    for (const id of ["directions", "addr-lookup"]) expect(SCREEN_SETTINGS_LINKS[id][0].href).toBe("/admin/phone/settings#checkout-steps");
+    expect(readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8")).toContain('id="checkout-steps"');
+  });
+});
+
+describe("Phone screens: phone-wide settings (Phone Line items 30 to 32)", () => {
+  it("the Phone screens list links hotline voice, errors and blocked callers, and the anchors exist", async () => {
+    const { PHONE_WIDE_LINKS } = await import("@/lib/screen-settings-links");
+    const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
+    for (const l of PHONE_WIDE_LINKS) {
+      expect(settings).toContain(`id="${l.href.split("#")[1]}"`);
+      expect(l.label).toBe(titleCase(l.label));
+    }
+    expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain("data-phone-wide-links");
+  });
+});
+
+describe("Phone screens: settings links for Phone Line items 26 and 27", () => {
+  it("the email-ending and zip menus link their lists, and the anchors exist", () => {
+    expect(SCREEN_SETTINGS_LINKS["catalog-ending"][0].href).toBe("/admin/phone/settings#email-endings");
+    expect(SCREEN_SETTINGS_LINKS["addr-zip"][0].href).toBe("/admin/phone/settings#zip-menu");
+    const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
+    expect(settings).toContain('id="email-endings"');
+    expect(settings).toContain('id="zip-menu"');
+  });
+});

@@ -6,9 +6,9 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { DEFAULT_AGING_DAYS, parseAgingDays } from "@/lib/books-settings";
 
-const KEYS = ["booksAgingDays", "booksBankMatchDays", "books1099Cents", "books1099AccountantOk"] as const;
+const KEYS = ["booksAgingDays", "booksBankMatchDays", "books1099Cents", "books1099AccountantOk", "booksSalesTaxFrequency", "booksTaxAccountantOk"] as const;
 export type BooksNumbersResult = { ok: boolean; message: string };
-export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: string; accountantOk: boolean };
+export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: string; accountantOk: boolean; salesTaxFrequency?: "quarterly" | "annual"; taxAccountantOk?: boolean };
 
 /** Item 72 (new plan, Abraham, Dec 2, 2026): Bookkeeping numbers. Owner only, checked, logged; undo below. */
 export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumbersResult> {
@@ -20,11 +20,15 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
   const amt = String(v.amount1099 ?? "").trim().replace(/[$,]/g, "");
   if (amt && (!/^\d{1,6}(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0)) return { ok: false, message: "The 1099 amount is dollars, like 2000 or 2000.00, or empty for the law's amount." };
   if (amt && !v.accountantOk) return { ok: false, message: "Tick that the accountant said OK before changing the 1099 amount." };
+  const annual = v.salesTaxFrequency === "annual";
+  if (annual && !v.taxAccountantOk) return { ok: false, message: "Tick that the accountant said OK before filing sales tax once a year." };
   const next: Record<(typeof KEYS)[number], string> = {
     booksAgingDays: edges.join() === DEFAULT_AGING_DAYS.join() ? "" : edges.join(","),
     booksBankMatchDays: String(Number(match)),
     books1099Cents: amt ? String(Math.round(Number(amt) * 100)) : "",
     books1099AccountantOk: amt && v.accountantOk ? "yes" : "",
+    booksSalesTaxFrequency: annual ? "annual" : "",
+    booksTaxAccountantOk: annual && v.taxAccountantOk ? "yes" : "",
   };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
   const changed: Record<string, [string, string]> = {};

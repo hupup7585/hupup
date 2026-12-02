@@ -1,6 +1,8 @@
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON } from "@/lib/catalog-request-copy";
 import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
 import { SERVICE_AREA } from "@/lib/site-copy";
+import { NEW_PUBLIC_EMAIL, PUBLIC_PHONE_DISPLAY } from "@/lib/config";
+import { NAV_DEFAULT_TEXT, checkNav, navLinks } from "@/lib/site-nav";
 import { FINAL_CTA_TEXT, FINAL_CTA_TITLE, HOW_IT_WORKS_DELIVERY, INTRO, SERVICE_AREA_DELIVERY_NOTE, SLOGAN, STEPS, WEBSITE_HOURS_NOTE, WHY } from "@/lib/site-copy";
 
 /**
@@ -84,6 +86,14 @@ export const SITE_WORD_DEFAULTS = {
   siteAreaTowns: SERVICE_AREA.also.join("\n"),
   siteAreaRegion: SERVICE_AREA.region,
   // Website plan item 66: the pay page and the page after paying ({number}, {order} and {phone} are filled in)
+  // Website plan item 67: the menu links ("Label | address", one per line), today's links as the start
+  siteNavLinks: NAV_DEFAULT_TEXT,
+  // Website plan item 68: the business details the website shows (the website only: the phone line, texts and emails
+  // keep their own); today's as the start; the address is empty (not shown) until the Owner adds one
+  siteBusinessPhone: PUBLIC_PHONE_DISPLAY,
+  siteBusinessEmail: NEW_PUBLIC_EMAIL,
+  siteBusinessAddress: "",
+  siteContactAddressLabel: "Address",
   siteHeroCallButton: "Call Now to Book",
   siteHeroExploreButton: "Explore Our Rentals",
   siteCallBandButton: "Call Now to Book",
@@ -178,11 +188,18 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteHeroCallButton: 30,
   siteHeroExploreButton: 30,
   siteCallBandButton: 30,
+  siteNavLinks: 600,
+  siteBusinessPhone: 20,
+  siteBusinessEmail: 80,
+  siteBusinessAddress: 120,
+  siteContactAddressLabel: 30,
 };
 
 /** The check for one website text, in plain English (null = fine). */
 export function checkSiteWords(key: SiteWordKey, v: string): string | null {
   const t = v.replace(/\r/g, "").trim();
+  // the business address may be empty: then the website shows none (as today)
+  if (!t && key === "siteBusinessAddress") return null;
   if (!t) return "The website needs words here; it cannot be empty.";
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
   if (t.length > SITE_WORD_MAX[key]) return `Keep it to ${SITE_WORD_MAX[key]} characters or fewer, so it fits the page on phones (now ${t.length}).`;
@@ -192,6 +209,9 @@ export function checkSiteWords(key: SiteWordKey, v: string): string | null {
   const NEEDS: Partial<Record<SiteWordKey, string>> = { sitePayReviewTitle: "{number}", sitePaidBeingConfirmed: "{order}", sitePaidFailedLine: "{phone}" };
   const need = NEEDS[key];
   if (need && !t.includes(need)) return `Keep ${need} in the words: it is filled in with the ${need === "{number}" ? "order number" : need === "{order}" ? "order (\"Order #1234\" or \"Your order\")" : "hotline number"}.`;
+  if (key === "siteNavLinks") return checkNav(t);
+  if (key === "siteBusinessPhone" && !/^\([2-9]\d{2}\) [2-9]\d{2}-\d{4}$/.test(t)) return "Write the phone number like (845) 777-7585.";
+  if (key === "siteBusinessEmail" && !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(t)) return "Write an email address, like info@hupupattractions.com.";
   if (key === "siteAreaTowns") {
     const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length > 12) return "Up to 12 towns: one per line.";
@@ -238,6 +258,10 @@ export type SiteWords = {
   /** Website plan item 66: the Service Area box (the towns also go to Google's listing data) and the footer's description. */
   area: { mainLabel: string; main: string; mainSub: string; alsoTitle: string; towns: string[]; region: string };
   footerBlurb: string;
+  /** Website plan item 68: the business details the website shows; address "" = none shown. */
+  business: { phone: string; phoneE164: string; email: string; address: string; addressLabel: string };
+  /** Website plan item 67: the menu links (top of every page and the footer's first column), [name, address]. */
+  nav: [string, string][];
   /** Website plan item 66: the two buttons at the top and the yellow call band's button. */
   buttons: { heroCall: string; heroExplore: string; callBand: string };
   /** Website plan item 66: the pay page and the page after paying. */
@@ -278,6 +302,14 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
       region: get("siteAreaRegion"),
     },
     footerBlurb: get("siteFooterBlurb"),
+    business: {
+      phone: get("siteBusinessPhone"),
+      phoneE164: `+1${get("siteBusinessPhone").replace(/\D/g, "")}`,
+      email: get("siteBusinessEmail"),
+      address: get("siteBusinessAddress"),
+      addressLabel: get("siteContactAddressLabel"),
+    },
+    nav: navLinks(get("siteNavLinks")),
     buttons: { heroCall: get("siteHeroCallButton"), heroExplore: get("siteHeroExploreButton"), callBand: get("siteCallBandButton") },
     pay: {
       reviewTitle: get("sitePayReviewTitle"),

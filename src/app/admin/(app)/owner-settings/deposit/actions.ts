@@ -18,7 +18,7 @@ export async function saveDepositAction(v: { on: boolean; kind: string; value: s
     if (!/^\d{1,3}$/.test(t) || Number(t) < 1 || Number(t) > 100) return { ok: false, message: "The deposit percent is a whole number from 1 to 100." };
     value = String(Number(t));
   } else {
-    if (!/^\d{1,6}(\.\d{1,2})?$/.test(t) || Number(t) <= 0) return { ok: false, message: "The deposit amount is dollars and cents, like 50 or 49.99." };
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(t) || Number(t) <= 0 || Number(t) > 100_000) return { ok: false, message: "The deposit amount is dollars and cents up to $100,000, like 50 or 49.99." };
     value = String(Math.round(Number(t) * 100));
   }
   const days = String(v.days ?? "").trim();

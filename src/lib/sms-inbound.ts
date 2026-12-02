@@ -3,7 +3,7 @@ import { db, schema } from "@/lib/db";
 import { formatPhone, toE164 } from "@/lib/phone";
 import { LIVE_PUBLIC_EMAIL, NEW_EMAIL_LIVE, NEW_PUBLIC_EMAIL } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
-import { extraKeywords, type ExtraKeywords } from "@/lib/text-rules";
+import { checkHelpText, extraKeywords, type ExtraKeywords } from "@/lib/text-rules";
 import { emailIncomingText } from "@/lib/owner-alerts";
 import { CUT_OFF_GUESS, cancelQueuedMessages, cancelQueuedPromotions, sendMessage } from "@/lib/sms";
 import { TRANSACTIONAL_CONFIRMATION_SMS } from "@/lib/sms-consent";
@@ -80,7 +80,8 @@ export const HELP_REPLY = `Hup Up Attractions: For help, call (845) 777-7585 or 
 
 export function helpReply(custom?: string | null): string {
   const t = (custom ?? "").trim();
-  return t && /hup up attractions/i.test(t) && t.includes("(845) 777-7585") && t.includes(HELP_EMAIL) ? t : HELP_REPLY;
+  // audit (Dec 2, 2026): the same full check as the save (name, phone, email, STOP, one text, plain words)
+  return t && !checkHelpText(t, HELP_EMAIL) ? t : HELP_REPLY;
 }
 
 /** Reply to NOPROMO (only when the number has not replied STOP). */
