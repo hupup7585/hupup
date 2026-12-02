@@ -11,6 +11,8 @@ export const SETTING_DEFAULTS = {
   smsForwardEnabled: true,
   /** Voicemail text alerts also carry the MP3 as an MMS (Abraham turned it on, Nov 10, 2026; sends once Twilio texting works). */
   voicemailMms: true,
+  /** New plan 9C item 20 (Abraham, Dec 2, 2026): voicemail box choices (JSON, src/lib/vm-box-rules.ts); blank = today */
+  vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
@@ -95,6 +97,8 @@ export const SETTING_DEFAULTS = {
   catalogEmailSubjectText: "",
   catalogEmailBodyText: "",
   musicPayConnect: "",
+  /** New plan 9B (Abraham, Dec 2, 2026): each music place's rules (JSON, src/lib/music-places.ts); blank = today's behavior */
+  musicPlaceRules: "",
   /** Batch 4 (Abraham, Nov 25, 2026): two separate payment-link holds. Links sent from the phone line: 10 minutes.
    * Links staff send from Admin New booking: 25 minutes. The spoken and texted wording says these times. */
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */
@@ -254,6 +258,13 @@ export const SETTING_DEFAULTS = {
   solaListenOn: false,
   // Silence check: no Sola voice, no key tones and no result for this many seconds = check Sola once more, then box 147
   phonePaySilenceSeconds: "20",
+  /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
+   *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
+   *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  phonePayHoldLineOn: true,
+  phonePayHoldLine: "pay_hold_secure",
+  phonePayHoldMaxWait: "60",
+  phonePayRetryWaitSeconds: "3",
   /** Menus made of several recordings: the Owner's order (JSON, src/lib/ivr/menu-order.ts). Empty = the default order. */
   menuOrders: "",
   solaPhonePayOwnerOnly: false,
@@ -397,6 +408,36 @@ export const SETTING_DEFAULTS = {
   ringAnnounce6: "",
   ringAnnounce8: "",
   /** Extension names staff hear in the call announcement (empty = the default name for that key). */
+  /** New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, every default today's: each line's extension number
+   *  (staff hear it; blank = no number), on/off, what an empty list rings (the operator list, or voicemail), and whether
+   *  staff phones show the hotline number instead of the caller's. */
+  ringNumber0: "0",
+  ringNumber2: "2",
+  ringNumber4: "3",
+  ringNumber5: "4",
+  ringNumber6: "5",
+  ringNumber8: "",
+  ringOn0: true,
+  ringOn2: true,
+  ringOn4: true,
+  ringOn5: true,
+  ringOn6: true,
+  ringOn8: true,
+  ringFallback2: "operator",
+  ringFallback4: "operator",
+  ringFallback5: "operator",
+  ringFallback6: "operator",
+  ringFallback8: "operator",
+  ringShowHotline0: false,
+  ringShowHotline2: false,
+  ringShowHotline4: false,
+  ringShowHotline5: false,
+  ringShowHotline6: false,
+  ringShowHotline8: false,
+  /** Item 21: extensions the Owner added (one per line "number | name"); they need Claude to connect them to a key. */
+  ringExtraLines: "",
+  /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
+  phoneBalloonList: "",
   ringName0: "",
   ringName2: "",
   ringName4: "",

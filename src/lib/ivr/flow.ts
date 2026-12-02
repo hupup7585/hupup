@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -36,7 +36,9 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
-import { nextPiece, placeTracks } from "@/lib/music";
+import { placeTracks } from "@/lib/music";
+import { placeRule } from "@/lib/music-places";
+import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -91,7 +93,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
@@ -504,6 +506,11 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
+const VM_RULES = new WeakMap<object, VmBoxRules>();
+/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
+const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
+const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -2354,9 +2361,12 @@ function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
-  const ring = simultaneous ? targets : [targets[i % targets.length]];
+  // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
+  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
   const dial = vr.dial({
-    callerId: staffCallerId(from), // Abraham: staff phones show the customer's own number (hotline if blocked or unknown)
+    // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
+    // hotline number, per line (Phone settings)
+    callerId: list.showHotline ? (process.env.TWILIO_PHONE_NUMBER ?? staffCallerId(from)) : staffCallerId(from),
     timeout: Math.max(...ring.map((t) => t.ringSeconds)),
     action: url("operator-done", { i, k }),
     method: "POST",
@@ -2501,8 +2511,14 @@ export function customerDiscountLine(days: { note: string | null; discountCents:
   return { spoken, beforeCents };
 }
 
-/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. */
+/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. New plan 9C
+ *  item 20: a key can be pointed at another box on the Voicemail Boxes page. */
 async function vmBox(x: string | null | undefined) {
+  const mapped = x ? parseVmBoxRules((await getSettings()).vmBoxRules).keys[x] : undefined;
+  if (mapped) {
+    const b = await boxById(mapped);
+    if (b.id === mapped) return b;
+  }
   if (x && ((RING_KEYS as readonly string[]).includes(x) || x === "9") && x !== "0") return boxForKey(x, extensionName(await getSettings(), x as RingKey | "9"));
   return mainBox();
 }
@@ -2533,6 +2549,20 @@ async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
+/**
+ * New plan 9C item 20: the box's own greeting for this moment (open, after hours, Shabbes, Yom Tov), chosen on the
+ * Voicemail Boxes page; none chosen = today's rule above.
+ */
+async function vmGreetingFor(boxId: number, x: string | null | undefined, prompts: PromptOverrides): Promise<PromptKey> {
+  const def = await vmGreeting(x, prompts);
+  const settings = await getSettings();
+  const rule = boxRule(settings as Record<string, unknown>, boxId);
+  if (!GREETING_FIELDS.some((f) => rule[f])) return def;
+  const lock = bookingLock(calendarNow(), settings);
+  const when = lock.locked && lock.reason ? lock.reason : def === "vm_closed" || def === "vm_after_hours" ? "after" : "open";
+  const k = boxGreeting(rule, when);
+  return k && k in PROMPTS ? (k as PromptKey) : def;
+}
 const vmSent = (x: string | null | undefined) => (x === "9" ? "vm9_sent" : "vm_sent");
 
 /** The tone, then recording until # or hang-up (Twilio posts the recording back to vm-recorded). */
@@ -2541,7 +2571,8 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
     maxLength: Math.min(Math.max(box.maxLengthSec, 10), 600),
     playBeep: true,
     finishOnKey: "#",
-    timeout: T(vr, "timerVoicemailSilence"),
+    // New plan 9C item 20: the box's own silence (Voicemail Boxes page), else the phone timer
+    timeout: VM_RULES.get(vr)?.boxes[String(box.id)]?.silence ?? T(vr, "timerVoicemailSilence"),
     action: url("vm-recorded", { b: box.id, x: x ?? undefined, t: box.transcribe ? 1 : 0 }),
     method: "POST",
     recordingStatusCallback: url("vm-recording", { b: box.id, t: box.transcribe ? 1 : 0 }),
@@ -2555,6 +2586,22 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
   // Nov 30 15:00 C3)
   return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
+
+/** New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line (null = off), from the Sola
+ *  PhonePay page; an unknown recording name plays the default line. */
+function payHoldLine(s: Awaited<ReturnType<typeof getSettings>>): PromptKey | null {
+  if (s.phonePayHoldLineOn === false) return null;
+  const k = String(s.phonePayHoldLine ?? "").trim();
+  return (k && k in PROMPTS ? k : "pay_hold_secure") as PromptKey;
+}
+const numIn = (v: unknown, lo: number, hi: number, def: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : def;
+};
+/** Item 17: the longest the call to Sola waits for the hold line (seconds, 10-120, default 60). */
+const payHoldMaxWait = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayHoldMaxWait, 10, 120, 60);
+/** Item 17: the wait before calling Sola a second time (seconds, 1-15, default 3), in milliseconds. */
+const payRetryWaitMs = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayRetryWaitSeconds, 1, 15, 3) * 1000;
 
 /** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
 const PAY_QUEUE_MAX_SECONDS = 300;
@@ -3025,6 +3072,44 @@ async function resumeFromEmailHold(orderId: number, callSid: string) {
   for (const r of done) await explainStatus(r.id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
 }
 
+/**
+ * One turn of a caller's music wait (a queue's waitUrl). New plan 9B item 15 (Abraham, Dec 2, 2026), all per place on
+ * the Music page, each off by default (then exactly as before: the shared radio, no lines, no limit of its own):
+ * quiet for the first N seconds; "from the start" (each caller from the start song) or the radio; a line between songs
+ * at most every N minutes; staff waits: after N minutes of music a line, then the line's voicemail (the queue exit).
+ */
+async function musicTurn(ctx: Ctx, vr: VR, place: "staff" | "pay"): Promise<VR> {
+  const settings = await getSettings();
+  const rule = placeRule(settings as Record<string, unknown>, place);
+  const qt = Number(ctx.body.QueueTime ?? 0);
+  if (rule.stopAfter && qt >= rule.stopAfter * 60) {
+    await track(ctx.callSid, "step", `Music wait ended after ${rule.stopAfter} minutes (Music page)`).catch(() => undefined);
+    if (rule.stopLine && rule.stopLine in PROMPTS) sp(vr, ctx, rule.stopLine as PromptKey);
+    vr.leave();
+    return vr;
+  }
+  if (rule.startAfter && qt < rule.startAfter) {
+    vr.pause({ length: Math.max(1, Math.min(rule.startAfter - qt, T(vr, "timerNoMusicPause"))) });
+    return vr;
+  }
+  const keep = rule.style === "start" || Boolean(rule.betweenLine);
+  const prev = (ctx.session?.data as CallData | undefined)?.music;
+  const st = !prev || prev.place !== place || qt < prev.qt ? { place, n: 0, qt, lineAt: qt } : { ...prev, qt };
+  const music = await import("@/lib/music");
+  const piece = rule.style === "start" ? await music.pieceFromStart(place, st.n, ctx.callSid) : await music.nextPiece(place);
+  if (!piece) {
+    vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
+    return vr;
+  }
+  if (rule.betweenLine && rule.betweenEvery && piece.piece === 0 && st.n > 0 && qt - st.lineAt >= rule.betweenEvery * 60 && rule.betweenLine in PROMPTS) {
+    sp(vr, ctx, rule.betweenLine as PromptKey);
+    st.lineAt = qt;
+  }
+  vr.play(piece.url);
+  if (keep) await updateSession(ctx.callSid, { data: { music: { ...st, n: st.n + 1 } } }, ctx.session).catch(() => undefined);
+  return vr;
+}
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -3040,9 +3125,15 @@ const handlers: Record<string, Handler> = {
     if (a) {
       const [att] = await db.select({ s: schema.phonepayAttempts.holdStartedAt, d: schema.phonepayAttempts.holdDoneAt }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       if (att && !att.s) {
-        await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
-        sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
-        return vr;
+        // New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line on or off, and which recording (Sola PhonePay page)
+        const hl = payHoldLine(await getSettings());
+        if (hl) {
+          await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+          sp(vr, ctx, hl, undefined, { draftOk: hl === "pay_hold_secure" });
+          return vr;
+        }
+        const now = new Date();
+        await db.update(schema.phonepayAttempts).set({ holdStartedAt: now, holdDoneAt: now }).where(eq(schema.phonepayAttempts.id, a)); // no line: Sola joins as soon as it is ready
       }
       if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
       // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
@@ -3054,10 +3145,7 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
     }
-    const piece = await nextPiece(place);
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
-    return vr;
+    return musicTurn(ctx, vr, place);
   },
 
   async incoming(ctx, vr) {
@@ -4162,8 +4250,9 @@ const handlers: Record<string, Handler> = {
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
     await playMenu(g, ctx, "balloons", (g) => {
-      for (const b of BALLOON_MENU) {
-        if (!items.some((p) => balloonEntry(p.name)?.key === b.key)) continue; // not active in Admin: not read
+      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
+      for (const b of menu) {
+        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
         // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
         sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
@@ -4212,7 +4301,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -6524,7 +6613,7 @@ const handlers: Record<string, Handler> = {
       const callerSid = ctx.callSid;
       const done = url("phonepay-done", { o, a: attempt.id, nr: 1 });
       runLater(async () => {
-        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : 3000 });
+        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
         if (ok) return;
         // Sola could not be called: the waiting caller goes on (the backup number), never left in the queue
         const { getTwilio } = await import("@/lib/twilio-client");
@@ -6533,8 +6622,9 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", `Card payment try ${n}: call to Sola starts after the 3-second wait, during the hold line`, { attempt: attempt.id });
       return enqueue();
     }
-    // The direct way (no songs for the payment line): the hold line, then the dial
-    sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
+    // The direct way (no songs for the payment line): the hold line (item 17: on or off, which recording), then the dial
+    const holdLine = payHoldLine(s);
+    if (holdLine) sp(vr, ctx, holdLine, undefined, { draftOk: holdLine === "pay_hold_secure" });
     // Sola hang-up helper (option a, once the Owner turns it on after the real test call): Sola's voice is what we send
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
@@ -6568,8 +6658,9 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting)
-    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < 60) {
+    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting,
+    // the Sola PhonePay page, new plan 9B item 17)
+    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < payHoldMaxWait(await getSettings())) {
       vr.pause({ length: 1 });
       return back(vr, "pay-leg-wait", { a, n: n + 1 });
     }
@@ -6630,7 +6721,7 @@ const handlers: Record<string, Handler> = {
     }
     if (!redialed) {
       const s = await getSettings();
-      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : 3000 });
+      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
       if (ok) {
         await track(attempt.callSid, "step", "Payment line: calling Sola again once", { attempt: a });
         return vr;
@@ -7233,15 +7324,14 @@ const handlers: Record<string, Handler> = {
       vr.leave();
       return vr;
     }
-    if (ctx.query.get("rb") === "1") {
+    // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
+    const ringFirst = Number(settings.timerStaffRingBeforeMusic ?? 0);
+    if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
     }
-    const piece = await (await import("@/lib/music")).nextPiece("staff");
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no song chosen yet: the same quiet wait as elsewhere
-    return vr;
+    return musicTurn(ctx, vr, "staff");
   },
 
   /** The caller left the staff queue: after a conversation the call ends; no answer at all (safety leave): voicemail. */
@@ -7272,7 +7362,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
     const plays = T(vr, "timerStaffAcceptPlays");
     for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
@@ -7427,7 +7517,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAccept"), action: url("whisper-accept"), method: "POST" });
     say(g, text);
     const again = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAcceptAgain"), action: url("whisper-accept"), method: "POST" });
@@ -7495,7 +7585,7 @@ const handlers: Record<string, Handler> = {
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined, vmReached: true } }, ctx.session);
     // Deep check Nov 29 08:58 D13 (T20 completed): the greeting follows the line the caller rang, also when that line's
     // own box is off and Main takes the message (key 9 keeps Main's greeting then, T19)
-    return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x ?? (entry !== "9" ? entry : null), ctx.prompts));
+    return vmGreetingThenTone(vr, ctx, box, x, await vmGreetingFor(box.id, x ?? (entry !== "9" ? entry : null), ctx.prompts));
   },
 
   /** A key during the Shabbes / Yom Tov closed message: pound or the end = the tone; any other key = the message again. */
@@ -7526,9 +7616,9 @@ const handlers: Record<string, Handler> = {
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
-    if (!d || n >= VM_GREETING_REPLAYS(vr)) return vmRecord(vr, box, x);
+    if (!d || n >= (VM_RULES.get(vr)?.boxes[String(box.id)]?.restarts ?? VM_GREETING_REPLAYS(vr))) return vmRecord(vr, box, x); // item 20: per box
     const gq = ctx.query.get("g");
-    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreeting(x, ctx.prompts);
+    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreetingFor(box.id, x, ctx.prompts);
     return vmGreetingThenTone(vr, ctx, box, x, greet, n + 1);
   },
 
@@ -7992,6 +8082,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const allSettings = (await getSettings()) as Record<string, unknown>;
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
+  VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
+  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

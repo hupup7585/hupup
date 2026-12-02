@@ -971,8 +971,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "pay_hold_secure": [
+  "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/pos/PosForm.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "pay_link_how": [
   "app/admin/(app)/pos/PosForm.tsx",

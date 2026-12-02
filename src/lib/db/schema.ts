@@ -379,6 +379,8 @@ export type CallData = {
   closingLine?: { reason: "Shabbes" | "Yom Tov"; until: string; ids: number[] };
   /** the caller pressed 1 on the closing line: the payment-link steps go on past the cut-off (never a card) */
   closingLink?: number;
+  /** New plan 9B item 15: this caller's music wait (place, pieces played, the last queue seconds, when the last between-songs line played). */
+  music?: { place: string; n: number; qt: number; lineAt: number };
   /** New plan 9A item 3: wrong keys pressed in a row (the Admin limit ends them). */
   wrongKeys?: number;
   /** New plan 9A item 11: this call's cart was kept held after the hang-up (Admin minutes). */
