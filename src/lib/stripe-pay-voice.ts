@@ -213,6 +213,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         const cents = chargedCents(orderId, sid, query.get("c"), query.get("ca")) ?? group.due;
         // Hark for Abraham, Nov 30, 2026, 10:23 PM: the Stripe payment id is saved as the payment's reference (Books and the
         // order's payment list), so staff never type it
+        const waitedIds = group.orders.filter((d) => ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(d.order.status)).map((d) => d.order.id); // Q19
         const counted = await markGroupPaid(orderId, cents, "stripe", code);
         // Duplicate protection: the payment ID is claimed on the days without one, in one atomic update. Bug 4 (Dec 1,
         // 2026): every day already carried another Stripe payment, so the new ID is claimed once in the activity log
@@ -228,6 +229,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         // the same moment: the second finds the reference booked (duplicate), so the notices go out once
         const fresh = counted.some((r) => !("duplicate" in r && r.duplicate) && !("overpaid" in r && r.overpaid));
         await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
+        // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): finished after the Shabbos / Yom Tov cut-off: flagged for the Owner
+        if (fresh) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waitedIds, cents, code, new Date());
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
         if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)

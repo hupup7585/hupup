@@ -36,12 +36,12 @@ function minutesLeft(until: Date, now = Date.now()) {
 /** The "add more time" button's details, or null when it is off or has no uses left (Abraham, Nov 30, 2026, 10:34 PM ET). */
 async function addTimeProps(primaryId: number, ids: number[]) {
   await (await import("@/lib/customer-words")).loadWords();
-  const { addMinutesOffer, payTimer, ADD_TIME_WORDS } = await import("@/lib/late-payment");
+  const { addMinutesOffer, payTimer, ADD_TIME_WORDS, addTimeLastWarning } = await import("@/lib/late-payment");
   const t = await payTimer();
   if (!t.buttonOn) return null;
   const offer = await addMinutesOffer([primaryId, ...ids.filter((x) => x !== primaryId)]);
   if (!offer.until || offer.usesLeft <= 0) return null;
-  return { until: offer.until.toISOString(), serverNow: new Date().toISOString(), warnMs: t.warn * 60_000, usesLeft: offer.usesLeft, label: (await import("@/lib/title-case")).titleCase(ADD_TIME_WORDS(t.add)) }; // deep check Nov 30 11:58 B20: a button, in Title Case (capitals only)
+  return { until: offer.until.toISOString(), serverNow: new Date().toISOString(), warnMs: t.warn * 60_000, usesLeft: offer.usesLeft, lastWarning: addTimeLastWarning(1, t.add), label: (await import("@/lib/title-case")).titleCase(ADD_TIME_WORDS(t.add)) }; // deep check Nov 30 11:58 B20: a button, in Title Case (capitals only)
 }
 
 export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -63,6 +63,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
     if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
+    await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes(); // Q18: every link sent before the cut-off
   return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
@@ -79,7 +80,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the hour after Shabbes, a link refused for Shabbes whose hold had
   // ended (a Friday booking) is brought back while its items are still free; else the expired page below, as before
   {
-    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    const { reopenRefusedShabbesLink, holdSentLinksOverShabbes } = await import("@/lib/payments-closed");
+    await holdSentLinksOverShabbes(); // Q18: a link sent before the cut-off and never opened over Shabbos
     if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
   }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step
@@ -136,8 +138,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Items someone else booked (taken out when the customer checked availability again), with their nearest options
   const removed = rules && linkOptionsActive() ? await removedWithOptions(id) : [];
   const removedCount = removed.reduce((n, r) => n + r.qty, 0);
-  // Live site while the Terms are still a draft: no Terms box, straight to the secure payment page (as before)
-  if (!termsActive() && o.status === "PENDING_PAYMENT" && due > 0) {
+  // Live site while the Terms are still a draft: no Terms box. Decision 53 (Abraham, Dec 1, 2026, 10:41 PM ET): an order
+  // with a delivery address shows this page with the billing box ("Billing address is the same as the delivery address",
+  // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
+  const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
+  if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
     if (rules) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
     const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`) });
     if (link) redirect(link);
@@ -254,13 +259,14 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           </section>
         )}
         {rules && held && due > 0 && <p data-held-again className="mt-4 rounded-lg bg-[#e5f4e4] px-3 py-2 text-sm font-semibold">{LINK_TEXT.heldAgain(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)))}</p>}
-        {rules && o.status === "PENDING_PAYMENT" && due > 0 && <p data-card-note className="mt-3 text-sm">{LINK_TEXT.cardNote(await linkHoldMinutes(linkHoldKindOf(o)), (await (await import("@/lib/late-payment")).payTimer()).start)}</p>}
+        {/* Q17: the time actually left; with 1 minute or less left the line is left out (never "1 minutes"; the add-time button shows then) */}
+        {rules && o.status === "PENDING_PAYMENT" && due > 0 && !(o.holdExpiresAt && minutesLeft(o.holdExpiresAt) < 2) && <p data-card-note className="mt-3 text-sm">{LINK_TEXT.cardNote(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)), (await (await import("@/lib/late-payment")).payTimer()).start, !(await (await import("@/lib/late-payment")).cardPageExtraGiven(group.orders.map((d) => d.order.id))))}</p>}
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} askTerms={termsActive()} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
         </div>
       </div>
     </main>

@@ -177,7 +177,7 @@ describe("paying twice or with an old link", () => {
     expect(await agreeAndPayAction(o.id, "old-or-wrong-token", true)).toEqual({ error: "This payment link is not valid. Please call us." });
   });
   it("the pay button cannot be pressed twice while it is sending", () => {
-    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain("disabled={!agreed || pending}");
+    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain("disabled={(askTerms && !agreed) || pending}");
   });
 });
 

@@ -1565,6 +1565,9 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
   const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
   if (placed) return [];
+  // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
+  const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
+  if (shabbosLink.rows.length) return [];
   const rows = await db
     .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents })
     .from(orderItems)
@@ -6075,6 +6078,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 24, 2026: box 140 first (5 seconds), then the hold line and the payment line (phonepay-go)
     if (route === "phonepay-go") return back(vr, "phonepay-go", { o: primary.id, n: 1 });
     // Card on the phone not offered to this caller: the payment link, by text or email (box 141)
+    await cardCutoffLine(ctx, vr);
     return back(vr, "paylink", { o: primary.id });
   },
 
@@ -6191,6 +6195,13 @@ const handlers: Record<string, Handler> = {
     if (stop) return stop;
     // Hark's 2nd check, A2: the hold ran out during payment (nothing due, nothing paid): no new try, the unpaid goodbye
     if (!group || group.due <= 0) return back(vr, "goodbye");
+    // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new card try in the last minutes before the Shabbos / Yom Tov cut-off:
+    // the order stays held and the caller gets the payment link (it pauses over Shabbos and reopens after it)
+    if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) {
+      await track(ctx.callSid, "step", `Card payment not started: too close to the Shabbos or Yom Tov cut-off; payment link instead (order #${orderNumber(o)})`);
+      await cardCutoffLine(ctx, vr);
+      return back(vr, "paylink", { o });
+    }
     // Any Sola call from an earlier try is hung up first
     const earlier = await db.select().from(schema.phonepayAttempts).where(and(eq(schema.phonepayAttempts.callSid, ctx.callSid), eq(schema.phonepayAttempts.orderId, o)));
     // Box 140 (Abraham, Nov 17, 2026): card on the call is the default; 0 = a payment link (text or email) instead
@@ -7597,7 +7608,15 @@ export const handlerNames = () => Object.keys(handlers);
  * Where a card payment on the phone goes for this caller (Abraham, Nov 15, 2026 card plan): Stripe's keypad, Sola
  * PhonePay, or null (not offered: the payment link). One rule for checkout and the star key on box 141 (deep check M6).
  */
+/** Q19: the line before the payment link near the cut-off, played only once Abraham approves its words (Admin). */
+async function cardCutoffLine(ctx: Ctx, vr: VR) {
+  if (promptWaiting(ctx.prompts, "card_cutoff_soon")) return;
+  if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) sp(vr, ctx, "card_cutoff_soon");
+}
+
 async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promise<"pay-keypad" | "phonepay-go" | null> {
+  // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new card payment in the last minutes before the Shabbos cut-off: the link
+  if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) return null;
   const payCfg = await getSettings();
   if (payCfg.phoneCardProvider === "stripe") {
     const mode = stripePhonePayMode(process.env, payCfg);

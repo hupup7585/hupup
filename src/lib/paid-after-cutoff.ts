@@ -129,3 +129,15 @@ export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fie
   }
   return true;
 }
+
+/**
+ * Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): a phone card payment (Sola PhonePay or Stripe) that still finishes after the
+ * Shabbos / Yom Tov cut-off is flagged for the Owner's review, the same as a payment-link payment (before the customer's
+ * "payment received" messages, which wait for the Owner's Confirm). Only the days that were waiting for it.
+ */
+export async function flagPhonePaidAfterCutoff(dayIds: number[], cents: number, ref: string | null, paidAt: Date): Promise<boolean> {
+  return flagIfPaidAfterCutoff(dayIds, cents, ref ? { xRefNum: ref } : {}, paidAt).catch((e: Error) => {
+    console.error("[phone pay] paid after cut-off check failed", e.message);
+    return false;
+  });
+}

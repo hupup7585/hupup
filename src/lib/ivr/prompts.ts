@@ -845,6 +845,9 @@ export const PROMPTS = {
   phonepay_link_option: { group: "Pay by card (Sola PhonePay)", label: "Before the card: get a payment link by text instead", text: "To pay by card now, please stay on the line. To get a secure payment link by text instead, press 0." },
   // Payment flow on the phone (Abraham, Nov 17, 2026, sheet boxes 140 to 146): approved word for word
   pay_card_line: { group: "Pay by card (Sola PhonePay)", label: "Box 140: card line (no key: the hold line, then the payment line; 0: a payment link)", text: "If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0." }, // approved Nov 24, 2026
+  // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): the line before the payment link in the last minutes before the Shabbos cut-off;
+  // his exact words are coming (Hark sends them): not played until approved in Admin
+  card_cutoff_soon: { group: "Pay by card (Sola PhonePay)", label: "Card payment too close to the Shabbos or Yom Tov cut-off (before the payment link), NOT APPROVED yet: Abraham's words are coming", text: "Card payments by phone are closed now before Shabbos. We will send you the payment link instead.", pending: true },
   pay_link_how: { group: "Pay by card (Sola PhonePay)", label: "Box 141: payment link by text or email", text: "To receive the payment link by text, press 1. To receive by email, press 2." },
   pay_link_sent: { group: "Pay by card (Sola PhonePay)", label: "Box 146: payment link sent", text: "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!" } /* Abraham's exact words, Nov 30, 2026, 10:25 PM ET (approved); the whole recording at hold minutes 10 */,
   // Box 56's last line (Abraham, Nov 25, 2026, approved): one recording, right before the secure payment line

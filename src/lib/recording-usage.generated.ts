@@ -316,6 +316,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box35_receipt": [
   "lib/ivr/flow.ts"
  ],
+ "card_cutoff_soon": [
+  "lib/ivr/flow.ts"
+ ],
  "card_not_confirmed": [
   "lib/ivr/flow.ts"
  ],

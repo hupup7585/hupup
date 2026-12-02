@@ -43,7 +43,8 @@ describe("payment link on Yom Tov (Pesach 2027)", () => {
   });
 
   it("last day of Pesach: closed 1 minute before zman Rabbeinu Tam, open 1 minute after", async () => {
-    const end = bookingLock(ny("2027-04-29T20:00:00"), s).opensAt!; // the end of Yom Tov (Rabbeinu Tam)
+    // Q21 (Abraham, Dec 1, 2026, 11:01 PM ET): the link opens right at Rabbeinu Tam (the phone opens 2 minutes later)
+    const end = new Date(bookingLock(ny("2027-04-29T20:00:00"), s).opensAt!.getTime() - 2 * 60_000); // the end of Yom Tov (Rabbeinu Tam)
     expect(end.getTime()).toBeGreaterThan(sunsetOn("2027-04-29", s).getTime() + 71 * 60_000);
     expect(await at(new Date(end.getTime() - 60_000))).not.toBeNull();
     expect(await at(new Date(end.getTime() + 60_000))).toBeNull();
