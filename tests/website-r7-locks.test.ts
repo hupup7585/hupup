@@ -48,12 +48,14 @@ describe("the text message terms page keeps what the texting approval checks", (
     const bad = "## About Our Texts\n\nWe send texts about your order.";
     expect(checkLegalText(bad, "smsTerms")).toMatch(/STOP.*HELP.*data rates.*frequency/);
     expect(legalBlocks(bad, "smsTerms")).toBeNull(); // a stored text like this shows today's page instead
-    expect(checkLegalText(bad, "privacy")).toBeNull();
+    expect(checkLegalText(bad, "terms")).toBeNull();
+    expect(checkLegalText(bad, "privacy")).toMatch(/will not be shared.*third parties/);
+    expect(checkLegalText("## Texts\n\nText sign-up data and consent will not be shared with any third parties.", "privacy")).toBeNull();
     const ok = "## Texts\n\nMessage frequency varies. Message and data rates may apply. Reply STOP to stop and HELP for help.";
     expect(checkLegalText(ok, "smsTerms")).toBeNull();
     expect(checkLegalText("", "smsTerms")).toBeNull();
     const { configDef } = await import("@/lib/config-registry");
     expect(configDef("legalSmsTermsText")!.rule!(bad as never)).toMatch(/texting approval/);
-    expect(configDef("legalPrivacyText")!.rule!(bad as never)).toBeNull();
+    expect(configDef("legalTermsText")!.rule!(bad as never)).toBeNull();
   });
 });

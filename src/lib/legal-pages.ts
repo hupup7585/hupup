@@ -31,6 +31,12 @@ export const SMS_TERMS_MUST_KEEP: readonly { re: RegExp; words: string }[] = [
   { re: /frequency/i, words: "message frequency" },
 ];
 
+/** What the Privacy Policy must keep (audit Dec 2, 2026): the texting approval checks that text sign-up data is not shared. */
+export const PRIVACY_MUST_KEEP: readonly { re: RegExp; words: string }[] = [
+  { re: /will not be shared/i, words: "that text sign-up (opt-in) data and consent will not be shared" },
+  { re: /third[- ]part/i, words: "with any third parties" },
+];
+
 /** The check for a page's text (null = fine; empty = today's text). */
 export function checkLegalText(v: string, page?: LegalPageKey): string | null {
   const t = v.replace(/\r/g, "").trim();
@@ -38,8 +44,9 @@ export function checkLegalText(v: string, page?: LegalPageKey): string | null {
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs. Start a line with ## for a heading.";
   if (t.length > LEGAL_TEXT_MAX) return `Keep the page to ${LEGAL_TEXT_MAX} characters or fewer.`;
   if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
-  if (page === "smsTerms") {
-    const missing = SMS_TERMS_MUST_KEEP.filter((m) => !m.re.test(t)).map((m) => m.words);
+  const must = page === "smsTerms" ? SMS_TERMS_MUST_KEEP : page === "privacy" ? PRIVACY_MUST_KEEP : null;
+  if (must) {
+    const missing = must.filter((m) => !m.re.test(t)).map((m) => m.words);
     if (missing.length) return `The texting approval needs this page to say: ${missing.join(", ")}. Please keep them in the text.`;
   }
   return null;

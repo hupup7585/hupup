@@ -38,6 +38,10 @@ export const WEBSITE_LOCKS: readonly WebsiteLock[] = [
     why: "The texting approval checks the page for these; Admin refuses text that leaves any of them out.",
   },
   {
+    what: "Privacy Policy text without the promise that text sign-up data will not be shared with any third parties",
+    why: "The texting approval checks the Privacy Policy for it; Admin refuses text that leaves it out.",
+  },
+  {
     what: "More than 8 links in the menu",
     why: "The menu keeps up to 8 links so it fits on one line on a computer. Your own pages set to menu are added after the menu links while there is room; a page past that still works at its own address and in Google, it is only left out of the menu.",
   },
