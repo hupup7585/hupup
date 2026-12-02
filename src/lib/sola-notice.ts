@@ -123,6 +123,9 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   if (!updated.length && fresh) return new Response("unknown order", { status: 404 });
   // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
   if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);
+  // Q23: the customer ticked "save my card" (option On, words approved): Sola's card token is kept, encrypted
+  const cardToken = field(fields, "xToken");
+  if (fresh && cardToken) await (await import("@/lib/saved-card")).keepSolaToken(paidDays.length ? paidDays : [orderId], cardToken, last4Of(fields), field(fields, "xCardType") || null);
 
   // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid while payments are closed for Shabbes / Yom Tov (the card page opened
   // before the cut-off): recorded, then flagged for the Owner (Needs attention, items held, email after Shabbes); no

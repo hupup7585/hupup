@@ -16,7 +16,7 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 
 
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
-export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean): Promise<{ error: string } | void> {
+export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false): Promise<{ error: string } | void> {
   {
     const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
     const closed = await paymentsClosed();
@@ -86,6 +86,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     });
   }
   // The two optional text-consent boxes (never required to pay); saved like every other consent
+  // Q23: the box to save the card (shown only once Abraham approves its words and the Owner turns the option on)
+  if (saveCard) {
+    const sc = await import("@/lib/saved-card");
+    if (await sc.savedCardOffered()) await sc.recordSavedCardAgreement(pendingDays.map((d) => d.order.id), sc.SAVED_CARD_AGREE_PROPOSED, (h.get("x-forwarded-for") || "").split(",")[0].trim() || null, h.get("user-agent")?.slice(0, 500) ?? null);
+  }
   await recordBookingConsents({
     phone: full.customer?.phone,
     transactional: sms.transactional === true,
