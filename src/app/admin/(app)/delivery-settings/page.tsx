@@ -4,8 +4,11 @@ import { requireOwner } from "@/lib/auth";
 import StockAddressForm from "../settings/StockAddressForm";
 import { DeliveryPricingForm } from "../settings/PricingForms";
 import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
-import { PROMO_CENTS, deliveryPromoActive, priceFor, savedAreas, zoneFee } from "@/lib/delivery-areas";
-import { checkAddressAction, reloadMapAction, saveAddressCheckAction, saveAreasAction, saveFlatDeliveryAction, saveLocalStreetsAction, saveZonePricesAction } from "./area-actions";
+import { PROMO_CENTS, deliveryPromoActive, isLocalArea, savedAreas, zoneFee } from "@/lib/delivery-areas";
+import { checkAddressAction, moveZoneAction, reloadMapAction, saveAddressCheckAction, saveAreasAction, saveFlatDeliveryAction, saveLocalStreetsAction, saveZoneMapAction, saveZonePricesAction, undoZoneAction } from "./area-actions";
+import { LINE_METERS, NEARBY_COUNTIES, countiesOf, lineMetersOf, zonesForAdmin, ZONE_LIST_KEY } from "@/lib/delivery-zone-list";
+import { configHistory } from "@/lib/config-versions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { flatPrices } from "@/lib/delivery-flat";
 import Segmented from "@/components/Segmented";
 import RentalDaysForm from "./RentalDaysForm";
@@ -24,6 +27,14 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
   const sp0 = await searchParams;
   const m = trustedMsg(sp0.m, sp0.ms);
   const areas = savedAreas(settings.deliveryAreas);
+  // New plan item 57 (Dec 2, 2026): the zones as a list (on or off, order, prices), the map link, the line, the counties
+  const zones = zonesForAdmin(areas, settings.deliveryZoneList);
+  const zoneHist = (await Promise.all([ZONE_LIST_KEY, "deliveryMapUrl", "zoneLineMeters", "deliveryCounties"].map((k) => configHistory(k, 5))))
+    .flat()
+    .filter((h) => h.status === "live" || h.status === "replaced")
+    .sort((a, b) => new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime())
+    .slice(0, 5);
+  const counties = countiesOf(settings.deliveryCounties);
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Delivery Settings</h1>
@@ -106,16 +117,23 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         {areas.length === 0 ? (
           <p className="mb-3 text-sm">The map is not loaded yet, so the town lists below are used. Press Reload the map.</p>
         ) : (
-          <form action={saveAreasAction} className="mb-3 grid gap-2">
-            {areas.map((a) => (
-              <div key={a.id} className="grid grid-cols-[1fr_7rem] items-end gap-2">
+          <form action={saveAreasAction} className="mb-3 grid gap-2" data-zone-list>
+            {zones.map((a, i) => (
+              <div key={a.id} className={`grid items-end gap-2 rounded-lg border border-line p-2 sm:grid-cols-[1fr_12rem_auto_auto] ${a.off ? "opacity-60" : ""}`} data-zone={a.id}>
+                <input type="hidden" name="zone" value={a.id} />
                 <label className="block"><span className="label">Area Name {a.mapName !== a.name && <span className="text-xs text-muted">(on the map: {a.mapName})</span>}</span><input name={`name:${a.id}`} defaultValue={a.name} className="input" /></label>
-                <div><span className="label">Price</span><div className="py-2 font-bold">{usd(priceFor(a, settings))}</div></div>
+                <label className="block"><span className="label">Prices</span><select name={`group:${a.id}`} defaultValue={isLocalArea(a) ? "kj" : "out"} className="input"><option value="kj">Kiryas Joel Prices</option><option value="out">Outside Kiryas Joel Prices</option></select></label>
+                <div className="grid gap-1"><span className="label">On or Off</span><Segmented name={`on:${a.id}`} defaultOn={!a.off} ariaLabel={`${a.name} on or off`} /></div>
+                <div className="flex gap-1">
+                  <button formAction={moveZoneAction} name="move" value={`${a.id}|-1`} className="btn-ghost px-2" disabled={i === 0} aria-label={`Move ${a.name} up`}>Up</button>
+                  <button formAction={moveZoneAction} name="move" value={`${a.id}|1`} className="btn-ghost px-2" disabled={i === zones.length - 1} aria-label={`Move ${a.name} down`}>Down</button>
+                </div>
               </div>
             ))}
+            <span className="text-xs text-muted">Off = kept on this list, but not used: a house there is priced as outside every zone. When a house is in two zones, a zone with the Kiryas Joel prices wins, then the one higher on this list. To add a zone or change a shape, draw it on the Google map, then press Reload the Map.</span>
             <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F5F7FA] p-2 text-sm"><span>Anywhere else in Orange County (outside every colored area)</span><b>{usd(zoneFee("outside", settings))}</b></div>
             <span className="text-xs text-muted">Prices today, from Zone prices above. A house on a zone line gets the lower price. The map&rsquo;s own price labels are not used.</span>
-            <button className="btn-dark w-fit">Save Names</button>
+            <button className="btn-dark w-fit">Save Zones</button>
           </form>
         )}
         <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
@@ -126,6 +144,27 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
           </form>
         </div>
         {settings.deliveryAreasLoadedAt && <p className="mt-2 text-xs text-muted">Map last loaded {new Date(settings.deliveryAreasLoadedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}.</p>}
+        <form action={saveZoneMapAction} className="mt-4 grid gap-3 rounded-xl border border-line p-4" id="zone-map" data-zone-map>
+          <h3 className="font-bold">Map, Line and Counties</h3>
+          <label className="block"><span className="label">Google Map Link</span><input name="mapUrl" defaultValue={String(settings.deliveryMapUrl ?? "")} placeholder="Empty = today's map" className="input" /><span className="text-xs text-muted">The Google My Maps map the zones come from (shared so anyone with the link can view). After a change, press Reload the Map.</span></label>
+          <label className="block"><span className="label">On the Line Within (Meters)</span><input type="number" name="lineMeters" min={LINE_METERS.min} max={LINE_METERS.max} defaultValue={lineMetersOf(settings.zoneLineMeters)} className="input w-28" /><span className="text-xs text-muted">A house this close to a zone line counts as on the line and gets the lower price. Today: {LINE_METERS.default}.</span></label>
+          <fieldset><legend className="label">Counties Outside Every Zone</legend>
+            <div className="flex flex-wrap gap-3 text-sm">{NEARBY_COUNTIES.map((c) => <label key={c.geoid} className="flex items-center gap-1"><input type="checkbox" name="county" value={c.geoid} defaultChecked={counties.includes(c.geoid)} /> {c.name}</label>)}</div>
+            <span className="text-xs text-muted">Outside every zone, we deliver only to houses in these counties. Today: Orange County, NY only.</span>
+          </fieldset>
+          <button className="btn-dark w-fit">Save Map, Line and Counties</button>
+        </form>
+        <div className="mt-3 text-sm" data-zone-history>
+          <h3 className="font-bold">History</h3>
+          {zoneHist.length ? (
+            <>
+              <ul className="mt-1 grid gap-1">{zoneHist.map((h) => <li key={h.id}>{new Date(h.publishedAt ?? h.createdAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}: {h.reason}</li>)}</ul>
+              <form action={undoZoneAction} className="mt-2"><ConfirmSubmit message="Undo the last change to the zones, the map link, the line or the counties?" className="btn-ghost">Undo the Last Change</ConfirmSubmit></form>
+            </>
+          ) : (
+            <p className="text-muted">No changes yet: every zone as on the map, as today.</p>
+          )}
+        </div>
       </section>
       <section className="card mb-6 p-5" id="streets" data-local-streets>
         <h2 className="mb-1 text-lg font-extrabold">Kiryas Joel Street List</h2>

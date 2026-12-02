@@ -4,6 +4,7 @@ import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { addDays, todayISO } from "@/lib/dates";
 import { DEFAULT_AGING_DAYS, bucketFor } from "@/lib/books-settings";
+import { RECORD_KEYS, recordAs, type PayMethod } from "@/lib/payment-methods";
 
 /**
  * Bookkeeping (Abraham T). Owner only; a user can be given access later with the "bookkeeping" permission override.
@@ -31,6 +32,34 @@ export const METHODS = ["cash", "check", "zelle", "card", "sola", "stripe", "ban
  * hand-typed method list (only the phone line books it).
  */
 const AUTO_METHODS: Record<string, string> = { sola_phonepay: "sola_phonepay", sola_phonepay_custom: "sola_phonepay" };
+/**
+ * Item 59 follow-up (Payments, Dec 2, 2026): Bookkeeping follows General settings > Payment Methods. The Owner's own
+ * methods that are on and shown in Bookkeeping are offered next to the books' own list; one is booked as "other" with
+ * its name. With nothing set there, the lists and what is booked are exactly as before.
+ */
+export function ownBookMethods(list: PayMethod[]): { value: string; label: string }[] {
+  return list.filter((m) => !m.builtIn && m.on && m.shows.includes("bookkeeping")).map((m) => ({ value: m.key, label: m.name }));
+}
+/**
+ * What a method chosen in Bookkeeping is booked as (null: not on the list). `booking`: the payment of an invoice made
+ * from a booking, which is the booking's own payment, so it follows "Record a payment" on the order page (a built-in
+ * method turned off there is refused); a books method that page does not have (card, Stripe, bank) is "other", as before.
+ */
+export function bookMethod(raw: string, list: PayMethod[], booking = false): { method: string; name: string | null } | null {
+  if (!raw) return { method: "", name: null };
+  const own = list.find((m) => m.key === raw && !m.builtIn);
+  if (own) {
+    const r = recordAs(raw, list);
+    return r ? { method: "other", name: r.name } : null;
+  }
+  if (booking) {
+    if (RECORD_KEYS.includes(raw)) return recordAs(raw, list) ? { method: raw, name: null } : null;
+    return (METHODS as readonly string[]).includes(raw) ? { method: "other", name: null } : null;
+  }
+  return (METHODS as readonly string[]).includes(raw) ? { method: raw, name: null } : null;
+}
+/** The note a payment by the Owner's own method carries, so the books say how it was paid. */
+export const paidByNote = (notes: string | null, name: string | null) => (name ? [notes, `Paid by ${name}.`].filter(Boolean).join(" ") : notes);
 export const isMoneyIn = (k: string) => (MONEY_IN as readonly string[]).includes(k);
 /** + for money in, - for money out */
 export const signed = (kind: string, cents: number) => (isMoneyIn(kind) ? cents : -cents);

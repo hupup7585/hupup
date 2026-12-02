@@ -27,7 +27,10 @@ export default function NumbersForm({ initial, notConnected }: { initial: Init; 
     <div className="card space-y-4 p-5" data-business-numbers>
       <div className="grid gap-3 sm:grid-cols-3">
         {field("hotline", "Hotline", "The number customers call. Blank uses (845) 777-7585.")}
-        {field("infoAlertPhone", "Email Alerts by Text", "Gets a text for each info@ email; only this number can text MORE. Blank uses (845) 777-7585.")}
+        {/* item 65 + item 37 (Dec 2, 2026): the info@ alert number now lives on Owner Alerts, in one place */}
+        <p className="self-center text-sm text-muted" data-info-alert-moved>
+          Email alerts by text: set the number on <a className="underline" href="/admin/message-triggers?tab=alerts">Messages and Triggers, Owner Alerts</a>.
+        </p>
         {field("callbackCallerId", "Number Shown on Call-Backs", "What customers see when called back from the voicemail menu. Blank uses (845) 777-7585.")}
       </div>
       <fieldset className="space-y-2">

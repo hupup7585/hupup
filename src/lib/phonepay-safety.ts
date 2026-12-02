@@ -67,4 +67,4 @@ export async function blockHoursNow(): Promise<number> {
   return blockHoursOf((await getSettings()) as never);
 }
 
-export const SAFETY_PAGE_KEYS = ["phonePayEmailsOff", "phonePayBlockHours"];
+export const SAFETY_PAGE_KEYS = ["phonePayEmailsOff", "phonePayBlockHours", "phonePaySolaNoResultMinutes"];

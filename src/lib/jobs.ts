@@ -53,9 +53,9 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
     .where(and(eq(schema.jobRuns.name, name), eq(schema.jobRuns.ok, false), gte(schema.jobRuns.startedAt, new Date(startedAt.getTime() - 24 * 3600_000)), ne(schema.jobRuns.id, failed.id)))
     .limit(1)
     .catch(() => []);
-  // item 70: who is emailed is the Owner's choice (blank = the Owner's email)
+  // item 70: who is emailed is the Owner's choice (blank = the Owner's email); each goes through Owner alerts (item 37)
   for (const to of earlier.length ? [] : jobFailureEmails(st, config.adminEmail()))
-    await sendEmail(to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("job_failed", to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
   return null;
 }
 

@@ -141,6 +141,11 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneStreetMatchesMax: {
+    what: "After a caller types the first letters of the street on the keypad, the most streets the phone reads, each with its key (1 to 9; default 9). More matches than this: only the first ones are read, in A to Z order.",
+    where: "Callers giving a delivery address by phone, keypad street search.",
+    ifChanged: "Fewer or more streets are read to choose from.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
@@ -513,6 +518,10 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New orders use the new fee. Orders already placed keep the fee they were given. Sales tax is worked out on the fee too.",
     askAccountant: true,
   },
+  deliveryZoneList: { what: "The delivery zones from the Google map as a list: each one on or off (off = kept, but not used), the order (when a house is in two zones, the one with the Kiryas Joel prices wins, then the higher one on the list), and whether it uses the Kiryas Joel prices or the outside Kiryas Joel prices.", where: "Delivery settings > Delivery Prices by Map Area.", ifChanged: "The next price quoted (phone, website, New booking) follows the new list. Orders already made keep their price." },
+  deliveryMapUrl: { what: "The Google My Maps map the zone shapes come from. Empty = today's map.", where: "Delivery settings > Map, Line and Counties.", ifChanged: "The next Reload the map reads the new map. Your names, order and prices are kept for zones with the same name." },
+  zoneLineMeters: { what: "A house within this many meters of a zone line counts as on the line and gets the lower price. Today: 10.", where: "Delivery settings > Map, Line and Counties.", ifChanged: "Houses near a line are priced the new way from the next quote." },
+  deliveryCounties: { what: "Outside every zone, we deliver only to houses in these counties. Empty = Orange County, NY only (today).", where: "Delivery settings > Map, Line and Counties.", ifChanged: "A house outside every zone in a county not on the list is told we do not deliver there." },
   deliveryFeeAreaCents: {
     what: "The delivery fee for the nearby towns (for example Monroe and Highland Mills), in cents. 1500 means $15.00.",
     where: "Customers booking an address in a nearby town: phone order total, payment link, receipt and New booking.",
@@ -709,6 +718,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "Edited on the Music page. Blank means no music there.",
   },
+  emailLook: { what: "The look of every email: the main color (business name, links, bottom line), the button color, the line under the logo, the background around the email, the logo on or off and its size, and the text size.", where: "General Settings > Email Look.", ifChanged: "The next email that goes out has the new look. The words, the signature and the unsubscribe footer do not change." },
   emailSignature: {
     what: "The signature at the bottom of emails to customers. Blank uses the approved signature.",
     where: "Customers: every email from the business.",
@@ -725,6 +735,18 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "A higher number speaks names faster; a lower number slower. Allowed from 0.5 to 2.",
   },
   smsRepeatDays: { what: "When a customer texts a keyword that has an auto-reply and already got that same reply within this many days, the reply is not sent again; the text shows in their messages as \"ignored - repeat within 30 days\". Each reply can have its own time on the Text auto-replies page; this is the time for those that do not. STOP, HELP, START, UNSTOP and JOIN are always answered.", where: "Text auto-replies (incoming texts).", ifChanged: "Repeat keyword texts are answered again sooner or later." },
+  messageTemplates: { what: "The list on Messages and triggers > Templates: the order of the driver texts, which are turned off, and your own templates (their approved words and any draft waiting).", where: "The driver's list of texts on Deliveries; your own templates once a trigger sends them.", ifChanged: "Drivers see the new list on their next page. Only approved words are ever sent; a turned-off text is kept and can be turned on again." },
+  messageDates: { what: "For each text and email that has a date: the English date only (as today), or the English and the Hebrew date side by side.", where: "Messages and triggers > Dates.", ifChanged: "The next message of that kind shows the date that way. With the Hebrew date a text counts 70 characters per part instead of 160, so it can take more parts." },
+  ownerAlertRoutes: { what: "For each alert to the Owner (a delivery problem, a job that failed, a late payment and the others): on or off, by email, text or both, and which staff also get it; and the cell number that gets every info@ email by text.", where: "Messages and triggers > Owner alerts.", ifChanged: "The next alert goes the new way. Alerts about money always stay on and always keep the email to the Owner." },
+  messageTriggers: { what: "Your own triggers on Messages and triggers > Triggers: when a text or email should go out (for example the day before delivery), to whom, by text, email or both, with which of your templates, and after how long.", where: "Nothing yet: each one shows Needs Claude to connect until the code to send it is added.", ifChanged: "Nothing is sent by a trigger of your own until Claude connects it; the list is kept so it is ready." },
+  joinInviteOn: { what: "The JOIN invitation by text: one separate text per customer who gets order texts and is not on promotions, inviting them to reply JOIN. Off today.", where: "Sent by the every-3-hours job, only in the promo sending hours, once per customer.", ifChanged: "On: customers start getting the invitation (with the words saved on Campaigns). Off: no more invitations." },
+  promoStartHour: { what: "The earliest hour a promotional text goes out, in the customer's own time (8 AM today). It can be later, never earlier than 8 AM.", where: "Campaigns and every promotional text.", ifChanged: "A text before this hour waits until it." },
+  promoEndHour: { what: "The hour promotional texts stop, in the customer's own time (9 PM today). It can be earlier, never later than 9 PM.", where: "Campaigns and every promotional text.", ifChanged: "A text after this hour waits until the next morning." },
+  orderStopGapDays: { what: "The first order text a number gets ends with \"Reply STOP to opt out.\", and so does the first one after this many days without an order text.", where: "Order and payment texts to customers.", ifChanged: "The STOP line comes back sooner (fewer days) or later (more days). It is never left off the very first text." },
+  helpReplyText: { what: "The words sent when a customer texts HELP (or one of your extra HELP words). They must name Hup Up Attractions, the phone (845) 777-7585 and the email, and say how to stop. Empty = today's reply.", where: "The reply to HELP. Twilio answers the word HELP itself, so the same words must also be set in the Twilio Console (Needs Claude to connect).", ifChanged: "Your extra HELP words get the new reply at once; the word HELP gets it once the Twilio Console is set the same." },
+  extraStopWords: { what: "More words that mean STOP, one per line. A text that is only one of these words stops every text to that number, with the one opt-out confirmation.", where: "Texts customers send to the hotline.", ifChanged: "More (or fewer) words stop texts. STOP and the other standard words always work." },
+  extraHelpWords: { what: "More words that mean HELP, one per line. A text that is only one of these words gets the HELP reply.", where: "Texts customers send to the hotline.", ifChanged: "More (or fewer) words get the HELP reply. HELP and INFO always work." },
+  extraNopromoWords: { what: "More words that mean NOPROMO, one per line: promotions stop, order texts keep coming.", where: "Texts customers send to the hotline.", ifChanged: "More (or fewer) words stop promotions only." },
   smsCatalogRepeatDays: { what: "When a customer texts for the catalog and we already sent it to that number by text within this many days, it is not sent again (the text is logged in their messages).", where: "The catalog auto-reply on the Text auto-replies page.", ifChanged: "The catalog can be texted again sooner or later." },
   phoneExtraBalloonsOn: { what: "Turn this on to let phone callers add more than 12 balloons.", where: "The jumping balloons list on the phone (key 1).", ifChanged: "Off (the default): the phone offers its 12 balloons only; staff and the website can book every balloon. On: nothing changes yet, because the phone words for the 13th balloon and up still need Abraham's OK; they play only after he approves them." },
   payStartMinutes: { what: "When the customer starts paying on the payment link (presses the pay button), the hold restarts with this many minutes, so they can pay without pressure. It never makes the time shorter.", where: "Every payment link (phone and website).", ifChanged: "Customers get more or fewer minutes once they start paying." },
@@ -889,6 +911,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
   },
+  phonePaySolaNoResultMinutes: {
+    what: "When a caller is on Sola's payment line and Sola shows no result for this many minutes, we hang up the Sola line and the try counts as not gone through (3 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "Shorter brings a stuck caller back sooner; too short can cut off a caller who is slow to type the card. Sola is checked once more before anything is said.",
+  },
   phonePayEmailsOff: {
     what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
     where: "Owner emails about card payments by phone.",
@@ -898,6 +925,46 @@ const OTHER: Record<string, Explanation> = {
     what: "After Sola says a card was declined, how many seconds to wait before hanging up the Sola call.",
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
+  },
+  phoneOfferSecondDayOn: {
+    what: "On: after an item's price the phone offers the next day too (key 2), when that day is open and the item is free. Off: the offer is not made. The price stays as the price rules set it.",
+    where: "Callers booking an item by phone (Offers During the Call page).",
+    ifChanged: "Callers hear the second-day offer or not.",
+  },
+  phoneOfferLaserSetOn: {
+    what: "On: after a laser set is added the phone offers another set (key 9). Off: no offer.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "Callers hear the another-set offer or not.",
+  },
+  phoneOfferSecondOneOn: {
+    what: "On: after the first paddle boat is added the phone offers a second one (key 1) while another is free that date. Off: no offer.",
+    where: "Callers booking paddle boats by phone.",
+    ifChanged: "Callers hear the second-boat offer or not.",
+  },
+  phoneOfferOceanOn: {
+    what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferOceanRepeat: {
+    what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers booking several balloons hear the offer once or each time.",
+  },
+  phoneOfferLaserMaxSets: {
+    what: "The most laser sets the another-set offer goes up to on one booking (1 to 3; default 3). The third set is offered only while the half-price switch is on.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "The offer stops sooner (1: never offered).",
+  },
+  phoneOfferNearestBefore: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days before the date the phone searches (default 60; never before today).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "An earlier free date is found or not.",
+  },
+  phoneOfferNearestAfter: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days after the date the phone searches (default 90; never past the last date the phone books).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "A later free date is found or not.",
   },
   phonePayHoldLineOn: {
     what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",

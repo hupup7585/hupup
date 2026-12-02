@@ -129,7 +129,7 @@ async function lockBox(box: Box, now: Date, where: ReturnType<typeof and>) {
   const [locked] = await db.update(b).set({ wrongTries: 0, lockedUntil: until }).where(where).returning({ id: b.id });
   if (locked) await db.insert(schema.auditLog).values({ action: "voicemail.box_locked", entityType: "voicemail_box", entityId: String(box.id), after: { until: until.toISOString(), long } });
   if (locked && config.adminEmail())
-    await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail box ${box.boxNumber ?? box.id} locked`, `Voicemail box ${box.boxNumber ?? ""} (${box.name}) was locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day)` : `${VM_LOCK_MINUTES} minutes`} after ${VM_PIN_TRIES} wrong passwords on the phone. The Owner can unlock it in Admin > Voicemail by setting its password again.`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("locked", config.adminEmail(), `${BUSINESS_NAME}: voicemail box ${box.boxNumber ?? box.id} locked`, `Voicemail box ${box.boxNumber ?? ""} (${box.name}) was locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day)` : `${VM_LOCK_MINUTES} minutes`} after ${VM_PIN_TRIES} wrong passwords on the phone. The Owner can unlock it in Admin > Voicemail by setting its password again.`).catch(() => null);
 }
 
 export async function setBoxPin(boxId: number, pin: string) {

@@ -7,6 +7,7 @@
  * customer words are added. Written text says Shabbos (writtenShabbos).
  */
 import { rentalTimes } from "@/lib/rental-days";
+import { hebrewOn } from "@/lib/message-dates";
 import { messageDate } from "@/lib/dual-date";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
@@ -20,7 +21,7 @@ type Day = {
 };
 
 export type PaidSummaryDay = { orderId: number; eventDate: string; pickupDate: string; deliveryTime: string; pickupTime: string; address: string | null; items: string[] };
-export type PaidSummary = { number: string; days: PaidSummaryDay[]; paidCents: number; balanceCents: number; delivered: boolean; someoneHome: string | null };
+export type PaidSummary = { number: string; days: PaidSummaryDay[]; paidCents: number; balanceCents: number; delivered: boolean; someoneHome: string | null; /** new plan item 39: Hebrew date too */ hebrew?: boolean };
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -60,6 +61,7 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
     balanceCents: live.reduce((n, d) => n + Math.max(0, (d.order.totalCents ?? d.order.subtotalCents) - d.order.paidCents), 0),
     delivered,
     someoneHome: delivered ? DELIVERY_SOMEONE_HOME : null,
+    hebrew: hebrewOn("paid_summary", s?.messageDates),
   };
 }
 
@@ -68,9 +70,9 @@ export function paidSummaryText(s: PaidSummary): string {
   const out: string[] = [`Order #${s.number}`];
   for (const d of s.days) {
     for (const i of d.items) out.push(`Item: ${i}`);
-    out.push(`Delivery: ${messageDate(d.eventDate)}, ${d.deliveryTime}`);
+    out.push(`Delivery: ${messageDate(d.eventDate, s.hebrew === true)}, ${d.deliveryTime}`);
     if (d.address) out.push(d.address);
-    out.push(`Pickup: ${messageDate(d.pickupDate)}, ${d.pickupTime}`);
+    out.push(`Pickup: ${messageDate(d.pickupDate, s.hebrew === true)}, ${d.pickupTime}`);
   }
   out.push(`Paid: ${money(s.paidCents)}`);
   if (s.balanceCents > 0) out.push(`Total due: ${money(s.balanceCents)}`);
@@ -87,8 +89,8 @@ export function paidSummaryHtml(s: PaidSummary): string {
   const rows: string[] = [row("Order", `#${esc(s.number)}`)];
   for (const d of s.days) {
     for (const i of d.items) rows.push(row("Item", esc(i)));
-    rows.push(row("Delivery", `${esc(messageDate(d.eventDate))}, ${esc(d.deliveryTime)}${d.address ? `<br><span style="font-weight:400">${esc(d.address)}</span>` : ""}`));
-    rows.push(row("Pickup", `${esc(messageDate(d.pickupDate))}, ${esc(d.pickupTime)}`));
+    rows.push(row("Delivery", `${esc(messageDate(d.eventDate, s.hebrew === true))}, ${esc(d.deliveryTime)}${d.address ? `<br><span style="font-weight:400">${esc(d.address)}</span>` : ""}`));
+    rows.push(row("Pickup", `${esc(messageDate(d.pickupDate, s.hebrew === true))}, ${esc(d.pickupTime)}`));
   }
   rows.push(row("Paid", esc(money(s.paidCents))));
   if (s.balanceCents > 0) rows.push(row("Total due", esc(money(s.balanceCents))));

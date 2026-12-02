@@ -30,7 +30,8 @@ describe("double dates", () => {
     expect(messageDate("2026-11-08", true)).toBe("Sunday, Nov 8, 2026 / כ״ח חשון תשפ״ז");
     for (const f of ["src/lib/ivr/flow.ts", "src/app/admin/(app)/orders/actions.ts", "src/app/admin/(app)/pos/actions.ts", "src/lib/payment-result.ts"]) { // payment notices moved from the Sola webhook (shared with Stripe)
       const s = readFileSync(f, "utf8");
-      expect(s, f).toContain("messageDate(");
+      // new plan item 39 (Dec 2, 2026): each message reads its own choice (dateFor -> messageDate), English by default
+      expect(s, f).toMatch(/messageDate\(|dateFor\("/);
       expect(s, f).not.toMatch(/body: `[^`]*longDate\(|msg = `[^`]*longDate\(|details =\s*`[^`]*longDate\(/);
     }
   });

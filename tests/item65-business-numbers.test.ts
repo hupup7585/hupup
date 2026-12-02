@@ -34,10 +34,10 @@ describe("Item 65: business numbers", () => {
     const st = (await getSettings()) as unknown as Record<string, unknown>;
     expect(st.infoAlertPhone).toBe("+18455550199");
     expect(parseSharedNumbers(st.sharedNumbers)).toEqual([{ label: "Warehouse", number: "+18455550100" }]);
-    // the MORE text answers only the new alert phone
-    expect(await handleMoreRequest("+18457777585", "MORE")).toBe(false);
-    expect(await handleMoreRequest("+18455550199", "MORE")).toBe(true);
-    expect(sent).toContain("+18455550199");
+    // the info@ alert number moved to Messages and Triggers > Owner Alerts (item 37), one place: MORE follows that
+    expect(await handleMoreRequest("+18455550199", "MORE")).toBe(false);
+    expect(await handleMoreRequest("+18457777585", "MORE")).toBe(true);
+    expect(sent).toContain("+18457777585");
     expect((await undoBusinessNumbersAction()).ok).toBe(true);
     expect(await infoAlertPhone()).toBe("+18457777585");
   });
