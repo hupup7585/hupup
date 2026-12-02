@@ -237,7 +237,11 @@ export const SETTING_DEFAULTS = {
   deliveryPromoAreaCents: "1000",
   deliveryPromoOutsideCents: "",
   taxRatesByZone: "",
-  addedFees: "", // JSON list; empty = no offers of the Owner's own
+  addedFees: "",
+  // Item 52 (Abraham, Dec 2, 2026): Catalog, laser tag add-ons. "Only with a maze" (on = as before) and each add-on's
+  // own price with a maze and without one (JSON by item id; empty = as before)
+  laserAddonsMazeOnly: true,
+  laserAddonPriceRules: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.

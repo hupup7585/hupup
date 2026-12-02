@@ -618,6 +618,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/fees-actions.ts",
   "lib/fees-tax.ts"
  ],
+ "laserAddonsMazeOnly": [
+  "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
+  "app/admin/(app)/catalog/actions.ts",
+  "lib/laser-addon-rules.ts"
+ ],
+ "laserAddonPriceRules": [
+  "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
+  "app/admin/(app)/catalog/actions.ts",
+  "lib/laser-addon-rules.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -1316,6 +1326,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "itemTypes": [
+  "app/admin/(app)/catalog/page.tsx",
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
   "app/admin/(app)/pos/PosForm.tsx",
