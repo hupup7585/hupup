@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 
 /* Deep check Nov 29 08:58 D21: the pay link never opens before Rabbeinu Tam (Abraham, Nov 28, 2026, 11:05 PM "only from
    the shkiah till the rabbanu tam"), also when Admin's reopen time is set to tzeis. Before the fix the link opened at
@@ -12,6 +12,8 @@ vi.mock("@/lib/db", async () => {
 import { saveSetting } from "@/lib/settings";
 import { calendarDefaults, sunsetOn } from "@/lib/jewish-calendar";
 import { paymentsClosed } from "@/lib/payments-closed";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 describe("D21: Rabbeinu Tam guard on the pay link", () => {
   const rt = new Date(sunsetOn("2026-12-12", calendarDefaults()).getTime() + 72 * 60_000);

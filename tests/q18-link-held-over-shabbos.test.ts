@@ -27,6 +27,8 @@ import { releaseExpired } from "@/lib/orders";
 import { saveSetting } from "@/lib/settings";
 import { readFileSync } from "node:fs";
 import { agreeAndPayAction } from "@/app/pay/[orderId]/actions";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const at = (iso: string) => {
   vi.setSystemTime(new Date(iso));

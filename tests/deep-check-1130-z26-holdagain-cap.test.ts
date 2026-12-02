@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 
 /* Deep check Nov 30 03:00, Z26: "Check availability again" on the payment link held the items again for the full link
  * hold even inside the one hour after Shabbes, so the hold ran past {end} (the other timer steps were capped by Y2). */
@@ -14,6 +14,8 @@ import { db, schema } from "@/lib/db";
 import { holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { erevCandleLighting } from "@/lib/jewish-calendar";
 import { holdAgain } from "@/lib/late-payment";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 

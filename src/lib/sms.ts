@@ -1,3 +1,4 @@
+import { cutoffMinutesBeforeCandles } from "@/lib/closing-line";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { staffPause } from "@/lib/staff-pause";
 import { bookingLock } from "@/lib/jewish-calendar";
@@ -79,8 +80,10 @@ export function inMarketingHours(to: string, now = new Date(), customerTimeZone?
  * queue at its own pace, so the last texts reached customers on Shabbos.
  */
 function promoCutoff(now: Date): boolean {
-  const mins = Number((calendarCache?.s as { phoneCutoffMinutes?: string } | undefined)?.phoneCutoffMinutes ?? 15);
-  return smsBookingLock(new Date(now.getTime() + (Number.isFinite(mins) && mins > 0 ? mins : 15) * 60_000)).locked;
+  // the phone's own cut-off (closing line, Abraham, Dec 1, 2026), but never later than 15 minutes before candle
+  // lighting: Twilio sends its queue at its own pace (E10), so promotions keep their margin before Shabbos
+  const mins = Math.max(15, calendarCache?.s ? cutoffMinutesBeforeCandles(calendarCache.s as never) : 15);
+  return smsBookingLock(new Date(now.getTime() + mins * 60_000)).locked;
 }
 
 /** Shabbes or Yom Tov right now (from candle lighting until the hotline opens again after). */

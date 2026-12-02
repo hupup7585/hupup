@@ -33,6 +33,8 @@ import { seedPhoneCatalog } from "./helpers/phone-catalog";
 import { SHABBES_EXTRA_MINUTES, bookingLock, erevCandleLighting } from "@/lib/jewish-calendar";
 import { payToken } from "@/lib/rental-terms";
 import { orderNumber } from "@/lib/orders";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const FRIDAY = "2026-12-04";
 const NOON = new Date("2026-12-04T17:00:00Z"); // Friday 12:00 PM New York

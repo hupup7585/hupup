@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 
 /*
  * Abraham's Shabbes window (Nov 29, 2026): a link refused for Shabbes "will open again right after Shabbes ... and stay
@@ -17,6 +17,8 @@ import { db, schema } from "@/lib/db";
 import { holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { SHABBES_EXTRA_MINUTES, bookingLock, erevCandleLighting } from "@/lib/jewish-calendar";
 import { addMinutesToHold, holdAfterDecline, holdForCardPage, keepHoldWhileActive, linkExpired } from "@/lib/late-payment";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 function week(friday: string) {

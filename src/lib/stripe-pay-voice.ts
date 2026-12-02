@@ -283,7 +283,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       const { bookingCutoff } = await import("@/lib/jewish-calendar");
       const { calendarNow } = await import("@/lib/clock");
       const st = await (await import("@/lib/settings")).getSettings();
-      if (bookingCutoff(calendarNow(), st as never, Number(st.phoneCutoffMinutes ?? 15)).cut) {
+      if (bookingCutoff(calendarNow(), st as never, (await import("@/lib/closing-line")).cutoffMinutesBeforeCandles(st as never)).cut) {
         vr.hangup();
         return vr.toString();
       }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
  * Deep check Nov 30 03:00 Z1: "Paid after Shabbes cut-off" flagged days that were paid BEFORE the cut-off. A 2-day
@@ -24,6 +24,8 @@ import { db, schema } from "@/lib/db";
 import { processSolaNotice } from "@/lib/sola-notice";
 import { orderNumber } from "@/lib/orders";
 import { erevCandleLighting } from "@/lib/jewish-calendar";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes);
 
 afterEach(() => vi.useRealTimers());
 const etString = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(",", "");

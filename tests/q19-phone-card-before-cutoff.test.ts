@@ -25,6 +25,8 @@ import { cardPayStopsSoon } from "@/lib/payments-closed";
 import { holdAfterDecline } from "@/lib/late-payment";
 import { flagPhonePaidAfterCutoff, PAID_AFTER_CUTOFF_REASON } from "@/lib/paid-after-cutoff";
 import { PROMPTS, promptWaiting } from "@/lib/ivr/prompts";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const at = (iso: string) => {
   vi.setSystemTime(new Date(iso));
