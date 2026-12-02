@@ -669,6 +669,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card.",
     ifChanged: "After this many, the caller is only offered a payment link. Protects against card testing.",
   },
+  phonePayBlockHours: {
+    what: "How many hours back the calls with card tries from one phone number are counted for the card block (24 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
+  },
+  phonePayEmailsOff: {
+    what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
+    where: "Owner emails about card payments by phone.",
+    ifChanged: "The emails turned off are no longer sent; nothing changes for callers.",
+  },
   phonePayDeclineHangupSeconds: {
     what: "After Sola says a card was declined, how many seconds to wait before hanging up the Sola call.",
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",

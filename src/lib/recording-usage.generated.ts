@@ -543,10 +543,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/vmail.ts"
  ],
  "email_failed_pay_now": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts"
  ],
- "email_skip": [],
- "email_unclear": [],
+ "email_skip": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx"
+ ],
+ "email_unclear": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx"
+ ],
  "field_trouble": [
   "lib/ivr/flow.ts"
  ],

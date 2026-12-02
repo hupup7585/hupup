@@ -496,6 +496,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-watch.ts"
  ],
+ "phonePayBlockHours": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-safety.ts"
+ ],
+ "phonePayEmailsOff": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-safety.ts"
+ ],
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
