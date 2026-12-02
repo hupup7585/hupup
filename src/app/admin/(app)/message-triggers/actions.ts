@@ -7,6 +7,8 @@ import { ConfigError } from "@/lib/config-versions";
 import { publishNow, undoNow } from "@/lib/setting-publish";
 import { msgQuery } from "@/lib/url-message";
 import { TEMPLATES_KEY, applyTemplateOp, loadTemplates, type TemplateOp } from "@/lib/message-templates";
+import { MESSAGE_DATES_KEY, MESSAGE_DATE_LIST, parseMessageDates } from "@/lib/message-dates";
+import { ALERTS_KEY, applyAlertOp, loadAlerts, type Via } from "@/lib/owner-alert-routes";
 import { NEW_EVENTS, TRIGGERS_KEY, applyTriggerOp, loadTriggers, type Channel, type CustomTrigger, type TriggerOp } from "@/lib/message-triggers";
 
 /**
@@ -116,4 +118,60 @@ export async function moveTriggerAction(f: FormData) {
 }
 export async function undoTriggersAction() {
   await run("triggers", "", (u) => undoNow(TRIGGERS_KEY, u), "The triggers from before the last change are back.");
+}
+
+/* Text rules (new plan item 35): only these settings can be saved from this tab; each is checked by its own rule */
+const RULE_KEYS = ["orderStopGapDays", "smsCatalogRepeatDays", "helpReplyText", "extraStopWords", "extraHelpWords", "extraNopromoWords"];
+export async function saveRuleAction(f: FormData) {
+  const key = str(f, "key");
+  await run("rules", key, async (u) => {
+    if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");
+    await publishNow(key, str(f, "value").trim(), u, "Changed on Messages and triggers > Text rules");
+  }, "Saved. It works from the next text.");
+}
+export async function undoRuleAction(f: FormData) {
+  const key = str(f, "key");
+  await run("rules", key, async (u) => {
+    if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");
+    await undoNow(key, u);
+  }, "The value from before the last change is back.");
+}
+
+/* Owner alerts (new plan item 37) */
+export async function saveAlertAction(f: FormData) {
+  const id = str(f, "id");
+  const via = str(f, "via");
+  const staff = f.getAll("staff").map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0);
+  await run("alerts", id, async (u) => {
+    const r = applyAlertOp(await loadAlerts(), { op: "set", id, route: { on: f.get("on") === "on", via: (["email", "text", "both"].includes(via) ? via : "email") as Via, staff } });
+    if (!r.ok) throw new ConfigError(r.error);
+    await publishNow(ALERTS_KEY, JSON.stringify(r.value), u, "Owner alert changed");
+  }, "Saved. The next alert goes this way.");
+}
+export async function saveInfoPhoneAction(f: FormData) {
+  const raw = str(f, "phone").trim();
+  const { toE164 } = await import("@/lib/phone");
+  const phone = raw ? (toE164(raw) ?? raw) : "";
+  await run("alerts", "info-phone", async (u) => {
+    const r = applyAlertOp(await loadAlerts(), { op: "infoPhone", phone });
+    if (!r.ok) throw new ConfigError(r.error);
+    await publishNow(ALERTS_KEY, JSON.stringify(r.value), u, "Number for info@ texts changed");
+  }, "Saved. info@ emails are texted to this number, and MORE works only from it.");
+}
+export async function undoAlertsAction() {
+  await run("alerts", "", (u) => undoNow(ALERTS_KEY, u), "The alerts from before the last change are back.");
+}
+
+/* Dates in texts and emails (new plan item 39) */
+export async function saveMessageDatesAction(f: FormData) {
+  const v: Record<string, string> = {};
+  for (const m of MESSAGE_DATE_LIST) if (f.get(m.id) === "both") v[m.id] = "both";
+  await run("dates", "", async (u) => {
+    const r = parseMessageDates(JSON.stringify(v));
+    if (!r.ok) throw new ConfigError(r.error);
+    await publishNow(MESSAGE_DATES_KEY, Object.keys(r.value).length ? JSON.stringify(r.value) : "", u, "Dates in messages changed");
+  }, "Saved. The next messages show the dates this way.");
+}
+export async function undoMessageDatesAction() {
+  await run("dates", "", (u) => undoNow(MESSAGE_DATES_KEY, u), "The dates from before the last change are back.");
 }

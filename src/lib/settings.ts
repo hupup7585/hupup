@@ -53,6 +53,13 @@ export const SETTING_DEFAULTS = {
    *  value). While the setting still equals it, the whole recording plays; filled in automatically */
   recordingValues: "{}",
   deliveryFeeAreaCents: "1500",
+  /** New plan item 57 (Dec 2, 2026), Delivery settings: zones on or off, their order and prices (JSON,
+   *  src/lib/delivery-zone-list.ts); the map link (empty = today's map); how close to a zone line counts as on it
+   *  (meters); the counties served outside every zone (Census codes, empty = Orange County, NY only). Empty = today. */
+  deliveryZoneList: "",
+  deliveryMapUrl: "",
+  zoneLineMeters: "10",
+  deliveryCounties: "",
   /** Anywhere else in Orange County (outside every colored area on the map), Owner-editable (Abraham, Nov 17, 2026). */
   deliveryFeeOutsideCents: "2000",
   /**
@@ -81,6 +88,8 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicOn: false,
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
+  /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */
+  emailLook: "",
   // Catalog email (Abraham, Nov 17, 2026): the catalog's name (added to the subject) and attach the PDF automatically
   catalogName: "",
   // Mailing address at the bottom of promotional emails (Abraham will give it; blank until then)
@@ -157,6 +166,23 @@ export const SETTING_DEFAULTS = {
   messageTemplates: "",
   /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
   messageTriggers: "",
+  /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
+  orderStopGapDays: "30",
+  helpReplyText: "",
+  extraStopWords: "",
+  extraHelpWords: "",
+  extraNopromoWords: "",
+  /** New plan item 36 (Dec 2, 2026), Campaigns: the JOIN invitation switch (off, as today) and the promo sending hours
+   *  (8 AM to 9 PM today; never wider: src/lib/area-code-tz.ts) */
+  joinInviteOn: false,
+  /** New plan item 37 (Dec 2, 2026): Messages and triggers > Owner alerts (JSON, src/lib/owner-alert-routes.ts). Empty
+   *  = today: every alert on, by email to the Owner; info@ texts to (845) 777-7585. */
+  ownerAlertRoutes: "",
+  /** New plan item 39 (Dec 2, 2026): per message, the English date or English and Hebrew (JSON, src/lib/message-dates.ts).
+   *  Empty = English everywhere, as today. */
+  messageDates: "",
+  promoStartHour: "8",
+  promoEndHour: "21",
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",

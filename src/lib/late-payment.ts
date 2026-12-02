@@ -546,7 +546,7 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
   const num = orderNumber(orderId);
   const to = config.adminEmail();
   if (to && !ownLateEmail.has(orderId))
-    await sendEmail(
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("late_payment", 
       to,
       stillFree ? `Hup Up Attractions: late payment on order #${num} (confirmed)` : `Hup Up Attractions: late payment on order #${num} needs staff attention`,
       `A payment of $${(cents / 100).toFixed(2)} (${method}) arrived after the hold on order #${num} had ended.\n\n` +

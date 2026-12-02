@@ -56,7 +56,7 @@ export async function alertSharedPhoneOrder(input: { phone: string | null; name:
     `Orders: ${config.baseUrl()}/admin/orders`,
   ].join("\n");
   let sent = 0;
-  if (config.adminEmail() && (await sendEmail(config.adminEmail(), subject, body)).sent) sent++;
+  if (config.adminEmail() && (await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("shared_number", config.adminEmail(), subject, body)).sent) sent++;
   if (config.adminPhone() && textingActive()) {
     const text = `${BUSINESS_NAME}: order from the shared number ${formatPhone(phone)}.${input.chosen ? ` Caller chose ${input.chosen}.` : ""} ${who}, ${input.address?.trim() || "no address yet"}. ${dates.join("; ")}.`;
     if ((await sendSms(config.adminPhone(), text, { kind: "system", event: "owner_alert" })).sent) sent++;

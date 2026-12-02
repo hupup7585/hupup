@@ -139,6 +139,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts",
   "lib/pricing.ts"
  ],
+ "deliveryZoneList": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts",
+  "lib/delivery-zone-list.ts"
+ ],
+ "deliveryMapUrl": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
+ "zoneLineMeters": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
+ "deliveryCounties": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
  "deliveryFeeOutsideCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
@@ -193,6 +214,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailSignature": [
   "app/admin/(app)/settings/email-actions.ts",
   "app/admin/(app)/settings/page.tsx",
+  "lib/notify.ts"
+ ],
+ "emailLook": [
+  "app/admin/(app)/settings/page.tsx",
+  "lib/email-look.ts",
   "lib/notify.ts"
  ],
  "catalogName": [
@@ -335,13 +361,68 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-auto-replies.ts"
  ],
  "smsCatalogRepeatDays": [
-  "lib/sms-auto-replies.ts"
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms-auto-replies.ts",
+  "lib/text-rules.ts"
  ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
  "messageTriggers": [
   "lib/message-triggers.ts"
+ ],
+ "orderStopGapDays": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms.ts",
+  "lib/text-rules.ts"
+ ],
+ "helpReplyText": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/sms-inbound.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraStopWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraHelpWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
+ ],
+ "extraNopromoWords": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "app/admin/(app)/message-triggers/actions.ts",
+  "lib/text-rules.ts"
+ ],
+ "joinInviteOn": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/feature-switches.ts",
+  "lib/join-invite.ts"
+ ],
+ "ownerAlertRoutes": [
+  "lib/owner-alert-routes.ts"
+ ],
+ "messageDates": [
+  "app/admin/(app)/message-triggers/DatesTab.tsx",
+  "lib/feature-switches.ts",
+  "lib/message-dates.ts",
+  "lib/paid-summary.ts"
+ ],
+ "promoStartHour": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/sms.ts"
+ ],
+ "promoEndHour": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/sms.ts"
  ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
@@ -1193,6 +1274,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/staff-mutze.ts"
  ],
  "promosPerYear": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
   "lib/campaigns.ts",
   "lib/promo-limit.ts",
   "lib/sms.ts"

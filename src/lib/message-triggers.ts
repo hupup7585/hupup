@@ -26,7 +26,7 @@ export const BUILTIN_TRIGGERS: BuiltinTrigger[] = [
   { id: "incoming_text_email", event: "A text comes in to the hotline", who: "Owner", channel: "email", template: "Email copy of the text", delay: "Right away", switchKey: "incomingTextEmail", switchPage: "/admin/voicemail" },
   { id: "incoming_text_copy", event: "A text comes in to the hotline", who: "Owner's cell", channel: "text", template: "Copy of the text", delay: "Right away", switchKey: "smsForwardEnabled", switchPage: "/admin/phone/settings" },
   { id: "shared_number", event: "A phone number shared by two customers is used", who: "Owner", channel: "email", template: "Shared number alert", delay: "Right away", locked: "it protects which customer an order and payment belong to" },
-  { id: "info_email_text", event: "An email comes in to info@", who: "Owner's cell (845) 777-7585", channel: "text", template: "info@ email texted to the Owner (MORE sends up to 6 texts)", delay: "Right away" },
+  { id: "info_email_text", event: "An email comes in to info@", who: "Owner's cell (845) 777-7585, or the number set on Owner Alerts", channel: "text", template: "info@ email texted to the Owner (MORE sends up to 6 texts)", delay: "Right away", switchPage: "/admin/message-triggers?tab=alerts\u0023info-phone" },
   { id: "owner_paid_order", event: "An order is paid", who: "Owner (ADMIN_PHONE and ADMIN_EMAIL)", channel: "both", template: "New paid order text and order details email", delay: "Right away", locked: "the business must know about every paid order" },
   { id: "stop_reply", event: "A customer texts STOP", who: "Customer", channel: "text", template: "The single opt-out confirmation", delay: "Right away", locked: "the law: STOP always stops texts, with one confirmation" },
 ];

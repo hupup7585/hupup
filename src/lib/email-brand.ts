@@ -19,21 +19,19 @@ export const EMAIL_BUSINESS_NAME = "Hup Up Attractions Inc.";
 /** The full-color logo (transparent PNG, 320 px wide), shown 140 px wide: sharp on retina screens. */
 export const EMAIL_LOGO_PATH = "/brand/hupup-logo-320.png";
 
-// Abraham, Nov 17, 2026 ("make the email look professional"): colors and sizes
-const NAVY = "#123D73";
-/** The website's light blue (src/lib/theme.ts sky), with deep blue text on it, as on the website (Abraham, Nov 24, 2026). */
-const SKY = "#8CCBFF";
-const YELLOW = "#FFD84D";
-const PAGE = "#F4F7FB";
+// Abraham, Nov 17, 2026 ("make the email look professional"): colors and sizes. Since new plan item 38 (Dec 2, 2026)
+// the colors, logo and text size come from General Settings > Email look; EMAIL_LOOK_DEFAULT keeps today's values
+// (navy #123D73, the website's light blue #8CCBFF for buttons (Nov 24), the yellow line #FFD84D, page #F4F7FB).
 const TEXT = "#222222";
 const GRAY = "#555555";
 const DIVIDER = "#E3E8EF";
 const FONT = "Arial, Helvetica, sans-serif";
+import { EMAIL_LOOK_DEFAULT, type EmailLook } from "@/lib/email-look";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Phone numbers, email addresses and web addresses become tappable links, navy, no underline. */
-function linkify(line: string): string {
+function linkify(line: string, NAVY: string): string {
   return esc(line).replace(
     /(\(\d{3}\)\s?\d{3}-\d{4})|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})|((?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:com|net|org)(?:\/[^\s|]*)?)/gi,
     (m, phone: string | undefined, email: string | undefined) => {
@@ -44,7 +42,7 @@ function linkify(line: string): string {
 }
 
 /** The signature: "Thanks!" regular, the business name bold navy, the services line gray 14 px, contacts navy links. */
-function signatureHtml(signature: string): string {
+function signatureHtml(signature: string, NAVY: string): string {
   return signature
     .split("\n")
     .map((raw) => {
@@ -52,7 +50,7 @@ function signatureHtml(signature: string): string {
       if (!line) return `<div style="height:12px;line-height:12px;font-size:12px">&nbsp;</div>`;
       if (/^hup up attractions( inc\.?)?$/i.test(line)) return `<div style="font-size:16px;font-weight:700;color:${NAVY};line-height:1.6">${esc(line)}</div>`;
       if (line.toLowerCase() === EMAIL_TAGLINE.toLowerCase()) return `<div style="font-size:13px;font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">${esc(line)}</div>`;
-      const linked = linkify(line);
+      const linked = linkify(line, NAVY);
       // Contact line: a little room around each "|" (Abraham's mock-up)
       if (linked !== esc(line)) return `<div style="font-size:14px;line-height:1.7;color:${NAVY}">${linked.replace(/ \| /g, " &nbsp;|&nbsp; ")}</div>`;
       if (/^thanks!?$/i.test(line)) return `<div style="font-size:16px;line-height:1.6;color:${TEXT}">${esc(line)}</div>`;
@@ -67,7 +65,9 @@ export function withoutThanks(signature: string): string {
 }
 
 /** The email in both forms: HTML (logo header, message, signature) and plain text (message, then the signature). */
-export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null }): { html: string; text: string } {
+export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; look?: EmailLook | null }): { html: string; text: string } {
+  const look = opts.look ?? EMAIL_LOOK_DEFAULT;
+  const { navy: NAVY, button: SKY, topLine: YELLOW, page: PAGE } = look;
   // No "Thanks!" on any email (Abraham, Nov 18, 2026), also when an older saved signature still starts with it
   const signature = withoutThanks((opts.signature ?? "").trim() || EMAIL_SIGNATURE_DEFAULT);
   const body = text.trim();
@@ -95,15 +95,15 @@ export function brandedEmail(text: string, opts: { baseUrl: string; signature?: 
 <table role="presentation" class="hu-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;box-shadow:0 2px 10px rgba(18,61,115,0.08);overflow:hidden;font-family:${FONT}">
 <tr><td class="hu-pad" style="padding:28px 32px">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
-<td class="hu-logo-cell" style="vertical-align:middle;width:140px"><img class="hu-logo" src="${logo}" width="140" alt="Hup Up Attractions" style="display:block;border:0;width:140px;height:auto"></td>
-<td class="hu-name" style="vertical-align:middle;padding-left:20px;font-family:${FONT};font-size:22px;font-weight:700;color:${NAVY};line-height:1.3">${EMAIL_BUSINESS_NAME}</td>
+${look.logoOn ? `<td class="hu-logo-cell" style="vertical-align:middle;width:${look.logoWidth}px"><img class="hu-logo" src="${logo}" width="${look.logoWidth}" alt="Hup Up Attractions" style="display:block;border:0;width:${look.logoWidth}px;height:auto"></td>
+` : ""}<td class="hu-name" style="vertical-align:middle;padding-left:${look.logoOn ? 20 : 0}px;font-family:${FONT};font-size:22px;font-weight:700;color:${NAVY};line-height:1.3">${EMAIL_BUSINESS_NAME}</td>
 </tr></table>
 </td></tr>
 <tr><td style="height:4px;background:${YELLOW};font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td class="hu-pad hu-body" style="padding:32px 32px 14px 32px;font-family:${FONT};font-size:16px;line-height:1.6;color:${TEXT}">${bodyHtml}</td></tr>
+<tr><td class="hu-pad hu-body" style="padding:32px 32px 14px 32px;font-family:${FONT};font-size:${look.fontSize}px;line-height:1.6;color:${TEXT}">${bodyHtml}</td></tr>
 ${buttonHtml}
 <tr><td class="hu-pad" style="padding:0 32px"><div style="border-top:1px solid ${DIVIDER};font-size:0;line-height:0">&nbsp;</div></td></tr>
-<tr><td class="hu-pad" style="padding:22px 32px 30px 32px;font-family:${FONT}">${signatureHtml(signature)}</td></tr>
+<tr><td class="hu-pad" style="padding:22px 32px 30px 32px;font-family:${FONT}">${signatureHtml(signature, NAVY)}</td></tr>
 ${promoHtml}
 <tr><td style="height:4px;background:${NAVY};font-size:0;line-height:0">&nbsp;</td></tr>
 </table>

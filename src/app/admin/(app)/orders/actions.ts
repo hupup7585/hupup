@@ -18,7 +18,7 @@ import { payPageLink } from "@/lib/rental-terms";
 import { sendOrderText } from "@/lib/notify";
 import { parseMoneyToCents } from "@/lib/money";
 import { BUSINESS_NAME } from "@/lib/config";
-import { dualDate, messageDate } from "@/lib/dual-date";
+import { dualDate } from "@/lib/dual-date";
 import { linkHoldMinutes } from "@/lib/settings";
 
 class NoLongerFree extends Error {}
@@ -241,7 +241,8 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     body: await (async () => {
       const { loadWords, word } = await import("@/lib/customer-words");
       await loadWords();
-      return word("paylinktext.orderPage", { number: orderNumber(orderId), date: messageDate(full.order.eventDate), amount: (dueAll / 100).toFixed(2), link });
+      const dateOf = await (await import("@/lib/message-dates")).dateFor("staff_pay_link");
+      return word("paylinktext.orderPage", { number: orderNumber(orderId), date: dateOf(full.order.eventDate), amount: (dueAll / 100).toFixed(2), link });
     })(),
     orderId,
     customerId: full.customer?.id,

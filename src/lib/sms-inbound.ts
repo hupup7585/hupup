@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { formatPhone, toE164 } from "@/lib/phone";
 import { LIVE_PUBLIC_EMAIL, NEW_EMAIL_LIVE, NEW_PUBLIC_EMAIL } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
+import { extraKeywords, type ExtraKeywords } from "@/lib/text-rules";
 import { emailIncomingText } from "@/lib/owner-alerts";
 import { CUT_OFF_GUESS, cancelQueuedMessages, cancelQueuedPromotions, sendMessage } from "@/lib/sms";
 import { TRANSACTIONAL_CONFIRMATION_SMS } from "@/lib/sms-consent";
@@ -43,7 +44,7 @@ const WRONG_NUMBER = /^(?:(?:SORRY|HI|HELLO|PLEASE)\s+)*(?:THIS IS (?:THE |A )?)
  * opt-out word inside a short message. `exact` is false for the phrase case: Twilio's carrier-level opt-out
  * only reacts to exact keywords, so the app must block and confirm those itself.
  */
-export function detectKeywordDetail(body: string, v2 = smsTermsV2Active()): { keyword: Keyword; exact: boolean } {
+export function detectKeywordDetail(body: string, v2 = smsTermsV2Active(), extra?: ExtraKeywords): { keyword: Keyword; exact: boolean } {
   const w = body.trim().toUpperCase().replace(/[^A-Z]/g, "");
   if (STOP_WORDS.includes(w)) return { keyword: "stop", exact: true };
   // SMS Terms v2 (section 7): a reply of WRONG NUMBER removes the number, like STOP. Twilio doesn't treat it as a
@@ -54,6 +55,11 @@ export function detectKeywordDetail(body: string, v2 = smsTermsV2Active()): { ke
   if (HELP_WORDS.includes(w)) return { keyword: "help", exact: true };
   if (NOPROMO_WORDS.includes(w)) return { keyword: "nopromo", exact: true };
   if (v2 && JOIN_WORDS.includes(w)) return { keyword: "join", exact: true };
+  // New plan item 35 (Dec 2, 2026): the Owner's extra words (Messages and triggers > Text rules). Twilio does not know
+  // them, so they are never "exact": the app blocks and confirms a STOP word, and answers a HELP word, itself.
+  if (extra?.stop.includes(w)) return { keyword: "stop", exact: false };
+  if (extra?.help.includes(w)) return { keyword: "help", exact: false };
+  if (extra?.nopromo.includes(w)) return { keyword: "nopromo", exact: false };
   const words = body.toUpperCase().replace(/\bOPT[\s-]+(?:ME[\s-]+)?OUT\b/g, "OPTOUT").replace(/[^A-Z\s]/g, " ").split(/\s+/).filter(Boolean);
   const joined = words.join(" ").replace(/\bDON T\b/g, "DONT");
   // Abraham, Nov 16, 2026: only a clear request to stop all texts stops everything...
@@ -126,7 +132,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     [customer] = await db.insert(schema.customers).values({ phone: from, name: null }).returning();
   }
 
-  const { keyword, exact } = detectKeywordDetail(text);
+  const { keyword, exact } = detectKeywordDetail(text, undefined, await extraKeywords());
   const [row] = resume ? [resume] : await db
     .insert(schema.messages)
     .values({
@@ -219,8 +225,9 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         if (!c.smsOptOut) reply = NOPROMO_CONFIRMATION;
       } else if (keyword === "help") {
         // Always answered (SMS Terms): identifies Hup Up Attractions and gives the support phone and email.
-        // Twilio Advanced Opt-Out answers HELP with the approved text (Abraham, Nov 16, 2026): one reply only
-        reply = null;
+        // Twilio Advanced Opt-Out answers HELP with the approved text (Abraham, Nov 16, 2026): one reply only.
+        // New plan item 35: one of the Owner's extra HELP words (not exact) is answered by the app (Twilio does not know it)
+        reply = exact ? null : helpReply(settings.helpReplyText);
       }
     });
   }
@@ -229,7 +236,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     try {
       await db
         .insert(schema.messages)
-        .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null });
+        .values({ direction: "out", fromNumber: body.To ?? process.env.TWILIO_PHONE_NUMBER ?? null, toNumber: from, contactPhone: from, body: reply, mediaUrls: [], kind: "system", event: keyword === "nopromo" ? "nopromo_confirmation" : keyword === "help" ? "help_reply" : "opt_out_confirmation", status: "replied", customerId: customer?.id ?? null });
     } catch (e) {
       console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
     }
