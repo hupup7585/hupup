@@ -169,7 +169,7 @@ function OfferForm({ o, cats, kindLabel }: { o?: CustomOffer; cats: { id: number
       <label className="block"><span className="label">Combine with Other Discounts</span>
         <select name="combine" defaultValue={o?.combine ? "yes" : "no"} className="input"><option value="no">No: The Bigger Saving Wins</option><option value="yes">Yes: Adds on Top</option></select>
       </label>
-      <label className="flex items-center gap-2 self-end"><input type="checkbox" name="on" defaultChecked={o ? o.on : false} /> <span className="font-semibold">On</span></label>
+      <div className="flex items-center gap-2 self-end"><Segmented name="on" defaultOn={o ? o.on : false} ariaLabel="Offer on" /> <span className="font-semibold">On</span></div>
       <label className="block sm:col-span-2"><span className="label">The Blocks Can&rsquo;t Say It? Describe It Here</span><textarea name="needsClaude" rows={2} maxLength={500} defaultValue={o?.needsClaude ?? ""} className="input" /><span className="text-xs text-muted">Filled in: saved as &ldquo;Needs Claude to connect&rdquo; and it does not apply until Claude connects it.</span></label>
       <div className="sm:col-span-2"><button className="btn-dark w-fit">{o ? "Save Offer" : "Add Offer"}</button></div>
     </form>
