@@ -33,19 +33,21 @@ describe("text updates page after signing up (Abraham, Nov 30, 12:29 AM)", () =>
   });
 
   it("after a sign-up the page shows exactly those two lines, and none of the old ones", () => {
-    for (const state of [{ ok: true, promo: true }, { ok: true, orders: true }, { ok: true, orders: true, promo: true }]) {
+    // Abraham, Nov 30, 2026, 10:16 PM ET (phone check): promotions joined shows his new line instead (tests/signup-phone-check)
+    for (const state of [{ ok: true, orders: true }, { ok: true, orders: true, alreadyPromo: true }]) {
       const html = page(state, { title: TITLE, line: LINE });
       expect(html).toContain(`data-signup-done-title="true">${TITLE}</p>`);
       expect(html).toContain(`data-signup-done-line="true">${LINE}</p>`);
       for (const old of ["you’re signed up", "We just texted you", "Almost done", "Check your phone"]) expect(html).not.toContain(old);
     }
-    expect(page({ ok: true, promo: true })).toContain(TITLE); // the form's own fallback is the same words
+    expect(page({ ok: true, orders: true })).toContain(TITLE); // the form's own fallback is the same words
+    expect(page({ ok: true, promo: true, verified: true }, { title: TITLE, line: LINE })).toContain("Your phone number has successfully joined our promos.");
   });
 
   it("the page uses the words published in Admin", () => {
     const w = siteWordsFrom({ siteSignupDoneTitle: "Thank you for signing up.", siteSignupDoneLine: "Your confirmation text is on its way." });
     expect(w).toMatchObject({ signupDoneTitle: "Thank you for signing up.", signupDoneLine: "Your confirmation text is on its way." });
-    const html = page({ ok: true, promo: true }, { title: w.signupDoneTitle, line: w.signupDoneLine });
+    const html = page({ ok: true, orders: true }, { title: w.signupDoneTitle, line: w.signupDoneLine });
     expect(html).toContain("Thank you for signing up.");
     expect(html).not.toContain(TITLE);
     expect(readFileSync("src/app/text-alerts/page.tsx", "utf8")).toContain("done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }}");

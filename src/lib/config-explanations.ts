@@ -940,6 +940,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
   },
+  siteSignupJoinedLine: {
+    what: "The line a visitor sees after typing the right code from our text, when the number has joined the promotional texts (now \"Your phone number has successfully joined our promos.\").",
+    where: "Website visitors, on the home page (Stay Informed) and the Get Text Updates page (/text-alerts), right after they type the right code.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved line (Nov 30, 2026); Undo puts back the version before.",
+  },
   siteTextUpdatesHeading: {
     what: "The big heading at the top of the Get Text Updates page (now \"Get Text Updates\"). Shown in Title Case.",
     where: "Website visitors on the Get Text Updates page (/text-alerts).",

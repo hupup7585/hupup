@@ -66,7 +66,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
     { section: "Stay Informed (bottom of the home page)", items: [p("Small label", (w) => w.stayKicker), p("Title", (w) => w.stayTitle), p("Line under the title", (w) => w.stayIntro)] },
     {
       section: "Get Text Updates page",
-      items: [p("Heading", (w) => w.textUpdatesHeading), p("Line under the heading", (w) => w.textUpdatesIntro), p("After signing up: first line (also in Stay Informed)", (w) => w.signupDoneTitle), p("After signing up: second line", (w) => w.signupDoneLine)],
+      items: [p("Heading", (w) => w.textUpdatesHeading), p("Line under the heading", (w) => w.textUpdatesIntro), p("After signing up: first line (also in Stay Informed)", (w) => w.signupDoneTitle), p("After signing up: second line", (w) => w.signupDoneLine), p("After the right sign-up code: promotions joined (also in Stay Informed)", (w) => w.promoJoinedLine)],
     },
     { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact)] },
   ];

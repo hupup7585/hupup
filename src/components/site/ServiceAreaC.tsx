@@ -1,7 +1,7 @@
 import { MapPin, Truck } from "lucide-react";
 import type { SiteContent } from "@/lib/site-content";
 import { titleCase } from "@/lib/title-case";
-import { DELIVERY_CHARGES, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
+import { DELIVERY_FEE_SHORT, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
 
 /**
@@ -9,7 +9,7 @@ import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
  * plus the same solid navy offset shadow as the hero "Call to book" card.
  */
 const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8";
-const EYEBROW = "text-sm font-extrabold tracking-[0.18em] opacity-75";
+const EYEBROW = "text-sm font-extrabold tracking-[0.18em] text-hu-deep/70"; // white card: the kicker's soft color (KICKER_COLOR.white)
 
 /**
  * Service Area on the home page (Option C, approved by Abraham; also shown on /mockups/service-area): both cards styled like the hero call-to-book board (even border),
@@ -20,7 +20,7 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
     <section id={badge ? undefined : "service-area"} data-sa-option="C" className="scroll-mt-20 bg-hu-sky py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {badge && <p className="mb-6 inline-block rounded-full bg-hu-deep px-4 py-1.5 text-sm font-bold text-white">{badge}</p>}
-        <SectionTitle kicker={c.words.sections.areaKicker} title={titleCase(c.words.sections.areaTitle)} />
+        <SectionTitle kicker={c.words.sections.areaKicker} title={titleCase(c.words.sections.areaTitle)} on="sky" />
         <div data-sa-layout className="mt-8 grid gap-8 lg:grid-cols-[5fr_7fr] lg:items-stretch">
           <div className={CARD}>
             <p className={EYEBROW}>{titleCase(c.serviceArea.mainLabel)}</p>
@@ -68,16 +68,8 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
                 </li>
               ))}
             </ul>
-            <div className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7" data-delivery-charges>
-              <p>{noLonelyWord(`All in ${c.serviceArea.region}.`)}</p>
-              {/* Abraham y, Nov 27, 2026, 10:30 AM ET: the delivery charges, each item on its own line */}
-              <p className="mt-2 font-bold">{(c.deliveryCharges ?? DELIVERY_CHARGES).title}</p>
-              <ul className="mt-1 space-y-0.5">
-                {(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </div>
+            {/* Abraham, Nov 30, 2026, 11:16 PM ET: the delivery prices are off this section again; the line as it was before them (6eaf41fa^) */}
+            <p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
           </div>
         </div>
       </div>

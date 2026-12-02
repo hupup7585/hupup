@@ -236,6 +236,7 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteHoursNote: "Our Hours: the box beside the hours",
   siteSignupDoneTitle: "Text updates page: first line after signing up",
   siteSignupDoneLine: "Text updates page: second line after signing up",
+  siteSignupJoinedLine: "Text sign-up: line after the right code (promotions joined)",
   siteTextUpdatesHeading: "Text updates page: heading",
   siteTextUpdatesIntro: "Text updates page: line under the heading",
   siteStayKicker: "Stay Informed (home page): small label above the title",

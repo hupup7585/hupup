@@ -49,11 +49,12 @@ describe("D14: /text-alerts order box after STOP then JOIN", () => {
     const p = "+18455558802";
     await text(p, "STOP");
     await text(p, "JOIN");
-    const { signUpForTexts } = await import("@/app/text-alerts/actions");
+    // phone check (Nov 30, 2026): the code is texted (JOIN lifted the block on the number), then the order box is refused
+    const { signUpWithCode } = await import("./helpers/signup-with-code");
     const f = new FormData();
     f.set("phone", "8455558802");
     f.set("transactional", "on");
-    expect(await signUpForTexts({}, f)).toEqual({ stopped: true });
+    expect(await signUpWithCode(f)).toEqual({ stopped: true });
   });
 });
 
