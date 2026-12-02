@@ -56,6 +56,7 @@ describe("Message 82: Edit Order", () => {
     expect(hist.some((h) => h.reason === "Customer changed by Sara: last name and instructions")).toBe(true);
     const done = await order("DELIVERED");
     expect((await editCustomerCardAction(done, base)).ok).toBe(false);
+    expect((await editCustomerCardAction(2147483648, base)).ok).toBe(false); // a crafted id gets "not found"
     who.role = "delivery";
     expect((await editCustomerCardAction(id, base)).ok).toBe(false);
     who.role = "secretary";
