@@ -68,3 +68,9 @@ export async function blockHoursNow(): Promise<number> {
 }
 
 export const SAFETY_PAGE_KEYS = ["phonePayEmailsOff", "phonePayBlockHours", "phonePaySolaNoResultMinutes"];
+
+/** The Sola PhonePay main form's Undo (R6). Left out (R7, locked): card by phone on, Stripe, every caller, the paid helper. */
+export const PHONEPAY_UNDO_KEYS = [
+  "phonePayTriesPerCall", "phonePayCallsPerDay", "phonePayDeclineHangupSeconds", "phonePaySilenceSeconds",
+  "solaPhonePayNumber", "solaPhonePayBackup", "solaPhonePayDigits", "solaPhonePayCustomDigits", "solaPhonePayCustomCapCents", "paymentTestNumbers",
+];
