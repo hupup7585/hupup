@@ -29,3 +29,15 @@ describe("Website locks are shown with the reason", () => {
     expect(readFileSync("src/app/text-alerts/page.tsx", "utf8")).toContain("webConsentCopy()");
   });
 });
+
+describe("the Website page lists the legal page settings and their drafts", () => {
+  it("includes every legal page key and the Terms switch", async () => {
+    const { PREVIEW_KEYS } = await import("@/lib/website-preview");
+    const { LEGAL_PAGES } = await import("@/lib/legal-pages");
+    for (const p of Object.values(LEGAL_PAGES)) {
+      expect(PREVIEW_KEYS).toContain(p.textKey);
+      expect(PREVIEW_KEYS).toContain(p.dateKey);
+    }
+    expect(PREVIEW_KEYS).toContain("termsLiveOn");
+  });
+});
