@@ -68,9 +68,9 @@ const order = async (o: number) => (await db.select().from(schema.orders).where(
 const PINNED = process.env.HUP_CALENDAR_NOW;
 
 describe("V25 backup number past the Shabbes cut-off", () => {
-  it("Friday Jan 15, 2027, 4:25 PM (past the 15-minute cut-off): no backup dial; the try is closed", async () => {
+  it("Friday Jan 15, 2027, 4:36:30 PM (past the cut-off, 16 minutes before shkiah since Dec 1): no backup dial; the try is closed", async () => {
     const { o, a, call } = await cardTry("CAv25");
-    process.env.HUP_CALENDAR_NOW = "2027-01-15T21:25:00.000Z";
+    process.env.HUP_CALENDAR_NOW = "2027-01-15T21:36:30.000Z";
     try {
       const xml = await call("phonepay-done", { DialCallStatus: "no-answer" }, `o=${o}&a=${a}`);
       expect(xml).not.toContain("<Dial");

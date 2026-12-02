@@ -201,8 +201,8 @@ describe("(c) Friday: the payment link sent before the cut-off, opened during Sh
 
 describe("(S list) phone items marked fixed on branches, verified by simulated calls on the merged code", () => {
   afterAll(() => at("2027-01-12T17:00:00Z"));
-  it("S8 (= M45): Friday 4:19 PM, the first item is added just after the 4:22 PM cut-off with an empty cart: the closed greeting, nothing held", async () => {
-    at("2027-01-15T21:19:40Z"); // 8 seconds a step: the add step lands at about 4:22:20 PM
+  it("S8 (= M45): Friday 4:33 PM, the first item is added just after the 4:36 PM cut-off with an empty cart: the closed greeting, nothing held", async () => {
+    at("2027-01-15T21:33:40Z"); // 8 seconds a step: the add step lands at about 4:36:20 PM (16 minutes before shkiah since Dec 1)
     const r = await run(["1", "1", "1", null, "1", "0120", "1", null, null], { sid: "CAs8", from: "+18455550908" });
     ok(r);
     const add = r.steps.find((s) => s.action === "add");

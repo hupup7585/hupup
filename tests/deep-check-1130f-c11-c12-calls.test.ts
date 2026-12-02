@@ -43,7 +43,10 @@ describe("C11, C12 whole calls", () => {
     expect(r.steps[i + 1].action, transcript(r)).toBe("date"); // got: qty?p=5&d=2026-11-30, then add -> "too late for today"
   });
   it("C12: a key during the closed message in the 15-minute pre-candle window plays the message again", async () => {
-    at(new Date("2026-12-04T21:00:00Z")); // Fri Dec 4, 4:00 PM ET: booking cut-off, candles not yet lit
+    // Fri Dec 4: inside the closing mode (16 minutes before shkiah = 1 minute before candle lighting, since Dec 1), candles not yet lit
+    const { erevCandleLighting } = await import("@/lib/jewish-calendar");
+    const { getSettings } = await import("@/lib/settings");
+    at(new Date(erevCandleLighting("2026-12-04", (await getSettings()) as never)!.getTime() - 40_000));
     const r = await simulateCall({ sid: "CAprobeA2", from: "+18455550198", keys: ["1", "5", null], before: () => at(new Date(Date.now() + 3000)) });
     const i = r.steps.findIndex((s) => s.action === "closed-key");
     expect(r.steps[i].said.join(" "), transcript(r)).toMatch(/closed now for Shabbes/); // got: no message, straight to the tone (vm-recorded)

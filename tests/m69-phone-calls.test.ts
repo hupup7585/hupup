@@ -64,13 +64,13 @@ const freeStock = async () => {
   if (rows.length) await db.update(schema.orders).set({ status: "CANCELLED" }).where(inArray(schema.orders.id, rows.map((r) => r.id)));
 };
 
-/** Friday 4:22 PM: a cart; 4:30 PM (after the cut-off): the next step saves it; a call on Shabbes; a call back. */
+/** Friday 4:30 PM: a cart; 4:36:30 PM (the closing mode, 16 minutes before shkiah since Dec 1): the next step saves it; a call on Shabbes; a call back. */
 async function savedBeforeShabbes() {
   await freeStock();
   const c = caller();
-  at("2027-01-15T21:22:00Z");
-  const id = await c.cart("CAa" + n, "2027-01-17");
   at("2027-01-15T21:30:00Z");
+  const id = await c.cart("CAa" + n, "2027-01-17");
+  at("2027-01-15T21:36:30Z");
   const cut = await c.call("CAa" + n, "cart");
   await handleCallStatus("CAa" + n, "completed");
   at("2027-01-16T17:00:00Z"); // Shabbes noon: the closed greeting, no cart
@@ -83,7 +83,8 @@ async function savedBeforeShabbes() {
 describe("item 6: a cart saved before Shabbes survives a call during Shabbes", () => {
   it("the cut-off saves the cart (its line, then hang up); a call on Shabbes hears the closed greeting; Motzei Shabbes offers the cart", async () => {
     const s = await savedBeforeShabbes();
-    expect(say(s.cut)).toContain("We will save your items until one hour after Shabbes, on Mutze Shabbes, at 7:05 PM. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.");
+    // the closing line (Abraham, Dec 1, 2026, 11:35 PM ET): held until Rabbeinu Tam (6:05 PM) + 2 hours 1 minute
+    expect(say(s.cut)).toContain("Your order is reserved for you until two hours after the zman of Mutze Shabbes, Mutze Shabbes, January sixteenth at 8:06 PM.");
     expect(s.cut).toContain("<Hangup/>");
     expect((await order(s.id)).status).toBe("HOLD");
     expect(say(s.shabbes)).toContain("We are closed now for Shabbes");
@@ -287,20 +288,20 @@ describe("item 27: the keypad card retry never starts a new card try after the S
 });
 
 describe("item 13: a caller waiting for staff with hold music is never cut off by the Shabbes check", () => {
-  it("Friday 4:30 PM, with a cart: the wait keeps playing (no closed greeting, no Record inside the queue wait); a booking step is cut off", async () => {
+  it("Friday 4:36 PM, with a cart: the wait keeps playing (no closed greeting, no Record inside the queue wait); a booking step is cut off", async () => {
     await freeStock();
     const c = caller();
-    at("2027-01-15T21:22:00Z");
+    at("2027-01-15T21:30:00Z");
     const sid = "CAl" + n;
     await c.cart(sid, "2027-01-17");
-    at("2027-01-15T21:30:00Z");
+    at("2027-01-15T21:36:30Z"); // inside the closing mode (4:36 PM since Dec 1)
     const wait = await c.call(sid, "staff-hold", { QueueTime: "30" }, "k=0");
     expect(wait).not.toContain("<Record");
     expect(wait).not.toContain("closed now for Shabbes");
     expect(wait).not.toContain("save your items");
     expect(wait).toMatch(/<Play>|<Pause/);
     expect(await c.call(sid, "staff-queue-exit", { QueueResult: "bridged" }, "k=0")).toContain("<Hangup/>");
-    expect(say(await c.call(sid, "cart"))).toContain("We will save your items until one hour after Shabbes");
+    expect(say(await c.call(sid, "cart"))).toContain("Our orders and payments are closing soon for Shabbes");
   });
 });
 

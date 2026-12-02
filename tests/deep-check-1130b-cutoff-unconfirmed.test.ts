@@ -51,7 +51,7 @@ describe("deep check 11:58 B1: cut-off with an unconfirmed card try", () => {
     const id = await cart(sid, "2027-01-18");
     await db.update(schema.orders).set({ status: "PENDING_PAYMENT", paymentGroupId: id, totalCents: 13000 }).where(eq(schema.orders.id, id));
     await db.insert(schema.phonepayAttempts).values({ orderId: id, callSid: sid, amountCents: 13000, result: "unclear", unclearRefs: "R1", startedAt: new Date(Date.now() - 2 * 60_000), endedAt: new Date(Date.now() - 60_000) });
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 14 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString(); // inside the cut-off (1 minute before candle lighting since Dec 1)
     await call(sid, "cart");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
     expect(o.status).toBe("NEEDS_ATTENTION");
@@ -62,7 +62,7 @@ describe("deep check 11:58 B1: cut-off with an unconfirmed card try", () => {
   it("a cart with no card try is still saved as before", async () => {
     const sid = "CAb1plain";
     const id = await cart(sid, "2027-01-19");
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 14 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString(); // inside the cut-off (1 minute before candle lighting since Dec 1)
     await call(sid, "cart");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
     expect(o.status).toBe("HOLD");

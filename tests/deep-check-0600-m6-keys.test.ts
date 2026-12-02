@@ -55,7 +55,7 @@ describe("deep check 06:00 M6: box 141 key paths", () => {
   });
   it("Shabbes: after the cut-off star never reaches a payment", async () => {
     const candles = erevCandleLighting("2027-01-15", (await getSettings()) as never)!;
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 5 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString(); // inside the cut-off (1 minute before candle lighting since Dec 1)
     const xml = await call({ Digits: "*" });
     expect(xml).not.toContain("phonepay-go");
     expect(xml).not.toContain("<Dial");
