@@ -450,6 +450,8 @@ export const PROMPTS = {
   balloon_num_7212: { group: "Booking by item (key 1)", label: "Jumping balloons list: Bounce Blast, item number", text: "item seven two one two" },
   // Hotline A item 47 (Dec 1, 2026): a balloon added in Admin (not one of the 12 recorded), keys 13 and on. Waits for
   // Abraham's words (no item number in Admin): read on preview only until approved
+  // New plan 9C item 22 (Dec 2, 2026): asked only in a category set to ask the quantity (Phone settings, off by default)
+  qty_ask: { group: "Booking by item (key 1)", pending: true, label: "How many (a category that asks the quantity)", text: "How many would you like? Please enter a number from 1 to {max}.", vars: ["max"] },
   // Hotline item 47 (Abraham, Dec 2, 2026): "a balloon with no recording uses TTS in the current voice": the approved box
   // 153 pieces ("For the Soft-Hop," and "press 1.") with the balloon's name and key; live (no longer waiting)
   balloon_extra: { group: "Booking by item (key 1)", label: "Jumping balloons list: a balloon with no recording (added in Admin)", text: "For the {item}, press {key}.", vars: ["item", "key"] },

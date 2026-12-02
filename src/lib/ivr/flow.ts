@@ -48,7 +48,7 @@ import { addressParts, townPhrase } from "@/lib/spoken-address";
 import { lookupByPhone } from "@/lib/directory";
 import { makeVmHandlers } from "./vmail";
 import { findStreet, streetSlotKey, unitSlotKey } from "@/lib/streets";
-import { closestStreet, exactStreet, streetsByPrefix, streetsForZip } from "@/lib/street-search";
+import { closestStreet, exactStreet, streetLetterCount, streetsByPrefix, streetsForZip } from "@/lib/street-search";
 import { promoConfirmRequestSms, smsTermsV2Active } from "@/lib/sms-terms-v2";
 import { requestPromoConfirmation } from "@/lib/sms-reenroll";
 import {
@@ -108,6 +108,7 @@ import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
+import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -4890,8 +4891,43 @@ const handlers: Record<string, Handler> = {
       return back(vr, "booked", { p: p.id, d: date });
     }
     // Abraham, Nov 18, 2026: no "How many would you like?" question and never how many are in stock; every item goes
-    // into the cart as one (laser tag and paddle boats then offer one more at a time)
+    // into the cart as one (laser tag and paddle boats then offer one more at a time).
+    // New plan 9C item 22 (Dec 2, 2026): a category the Owner set to ask (Phone settings, off by default) asks how many,
+    // up to its highest quantity and never more than are free; the line waits for Abraham's words (preview only till then)
+    const max = Math.min(qtyMax((await getSettings()) as Record<string, unknown>, p.categoryId), free);
+    if (max >= 2 && !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "qty_ask"))) return back(vr, "qty-ask", { p: p.id, d: date, m: max });
     return back(vr, "add", { p: p.id, d: date, q: 1 });
+  },
+
+  /** 9C item 22: "How many would you like? Please enter a number from 1 to {max}." (draft until approved) */
+  "qty-ask"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const g = keypad(vr, url("qty-choice", { p, d, m }));
+    spPreviewDraft(g, ctx, "qty_ask", { max: m });
+    backLine(g, ctx);
+    return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+  },
+
+  async "qty-choice"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const k = ctx.body.Digits ?? "";
+    if (k === "*") {
+      // star: one step back, the item list it came from
+      const prod = await getProduct(Number(p));
+      if (!prod) return back(vr, "cats");
+      return (await isBounceHouse(prod.categoryId)) ? back(vr, "balloons", { c: prod.categoryId }) : back(vr, "category", { c: prod.categoryId });
+    }
+    if (!k) return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+    const q = Number(k);
+    if (!(Number.isInteger(q) && q >= 1 && q <= m)) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "qty-ask", { p, d, m });
+    }
+    return back(vr, "add", { p, d, q });
   },
 
   async "soldout-choice"(ctx, vr) {
@@ -5757,8 +5793,11 @@ const handlers: Record<string, Handler> = {
   },
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line
-  "addr-house"(ctx, vr) {
-    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+  async "addr-house"(ctx, vr) {
+    // Hotline item 44 (Dec 2, 2026): star at once here too only when the Owner switches it on (Phone settings > Address
+    // Steps; off by default, question for Abraham): the entry then ends on star, and pound waits like a digit
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#" }) });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
@@ -5812,10 +5851,12 @@ const handlers: Record<string, Handler> = {
   },
 
   /** The unit number on the keypad (Nov 25, 2026: required, no skip; pound with nothing typed is a wrong key). */
-  "addr-unit"(ctx, vr) {
+  async "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
+    // Hotline item 44: star at once only when the Owner switches it on (see addr-house)
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-unit-heard", { a }), { numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#", actionOnEmptyResult: true }) });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
   },
@@ -5827,7 +5868,7 @@ const handlers: Record<string, Handler> = {
     const unit = raw.replace(/\D/g, "");
     if (!unit) {
       // Pound with nothing typed: the wrong-key line, then the unit question again; a real timeout: the no-key rule
-      if (ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "addr-unit", { a });
+      if (ctx.body.FinishedOnKey !== "#" && !raw.includes("#")) return idleNoKey(vr, ctx, "addr-unit", { a }); // "#": pound typed (star-at-once mode)
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-unit", { a });
     }
@@ -5913,7 +5954,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street-keys", { again: 1 });
     }
     const list = await streetsForZip(ctx.session?.data.zip);
-    const matches = streetsByPrefix(typed, list);
+    // 9C item 26: the letters compared (Phone settings), or the number the intro line said when it plays
+    const introPlays = !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
+    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, "street_keys_intro") : null);
+    const matches = streetsByPrefix(typed, list, count);
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);

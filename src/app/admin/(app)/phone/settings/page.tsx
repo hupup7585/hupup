@@ -21,7 +21,7 @@ import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
-import { saveStreetMatchesAction, saveZipMenuAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
+import { saveStarNowHouseUnitAction, saveStreetMatchesAction, saveZipMenuAction, undoStarNowHouseUnitAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
@@ -35,14 +35,16 @@ import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
-import { balloonCategoryProducts } from "@/lib/balloon-admin";
+import { activeCategories, balloonCategoryProducts } from "@/lib/balloon-admin";
+import { QTY_MAX, parseQtyAsk } from "@/lib/qty-ask";
+import { saveQtyAskAction, undoQtyAskAction } from "./qty-actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string; qm?: string; qms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
@@ -54,10 +56,13 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
+  const qtyMsg = trustedMsg((await searchParams)?.qm, (await searchParams)?.qms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
   const balloonProducts = await balloonCategoryProducts().catch(() => []);
+  const qtyCats = await activeCategories().catch(() => []);
+  const qtyNow = parseQtyAsk(settings.phoneQtyAsk);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
@@ -387,7 +392,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>
         <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
         <p className="mb-3 text-sm text-muted">
-          The keypad street search compares the first four letters, as its line says.
+          The keypad street search compares the first letters of the street name (set below).
         </p>
         {streetMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{streetMsg}</p>}
         <form action={saveStreetMatchesAction} className="grid gap-2 text-sm">
@@ -396,10 +401,33 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             <input name="phoneStreetMatchesMax" type="number" min={1} max={9} defaultValue={String(settings.phoneStreetMatchesMax ?? "9")} className="input w-28" />
             <span className="text-xs text-muted">From 1 to 9, each with its own key. Default 9. More matches than this: the first ones in A to Z order.</span>
           </label>
+          <label className="grid gap-1">
+            <span className="font-semibold">Letters Compared in the Keypad Street Search</span>
+            <input name="phoneStreetLetters" type="number" min={2} max={8} defaultValue={String(settings.phoneStreetLetters ?? "4")} className="input w-28" />
+            <span className="text-xs text-muted">
+              From 2 to 8. Default 4. When the line asking for the letters (street_keys_intro, a draft played on preview only) plays and says a number, that
+              number is used, so callers always hear the right one.
+            </span>
+          </label>
           <button className="btn-dark w-fit">Save</button>
         </form>
         <form action={undoStreetMatchesAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the most streets read?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* Hotline item 44 (Abraham, Dec 2, 2026): star at once on the house number and unit steps; off by default */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="star-house-unit">Star on the House Number and Unit Steps</h3>
+        <p className="mb-2 text-sm text-muted">
+          The phone can end a typed entry on one key only. Off (default, today): pound ends the house number or unit at once, and star (go back) waits the typing
+          time. On: star goes back at once, and pound counts like a digit, so after a short number and pound the caller waits the typing time. The zip, phone
+          number and date steps already go back at once on star. <span className="font-semibold text-coral">Waiting for Abraham&apos;s choice.</span>
+        </p>
+        <form action={saveStarNowHouseUnitAction} className="flex flex-wrap items-center gap-3 text-sm">
+          <Segmented name="phoneStarNowHouseUnit" defaultOn={settings.phoneStarNowHouseUnit === true} ariaLabel="Star at once on the house number and unit steps" />
+          <span className="font-semibold">Star at Once (Default Off)</span>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoStarNowHouseUnitAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to star on the house number and unit steps?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
         {/* New plan 9C item 26: the zip menu's towns */}
         <h3 className="mb-1 mt-5 font-extrabold" id="zip-menu">Zip Menu Towns</h3>
@@ -430,6 +458,31 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoZipMenuAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the zip menu?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): categories that ask the quantity on the phone; off by default */}
+      <section className="card mb-6 p-5" id="quantity">
+        <h2 className="mb-1 text-lg font-extrabold">Quantity Question</h2>
+        <p className="mb-3 text-sm text-muted">
+          Blank (default, today): every item goes into the cart as one. A number from 2 to {QTY_MAX}: after the item and its date, the caller is asked how many,
+          from 1 to that number, never more than are free that day; one free item is added as one without asking. The question is the qty_ask line in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>.{" "}
+          <span className="font-semibold text-coral">Waiting for Abraham&apos;s words:</span> until he approves that line, only the preview line asks; the live line
+          adds one as today.
+        </p>
+        {qtyMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{qtyMsg}</p>}
+        <form action={saveQtyAskAction} className="grid gap-2 text-sm">
+          {qtyCats.map((c) => (
+            <label key={c.id} className="flex items-center gap-3">
+              <input name={`qty_${c.id}`} type="number" min={2} max={QTY_MAX} defaultValue={qtyNow[String(c.id)] ?? ""} className="input w-20" aria-label={`Highest number for ${c.name}`} />
+              <span className="font-semibold">{c.name}</span>
+            </label>
+          ))}
+          {!qtyCats.length && <p className="text-muted">No active categories yet.</p>}
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoQtyAskAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the quantity question?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="texting">
