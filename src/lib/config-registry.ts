@@ -127,6 +127,7 @@ const EXACT: Record<string, Spec> = {
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
+  editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (add items only)", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // open question for Abraham, Message 82
   closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
   closedDayPriceTimes: { mode: "edit", label: "Closed day kept from the day before to the day after: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 },
   paddleBoatPriceCents: { mode: "edit", label: "Paddle boats: price of each of the first boats on an order (cents; empty = the item's catalog price)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },

@@ -43,6 +43,7 @@ export default async function OrdersPage({
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
   const hiddenCancelled = status === "ALL" && !sp.q && !showCancelled ? await hiddenCancelledCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
+  const editSt = (await getSettings()) as unknown as Record<string, unknown>; // the Owner's switch for Delivered orders
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   return (
@@ -157,7 +158,7 @@ export default async function OrdersPage({
                 </td>
                 {/* Message 82 item 1 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit Order on every row it is allowed on */}
                 <td className="td whitespace-nowrap">
-                  {canEditOrder(staff.role, o.status) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
+                  {canEditOrder(staff.role, o.status, editSt) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
                 </td>
               </tr>
             ))}

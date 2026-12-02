@@ -319,6 +319,8 @@ export const SETTING_DEFAULTS = {
   closedDayPriceTimes: "1.5",
   // Item 47 (Abraham, Dec 2, 2026): the closed-day offer On/Off, and its price on Chanukah and Chol Hamoed (2 day prices)
   closedDayOfferOn: "yes",
+  /** Edit Order (add items only) on Delivered and Picked-up orders: "yes" as today, "no" hides it (src/lib/edit-order.ts) */
+  editDeliveredOrders: "yes",
   closedDayHolidayTimes: "2",
   // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
   laserPackEvery: "3",

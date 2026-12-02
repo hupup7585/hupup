@@ -314,6 +314,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
               return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
             })()}
+            fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
@@ -517,7 +518,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div>
             {/* Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): opens New booking's first page filled in with this order;
                 saving changes this order (same number). Owner and Secretary; not on a cancelled, delivered or picked-up order */}
-            {canEditOrder(staff.role, o.status) && (
+            {canEditOrder(staff.role, o.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && (
               <div className="card mb-5 p-5" data-edit-order>
                 <Link href={`/admin/pos?edit=${o.id}`} className="btn-dark block w-full text-center" data-edit-order-button>Edit Order</Link>
               </div>
