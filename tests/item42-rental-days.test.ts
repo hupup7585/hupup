@@ -44,8 +44,8 @@ describe("Item 42: rental days", () => {
     const day = { order: { id: 1, status: "CONFIRMED", eventDate: "2026-12-08", pickupDate: "2026-12-09", deliveryTime: null, deliveryAddress: "1 Main St", paidCents: 100, totalCents: 100, subtotalCents: 100 }, items: [{ name: "Castle", qty: 1 }] };
     const sum = paidSummary("11001", [day as never], s);
     expect(sum.days[0]).toMatchObject({ deliveryTime: "8:30 AM – 11:00 AM", pickupTime: "10:00 AM" });
-    // undo, step by step, back to today's values
-    for (let i = 0; i < 5 && (await undoRentalDaysAction()).ok; i++);
+    // one undo puts back the whole save: today's values
+    expect((await undoRentalDaysAction()).ok).toBe(true);
     expect(rentalTimes(await st())).toEqual({ window: DELIVERY_WINDOW, pickupBy: PICKUP_BY });
     expect(sameDayReuse(await st())).toBe(true);
   });

@@ -47,6 +47,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/order-number/actions.ts",
   "app/admin/(app)/owner-settings/order-number/page.tsx"
  ],
+ "depositOn": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/deposit-rules.ts"
+ ],
+ "depositKind": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/deposit-rules.ts"
+ ],
+ "depositValue": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/deposit-rules.ts"
+ ],
+ "depositBalanceDaysBefore": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/deposit-rules.ts"
+ ],
  "rentalDeliveryWindow": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",

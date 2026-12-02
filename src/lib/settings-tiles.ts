@@ -13,7 +13,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
     help: "Item prices, offers, discounts for one customer and the Mutze Shabbos price.",
     links: [["/admin/catalog", "Catalog (items and prices)"], ["/admin/offers", "Offers and Mutze Shabbos price"], ["/admin/discounts", "Discounts"], ["/admin/catalog-send", "Catalog email & text"]],
   },
-  { title: "Orders and items", help: "Item types, the phone booking window, rental days and the order number.", links: [["/admin/catalog/types", "Item Types"], ["/admin/delivery-settings#rental-days", "Rental Days"], ["/admin/owner-settings/order-number", "Order Number"]] },
+  { title: "Orders and items", help: "Item types, the phone booking window, rental days, the order number and the deposit.", links: [["/admin/catalog/types", "Item Types"], ["/admin/delivery-settings#rental-days", "Rental Days"], ["/admin/owner-settings/order-number", "Order Number"], ["/admin/owner-settings/deposit", "Deposit"]] },
   { title: "Delivery", help: "Delivery zones and prices, the warehouse address, delivery texts.", links: [["/admin/delivery-settings", "Delivery settings"]] },
   {
     title: "Wording",

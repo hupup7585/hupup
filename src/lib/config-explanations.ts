@@ -295,6 +295,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  depositOn: {
+    what: "Whether a deposit confirms an order, with the rest due later. No to start: orders are paid as today.",
+    where: "Settings > Deposit. Waits for Claude to connect it to payments.",
+    ifChanged: "Yes: once connected, an order is confirmed when the deposit is paid.",
+  },
+  depositKind: {
+    what: "Whether the deposit is a percent of the order total or a set amount.",
+    where: "Settings > Deposit. Waits for Claude to connect it to payments.",
+    ifChanged: "The deposit is worked out the other way.",
+  },
+  depositValue: {
+    what: "The deposit: a percent of the order total (50 to start) or an amount. Never more than the order total.",
+    where: "Settings > Deposit. Waits for Claude to connect it to payments.",
+    ifChanged: "Customers pay more or less up front.",
+  },
+  depositBalanceDaysBefore: {
+    what: "How many days before the delivery day the rest is due (0 = on the day).",
+    where: "Settings > Deposit. Waits for Claude to connect it to payments.",
+    ifChanged: "The rest is due earlier or later.",
+  },
   orderNumberPrefix: {
     what: "Letters shown before every order number, like HU. None to start. The next order number is set on the same page and can only go up.",
     where: "Settings > Order number. Shown to customers only once Claude connects it and Abraham approves it.",

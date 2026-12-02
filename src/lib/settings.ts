@@ -27,6 +27,11 @@ export const SETTING_DEFAULTS = {
   /** Item 42 (Abraham, Dec 2, 2026): Delivery settings > Rental days (src/lib/rental-days.ts). Blank = today's times. */
   /** Item 45 (Abraham, Dec 2, 2026): a prefix for order numbers (none to start; shown once connected and approved) */
   orderNumberPrefix: "",
+  /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
+  depositOn: "no",
+  depositKind: "percent",
+  depositValue: "50",
+  depositBalanceDaysBefore: "0",
   rentalDeliveryWindow: "",
   rentalPickupBy: "",
   rentalSameDayReuse: "yes",
