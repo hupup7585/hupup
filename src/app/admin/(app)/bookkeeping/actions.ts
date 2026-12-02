@@ -287,10 +287,14 @@ export async function addBillAction(f: FormData) {
     const vendor = s(f, "vendor");
     if (!vendor) throw new BooksError("Enter the vendor.");
     assertNoCardNumber(vendor, s(f, "notes"));
+    // Books audit Dec 2, 2026: a due date before the bill date (a typo) showed the bill overdue from the day it was added
+    const billDate = date(f, "billDate", "bill date");
+    const dueDate = date(f, "dueDate", "due date");
+    if (dueDate < billDate) throw new BooksError("The due date can't be before the bill date.");
     const fileId = await saveFile(f, "file", userId);
     const [b] = await db
       .insert(schema.bookBills)
-      .values({ vendor, category: s(f, "category") || null, billDate: date(f, "billDate", "bill date"), dueDate: date(f, "dueDate", "due date"), amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
+      .values({ vendor, category: s(f, "category") || null, billDate, dueDate, amountCents: money(f, "amount"), notes: s(f, "notes") || null, fileId, createdBy: userId })
       .returning();
     await bookAudit(userId, "bill_added", "book_bill", b.id, { ...b });
     return `Bill number ${b.id} saved.`;

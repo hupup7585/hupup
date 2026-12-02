@@ -59,3 +59,11 @@ describe("equipment", () => {
     expect(await call(addEquipmentAction, { name: "Bounce house", purchaseDate: "2027-01-05", cost: "1000", qty: "2", lifeYears: "5" })).toContain("Bounce house added to equipment.");
   });
 });
+
+describe("bills", () => {
+  it("a due date before the bill date is refused; the same day or later is saved", async () => {
+    const { addBillAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    expect(await call(addBillAction, { vendor: "Fuel Co", billDate: "2027-03-10", dueDate: "2027-03-01", amount: "50" })).toContain("The due date can't be before the bill date.");
+    expect(await call(addBillAction, { vendor: "Fuel Co", billDate: "2027-03-10", dueDate: "2027-03-10", amount: "50" })).toMatch(/Bill number \d+ saved\./);
+  });
+});
