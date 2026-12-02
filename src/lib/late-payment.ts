@@ -75,6 +75,14 @@ export async function linkExpired(days: { order: HoldFields & { id: number }; it
  */
 /** The button's words (Abraham, Nov 30, 2026, 12:19 AM ET, approved; editable on Settings > Wording). */
 export const ADD_TIME_WORDS = (min: number) => cw().word("paylink.addTimeButton", { minutes: min });
+/**
+ * Q17 (Abraham, Dec 1, 2026, 10:54 PM ET): before the customer adds the last extra minutes, a warning that it is the last
+ * extra time. Abraham's words approved Dec 1, 2026, 10:56 PM ET ("This is the last time to add 3 minutes."), editable on
+ * Settings > Wording; {minutes} is the add-time setting.
+ */
+export const ADD_TIME_LAST_WARNING_APPROVED = true;
+/** The warning shown with the button when only one add is left (null if it were turned off). */
+export const addTimeLastWarning = (usesLeft: number, minutes: number, approved = ADD_TIME_LAST_WARNING_APPROVED): string | null => (approved && usesLeft === 1 ? cw().word("paylink.addTimeLastWarning", { minutes }) : null);
 // the Wording page's words (loaded by the page with loadWords(); the original words otherwise)
 const cw = () => customerWords;
 export async function payTimer() {
@@ -101,21 +109,45 @@ export async function keepHoldWhileActive(orderIds: number[], now = new Date()) 
   await db.update(schema.orders).set({ linkOpenedAt: now }).where(and(inArray(schema.orders.id, orderIds), eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.holdExpiresAt, now), isNull(schema.orders.linkOpenedAt)));
 }
 
-/** "Agree and pay" pressed (the customer starts paying): the hold restarts at 5 minutes, never shorter than what was left. */
+/**
+ * Q17 (Abraham, Dec 1, 2026, 10:54 PM ET): each extra is given once per link (since the link was opened), never again when
+ * the customer reopens the link or presses again: was it already given on any day of this link?
+ */
+async function extraGiven(rows: { id: number; linkOpenedAt: Date | null }[], action: string): Promise<boolean> {
+  if (!rows.length) return false;
+  const ids = rows.map((o) => String(o.id));
+  const opened = rows.map((o) => o.linkOpenedAt).filter((d): d is Date => Boolean(d));
+  const since = opened.length ? new Date(Math.min(...opened.map((d) => d.getTime()))) : null;
+  if (!since) return false; // a link not opened yet (or sent again) has had no extra
+  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE entity_type = 'order' AND action = ${action} AND entity_id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) AND created_at >= ${since} LIMIT 1`);
+  return r.rows.length > 0;
+}
+
+/** Has this link already had its start-paying minutes (Q17: once per link)? The page then leaves out "Once you start paying...". */
+export async function cardPageExtraGiven(orderIds: number[], now = new Date()): Promise<boolean> {
+  return extraGiven(await heldNow(orderIds, now), "order.hold_card_page");
+}
+
+/** "Agree and pay" pressed (the customer starts paying): the hold restarts at 5 minutes, never shorter than what was left. Once per link (Q17). */
 export async function holdForCardPage(orderIds: number[], now = new Date()) {
   const t = await payTimer();
-  const rows = await heldNow(orderIds, now);
+  let rows = await heldNow(orderIds, now);
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const start = inMinutes(t.start, now);
   const until = cap && cap < start ? cap : start; // never past the hour after Shabbes / Yom Tov
   const longer = rows.filter((o) => o.holdExpiresAt! < until);
   for (const o of rows) if (!o.linkOpenedAt) await db.update(schema.orders).set({ linkOpenedAt: now }).where(eq(schema.orders.id, o.id));
-  if (!longer.length) return;
+  rows = rows.map((o) => ({ ...o, linkOpenedAt: o.linkOpenedAt ?? now }));
+  // Q17: given once per link; pressing again (after reopening the link) keeps the time actually left
+  if (!rows.length || (await extraGiven(rows, "order.hold_card_page"))) return;
+  if (!longer.length) return; // more than the start minutes left: nothing added, so nothing used up
+  const primary = orderIds.find((x) => rows.some((o) => o.id === x)) ?? rows[0].id;
+  await db.insert(schema.auditLog).values({ action: "order.hold_card_page", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The customer started paying: ${t.start} minutes, once per link`, until: until.toISOString(), at: eastern(now) } });
   await db.update(schema.orders).set({ holdExpiresAt: until, updatedAt: now }).where(inArray(schema.orders.id, longer.map((o) => o.id)));
   await logHold(longer.map((o) => o.id), "order.hold_extended", { why: `The customer started paying: the hold restarted with ${t.start} minutes`, from: longer[0].holdExpiresAt!.toISOString(), until: until.toISOString(), at: eastern(now) });
 }
 
-/** How many times the add-minutes button was used on this link since it was opened or since the last decline. */
+/** How many times the add-minutes button was used on this link since it was opened (Q17: a decline no longer starts it again). */
 async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }, all: number[] = [primary.id]): Promise<number> {
   // Deep check Nov 30 (06:15 merge): every day of the link, so a decline logged on another day of a booking for several
   // days still gives the presses back (Abraham, 10:39 PM ET)
@@ -125,7 +157,7 @@ async function addsUsed(primary: { id: number; linkOpenedAt: Date | null }, all:
   for (const r of rows.rows as { action: string; created_at: string | Date }[]) {
     const at = new Date(r.created_at);
     if (primary.linkOpenedAt && at < primary.linkOpenedAt) continue;
-    used = r.action === "order.hold_add_reset" ? 0 : used + 1;
+    if (r.action === "order.hold_add_minutes") used += 1;
   }
   return used;
 }
@@ -175,10 +207,13 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
 }
 
 /**
- * A declined card (Sola's notice): 5 more minutes on the hold right away, and the add-3 count starts again (Abraham,
- * 10:39 PM ET). Once per Sola reference; a hold that already ended is not brought back.
+ * A declined card (Sola's notice): 5 more minutes on the hold right away. Q17 (Abraham, Dec 1, 2026, 10:54 PM ET): once
+ * per link (a second decline, or the same notice again, adds nothing), and the add-3 count does not start again. A hold
+ * that already ended is not brought back.
  */
 export async function holdAfterDecline(orderIds: number[], solaRef: string | null, now = new Date()) {
+  // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): a decline after the Shabbos / Yom Tov cut-off adds no extra minutes
+  if (await (await import("@/lib/payments-closed")).paymentsClosed(now)) return;
   const t = await payTimer();
   const rows = await heldNow(orderIds, now);
   if (!rows.length || t.decline <= 0) return;
@@ -186,7 +221,10 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
     const seen = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND after->>'solaRef' = ${solaRef} LIMIT 1`);
     if (seen.rows.length) return;
   }
+  if (await extraGiven(rows, "order.hold_add_reset")) return; // Q17: once per link
   const ids = rows.map((o) => o.id);
+  const opened = rows.map((o) => o.linkOpenedAt).filter((d): d is Date => Boolean(d));
+  const since = opened.length ? new Date(Math.min(...opened.map((d) => d.getTime()))) : null;
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const plus = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${t.decline})`;
   // Deep check Nov 30 (06:15 merge): the same declined notice twice at the same moment adds the minutes once (the first
@@ -195,12 +233,13 @@ export async function holdAfterDecline(orderIds: number[], solaRef: string | nul
   const primary = orderIds.find((id) => ids.includes(id)) ?? ids[0];
   // Deep check Nov 30 03:00 Z6: the move, the once-per-reference check and the reset row are one statement, so a second
   // copy of the same declined notice (at the same moment or a little later) never adds the minutes again
-  const reset = { why: `The card was declined: the customer can add ${t.add} minutes again, up to ${t.maxUses} times`, solaRef, at: eastern(now) };
+  const reset = { why: `The card was declined: ${t.decline} more minutes, once per link`, solaRef, at: eastern(now) };
   const won = await db.execute(sql`
     WITH moved AS (
       UPDATE orders SET hold_expires_at = ${cap ? sql`LEAST(${plus}, ${cap})` : plus}, updated_at = ${now}
       WHERE id = ${lead.id} AND hold_expires_at = ${lead.holdExpiresAt!}
         ${solaRef ? sql`AND NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND after->>'solaRef' = ${solaRef})` : sql``}
+        AND NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'order.hold_add_reset' AND entity_type = 'order' AND entity_id IN (${sql.join(ids.map((i) => sql`${String(i)}`), sql`, `)}) ${since ? sql`AND created_at >= ${since}` : sql`AND FALSE`})
       RETURNING id
     )
     INSERT INTO audit_log (action, entity_type, entity_id, created_at, after)
@@ -322,7 +361,8 @@ export const LINK_TEXT = {
     return cw().word("paylink.optionsIntro");
   },
   // this link's own hold minutes (phone 10, staff and Admin 25); Abraham, Nov 30, 2026, 12:19 AM ET: the start-paying words
-  cardNote: (min: number, startMin = 5) => `${cw().word("paylink.holdNote", { minutes: min })} ${cw().word("paylink.startPaying", { minutes: startMin })}`,
+  // Q17: reopening shows the time actually left; once the start-paying minutes were given, that sentence is left out
+  cardNote: (min: number, startMin = 5, startPayingLeft = true) => (startPayingLeft ? `${cw().word("paylink.holdNote", { minutes: min })} ${cw().word("paylink.startPaying", { minutes: startMin })}` : cw().word("paylink.holdNote", { minutes: min })),
 };
 
 /** Which hold this order's payment link has: the one that sent it, else by how it was booked. */

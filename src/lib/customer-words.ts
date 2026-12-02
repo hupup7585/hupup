@@ -60,8 +60,8 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.phone", "Phone line", "(845) 777-7585", "The phone number in the header, under the tagline.", "(845) 777-7585"),
   W("invoice", "invoice.website", "Website line", "hupupattractions.com", "The website in the header.", "hupupattractions.com"),
   W("invoice", "invoice.email", "Email line", "info@hupupattractions.com", "The email address in the header.", "info@hupupattractions.com"),
-  W("invoice", "invoice.badgePaid", "Badge: paid", "PAID", "The green badge next to the title (Invoice) when nothing is left to pay.", "PAID"),
-  W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "UNPAID", "The red badge next to the title (Invoice) when there is a balance due.", "UNPAID"),
+  W("invoice", "invoice.badgePaid", "Badge: paid", "Paid", "The green badge next to the title (Invoice) when nothing is left to pay.", "Paid"),
+  W("invoice", "invoice.badgeUnpaid", "Badge: not paid", "Unpaid", "The red badge next to the title (Invoice) when there is a balance due.", "Unpaid"),
   W("invoice", "invoice.rentalsSubtotal", "Rentals subtotal", "Rentals subtotal", "The first line of the totals: the item lines added up (before delivery and tax).", "Rentals subtotal $350.00"),
   // The invoice email (Abraham's approved words, Nov 15, 2026), editable here (settings plan, step 2)
   W("invoice", "invoice.emailSubject", "Invoice email: subject", "Hup Up Attractions Invoice #{number}", "The subject of the email that sends a customer their invoice. {number} is the invoice number.", "Hup Up Attractions Invoice #1004"),
@@ -81,6 +81,8 @@ export const WORD_DEFS: WordDef[] = [
   W("invoice", "invoice.due", "Due date line", "Due: {date}", "When the invoice should be paid. {date} is filled in.", "Due: 2026-12-06"),
   W("invoice", "invoice.order", "Order line", "Order {order}", "The booking the invoice is for. {order} is the order number.", "Order 1068"),
   W("invoice", "invoice.billTo", "Bill to heading", "Bill to", "The small heading above the customer's name and address.", "Bill to"),
+  W("invoice", "invoice.deliveryAddressHeading", "Delivery address heading", "Delivery Address", "The small heading above the delivery address on an invoice made from a booking.", "Delivery Address"),
+  W("invoice", "invoice.itemsHeading", "Items heading", "Items", "The small heading above the list of items.", "Items"),
   W("invoice", "invoice.taxExempt", "Tax exempt line", "Tax exempt", "Shown under the customer when no sales tax is charged (the certificate number follows).", "Tax exempt, certificate 12345"),
   W("invoice", "invoice.colDescription", "Column: item", "Item", "The first column of the lines.", "Item"),
   W("invoice", "invoice.colQty", "Column: quantity", "Qty", "The quantity column.", "Qty"),
@@ -118,6 +120,7 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.optionsIntro", "Nearest options", "Here are the nearest options that are free for you right now. Tap one to hold it for you:", "Above the nearest free options for a taken item.", "Here are the nearest options that are free for you right now..."),
   // Payment link timer (Abraham, Nov 30, 2026, 12:19 AM ET: approved words; {minutes} from Admin, 5 and 3 to start)
   W("paylink", "paylink.startPaying", "After the hold time", "Once you start paying, you get {minutes} more minutes.", "On the payment link page, after \"This link holds your booking for ... minutes.\": the extra time once the customer starts paying. {minutes} is the setting \"Payment link: minutes when the customer starts paying\" (5).", "Once you start paying, you get 5 more minutes."),
+  W("paylink", "paylink.addTimeLastWarning", "Last extra time warning", "This is the last time to add {minutes} minutes.", "Shown with the more time button before the customer adds the last extra minutes (Abraham's approved words, Dec 1, 2026, 10:56 PM ET). {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "This is the last time to add 3 minutes."),
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
   // Bookkeeping tab names (settings plan, step 7; src/lib/bookkeeping-tabs.ts)
@@ -376,9 +379,13 @@ export async function loadWords(): Promise<void> {
   }
 }
 
+/** Q49 (Abraham, Dec 1, 2026, 10:45 PM ET): the old ALL-CAPS badge words, if saved in Admin before, read as "Paid" / "Unpaid". */
+const OLD_CAPS: Record<string, string> = { "invoice.badgePaid": "PAID", "invoice.badgeUnpaid": "UNPAID" };
+
 /** The word now (the Owner's if set and loaded, else the original), with its blanks filled in. */
 export function word(id: string, vars: Record<string, string | number> = {}): string {
   const d = BY_ID.get(id);
   if (!d) throw new Error(`Unknown customer words: ${id}`);
-  return fill(cache?.map.get(id) ?? d.text, vars);
+  const own = cache?.map.get(id);
+  return fill(own !== undefined && OLD_CAPS[id] === own.trim() ? d.text : (own ?? d.text), vars);
 }

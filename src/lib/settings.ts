@@ -101,6 +101,10 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "5",
+  /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
+  payReopenWindowMinutes: "120",
+  /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
+  phoneCardStopMinutes: "10",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
@@ -368,7 +372,7 @@ export const SETTING_DEFAULTS = {
   payClosedReopenNotice: "",
   /** Abraham, Nov 29, 2026, 12:09 AM ET: the pay page during the Shabbes window, his exact words ({start} = Shabbes ends,
    *  Rabbeinu Tam; {end} = one hour later); the line break before "A good Shabbes!" is its own line. */
-  payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Mutze Shabbos at {start}, and stay open for one hour, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
+  payShabbesNotice: "Our payments are closed for Shabbes, this link will open again right after Shabbes, on Mutze Shabbos at {start}, and stay open for two hours, until {end}. Please make sure to finish your payment then, and your order will be all set.\nA good Shabbes!",
   /** Admin handoff Phase 4 (Nov 27, 2026): explicit item types from Catalog > Item types (JSON); empty = from the names. */
   itemTypes: "",
   /** Abraham, Nov 26, 2026, 8:34 PM: staff may book Mutze Shabbes every week (not the phone, not the website) */

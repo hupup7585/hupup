@@ -70,7 +70,7 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
     at("2027-01-16T23:35:00Z"); // Saturday 6:35 PM: Shabbes is out
     expect(await agree(o.id)).toMatch(/^redirect: .*hupupsandbox/); // before the decision: "This payment link has expired."
-    expect(await hold(o.id)).toBe("2027-01-17T00:05"); // to the end of Abraham's hour (7:05 PM)
+    expect(await hold(o.id)).toBe("2027-01-17T01:05"); // to the end of the two hours (8:05 PM; Abraham, Dec 1, 2026, 11:04 PM ET)
   });
 
   it("its item was booked by someone else meanwhile: nothing comes back, the existing expired handling", async () => {
@@ -86,12 +86,12 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     expect(await agree(o.id)).toBe("error: This payment link has expired.");
   });
 
-  it("outside the hour (7:10 PM Saturday): not brought back", async () => {
+  it("outside the two hours (8:10 PM Saturday): not brought back", async () => {
     at("2027-01-15T19:00:00Z");
     const { o } = await fridayBooking("2027-01-15", new Date("2027-01-15T19:10:00Z"));
     at("2027-01-15T21:25:00Z");
     expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
-    at("2027-01-17T00:10:00Z");
+    at("2027-01-17T01:10:00Z");
     expect(await reopenRefusedShabbesLink([o.id])).toEqual([]);
     expect(await agree(o.id)).toBe("error: This payment link has expired.");
   });
@@ -101,22 +101,23 @@ describe("D16: a Friday booking's link refused for Shabbes", () => {
     const { o } = await fridayBooking("2027-01-15", new Date("2027-01-15T21:30:00Z"));
     at("2027-01-15T21:25:00Z");
     expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
-    expect(await hold(o.id)).toBe("2027-01-17T00:05");
+    expect(await hold(o.id)).toBe("2027-01-17T01:05");
     at("2027-01-16T23:35:00Z");
     expect(await agree(o.id)).toMatch(/^redirect: .*hupupsandbox/);
   });
 
-  it("Shabbes running into Yom Tov (Rosh Hashanah, Sat-Sun Oct 2-3, 2027): Q41 (Nov 30, 2026): not Sunday night; the link opens the next working day at business hours, for the hour", async () => {
+  it("Shabbes running into Yom Tov (Rosh Hashanah, Sat-Sun Oct 2-3, 2027): Q21 (Dec 1, 2026): not Saturday night; right after Yom Tov ends Sunday night, for two hours", async () => {
     at("2027-10-01T16:00:00Z"); // Friday Oct 1, noon: link sent, held 10 minutes
     const { o } = await fridayBooking("2027-10-01", new Date("2027-10-01T16:10:00Z"));
     at("2027-10-01T22:30:00Z"); // Friday 6:30 PM: Shabbes and Yom Tov
     const closed = await paymentsClosed();
-    expect(closed!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) >= "2027-10-04").toBe(true);
+    expect(closed!.reopens!.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).toBe("2027-10-03");
+    expect(closed!.until!.getTime() - closed!.reopens!.getTime()).toBe(120 * 60_000);
     expect(await agree(o.id)).toMatch(/^error: /);
-    at("2027-10-04T00:30:00Z"); // Sunday 8:30 PM, Yom Tov out: still closed (Q41)
+    at("2027-10-03T01:00:00Z"); // Saturday 9:00 PM: still Yom Tov, closed
     expect(await reopenRefusedShabbesLink([o.id])).toEqual([]);
-    expect(await agree(o.id)).toMatch(/^error: Payments are closed/);
-    at(new Date(closed!.reopens!.getTime() + 10 * 60_000).toISOString()); // the reopen hour: brought back while free
+    expect(await agree(o.id)).toMatch(/^error: /);
+    at(new Date(closed!.reopens!.getTime() + 10 * 60_000).toISOString()); // Sunday night, Yom Tov out: brought back while free
     expect(await reopenRefusedShabbesLink([o.id])).toEqual([o.id]);
     expect(await agree(o.id)).toMatch(/^redirect: /);
   });

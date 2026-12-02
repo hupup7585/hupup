@@ -72,7 +72,7 @@ describe("text-consent boxes on bookings", () => {
     expect(boxes).toContain('href="/privacy"');
     const pay = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(pay).toContain("useState({ transactional: false, marketing: false })");
-    expect(pay).toContain("disabled={!agreed || pending}"); // only the Terms box gates payment
+    expect(pay).toContain("disabled={(askTerms && !agreed) || pending}"); // only the Terms box gates payment
     const pos = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
     expect(pos).toContain("useState({ transactional: false, marketing: false })");
     expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain('source: "web"');

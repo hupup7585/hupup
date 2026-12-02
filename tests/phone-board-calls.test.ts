@@ -190,11 +190,11 @@ describe("(c) Friday: the payment link sent before the cut-off, opened during Sh
     at(end.toISOString());
     expect(await paymentsClosed(new Date())).toBeNull();
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(false);
-    // 59 minutes after: still open
-    at(new Date(end.getTime() + 59 * 60_000).toISOString());
+    // 119 minutes after: still open (two hours, Abraham, Dec 1, 2026, 11:04 PM ET)
+    at(new Date(end.getTime() + 119 * 60_000).toISOString());
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(false);
-    // 61 minutes after: expired (not paid)
-    at(new Date(end.getTime() + 61 * 60_000).toISOString());
+    // 121 minutes after: expired (not paid)
+    at(new Date(end.getTime() + 121 * 60_000).toISOString());
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders, new Date())).toBe(true);
   });
 });
