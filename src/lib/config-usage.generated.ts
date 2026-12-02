@@ -151,6 +151,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserThirdSetHalfOn": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/orders.ts"
@@ -161,17 +162,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "app/admin/(app)/pos/edit-actions.ts",
   "app/admin/(app)/pos/page.tsx",
+  "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts"
  ],
  "offersIntro": [
   "app/admin/(app)/offers/actions.ts",
-  "app/admin/(app)/offers/page.tsx"
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts"
  ],
  "offerFourthSundayOn": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts"
@@ -434,24 +438,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
  "holidayPerDayCholHamoed": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
  "holidayNoPromos": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
  "holidayPickupAfterShabbesMin": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts"
  ],
  "holidayMutzeDeliveryAfterMin": [
@@ -461,12 +469,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "holidaySundayPickup": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/staff-mutze.ts"
  ],
  "holidayFridayMutzeDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
@@ -475,6 +485,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offers.ts"
  ],
  "laserPackEvery": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/orders.ts"
  ],
  "paddleBoatPriceCents": [
@@ -487,6 +500,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "laserPackPercent": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/orders.ts"
  ],
  "discountCombine": [
@@ -495,9 +511,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/discount-combine.ts",
   "lib/offers.ts"
  ],
+ "thuSunTimes": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/offers.ts"
+ ],
+ "fourthSundayAfter": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/offers.ts"
+ ],
+ "customOffers": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/offers.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/staff-mutze.ts"
  ],
@@ -1210,6 +1245,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffMutzeDeliveryAfterMin": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/staff-mutze.ts"
  ],
  "mutzeNightCutoff": [
@@ -1222,6 +1258,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
+  "lib/custom-offers.ts",
   "lib/mutze-night.ts"
  ],
  "phoneMenuNames": [
@@ -1235,22 +1272,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "mutzePriceChanukah": [
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
  "mutzePriceCholHamoed": [
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
  "mutzePriceRegular": [
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/mutze-price.ts",
   "lib/offers.ts"
  ],
  "phoneMutzeRegularWeeks": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
   "lib/mutze-price.ts"
  ],
  "solaFeePercent": [

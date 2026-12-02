@@ -85,6 +85,9 @@ const EXACT: Record<string, Spec> = {
   laserPackEvery: { mode: "edit", label: "Laser tag: every Nth gun pack is discounted (N)", group: "Offers and discounts", type: "int", min: 2, max: 20 },
   laserPackPercent: { mode: "edit", label: "Laser tag: percent off that pack", group: "Offers and discounts", type: "number", min: 1, max: 100 },
   discountCombine: page("/admin/owner-settings/discount-combine", "Offers and discounts", { label: "Which discounts may combine", type: "json" }),
+  thuSunTimes: page("/admin/offers", "Offers and discounts", { label: "Thursday to Sunday: times the rental", type: "number", min: 1, max: 3 }),
+  fourthSundayAfter: page("/admin/offers", "Offers and discounts", { label: "Free Sunday: after this many Sundays in a row", type: "int", min: 1, max: 10 }),
+  customOffers: page("/admin/offers", "Offers and discounts", { label: "The Owner's own offers (list)", type: "json" }),
   offersStacking: { mode: "edit", label: "How offers combine", group: "Offers and discounts", type: "choice", choices: ["best", "add"] },
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
   // Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code

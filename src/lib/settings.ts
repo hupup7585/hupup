@@ -201,6 +201,11 @@ export const SETTING_DEFAULTS = {
   laserPackPercent: "50",
   // One discount per order and which may combine (Abraham, Dec 2, 2026, 12:04-12:11 AM): Admin > Discount Combining
   discountCombine: "",
+  // New plan item 49 (Abraham, Dec 2, 2026, 1:34 AM ET): Admin > Offers. The numbers of the current offers, and the
+  // Owner's own offers built from blocks (empty list = prices exactly as before)
+  thuSunTimes: "1.5",
+  fourthSundayAfter: "3",
+  customOffers: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
