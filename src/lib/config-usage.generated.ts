@@ -1141,6 +1141,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
+  "lib/data-fixes.ts",
   "lib/ivr/flow.ts",
   "lib/paid-summary.ts",
   "lib/staff-mutze.ts"
@@ -1166,6 +1167,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/mutze-night.ts"
+ ],
+ "joinInviteText": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
   "app/admin/(app)/offers/page.tsx",

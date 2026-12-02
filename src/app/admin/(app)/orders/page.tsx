@@ -4,7 +4,7 @@ import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { abandonedCartCount, listOrders } from "@/lib/admin-queries";
+import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { orderNumber } from "@/lib/orders";
@@ -23,7 +23,7 @@ import { mutzeTimeLabel, staffDeliveryDay } from "@/lib/mutze-night";
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string; placedBy?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string; placedBy?: string; cancelled?: string }>;
 }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
@@ -32,13 +32,15 @@ export default async function OrdersPage({
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
   const sp = await searchParams;
   const status = sp.status || "ALL";
-  const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to, placedBy: sp.placedBy });
+  const showCancelled = sp.cancelled === "1"; // Q70: cancelled orders are hidden until "Show Cancelled" is ticked
+  const list = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to, placedBy: sp.placedBy, showCancelled });
   // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): Website, Phone Line, the Owner and each staff member
   const { placedBy, NOT_RECORDED } = await import("@/lib/placed-by");
   const { OWNER_FULL_NAME } = await import("@/lib/config");
   const staffList = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name, role: schema.adminUsers.role }).from(schema.adminUsers).orderBy(schema.adminUsers.name);
   // Admin bugs 2 and 12 (Nov 24, 2026): the count, and how many abandoned phone carts "All" leaves out
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
+  const hiddenCancelled = status === "ALL" && !sp.q && !showCancelled ? await hiddenCancelledCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
@@ -72,7 +74,7 @@ export default async function OrdersPage({
       <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <input name="q" defaultValue={sp.q} placeholder="Name, phone, address or order number" className="input" />
         <select name="status" defaultValue={sp.status || "ALL"} className="input">
-          <option value="ALL">All (Except Abandoned Carts)</option>
+          <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -91,9 +93,13 @@ export default async function OrdersPage({
         <input type="date" name="from" defaultValue={sp.from} className="input" aria-label="From event date" />
         <input type="date" name="to" defaultValue={sp.to} className="input" aria-label="To event date" />
         <button className="btn-dark">Filter</button>
+        <label className="flex items-center gap-2 text-sm sm:col-span-6" data-show-cancelled>
+          <input type="checkbox" name="cancelled" value="1" defaultChecked={showCancelled} /> Show Cancelled
+        </label>
       </form>
       <p className="mb-2 text-sm text-muted" data-order-count>
         <b className="text-navy">{list.length}</b> {list.length === 1 ? "order" : "orders"}
+        {hiddenCancelled > 0 && <span data-hidden-cancelled> · {hiddenCancelled} cancelled {hiddenCancelled === 1 ? "order" : "orders"} not shown (tick Show Cancelled to see them)</span>}
         {hidden > 0 && <> · {hidden} abandoned phone {hidden === 1 ? "cart" : "carts"} not shown (cancelled before a customer was given; choose Cancelled to see them)</>}
       </p>
       <div className="card overflow-x-auto p-4">

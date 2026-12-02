@@ -467,3 +467,20 @@ export async function saveDeliveryInfoAction(orderId: number, text: string): Pro
   revalidatePath("/admin", "layout");
   return r;
 }
+
+/**
+ * Correct (Q57, Abraham, Dec 1, 2026, 10:32 PM ET): Owner only. Fixes the amount recorded as paid on the order, with a
+ * required reason; the old amount, who, when and why are kept. Never charges or refunds a card.
+ */
+export async function correctPaymentAction(orderId: number, amount: string, reason: string): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  if (staff.role !== "owner") return { ok: false, message: "Only the Owner can correct a payment amount." };
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
+  const t = String(amount ?? "").replace(/[$,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };
+  const cents = Math.round(Number(t) * 100);
+  const { correctPaidAmount } = await import("@/lib/payment-correct");
+  const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" });
+  if (r.ok) revalidatePath("/admin", "layout");
+  return r;
+}

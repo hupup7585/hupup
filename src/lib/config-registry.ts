@@ -102,7 +102,8 @@ const EXACT: Record<string, Spec> = {
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
   staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbos bookings by staff every week", group: "Bookings", type: "bool" },
   staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbos delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
-  sensitiveSwitchGuard: { mode: "edit", label: "Safety check before turning on recording, Google voice, card payments or Stripe", group: "Sign-in", type: "bool" },
+  // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): locked on
+  sensitiveSwitchGuard: lock("Locked on (Abraham, Dec 1, 2026): it cannot be switched off.", "Sign-in", { label: "Safety check before turning on recording, Google voice, card payments, Stripe or live refunds" }),
   callRecording: lock("Waits for the Owner's approval of the recording notice; switched only on Phone settings, never from this list.", "Phone: ringing", { label: "Call recording", page: "/admin/phone/settings" }),
   smsHelpText: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply words (not in use)", wording: true }),
   smsHelpReplyEnabled: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply switch (not in use)" }),
@@ -145,6 +146,7 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
+  joinInviteText: page("/admin/campaigns", "Texts", { label: "JOIN invite text" }),
   mutzeNightCutoff: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos after midnight: belongs to Saturday until" }),
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
   mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),

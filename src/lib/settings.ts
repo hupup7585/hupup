@@ -350,7 +350,7 @@ export const SETTING_DEFAULTS = {
   callRecording: false,
   /** Hark's review item 9 (Nov 26, 2026): a fresh code and typed words before turning on call recording, the Google
    *  voice, PhonePay or Stripe. Off until Abraham approves the screenshots. */
-  sensitiveSwitchGuard: false,
+  sensitiveSwitchGuard: true, // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): locked on, it cannot be switched off
   /** Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code, now Owner settings, each at today's value. */
   liveRefundsOn: false,
   invoiceEmailOn: true,
@@ -379,6 +379,8 @@ export const SETTING_DEFAULTS = {
   staffMutzeDeliveryAfterMin: "150",
   /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
   mutzeNightCutoff: "06:00",
+  /** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the one-time JOIN invite, exact approved wording; editable in Admin > Campaigns */
+  joinInviteText: "Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",
   mutzePriceCholHamoed: "percent:100",
@@ -458,6 +460,9 @@ export async function getSettings(): Promise<Settings> {
   } catch (e) {
     console.error("settings load failed, using defaults", e);
   }
+  // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): the safety check on sensitive switches (live refunds, live payments) is
+  // locked on: a value saved earlier (off) is never used
+  out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   return out;
