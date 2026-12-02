@@ -326,6 +326,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without the breakdown that follows it."],
           ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
           ["phoneUnitRequiredOn", c.unitRequired, "Unit Required When the Directory Lists Units", "Off: those addresses get the approved question instead (has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified."],
+          ["phoneCheckoutSmsFirst", c.smsFirst, "Order Texts Question Before the Delivery Instructions (Default Off)", "Off: Box 34, then Box 49, as today. On: Box 49 first. The words do not change; star and silence follow the order in use. Which other steps may move is waiting for Abraham."],
         ] as const;
         return (
           <section className="card mb-6 p-5" id="checkout-steps" data-checkout-steps>
@@ -350,7 +351,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             <div className="mt-3 grid gap-1 text-xs text-muted" data-checkout-locked>
               <p><b>Kept as they are:</b> the tax note, the name, the address and its read-back, the delivery price, the totals, the Terms, the texting number and consent, the payment and the goodbye. The order needs them, and the Terms, texting consent, tax and prices follow the law and the price rules.</p>
               <p><b>The confirmation and receipt offer after payment (Line 5):</b> kept: it tells the caller how they get their confirmation.</p>
-              <p><b>The order of the steps:</b> <span className="font-semibold text-coral">Needs Claude to Connect</span>. Each step&apos;s star and recordings lead to the step before it.</p>
+              <p><b>The order of the other steps:</b> <span className="font-semibold text-coral">Waiting for Abraham</span> (which steps may move). Each step&apos;s star and recordings lead to the step before it.</p>
             </div>
           </section>
         );

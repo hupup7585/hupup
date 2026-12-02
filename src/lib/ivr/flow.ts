@@ -1090,6 +1090,27 @@ function toFinalize(vr: VR, ctx: Ctx) {
   return back(vr, "finalize");
 }
 
+/*
+ * Audit (item 25, "the order of the steps"; which steps may move is a question for Abraham): the Owner can ask the
+ * order texts question (Box 49) before the delivery instructions question (Box 34). Off (default): Box 34, then Box 49,
+ * as today. Neither line names the other, so no words change; star, silence and skips follow the order in use.
+ */
+async function smsFirst() {
+  return checkoutSteps((await getSettings()) as Record<string, unknown>).smsFirst;
+}
+/** The first of the two questions, right after the address is saved. */
+async function toPairStart(vr: VR) {
+  return (await smsFirst()) ? back(vr, "sms-consent") : back(vr, "directions");
+}
+/** After Box 34 (answered, skipped or switched off). */
+async function afterDirections(vr: VR, ctx: Ctx) {
+  return (await smsFirst()) ? toFinalize(vr, ctx) : back(vr, "sms-consent");
+}
+/** After Box 49 (answered, skipped or no number). */
+async function afterSms(vr: VR, ctx: Ctx) {
+  return (await smsFirst()) ? back(vr, "directions") : toFinalize(vr, ctx);
+}
+
 /* ---- Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM) ---- */
 
 const staffQueueName = (callerSid: string) => `staff-${callerSid}`;
@@ -5657,25 +5678,25 @@ const handlers: Record<string, Handler> = {
     }
     // 9C item 25: Box 34 switched off (Phone settings, Checkout Steps): skipped, as when no key is pressed; never when it
     // offers the Setup service (that offer is a price, so it always plays)
-    if (!setup && !checkoutSteps((await getSettings()) as Record<string, unknown>).directions) return back(vr, "sms-consent");
+    if (!setup && !checkoutSteps((await getSettings()) as Record<string, unknown>).directions) return afterDirections(vr, ctx);
     const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
     if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
     else sp(g, ctx, "box34_menu");
-    return back(vr, "sms-consent"); // silence: skip; Box 49 next, then "Almost done!" and box 56 (Abraham, Nov 27, 2026, 1:06 AM)
+    return afterDirections(vr, ctx); // silence: skip; Box 49 next, then "Almost done!" and box 56 (Abraham, Nov 27, 2026, 1:06 AM)
   },
 
   /** After key 2 on the setup menu: the setup line is on the order; Box 34 again without the setup option. */
-  "directions-setup"(ctx, vr) {
+  async "directions-setup"(ctx, vr) {
     const g = keypad(vr, url("directions-setup-choice"), { timeout: T(vr, "timerNoKey") });
     sp(g, ctx, "box34_setup_added");
-    return back(vr, "sms-consent"); // silence: skip, as Box 34
+    return afterDirections(vr, ctx); // silence: skip, as Box 34
   },
 
-  "directions-setup-choice"(ctx, vr) {
+  async "directions-setup-choice"(ctx, vr) {
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "directions-record"); // the Box 34 recording steps as they are
-    if (d === "#" || !d) return back(vr, "sms-consent");
-    if (d === "*") return back(vr, "addr-readback"); // star: back, the same as the first menu (correction 2)
+    if (d === "#" || !d) return afterDirections(vr, ctx);
+    if (d === "*") return (await smsFirst()) && (ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no") ? back(vr, "sms-consent", { n: 1 }) : back(vr, "addr-readback"); // star: back, the same as the first menu (correction 2), in the order in use
     sp(vr, ctx, "not_valid");
     return back(vr, "directions-setup");
   },
@@ -5692,8 +5713,8 @@ const handlers: Record<string, Handler> = {
       }
       if (d === "1") return back(vr, "directions-record");
     } else if (d === "1") return back(vr, "directions-record");
-    if (d === "#" || !d) return back(vr, "sms-consent"); // Box 49, then "Almost done!" and box 56 (Nov 27, 2026)
-    if (d === "*") return back(vr, "addr-readback");
+    if (d === "#" || !d) return afterDirections(vr, ctx); // Box 49, then "Almost done!" and box 56 (Nov 27, 2026)
+    if (d === "*") return (await smsFirst()) && (ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no") ? back(vr, "sms-consent", { n: 1 }) : back(vr, "addr-readback"); // star: the step before, in the order in use
     sp(vr, ctx, "not_valid");
     return back(vr, "directions");
   },
@@ -5705,7 +5726,7 @@ const handlers: Record<string, Handler> = {
     sp(vr, ctx, "pound_done");
     vr.play(`${config.baseUrl()}/audio/tone.wav`);
     vr.record({ maxLength: T(vr, "timerDirectionsMax"), timeout: T(vr, "timerDirectionsSilence"), playBeep: false, finishOnKey: "#", trim: "trim-silence", action: url("directions-recorded", { o }), method: "POST", recordingStatusCallback: url("directions-rec-status", { o }), recordingStatusCallbackMethod: "POST" });
-    return back(vr, "sms-consent"); // nothing recorded: on with checkout (Box 49 next, Nov 27, 2026)
+    return afterDirections(vr, ctx); // nothing recorded: on with checkout (Box 49 next, Nov 27, 2026)
   },
 
   /** Pound (or the caller hung up): the message is saved with the booking; then the thank-you and straight to box 56. */
@@ -5720,7 +5741,7 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", `Box 34: delivery instructions recorded (${secs} seconds)`);
       sp(vr, ctx, "box34_thanks");
     }
-    return back(vr, "sms-consent"); // Box 49 (Nov 27, 2026), then "Almost done!" and box 56
+    return afterDirections(vr, ctx); // Box 49 (Nov 27, 2026), then "Almost done!" and box 56
   },
 
   /** Twilio: the recording file is ready (also after a hang-up mid-message): kept on the booking. */
@@ -6249,7 +6270,7 @@ const handlers: Record<string, Handler> = {
         sp(vr, ctx, csOpen ? "same_day_notice_open" : "same_day_notice_after");
       }
     }
-    return back(vr, "directions");
+    return toPairStart(vr); // Box 34 then Box 49 (or Box 49 first, Checkout Steps)
   },
 
   async confirm(ctx, vr) {
@@ -6319,6 +6340,8 @@ const handlers: Record<string, Handler> = {
     // asked on this call, else the directions step (Box 34) before it; it went to the cart, skipping the checkout steps
     if (ctx.body.Digits === "*") {
       const asked = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no";
+      // audit (item 25): with Box 49 first, the step before the Terms is Box 34
+      if (await smsFirst()) return back(vr, "directions");
       return asked ? back(vr, "sms-consent", { n: 1 }) : back(vr, "directions");
     }
     if (ctx.body.Digits === "0") return toCustomerService(vr); // item 51: a person (bookings key 0's rule)
@@ -6439,18 +6462,18 @@ const handlers: Record<string, Handler> = {
   async "sms-consent"(ctx, vr) {
     // Abraham, Nov 27, 2026, 1:06 AM: Box 49 in every booking right after Box 34, for the calling number
     const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
-    if (!phone) return toFinalize(vr, ctx);
+    if (!phone) return afterSms(vr, ctx);
     if (!ctx.session?.data.phone) await updateSession(ctx.callSid, { data: { phone } }, ctx.session);
     if (!ctx.query.get("n")) {
       if (await numberStopped(phone)) {
         // HU3: a STOP on any record with this number
         sp(vr, ctx, "consent_stopped"); // Nov 25, 2026: the opt-out line, as in the other two places
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
-        return toFinalize(vr, ctx);
+        return afterSms(vr, ctx);
       }
       if ((await consentState(phone)).transactional?.action === "opt_in") {
         await updateSession(ctx.callSid, { data: { smsConsent: "existing" } }, ctx.session);
-        return toFinalize(vr, ctx);
+        return afterSms(vr, ctx);
       }
     }
     const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
@@ -6460,18 +6483,18 @@ const handlers: Record<string, Handler> = {
 
   async "sms-consent-answer"(ctx, vr) {
     const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
-    if (!phone) return toFinalize(vr, ctx);
+    if (!phone) return afterSms(vr, ctx);
     const d = ctx.query.get("none") ? "" : ctx.body.Digits ?? "";
-    if (d === "*") return back(vr, "directions"); // star: one step back, Box 34
+    if (d === "*") return (await smsFirst()) ? back(vr, "addr-readback") : back(vr, "directions"); // star: one step back (Box 34, or the address when Box 49 comes first)
     if (d === "1") {
       if (!(await recordPhoneOptIn(ctx, phone))) {
         sp(vr, ctx, "consent_stopped");
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
-        return toFinalize(vr, ctx);
+        return afterSms(vr, ctx);
       }
       await updateSession(ctx.callSid, { data: { smsConsent: "yes" } }, ctx.session);
       sp(vr, ctx, "consent_tx_thanks", { number: spokenPhone(phone) });
-      return toFinalize(vr, ctx);
+      return afterSms(vr, ctx);
     }
     // Another key (wrong key): the shared line, then Box 49 again (Nov 27, 2026); no key = no texts
     const n = Number(ctx.query.get("n") || 0);
@@ -6486,7 +6509,7 @@ const handlers: Record<string, Handler> = {
     }
     await recordPhoneConsent(ctx, "transactional", "declined", phone);
     await updateSession(ctx.callSid, { data: { smsConsent: "no" } }, ctx.session);
-    return toFinalize(vr, ctx);
+    return afterSms(vr, ctx);
   },
 
   async finalize(ctx, vr) {
