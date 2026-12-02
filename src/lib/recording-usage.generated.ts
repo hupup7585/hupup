@@ -442,6 +442,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "category_item": [
   "lib/ivr/flow.ts"
  ],
+ "cats_more": [
+  "lib/ivr/flow.ts"
+ ],
+ "cats_more_item": [
+  "lib/ivr/flow.ts"
+ ],
  "checkout_includes": [
   "lib/ivr/flow.ts"
  ],

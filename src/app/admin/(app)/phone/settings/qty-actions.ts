@@ -37,3 +37,20 @@ export async function undoQtyAskAction() {
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
 }
+
+/* 9C item 22: key 9 on the categories menu for the categories without a key 1 to 7 (phoneCatsMore, off by default). */
+export async function saveCatsMoreAction(form: FormData) {
+  const owner = await requireOwner();
+  const on = form.get("phoneCatsMore") === "on";
+  if ((await getSettings()).phoneCatsMore === on) back("Nothing changed.");
+  await saveSetting("phoneCatsMore", on, owner.userId, "Phone settings: more categories");
+  revalidatePath("/admin/phone/settings");
+  back("Saved. It is live from the next call.");
+}
+
+export async function undoCatsMoreAction() {
+  const owner = await requireOwner();
+  const r = await undoLastSettingsChange(["phoneCatsMore"], owner.userId, "Phone settings: more categories");
+  revalidatePath("/admin/phone/settings");
+  back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
+}
