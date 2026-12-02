@@ -105,7 +105,6 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
 export async function verifySignUpCode(_prev: SignUpState, form: FormData): Promise<SignUpState> {
   if (String(form.get("company") || "")) return { codeSent: true, phone: "", error: undefined };
   const { SIGNUP_CODE_WORDS, checkSignUpCode, signupCodeActive } = await import("@/lib/signup-code");
-  if (!signupCodeActive()) return {}; // the code check is not on (live site, words not approved yet)
   const digits = String(form.get("phone") || "").replace(/\D/g, "");
   const phone = toE164(digits);
   const shown = phone && /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone) ? shownPhone(phone) : "";
@@ -115,6 +114,7 @@ export async function verifySignUpCode(_prev: SignUpState, form: FormData): Prom
   // as step 1 (extra check E10): while sign-ups say "Not active yet", a direct post of a code records nothing either
   const notActive = smsSignupNotActive();
   if (notActive) return { error: notActive };
+  if (!signupCodeActive()) return {}; // the code check is not on (live site, words not approved yet): nothing saved
   const checked = await checkSignUpCode(phone, String(form.get("code") || ""));
   if (!checked.ok) {
     const msg = checked.reason === "wrong" ? SIGNUP_CODE_WORDS.wrong : checked.reason === "too_many_tries" ? SIGNUP_CODE_WORDS.tooManyTries : SIGNUP_CODE_WORDS.expired;
