@@ -19,3 +19,14 @@ describe("Phone screens keys", () => {
     expect(readFileSync("scripts/recording-usage.mjs", "utf8")).toContain("src/lib/ivr/screen-graph.generated.ts");
   });
 });
+
+describe("Save feedback on Phone screens (3A item 7)", () => {
+  it("every button on a screen shows Saving... while it works; then green Saved, or red Not saved", () => {
+    const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+    expect(page).not.toMatch(/<button /);
+    expect(page.match(/<SubmitButton /g)?.length).toBeGreaterThanOrEqual(9);
+    expect(page).toContain("data-save-ok");
+    expect(page).toContain("Not saved. Please try again.");
+    expect(readFileSync("src/components/staff/SubmitButton.tsx", "utf8")).toContain("disabled={pending || disabled}");
+  });
+});
