@@ -22,6 +22,7 @@ import Segmented from "@/components/Segmented";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { promptRecordingLink } from "@/lib/signed-link";
+import { textChangedSinceRecording } from "@/lib/ivr/screen-order";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // New plan 3B item 1d-e: each line's recording (file name and size) and a play button
   const recFiles = new Map(
     (await db
-      .select({ key: schema.voicePrompts.key, id: schema.promptRecordings.id, fileName: schema.promptRecordings.fileName, size: schema.promptRecordings.sizeBytes })
+      .select({ key: schema.voicePrompts.key, id: schema.promptRecordings.id, fileName: schema.promptRecordings.fileName, size: schema.promptRecordings.sizeBytes, wording: schema.promptRecordings.wording, text: schema.voicePrompts.text })
       .from(schema.voicePrompts)
       .innerJoin(schema.promptRecordings, eq(schema.promptRecordings.id, schema.voicePrompts.recordingId))).map((r) => [r.key, r]),
   );
@@ -103,6 +104,9 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   Recording: {recFiles.get(l.ref)!.fileName} ({Math.max(1, Math.round(recFiles.get(l.ref)!.size / 1024))} KB)
                   <audio controls preload="none" src={promptRecordingLink(recFiles.get(l.ref)!.id)} className="h-8 max-w-[14rem]" aria-label={`Play: ${x.name}`} />
                 </span>
+              )}
+              {recFiles.get(l.ref) && textChangedSinceRecording(recFiles.get(l.ref)!.text ?? x.text, recFiles.get(l.ref)!.wording) && (
+                <span className="mt-1 block text-xs font-bold text-[#C83A2F]" data-line-text-changed>The text changed after this recording. Make a new recording.</span>
               )}
               {usedOn(l.ref).length > 1 && (
                 <span className="mt-1 block text-xs font-semibold text-navy" data-line-shared>

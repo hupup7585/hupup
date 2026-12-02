@@ -23,3 +23,14 @@ describe("Recordings library: retired slots (3F item 9)", () => {
     expect(lib).toContain("retiredCustomSlots()");
   });
 });
+
+describe("Text changed after the recording (3F item 10)", () => {
+  it("flags only a real change of words", async () => {
+    const { textChangedSinceRecording } = await import("@/lib/ivr/screen-order");
+    expect(textChangedSinceRecording("To go back, press star.", "To go back, press star.")).toBe(false);
+    expect(textChangedSinceRecording("To  go back,  press star. ", "to go back, press star.")).toBe(false);
+    expect(textChangedSinceRecording("To go back, press the star key.", "To go back, press star.")).toBe(true);
+    expect(textChangedSinceRecording("Anything", null)).toBe(false);
+    expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("The text changed after this recording. Make a new recording.");
+  });
+});
