@@ -107,7 +107,7 @@ beforeEach(() => {
 describe("9C item 24: offers during the call", () => {
   it("defaults are today's", async () => {
     const s = (await getSettings()) as Record<string, unknown>;
-    expect(phoneOffers(s)).toEqual({ secondDay: true, laserSet: true, secondOne: true, ocean: true, oceanRepeat: "once", laserMaxSets: 3, nearestBefore: 60, nearestAfter: 90, oceanItems: null });
+    expect(phoneOffers(s)).toEqual({ secondDay: true, laserSet: true, secondOne: true, ocean: true, oceanRepeat: "once", laserMaxSets: 3, nearestBefore: 60, nearestAfter: 90, oceanItems: null, takenOrder: "sizes" });
     expect(await offerLine("2027-07-13")).toContain("press 9.");
   });
   it("another laser set off: no key 9 offer; on again: the offer is back", async () => {

@@ -383,6 +383,8 @@ export const SETTING_DEFAULTS = {
   phoneOfferNearestAfter: "90",
   /** Deep audit (item 24): the jumping balloons (item numbers) that lead to the ocean balls offer; blank = every one */
   phoneOfferOceanItems: "",
+  /** Deep audit (item 24): item taken keys, "sizes" (1 sizes, 2 days; today) or "dates" (used once the line says it) */
+  phoneOfferTakenOrder: "sizes",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",

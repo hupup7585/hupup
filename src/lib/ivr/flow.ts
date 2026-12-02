@@ -102,7 +102,7 @@ import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, by
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { phoneOffers } from "@/lib/phone-offers";
+import { takenKeys, phoneOffers } from "@/lib/phone-offers";
 import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
 import { welcomeBack } from "@/lib/welcome-back";
@@ -4825,8 +4825,10 @@ const handlers: Record<string, Handler> = {
     const p = Number(ctx.query.get("p"));
     const date = ctx.query.get("d")!;
     const d = ctx.body.Digits;
-    if (d === "1") return back(vr, "taken-size", { p, d: date });
-    if (d === "2") return back(vr, "nearest-date", { p, d: date });
+    // deep audit (item 24): the Owner's order of the two options, once the item taken line says it (else 1 sizes, 2 days)
+    const keys = takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
+    if (d === keys.sizes) return back(vr, "taken-size", { p, d: date });
+    if (d === keys.dates) return back(vr, "nearest-date", { p, d: date });
     if (d === "0") return back(vr, "cart");
     if (d === "*") return starToCategory(vr, p); // star: one menu back, the item's list
     sp(vr, ctx, "not_valid");

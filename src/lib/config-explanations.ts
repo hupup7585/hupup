@@ -1059,6 +1059,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers booking jumping balloons by phone.",
     ifChanged: "Callers hear the ocean balls offer or not.",
   },
+  phoneOfferTakenOrder: {
+    what: "The order of the two choices when an item is taken: closest sizes on key 1 and nearest days on key 2 (default, today), or nearest days first. The keys are said by one recorded line, so nearest days first is used only once that line's approved words or recording say it.",
+    where: "Bookings on the phone, when the item asked for is taken on that date.",
+    ifChanged: "Once the line says it, callers press 1 for the nearest days and 2 for the closest sizes.",
+  },
   phoneOfferOceanItems: {
     what: "Which jumping balloons lead to the ocean balls offer on the phone. All checked (default) is today: every jumping balloon. An unchecked one is added without the offer.",
     where: "Bookings on the phone, after a jumping balloon is added.",

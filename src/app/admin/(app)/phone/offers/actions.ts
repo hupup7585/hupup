@@ -14,7 +14,7 @@ import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHE
  * anything is saved; each save is in the settings history; Undo steps back one save.
  */
 const PAGE = "/admin/phone/offers";
-const KEYS = ["phoneOfferSecondDayOn", "phoneOfferLaserSetOn", "phoneOfferSecondOneOn", "phoneOfferOceanOn", "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter", "phoneOfferOceanItems"] as const;
+const KEYS = ["phoneOfferSecondDayOn", "phoneOfferLaserSetOn", "phoneOfferSecondOneOn", "phoneOfferOceanOn", "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter", "phoneOfferOceanItems", "phoneOfferTakenOrder"] as const;
 const back = (m: string): never => redirect(`${PAGE}?${msgQuery(m)}`);
 const whole = (form: FormData, k: string, min: number, max: number, what: string) => {
   const n = Number(String(form.get(k) ?? "").trim());
@@ -28,6 +28,9 @@ export async function saveOffersAction(form: FormData) {
   const before = whole(form, "phoneOfferNearestBefore", NEAREST_MIN, NEAREST_MAX, "the days searched before the date");
   const after = whole(form, "phoneOfferNearestAfter", NEAREST_MIN, NEAREST_MAX, "the days searched after the date");
   const repeat = String(form.get("phoneOfferOceanRepeat") ?? "once");
+  const takenRaw = form.get("phoneOfferTakenOrder");
+  const taken = takenRaw == null ? null : String(takenRaw);
+  if (taken !== null && taken !== "sizes" && taken !== "dates") back("Not saved: choose the order of the item taken choices.");
   if (repeat !== "once" && repeat !== "every") back("Not saved: choose how often the ocean balls offer is made.");
   // deep audit: the balloons that lead to the ocean balls offer (all checked = blank = every one, today)
   const shown = form.get("oceanItemsShown") === "1";
@@ -41,6 +44,7 @@ export async function saveOffersAction(form: FormData) {
     phoneOfferLaserMaxSets: sets,
     phoneOfferNearestBefore: before,
     phoneOfferNearestAfter: after,
+    phoneOfferTakenOrder: taken ?? String(now.phoneOfferTakenOrder ?? "sizes"),
     phoneOfferOceanItems: !shown ? String(now.phoneOfferOceanItems ?? "") : chosen.length === balloons.length ? "" : chosen.join("\n"),
   };
   const changed = KEYS.filter((k) => String(now[k]) !== String(next[k]));
