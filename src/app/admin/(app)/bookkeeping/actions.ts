@@ -432,6 +432,22 @@ export async function saveBookSettingsAction(f: FormData) {
  * money back to cards, so turning it on needs the safety check (a fresh code and typed words) while that check is on.
  * Turning either one off never needs a code. Owner only, audited.
  */
+/** Books audit (parked): what the customer's invoice shows once its booking is cancelled. Owner only; a draft. */
+export async function saveCancelledInvoiceAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const { currentStaff } = await import("@/lib/auth");
+    const me = await currentStaff();
+    if (me?.role !== "owner") throw new BooksError("Only the Owner can change this.");
+    const v = s(f, "invoiceCancelledBooking");
+    if (v !== "asToday" && v !== "nothingOwed") throw new BooksError("Choose one of the two.");
+    const before = (await getSettings()).invoiceCancelledBooking;
+    await saveSetting("invoiceCancelledBooking", v, userId);
+    await bookAudit(userId, "cancelled_invoice_saved", "settings", null, { before, after: v });
+    const { CANCELLED_INVOICE_APPROVED } = await import("@/lib/invoices");
+    return CANCELLED_INVOICE_APPROVED ? "Saved." : "Saved as a draft. Nothing changes until Abraham approves it.";
+  });
+}
+
 export async function saveRefundSwitchesAction(f: FormData) {
   return run("settings", async (userId) => {
     const { currentStaff } = await import("@/lib/auth");

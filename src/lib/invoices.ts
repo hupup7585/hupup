@@ -234,6 +234,16 @@ function replacedInvoiceOf(orderId: number) {
   return sql`${schema.bookEntries.invoiceId} IN (SELECT id FROM book_invoices WHERE order_id = ${orderId} AND kind = 'invoice' AND status = 'void')`;
 }
 
+/**
+ * A cancelled booking's invoice (Books audit Dec 2, 2026; Abraham's open question, parked): cancelling a booking does
+ * not void its invoice, so the customer's invoice shows its whole total due with an Unpaid badge. Owner choice
+ * invoiceCancelledBooking: "asToday" (the starting value: exactly as now) or "nothingOwed" (balance due $0.00 and a grey
+ * badge). Draft: the badge word is new customer wording, so the choice changes nothing until Abraham approves it.
+ */
+export const CANCELLED_INVOICE_APPROVED = false;
+export const CANCELLED_BADGE_DRAFT = "Cancelled";
+export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => approved && v === "nothingOwed";
+
 export async function docDetail(id: number) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
@@ -253,10 +263,13 @@ export async function docDetail(id: number) {
   const credits = doc.kind === "invoice" ? await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open"))) : [];
   const paidCents = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amountCents : p.amountCents), 0);
   const creditCents = credits.reduce((s, c) => s + c.amountCents, 0);
-  // A cancelled booking's invoice keeps showing its own balance here (the customer's invoice and its Paid / Unpaid
-  // badge): what it should say is Abraham's open question (Books audit Dec 2, 2026); the Invoices list follows B43
-  const balanceCents = doc.kind === "invoice" ? doc.amountCents - paidCents - creditCents : 0;
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, status: displayStatus(doc, paidCents, creditCents) };
+  // A cancelled booking's invoice (Books audit Dec 2, 2026, parked): as today (its own balance, Paid / Unpaid badge)
+  // unless the Owner picks "nothing more owed" AND Abraham has approved the badge word (CANCELLED_INVOICE_APPROVED)
+  const order = doc.kind === "invoice" && doc.orderId ? (await ordersForInvoices([doc.orderId])).get(doc.orderId) : undefined;
+  const cancelled = order?.status === "CANCELLED" && cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking);
+  const owed = cancelled ? invoiceOwed(doc.amountCents, paidCents, creditCents, order) : doc.amountCents;
+  const balanceCents = doc.kind === "invoice" ? owed - paidCents - creditCents : 0;
+  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {
