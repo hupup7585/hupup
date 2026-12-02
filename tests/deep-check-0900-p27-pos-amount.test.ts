@@ -17,11 +17,13 @@ describe("deep check 09:00 P27: Amount received", () => {
     expect(amountPrefill("link", false, 33438, 20000)).toBeNull();
     expect(amountPrefill("delivery", false, 33438, 20000)).toBeNull();
   });
-  it("the form uses the rule, marks a typed amount, starts again on a new payment method, and waits for the quote", () => {
+  it("the form uses the rule, marks a typed amount, starts again on a new payment method, and uses the server's price when the quote is still loading", () => {
     const f = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
     expect(f).toContain("amountPrefill(payment, amountTyped, fullTotal, total)");
     expect(f).toContain('onChange={(e) => (setAmountTyped(true), set("amountPaid")(e))}');
     expect(f).toContain("useEffect(() => setAmountTyped(false), [payment]);");
-    expect(f).toMatch(/disabled=\{pending \|\| quoting \|\|/);
+    // Book It fix (Abraham, Dec 2, 2026): Book It no longer waits for the quote; a click while it loads asks the server
+    expect(f).toContain("if (quoting && !amountTyped && (payment === \"cash\" || payment === \"check\"))");
+    expect(f).toContain("...form, amountPaid, payment,");
   });
 });
