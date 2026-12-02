@@ -13,7 +13,7 @@ import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHE
  * anything is saved; each save is in the settings history; Undo steps back one save.
  */
 const PAGE = "/admin/phone/offers";
-const KEYS = [...OFFER_SWITCHES.map((x) => x[0]), "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter"] as const;
+const KEYS = ["phoneOfferSecondDayOn", "phoneOfferLaserSetOn", "phoneOfferSecondOneOn", "phoneOfferOceanOn", "phoneOfferOceanRepeat", "phoneOfferLaserMaxSets", "phoneOfferNearestBefore", "phoneOfferNearestAfter"] as const;
 const back = (m: string): never => redirect(`${PAGE}?${msgQuery(m)}`);
 const whole = (form: FormData, k: string, min: number, max: number, what: string) => {
   const n = Number(String(form.get(k) ?? "").trim());

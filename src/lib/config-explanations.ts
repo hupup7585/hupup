@@ -141,6 +141,11 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneStreetMatchesMax: {
+    what: "After a caller types the first letters of the street on the keypad, the most streets the phone reads, each with its key (1 to 9; default 9). More matches than this: only the first ones are read, in A to Z order.",
+    where: "Callers giving a delivery address by phone, keypad street search.",
+    ifChanged: "Fewer or more streets are read to choose from.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",

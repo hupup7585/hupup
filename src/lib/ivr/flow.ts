@@ -5830,7 +5830,9 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street-rb", { m: "k" });
     }
     if (matches.length > 1 && live("street_pick_item")) {
-      await updateSession(ctx.callSid, { data: { streetMatches: matches.slice(0, 9) } }, ctx.session);
+      // 9C item 26: the most streets read (Phone settings, 1 to 9; default 9)
+      const most = Number((await getSettings()).phoneStreetMatchesMax);
+      await updateSession(ctx.callSid, { data: { streetMatches: matches.slice(0, Number.isInteger(most) && most >= 1 && most <= 9 ? most : 9) } }, ctx.session);
       return back(vr, "addr-street-pick");
     }
     if (!matches.length && live("street_none")) {
