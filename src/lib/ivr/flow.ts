@@ -8163,7 +8163,7 @@ async function errorEnding(err: VR, ctx: Omit<Ctx, "session">) {
   await errorRedirect(err, ctx, line, e.action, "System error");
 }
 async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, action: ErrorAction, why: string) {
-  sp(vr, ctx, line as PromptKey);
+  if (line) sp(vr, ctx, line as PromptKey);
   await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? "voicemail" : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);
   if (action === "operator") vr.redirect({ method: "POST" }, url("ring", { k: "0", er: "1" }));
   else if (action === "voicemail") vr.redirect({ method: "POST" }, url("voicemail", { er: "1" }));
