@@ -5757,8 +5757,11 @@ const handlers: Record<string, Handler> = {
   },
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line
-  "addr-house"(ctx, vr) {
-    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+  async "addr-house"(ctx, vr) {
+    // Hotline item 44 (Dec 2, 2026): star at once here too only when the Owner switches it on (Phone settings > Address
+    // Steps; off by default, question for Abraham): the entry then ends on star, and pound waits like a digit
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#" }) });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
@@ -5812,10 +5815,12 @@ const handlers: Record<string, Handler> = {
   },
 
   /** The unit number on the keypad (Nov 25, 2026: required, no skip; pound with nothing typed is a wrong key). */
-  "addr-unit"(ctx, vr) {
+  async "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
+    // Hotline item 44: star at once only when the Owner switches it on (see addr-house)
+    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const g = keypad(vr, url("addr-unit-heard", { a }), { numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#", actionOnEmptyResult: true }) });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
   },
@@ -5827,7 +5832,7 @@ const handlers: Record<string, Handler> = {
     const unit = raw.replace(/\D/g, "");
     if (!unit) {
       // Pound with nothing typed: the wrong-key line, then the unit question again; a real timeout: the no-key rule
-      if (ctx.body.FinishedOnKey !== "#") return idleNoKey(vr, ctx, "addr-unit", { a });
+      if (ctx.body.FinishedOnKey !== "#" && !raw.includes("#")) return idleNoKey(vr, ctx, "addr-unit", { a }); // "#": pound typed (star-at-once mode)
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-unit", { a });
     }

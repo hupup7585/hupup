@@ -21,7 +21,7 @@ import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
-import { saveStreetMatchesAction, saveZipMenuAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
+import { saveStarNowHouseUnitAction, saveStreetMatchesAction, saveZipMenuAction, undoStarNowHouseUnitAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
@@ -400,6 +400,21 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoStreetMatchesAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the most streets read?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* Hotline item 44 (Abraham, Dec 2, 2026): star at once on the house number and unit steps; off by default */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="star-house-unit">Star on the House Number and Unit Steps</h3>
+        <p className="mb-2 text-sm text-muted">
+          The phone can end a typed entry on one key only. Off (default, today): pound ends the house number or unit at once, and star (go back) waits the typing
+          time. On: star goes back at once, and pound counts like a digit, so after a short number and pound the caller waits the typing time. The zip, phone
+          number and date steps already go back at once on star. <span className="font-semibold text-coral">Waiting for Abraham&apos;s choice.</span>
+        </p>
+        <form action={saveStarNowHouseUnitAction} className="flex flex-wrap items-center gap-3 text-sm">
+          <Segmented name="phoneStarNowHouseUnit" defaultOn={settings.phoneStarNowHouseUnit === true} ariaLabel="Star at once on the house number and unit steps" />
+          <span className="font-semibold">Star at Once (Default Off)</span>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoStarNowHouseUnitAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to star on the house number and unit steps?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
         {/* New plan 9C item 26: the zip menu's towns */}
         <h3 className="mb-1 mt-5 font-extrabold" id="zip-menu">Zip Menu Towns</h3>

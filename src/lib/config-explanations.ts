@@ -1709,6 +1709,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
   },
+  phoneStarNowHouseUnit: {
+    what: "On the house number and unit steps, star (go back) ends the entry at once. The phone can end a typed entry on one key only, so pound then counts like a digit: after a short house number and pound, the caller waits the typing time. Off (default, today): pound ends the entry at once and star waits the typing time.",
+    where: "Checkout on the phone: the house number and unit steps.",
+    ifChanged: "On: star goes back at once there, and pound waits a few seconds. Off: as today.",
+  },
   phoneZipMenu: {
     what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
     where: "Checkout on the phone, the address steps.",

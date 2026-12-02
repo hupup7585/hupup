@@ -48,3 +48,21 @@ export async function undoZipMenuAction() {
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
 }
+
+/* Hotline item 44 (Abraham, Dec 2, 2026): star at once on the house number and unit steps; off by default (question for
+   Abraham: pound then waits the typing time). */
+export async function saveStarNowHouseUnitAction(form: FormData) {
+  const owner = await requireOwner();
+  const on = form.get("phoneStarNowHouseUnit") === "on";
+  if ((await getSettings()).phoneStarNowHouseUnit === on) back("Nothing changed.");
+  await saveSetting("phoneStarNowHouseUnit", on, owner.userId, "Phone settings: star on house number and unit");
+  revalidatePath("/admin/phone/settings");
+  back("Saved. It is live from the next call.");
+}
+
+export async function undoStarNowHouseUnitAction() {
+  const owner = await requireOwner();
+  const r = await undoLastSettingsChange(["phoneStarNowHouseUnit"], owner.userId, "Phone settings: star on house number and unit");
+  revalidatePath("/admin/phone/settings");
+  back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
+}

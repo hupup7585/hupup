@@ -299,6 +299,7 @@ const EXACT: Record<string, Spec> = {
   hotlineVoice: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice (lines with no recording)", type: "text" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
+  phoneStarNowHouseUnit: page("/admin/phone/settings", "Phone: address", { label: "Star at once on house number and unit", type: "bool" }),
   phoneZipMenu: page("/admin/phone/settings", "Phone: address", { label: "Zip menu towns on the phone", type: "list" }),
   phoneEmailEndings: page("/admin/phone/settings", "Phone: catalog", { label: "Email endings on the keypad", type: "list" }),
   phoneWithheldList: page("/admin/phone/settings", "Phone: ringing", { label: "Withheld caller IDs", type: "list" }),
