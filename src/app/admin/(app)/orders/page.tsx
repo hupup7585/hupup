@@ -82,6 +82,10 @@ export default async function OrdersPage({
           {[...new Set([...shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>), ...(sp.status && sp.status in STATUS_LABEL ? [sp.status] : [])])].map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>
           ))}
+          {/* Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET), in the Owner's words */}
+          {(["CARD_APPROVED", "CARD_DECLINED", "ORDER_CONFIRMED"] as const).map((s) => (
+            <option key={s} value={s} data-card-filter={s}>{word(`status.${s}`)}</option>
+          ))}
         </select>
         <select name="placedBy" defaultValue={sp.placedBy || ""} className="input" aria-label="Placed By" data-placed-by-filter>
           <option value="">Anyone</option>
