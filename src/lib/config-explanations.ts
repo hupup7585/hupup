@@ -141,6 +141,11 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneStreetMatchesMax: {
+    what: "After a caller types the first letters of the street on the keypad, the most streets the phone reads, each with its key (1 to 9; default 9). More matches than this: only the first ones are read, in A to Z order.",
+    where: "Callers giving a delivery address by phone, keypad street search.",
+    ifChanged: "Fewer or more streets are read to choose from.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",
@@ -735,6 +740,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
   },
+  phonePaySolaNoResultMinutes: {
+    what: "When a caller is on Sola's payment line and Sola shows no result for this many minutes, we hang up the Sola line and the try counts as not gone through (3 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "Shorter brings a stuck caller back sooner; too short can cut off a caller who is slow to type the card. Sola is checked once more before anything is said.",
+  },
   phonePayEmailsOff: {
     what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
     where: "Owner emails about card payments by phone.",
@@ -744,6 +754,46 @@ const OTHER: Record<string, Explanation> = {
     what: "After Sola says a card was declined, how many seconds to wait before hanging up the Sola call.",
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
+  },
+  phoneOfferSecondDayOn: {
+    what: "On: after an item's price the phone offers the next day too (key 2), when that day is open and the item is free. Off: the offer is not made. The price stays as the price rules set it.",
+    where: "Callers booking an item by phone (Offers During the Call page).",
+    ifChanged: "Callers hear the second-day offer or not.",
+  },
+  phoneOfferLaserSetOn: {
+    what: "On: after a laser set is added the phone offers another set (key 9). Off: no offer.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "Callers hear the another-set offer or not.",
+  },
+  phoneOfferSecondOneOn: {
+    what: "On: after the first paddle boat is added the phone offers a second one (key 1) while another is free that date. Off: no offer.",
+    where: "Callers booking paddle boats by phone.",
+    ifChanged: "Callers hear the second-boat offer or not.",
+  },
+  phoneOfferOceanOn: {
+    what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferOceanRepeat: {
+    what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
+    where: "Callers booking jumping balloons by phone.",
+    ifChanged: "Callers booking several balloons hear the offer once or each time.",
+  },
+  phoneOfferLaserMaxSets: {
+    what: "The most laser sets the another-set offer goes up to on one booking (1 to 3; default 3). The third set is offered only while the half-price switch is on.",
+    where: "Callers booking laser tag by phone.",
+    ifChanged: "The offer stops sooner (1: never offered).",
+  },
+  phoneOfferNearestBefore: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days before the date the phone searches (default 60; never before today).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "An earlier free date is found or not.",
+  },
+  phoneOfferNearestAfter: {
+    what: "When an item is taken and the caller asks for the nearest dates, how many days after the date the phone searches (default 90; never past the last date the phone books).",
+    where: "Callers whose item is taken on their date.",
+    ifChanged: "A later free date is found or not.",
   },
   phonePayHoldLineOn: {
     what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",

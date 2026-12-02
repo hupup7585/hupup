@@ -246,6 +246,7 @@ export const SETTING_DEFAULTS = {
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
+  phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
   phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
@@ -301,6 +302,15 @@ export const SETTING_DEFAULTS = {
   /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
    *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
    *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  /** New plan 9C item 24 (Dec 2, 2026): offers during the call (src/lib/phone-offers.ts); defaults are today's */
+  phoneOfferSecondDayOn: true,
+  phoneOfferLaserSetOn: true,
+  phoneOfferSecondOneOn: true,
+  phoneOfferOceanOn: true,
+  phoneOfferOceanRepeat: "once",
+  phoneOfferLaserMaxSets: "3",
+  phoneOfferNearestBefore: "60",
+  phoneOfferNearestAfter: "90",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",
@@ -478,6 +488,8 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 26 (Dec 2, 2026): the most streets read after a keypad street search (1 to 9, keys 1 to 9); default 9 as today */
+  phoneStreetMatchesMax: "9",
   ringName0: "",
   ringName2: "",
   ringName4: "",

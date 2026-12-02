@@ -102,6 +102,7 @@ import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, by
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
+import { phoneOffers } from "@/lib/phone-offers";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -610,7 +611,8 @@ async function takenDays(p: { id: number; quantity: number }, date: string, cal:
   const [okB, okA] = await Promise.all([b ? itemFreeOn(p, b, cal) : false, a ? itemFreeOn(p, a, cal) : false]);
   if (okB || okA) return { near: true, before: okB ? b : null, after: okA ? a : null };
   const inRange = (x: string | null) => (x && x >= today && x <= last ? x : null);
-  const [before, after] = await Promise.all([nearestFreeDay(p, date, -1, cal, 1), nearestFreeDay(p, date, 1, cal, 1)]);
+  const o = phoneOffers(cal as Record<string, unknown>); // 9C item 24: days searched before and after (default 60 and 90)
+  const [before, after] = await Promise.all([nearestFreeDay(p, date, -1, cal, 1, o.nearestBefore), nearestFreeDay(p, date, 1, cal, 1, o.nearestAfter)]);
   return { near: false, before: inRange(before), after: inRange(after) };
 }
 
@@ -1556,6 +1558,7 @@ export function addedVars(a: { name: string; qty: number; date: string; date2?: 
  */
 async function secondDay(p: { id: number; quantity: number; priceCents: number; categoryId?: number }, date: string, ctx?: Ctx) {
   const cal = await getSettings();
+  if (!phoneOffers(cal as Record<string, unknown>).secondDay) return null; // 9C item 24: the Owner switched the offer off
   const next = addDays(date, 1);
   if (dayInfo(next, cal).closed) return null;
   // Deep check Nov 30 11:58 B40: never past the last date the phone books (entering that date is refused)
@@ -2043,6 +2046,11 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
   );
 }
 const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
+/** 9C item 24: the ocean balls offer is on, and (default) not yet made on this call, or the Owner chose after every balloon. */
+async function oceanMayOffer(ctx: Ctx) {
+  const o = phoneOffers((await getSettings()) as Record<string, unknown>);
+  return o.ocean && (o.oceanRepeat === "every" || !ctx.session?.data.oceanOffered);
+}
 
 /** The extra gun packs (1 = six-pack, 2 = four-pack) and whether each still has one for this rental. */
 async function packOffer(ctx: Ctx, date: string) {
@@ -2113,7 +2121,10 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
     sets += i.qty;
     if (x.maze) maze = true;
   }
-  if (sets < 1 || sets >= 3) return null; // the cap: 3 sets
+  // 9C item 24: the offer on/off and the most sets (default 3) on Offers During the Call
+  const offers = phoneOffers((await getSettings()) as Record<string, unknown>);
+  if (!offers.laserSet) return null;
+  if (sets < 1 || sets >= offers.laserMaxSets) return null; // the cap: 3 sets
   const ord = sets === 1 ? "second" : "third";
   const { laserThirdSetHalfOn } = await import("@/lib/orders");
   if (ord === "third" && !(await laserThirdSetHalfOn(db))) return null; // the half-price switch off: no third-set line
@@ -4058,7 +4069,7 @@ const handlers: Record<string, Handler> = {
       await addResumeLine(ctx, lines, i);
       // Nov 19, 2026: a jumping balloon gets the ocean balls question first, then the old-cart added line
       const prod = await getProduct(l.p);
-      if (prod && (await isBounceHouse(prod.categoryId)) && !ctx.session?.data.oceanOffered && (await oceanOnOffer(ctx, l.d))) {
+      if (prod && (await isBounceHouse(prod.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, l.d))) {
         await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session); // once per call (Nov 24, 2026)
         return back(vr, "resume-added", { d: l.d, o: l.d }); // the added line, then "To add ocean balls, press 9." (Nov 25, 2026)
       }
@@ -4862,7 +4873,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 19, 2026: row 11 every time an item is added (no shared cart line after it); a jumping balloon gets
     // the ocean balls question first, a maze or laser guns the extra gun packs first
     // Ocean balls only after the FIRST jumping balloon of the call (Abraham, Nov 24, 2026)
-    if ((await isBounceHouse(p.categoryId)) && !ctx.session?.data.oceanOffered && (await oceanOnOffer(ctx, date))) {
+    if ((await isBounceHouse(p.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, date))) {
       await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session);
       // Ocean balls v2 (Nov 25, 2026, 14:08): box 25 with "To add ocean balls, press 9." after the added line
       return back(vr, "added-menu", { o: date });
@@ -4893,6 +4904,9 @@ const handlers: Record<string, Handler> = {
     const free = await checkBookable(p.id, p.quantity, date, db, keptPickup(ctx, date));
     // Laser tag (Nov 22, 2026, 11:12 PM): "To add another" every time while another set is free; paddle boats: a second one
     if (!kind || free <= 0 || (kind === "paddle" && inCart !== 1)) return back(vr, "added-menu");
+    // 9C item 24: the Owner's switches (a second paddle boat; another laser set, for a set whose size is not known too)
+    const offers = phoneOffers((await getSettings()) as Record<string, unknown>);
+    if (kind === "paddle" ? !offers.secondOne : !offers.laserSet) return back(vr, "added-menu");
     // Decision 96 (D15, Abraham, Nov 30, 2026, 9:11 PM): a guns-only set (no maze) gets the same key 9 offer as every
     // other laser set (Nov 26, 2026), never "To add another, press 1." or the old second / third set lines. A set whose
     // name gives no 6 / 4 size is offered the size that is free that day (six first), with the usual key 9 lines; none
@@ -5817,7 +5831,9 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street-rb", { m: "k" });
     }
     if (matches.length > 1 && live("street_pick_item")) {
-      await updateSession(ctx.callSid, { data: { streetMatches: matches.slice(0, 9) } }, ctx.session);
+      // 9C item 26: the most streets read (Phone settings, 1 to 9; default 9)
+      const most = Number((await getSettings()).phoneStreetMatchesMax);
+      await updateSession(ctx.callSid, { data: { streetMatches: matches.slice(0, Number.isInteger(most) && most >= 1 && most <= 9 ? most : 9) } }, ctx.session);
       return back(vr, "addr-street-pick");
     }
     if (!matches.length && live("street_none")) {

@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { SCREEN_SETTINGS_LINKS } from "@/lib/screen-settings-links";
+import { SCREENS } from "@/lib/ivr/screens";
+import { titleCase } from "@/lib/title-case";
+
+describe("Phone screens: settings links for Phone Line items 24 and 26", () => {
+  it("links only real screens, with Title Case labels", () => {
+    for (const [id, links] of Object.entries(SCREEN_SETTINGS_LINKS)) {
+      expect(id in SCREENS).toBe(true);
+      for (const l of links) {
+        expect(l.label).toBe(titleCase(l.label));
+        expect(l.href.startsWith("/admin/phone/")).toBe(true);
+      }
+    }
+  });
+
+  it("covers box 25, the item-taken and nearest-date screens, and the street matches", () => {
+    expect(SCREEN_SETTINGS_LINKS["added-menu"][0].href).toBe("/admin/phone/offers");
+    expect(SCREEN_SETTINGS_LINKS.booked[0].href).toBe("/admin/phone/offers");
+    expect(SCREEN_SETTINGS_LINKS["nearest-date"][0].href).toBe("/admin/phone/offers");
+    expect(SCREEN_SETTINGS_LINKS["addr-street-pick"][0].href).toBe("/admin/phone/settings#address-steps");
+  });
+
+  it("the sidebar links the offers page and the screen page shows the links", () => {
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('"/admin/phone/offers"');
+    expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("data-screen-settings-links");
+  });
+});
