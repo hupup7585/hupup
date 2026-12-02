@@ -201,6 +201,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Rare: calls that reach a step that no longer exists.",
     ifChanged: "Callers go to the chosen place instead of the main menu.",
   },
+  hotlineVoiceRate: {
+    what: "How fast the computer voice says lines that have no recording: 1 is normal (today), 0.75 is a quarter slower, 1.5 is half again as fast. Recorded lines and household names (their own speed) are not changed.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear those lines faster or slower.",
+  },
   hotlineVoice: {
     what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
     where: "Every call: lines not yet recorded, and the parts said live.",

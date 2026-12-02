@@ -189,8 +189,13 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
               {TWILIO_CHIRP3_HD.map((n) => <option key={n} value={`Google.en-US-Chirp3-HD-${n}`}>{n}</option>)}
             </select>
           </label>
+          <label className="grid gap-1">
+            <span className="font-semibold">Speed</span>
+            <input name="hotlineVoiceRate" type="number" min={0.75} max={1.5} step={0.05} defaultValue={String(settings.hotlineVoiceRate ?? "1")} className="input w-28" />
+            <span className="text-xs text-muted">From 0.75 (slower) to 1.5 (faster). Default 1: normal, as today. Household names keep their own speed (Speed for Spoken Names).</span>
+          </label>
           <p className="text-xs text-muted">
-            The voice for names and the live parts made by Google (switched off; it costs money) and the speaking speed: <span className="font-semibold text-coral">Needs Claude to Connect</span>.
+            A separate voice for names and the live parts made by Google (switched off; it costs money): <span className="font-semibold text-coral">Needs Claude to Connect</span>.
           </p>
           <button className="btn-dark w-fit">Save Voice</button>
         </form>

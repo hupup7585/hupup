@@ -249,6 +249,7 @@ const EXACT: Record<string, Spec> = {
   phoneErrorAction: page("/admin/phone/settings", "Phone: errors", { label: "After a system error", type: "text" }),
   phoneUnknownStepLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on an unknown step", type: "text" }),
   phoneUnknownStepAction: page("/admin/phone/settings", "Phone: errors", { label: "After an unknown step", type: "text" }),
+  hotlineVoiceRate: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice speed", type: "text" }),
   hotlineVoice: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice (lines with no recording)", type: "text" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),

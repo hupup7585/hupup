@@ -135,6 +135,13 @@ const MAX_NO_INPUT = 3;
 /** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
  *  value for every call (a setting), so two calls at once always agree. */
 let VOICE_NOW: string | null = null;
+/** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
+let RATE_NOW = 1;
+/** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
+export function voiceRate(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0.75 && n <= 1.5 ? Math.round(n * 20) / 20 : 1;
+}
 function voice() {
   return { voice: (VOICE_NOW ?? config.voice()) as never, language: "en-US" as never };
 }
@@ -151,7 +158,9 @@ export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanuk
 
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
-  if (t) target.say(voice(), spokenSpelling(t));
+  if (!t) return;
+  if (RATE_NOW === 1) target.say(voice(), spokenSpelling(t));
+  else target.say(voice(), "").prosody({ rate: `${Math.round(RATE_NOW * 100)}%` }, spokenSpelling(t));
 }
 
 /**
@@ -8210,6 +8219,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
+  RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

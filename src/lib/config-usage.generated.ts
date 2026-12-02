@@ -1475,6 +1475,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/voice-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "hotlineVoiceRate": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/voice-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "phoneErrorLine": [
   "app/admin/(app)/phone/settings/error-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

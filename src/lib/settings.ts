@@ -487,6 +487,8 @@ export const SETTING_DEFAULTS = {
   phoneBalloonList: "",
   /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
   hotlineVoice: "",
+  /** 9C item 30: the speaking speed for lines with no recording, 0.75 to 1.5; "1" = normal (today) */
+  hotlineVoiceRate: "1",
   /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",

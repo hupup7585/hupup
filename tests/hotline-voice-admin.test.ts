@@ -42,6 +42,20 @@ describe("9C item 30: hotline voice", () => {
     await expect(undoHotlineVoiceAction()).rejects.toThrow(/Undone/);
     expect(voices(await call("menu"))).toEqual(["Google.en-US-Chirp3-HD-Puck"]);
   });
+  it("speed: 1.2 wraps lines with no recording in a 120% rate; 1 (default) leaves them as today; out of range saves nothing", async () => {
+    expect((await getSettings()).hotlineVoiceRate).toBe("1");
+    expect(await call("menu")).not.toContain("<prosody");
+    const f = form("");
+    f.set("hotlineVoiceRate", "1.2");
+    await expect(saveHotlineVoiceAction(f)).rejects.toThrow(/Saved/);
+    const xml = await call("menu");
+    expect(xml).toContain('<prosody rate="120%">For reservations and bookings, press 1.</prosody>');
+    f.set("hotlineVoiceRate", "3");
+    await expect(saveHotlineVoiceAction(f)).rejects.toThrow(/from 0.75 to 1.5/);
+    f.set("hotlineVoiceRate", "1"); // (Undo groups saves made within 10 seconds, so the test saves back instead)
+    await expect(saveHotlineVoiceAction(f)).rejects.toThrow(/Saved/);
+    expect(await call("menu")).not.toContain("<prosody");
+  });
   it("a voice not on the list saves nothing", async () => {
     await expect(saveHotlineVoiceAction(form("Google.en-US-Chirp3-HD-Achird"))).rejects.toThrow(/choose one of the voices/);
     expect((await getSettings()).hotlineVoice).toBe("");
