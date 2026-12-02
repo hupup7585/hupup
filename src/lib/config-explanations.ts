@@ -1421,6 +1421,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
   },
+  phoneWithheldList: {
+    what: "What a hidden number shows as, one per line: words Twilio sends for a hidden number (anonymous, private and so on) and numbers that stand for one. A blank caller number always counts. A withheld line in the block list blocks all of these.",
+    where: "Callers with a hidden number, when the block list has a withheld line.",
+    ifChanged: "Callers whose number shows as an added line are treated as withheld; a removed one reaches the hotline as a normal number.",
+  },
+  phoneBlockedAction: {
+    what: "What a blocked caller gets: a busy signal (default, the call is never answered), a recording and then the end of the call, or the voicemail.",
+    where: "Callers on the block list.",
+    ifChanged: "Blocked callers are answered with the chosen line or the voicemail instead of a busy signal.",
+  },
+  phoneBlockedLine: {
+    what: "The recording slot said to a blocked caller when the choice is a line. Empty means a busy signal.",
+    where: "Callers on the block list, when they get a line.",
+    ifChanged: "Blocked callers hear this line before the call ends.",
+  },
   blockedCallers: {
     what: "Phone numbers that are blocked, one per line: an exact number, a pattern, or \"withheld\".",
     where: "Blocked callers hear a busy signal and are not connected.",

@@ -23,6 +23,8 @@ import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions"
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
 import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
 import { saveErrorStepsAction, undoErrorStepsAction } from "./error-actions";
+import { saveBlockedCallersAction, undoBlockedCallersAction } from "./withheld-actions";
+import { blockedCallerRule, withheldWords } from "@/lib/ivr/caller-filter";
 import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-steps";
 import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
 import { checkoutSteps } from "@/lib/checkout-steps";
@@ -35,12 +37,13 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
   const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);
   const errorMsg = trustedMsg((await searchParams)?.em, (await searchParams)?.ems);
+  const blockedMsg = trustedMsg((await searchParams)?.km, (await searchParams)?.kms);
   const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
@@ -391,6 +394,46 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         <h2 className="mb-3 text-lg font-extrabold">Caller Blocking</h2>
         <BlockingForm initial={settings.blockedCallers} />
       </section>
+      {/* New plan 9C item 32 (Abraham, Dec 2, 2026): withheld caller IDs and what blocked callers get */}
+      {(() => {
+        const r = blockedCallerRule(settings as Record<string, unknown>);
+        return (
+          <section className="card mb-6 p-5" id="blocked-callers" data-blocked-callers>
+            <h2 className="mb-1 text-lg font-extrabold">Blocked and Withheld Callers</h2>
+            <p className="mb-3 text-sm text-muted">
+              A withheld line in the block list above blocks every caller whose caller ID is on this list. A blank caller ID always counts as withheld.
+            </p>
+            {blockedMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{blockedMsg}</p>}
+            <form action={saveBlockedCallersAction} className="grid gap-3 text-sm">
+              <label className="grid gap-1">
+                <span className="font-semibold">Withheld Caller IDs</span>
+                <textarea name="phoneWithheldList" rows={6} defaultValue={withheldWords(settings as Record<string, unknown>).join("\n")} className="input w-72 font-mono" />
+                <span className="text-xs text-muted">One per line: a word Twilio sends for a hidden number, or a number that stands for one. Default: anonymous, restricted, unknown, unavailable, private and 3 spam numbers.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">What Blocked Callers Get</span>
+                <select name="phoneBlockedAction" defaultValue={r.action} className="input w-72">
+                  <option value="busy">Busy Signal (Default)</option>
+                  <option value="line">A Line, Then the End of the Call</option>
+                  <option value="voicemail">Voicemail</option>
+                </select>
+                <span className="text-xs text-muted">A busy signal never answers the call. A line and the voicemail answer it.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">Line for Blocked Callers</span>
+                <input name="phoneBlockedLine" defaultValue={r.line} placeholder="recording slot" className="input w-72 font-mono" />
+                <span className="text-xs text-muted">
+                  A recording slot from <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved. Used only with a line.
+                </span>
+              </label>
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoBlockedCallersAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to blocked and withheld callers?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <details className="card p-5" data-developer-notes>
         <summary className="cursor-pointer font-bold">Developer Notes: Twilio Phone Number Setup</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">

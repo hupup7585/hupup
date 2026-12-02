@@ -97,7 +97,7 @@ import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished,
 import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
-import { matchBlock, parseBlockList } from "./caller-filter";
+import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
 import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
@@ -3219,10 +3219,20 @@ const handlers: Record<string, Handler> = {
 
   async incoming(ctx, vr) {
     // Blocked callers (Settings → Caller blocking) get a busy signal before anything else, and no session.
-    const blocked = matchBlock(ctx.from, parseBlockList((await getSettings()).blockedCallers || ""));
+    const callSettings = (await getSettings()) as Record<string, unknown>;
+    const blocked = matchBlock(ctx.from, parseBlockList(String(callSettings.blockedCallers || "")), withheldWords(callSettings));
     if (blocked) {
       console.log(`[hotline] blocked caller ${ctx.from ?? "withheld"} (${blocked.pattern})`);
-      vr.reject({ reason: "busy" });
+      // New plan 9C item 32 (Abraham, Dec 2, 2026): busy (default, today), a line and the end, or the voicemail
+      const rule = blockedCallerRule(callSettings);
+      if (rule.action === "line" && rule.line in PROMPTS) {
+        sp(vr, ctx, rule.line as PromptKey);
+        vr.hangup();
+      } else if (rule.action === "voicemail") {
+        await ensureSession(ctx.callSid, ctx.from);
+        await track(ctx.callSid, "step", `Blocked caller (${blocked.pattern}): voicemail`).catch(() => undefined);
+        vr.redirect({ method: "POST" }, url("voicemail"));
+      } else vr.reject({ reason: "busy" });
       return vr;
     }
     await ensureSession(ctx.callSid, ctx.from);

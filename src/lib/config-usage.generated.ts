@@ -1650,6 +1650,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/blocking-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneWithheldList": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
+ ],
+ "phoneBlockedAction": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
+ ],
+ "phoneBlockedLine": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/withheld-actions.ts",
+  "lib/ivr/caller-filter.ts"
+ ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
