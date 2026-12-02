@@ -90,15 +90,12 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           <span className="mt-1 block text-xs text-muted">One delivery map area name per line. Empty = only the Kiryas Joel zone is close by. Not used now: since Nov 27, 2026 the same-day notice is one of the two approved versions by customer service hours, the same for every area.</span>
         </label>
         <label className="block">
-          <span className="label">Phone Stops Bookings (Minutes Before Candle Lighting)</span>
+          <span className="label">Payments and Promo Texts Stop (Minutes Before Candle Lighting)</span>
           <input className="input" inputMode="numeric" value={v.phoneCutoffMinutes} onChange={(e) => set("phoneCutoffMinutes", e.target.value)} />
-          <span className="mt-1 block text-xs text-muted">From this time no one can finish a booking or pay on the phone, even in the middle of a call.</span>
+          <span className="mt-1 block text-xs text-muted">From this time payment links and card payments by phone are closed and promo texts stop. Phone bookings now close by the closing line in Phone Timing (minutes before shkiah).</span>
         </label>
-        <label className="block">
-          <span className="label">Saved Cart After Shabbos / Yom Tov (Minutes)</span>
-          <input className="input" inputMode="numeric" value={v.shabbesSaveMinutes} onChange={(e) => set("shabbesSaveMinutes", e.target.value)} />
-          <span className="mt-1 block text-xs text-muted">A caller stopped by the cut-off keeps their items until this long after the phone opens again.</span>
-        </label>
+        {/* "Saved Cart After Shabbos / Yom Tov" is hidden (Dec 2, 2026): the phone's closing line keeps a caller's items
+            until its own end time now, so the saved setting is no longer read. The value stays saved. */}
         <label className="block">
           <span className="label">Reopen After Shabbos / Yom Tov</span>
           <input className="input" value={v.reopenAfter} onChange={(e) => set("reopenAfter", e.target.value)} />

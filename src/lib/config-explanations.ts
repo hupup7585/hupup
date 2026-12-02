@@ -788,12 +788,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Callers go back to the address menu after more or fewer failed tries.",
   },
   phoneCutoffMinutes: {
-    what: "How many minutes before candle lighting the phone stops taking bookings and payments, even for a caller who is in the middle of a booking.",
-    where: "Every Erev Shabbos and Erev Yom Tov, on the phone line.",
-    ifChanged: "The phone stops bookings and payments earlier or later before Shabbos and Yom Tov.",
+    what: "How many minutes before candle lighting payment links and card payments by phone close and promo texts stop. Phone bookings no longer use this: since Dec 2, 2026 they close by the closing line (Phone Timing, minutes before shkiah).",
+    where: "Every Erev Shabbos and Erev Yom Tov: the pay page, card payments on the phone, and promo texts.",
+    ifChanged: "Payments close and promo texts stop earlier or later before Shabbos and Yom Tov.",
   },
   shabbesSaveMinutes: {
-    what: "When the phone stops a booking before Shabbos or Yom Tov, the caller's items stay saved for them until this many minutes after the phone opens again (after Shabbos or Yom Tov ends).",
+    what: "Not used now (Dec 2, 2026): the phone's closing line keeps a caller's items until its own end time, so this is no longer read and is hidden in Admin. It was: when the phone stopped a booking before Shabbos or Yom Tov, the caller's items stayed saved until this many minutes after the phone opened again.",
     where: "Callers who were in the middle of a booking at the cut-off.",
     ifChanged: "Their saved items go back to stock earlier or later after Shabbos or Yom Tov.",
   },
