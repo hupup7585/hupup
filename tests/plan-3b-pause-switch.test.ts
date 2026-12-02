@@ -123,3 +123,30 @@ describe("When a line plays: only when a switch is on (3B item 1g)", () => {
     expect(setLineWhen(e, { layout: "book_r2" }, 0, null).layouts.book_r2[0].when).toBeUndefined();
   });
 });
+
+describe("When a line plays: first time on this screen only (3B item 1g)", () => {
+  it("model: off once the screen was seen on this call", async () => {
+    const { applyLayout, setLineWhen } = await import("@/lib/ivr/menu-editor");
+    const e = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "firstTime");
+    const parts = defaultLayout("book_r2").map((l) => l.ref);
+    expect(applyLayout(e.layouts.book_r2, parts, { seen: [] }, "book_r2")).toContain(parts[0]);
+    expect(applyLayout(e.layouts.book_r2, parts, { seen: ["book_r2"] }, "book_r2")).not.toContain(parts[0]);
+  });
+});
+
+describe("First time on this screen, on a real call step", () => {
+  it("plays the line the first time only; switch off: every time, as today", async () => {
+    const { setLineWhen } = await import("@/lib/ivr/menu-editor");
+    const e = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "firstTime");
+    await set("screenEditor", e);
+    await set("phoneScreensEditorOn", true);
+    const sid = "CAfirst";
+    const c = (a: string) => handleVoice({ action: a, query: new URLSearchParams(), body: { CallSid: sid }, callSid: sid, from: "+18455550123" });
+    await c("incoming");
+    expect(await c("cats")).toContain("For jumping balloons, press 1.");
+    expect(await c("cats")).not.toContain("For jumping balloons, press 1.");
+    await set("phoneScreensEditorOn", false);
+    expect(await c("cats")).toContain("For jumping balloons, press 1.");
+    await set("screenEditor", {});
+  });
+});

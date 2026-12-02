@@ -18,9 +18,10 @@ import { SCREENS } from "@/lib/ivr/screens";
  * when (new plan 3B item 1g): the line plays only in this case; every time when absent.
  */
 export type Line = { ref: string; on: boolean; pause?: LinePause; when?: LineWhen; switchKey?: string };
-export const LINE_WHENS = ["cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn"] as const;
+export const LINE_WHENS = ["firstTime", "cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn"] as const;
 export type LineWhen = (typeof LINE_WHENS)[number];
 export const WHEN_LABEL: Record<LineWhen, string> = {
+  firstTime: "First time on this screen only",
   cartItems: "Only when the cart has items",
   cartEmpty: "Only when the cart is empty",
   officeOpen: "Only during office hours",
@@ -28,7 +29,7 @@ export const WHEN_LABEL: Record<LineWhen, string> = {
   switchOn: "Only when a switch is on",
 };
 /** The answers for this call step (worked out only when a line asks); switches: each Owner switch a line names. */
-export type WhenFacts = Partial<Record<Exclude<LineWhen, "switchOn">, boolean>> & { switches?: Record<string, boolean> };
+export type WhenFacts = Partial<Record<Exclude<LineWhen, "switchOn" | "firstTime">, boolean>> & { switches?: Record<string, boolean>; seen?: readonly string[] };
 export const LINE_PAUSES = [500, 750, 1000] as const;
 export type LinePause = (typeof LINE_PAUSES)[number];
 export const PAUSE_LABEL: Record<LinePause, string> = { 500: "Half a second", 750: "Three quarters of a second", 1000: "One second" };
@@ -104,11 +105,14 @@ export function parseEditor(v: unknown): Editor {
  * line after them; a built part missing from the layout keeps its place after the part before it; an added line plays
  * where it sits once on. No layout = exactly what the code plays.
  */
-export function applyLayout(layout: Line[] | undefined, parts: readonly string[], facts?: WhenFacts): string[] {
+export function applyLayout(layout: Line[] | undefined, parts: readonly string[], facts?: WhenFacts, layoutId?: string): string[] {
   if (!layout?.length) return [...parts];
   // New plan 3B item 1g: a line whose case does not hold this call step is off for this step (no facts: every case holds)
   if (facts && layout.some((l) => l.when)) {
-    const holds = (l: Line) => (l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] !== false : !l.when || facts[l.when] !== false);
+    const holds = (l: Line) =>
+      l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] !== false
+      : l.when === "firstTime" ? !(layoutId && facts.seen?.includes(layoutId))
+      : !l.when || facts[l.when] !== false;
     layout = layout.map((l) => (holds(l) ? l : { ...l, on: false }));
   }
   // units: a part with the pauses just before it
