@@ -87,7 +87,6 @@ export async function removeFromGroupAction(fd: FormData) {
 
 /** The three switches on the Hours page. Shabbos and Yom Tov are locked (always closed) and have no switch. */
 const ALWAYS_CLOSED_SWITCHES = ["closePurim", "closeTishaBav", "closeMutzeShabbos"] as const;
-type SwitchKey = (typeof ALWAYS_CLOSED_SWITCHES)[number];
 
 /** Owner only: save the always-closed switches. Each change is one history row (so Undo knows the value before) and one Activity entry. */
 export async function saveAlwaysClosedAction(fd: FormData) {
@@ -107,26 +106,12 @@ export async function saveAlwaysClosedAction(fd: FormData) {
   back("ok=1");
 }
 
-/**
- * Undo the last change (R6): the most recent change to one of the switches (from any page) goes back to the value
- * before it, as a new change (so it is in Activity and can itself be undone).
- */
+/** Undo the last change (R6): the last change to these switches (from any page) goes back to the value before it. */
 export async function undoAlwaysClosedAction() {
   const owner = await requireOwner();
-  const { and, desc, eq, inArray } = await import("drizzle-orm");
-  const [last] = await db
-    .select()
-    .from(schema.configVersions)
-    .where(and(inArray(schema.configVersions.key, [...ALWAYS_CLOSED_SWITCHES]), eq(schema.configVersions.status, "live")))
-    .orderBy(desc(schema.configVersions.id))
-    .limit(1);
-  if (!last) back(`err=${encodeURIComponent("Nothing has been changed here yet.")}`);
-  const key = last!.key as SwitchKey;
-  const prev = (last!.previous as { v?: unknown } | null)?.v;
-  const value = prev === "yes" || prev === "no" ? prev : prev == null ? (await import("@/lib/settings")).SETTING_DEFAULTS[key] : null;
-  if (value !== "yes" && value !== "no") back(`err=${encodeURIComponent("The value from before cannot be restored here.")}`);
-  await saveSetting(key, value as "yes" | "no", owner.userId, `Hours page: undo of version ${last!.id}`);
-  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.always_closed_undo", entityType: "settings", entityId: key, before: { value: (last!.value as { v?: unknown } | null)?.v ?? null }, after: { value, undoOf: last!.id } });
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(ALWAYS_CLOSED_SWITCHES, owner.userId, "Hours page: always-closed days");
   revalidatePath("/", "layout");
+  if (!r.restored.length) back(`err=${encodeURIComponent(r.skipped.length ? "That switch was changed again since. Nothing changed." : "Nothing has been changed here yet.")}`);
   back("ok=1");
 }

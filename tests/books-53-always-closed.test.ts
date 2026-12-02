@@ -71,7 +71,7 @@ describe("53: the Hours page", () => {
     for (const k of ["closePurim", "closeTishaBav", "closeMutzeShabbos"]) expect(page).toContain(`sw("${k}"`);
     expect(page).toContain("data-undo-always-closed");
     expect(actions).toMatch(/saveAlwaysClosedAction[\s\S]*requireOwner\(\)[\s\S]*auditLog/);
-    expect(actions).toMatch(/undoAlwaysClosedAction[\s\S]*requireOwner\(\)[\s\S]*auditLog/);
+    expect(actions).toMatch(/undoAlwaysClosedAction[\s\S]*requireOwner\(\)[\s\S]*undoLastSettingsChange/);
     expect(actions).not.toMatch(/^export const/m); // a "use server" file exports async functions only
   });
 });

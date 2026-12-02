@@ -675,6 +675,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/business-hours.ts",
   "lib/jewish-calendar.ts"
  ],
+ "calendarDayExtras": [
+  "app/admin/(app)/holidays/actions.ts",
+  "app/admin/(app)/holidays/data.ts",
+  "lib/jewish-calendar.ts"
+ ],
  "hoursSchedules": [
   "app/admin/(app)/hours/actions.ts",
   "lib/business-hours.ts",

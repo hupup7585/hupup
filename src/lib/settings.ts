@@ -254,6 +254,10 @@ export const SETTING_DEFAULTS = {
   closeMutzeShabbos: "no",
   /** Owner overrides, one per line: "2027-01-01 closed" or "2027-04-25 open" (optionally followed by a note) */
   calendarOverrides: "",
+  /** Books item 54 (Abraham, Dec 2, 2026): the business's own days on Business hours & holidays: a name, and which
+   * phone lines the day's Open / Closed / hours entry is for (JSON by date: {"2027-01-05": {"name": "Staff day",
+   * "lines": ["cs"]}}). No lines (the starting value) = every line and bookings, exactly as before. */
+  calendarDayExtras: "{}",
   /* Office hours (walk-ins and live calls), Eastern time, "HH:MM-HH:MM" (24-hour). The automated phone system
      books 24/7 regardless. Items marked "to confirm" are Abraham's pending answers. */
   /** Hours page (Abraham, Nov 25, 2026, 4:54 PM): every line's schedule, groups and date overrides, as JSON; empty = the decided defaults. */

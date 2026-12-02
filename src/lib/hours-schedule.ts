@@ -1,4 +1,4 @@
-import { dayInfo, localISO, overrideFor, bookingLock, isShabbosOrYomTov, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
+import { dayInfo, localISO, lineOverrideFor, overrideFor, bookingLock, isShabbosOrYomTov, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
 import { fixedFromISO } from "@/lib/hup-calendar/hebrew-date";
 import { holidaysOn } from "@/lib/hup-calendar/holidays";
 
@@ -235,7 +235,19 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
 /** Is this line open right now (its switch on and inside its hours)? */
 export function lineOpen(data: HoursData, id: LineId, at: Date, s: CalendarSettings): boolean {
   const e = effectiveLine(data, id);
-  return e.on && scheduleOpenNow(e.schedule, at, s);
+  if (!e.on) return false;
+  // Books item 54 (Abraham, Dec 2, 2026): an Owner's day on Business hours & holidays for some lines only: closed
+  // closes those lines all day; open with hours rings them in those hours (never during Shabbos or Yom Tov); open with
+  // no hours follows the line's own hours. Other lines, and bookings, follow the calendar as usual.
+  const mine = lineOverrideFor(localISO(at), s);
+  if (mine && mine.lines.includes(id)) {
+    if (!mine.open) return false;
+    if (mine.hours) {
+      const [from, to] = mine.hours.split("-");
+      return !bookingLock(at, s).locked && scheduleOpenNow({ ...e.schedule, overrides: [{ from: localISO(at), to: "", closed: false, windows: [{ from, to }] } satisfies DateOverride] }, at, s);
+    }
+  }
+  return scheduleOpenNow(e.schedule, at, s);
 }
 
 /** Times in plain words: "11 AM", "7:30 PM", "Chatzos". */

@@ -34,6 +34,7 @@ export type CalendarSettings = Pick<
   | "closeLagBaomer"
   | "closeMutzeShabbos"
   | "calendarOverrides"
+  | "calendarDayExtras"
 >;
 
 import { TZ } from "@/lib/dates";
@@ -135,8 +136,39 @@ export function formatOverrides(m: Map<string, DayOverride>): string {
     .join("\n");
 }
 
+/** Books item 54: a day's name and the phone lines its entry is for (none = every line and bookings). */
+export type DayExtra = { name?: string; lines?: string[] };
+export function parseDayExtras(text: string | undefined): Record<string, DayExtra> {
+  try {
+    const o = JSON.parse(text || "{}");
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    const out: Record<string, DayExtra> = {};
+    for (const [d, v] of Object.entries(o as Record<string, unknown>)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !v || typeof v !== "object") continue;
+      const x = v as { name?: unknown; lines?: unknown };
+      const name = typeof x.name === "string" ? x.name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+      const lines = Array.isArray(x.lines) ? x.lines.filter((l): l is string => typeof l === "string" && /^[a-z]+$/.test(l)) : [];
+      out[d] = { ...(name ? { name } : {}), ...(lines.length ? { lines } : {}) };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The Owner's entry for a day that is for some lines only (null when the day has none, or it is for every line). */
+export function lineOverrideFor(iso: string, s: CalendarSettings): (DayOverride & { lines: string[] }) | null {
+  const lines = parseDayExtras(s.calendarDayExtras)[iso]?.lines;
+  const o = parseOverrides(s.calendarOverrides).get(iso);
+  return o && lines?.length ? { ...o, lines } : null;
+}
+
+/** The Owner's entries for every line and bookings (an entry for some lines only is left out: see lineOverrideFor). */
 function overrides(s: CalendarSettings): Map<string, DayOverride> {
-  return parseOverrides(s.calendarOverrides);
+  const m = parseOverrides(s.calendarOverrides);
+  const extras = parseDayExtras(s.calendarDayExtras);
+  for (const [d, x] of Object.entries(extras)) if (x.lines?.length) m.delete(d);
+  return m;
 }
 
 /** The Owner's entry for a day, if any. */
