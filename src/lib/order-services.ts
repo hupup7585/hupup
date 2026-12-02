@@ -89,8 +89,8 @@ export async function serviceSumsFor(orderId: number, exec: Pick<typeof db, "sel
  * An order that is not priced yet (no total) is priced later with its services included (ensurePriced).
  */
 export async function syncServiceTotals(exec: Exec, orderId: number): Promise<void> {
-  const r = await exec.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, tax_cents, total_cents, services_cents, services_tax_cents FROM orders WHERE id = ${orderId} FOR UPDATE`);
-  const o = r.rows[0] as { subtotal_cents: number; delivery_fee_cents: number; tax_percent: string | null; tax_cents: number; total_cents: number | null; services_cents: number; services_tax_cents: number } | undefined;
+  const r = await exec.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, tax_cents, total_cents, services_cents, services_tax_cents, tax_exempt, delivery_zone FROM orders WHERE id = ${orderId} FOR UPDATE`);
+  const o = r.rows[0] as { tax_exempt?: boolean | null; delivery_zone?: string | null; subtotal_cents: number; delivery_fee_cents: number; tax_percent: string | null; tax_cents: number; total_cents: number | null; services_cents: number; services_tax_cents: number } | undefined;
   if (!o) return;
   const sums = sumServices(await listServices(orderId, exec));
   if (o.total_cents === null) {
@@ -104,10 +104,12 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
   let servicesTax = 0;
   if (sums.taxableCents) {
     if (o.tax_percent !== null) servicesTax = taxOn(sub + fee + sums.taxableCents, String(o.tax_percent)) - taxOn(sub + fee, String(o.tax_percent));
-    else {
-      // An amount set by hand (no rentals priced): the services are taxed at today's sales tax rate
+    else if (!o.tax_exempt) {
+      // An amount set by hand (no rentals priced): the services are taxed at today's sales tax rate for the order's
+      // zone (item 51: a zone can have its own rate); a tax-exempt order pays no tax on them
       const { getSettings } = await import("@/lib/settings");
-      servicesTax = taxOn(sums.taxableCents, (await getSettings()).salesTaxPercent);
+      const { taxPercentFor } = await import("@/lib/fees-tax");
+      servicesTax = taxOn(sums.taxableCents, taxPercentFor(o.delivery_zone, await getSettings()));
     }
   }
   await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = ${servicesTax}, tax_cents = ${baseTax + servicesTax}, total_cents = ${baseTotal + sums.cents + servicesTax}, updated_at = now() WHERE id = ${orderId}`);

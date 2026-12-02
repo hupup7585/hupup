@@ -681,6 +681,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
   },
+  phonePaySolaNoResultMinutes: {
+    what: "When a caller is on Sola's payment line and Sola shows no result for this many minutes, we hang up the Sola line and the try counts as not gone through (3 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "Shorter brings a stuck caller back sooner; too short can cut off a caller who is slow to type the card. Sola is checked once more before anything is said.",
+  },
   phonePayEmailsOff: {
     what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
     where: "Owner emails about card payments by phone.",
