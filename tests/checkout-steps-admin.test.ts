@@ -71,7 +71,7 @@ const form = (o: Record<string, string>) => {
   for (const [k, v] of Object.entries(o)) f.set(k, v);
   return f;
 };
-const ALL = { phoneCheckoutDirectionsOn: "on", phoneCheckoutBreakdownOn: "on", phoneAddressLookupOn: "on" };
+const ALL = { phoneCheckoutDirectionsOn: "on", phoneCheckoutBreakdownOn: "on", phoneAddressLookupOn: "on", phoneUnitRequiredOn: "on" };
 
 describe("9C item 25: checkout steps", () => {
   it("defaults are today's: all on", async () => {
