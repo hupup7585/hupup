@@ -7,6 +7,7 @@ import { rules, type Rule } from "@/lib/setting-rules";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
 import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
+import { checkColors, checkLogoUrl } from "@/lib/site-colors";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -348,6 +349,10 @@ EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: m
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
+
+/** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
+EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };
+EXACT.siteColors = { mode: "edit", label: "Business details: the brand colors (name and code, one per line)", group: "Website: business details", type: "list", rule: (v) => checkColors(v) };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the Owner's own pages (customer words) */
 EXACT.sitePages = { mode: "edit", label: "Your own pages (name | Title | on or off | menu or no menu, then the text; --- between pages)", group: "Website: pages", type: "list", wording: true, rule: (v) => checkSitePages(v) };

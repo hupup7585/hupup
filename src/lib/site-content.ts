@@ -15,6 +15,8 @@ async function officeHours(): Promise<SiteContent["officeHours"]> {
 
 export type SiteContent = {
   logoUrl: string | null;
+  /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
+  colorsCss: string;
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
   /** Business hours; null = hidden until set. */
   hours: string | null;
@@ -62,7 +64,24 @@ export async function getSiteContent(): Promise<SiteContent> {
     console.error("site content: using defaults", e);
   }
   return {
-    logoUrl: str(settings.get(SITE_KEYS.logoUrl)),
+    // Website plan item 68: the Owner's logo link (empty = today's logo) and brand colors
+    logoUrl: await (async () => {
+      try {
+        const v = String(((await getSettings()) as Record<string, unknown>).siteLogoUrl ?? "").trim();
+        const { checkLogoUrl } = await import("@/lib/site-colors");
+        return v && checkLogoUrl(v) === null ? v : str(settings.get(SITE_KEYS.logoUrl));
+      } catch {
+        return str(settings.get(SITE_KEYS.logoUrl));
+      }
+    })(),
+    colorsCss: await (async () => {
+      try {
+        const m = await import("@/lib/site-colors");
+        return m.colorsCss(m.siteColors(((await getSettings()) as Record<string, unknown>).siteColors));
+      } catch {
+        return "";
+      }
+    })(),
     // Website plan item 66 (Dec 2, 2026): the Service Area box's words and towns from Admin (starting as today's)
     serviceArea: await (async () => {
       try {

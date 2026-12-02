@@ -1445,6 +1445,16 @@ const OTHER: Record<string, Explanation> = {
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
   },
+  siteLogoUrl: {
+    what: "The logo at the top of every website page. Empty (now): today's Hup Up Attractions logo. To change it: a secure link (https://) to the picture, ending in .png, .jpg, .webp or .svg. Uploading a picture here: not yet (Needs Claude to connect); a link works now.",
+    where: "Website visitors, at the top of every page, and the logo Google shows with the business.",
+    ifChanged: "Look at it on the Website preview first. The website shows the new logo within about a minute of publishing; Undo puts back the logo before.",
+  },
+  siteColors: {
+    what: "The website's four brand colors, one per line as name and code: yellow #FFD84D (buttons, the call band), sky #8CCBFF (the top of the page, Service Area), deep #123D73 (the navy words and borders), tint #EEF7FF (light section backgrounds). Now: today's colors. Locked, with the reason: a change is refused when words would be hard to read (it needs 4.5 to 1: navy words on white, the tint, sky blue and yellow; white words on navy; and the softer section labels).",
+    where: "Website visitors, on every website page (the pay page and the page after paying keep their own colors).",
+    ifChanged: "Look at the colors on the Website preview first (Abraham's rule for anything visual). The website changes within about a minute of publishing; Undo puts back the colors before.",
+  },
   sitePages: {
     what: "Your own website pages, for example party tips or a holiday notice. Each page is a block; put a line with only --- between pages. The first line of a block is: name | Title | on or off | menu or no menu (for example: party-tips | Party Tips | on | menu); the lines under it are the page's text, a blank line between paragraphs. The name is the page's address (hupupattractions.com/p/name). The order of the blocks is the order in the menu. Up to 10 pages; each title must be different from every other page's (Google needs it). Now: no pages. Pictures on these pages: not yet (Needs Claude to connect a picture upload).",
     where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
