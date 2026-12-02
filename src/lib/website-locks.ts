@@ -34,6 +34,10 @@ export const WEBSITE_LOCKS: readonly WebsiteLock[] = [
     why: "Every pair of text and background colors must be easy to read (at least 4.5 to 1); Admin refuses colors below that.",
   },
   {
+    what: "More than 8 links in the menu",
+    why: "The menu keeps up to 8 links so it fits on one line on a computer. Your own pages set to menu are added after the menu links while there is room; a page past that still works at its own address and in Google, it is only left out of the menu.",
+  },
+  {
     what: "Two pages with the same title in Google",
     why: "Each page needs its own title for Google; Admin refuses a title another page already has.",
   },
