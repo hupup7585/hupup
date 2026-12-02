@@ -115,7 +115,7 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
           <label className="flex items-center gap-2"><input type="radio" name="mode" value="music" defaultChecked={staffMode === "music"} /> Music</label>
           <label className="flex flex-wrap items-center gap-2">
             <input type="radio" name="mode" value="ring-then-music" defaultChecked={staffMode === "ring-then-music"} /> Ringing First, Then Music, After
-            <input type="number" name="seconds" min={6} max={300} defaultValue={ringFirst || 30} className="input w-24" aria-label="Seconds of ringing" /> seconds
+            <input type="number" name="seconds" min={6} max={300} defaultValue={ringFirst || 30} className="input w-24" aria-label="Seconds of ringing" /> Seconds
           </label>
           <p className="text-sm text-muted">Default: ringing. Ringing first counts in 6-second ring cycles.</p>
           <button className="btn-dark w-fit">Save</button>
@@ -145,7 +145,7 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
                 </div>
               ))}
               <label className="mt-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" name={`${place}-shuffle`} value="1" defaultChecked={Boolean(rules[place]?.shuffle)} data-music-shuffle={place} /> Shuffle (a different song each time one ends)
+                <input type="checkbox" name={`${place}-shuffle`} value="1" defaultChecked={Boolean(rules[place]?.shuffle)} data-music-shuffle={place} /> Shuffle (A Different Song Each Time One Ends)
               </label>
               {/* New plan 9B item 15 (Abraham, Dec 2, 2026): how the music plays at this place; every default is today's */}
               <div className="mt-3 grid gap-2 text-sm" data-music-play-rules={place}>
@@ -159,7 +159,7 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
                 <label className="grid gap-1">
                   <span className="font-semibold">Start Song</span>
                   <select name={`${place}-start`} defaultValue={String(rules[place]?.startSong ?? "")} className="input">
-                    <option value="">The first song in the order (default)</option>
+                    <option value="">The First Song in the Order (Default)</option>
                     {done.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
                 </label>
@@ -172,14 +172,14 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
                       Stop after <input type="number" name={`${place}-stop`} min={0} max={STOP_AFTER_MAX} defaultValue={rules[place]?.stopAfter ?? 0} className="input w-20 px-2 py-1" /> minutes of music, then the line&apos;s voicemail (0 = no limit of its own, the default; the ringing rounds still end the wait)
                     </label>
                     <label className="flex flex-wrap items-center gap-2">
-                      Line before the voicemail <input name={`${place}-stopline`} defaultValue={rules[place]?.stopLine ?? "none"} className="input w-56 px-2 py-1" aria-label="Recording slot played when the music stops" /> (a recording slot name, or none)
+                      Line before the voicemail <input name={`${place}-stopline`} defaultValue={rules[place]?.stopLine ?? "none"} className="input w-56 px-2 py-1" aria-label="Recording slot played when the music stops" /> (A Recording Slot Name, or None)
                     </label>
                   </>
                 ) : (
                   <p className="text-muted" data-music-stop-locked={place}>Stop after N minutes: fixed here. The payment line wait has its own limit, so a payment is always checked before the call moves on (Sola PhonePay page).</p>
                 )}
                 <label className="flex flex-wrap items-center gap-2">
-                  Between songs, play <input name={`${place}-between`} defaultValue={rules[place]?.betweenLine ?? "none"} className="input w-56 px-2 py-1" aria-label="Recording slot played between songs" /> at most every <input type="number" name={`${place}-every`} min={BETWEEN_EVERY_MIN} max={BETWEEN_EVERY_MAX} defaultValue={rules[place]?.betweenEvery ?? 2} className="input w-20 px-2 py-1" /> minutes (a recording slot name, or none, the default)
+                  Between songs, play <input name={`${place}-between`} defaultValue={rules[place]?.betweenLine ?? "none"} className="input w-56 px-2 py-1" aria-label="Recording slot played between songs" /> at most every <input type="number" name={`${place}-every`} min={BETWEEN_EVERY_MIN} max={BETWEEN_EVERY_MAX} defaultValue={rules[place]?.betweenEvery ?? 2} className="input w-20 px-2 py-1" /> Minutes (A Recording Slot Name, or None, the Default)
                 </label>
               </div>
             </fieldset>
