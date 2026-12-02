@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
  * emails the Owner after havdalah). Here: the red tag and its explanation in Admin, and the Owner's Confirm / Cancel.
  */
 export const PAID_AFTER_CUTOFF_REASON = "paid_after_cutoff";
-export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbos cut-off - Owner review";
+export const PAID_AFTER_CUTOFF_TAG = "Paid after Shabbos cut-off – Owner review";
 export const PAID_AFTER_CUTOFF_EXPLAIN = "This customer paid after our Shabbos or Yom Tov closing time. Please review before confirming.";
 
 /** The reason saved with NEEDS_ATTENTION (the reason itself, or a reason that starts with it). */

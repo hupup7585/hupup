@@ -131,6 +131,6 @@ describe("B11 and A6", () => {
     expect(xml).toContain("<Hangup/>");
   });
   it("A6: a payment link that could not be sent emails the Owner to call back", () => {
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("payment link could not be sent, order #${num}: please call the customer back");
+    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("payment link could not be sent, order ${num}: please call the customer back");
   });
 });

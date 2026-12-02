@@ -207,7 +207,7 @@ export const SERVICE_FIELD_EXPLANATIONS: Record<"name" | "amount" | "note" | "sh
   box: {
     what: "Adds a charge that is not a rental item, with an amount you type, for example extra setup or a late pickup fee. Each one is its own line, numbered in the order you add them.",
     where: "The line shows by its name and amount on this order, the review and pay page, the secure card page, the payment link, the invoice and receipt, and in Bookkeeping as services income.",
-    ifChanged: "The order total and the sales tax change right away. It never touches the calendar, the stock or the equipment units. Once a payment is taken, the services on the order then are locked; a service added after that makes a balance due.",
+    ifChanged: "The order total and the sales tax change right away. It never touches the calendar, the stock or the equipment units. Once a payment is taken, a service that was paid for can't be changed, only removed (the total goes down and you are asked before any refund); a service added after that makes a balance due.",
   },
   name: {
     what: "What the charge is for, as the customer will read it, for example Extra setup or Late pickup fee. Required.",

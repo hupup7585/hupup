@@ -30,11 +30,13 @@ const IN_KJ: [number, number] = [-74.16, 41.34];
 const IN_NEARBY: [number, number] = [-74.12, 41.36];
 
 /** Stand-in map services: "fail" = no answer (timeout); a function decides per address. */
-const maps = (answer: (address: string) => [number, number] | "fail") =>
+const maps = (answer: (address: string) => [number, number] | "fail" | "none", calls: string[] = []) =>
   (async (url: string) => {
     const u = decodeURIComponent(String(url));
+    calls.push(u);
     const a = answer(u);
     if (a === "fail") throw new Error("timeout");
+    if (a === "none") return new Response(JSON.stringify(u.includes("census.gov") ? { result: { addressMatches: [] } } : []));
     if (u.includes("census.gov")) return new Response(JSON.stringify({ result: { addressMatches: [{ coordinates: { x: a[0], y: a[1] }, geographies: { Counties: [{ GEOID: "36071" }] } }] } }));
     return new Response(JSON.stringify([{ lat: String(a[1]), lon: String(a[0]), address: { county: "Orange County", state: "New York" } }]));
   }) as unknown as typeof fetch;
@@ -53,13 +55,19 @@ describe("order 1102: 20 Austra Parkway, unit 103, Monroe, NY 10950", () => {
   });
 
   it("one more map try without the unit: found in Kiryas Joel, and remembered for the address as typed", async () => {
-    const f = maps((u) => (/unit 103/i.test(u) ? "fail" : IN_KJ));
+    const f = maps((u) => (/unit 103/i.test(u) ? "none" : IN_KJ)); // the services answer "not found" with the unit
     const q = await deliveryQuote("21 Austra Parkway, unit 103, Monroe, NY 10950", S, f, "2026-12-02");
     expect(q).toMatchObject({ ok: true, kind: "local", feeCents: 1000 });
     expect((q as { source?: string }).source).not.toBe("town");
     const [hit] = await db.select().from(schema.geocodeCache).where(eq(schema.geocodeCache.address, "21 austra parkway, unit 103, monroe, ny 10950"));
     expect(hit?.lat).toBeCloseTo(IN_KJ[1]);
     expect(withoutUnit(ADDRESS)).toBe("20 Austra Parkway, Monroe, NY 10950");
+    // deep audit (Dec 1): when the services do not answer at all, no second round (it would run past the phone's 15
+    // seconds); the street list prices it and the re-check tries again later
+    const calls: string[] = [];
+    const q2 = await deliveryQuote("22 Austra Parkway, unit 5, Monroe, NY 10950", S, maps(() => "fail", calls), "2026-12-02");
+    expect(q2).toMatchObject({ kind: "local", feeCents: 1000, source: "streets" });
+    expect(calls.length).toBe(2); // census and openstreetmap once each
     expect(withoutUnit("5 Forest Rd Apt 3B, Monroe")).toBe("5 Forest Rd, Monroe");
   });
 

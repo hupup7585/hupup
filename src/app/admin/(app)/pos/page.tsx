@@ -42,10 +42,16 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
     return (
       <div className="w-full">
         <h1 className="mb-5 text-2xl font-black sm:text-3xl">Edit Order</h1>
-        <p className="card p-4 font-semibold" data-edit-refused>{!editing ? "Order not found." : "This order can't be edited (it is cancelled, delivered or picked up), or only the Owner and the Secretary can edit it."}</p>
+        <p className="card p-4 font-semibold" data-edit-refused>{!editing ? "Order not found." : "This order can't be edited (it is cancelled, or a phone cart still being booked), or only the Owner and the Secretary can edit it."}</p>
       </div>
     );
   }
+  // Deep audit (Dec 1, 2026): an item on the order that was turned off in Catalog since still shows while editing, so it
+  // can be kept or taken off (never added to: the save refuses more of a turned-off item)
+  const offIds = editing ? Object.keys(editing.items).map(Number).filter((id) => !prods.some((p) => p.id === id)) : [];
+  const { inArray } = await import("drizzle-orm");
+  const offOnOrder = offIds.length ? (await db.select().from(schema.products).where(inArray(schema.products.id, offIds))).map((p) => ({ ...p, name: `${p.name} (turned off in Catalog)` })) : [];
+  const shownProds = [...prods, ...offOnOrder];
   const [homeRow] = editing && editStatus?.customerId ? await db.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.id, editStatus.customerId)).limit(1) : [];
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
@@ -68,15 +74,17 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         initialProduct={sp.product ? Number(sp.product) : null}
         categories={cats.map((c) => ({ id: c.id, name: c.name }))}
         // Item photos (Abraham, Nov 28, 2026, 8:03 PM): the Catalog photo, else the category photo
-        photos={Object.fromEntries(prods.map((p) => [p.id, itemPhoto(p, cats.find((c) => c.id === p.categoryId))]))}
+        photos={Object.fromEntries(shownProds.map((p) => [p.id, itemPhoto(p, cats.find((c) => c.id === p.categoryId))]))}
         holdExplain={(await import("@/lib/staff-hold")).STAFF_HOLD_EXPLAIN}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
-        products={prods.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
+        products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={termsActive()}
         offerThuSun={Boolean(settings.offerThuSunOn)}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
+        // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
+        setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null; /* the KJ price until the address is checked: then the live total's price */ })()}
       />
       {editing && editStatus && (await (async () => {
         // Edit order: Add Service (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): the order's services and the Services list

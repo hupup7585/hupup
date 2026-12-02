@@ -113,10 +113,12 @@ describe("key 1 (Abraham, Nov 30, 2026, 1:19 PM ET, final): the smaller and larg
     expect(said(xml)).toEqual(["The smaller option we have available for your date is the Little Hop. To choose it, press 1.", "A larger option is not available for your date.", CART, STAR]);
     expect(redirect(await call("taken-size-choice", { Digits: "1" }, action(xml)))).toBe(`qty?p=${small}&d=${day}`);
   });
-  it("none free: nothing extra, the category list for that day as before", async () => {
+  it("none free (the whole category taken that day): the approved category_empty line and back to the item taken menu (Hotline A item 46; it went to the empty list, then the bookings menu)", async () => {
     const day = "2027-01-14";
     for (const x of [small, mid, big]) await book(x, day);
-    expect(redirect(await call("taken-size", {}, { p: String(mid), d: day }))).toBe(`category?c=${catId}&f=${day}`);
+    const xml = await call("taken-size", {}, { p: String(mid), d: day });
+    expect(said(xml)).toContain(PROMPTS.category_empty.text);
+    expect(redirect(xml)).toBe(`booked?p=${mid}&d=${day}`);
   });
 });
 

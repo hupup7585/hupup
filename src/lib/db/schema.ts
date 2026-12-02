@@ -255,6 +255,11 @@ export const serviceCatalog = pgTable("service_catalog", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   priceCents: integer("price_cents").notNull(),
+  /** Each additional item's price (Abraham, Dec 1, 2026, 3:49 PM ET: Setup "$90 for first and $35 for additional");
+   *  null = no extra charge for more items */
+  additionalPriceCents: integer("additional_price_cents"),
+  /** Outside Kiryas Joel the first item costs this much more (Abraham, Dec 1, 2026, 3:53 PM ET: Setup $15); null = none */
+  outsideKjExtraCents: integer("outside_kj_extra_cents"),
   taxable: boolean("taxable").notNull().default(true),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -263,6 +268,8 @@ export const serviceCatalog = pgTable("service_catalog", {
 });
 
 export type CallData = {
+  /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */
+  quote?: { a: string; d: string; q: { ok: boolean; [k: string]: unknown } };
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */
   stripeHandoffs?: number;
   /** Product being added (between date & quantity prompts) */
@@ -315,6 +322,8 @@ export type CallData = {
   /** Chanukah and Chol Hamoed (Nov 18, 2026): Fridays kept for Mutze Shabbes (picked up Sunday 9:00 AM), and a Friday
    *  whose box 149 still needs its item price (the date came before the item) */
   mutzeDays?: string[];
+  /** Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): Thursdays the caller kept to Sunday (picked up Monday) */
+  thuSunDays?: string[];
   mutzeAnnounce?: string;
   /** Item 26 (Abraham, Nov 29, 2026): "Please make sure someone is home to receive it." already played on this call */
   someoneHomeSaid?: boolean;
@@ -347,11 +356,15 @@ export type CallData = {
   cartLeft?: number[];
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
+  /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
+  outsideTries?: number;
   /** Hold music while staff are rung (Nov 27, 2026): the staff calls ringing now, and the one that took the call */
   staffLegs?: string[];
   staffBridged?: string;
   /** Deep check Nov 28 S9/S10: the caller hung up while waiting in the staff queue (hold music) */
   callerLeftQueue?: boolean;
+  /** Hotline A item 19: the caller left the staff queue for any reason (time limit, hang-up): no staff phone rings again */
+  staffQueueDone?: boolean;
   /** Deep check Nov 29 T5: a staff member answered and talked with the caller (a ring list's call ended as completed). */
   staffTalked?: boolean;
   /** Deep check Nov 29 08:58 D11: the caller reached a voicemail greeting (with or without items in the cart) */
@@ -368,6 +381,9 @@ export type CallData = {
   kt?: { text: string; key?: string; n?: number; star?: boolean };
   /** Key 8 catalog: the number to text, the two parts of the email, and keys typed so far */
   catPhone?: string;
+  /** Hotline A item 58: the number / email this call's catalog already went to (never sent twice on one call) */
+  catTextSentTo?: string;
+  catEmailSentTo?: string;
   /** Shared text steps (boxes 142 to 144): what the number is for, and the order whose payment link it gets */
   txFor?: "cat" | "pay";
   /** Delivery address in steps (Abraham, Nov 17, 2026) */

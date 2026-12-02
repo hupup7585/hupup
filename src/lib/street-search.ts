@@ -98,7 +98,27 @@ function score(heard: string, street: string): number {
   return Math.min(full, short) + full / 100;
 }
 
-/** Voice: the closest street in the list to what was said (null only when nothing was said or the list is empty). */
+/** The most a street's name may differ from what was said and still be taken as that street (Hotline A item 48). */
+export const STREET_MATCH_LIMIT = 0.5;
+
+/**
+ * How sure the match is (0 = the same name): when the caller said a road-type word ("Main Street"), only the names count
+ * ("Main" against "King"), so a shared "Street" never makes two different streets look alike.
+ */
+function nameDistance(heard: string, street: string): number {
+  const said = heard.split(/\s+/).some((w) => TYPE_WORDS.has(w.toLowerCase()));
+  const hc = core(heard);
+  const short = distance(hc, core(street)) / Math.max(hc.length, core(street).length, 1);
+  if (said) return short;
+  const h = letters(heard);
+  return Math.min(short, distance(h, letters(street)) / Math.max(h.length, letters(street).length, 1));
+}
+
+/**
+ * Voice: the closest street in the list to what was said. Hotline A item 48 (Dec 2026): null when nothing was said, the
+ * list is empty, or no street is close enough ("Main Street" in Chester is not on the list: it is never read back as
+ * "King Street"); the caller's own words are used then.
+ */
 export function closestStreet(heard: string, list: readonly string[]): string | null {
   if (!letters(heard) || !list.length) return null;
   let best: string | null = null;
@@ -107,7 +127,7 @@ export function closestStreet(heard: string, list: readonly string[]): string | 
     const x = score(heard, s);
     if (x < bestScore) [best, bestScore] = [s, x];
   }
-  return best;
+  return best && nameDistance(heard, best) <= STREET_MATCH_LIMIT ? best : null;
 }
 
 /** Keypad: the streets that start with the first four letters typed (spaces and short words ignored). */

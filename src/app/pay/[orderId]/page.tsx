@@ -10,6 +10,7 @@ import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { termsActive, verifyPayToken } from "@/lib/rental-terms";
 import PayForm from "./PayForm";
+import SetupChoice from "./SetupChoice";
 import AddTimeButton from "./AddTimeButton";
 import { getSettings, linkHoldMinutes } from "@/lib/settings";
 import { webConsentCopy } from "@/lib/sms-terms-v2";
@@ -145,6 +146,15 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
   const pickupLine = writtenShabbos(await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
+  // Setup on the pay page (Abraham, Dec 1, 2026): offered while a day still waits for payment and something is due
+  const { setupService, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
+  const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;
+  const setupChosen = Boolean(setup) && group.orders.some((d) => (d.services ?? []).some((x) => isCustomerSetupNote(x.note)));
+  // Setup's price for the items of the day it goes on (the first still waiting): first item + each additional item
+  const setupDay = days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full;
+  const setupItems = setupDay.items.reduce((n, i) => n + i.qty, 0);
+  // inside or outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET): the same check as the delivery price
+  const setupKj = setup ? await (await import("@/lib/setup-addon")).setupInKj(setupDay.order.deliveryAddress ?? full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
   const addTime = rules && o.status === "PENDING_PAYMENT" && due > 0 ? await addTimeProps(id, group.orders.map((d) => d.order.id)) : null;
   return (
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
@@ -209,6 +219,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             </ul>
           </section>
         )}
+        {/* Setup (Abraham, Dec 1, 2026, 1:45 PM ET): the Owner's Setup service from Admin > Services, name and price only;
+            not shown without an active Setup service with a price, or once nothing is left to pay */}
+        {setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj)} chosen={setupChosen} />}
         <ul className="mt-3 text-sm">
           <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(due)}</span></li>
         </ul>

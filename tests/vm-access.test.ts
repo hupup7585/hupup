@@ -25,7 +25,7 @@ import { handleVoice } from "@/lib/ivr/flow";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { lineStatus } from "@/lib/prompt-status";
 import { mainBox } from "@/lib/voicemail";
-import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, VM_DEFAULT_PIN, callOutActive, callOutNumber, callbackNumber, setVmPin, vmAccessActive, vmLockedUntil } from "@/lib/vm-access";
+import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, callOutActive, callOutNumber, callbackNumber, setVmPin, vmAccessActive, vmLockedUntil } from "@/lib/vm-access";
 
 const call = (action: string, body: Record<string, string> = {}, query = "") =>
   handleVoice({ action, query: new URLSearchParams(query), body: { CallSid: "CAvma", ...body }, callSid: "CAvma", from: "+18455550199" });
@@ -86,141 +86,34 @@ describe("getting in", () => {
       expect(await call("vm-greeting-key", { Digits: "5" }, `x=${x}&n=3`)).not.toContain("<Gather");
     }
   });
-  it("no password set yet: the default 1234 signs in from the first call", async () => {
-    expect(VM_DEFAULT_PIN).toBe("1234");
-    expect(said(await call("vma-pin", {}, "old=1"))).toContain("Please enter your password.");
-    expect(redirect(await call("vma-pin-check", { Digits: "1234" }))).toBe("vma-box");
-    expect(await log()).toEqual(["ok"]);
+  it("Hotline A item 27 (Dec 1, 2026): the old staff-access steps are gone; vma-pin and vma-box only hand over to the full voicemail", async () => {
     h.session.data = {};
-    expect(redirect(await call("vma-pin-check", { Digits: "1111" }, "t=0"))).toBe("vma-pin?t=1");
+    expect(redirect(await call("vma-pin", {}, "old=1"))).toBe("vm-start");
+    expect(redirect(await call("vma-box"))).toBe("vma-pin"); // not signed in on this call
+    h.session.data = { vmaOk: 1 };
+    expect(redirect(await call("vma-box"))).toBe("vm-start");
+    h.session.data = { vmaOk: 1, vmMine: 1 };
+    expect(redirect(await call("vma-box"))).toBe("vm-main?s=1");
+    const { readFileSync } = await import("node:fs");
+    const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
+    for (const gone of ["vma-pin-check", "vma-box-choice", "vma-play", "vma-options", "vma-choice", "vma-newpin"]) expect(flow).not.toContain(`"${gone}"(ctx`);
+    expect(flow).not.toContain("checkVmPin"); // the shared password's 1234 default can never sign in by phone again
   });
-  it("PIN stored hashed; right PIN signs in and is logged", async () => {
+  it("PIN stored hashed (the shared staff password kept for Admin)", async () => {
     await setVmPin("4821", null);
     const [row] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "vm_access_pin_hash"));
     expect(String(row.value)).not.toContain("4821");
-    expect(String(row.value)).toMatch(/^\$2[aby]\$/);
-    expect(said(await call("vma-pin", {}, "old=1"))).toContain("Please enter your password.");
-    expect(redirect(await call("vma-pin-check", { Digits: "4821" }))).toBe("vma-box");
-    expect(h.session.data.vmaOk).toBe(1);
-    expect(await log()).toEqual(["ok"]);
-  });
-  it("3 wrong tries end the call, lock for 15 minutes, and email the Owner", async () => {
-    await setVmPin("4821", null);
-    expect(redirect(await call("vma-pin-check", { Digits: "1111" }, "t=0"))).toBe("vma-pin?t=1");
-    expect(redirect(await call("vma-pin-check", { Digits: "2222" }, "t=1"))).toBe("vma-pin?t=2");
-    const third = await call("vma-pin-check", { Digits: "3333" }, "t=2");
-    expect(third).toContain("<Hangup/>");
-    expect(await vmLockedUntil()).not.toBeNull();
-    expect(h.emails).toHaveLength(1);
-    expect(h.emails[0]).toMatchObject({ to: "owner@example.com", subject: "Hup Up Attractions: voicemail access locked" });
-    expect(h.emails[0].body).toContain("(845) 555-0199");
-    // locked: even the right PIN is refused, and logged
-    expect(await call("vma-pin-check", { Digits: "4821" })).toContain("<Hangup/>");
-    expect(await log()).toEqual(["wrong_pin", "wrong_pin", "wrong_pin", "locked", "refused_locked"]);
-    // 15 minutes later it opens again
-    expect(await vmLockedUntil(new Date(Date.now() + 16 * 60_000))).toBeNull();
-  });
-  it("the steps after the PIN refuse anyone not signed in on this call", async () => {
-    expect(redirect(await call("vma-box-choice", { Digits: "1" }))).toBe("vma-pin");
-    expect(redirect(await call("vma-out-dial", { Digits: "8455550123" }))).toBe("vma-pin");
-    expect(redirect(await call("vma-choice", { Digits: "4" }, "b=1&i=0&v=1"))).toBe("vma-pin");
-  });
-});
-
-describe("after the PIN", () => {
-  it("choose a box, hear messages newest first with number, date and time; replay, next, mark heard, call back", async () => {
-    h.session.data = { vmaOk: 1 };
-    const box = await mainBox();
-    const [older] = await db.insert(schema.voicemails).values({ boxId: box.id, fromNumber: "+18455550111", recordingSid: "REv1", recordingUrl: "https://api.twilio.com/x/REv1", durationSec: 9, state: "submitted", createdAt: new Date("2026-11-12T15:05:00Z") }).returning();
-    const [newer] = await db.insert(schema.voicemails).values({ boxId: box.id, fromNumber: "+18455550122", recordingSid: "REv2", recordingUrl: "https://api.twilio.com/x/REv2", durationSec: 9, state: "submitted", createdAt: new Date("2026-11-13T01:00:00Z") }).returning();
-    await db.insert(schema.voicemails).values({ boxId: box.id, fromNumber: "+18455550133", recordingSid: "REv3", recordingUrl: "https://api.twilio.com/x/REv3", durationSec: 9, state: "submitted", deletedAt: new Date() }); // hidden: never played
-
-    const chose = await call("vma-box-choice", { Digits: "1" }); // 1 = main box
-    expect(said(chose)).toContain("You have 2 messages, newest first.");
-    expect(redirect(chose)).toBe(`vma-play?b=${box.id}&i=0`);
-
-    const first = await call("vma-play", {}, `b=${box.id}&i=0`);
-    expect(said(first)[0]).toBe("Message 1, from 8 4 5, 5 5 5, 0 1 2 2, on Thursday, November twelfth at 8:00 PM.");
-    expect(first).toContain(`/api/voicemail/play/${newer.id}?`);
-    expect(redirect(first)).toBe(`vma-options?b=${box.id}&i=0&v=${newer.id}`);
-    expect(said(await call("vma-options", {}, `b=${box.id}&i=0&v=${newer.id}`))).toContain("To replay this message, press 1. For the next message, press 2. To mark it as heard, press 3. To call this person back, press 4. To choose another box, press star.");
-
-    expect(redirect(await call("vma-choice", { Digits: "1" }, `b=${box.id}&i=0&v=${newer.id}`))).toBe(`vma-play?b=${box.id}&i=0`);
-    expect(redirect(await call("vma-choice", { Digits: "2" }, `b=${box.id}&i=0&v=${newer.id}`))).toBe(`vma-play?b=${box.id}&i=1`);
-    expect(await call("vma-play", {}, `b=${box.id}&i=1`)).toContain(`/api/voicemail/play/${older.id}?`);
-
-    await call("vma-choice", { Digits: "3" }, `b=${box.id}&i=0&v=${newer.id}`);
-    const [heard] = await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, newer.id));
-    expect(heard.heardAt).not.toBeNull();
-
-    const back = await call("vma-choice", { Digits: "4" }, `b=${box.id}&i=0&v=${newer.id}`);
-    expect(back).toMatch(/<Dial [^>]*callerId="\+18457777585"[^>]*>\+18455550122<\/Dial>/);
-
-    const end = await call("vma-play", {}, `b=${box.id}&i=2`);
-    expect(said(end)).toContain("That was the last message. To choose another box, press star, or hang up.");
-  });
-  it("box by extension number: 3 is customer service (key 4); an unknown number asks again", async () => {
-    h.session.data = { vmaOk: 1 };
-    const none = await call("vma-box-choice", { Digits: "3" });
-    expect(said(none)).toContain("There are no messages in this box.");
-    expect(redirect(await call("vma-box-choice", { Digits: "4" }))).toBe("vma-box"); // 4 has no box (7 is the Owner custom charge)
-  });
-  it("star changes the password: new password twice, saved hashed, the Owner is emailed; a mismatch asks again", async () => {
-    h.session.data = { vmaOk: 1 };
-    await setVmPin("4821", null);
-    expect(redirect(await call("vma-box-choice", { Digits: "*" }))).toBe("vma-newpin");
-    expect(said(await call("vma-newpin"))).toContain("Please enter your new password, 4 to 8 digits. When you are finished, please press pound.");
-    expect(redirect(await call("vma-newpin-again", { Digits: "12" }))).toBe("vma-newpin"); // too short
-    await call("vma-newpin-again", { Digits: "5566" });
-    expect(String(h.session.data.vmaNewPin)).not.toContain("5566");
-    expect(redirect(await call("vma-newpin-save", { Digits: "5567" }))).toBe("vma-newpin"); // mismatch
-    await call("vma-newpin-again", { Digits: "5566" });
-    const saved = await call("vma-newpin-save", { Digits: "5566" });
-    expect(said(saved)).toContain("Your password was changed.");
-    expect(redirect(await call("vma-pin-check", { Digits: "5566" }))).toBe("vma-box");
-    expect(h.emails.at(-1)).toMatchObject({ subject: "Hup Up Attractions: voicemail password changed" });
-    expect(h.emails.at(-1)!.body).not.toContain("5566");
-  });
-  it("0 calls a customer out from (845) 777-7585: enter the number, pound; not valid asks again", async () => {
-    h.session.data = { vmaOk: 1 };
-    expect(redirect(await call("vma-box-choice", { Digits: "0" }))).toBe("vma-out");
-    const ask = await call("vma-out");
-    expect(said(ask)).toContain("Please enter the phone number.");
-    expect(ask).toMatch(/<Gather [^>]*finishOnKey="#"/);
-    const bad = await call("vma-out-dial", { Digits: "12345" });
-    expect(said(bad)).toContain("It is not a valid phone number. Please try again.");
-    expect(redirect(bad)).toBe("vma-out");
-    expect(said(await call("vma-out-dial", { Digits: "9005550123" }))).toContain("It is not a valid phone number. Please try again.");
-    const dial = await call("vma-out-dial", { Digits: "8455550123" });
-    expect(dial).toMatch(/<Dial [^>]*callerId="\+18457777585"[^>]*>\+18455550123<\/Dial>/);
-    expect(callOutNumber("18455550123")).toBe("+18455550123");
   });
 });
 
 describe("on the live line (Abraham, Nov 16, 2026): calling out stays off until he approves the price", () => {
-  it("key 0 and call back are not offered and do nothing; the rest works", async () => {
+  it("key 0 (call out) is not offered on the live line: the call-out steps hand back without dialing", async () => {
     const prev = process.env.VERCEL_ENV;
     process.env.VERCEL_ENV = "production";
     try {
       h.session.data = { vmaOk: 1 };
-      const menu = said(await call("vma-box")).join(" ");
-      expect(menu).not.toContain("press 0");
-      expect(menu).toContain("To change your password, press star.");
-      const zero = await call("vma-box-choice", { Digits: "0" });
-      expect(said(zero)).toEqual(["Sorry, that is not a valid selection."]);
-      expect(redirect(zero)).toBe("vma-box");
       expect(redirect(await call("vma-out"))).toBe("vma-box");
       expect(await call("vma-out-dial", { Digits: "8455550123" })).not.toContain("<Dial");
-      const box = await mainBox();
-      const [v] = await db.insert(schema.voicemails).values({ boxId: box.id, fromNumber: "+18455550144", recordingSid: "RElive", recordingUrl: "https://api.twilio.com/x/RElive", durationSec: 5, state: "submitted" }).returning();
-      const opts = said(await call("vma-options", {}, `b=${box.id}&i=0&v=${v.id}`)).join(" ");
-      expect(opts).not.toContain("press 4");
-      expect(opts).toContain("To choose another box, press star.");
-      const four = await call("vma-choice", { Digits: "4" }, `b=${box.id}&i=0&v=${v.id}`);
-      expect(four).not.toContain("<Dial");
-      expect(said(four)).toEqual(["Sorry, that is not a valid selection."]);
-      // changing the password works on the live line
-      expect(redirect(await call("vma-box-choice", { Digits: "*" }))).toBe("vma-newpin");
     } finally {
       process.env.VERCEL_ENV = prev;
     }

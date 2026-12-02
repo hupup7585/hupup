@@ -1,4 +1,5 @@
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
+import { nameLastFirst } from "@/lib/name-last-first";
 import { and, desc, eq, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
@@ -90,7 +91,7 @@ export async function saveDeliveryInstructions(input: { orderId: number | null; 
     const [o] = await db.select({ address: schema.orders.deliveryAddress, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, input.orderId)).limit(1);
     const [c] = o?.customerId ? await db.select({ name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
     const { orderNumber } = await import("@/lib/orders");
-    note = [`Order #${orderNumber(input.orderId)}`, c?.name, o?.address].filter(Boolean).join(", ");
+    note = [`Order #${orderNumber(input.orderId)}`, c?.name ? nameLastFirst(c.name) : null, o?.address].filter(Boolean).join(", "); // last name first (Dec 1, 2026)
   }
   const [row] = await db
     .insert(schema.voicemails)
@@ -286,7 +287,8 @@ export function voicemailAlert(
   info: { callerName?: string | null; box: string; playLink: string; attached: boolean },
 ): VoicemailAlert {
   const caller = v.fromNumber ? formatPhone(v.fromNumber) : "a withheld number";
-  const who = info.callerName ? `${info.callerName} ${caller}` : caller;
+  // Abraham, Dec 1, 2026, 4:51 PM ET: the caller's name last name first ("Gluck, Mordche"), like every other screen
+  const who = info.callerName ? `${nameLastFirst(info.callerName)} ${caller}` : caller;
   const when = alertWhen(v.createdAt);
   const urgent = v.urgent ? "Urgent: " : ""; // deep check Nov 30 11:58 B18: never ALL-CAPS (capitals guide rule 3)
   // Abraham: the box first, so it's seen right away.

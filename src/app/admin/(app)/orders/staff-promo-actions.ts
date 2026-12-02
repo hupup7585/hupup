@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
@@ -65,6 +67,7 @@ export async function staffPromoSignupAction(
 
 /** The customer said no to Step 1: nothing is signed up or sent; the answer is kept in the audit log. */
 export async function staffPromoNoAction(orderId: number): Promise<StaffPromoResult> {
+  if (!isDbId(orderId)) return { ok: false, sent: false, message: "Order not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const staff = await requireAdmin();
   if (!staffPromoVisible(staff.role)) return { ok: false, sent: false, message: "Your account can't send promo sign-ups yet." };
   await db.insert(schema.auditLog).values({

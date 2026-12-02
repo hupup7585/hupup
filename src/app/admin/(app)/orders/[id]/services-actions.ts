@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { addService, removeService, ServiceError, updateService, type ServiceInput } from "@/lib/order-services";
@@ -35,16 +37,19 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 }
 
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
+  if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
   const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;
@@ -77,5 +82,10 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   const { eq } = await import("drizzle-orm");
   const [c] = Number.isInteger(catalogId) ? await db.select().from(schema.serviceCatalog).where(eq(schema.serviceCatalog.id, catalogId)).limit(1) : [];
   if (!c || !c.active) return { ok: false, message: "That service is not on the Services list (or is turned off)." };
-  return run(() => addService(orderId, { name: c.name, amount: (c.priceCents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
+  // An "Additional item price" (Abraham, Dec 1, 2026, 3:49 PM ET, Setup "$90 for first and $35 for additional"): the
+  // first item at the price, each additional item of this order at that price
+  // and outside Kiryas Joel the first item's "Outside KJ extra" (Abraham, Dec 1, 2026, 3:53 PM ET), by the delivery check
+  const { orderAddress, orderItemCount, setupInKj, setupPriceFor } = await import("@/lib/setup-addon");
+  const cents = setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
+  return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }

@@ -65,6 +65,15 @@ describe("Admin bug 1: % and _ in Admin searches", () => {
     expect((await recentCalls(100, "10%")).map((r) => r.call_sid)).toEqual(["CAbug1a"]);
   });
 
+  it("Messages (text threads): 'b_2' finds that text only, not 'bx2'", async () => {
+    const { listThreads } = await import("@/lib/messages");
+    await db.insert(schema.messages).values([
+      { direction: "in", contactPhone: "+18455550301", body: "Is booking b_2 ready?" },
+      { direction: "in", contactPhone: "+18455550302", body: "Is booking bx2 ready?" },
+    ] as never);
+    expect((await listThreads("b_2")).map((t) => t.contact_phone)).toEqual(["+18455550301"]);
+  });
+
   it("Messages, Customers, Activity and the Directory search use the shared helper (no raw %…% patterns left)", () => {
     expect(readFileSync("src/lib/messages.ts", "utf8")).toContain("likeContains(q)");
     expect(readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8")).toContain("likeContains(q)");

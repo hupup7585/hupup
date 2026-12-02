@@ -1195,6 +1195,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Every Mutze Shabbos delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbos bookings show the new delivery time. Bookings already made keep theirs.",
   },
+  mutzeNightCutoff: {
+    what: "In the summer the Mutze Shabbos delivery time can be after midnight (about June 19 to July 3, 2027, for example 12:15 AM). A delivery time from midnight until this time belongs to the Mutze Shabbos of the Saturday before. 6:00 AM to start.",
+    where: "Every staff screen: the Calendar, Bookings by Date, the order page and the Deliveries screen show it under that Saturday as \"Mutze Shabbos, 12:15 AM\", not as Sunday; until this time on a Sunday night the Deliveries screen still opens on the Saturday.",
+    ifChanged: "Staff screens group the after-midnight deliveries by the new time right away. No order is changed.",
+  },
   mutzePriceChanukah: {
     what: "The price of a Mutze Shabbos booking (delivered Mutze Shabbos after Shabbos, picked up Sunday morning) during Chanukah: a percent of each item's one-day price, or the one-day price minus a dollar amount. Example: 75 percent makes a $100.00 item $75.00; minus $20.00 makes it $80.00 (never below $0.00).",
     where: "Every Mutze Shabbos booking in a Chanukah week: New booking, the cart, payment links, invoices, receipts and Bookkeeping, all with one calculation. Friday plus Mutze Shabbos keeps its own days setting.",

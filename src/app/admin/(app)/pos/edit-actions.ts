@@ -77,7 +77,7 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  if (!canEditOrder(session.role, o.status)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  if (!canEditOrder(session.role, o.status)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -91,6 +91,9 @@ export async function editOrderAction(
     input = { ...input, date: o.eventDate, name: cBefore?.name || input.name, phone: formatPhoneOrEmpty(o.textPhone || cBefore?.phone || null), email: cBefore?.email ?? "", address: o.deliveryAddress ?? "", thuSun: false };
   }
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
+  // Admin deep audit (Dec 1, 2026): a day of a booking over several days (one payment group, one delivery charge) keeps
+  // its date here; moving it could land on another day of the same booking. Its items can still be changed.
+  if (o.paymentGroupId && input.date !== o.eventDate) return { ok: false, message: "Not saved. This day is booked together with other days (one payment), so its date can't be moved here. Its items can still be changed." };
   if (input.date < todayISO() && input.date !== o.eventDate) return { ok: false, message: "That date is in the past." };
   const dateCheck = onlyAdd ? { ok: true, message: null } : checkEventDate(input.date, s);
   const mutze = dateCheck.ok ? null : staffMutze(input.date, s as never);
@@ -129,7 +132,7 @@ export async function editOrderAction(
       customerId,
       ...(o.textPhone && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
       deliveryAddress: input.address.trim() || null,
-      deliveryTime: input.deliveryTime || (mutze?.ok ? mutze.deliveryLabel : o.deliveryTime),
+      deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
       notes: input.notes.trim() || null,
       // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
       totalCents: null,
@@ -166,6 +169,9 @@ export async function editOrderAction(
   revalidatePath("/admin", "layout");
 
   let message = `Saved order number ${orderNumber(orderId)}.`;
+  // Deep audit (Dec 1, 2026): a payment link still open (waiting for payment, hold not ended) has the old amount; the
+  // customer paying it would leave the order short, so staff are told to send it again (as the Services box says)
+  if (after.status === "PENDING_PAYMENT" && after.holdExpiresAt && after.holdExpiresAt > new Date() && after.totalCents !== o.totalCents) message += " A payment link is open with the old amount: send the payment link again so the customer pays the new total.";
   if (!priced) message += ` Not priced yet: ${(await pricingProblem(orderId)) ?? "check the address."}`;
   let refundQuestion: string | undefined;
   let refundQuestionCents: number | undefined;
@@ -179,3 +185,15 @@ export async function editOrderAction(
   }
   return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents };
 }
+
+/**
+ * Deep audit (Dec 1, 2026): the delivery time after an edit. A Mutze Shabbos day gets its own Saturday-night time (the
+ * same as New booking); moved off it, the old "Mutze Shabbos, delivery from ..." time is cleared (it would have stayed on
+ * a weekday); a delivered order (add items only) keeps its time.
+ */
+function deliveryTimeAfterEdit(onlyAdd: boolean, mutzeLabel: string | null, current: string | null): string | null {
+  if (onlyAdd) return current;
+  if (mutzeLabel) return mutzeLabel;
+  return /^Mutze Shabbos\b/i.test(current ?? "") ? null : current;
+}
+

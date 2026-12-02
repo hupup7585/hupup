@@ -132,10 +132,7 @@ export async function refundPayment(input: { orderId: number; key: string; cents
     await db.update(schema.orderRefunds).set({ error: null }).where(eq(schema.orderRefunds.id, reserved.id));
   }
   // Status History: who refunded and when (the status itself does not change)
-  const done = row?.status === "succeeded" || row?.status === "pending";
-  const way = p.kind === "card" ? `Card (${p.provider === "stripe" ? "Stripe" : "Sola"})` : p.kind === "cash" ? "Cash" : "Check";
-  const refundRef = row?.stripeRefundId?.startsWith("sola:") ? ` · Sola ref ${row.stripeRefundId.slice(5)}` : row?.stripeRefundId?.startsWith("re_") ? ` · Stripe ref ${row.stripeRefundId}` : "";
-  await db.insert(schema.orderStatusHistory).values({ orderId: input.orderId, fromStatus: o.status, toStatus: o.status, userId: input.userId, reason: `${done ? "Refunded" : "Refund sent"} ${money(input.cents)} (${way})${refundRef}: ${reason}`.slice(0, 500) });
+  await logRefundInHistory(input.orderId, row!, p.kind === "card" ? (p.provider ?? "sola") : p.kind, input.userId, reason);
   await db.insert(schema.auditLog).values({ userId: input.userId, action: "order.refund_reason", entityType: "order", entityId: String(input.orderId), after: { key: input.key, cents: input.cents, reason } });
   return row!;
 }
@@ -149,4 +146,18 @@ export async function refundLines(orderId: number): Promise<{ at: Date; text: st
     const ref = id.startsWith("sola:") ? ` · Sola ref ${id.slice(5)}` : id.startsWith("re_") ? ` · Stripe ref ${id}` : "";
     return { at: r.createdAt, text: `${r.status === "pending" ? "Refund pending" : "Refunded"} ${money(r.amountCents)} (${way})${ref}` };
   });
+}
+
+/**
+ * One Status History line for a refund given on the order: "Refunded $X.XX (way) · Sola ref ...: reason", with the staff
+ * member and the time. Used by the Refund box and by the cancel question (audit, Dec 1, 2026: every refund, either way).
+ */
+export async function logRefundInHistory(orderId: number, row: { status: string; amountCents: number; stripeRefundId: string | null }, provider: string, userId: number | null, reason: string) {
+  const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return;
+  const done = row.status === "succeeded" || row.status === "pending";
+  const way = provider === "stripe" ? "Card (Stripe)" : provider === "sola" ? "Card (Sola)" : provider === "cash" ? "Cash" : provider === "check" ? "Check" : provider;
+  const id = row.stripeRefundId ?? "";
+  const refundRef = id.startsWith("sola:") ? ` · Sola ref ${id.slice(5)}` : id.startsWith("re_") ? ` · Stripe ref ${id}` : "";
+  await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o.status, toStatus: o.status, userId, reason: `${done ? "Refunded" : "Refund sent"} ${money(row.amountCents)} (${way})${refundRef}: ${reason}`.slice(0, 500) });
 }

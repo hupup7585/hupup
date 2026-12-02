@@ -56,6 +56,9 @@ beforeAll(async () => {
   Object.assign(process.env, { SOLA_PHONEPAY_PIN: "4321", TWILIO_PAY_SIP_DOMAIN: "pay.sip.twilio.com", TWILIO_PAY_SIP_USERNAME: "u", TWILIO_PAY_SIP_PASSWORD: "p", AUTH_SECRET: "test-secret-card-plan-0123456789" });
   const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-20", pickupDate: "2026-11-20", subtotalCents: 80000, totalCents: 80000 }).returning();
   orderId = o.id;
+  // these calls were written for 3 tries per call; since Abraham's Dec 1, 2026 rule the default is 6 (Admin setting)
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("phonePayTriesPerCall" as never, "3" as never);
 });
 
 describe("card payment on the phone line", () => {
@@ -125,18 +128,20 @@ describe("card payment on the phone line", () => {
     await db.delete(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, o4.id));
   });
 
-  it("phone pass 2 #4, now Abraham's Nov 29, 2026 rule: the payment line and the backup both did not answer: no decline, no 'did not go through', the card payment not confirmed line", async () => {
+  it("Abraham's Dec 1, 2026 rule: the payment line and the backup both did not answer: no decline, not counted as a try, back to the retry line (press 1)", async () => {
     const { eq } = await import("drizzle-orm");
     const [o3] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-23", pickupDate: "2026-11-23", subtotalCents: 50000, totalCents: 50000, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
     const [t] = await db.insert(schema.phonepayAttempts).values({ orderId: o3.id, callSid: "CApp", tryNumber: 1, amountCents: 50000 }).returning();
     for (const st of ["no-answer", "busy", "failed"]) {
       await db.update(schema.phonepayAttempts).set({ endedAt: null }).where(eq(schema.phonepayAttempts.id, t.id));
+      await db.update(schema.phonepayAttempts).set({ result: null }).where(eq(schema.phonepayAttempts.id, t.id));
       const x = await call("phonepay-done", { DialCallStatus: st }, `o=${o3.id}&a=${t.id}&b=1`);
-      expect(redirect(x), st).toBe(`pay-unconfirmed?o=${o3.id}&a=${t.id}&nr=1`);
-      expect(said(x).join(" ")).not.toMatch(/did not go through/);
-      const line = await call("pay-unconfirmed", {}, `o=${o3.id}&a=${t.id}&nr=1&k=1`);
-      expect(said(line).join(" ")).toMatch(/^We apologize, but we are unable to process your payment at this time\./);
+      expect(redirect(x), st).toBe(`phonepay-retry?o=${o3.id}&n=0&nc=1`);
+      expect((await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, t.id)))[0].result).toBe("not_connected");
+      const line = await call("phonepay-retry", {}, `o=${o3.id}&n=0&nc=1`);
+      expect(said(line)).toEqual(["We are sorry, your card did not go through. To try again, press 1."]);
     }
+    await db.update(schema.phonepayAttempts).set({ result: null, endedAt: null }).where(eq(schema.phonepayAttempts.id, t.id));
     const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o3.id));
     expect(after.paymentResult).not.toBe("declined");
     // the backup line answered (completed): the usual check, as before
@@ -161,7 +166,8 @@ describe("card payment on the phone line", () => {
     await call("phonepay-go", {}, `o=${orderId}`); // a later try: straight to the card (the link question is only before the first)
     const [, second] = await db.select().from(schema.phonepayAttempts).orderBy(schema.phonepayAttempts.id);
     expect(second.tryNumber).toBe(2);
-    h.sola = [{ xRefNum: "WRONG1", xAmount: "1.00", xEnteredDate: nowEastern() }];
+    // Hotline deep check B item 12 (Dec 1, 2026): voided by itself only when it carries this caller's phone (Invoice)
+    h.sola = [{ xRefNum: "WRONG1", xAmount: "1.00", xEnteredDate: nowEastern(), xInvoice: "8457990925" }];
     x = await call("phonepay-done", {}, `o=${orderId}&a=${second.id}`);
     expect(h.voided).toEqual(["WRONG1"]);
     expect(h.emails.some((e) => e.includes("wrong phone payment amount"))).toBe(true);
@@ -221,7 +227,8 @@ describe("card payment on the phone line", () => {
     x = await call("pay-unconfirmed", {}, `o=${o2.id}&a=${all.at(-1)!.id}&n=1`);
     expect(redirect(x)).toBe(`pay-unconfirmed?o=${o2.id}&a=${all.at(-1)!.id}&n=1&c=1`);
     x = await call("pay-unconfirmed", {}, `o=${o2.id}&a=${all.at(-1)!.id}&n=1&c=1`);
-    expect(said(x).join(" ")).toMatch(/^We apologize, but we are unable to process your payment at this time\./);
+    // Abraham, Dec 1, 2026, 12:17 PM ET: still not certain after the second look = back to the retry line (press 1)
+    expect(redirect(x)).toBe(`phonepay-retry?o=${o2.id}&n=1&u=1`);
     all = await db.select().from(schema.phonepayAttempts).orderBy(schema.phonepayAttempts.id);
     expect(all.at(-1)!.unclearRefs).toBe("UNC1");
     expect(all.at(-1)!.result).toBe("unclear"); // kept, so the later try still finds and voids it
@@ -237,7 +244,7 @@ describe("card payment on the phone line", () => {
     expect(h.voided).toEqual(["UNC1"]);
     expect(h.emails.some((e) => e.includes("unclear phone payment checked"))).toBe(true);
   });
-  it("decline bug (Abraham's test call, Nov 24, 2026): the declined line plays once, then the caller is sent back to PhonePay; a second decline does the same", async () => {
+  it("decline (Abraham, Dec 1, 2026: press 1 to try again): the retry line; key 1 goes back to PhonePay; no key: the line again; a wrong key: not valid", async () => {
     const { eq } = await import("drizzle-orm");
     const [o3] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-11-27", pickupDate: "2026-11-27", subtotalCents: 45000, totalCents: 45000 }).returning();
     h.sola = []; // Sola shows no approved charge: declined
@@ -250,15 +257,12 @@ describe("card payment on the phone line", () => {
       const done = await call("phonepay-done", { DialCallStatus: "completed" }, `o=${o3.id}&a=${tries.at(-1)!.id}`);
       expect(redirect(done)).toBe(`phonepay-retry?o=${o3.id}&n=${n}`);
       const retry = await call("phonepay-retry", {}, `o=${o3.id}&n=${n}`);
-      expect(said(retry).filter((s) => s === line)).toHaveLength(1); // the declined line once
       expect(said(retry)).toEqual([line]);
-      expect(redirect(retry)).toBe(`phonepay-go?o=${o3.id}`); // then straight back to PhonePay, never the line again
-      // a key during the line also goes back to PhonePay (no repeat, no wrong-key line)
-      for (const Digits of ["1", "5", ""]) {
-        const x = await call("phonepay-retry-answer", { Digits }, `o=${o3.id}&n=${n}&d=1`);
-        expect(said(x)).toEqual([]);
-        expect(redirect(x)).toBe(`phonepay-go?o=${o3.id}`);
-      }
+      expect(redirect(retry)).toBe(`phonepay-retry?o=${o3.id}&n=${n}&r=1`); // no key: the question again (no automatic redial)
+      expect(redirect(await call("phonepay-retry-answer", { Digits: "1" }, `o=${o3.id}&n=${n}&r=0`))).toBe(`phonepay-go?o=${o3.id}`);
+      const wrong = await call("phonepay-retry-answer", { Digits: "5" }, `o=${o3.id}&n=${n}&r=0`);
+      expect(said(wrong)).toEqual(["Sorry, that is not a valid selection."]);
+      expect(redirect(wrong)).toBe(`phonepay-retry?o=${o3.id}&n=${n}&r=1`);
     };
     await tryOnce(1, "We are sorry, your card did not go through. To try again, press 1.");
     await tryOnce(2, "We are sorry, your card did not go through. You have one more chance. To try again, press 1.");

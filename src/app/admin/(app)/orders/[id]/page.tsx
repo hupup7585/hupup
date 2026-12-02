@@ -157,7 +157,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="space-y-5">
           <div className="card p-5">
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
-              <div><div className="label">Delivery</div><div className="font-bold"><DualDate yi iso={o.eventDate} /></div></div>
+              <div>
+                <div className="label">Delivery</div>
+                {/* Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): shown under the Saturday, with its time */}
+                {await (async () => {
+                  const { mutzeTimeLabel, staffDeliveryDay } = await import("@/lib/mutze-night");
+                  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+                  const label = mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff);
+                  return (
+                    <>
+                      <div className="font-bold"><DualDate yi iso={staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff)} /></div>
+                      {label && <div className="text-sm font-semibold text-navy" data-mutze-time>{label}</div>}
+                    </>
+                  );
+                })()}
+              </div>
               <div><div className="label">Pickup</div><div className="font-bold"><DualDate yi iso={o.pickupDate} /></div></div>
             </div>
             <table className="w-full text-sm">
@@ -286,7 +300,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cancelled={o.status === "CANCELLED"}
             help={SERVICE_FIELD_EXPLANATIONS}
             services={services.map((s) => ({ id: s.id, name: s.name, amountCents: s.amountCents, note: s.note, showNoteOnReceipt: s.showNoteOnReceipt, taxable: s.taxable, locked: Boolean(s.lockedAt) }))}
-            catalog={(await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true })).map((c) => ({ id: c.id, name: c.name, priceCents: c.priceCents, taxable: c.taxable }))}
+            catalog={await (async () => {
+              // first item (+ the outside-KJ extra outside Kiryas Joel) + each additional item (Abraham, Dec 1, 2026, 3:49 / 3:53 PM ET)
+              const m = await import("@/lib/setup-addon");
+              const items = full.items.reduce((n, i) => n + i.qty, 0);
+              const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
+              const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
+              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
+            })()}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}

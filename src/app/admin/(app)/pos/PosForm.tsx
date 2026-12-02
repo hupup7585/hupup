@@ -39,6 +39,8 @@ const phoneShown = (e164: string | null) => {
 export const POS_EXEMPT_FILE_MAX = 3 * 1024 * 1024;
 
 export default function PosForm(props: {
+  /** Setup (Abraham, Dec 1, 2026): the Owner's Setup service name and price ("Setup $50.00"); null = not offered. */
+  setup?: { name: string; firstCents: number; additionalCents: number | null } | null;
   /** New booking's words in the Owner's words (Settings > Wording, New booking words), from the page. */
   words?: Record<string, string>;
   /** The payment choices the Owner switched off (settings plan, step 4); they are not shown. */
@@ -142,7 +144,8 @@ export default function PosForm(props: {
   );
 
   // Live total (Nov 24, 2026): items, delivery, sales tax and total, the same math the saved booking gets
-  const [quote, setQuote] = useState<BookingQuote | null>(null);
+  const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number } }) | null>(null);
+  const [setupOn, setSetupOn] = useState(false);
   const [quoting, setQuoting] = useState(false);
   useEffect(() => {
     if (!date || total === 0) {
@@ -152,7 +155,7 @@ export default function PosForm(props: {
     let live = true;
     setQuoting(true);
     const t = window.setTimeout(() => {
-      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on })
+      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn })
         .then((q) => live && setQuote(q))
         .catch(() => live && setQuote(null))
         .finally(() => live && setQuoting(false));
@@ -161,8 +164,11 @@ export default function PosForm(props: {
       live = false;
       window.clearTimeout(t);
     };
-  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on]);
-  const fullTotal = quote?.totalCents ?? null;
+  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, props.setup]);
+  // Edit order (deep audit, Dec 1, 2026): the order's services (Setup, Delivery...) and their tax count in the total shown,
+  // so it is the order's real total next to what was already paid
+  const svc = edit && edit.servicesCents > 0 ? { cents: edit.servicesCents, tax: edit.servicesTaxCents } : null;
+  const fullTotal = quote?.totalCents != null ? quote.totalCents + (svc ? svc.cents + svc.tax : 0) : null;
 
   // Deep check 09:00 P27: an amount staff typed (a deposit) is never overwritten when the quote comes back; choosing
   // another payment method fills in the total again
@@ -244,7 +250,7 @@ export default function PosForm(props: {
         return;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null });
+      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -538,8 +544,20 @@ export default function PosForm(props: {
           {quote && quote.offerCents !== 0 && (
             <div className="flex justify-between"><span className="text-muted">{quote.offerNote}</span><span className="font-semibold">{quote.offerCents > 0 ? `−${money(quote.offerCents)}` : `+${money(-quote.offerCents)}`}</span></div>
           )}
+          {props.setup && (
+            <label className="flex cursor-pointer items-center gap-2 py-1" data-pos-setup>
+              <input type="checkbox" checked={setupOn} onChange={(e) => setSetupOn(e.target.checked)} className="h-4 w-4 accent-navy" />
+              {/* first item + each additional item (Abraham, Dec 1, 2026, 3:49 PM ET), for the items chosen now */}
+              {/* outside Kiryas Joel the live total's price (first item + the outside extra) once the address is checked */}
+              <span className="font-semibold">{props.setup.name} {money(quote?.setup?.cents ?? props.setup.firstCents + Math.max(0, Object.values(qty).reduce((n, v) => n + (Number(v) || 0), 0) - 1) * (props.setup.additionalCents ?? 0))}</span>
+            </label>
+          )}
+          {quote?.setup && (
+            <div className="flex justify-between"><span className="text-muted">{quote.setup.name}</span><span className="font-semibold" data-pos-setup-line>{money(quote.setup.cents)}</span></div>
+          )}
           <div className="flex justify-between"><span className="text-muted">Delivery</span><span className="font-semibold" data-pos-delivery>{quote?.deliveryCents != null ? money(quote.deliveryCents) : "—"}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents) : "—"}</span></div>
+          {svc && <div className="flex justify-between" data-pos-services><span className="text-muted">Services</span><span className="font-semibold">{money(svc.cents)}</span></div>}
+          <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents + (svc?.tax ?? 0)) : "—"}</span></div>
           <div className="flex items-start justify-between gap-3 pt-1">
             <span className="pt-1.5 text-base text-muted">Total</span>
             <div className="text-right">

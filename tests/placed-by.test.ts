@@ -98,3 +98,11 @@ describe("Placed By", () => {
     for (const f of ["src/app/admin/(app)/orders/actions.ts", "src/app/admin/(app)/pos/edit-actions.ts"]) expect(readFileSync(f, "utf8")).not.toContain("createdBy");
   });
 });
+
+describe("Deep audit (Dec 1, 2026): a website order is never called 'in person' on Admin screens", () => {
+  it("the customer page and the dashboard name the website channel", () => {
+    expect(readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8")).toContain('o.channel === "WEB" ? "Booked on the website"');
+    expect(readFileSync("src/app/admin/(app)/page.tsx", "utf8")).toContain('o.channel === "WEB" ? "Website"');
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('o.channel === "WEB" ? "Booked on the website"');
+  });
+});

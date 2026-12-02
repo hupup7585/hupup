@@ -138,6 +138,22 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
       .where(and(eq(schema.voicemailActions.action, WRONG_BOX), gt(schema.voicemailActions.createdAt, since), who ? sql`(${schema.voicemailActions.detail} = ${who} OR ${schema.voicemailActions.callSid} = ${ctx.callSid})` : eq(schema.voicemailActions.callSid, ctx.callSid)));
     return Number(rows[0]?.n ?? 0) >= 3;
   }
+  /** Item 13: a box with no password set is refused (logged; the Owner is emailed so a password gets set in Admin). */
+  const NO_PIN_ACTION = "Refused: no password set";
+  async function noPinEnd(vr: VR, ctx: Ctx, box: Box) {
+    // Phone audit (Dec 1, 2026): the Owner's email at most once an hour per box (a caller pressing star 7 4 again and
+    // again sent one email each time); every refusal is still logged
+    const a = schema.voicemailActions;
+    const [recent] = await db.select({ id: a.id }).from(a).where(and(eq(a.boxId, box.id), eq(a.action, NO_PIN_ACTION), gt(a.createdAt, new Date(Date.now() - 3_600_000)))).limit(1);
+    await logAction({ boxId: box.id, userId: box.ownerUserId, action: NO_PIN_ACTION, detail: callerNumber(ctx), callSid: ctx.callSid });
+    const { config } = await import("@/lib/config");
+    if (config.adminEmail() && !recent)
+      await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail sign-in refused, no password set`, `Someone tried to sign in to voicemail box ${box.boxNumber ?? box.id} (${box.name}) by phone from ${callerNumber(ctx) ?? "a withheld number"}. There is no default password any more: the box opens by phone only once a password is set in Admin > Voicemail.`).catch(() => null);
+    h.sp(vr, ctx, "vma_locked");
+    vr.hangup();
+    return vr;
+  }
+
   function boxNumberLockedEnd(vr: VR, ctx: Ctx) {
     h.sp(vr, ctx, "not_valid");
     h.sp(vr, ctx, "disconnect_goodbye");
@@ -176,6 +192,9 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
         vr.hangup();
         return vr;
       }
+      // Item 13 (Abraham, Dec 1, 2026): no password set in Admin = no sign-in by phone (no default 1234). The approved
+      // locked line until Abraham approves a line of its own (slot vm_no_password, pending)
+      if (!box.pinHash) return noPinEnd(vr, ctx, box);
       const g = keys(vr, "vm-pass-heard", { b: box.id }, { numDigits: 9, finishOnKey: "#" });
       h.sp(g, ctx, "vm_password");
       return noKey(vr, ctx, "vm-pass", { b: box.id });
@@ -190,6 +209,7 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
         await logAction({ boxId: box.id, userId: box.ownerUserId, action: "Signed in by phone", callSid: ctx.callSid });
         return h.back(vr, "vm-main");
       }
+      if (r === "no_pin") return noPinEnd(vr, ctx, box);
       await logAction({ boxId: box.id, userId: box.ownerUserId, action: r === "locked" ? "Locked after 3 wrong passwords" : "Wrong password", callSid: ctx.callSid });
       if (r === "locked") {
         h.sp(vr, ctx, "vma_locked");

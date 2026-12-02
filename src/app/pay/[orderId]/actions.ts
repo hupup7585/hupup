@@ -139,3 +139,22 @@ export async function addTimeAction(orderId: number, token: string): Promise<{ o
   const r = await addMinutesToHold(ids);
   return r.ok ? { ok: true, until: r.until!.toISOString(), usesLeft: r.usesLeft } : { ok: false };
 }
+
+/**
+ * Setup on the pay page (Abraham, Dec 1, 2026, 1:45 PM ET): the customer ticks or unticks the Owner's Setup service. The
+ * line goes on (or comes off) the first day still waiting for payment and the page is shown again from the server, so
+ * Setup is its own line, the sales tax and Total due are worked out the usual way, and the pay button charges that total.
+ */
+export async function setSetupAction(orderId: number, token: string, wanted: boolean): Promise<{ ok: boolean }> {
+  if (!verifyPayToken(orderId, token) || (await paymentsClosedNow())) return { ok: false };
+  const group = await getPaymentGroup(orderId);
+  if (!group || group.paid) return { ok: false };
+  const first = group.orders.find((d) => d.order.status === "PENDING_PAYMENT");
+  if (!first) return { ok: false };
+  // an ended hold can't be paid (as the pay button): the order is not changed either
+  if (linkRulesActive() && (await linkExpired(group.orders))) return { ok: false };
+  const { applySetupChoice, setupService } = await import("@/lib/setup-addon");
+  if (wanted && !(await setupService())) return { ok: false }; // no Setup service with a price in Admin: not offered
+  await applySetupChoice(first.order.id, wanted);
+  return { ok: true };
+}

@@ -1,13 +1,14 @@
-import { driverNotes } from "@/lib/delivery-stops";
+import CalculatorButton from "@/components/Calculator";
+import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
 import { isValidISO } from "@/lib/dates";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { Clock, MapPin, Navigation, Route, Warehouse } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import StaffGreeting from "@/components/StaffGreeting";
 import MyTasksCard from "@/components/MyTasksCard";
 import { db, schema } from "@/lib/db";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays } from "@/lib/dates";
 import { orderNumber } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
 import { dayRunLinks, firstLeg, nextLeg, type NextLeg, type RouteStop } from "@/lib/delivery-route";
@@ -37,11 +38,18 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
-  const day = sp.d && isValidISO(sp.d) ? sp.d : todayISO();
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): from midnight until the cut-off on a Sunday the
+  // drivers' "today" is still the Saturday, so a 12:15 AM Mutze Shabbos delivery is on the list they have open
+  const { mutzeTimeLabel, staffDeliveryDay, staffTimeSortKey, staffToday } = await import("@/lib/mutze-night");
+  const cutoff = (await getSettings()).mutzeNightCutoff;
+  const day = sp.d && isValidISO(sp.d) ? sp.d : staffToday(new Date(), cutoff);
+  const nextDay = addDays(day, 1);
   const rows = await db
     .select()
     .from(schema.orders)
-    .where(and(inArray(schema.orders.status, ["CONFIRMED", "DELIVERED", "PICKED_UP"]), or(eq(schema.orders.eventDate, day), eq(schema.orders.pickupDate, day))));
+    // Admin deep audit (Dec 1, 2026): also a booking partly paid and waiting for the rest (toDeliver), never an unpaid hold
+    .where(and(or(inArray(schema.orders.status, ["CONFIRMED", "DELIVERED", "PICKED_UP"]), and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt))), or(eq(schema.orders.eventDate, day), eq(schema.orders.eventDate, nextDay), eq(schema.orders.pickupDate, day))))
+    .then((all) => all.filter((o) => o.pickupDate === day || staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff) === day));
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
@@ -68,7 +76,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const stops = rows
     .flatMap((o) => {
       const out = [];
-      if (o.eventDate === day) out.push({ o, stop: "delivery" as const, done: o.status !== "CONFIRMED" });
+      if (staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff) === day) out.push({ o, stop: "delivery" as const, done: !toDeliver(o) });
       if (o.pickupDate === day) out.push({ o, stop: "pickup" as const, done: o.status === "PICKED_UP" });
       return out;
     })
@@ -76,7 +84,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     .filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId))
     // Pickups first (Abraham, Nov 24, 2026: out the door by 9:00 AM), so a unit picked up in the morning is back before
     // it goes out again the same day; then the deliveries by time
-    .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
+    // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
+    .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   const stockAddress = (await getSettings()).stockAddress.trim() || null;
@@ -97,6 +106,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           Hup Up <span className="text-sun">Attractions</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the Delivery screen too */}
+          <CalculatorButton bar />
           <span className="hidden text-white/80 sm:inline">
             {staff.name} · <span className="capitalize">{staff.role}</span>
           </span>
@@ -163,7 +174,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           {stops.map(({ o, stop, done }) => {
             const c = customers.find((x) => x.id === o.customerId);
             const its = items.filter((i) => i.orderId === o.id);
-            const tone = done ? "done" : o.status === "CONFIRMED" && stop === "delivery" ? "scheduled" : "pending";
+            const tone = done ? "done" : toDeliver(o) && stop === "delivery" ? "scheduled" : "pending";
             return (
               <li key={`${o.id}-${stop}`} className="relative" data-stop={stop}>
                 <span className="absolute -left-[29px] top-3 h-4 w-4 rounded-full border-2 border-white bg-navy ring-2 ring-sky" aria-hidden />
@@ -171,7 +182,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-bold">
                       <Clock className="h-4 w-4" aria-hidden />
-                      <span>{stop === "delivery" ? DELIVERY_WINDOW : `By ${PICKUP_BY}`}</span>
+                      {/* a Mutze Shabbos delivery shows its own time, also after midnight (Abraham, Dec 1, 2026, 4:54 PM ET) */}
+                      <span data-stop-time>{stop === "delivery" ? (mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW) : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
                       {stop === "delivery" && <CertificateMissing o={o} />}
                     </div>

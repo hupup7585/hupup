@@ -38,6 +38,13 @@ export function declineHangupMs(s: Record<string, unknown>): number {
 }
 /** Not a hang-up timer: the watcher only stops looking after the longest possible call to Sola (15 minutes) has passed. */
 export const WATCH_STOP_MS = 16 * 60_000;
+/**
+ * Hotline deep check B item 7 / Abraham, Dec 1, 2026, 12:17 PM ET: a caller silent on Sola (no result in Sola's record)
+ * is never left there: after this long from when the Sola line joined (or the try started), the watcher hangs up the
+ * call to Sola and the try counts as one that did not go through (back to our line, the retry line). Works with or
+ * without the hang-up helper. About 3 minutes.
+ */
+export const SOLA_NO_RESULT_MS = 3 * 60_000;
 
 
 /** Approved and declined Sola charges between two times (two read-only reports; SOLA_API_KEY stays on the server). */
@@ -73,14 +80,14 @@ export async function solaTransactionsBetween(from: Date, to: Date, fetcher: typ
   return [...ok, ...no];
 }
 
-export type WatchAttempt = { startedAt: Date; endedAt: Date | null; amountCents: number; result: string | null; solaSeen?: string | null; callerPhone?: string | null; notBefore?: Date | null };
+export type WatchAttempt = { startedAt: Date; endedAt: Date | null; amountCents: number; result: string | null; solaSeen?: string | null; callerPhone?: string | null; notBefore?: Date | null; bridgedAt?: Date | null };
 
 /**
  * One look while the call to Sola is up: "stop" (the caller is already back, the silence check hung up, or the call to
  * Sola cannot still be up), "approved" / "declined" (a charge of this try's amount since the try started), or "wait".
  * Never a time limit on the call itself (Abraham, Nov 18, 2026).
  */
-export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set(), sameAmountElsewhere = false): "stop" | "approved" | "declined" | "wait" {
+export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set(), sameAmountElsewhere = false): "stop" | "approved" | "declined" | "silence" | "wait" {
   if (a.endedAt || a.result || a.solaSeen === "silence") return "stop";
   // Deep check 06:00 M38 (Nov 27, 2026): another caller's charge of the same amount must not cut this call short. Like the
   // payment check (classifyTry): when a charge carries this caller's phone in Sola's Invoice field, only those count;
@@ -100,6 +107,8 @@ export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used:
   if (mine.some((t) => t.approved)) return "approved";
   if (mine.length) return "declined";
   if (now.getTime() - a.startedAt.getTime() >= WATCH_STOP_MS) return "stop";
+  // item 7: no result for about 3 minutes since the Sola line joined the caller (or since the try started)
+  if (now.getTime() - (a.bridgedAt ?? a.startedAt).getTime() >= SOLA_NO_RESULT_MS) return "silence";
   return "wait";
 }
 
@@ -177,6 +186,11 @@ export async function runWatchChunk(
   // Phone pass 4 #4: stop looking 10 seconds before the chunk's budget ends, so acting on a result (the helper's
   // grace time, the decline wait, the hang-up) still fits in the one-minute function; the next chunk goes on looking
   const lookUntil = budgetMs > 20_000 ? until - 10_000 : until;
+  // items 13 / Abraham Dec 1 (6): the order stays held the whole time the caller is on Sola (once per chunk, about a minute)
+  {
+    const [open] = await db.select({ orderId: schema.phonepayAttempts.orderId, endedAt: schema.phonepayAttempts.endedAt, result: schema.phonepayAttempts.result }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1).catch(() => []);
+    if (open?.orderId && !open.endedAt && !open.result) await keepPayHoldWhileTry(open.orderId).catch(() => undefined);
+  }
   while (now().getTime() < lookUntil) {
     // Phone pass 4 #3: a database error on one look (a cold start) never stops the watcher: it looks again
     let a: typeof schema.phonepayAttempts.$inferSelect | undefined;
@@ -197,6 +211,15 @@ export async function runWatchChunk(
       continue;
     }
     if (d === "stop") return false;
+    if (d === "silence") {
+      // item 7: hang up the call to Sola; the caller comes back to our line, where the try counts as not gone through
+      // (Sola is looked at once more first, so a charge typed at the last moment is still found)
+      await db.update(schema.phonepayAttempts).set({ solaSeen: "silence" }).where(eq(schema.phonepayAttempts.id, attemptId));
+      const { track } = await import("@/lib/call-journey");
+      await track(a.callSid, "step", `Payment watch: no result from Sola for ${Math.round(SOLA_NO_RESULT_MS / 60_000)} minutes (try ${a.tryNumber ?? "?"}); hanging up the Sola line`, { attempt: attemptId, solaSeen: "silence" });
+      await (deps.end ?? endSolaLeg)({ callSid: a.callSid, payLegSid: a.payLegSid });
+      return false;
+    }
     if (d !== "wait") {
       await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
       // In the call log (Abraham, Nov 22, 2026: the retry check): what the watcher saw in Sola, and when
@@ -362,7 +385,7 @@ export function phonePayLimits(s: Record<string, unknown>): { triesPerCall: numb
     const x = Math.floor(Number(v));
     return Number.isFinite(x) && x >= 1 && x <= 20 ? x : d;
   };
-  return { triesPerCall: n(s.phonePayTriesPerCall, 3), declinesPerDay: n(s.phonePayDeclinesPerDay, 5), callsPerDay: n(s.phonePayCallsPerDay, 5) };
+  return { triesPerCall: n(s.phonePayTriesPerCall, 6), declinesPerDay: n(s.phonePayDeclinesPerDay, 5), callsPerDay: n(s.phonePayCallsPerDay, 5) };
 }
 
 const NOT_PAID = ["declined", "wrong_amount_voided", "wrong_amount_not_voided"];
@@ -443,4 +466,23 @@ export async function blockedNumbers() {
 
 export async function unlockNumber(id: number, userId: number | null) {
   await db.update(schema.phonepayBlocks).set({ unlockedAt: new Date(), unlockedBy: userId }).where(and(eq(schema.phonepayBlocks.id, id), isNull(schema.phonepayBlocks.unlockedAt)));
+}
+
+/**
+ * Hotline deep check B item 13 / Abraham, Dec 1, 2026 (6): while a card try is open, the order's payment hold never runs
+ * out under the caller: a hold still running is kept at least the phone hold minutes from now (never shortened, never
+ * brought back once ended: an ended hold is checked again before the next try, renewPaymentHold).
+ */
+export async function keepPayHoldWhileTry(orderId: number) {
+  const { getPaymentGroup } = await import("@/lib/orders");
+  const { linkHoldMinutes } = await import("@/lib/settings");
+  const { sql } = await import("drizzle-orm");
+  const group = await getPaymentGroup(orderId);
+  const ids = group?.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id) ?? [];
+  if (!ids.length) return;
+  const until = new Date(Date.now() + (await linkHoldMinutes("phone")) * 60_000);
+  await db
+    .update(schema.orders)
+    .set({ holdExpiresAt: sql`GREATEST(${schema.orders.holdExpiresAt}, ${until.toISOString()}::timestamptz)` })
+    .where(and(inArray(schema.orders.id, ids), eq(schema.orders.status, "PENDING_PAYMENT"), sql`${schema.orders.holdExpiresAt} > now()`));
 }

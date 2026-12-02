@@ -287,11 +287,20 @@ export async function catalogPhotos(s: Record<string, unknown>): Promise<{ photo
     .innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
     .where(and(eq(schema.products.active, true), eq(schema.categories.active, true), isNull(schema.products.trashedAt)))
     .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id), asc(schema.products.sortOrder), asc(schema.products.id));
-  return rows.filter((r) => r.photo && r.photo.startsWith("/api/catalog-photo/")).slice(0, 30).map((r) => ({ photo: r.photo!, text: "" }));
+  // Hotline A item 5 (Dec 1, 2026): at most MAX_CATALOG_PICTURES item photos (it was 30, so one request sent 31 picture
+  // texts), the same cap as the Owner's own catalog picture list
+  return rows.filter((r) => r.photo && r.photo.startsWith("/api/catalog-photo/")).slice(0, MAX_CATALOG_PICTURES).map((r) => ({ photo: r.photo!, text: "" }));
 }
 
-/** Send the catalog messages one after the other; the first decides whether it counts as sent. */
-export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
+/** The most catalog pictures one request sends (Hotline A item 5; the Owner's own list allows 10 too). */
+export const MAX_CATALOG_PICTURES = 10;
+
+/**
+ * Send the catalog messages one after the other; the first decides whether it counts as sent. Hotline A item 5:
+ * with `later` (the phone), the pictures after the first text are sent after the call step has answered, so the
+ * caller never waits while they go out.
+ */
+export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>, opts: { later?: (fn: () => Promise<unknown>) => void } = {}): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
   const msgs = await catalogTextMessages(words);
   if (!msgs.length) {
     // No catalog photos in Admin (Abraham, Nov 18, 2026): nothing is sent; the Owner sees it in Admin
@@ -303,6 +312,12 @@ export async function sendCatalogMessages(words: string, send: (body: string, me
     return { sent: false, reason: "No catalog photos are uploaded in Admin, so the catalog was not sent.", quiet };
   }
   const first = await send(msgs[0].body, msgs[0].mediaUrls);
-  if (first.sent) for (const m of msgs.slice(1)) await send(m.body, m.mediaUrls);
+  const rest = async () => {
+    for (const m of msgs.slice(1)) await send(m.body, m.mediaUrls);
+  };
+  if (first.sent) {
+    if (opts.later) opts.later(rest);
+    else await rest();
+  }
   return first;
 }

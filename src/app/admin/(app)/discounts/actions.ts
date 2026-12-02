@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { and, eq, gte, sql } from "drizzle-orm";
 import { msgQuery } from "@/lib/url-message";
 import { redirect } from "next/navigation";
@@ -43,7 +45,7 @@ export async function addDiscountAction(form: FormData) {
 export async function turnOffDiscountAction(form: FormData) {
   const owner = await requireOwner();
   const id = Number(form.get("id"));
-  if (!id) return back("Not found.");
+  if (!isDbId(id)) return back("Not found."); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await db.update(schema.customerDiscounts).set({ active: false, turnedOffAt: new Date() }).where(and(eq(schema.customerDiscounts.id, id), eq(schema.customerDiscounts.active, true)));
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "discount.turned_off", entityType: "customer_discount", entityId: String(id) });
   revalidatePath("/admin/discounts");

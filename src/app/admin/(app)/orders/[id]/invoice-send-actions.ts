@@ -1,5 +1,7 @@
 "use server";
 
+import { isDbId } from "@/lib/db-id";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -9,6 +11,7 @@ import { msgQuery } from "@/lib/url-message";
 
 /** Send invoice (Abraham, Nov 29, 2026, 12:19 AM): Owner and Secretary, any order, any time, as often as needed. */
 export async function sendOrderInvoiceAction(orderId: number) {
+  if (!isDbId(orderId)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireStaff(["owner", "secretary"]);
   let msg: string;
   try {

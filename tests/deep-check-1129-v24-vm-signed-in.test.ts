@@ -73,6 +73,8 @@ beforeAll(async () => {
   const { ensurePersonalBoxes } = await import("@/lib/vm-boxes");
   const boxes = await ensurePersonalBoxes();
   ownerBox = boxes.find((b) => b.ownerUserId === owner)!.id;
+  // item 13 (Dec 1, 2026): no default password any more; the Owner set "1234" in Admin
+  for (const b of boxes) await (await import("@/lib/vm-boxes")).setBoxPin(b.id, "1234");
   secBox = boxes.find((b) => b.ownerUserId !== owner)!.id;
   expect(boxes.find((b) => b.id === ownerBox)!.boxNumber).toBe("1");
   expect(boxes.find((b) => b.id === secBox)!.boxNumber).toBe("2");
