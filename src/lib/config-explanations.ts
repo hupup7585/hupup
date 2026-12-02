@@ -1445,6 +1445,41 @@ const OTHER: Record<string, Explanation> = {
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
   },
+  legalPrivacyText: {
+    what: "The whole Privacy Policy page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Privacy Policy page, exactly.",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalPrivacyDate: {
+    what: "The date shown at the top of the Privacy Policy page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsText: {
+    what: "The whole Terms and Conditions page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Terms and Conditions page, exactly. Customers who accept the Terms accept this text; until Payments, New booking and the phone are connected to it, they keep recording today's Terms text.",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsDate: {
+    what: "The date shown at the top of the Terms and Conditions page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsText: {
+    what: "The whole text message terms page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's text message terms page, exactly. The texting approval (A2P registration) lists this page: a change here may also need to be sent to the texting provider.",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsDate: {
+    what: "The date shown at the top of the text message terms page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  termsLiveOn: {
+    what: "Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: until then they keep today's Terms setting, so turn this on together with them.",
+    where: "Website visitors: the Terms and Conditions page (/terms), the footer link and Google's list of pages.",
+    ifChanged: "The website changes within about an hour. Not customer words; every change is in the history and Undo puts back the setting before.",
+  },
   siteLogoUrl: {
     what: "The logo at the top of every website page. Empty (now): today's Hup Up Attractions logo. To change it: a secure link (https://) to the picture, ending in .png, .jpg, .webp or .svg. Uploading a picture here: not yet (Needs Claude to connect); a link works now.",
     where: "Website visitors, at the top of every page, and the logo Google shows with the business.",

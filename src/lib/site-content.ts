@@ -15,6 +15,8 @@ async function officeHours(): Promise<SiteContent["officeHours"]> {
 
 export type SiteContent = {
   logoUrl: string | null;
+  /** Website plan item 69: the Terms page is on the live website (today's rule or the Owner's switch) */
+  termsLive?: boolean;
   /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
   colorsCss: string;
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
@@ -74,6 +76,7 @@ export async function getSiteContent(): Promise<SiteContent> {
         return str(settings.get(SITE_KEYS.logoUrl));
       }
     })(),
+    termsLive: await (await import("@/lib/legal-pages")).termsLiveNow(),
     colorsCss: await (async () => {
       try {
         const m = await import("@/lib/site-colors");

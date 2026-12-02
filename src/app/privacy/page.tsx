@@ -1,5 +1,6 @@
 import { seoMetadata } from "@/lib/site-seo";
 import LegalPage from "@/components/site/LegalPage";
+import LegalText from "@/components/site/LegalText";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 import { PROVIDER_DISCLOSURE, RECORD_RETENTION_MONTHS } from "@/lib/sms-consent-copy";
 import { PRIVACY_V2, smsTermsV2Active } from "@/lib/sms-terms-v2";
@@ -13,9 +14,18 @@ export async function generateMetadata() {
 export const revalidate = 3600;
 
 export default async function Privacy() {
+  // Website plan item 69: the Owner's published text and date (Admin > Website: legal pages); none = today's page
+  const own = await (await import("@/lib/legal-pages")).legalOverride("privacy");
   const contact = await (await import("@/lib/site-content")).websiteContact(); // the website's phone and email (Admin, item 68)
+  if (own.blocks) {
+    return (
+      <LegalPage title="Privacy Policy" updated={own.date ?? "November 2026"}>
+        <LegalText blocks={own.blocks} />
+      </LegalPage>
+    );
+  }
   return (
-    <LegalPage title="Privacy Policy" updated="November 2026">
+    <LegalPage title="Privacy Policy" updated={own.date ?? "November 2026"}>
       <p>{BUSINESS_NAME_NB} respects your privacy. This policy explains what information we collect when you call, text, or book with us, and how we use it.</p>
       <h2>Information We Collect</h2>
       <ul>

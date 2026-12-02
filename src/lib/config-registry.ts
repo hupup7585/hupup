@@ -8,6 +8,7 @@ import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-wor
 import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
 import { checkColors, checkLogoUrl } from "@/lib/site-colors";
+import { checkLegalDate, checkLegalText } from "@/lib/legal-pages";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -349,6 +350,13 @@ EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: m
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
+
+/** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */
+for (const [k, label] of [["Privacy", "Privacy Policy"], ["Terms", "Terms and Conditions"], ["SmsTerms", "text message terms"]] as const) {
+  EXACT[`legal${k}Text`] = { mode: "edit", label: `Legal pages: the ${label} page's text (empty = today's)`, group: "Website: legal pages", type: "list", wording: true, rule: (v) => checkLegalText(v) };
+  EXACT[`legal${k}Date`] = { mode: "edit", label: `Legal pages: the ${label} page's effective date (empty = today's)`, group: "Website: legal pages", type: "text", wording: true, rule: (v) => checkLegalDate(v) };
+}
+EXACT.termsLiveOn = { mode: "edit", label: "Legal pages: Terms and Conditions on the live website", group: "Website: legal pages", type: "bool" };
 
 /** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
 EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };
