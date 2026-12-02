@@ -379,7 +379,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
             <label className="block"><span className="label">Open This Item List</span><select name="categoryId" className="input">{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging Up (Optional)</span>{pickList("byeLine")}</label>
+            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging up (Optional)</span>{pickList("byeLine")}</label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
             <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
               <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)
