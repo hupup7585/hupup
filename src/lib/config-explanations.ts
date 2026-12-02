@@ -315,6 +315,46 @@ const OTHER: Record<string, Explanation> = {
     where: "Settings > Deposit. Waits for Claude to connect it to payments.",
     ifChanged: "The rest is due earlier or later.",
   },
+  jobsOff: {
+    what: "Scheduled jobs the Owner turned off. Jobs that protect money or bookings always run.",
+    where: "System status > Jobs.",
+    ifChanged: "A job turned off stops running until it is turned on again.",
+  },
+  backupWeekday: {
+    what: "The day the weekly backup is emailed. Sunday to start.",
+    where: "The backup email (System status > Jobs).",
+    ifChanged: "The backup comes on the new day.",
+  },
+  voicemailKeepDays: {
+    what: "How many days deleted voicemails are kept before they are erased for good. 30 to start (7 to 365).",
+    where: "Deleted voicemails (System status > Jobs).",
+    ifChanged: "Deleted voicemails are erased sooner or later.",
+  },
+  jobFailureEmails: {
+    what: "Who is emailed when a scheduled job fails three times. Blank: the Owner's email.",
+    where: "Job failure emails (System status > Jobs).",
+    ifChanged: "Failure emails go to the new addresses.",
+  },
+  businessHotline: {
+    what: "The hotline number customers call. Blank uses (845) 777-7585.",
+    where: "Settings > Business numbers. Where customers see it changes only once Claude connects it and Abraham approves.",
+    ifChanged: "Nothing changes for customers until it is connected.",
+  },
+  infoAlertPhone: {
+    what: "The cell phone that gets a text for each info@ email, and the only number whose MORE text gets the full email back. Blank uses (845) 777-7585.",
+    where: "Texts about new info@ emails.",
+    ifChanged: "The texts go to the new number, and only that number can ask for MORE.",
+  },
+  callbackCallerId: {
+    what: "The number customers see when they are called back from the voicemail menu. Blank uses (845) 777-7585.",
+    where: "Call-backs from the voicemail menu (off until approved). Waits for Claude to connect it.",
+    ifChanged: "Customers see the new number on those calls.",
+  },
+  sharedNumbers: {
+    what: "Other numbers the team shares, each with a name, kept in one list.",
+    where: "Settings > Business numbers.",
+    ifChanged: "The list changes; nothing is dialed or texted from it.",
+  },
   orderNumberPrefix: {
     what: "Letters shown before every order number, like HU. None to start. The next order number is set on the same page and can only go up.",
     where: "Settings > Order number. Shown to customers only once Claude connects it and Abraham approves it.",
@@ -369,6 +409,31 @@ const OTHER: Record<string, Explanation> = {
     what: "How many wrong sign-in codes (texted or emailed) in 24 hours lock a staff member's code sign-in for 24 hours. 20 to start. Drivers sign in by code only.",
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
+  },
+  signInLockMinutes: {
+    what: "How many minutes a staff member's password sign-in stays locked after too many wrong passwords in a row. 15 to start (5 to 120).",
+    where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
+    ifChanged: "Locks that start after the change last the new number of minutes. Locks already running stay as they are.",
+  },
+  signInCodeMinutes: {
+    what: "How many minutes a texted or emailed sign-in code works. 10 to start (5 to 30).",
+    where: "Staff only: the sign-in code text or email says how long it works. Set on the Staff page, Sign-In Rules.",
+    ifChanged: "Codes sent after the change work for the new number of minutes.",
+  },
+  signInCodeTries: {
+    what: "How many wrong tries one sign-in code allows before a new code is needed. 5 to start (3 to 10).",
+    where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
+    ifChanged: "The next try on any code counts against the new number.",
+  },
+  signInSessionHours: {
+    what: "How many hours a normal Admin sign-in lasts before signing in again. 12 to start (1 to 24). A device kept signed in is not affected.",
+    where: "Staff only: every Admin screen. Set on the Staff page, Sign-In Rules.",
+    ifChanged: "Sign-ins after the change last the new number of hours. Turning off Keep signed in for a role shortens its kept sign-ins to this number.",
+  },
+  signInWays: {
+    what: "Which ways each role may sign in: password, emailed code, texted code. To start: the Secretary all three, delivery drivers texted code only. Locked: the Owner may always use every way.",
+    where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
+    ifChanged: "A way taken from a role stops working for it at the next sign-in. People already signed in stay signed in.",
   },
   keepSignedInDriver: {
     what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",

@@ -470,6 +470,8 @@ export function fullEmailTexts(e: { id: number; fromName: string | null; fromAdd
  * the newest email. Any other number is ignored here (handled as a normal incoming text).
  */
 export async function handleMoreRequest(from: string, text: string): Promise<boolean> {
+  // item 65: the alert phone is the Owner's to change in Admin (Settings > Business numbers); today's number to start
+  const INFO_ALERT_PHONE = await (await import("@/lib/business-numbers")).infoAlertPhone();
   if (from !== INFO_ALERT_PHONE) return false;
   const m = /^\s*more\s*(\d+)?\s*[.!]?\s*$/i.exec(text);
   if (!m) return false;
@@ -487,6 +489,7 @@ export async function handleMoreRequest(from: string, text: string): Promise<boo
 
 async function textOwnerAboutEmail(e: { id?: number; fromName: string | null; fromAddress: string; subject: string | null; textBody: string | null }) {
   const { sendSms } = await import("@/lib/notify");
+  const INFO_ALERT_PHONE = await (await import("@/lib/business-numbers")).infoAlertPhone(); // item 65
   await sendSms(INFO_ALERT_PHONE, infoEmailText(e), { kind: "system", event: "info_email_alert" });
 }
 

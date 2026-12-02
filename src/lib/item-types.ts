@@ -43,6 +43,8 @@ export type TypeDef = {
   spokenMany: string;
   clip: Box56Clip | "";
   addOns: string[];
+  /** Item 41 (Dec 2, 2026): add-ons that must go with it (the rest of addOns are optional) */
+  required?: string[];
   offers: boolean;
   on: boolean;
 };
@@ -80,6 +82,7 @@ function cleanDef(d: Partial<TypeDef>): TypeDef | null {
     spokenMany: clean(d.spokenMany ?? base?.spokenMany),
     clip: (BOX56_CLIPS as readonly string[]).includes(String(d.clip)) ? (d.clip as Box56Clip) : d.clip === "" ? "" : (base?.clip ?? ""),
     addOns: Array.isArray(d.addOns) ? [...new Set(d.addOns.map((x) => clean(x, 40)).filter((x) => x && x !== id))] : (base?.addOns ?? []),
+    ...(Array.isArray(d.required) && d.required.length ? { required: [...new Set(d.required.map((x) => clean(x, 40)))].filter((x) => Array.isArray(d.addOns) && d.addOns.includes(x)) } : {}),
     offers: typeof d.offers === "boolean" ? d.offers : (base?.offers ?? false),
     on: base?.id === "other" ? true : typeof d.on === "boolean" ? d.on : true,
   };
@@ -201,7 +204,11 @@ export function defsToSave(list: Partial<TypeDef>[]): TypeDef[] {
   const out = list.map((d) => cleanDef(d)).filter((d): d is TypeDef => Boolean(d));
   const ids = new Set<string>();
   const uniq = out.filter((d) => (ids.has(d.id) ? false : (ids.add(d.id), true)));
-  for (const d of uniq) d.addOns = d.addOns.filter((a) => ids.has(a) || isBuiltinType(a));
+  for (const d of uniq) {
+    d.addOns = d.addOns.filter((a) => ids.has(a) || isBuiltinType(a));
+    if (d.required) d.required = d.required.filter((a) => d.addOns.includes(a));
+    if (d.required && !d.required.length) delete d.required;
+  }
   return uniq;
 }
 

@@ -53,6 +53,8 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
       </div>
       <div className="sm:col-span-2"><label className="label">Price per Rental ($) *</label><input name="price" defaultValue={p ? (p.priceCents / 100).toFixed(2) : ""} className="input" inputMode="decimal" required /></div>
       <div className="sm:col-span-2"><label className="label">Units Owned *</label><input name="quantity" type="number" min={0} defaultValue={p?.quantity ?? 1} className="input" required /></div>
+      {/* Item 41 (Dec 2, 2026): shared stock. Items with the same group name share one unit (booked together at most the units owned a day). */}
+      <div className="sm:col-span-2"><label className="label">Shares Stock With (Group Name)</label><input name="stockGroup" defaultValue={p?.stockGroup ?? ""} maxLength={40} placeholder="Blank: its own stock" className="input" list="stock-groups" data-stock-group /></div>
       <div className="sm:col-span-2"><label className="label">Phone Menu Order</label><input name="sortOrder" type="number" defaultValue={p?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-2" data-size-order>
         <label className="label" htmlFor={`size-${p?.id ?? "new"}`}>Size Order (1 = Smallest)</label>
@@ -97,6 +99,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   const isAddons = (c: Category) => categoryKind({ id: c.id, name: c.name }, types) === "laser_addons";
+  // Item 41 (Dec 2, 2026): the shared-stock groups, with their items
+  const groups = new Map<string, string[]>();
+  for (const p of prods) if (p.stockGroup && !p.trashedAt) groups.set(p.stockGroup, [...(groups.get(p.stockGroup) ?? []), p.name]);
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -106,6 +111,14 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <p className="mb-5 mt-1 text-muted">
         Categories with a phone key appear in the hotline menu automatically (“For Bounce Houses, press 1”). Items are read in phone-menu order (10 or more: item 10 is press 10). What callers get by email and text is on Catalog email & text.
       </p>
+      <datalist id="stock-groups">{[...groups.keys()].map((g) => <option key={g} value={g} />)}</datalist>
+      {groups.size > 0 && (
+        <section className="card mb-5 p-4" data-stock-groups>
+          <h2 className="text-lg font-extrabold">Shared Stock</h2>
+          <p className="text-sm text-muted">Items in one group share one unit: together they are booked at most the units owned a day. Change an item&rsquo;s group in its Shares Stock With box.</p>
+          <ul className="mt-2 space-y-1 text-sm">{[...groups].map(([g, names]) => <li key={g}><b>{g}:</b> {names.join(", ")}</li>)}</ul>
+        </section>
+      )}
       {sp.ok && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{sp.ok}</p>}
       {sp.error && <p className="mb-4 rounded-xl bg-coral/10 p-3 font-semibold text-coral-dark">{sp.error}</p>}
       {cats.map((c) => {

@@ -79,10 +79,17 @@ export default function TypeListEditor({ initial, kinds, clips }: { initial: Typ
               <span className="label">Add-Ons Offered with It</span>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {list.filter((o) => o.id !== t.id).map((o) => (
-                  <label key={o.id} className="flex items-center gap-1 text-sm">
-                    <input type="checkbox" checked={t.addOns.includes(o.id)} onChange={(e) => set(i, { addOns: e.target.checked ? [...t.addOns, o.id] : t.addOns.filter((a) => a !== o.id) })} />
-                    {o.name}
-                  </label>
+                  <span key={o.id} className="flex items-center gap-2 text-sm">
+                    <label className="flex items-center gap-1">
+                      <input type="checkbox" checked={t.addOns.includes(o.id)} onChange={(e) => set(i, { addOns: e.target.checked ? [...t.addOns, o.id] : t.addOns.filter((a) => a !== o.id), required: (t.required ?? []).filter((a) => e.target.checked || a !== o.id) })} />
+                      {o.name}
+                    </label>
+                    {t.addOns.includes(o.id) && (
+                      <label className="flex items-center gap-1 text-xs text-muted" data-addon-required>
+                        <input type="checkbox" checked={(t.required ?? []).includes(o.id)} onChange={(e) => set(i, { required: e.target.checked ? [...(t.required ?? []), o.id] : (t.required ?? []).filter((a) => a !== o.id) })} /> Required
+                      </label>
+                    )}
+                  </span>
                 ))}
               </div>
             </fieldset>

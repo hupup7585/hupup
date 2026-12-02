@@ -45,11 +45,81 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderNumberPrefix": [
   "app/admin/(app)/owner-settings/order-number/actions.ts",
-  "app/admin/(app)/owner-settings/order-number/page.tsx"
+  "app/admin/(app)/owner-settings/order-number/page.tsx",
+  "lib/feature-switches.ts"
+ ],
+ "jobsOff": [
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "lib/job-settings.ts"
+ ],
+ "backupWeekday": [
+  "app/admin/(app)/status/JobsForm.tsx",
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "lib/job-settings.ts"
+ ],
+ "voicemailKeepDays": [
+  "app/admin/(app)/status/JobsForm.tsx",
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/job-settings.ts"
+ ],
+ "jobFailureEmails": [
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "lib/job-settings.ts",
+  "lib/jobs.ts"
+ ],
+ "businessHotline": [
+  "app/admin/(app)/owner-settings/business-numbers/actions.ts",
+  "app/admin/(app)/owner-settings/business-numbers/page.tsx",
+  "lib/business-numbers.ts"
+ ],
+ "infoAlertPhone": [
+  "app/admin/(app)/owner-settings/business-numbers/NumbersForm.tsx",
+  "app/admin/(app)/owner-settings/business-numbers/actions.ts",
+  "app/admin/(app)/owner-settings/business-numbers/page.tsx",
+  "lib/business-numbers.ts",
+  "lib/inbox.ts"
+ ],
+ "callbackCallerId": [
+  "app/admin/(app)/owner-settings/business-numbers/NumbersForm.tsx",
+  "app/admin/(app)/owner-settings/business-numbers/actions.ts",
+  "app/admin/(app)/owner-settings/business-numbers/page.tsx",
+  "lib/business-numbers.ts"
+ ],
+ "sharedNumbers": [
+  "app/admin/(app)/owner-settings/business-numbers/actions.ts",
+  "app/admin/(app)/owner-settings/business-numbers/page.tsx",
+  "lib/business-numbers.ts"
+ ],
+ "signInLockMinutes": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
+ "signInCodeMinutes": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
+ "signInCodeTries": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
+ "signInSessionHours": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
+ "signInWays": [
+  "app/admin/(app)/staff/page.tsx",
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
-  "lib/deposit-rules.ts"
+  "lib/deposit-rules.ts",
+  "lib/feature-switches.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -75,6 +145,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "rentalSameDayReuse": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
+  "lib/feature-switches.ts",
   "lib/rental-days.ts"
  ],
  "rentalPickupRules": [
@@ -89,6 +160,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneBookAheadMonths": [
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
+  "lib/feature-switches.ts",
   "lib/phone-booking-window.ts"
  ],
  "phoneBookAheadDays": [

@@ -27,6 +27,22 @@ export const SETTING_DEFAULTS = {
   /** Item 42 (Abraham, Dec 2, 2026): Delivery settings > Rental days (src/lib/rental-days.ts). Blank = today's times. */
   /** Item 45 (Abraham, Dec 2, 2026): a prefix for order numbers (none to start; shown once connected and approved) */
   orderNumberPrefix: "",
+  /** Item 65 (Abraham, Dec 2, 2026): business numbers (src/lib/business-numbers.ts). Blank = today's number. */
+  /** Item 70 (Abraham, Dec 2, 2026): System status > Jobs (src/lib/job-settings.ts) */
+  jobsOff: "[]",
+  backupWeekday: "Sunday",
+  voicemailKeepDays: "30",
+  jobFailureEmails: "",
+  businessHotline: "",
+  infoAlertPhone: "",
+  callbackCallerId: "",
+  sharedNumbers: "[]",
+  /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
+  signInLockMinutes: "15",
+  signInCodeMinutes: "10",
+  signInCodeTries: "5",
+  signInSessionHours: "12",
+  signInWays: "{}",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",

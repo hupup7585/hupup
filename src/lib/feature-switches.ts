@@ -11,6 +11,10 @@ import { SMS_CATALOG_REPLY_ON } from "@/lib/catalog-send";
 import { WEBSITE_CATALOG_FORM_LIVE_APPROVED } from "@/lib/catalog-request";
 import { NEW_EMAIL_LIVE } from "@/lib/config";
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { PHONE_WINDOW_CONNECTED } from "@/lib/phone-booking-window";
+import { RENTAL_RULES_CONNECTED } from "@/lib/rental-days";
+import { ORDER_PREFIX_CONNECTED } from "@/lib/order-number-settings";
+import { DEPOSIT_CONNECTED } from "@/lib/deposit-rules";
 
 /**
  * Feature switch registry (Admin handoff item 74, Nov 26, 2026; completed after Hark's review M10): every held,
@@ -59,6 +63,12 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
     { id: "offer_thu_sun", label: "Offer: Thursday to Sunday", state: yes("offerThuSunOn"), waitsFor: "", settingKey: "offerThuSunOn" },
     { id: "offer_4th_sunday", label: "Offer: 4th Sunday free", state: yes("offerFourthSundayOn"), waitsFor: "", settingKey: "offerFourthSundayOn" },
     { id: "switch_guard", label: "Safety check (code + typed words) before turning on recording, Google voice, PhonePay or Stripe", state: yes("sensitiveSwitchGuard"), waitsFor: "", settingKey: "sensitiveSwitchGuard" }, // Q62: locked on
+    // New plan items 40-46 (Dec 2, 2026): kept in Admin now, used once Claude connects them
+    { id: "item_type_extras", label: "Item types: spoken names, Box 56 clip and offers cover", state: "Saved, not used yet", waitsFor: "Needs Claude to connect (Phone Line and Payments)" },
+    { id: "phone_booking_window", label: "Phone booking window from Admin", state: onOff(PHONE_WINDOW_CONNECTED), waitsFor: "Needs Claude to connect (Phone Line)", settingKey: "phoneBookAheadMonths" },
+    { id: "rental_rules", label: "Rental days: same-day reuse, weekday pickup rules and item type times", state: onOff(RENTAL_RULES_CONNECTED), waitsFor: "Needs Claude to connect", settingKey: "rentalSameDayReuse" },
+    { id: "order_prefix", label: "Order number prefix", state: onOff(ORDER_PREFIX_CONNECTED && Boolean(settings.orderNumberPrefix)), waitsFor: "Needs Claude to connect and Abraham's OK on how customers see it", settingKey: "orderNumberPrefix" },
+    { id: "deposit", label: "A deposit confirms the order", state: onOff(DEPOSIT_CONNECTED && settings.depositOn === "yes"), waitsFor: "Needs Claude to connect (Payments) and Abraham's OK on the customer wording", settingKey: "depositOn" },
     { id: "sms_test_only", label: "Texts to test numbers only", state: yes("smsTestOnly"), waitsFor: "", settingKey: "smsTestOnly" },
   ];
 }
