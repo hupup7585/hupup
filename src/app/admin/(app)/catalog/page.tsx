@@ -20,7 +20,7 @@ function CategoryForm({ c }: { c?: Category }) {
     <form action={saveCategoryAction} className="grid gap-3 sm:grid-cols-6">
       {c && <input type="hidden" name="id" value={c.id} />}
       <div className="sm:col-span-3"><label className="label">Name *</label><input name="name" defaultValue={c?.name} className="input" required /></div>
-      <div><label className="label">Phone Key</label><input name="ivrDigit" type="number" min={1} max={8} defaultValue={c?.ivrDigit ?? ""} className="input" placeholder="1-8" /></div>
+      <div><label className="label">Phone Key</label><input name="ivrDigit" type="number" min={1} max={7} defaultValue={c?.ivrDigit ?? ""} className="input" placeholder="1-7" /></div>
       <div><label className="label">Sort</label><input name="sortOrder" type="number" defaultValue={c?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-3"><label className="label">Spoken on Phone As</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
       <div className="sm:col-span-6"><label className="label">Description (Landing Page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
@@ -136,6 +136,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 <span className="ml-2 rounded-full bg-bg px-2.5 py-1 text-xs font-bold text-muted">
                   {c.ivrDigit ? `Phone Key ${c.ivrDigit}` : "Not on Phone Menu"}
                 </span>
+                {/* the phone menu reads categories on keys 1 to 7 (8 is schools, corporate events and organizations) */}
+                {c.ivrDigit !== null && c.ivrDigit > 7 && <span className="ml-2 rounded-full bg-[#FFE6E4] px-2.5 py-1 text-xs font-bold text-[#C83A2F]" data-category-key-unreachable>Callers Can&rsquo;t Reach Key {c.ivrDigit}: Choose 1 to 7</span>}
                 {!c.active && <span className="ml-2 text-xs font-bold text-coral">Inactive</span>}
               </h2>
             </div>
