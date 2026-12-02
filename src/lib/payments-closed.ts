@@ -1,3 +1,4 @@
+import { cutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line";
 import { addDaysISO, bookingCutoff, erevCandleLighting, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
 import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
 import { getSettings } from "@/lib/settings";
@@ -63,7 +64,9 @@ export function reopenWindowMinutes(st: Record<string, unknown>): number {
  */
 export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
   const st = await getSettings();
-  let cut = bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  // Closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's own cut-off moment (src/lib/closing-line.ts)
+  const { cutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
+  let cut = bookingCutoff(at, st as never, cutoffMinutesBeforeCandles(st as never));
   // Deep check Nov 29 08:58 D21: Abraham, Nov 28, 2026, 11:05 PM ("only from the shkiah till the rabbanu tam"): never
   // open before Rabbeinu Tam, also if the reopen time in Admin is set earlier (tzeis or fewer minutes)
   const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
@@ -79,10 +82,22 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   // again right when it ends (Rabbeinu Tam, Monroe NY 10950: the phone's reopen time without its 2 minutes, never
   // earlier than the website's) for exactly the Admin window (two hours, Abraham, Dec 1, 11:04 PM ET), then expires
   if (cut.opensAt) {
-    const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
-    const reopens = new Date(Math.max(cut.opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000, win.closed && win.opensAt ? win.opensAt.getTime() : 0));
+    // Closing line point 6 (Abraham, Dec 1, 2026): the link opens the Admin minutes (1) after the chosen zman
+    // (closingLinkZman: Rabbeinu Tam until Abraham decides, or tzeis) and stays open the window (two hours), so it ends
+    // at exactly the end time the phone says (the zman + 2 hours 1 minute), the same moment the held order's hold ends
+    const window = reopenWindowMinutes(st);
+    const { end: endAt } = closingEnd(cut.opensAt, st as never, window);
+    let reopens = new Date(endAt.getTime() - window * 60_000);
+    // D21 (Abraham, Nov 28, 2026, 11:05 PM: "only from the shkiah till the rabbanu tam"): unless the Owner chose tzeis
+    // for the link (closingLinkZman), never before the website's Rabbeinu Tam opening, also when the calendar's
+    // reopen time is set to tzeis
+    const { closingZman } = await import("@/lib/closing-line");
+    if (closingZman(st as never) === "rabbeinu_tam" && win.closed && win.opensAt) {
+      const afterMs = endAt.getTime() - window * 60_000 - closingEnd(cut.opensAt, st as never, 0).zman.getTime();
+      reopens = new Date(Math.max(reopens.getTime(), win.opensAt.getTime() + afterMs));
+    }
+    const until = new Date(reopens.getTime() + window * 60_000);
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again
-    const until = new Date(reopens.getTime() + reopenWindowMinutes(st) * 60_000);
     const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
     if (etWeekday(reopens) === 6 && cut.reason !== "Yom Tov") {
       // Erev Shabbos and Shabbos, ending on Saturday night: Abraham's Shabbos notice (Nov 29, 2026), {start} and {end}
@@ -240,8 +255,7 @@ export async function reopenRefusedShabbesLink(orderIds: number[], now = new Dat
 
 /** The last Erev Shabbos / Erev Yom Tov cut-off (candle lighting minus the phone's cut-off minutes) at or before `at`. */
 function lastCutoffStart(at: Date, st: CalendarSettings & Record<string, unknown>): Date | null {
-  const m0 = Number(st.phoneCutoffMinutes ?? 15);
-  const m = Number.isInteger(m0) && m0 >= 0 && m0 <= 120 ? m0 : 15;
+  const m = cutoffMinutesBeforeCandlesSync(st);
   for (let i = 0; i <= 4; i++) {
     const candles = erevCandleLighting(addDaysISO(localISO(at), -i), st);
     if (candles && candles.getTime() - m * 60_000 <= at.getTime()) return new Date(candles.getTime() - m * 60_000);
@@ -317,6 +331,6 @@ export async function cardPayStopsSoon(at: Date = calendarNow()): Promise<boolea
   const w0 = Number((st as Record<string, unknown>).phoneCardStopMinutes ?? 10);
   const w = Number.isInteger(w0) && w0 >= 0 && w0 <= 60 ? w0 : 10;
   if (!w) return false;
-  const m = Number(st.phoneCutoffMinutes ?? 15);
+  const m = cutoffMinutesBeforeCandlesSync(st as never);
   return !bookingCutoff(at, st as never, m).cut && bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m).cut;
 }

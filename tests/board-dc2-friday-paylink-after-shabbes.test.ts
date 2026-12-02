@@ -26,6 +26,8 @@ import { linkExpired } from "@/lib/late-payment";
 import { getPaymentGroup } from "@/lib/orders";
 import { paymentsClosedLine } from "@/lib/payments-closed";
 import { agreeAndPayAction } from "@/app/pay/[orderId]/actions";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const SOFT_HOP = ["1", "1", "1", null, "1", "0119", "1"];
 const CHECKOUT = ["0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#"];

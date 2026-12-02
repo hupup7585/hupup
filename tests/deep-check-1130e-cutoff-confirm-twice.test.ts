@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeAll } from "vitest";
 
 /*
  * Deep check Nov 30 06:00 A5: the Owner's Confirm on a "Paid after Shabbes cut-off" booking pressed twice at the same
@@ -24,6 +24,8 @@ import { orderNumber } from "@/lib/orders";
 import { erevCandleLighting } from "@/lib/jewish-calendar";
 import { holdForCardPage } from "@/lib/late-payment";
 import { reviewPaidAfterCutoff } from "@/lib/paid-after-cutoff";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 afterEach(() => vi.useRealTimers());
 const etString = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(",", "");

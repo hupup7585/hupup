@@ -113,7 +113,8 @@ export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fie
   const { bookingCutoff } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");
   const st = await getSettings();
-  const cut = bookingCutoff(now, st as never, Number(st.phoneCutoffMinutes ?? 15));
+  // the phone's own cut-off moment (closing line, Abraham, Dec 1, 2026)
+  const cut = bookingCutoff(now, st as never, (await import("@/lib/closing-line")).cutoffMinutesBeforeCandles(st as never));
   const lock = { locked: cut.cut, opensAt: cut.opensAt };
   if (to) {
     if (lock.locked) {
