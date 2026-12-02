@@ -364,7 +364,7 @@ describe("Contact Us heading and icons (Abram)", () => {
     // every contact icon tile is light blue
     const after = page.slice(page.indexOf('id="contact"'));
     const contact = after.slice(0, after.indexOf("</section>"));
-    expect(contact.match(/<IconTile icon=\{\w+\} tone="sky" \/>/g)).toHaveLength(5); // business, phone, email, area, hours (when set)
+    expect(contact.match(/<IconTile icon=\{\w+\} tone="sky" \/>/g)).toHaveLength(6); // business, phone, email, address (when set, website plan item 68), area, hours (when set)
     expect(contact).not.toContain('tone="yellow"');
     expect(page.match(/kickerSpacing=/g)).toBeNull();
     const parts = readFileSync("src/components/site/parts.tsx", "utf8");
@@ -467,10 +467,10 @@ describe("SEO rule (Abraham)", () => {
     }
     expect(readFileSync("CLAUDE.md", "utf8")).toContain("Website SEO and tone rule");
   });
-  it("LocalBusiness data has the name, phone, service area and hours", () => {
+  it("LocalBusiness data has the name, phone, service area and hours", async () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain('"@type": "LocalBusiness"');
-    expect(page).toContain('telephone: "+1-845-777-7585"');
+    expect(page).toContain('telephone: c.phoneE164.replace('); expect((await import("@/lib/site-words")).siteWordsFrom({}).business.phoneE164).toBe("+18457777585"); // the website's phone from Admin (item 68), today's number
     expect(page).toContain("areaServed");
     expect(page).toContain("openingHoursSpecification");
   });

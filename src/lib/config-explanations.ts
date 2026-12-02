@@ -1360,6 +1360,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, in the menu at the top of every page (and the phone menu) and the footer's first column. A link to a home page section you turned off simply scrolls nowhere.",
     ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
   },
+  siteBusinessPhone: {
+    what: "The phone number the website shows and dials when tapped (now (845) 777-7585). Write it like (845) 777-7585. This changes the website only: the phone line itself, texts and emails keep the hotline number.",
+    where: "Website visitors: the top of every page, Call to Book, Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessEmail: {
+    what: "The email address the website shows and opens when tapped (now info@hupupattractions.com). The website only: texts, emails and invoices keep their own.",
+    where: "Website visitors: Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessAddress: {
+    what: "A business address to show on the website, in Contact Us and in the page's business details for Google. Empty (now): no address is shown, as today.",
+    where: "Website visitors, in Contact Us on the home page, once you add one.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteContactAddressLabel: {
+    what: "The small label above the address in Contact Us (\"Address\"); shown only when an address is set. Always shown in Title Case.",
+    where: "Website visitors, in Contact Us on the home page, once an address is set.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
   siteHeroCallButton: {
     what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
     where: "Website visitors, at the top of the home page.",

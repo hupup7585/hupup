@@ -322,6 +322,10 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteAreaRegion: "Service Area: the county line under the towns",
   siteFooterBlurb: "Footer: short description under the name",
   siteNavLinks: "Menu links: name | address, one per line (top of every page and the footer)",
+  siteBusinessPhone: "Business details: the phone number the website shows",
+  siteBusinessEmail: "Business details: the email address the website shows",
+  siteBusinessAddress: "Business details: the address the website shows (empty = none)",
+  siteContactAddressLabel: "Contact Us: label above the address",
   siteHeroCallButton: "Home page: the Call button at the top",
   siteHeroExploreButton: "Home page: the button to Our Rentals at the top",
   siteCallBandButton: "Yellow call band: the Call button",
@@ -336,7 +340,7 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   sitePaidFailedLine: "After paying: line when the card did not go through ({phone})",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : k.startsWith("sitePay") || k.startsWith("sitePaid") ? "Website: pay page" : k === "siteNavLinks" ? "Website: menu links" : "Website: home page", type: k === "siteWhyList" || k === "siteAreaTowns" || k === "siteNavLinks" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : k.startsWith("sitePay") || k.startsWith("sitePaid") ? "Website: pay page" : k === "siteNavLinks" ? "Website: menu links" : k.startsWith("siteBusiness") ? "Website: business details" : "Website: home page", type: k === "siteWhyList" || k === "siteAreaTowns" || k === "siteNavLinks" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };

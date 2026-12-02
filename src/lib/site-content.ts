@@ -75,9 +75,15 @@ export async function getSiteContent(): Promise<SiteContent> {
     hours: str(settings.get(SITE_KEYS.hours)),
     // Office hours from the business-hours settings (same source as the POS and hotline), plus Abraham's note.
     officeHours: await officeHours(),
-    email: publicEmail(process.env, str(settings.get(SITE_KEYS.email))),
-    phoneDisplay: config.hotlineDisplay,
-    phoneE164: config.hotlineE164,
+    // Website plan item 68 (Dec 2, 2026): the phone and email the website shows, from Admin (today's as the start)
+    ...(await (async () => {
+      try {
+        const b = siteWordsFrom(await getSettings()).business;
+        return { email: b.email, phoneDisplay: b.phone, phoneE164: b.phoneE164 };
+      } catch {
+        return { email: publicEmail(process.env, str(settings.get(SITE_KEYS.email))), phoneDisplay: config.hotlineDisplay, phoneE164: config.hotlineE164 };
+      }
+    })()),
     categories: cats,
     words: await (async () => {
       const s = await getSettings();
