@@ -70,7 +70,7 @@ describe("Phone screens: settings links for Phone Line items 26 and 27", () => {
 describe("Phone screens: settings links for Hotline 44 and items 22 and 26", () => {
   it("house number, unit, item and street-letters screens link their settings; the anchors exist", () => {
     const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
-    for (const id of ["addr-house", "addr-unit", "product", "addr-street-keys"]) {
+    for (const id of ["addr-house", "addr-unit", "product", "addr-street-keys", "cats"]) {
       const l = SCREEN_SETTINGS_LINKS[id][0];
       expect(settings).toContain(`id="${l.href.split("#")[1]}"`);
       expect(l.label).toBe(titleCase(l.label));
