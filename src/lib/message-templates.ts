@@ -172,6 +172,8 @@ export function applyTemplateOp(state: TemplateState, o: TemplateOp): { ok: true
     case "approve": {
       const c = find(o.id);
       if (!c?.draft) return { ok: false, error: "There are no words waiting for approval." };
+      // audit (Dec 2, 2026): a text that goes to customers says who it is from, like the four approved driver texts
+      if (c.use === "driver" && !/hup up attractions/i.test(c.draft)) return { ok: false, error: "A driver text goes to customers, so it must name Hup Up Attractions (like the approved driver texts). Edit the words first." };
       c.text = c.draft;
       c.draft = null;
       break;
