@@ -27,7 +27,7 @@ describe("the recording library", () => {
     const lib = new Map(recordingLibrary().map((e) => [e.key, e]));
     for (const id of Object.keys(MENU_COMBOS)) {
       expect(slots.has(`whole_${id}`), id).toBe(true);
-      expect(lib.get(`whole_${id}`)?.kind, id).toBe(RETIRED_PROMPTS.has(`whole_${id}`) ? "legacy" : "combined"); // whole_hours: retired on purpose (key 7)
+      expect(lib.get(`whole_${id}`)?.kind, id).toBe(RETIRED_PROMPTS.has(`whole_${id}`) ? "legacy" : "combined"); // whole_hours: the key 7 combined recording again (new plan 3I, Dec 2, 2026)
     }
     for (const k of ["whole_stay_on_line", "whole_skip_pound", "whole_cart_key"]) expect(slots.has(k), k).toBe(true);
   });
