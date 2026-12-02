@@ -41,3 +41,19 @@ describe("the Website page lists the legal page settings and their drafts", () =
     expect(PREVIEW_KEYS).toContain("termsLiveOn");
   });
 });
+
+describe("the text message terms page keeps what the texting approval checks", () => {
+  it("refuses Owner text without STOP, HELP, rates or frequency; other pages are not affected", async () => {
+    const { checkLegalText, legalBlocks } = await import("@/lib/legal-pages");
+    const bad = "## About Our Texts\n\nWe send texts about your order.";
+    expect(checkLegalText(bad, "smsTerms")).toMatch(/STOP.*HELP.*data rates.*frequency/);
+    expect(legalBlocks(bad, "smsTerms")).toBeNull(); // a stored text like this shows today's page instead
+    expect(checkLegalText(bad, "privacy")).toBeNull();
+    const ok = "## Texts\n\nMessage frequency varies. Message and data rates may apply. Reply STOP to stop and HELP for help.";
+    expect(checkLegalText(ok, "smsTerms")).toBeNull();
+    expect(checkLegalText("", "smsTerms")).toBeNull();
+    const { configDef } = await import("@/lib/config-registry");
+    expect(configDef("legalSmsTermsText")!.rule!(bad as never)).toMatch(/texting approval/);
+    expect(configDef("legalPrivacyText")!.rule!(bad as never)).toBeNull();
+  });
+});
