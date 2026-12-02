@@ -302,6 +302,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/no-key.ts"
  ],
+ "phoneTermsTries": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneSmsConsentNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneCardOptionNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phonePayChoiceNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
  "closingLinkZman": [
   "lib/closing-line.ts"
  ],
@@ -1423,6 +1435,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerCheckoutAnswer": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerTermsWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSmsConsentWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerPayConsentWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerPayChoiceWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerCardRetryWait": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

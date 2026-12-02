@@ -482,6 +482,10 @@ async function endingAfter(vr: VR, ctx: Ctx, action: EndAction, line: string | n
 function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
+/** New plan 9A item 6: a checkout question's own wait, or (0) the checkout questions' wait. */
+function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayConsentWait" | "timerPayChoiceWait" | "timerCardRetryWait"): number {
+  return T(vr, key) || T(vr, "timerCheckoutAnswer");
+}
 
 function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
   const g = vr.gather({
@@ -5908,7 +5912,7 @@ const handlers: Record<string, Handler> = {
 
   terms(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
-    const g = keypad(vr, url("terms-answer", { n }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("terms-answer", { n }), { timeout: TC(vr, "timerTermsWait") });
     sp(g, ctx, "terms_notice"); // its recording when uploaded (Hark's bug 22); same words
     // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
     // too, so the caller can reach a person before the call ends
@@ -5959,8 +5963,9 @@ const handlers: Record<string, Handler> = {
       return back(vr, "finalize");
     }
     const n = Number(ctx.query.get("n") || 0) + 1;
-    if (ctx.body.Digits && n < 2) sp(vr, ctx, "not_valid"); // wrong key: the shared line, then the terms again
-    if (n >= 2) {
+    const tries = NO_KEY.get(ctx.prompts)?.termsTries ?? 2; // new plan 9A item 6: tries from Admin (2 today)
+    if (ctx.body.Digits && n < tries) sp(vr, ctx, "not_valid"); // wrong key: the shared line, then the terms again
+    if (n >= tries) {
       sp(vr, ctx, "terms_required");
       vr.hangup(); // hanging up releases the held items
       return vr;
@@ -6055,7 +6060,7 @@ const handlers: Record<string, Handler> = {
         return toFinalize(vr, ctx);
       }
     }
-    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
     sp(g, ctx, "consent_transactional");
     return back(vr, "sms-consent-answer", { none: 1 }); // no key: no texts, on with checkout
   },
@@ -6079,6 +6084,11 @@ const handlers: Record<string, Handler> = {
     const n = Number(ctx.query.get("n") || 0);
     if (d) {
       sp(vr, ctx, "not_valid");
+      return back(vr, "sms-consent", { n: n + 1 });
+    }
+    // New plan 9A item 6: no key can ask once more (Admin); it never counts as yes (consent must be a key press)
+    if (NO_KEY.get(ctx.prompts)?.smsConsentNoKey === "repeat" && n < 1) {
+      sp(vr, ctx, "no_choice");
       return back(vr, "sms-consent", { n: n + 1 });
     }
     await recordPhoneConsent(ctx, "transactional", "declined", phone);
@@ -6273,7 +6283,7 @@ const handlers: Record<string, Handler> = {
   /** Texts need the caller's OK for order texts first (the approved consent line); no means the email steps. */
   "pay-consent"(ctx, vr) {
     const o = ctx.query.get("o") ?? undefined;
-    const g = keypad(vr, url("pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerPayConsentWait") });
     if (Number(ctx.query.get("n") || 0) > 0) sp(g, ctx, "no_choice"); // Nov 22, 2026: the system-wide no-choice line
     sp(g, ctx, "consent_transactional");
     return back(vr, "pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined });
@@ -6309,7 +6319,7 @@ const handlers: Record<string, Handler> = {
   "pay-choice"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
     if (!o) return back(vr, "goodbye");
-    const g = keypad(vr, url("pay-choice-answer", { o }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("pay-choice-answer", { o }), { numDigits: 1, timeout: TC(vr, "timerPayChoiceWait") });
     sp(g, ctx, "phonepay_choice", undefined, { draftOk: true });
     return back(vr, "pay-choice-answer", { o, none: 1 });
   },
@@ -6322,6 +6332,8 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid");
       return back(vr, "pay-choice", { o });
     }
+    // New plan 9A item 6: nothing pressed = the payment link (today) or the card, from Admin
+    if (!ctx.body.Digits && NO_KEY.get(ctx.prompts)?.payChoiceNoKey === "card") return back(vr, "phonepay-go", { o });
     return back(vr, "pay-done", { o }); // 2 or nothing: the secure payment link
   },
 
@@ -6671,6 +6683,8 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid");
       return back(vr, "phonepay-go", { o });
     }
+    // New plan 9A item 6: no key = the card (today) or the payment link, from Admin
+    if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
     return back(vr, "phonepay-go", { o, c: 1 });
   },
 
@@ -6836,7 +6850,7 @@ const handlers: Record<string, Handler> = {
     // Hotline deep check B item 10 (Hark for Abraham, Dec 1, 2026): the caller presses 1 to try again (no automatic
     // redial); a wrong key: the shared line and the same question; no key: the question again, twice at most
     const keep = { ...(nc ? { nc: 1 } : {}), ...(ctx.query.get("u") === "1" ? { u: 1 } : {}) };
-    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, ...keep }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") }); // the caller presses 1 now: the checkout answer time (8 s), not the 1-second pause before an automatic redial
+    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, ...keep }), { numDigits: 1, timeout: TC(vr, "timerCardRetryWait") }); // the caller presses 1 now: the checkout answer time (8 s), not the 1-second pause before an automatic redial
     sp(g, ctx, n === max - 1 ? "phonepay_retry_last" : "phonepay_retry", undefined, { draftOk: true });
     if (!asked) await track(ctx.callSid, "step", `Card try ${n}${nc ? " (never reached Sola, not counted)" : ""} did not go through${ctx.query.get("u") === "1" ? " (could not be confirmed)" : ""}: retry line (press 1 to try again)`);
     return back(vr, "phonepay-retry", { o, n, r: asked + 1, ...keep });

@@ -31,6 +31,14 @@ export type NoKeyRules = {
   screens: Record<string, ScreenTiming>;
   /** Item 5: spoken questions answered on the keypad only (name, email). */
   keypadOnly: ("name" | "email")[];
+  /** Item 6: tries at the rental terms before the call ends (2 today). */
+  termsTries: number;
+  /** Item 6: no key on the order texts question: no texts (today), or ask once more. Never yes. */
+  smsConsentNoKey: "no" | "repeat";
+  /** Item 6: no key on box 140 (card, or 0 for a link): the card (today) or the link. */
+  cardOptionNoKey: "card" | "link";
+  /** Item 6: no key on "press 1 to pay by card, 2 for a link": the link (today) or the card. */
+  payChoiceNoKey: "link" | "card";
 };
 
 type St = Record<string, unknown>;
@@ -99,6 +107,13 @@ export function noKeyRules(st: St, known: (k: string) => boolean = () => true): 
     wrongEnding: pick(st.phoneWrongKeyEnd, END_ACTIONS, "operator"),
     wrongEndLine: line(st.phoneWrongKeyEndLine, "none", known),
     screens: parseScreenTiming(str(st.phoneScreenTiming), known).screens,
+    termsTries: (() => {
+      const t = Number(str(st.phoneTermsTries));
+      return Number.isInteger(t) && t >= 1 && t <= 10 ? t : 2;
+    })(),
+    smsConsentNoKey: pick(st.phoneSmsConsentNoKey, ["no", "repeat"] as const, "no"),
+    cardOptionNoKey: pick(st.phoneCardOptionNoKey, ["card", "link"] as const, "card"),
+    payChoiceNoKey: pick(st.phonePayChoiceNoKey, ["link", "card"] as const, "link"),
     keypadOnly: KEYPAD_ONLY_FIELDS.filter((f) => str(st.phoneKeypadOnly).split(/[\s,]+/).includes(f)),
   };
 }

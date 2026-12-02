@@ -125,6 +125,10 @@ export const SETTING_DEFAULTS = {
   phoneWrongKeyEnd: "operator",
   phoneWrongKeyEndLine: "none",
   phoneKeypadOnly: "",
+  phoneTermsTries: "2",
+  phoneSmsConsentNoKey: "no",
+  phoneCardOptionNoKey: "card",
+  phonePayChoiceNoKey: "link",
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
