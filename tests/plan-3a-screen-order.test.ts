@@ -54,3 +54,20 @@ describe("Phone screens: Draft or Live per screen (3A item 5)", () => {
     expect(banner).toContain(">Discard Draft<");
   });
 });
+
+describe("Phone screens: where callers come from and go next (3A item 3f)", () => {
+  it("the generated map is current and consistent both ways", async () => {
+    const { execFileSync } = await import("node:child_process");
+    execFileSync("node", ["scripts/screen-reach.mjs", "--check"]);
+    const { SCREEN_GRAPH } = await import("@/lib/ivr/screen-graph.generated");
+    expect(Object.keys(SCREEN_GRAPH).sort()).toEqual(Object.keys(SCREENS).sort());
+    for (const [s, g] of Object.entries(SCREEN_GRAPH)) for (const n of g.next) expect(SCREEN_GRAPH[n].from).toContain(s);
+    expect(SCREEN_GRAPH.menu.next).toEqual(expect.arrayContaining(["book", "catalog", "hours"]));
+    expect(SCREEN_GRAPH.hours.from).toContain("menu");
+  });
+
+  it("each screen page links them", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("data-screen-links");
+  });
+});

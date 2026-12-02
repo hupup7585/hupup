@@ -15,6 +15,7 @@ import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
 import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
+import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
 import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction } from "../actions";
 import Segmented from "@/components/Segmented";
@@ -144,6 +145,25 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
+      {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
+      <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
+        {(["from", "next"] as const).map((dir) => {
+          const list = (SCREEN_GRAPH[id]?.[dir] ?? []).filter((x) => x in SCREENS);
+          return (
+            <div key={dir} className="rounded-xl border border-line p-3" data-screen-links-dir={dir}>
+              <p className="font-bold">{dir === "from" ? "Where Callers Come From" : "Where Callers Go Next"}</p>
+              {list.length ? (
+                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                  {list.map((x) => <li key={x}><Link className="text-navy underline" href={`/admin/phone/screens/${encodeURIComponent(x)}`}>{screenLabel(x)}</Link></li>)}
+                </ul>
+              ) : (
+                <p className="mt-1 text-muted">{dir === "from" ? "Reached from the start of a call or from a step that picks it from a list." : "Rings a person, takes a payment, or ends the call (no other screen)."}</p>
+              )}
+            </div>
+          );
+        })}
+        <p className="text-xs text-muted md:col-span-2">Worked out from the call flow. A step the phone picks from a list (an item, a category, a zip code) can be missing here.</p>
+      </div>
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
       {stuck.length > 0 && (
