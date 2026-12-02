@@ -1243,6 +1243,51 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  sitePayReviewTitle: {
+    what: "The line under the pay page heading (now \"Review and Pay for Order #{number}\"); {number} is filled in with the order number and must stay.",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButton: {
+    what: "The button that opens the secure card page (now \"Continue to Secure Payment\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayButtonPending: {
+    what: "What the button says while the card page opens (now \"One Moment…\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaySecureLine: {
+    what: "The small line under the button (now \"You will pay on our payment provider’s secure page.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePayNotWaiting: {
+    what: "Shown when the order is no longer waiting for payment (now \"This order is not waiting for payment. Questions? Call (845) 777-7585.\").",
+    where: "Customers on their review-and-pay page (the payment link).",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidThanks: {
+    what: "The heading while the payment is being confirmed (now \"Thank You!\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidBeingConfirmed: {
+    what: "The line under it (now \"{order} is being confirmed. You will receive a text as soon as it's done.\"); {order} becomes \"Order #1234\" (or \"Your order\") and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedTitle: {
+    what: "The heading when the card did not go through (now \"Payment Did Not Go Through\").",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  sitePaidFailedLine: {
+    what: "The line under it (now \"Please try the link again, or call us at {phone}.\"); {phone} becomes the hotline number and must stay.",
+    where: "Customers on the page they come back to after the secure card page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",

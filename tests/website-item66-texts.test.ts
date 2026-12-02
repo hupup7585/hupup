@@ -73,3 +73,34 @@ describe("item 66: Service Area and footer words in Admin", () => {
     expect(readFileSync("src/components/site/SiteFooter.tsx", "utf8")).toContain("blurb={c.words.footerBlurb}");
   });
 });
+
+describe("item 66: the pay page and the page after paying", () => {
+  it("start as today's words exactly; the filled-in parts must stay", () => {
+    const p = siteWordsFrom({}).pay;
+    expect(p).toEqual({
+      reviewTitle: "Review and Pay for Order #{number}",
+      button: "Continue to Secure Payment",
+      buttonPending: "One Moment…",
+      secureLine: "You will pay on our payment provider’s secure page.",
+      notWaiting: "This order is not waiting for payment. Questions? Call (845) 777-7585.",
+      paidThanks: "Thank You!",
+      paidBeingConfirmed: "{order} is being confirmed. You will receive a text as soon as it's done.",
+      failedTitle: "Payment Did Not Go Through",
+      failedLine: "Please try the link again, or call us at {phone}.",
+    });
+    expect(checkSiteWords("sitePayReviewTitle", "Pay for your order")).toMatch(/\{number\}/);
+    expect(checkSiteWords("sitePaidBeingConfirmed", "Thanks!")).toMatch(/\{order\}/);
+    expect(checkSiteWords("sitePaidFailedLine", "Please call us.")).toMatch(/\{phone\}/);
+    expect(specFor("sitePayButton")).toMatchObject({ mode: "edit", wording: true, group: "Website: pay page" });
+  });
+  it("the pages use the published words (filled in), in Title Case where they are headings or buttons", () => {
+    const pay = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
+    expect(pay).toContain('titleCase(payWords.reviewTitle.replace("{number}", String(orderNumber(id))))');
+    expect(pay).toContain("{payWords.notWaiting}");
+    const paid = readFileSync("src/app/paid/page.tsx", "utf8");
+    expect(paid).toContain('pw.failedLine.replace("{phone}", config.hotlineDisplay)');
+    expect(paid).toContain('pw.paidBeingConfirmed.replace("{order}"');
+    const w = siteWordsFrom({ sitePayButton: "Pay Now Securely" });
+    expect(w.pay.button).toBe("Pay Now Securely");
+  });
+});

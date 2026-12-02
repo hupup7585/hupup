@@ -83,6 +83,16 @@ export const SITE_WORD_DEFAULTS = {
   siteAreaAlsoTitle: SERVICE_AREA.alsoTitle,
   siteAreaTowns: SERVICE_AREA.also.join("\n"),
   siteAreaRegion: SERVICE_AREA.region,
+  // Website plan item 66: the pay page and the page after paying ({number}, {order} and {phone} are filled in)
+  sitePayReviewTitle: "Review and Pay for Order #{number}",
+  sitePayButton: "Continue to Secure Payment",
+  sitePayButtonPending: "One Moment…",
+  sitePaySecureLine: "You will pay on our payment provider\u2019s secure page.",
+  sitePayNotWaiting: "This order is not waiting for payment. Questions? Call (845) 777-7585.",
+  sitePaidThanks: "Thank You!",
+  sitePaidBeingConfirmed: "{order} is being confirmed. You will receive a text as soon as it's done.",
+  sitePaidFailedTitle: "Payment Did Not Go Through",
+  sitePaidFailedLine: "Please try the link again, or call us at {phone}.",
   siteFooterBlurb: "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
@@ -153,6 +163,15 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteAreaTowns: 400,
   siteAreaRegion: 40,
   siteFooterBlurb: 240,
+  sitePayReviewTitle: 60,
+  sitePayButton: 40,
+  sitePayButtonPending: 30,
+  sitePaySecureLine: 120,
+  sitePayNotWaiting: 160,
+  sitePaidThanks: 40,
+  sitePaidBeingConfirmed: 160,
+  sitePaidFailedTitle: 60,
+  sitePaidFailedLine: 160,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -163,6 +182,10 @@ export function checkSiteWords(key: SiteWordKey, v: string): string | null {
   if (t.length > SITE_WORD_MAX[key]) return `Keep it to ${SITE_WORD_MAX[key]} characters or fewer, so it fits the page on phones (now ${t.length}).`;
   // CLAUDE.md: Middletown is served but never shown on the public website
   if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
+  // the filled-in parts must stay (the order number, the order, the phone number)
+  const NEEDS: Partial<Record<SiteWordKey, string>> = { sitePayReviewTitle: "{number}", sitePaidBeingConfirmed: "{order}", sitePaidFailedLine: "{phone}" };
+  const need = NEEDS[key];
+  if (need && !t.includes(need)) return `Keep ${need} in the words: it is filled in with the ${need === "{number}" ? "order number" : need === "{order}" ? "order (\"Order #1234\" or \"Your order\")" : "hotline number"}.`;
   if (key === "siteAreaTowns") {
     const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length > 12) return "Up to 12 towns: one per line.";
@@ -209,6 +232,8 @@ export type SiteWords = {
   /** Website plan item 66: the Service Area box (the towns also go to Google's listing data) and the footer's description. */
   area: { mainLabel: string; main: string; mainSub: string; alsoTitle: string; towns: string[]; region: string };
   footerBlurb: string;
+  /** Website plan item 66: the pay page and the page after paying. */
+  pay: { reviewTitle: string; button: string; buttonPending: string; secureLine: string; notWaiting: string; paidThanks: string; paidBeingConfirmed: string; failedTitle: string; failedLine: string };
   catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
 };
 
@@ -245,6 +270,17 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
       region: get("siteAreaRegion"),
     },
     footerBlurb: get("siteFooterBlurb"),
+    pay: {
+      reviewTitle: get("sitePayReviewTitle"),
+      button: get("sitePayButton"),
+      buttonPending: get("sitePayButtonPending"),
+      secureLine: get("sitePaySecureLine"),
+      notWaiting: get("sitePayNotWaiting"),
+      paidThanks: get("sitePaidThanks"),
+      paidBeingConfirmed: get("sitePaidBeingConfirmed"),
+      failedTitle: get("sitePaidFailedTitle"),
+      failedLine: get("sitePaidFailedLine"),
+    },
     textUpdatesHeading: get("siteTextUpdatesHeading"),
     textUpdatesIntro: get("siteTextUpdatesIntro"),
     stayKicker: get("siteStayKicker"),
