@@ -1477,6 +1477,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/balloon-menu.ts"
  ],
+ "phoneWelcomeBackOn": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneWelcomeBackCalls": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneWelcomeBackDays": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/welcome-back.ts"
+ ],
+ "phoneAttractionLines": [
+  "app/admin/(app)/phone/settings/attraction-actions.ts",
+  "lib/attraction-lines.ts"
+ ],
  "phoneStreetMatchesMax": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/street-actions.ts",

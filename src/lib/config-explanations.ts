@@ -146,6 +146,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers giving a delivery address by phone, keypad street search.",
     ifChanged: "Fewer or more streets are read to choose from.",
   },
+  phoneAttractionLines: {
+    what: "Which recordings play for each attraction (jumping balloons, laser tag, paddle boats): the instruction lines on main-menu key 2 and the line about it on key 6. Blank means today's lines. Only recording slots can be chosen, so the words keep the draft, approve and version history in Hotline prompts.",
+    where: "Callers on main-menu key 2 (instructions) and key 6 (learn about our rentals).",
+    ifChanged: "Callers hear the chosen recordings for that attraction.",
+  },
+  phoneWelcomeBackOn: {
+    what: "On (default): a caller whose earlier call ended with items still in the cart is offered them again (welcome back). Off: never offered; the items go back to stock as their holds end.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Returning callers hear the welcome back or not.",
+  },
+  phoneWelcomeBackCalls: {
+    what: "How many of this number's earlier calls count for welcome back (1 to 10; default 1: only the last call, as today). With more, the items left in each of those calls are offered together, each item and date once.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Items left on older calls are offered too, or only the last call's.",
+  },
+  phoneWelcomeBackDays: {
+    what: "How many days back an earlier call may be for welcome back (0 to 365; default 0: no limit, as today). Items whose dates have passed are never offered.",
+    where: "Callers who hung up with items in the cart and call again.",
+    ifChanged: "Older carts are offered or not.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",

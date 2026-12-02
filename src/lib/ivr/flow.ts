@@ -103,6 +103,8 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { phoneOffers } from "@/lib/phone-offers";
+import { attractionLines } from "@/lib/attraction-lines";
+import { welcomeBack } from "@/lib/welcome-back";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -1679,10 +1681,39 @@ function resumeActive(ctx: Ctx, env: Record<string, string | undefined> = proces
 async function releaseSavedCart(ctx: Ctx) {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return;
+  for (const last of await welcomeBackCalls(ctx, from)) {
+    // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
+    if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) continue;
+    for (const id of last.data.cartLeft ?? []) await cancelHold(id);
+  }
+}
+
+/**
+ * New plan 9C item 28 (Abraham, Dec 2, 2026): the earlier calls welcome back looks at, by the Owner's choices on Phone
+ * settings: off = none; how many earlier calls count (default 1: this number's last call, as today, with a cart the
+ * Shabbes cut-off saved); how many days back that call may be (default 0: no limit, as today).
+ */
+async function welcomeBackCalls(ctx: Ctx, from: string): Promise<NonNullable<Awaited<ReturnType<typeof cartSession>>>[]> {
+  const w = welcomeBack((await getSettings()) as Record<string, unknown>);
+  if (!w.on) return [];
+  const since = w.days ? new Date(Date.now() - w.days * 86_400_000) : null;
+  const recent = async (callSid: string) => {
+    if (!since) return true;
+    const [r] = await db.select({ at: schema.callSessions.startedAt }).from(schema.callSessions).where(eq(schema.callSessions.callSid, callSid)).limit(1);
+    return Boolean(r && r.at >= since);
+  };
   const last = await cartSession(ctx, from);
-  // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
-  if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) return;
-  for (const id of last.data.cartLeft ?? []) await cancelHold(id);
+  const out = last && (await recent(last.callSid)) ? [last] : [];
+  if (w.calls > 1) {
+    const older = await db
+      .select({ callSid: schema.callSessions.callSid, data: schema.callSessions.data, at: schema.callSessions.startedAt })
+      .from(schema.callSessions)
+      .where(and(eq(schema.callSessions.fromNumber, from), sql`${schema.callSessions.callSid} <> ${ctx.callSid}`))
+      .orderBy(desc(schema.callSessions.startedAt))
+      .limit(w.calls);
+    for (const c of older) if (!out.some((x) => x.callSid === c.callSid) && (!since || c.at >= since)) out.push({ callSid: c.callSid, data: c.data });
+  }
+  return out;
 }
 
 /**
@@ -1693,18 +1724,25 @@ async function releaseSavedCart(ctx: Ctx) {
 async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: string; qty: number; date: string; pickup: string; span: number | null }[]> {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return [];
-  const last = await cartSession(ctx, from);
-  const left = (last?.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
-  if (!last || !left.length) return [];
-  // that call placed an order (paid or waiting for payment): no welcome back
-  // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
-  const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
-  if (placed) return [];
-  // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
-  const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
-  if (shabbosLink.rows.length) return [];
+  // 9C item 28: the calls counted (default: the last call, as before); each is checked on its own
+  const left: number[] = [];
+  const callOf = new Map<number, number>(); // order id -> which earlier call (0 = the last)
+  for (const [ci, last] of (await welcomeBackCalls(ctx, from)).entries()) {
+    const ids = (last.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
+    if (!ids.length) continue;
+    // that call placed an order (paid or waiting for payment): no welcome back
+    // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
+    const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
+    if (placed) continue;
+    // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
+    const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
+    if (shabbosLink.rows.length) continue;
+    for (const id of ids) if (!callOf.has(id)) callOf.set(id, ci);
+    left.push(...ids);
+  }
+  if (!left.length) return [];
   const rows = await db
-    .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents })
+    .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents, orderId: orders.id })
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .innerJoin(products, eq(products.id, orderItems.productId))
@@ -1719,9 +1757,18 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // at night, so its cart comes back like any open day (it was always left out)
   const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
   const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
+  // 9C item 28: the same item for the same date left on two different earlier calls is offered once (the newer call's);
+  // several of it left on one call stay as they are
+  const firstCall = new Map<string, number>();
+  for (const r of rows) {
+    const k = `${r.productId}:${r.date}`;
+    const c = callOf.get(r.orderId) ?? 0;
+    if (!firstCall.has(k) || c < firstCall.get(k)!) firstCall.set(k, c);
+  }
   return rows
     .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
-    .map(({ paid: _p, ...r }) => r)
+    .filter((r) => (callOf.get(r.orderId) ?? 0) === firstCall.get(`${r.productId}:${r.date}`))
+    .map(({ paid: _p, orderId: _o, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -3879,10 +3926,12 @@ const handlers: Record<string, Handler> = {
     const t = (["1", "2", "3"].includes(ctx.query.get("t") ?? "") ? ctx.query.get("t") : "1") as "1" | "2" | "3";
     const g = keypad(vr, url("attraction-after", { m, t }));
     const type = ATTRACTIONS[t];
+    // 9C item 23: the Owner's recordings for this type (Phone settings); blank = today's lines
+    const lines = attractionLines((await getSettings()) as Record<string, unknown>, t);
     if (m === "i") {
       // Abraham, Nov 25, 2026, 1:08 PM: an entry whose script still waits for approval rings customer service, the
       // same line as main menu key 3 (ring list, hold music, voicemail and after-hours); each entry on its own
-      const parts = (typeof type.instr === "string" ? [type.instr] : type.instr) as readonly PromptKey[];
+      const parts = lines.instr as readonly PromptKey[];
       if (parts.some((k) => promptWaiting(ctx.prompts, k))) {
         await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; customer service`);
         return back(vr, "ring", { k: "4" });
@@ -3890,7 +3939,7 @@ const handlers: Record<string, Handler> = {
       for (const k of parts) sp(g, ctx, k);
       await track(ctx.callSid, "category_heard", `Heard the instructions for ${type.label}`, { category: type.label, kind: "instructions" });
     } else {
-      sp(g, ctx, type.learn);
+      sp(g, ctx, lines.learn as PromptKey);
       const cat = await attractionCategory(t);
       const items = cat ? await phoneProducts(cat.id) : [];
       if (cat && items.length) sp(g, ctx, "learn_items", { category: cat.spokenName || cat.name, items: listPhrase(items.map((p) => p.name)) });
@@ -6454,6 +6503,8 @@ const handlers: Record<string, Handler> = {
     if (route === "phonepay-go") {
       const g = keypad(vr, url("phonepay-option", { o }), { numDigits: 1, timeout: T(vr, "timerPhonePayOption") });
       sp(g, ctx, "pay_card_line");
+      // New plan 9A item 6 (Main's check, Dec 2, 2026): silence follows the Owner's choice (the card today, or the link)
+      if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
       return back(vr, "phonepay-go", { o, c: 1 }); // no key: straight on to the payment line, as in box 140
     }
     sp(vr, ctx, "not_valid");
@@ -6543,6 +6594,9 @@ const handlers: Record<string, Handler> = {
     if (!earlier.length && ctx.query.get("c") !== "1") {
       const g = keypad(vr, url("phonepay-option", { o }), { numDigits: 1, timeout: T(vr, "timerPhonePayOption") });
       sp(g, ctx, "pay_card_line");
+      // New plan 9A item 6 (Main's check, Dec 2, 2026): silence follows the Owner's choice (the card today, or the link);
+      // the Gather falls through on silence, so the choice is made here as well as in phonepay-option
+      if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
       return back(vr, "phonepay-go", { o, c: 1 }); // no key: straight on to the payment line
     }
     // Earlier Sola calls end on the main account (Nov 23, 2026: the subaccount gave Twilio error 21220)
