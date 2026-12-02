@@ -2706,6 +2706,8 @@ function vmGreetingThenTone(vr: VR, ctx: Ctx, box: { id: number; maxLengthSec: n
   return vmRecord(vr, box, x);
 }
 
+/** Back to the full voicemail from the Owner charge and call-out steps: the caller's own box menu, else its sign-in. */
+const vmHome = (vr: VR, ctx: Ctx) => (ctx.session?.data.vmMine ? back(vr, "vm-main", { s: 1 }) : back(vr, "vm-start"));
 /** Staff voicemail access: signed in with the PIN on THIS call. */
 const vmaSignedIn = (ctx: Ctx) => vmAccessActive() && ctx.session?.data.vmaOk === 1;
 
@@ -7735,45 +7737,28 @@ const handlers: Record<string, Handler> = {
 
   /* ---- Staff voicemail access by phone (Abraham, Nov 13, 2026; preview only; every line a draft) ---- */
 
-  /* Hotline A item 27 (Dec 1, 2026): the old staff-access steps (one shared password, its own box menu, message
-     playing and password change) were replaced by the full voicemail on Nov 23, 2026 and no call reached them; they are
-     removed. These two names stay only as hand-offs: the Owner charge and call-out steps come back through them. */
-  "vma-pin"(ctx, vr) {
-    if (!vmAccessActive()) return back(vr, "menu");
-    return back(vr, "vm-start"); // the full voicemail's own sign-in (a box password set in Admin, item 13)
-  },
-
-  "vma-box"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    return ctx.session?.data.vmMine ? back(vr, "vm-main", { s: 1 }) : back(vr, "vm-start");
-  },
+  /* Hotline A item 27 (Dec 1, 2026; cleanup Dec 2): the old staff-access steps (one shared password, its own box menu,
+     message playing, password change) were replaced by the full voicemail on Nov 23, 2026 and are removed, with their
+     last hand-offs (vma-pin, vma-box): the Owner charge and call-out steps go straight back to the full voicemail. */
 
   /*
    * Owner custom charge (Abraham, Nov 24, 2026): no amount on our line (Sola PhonePay asks for it itself) and no hold
    * line. The optional order number, then Sola; the charge made during this call to Sola is matched by its time.
    */
   async "vma-charge"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     const settings = await getSettings();
     if (!phonePayOffered(ctx.session?.fromNumber ?? ctx.from, { ...settings, solaPhonePayOwnerOnly: false })) {
       sp(vr, ctx, "not_valid"); // PhonePay is switched off (or not set up): this key does nothing
-      return back(vr, "vma-box");
+      return vmHome(vr, ctx);
     }
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-charge-go"), method: "POST", actionOnEmptyResult: true });
     sp(g, ctx, "vma_charge_note", undefined, { draftOk: true });
     return back(vr, "vma-charge-go");
   },
 
-  /** Older links to the removed amount steps: the charge from the start. */
-  "vma-charge-amount"(ctx, vr) {
-    return back(vr, "vma-charge");
-  },
-  "vma-charge-confirm"(ctx, vr) {
-    return back(vr, "vma-charge");
-  },
-
   async "vma-charge-go"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     // An order number is attached only if it is a real order
     const typed = (ctx.body.Digits || "").replace(/\D/g, "");
     const id = typed ? Number(typed) - 1000 : 0;
@@ -7783,7 +7768,7 @@ const handlers: Record<string, Handler> = {
         await pauseRecording(ctx.callSid);
       } catch {
         sp(vr, ctx, "vma_charge_back", undefined, { draftOk: true });
-        return back(vr, "vma-box");
+        return vmHome(vr, ctx);
       }
     }
     const attempt = await startAttempt(order?.id ?? null, ctx.callSid, 0, "custom");
@@ -7800,24 +7785,24 @@ const handlers: Record<string, Handler> = {
     const o = Number(ctx.query.get("o")) || null;
     if (a) await matchCustomCharge(a, null, o, { madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from) });
     sp(vr, ctx, "vma_charge_back", undefined, { draftOk: true });
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    return vmHome(vr, ctx);
   },
 
   /** Call a customer out (Abraham, Nov 15, 2026): the number, then pound; the customer sees (845) 777-7585. */
   "vma-out"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (!callOutActive()) return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    if (!callOutActive()) return vmHome(vr, ctx);
     const n = Number(ctx.query.get("n") || 0);
-    if (n >= 3) return back(vr, "vma-box");
+    if (n >= 3) return vmHome(vr, ctx);
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-out-dial"), method: "POST" });
     sp(g, ctx, "vma_out_enter");
     return back(vr, "vma-out", { n: n + 1 });
   },
 
   async "vma-out-dial"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (!callOutActive()) return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    if (!callOutActive()) return vmHome(vr, ctx);
     const to = callOutNumber(ctx.body.Digits);
     if (!to) {
       sp(vr, ctx, "vma_out_bad");
@@ -7825,7 +7810,7 @@ const handlers: Record<string, Handler> = {
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
     // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: url("vma-box"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 

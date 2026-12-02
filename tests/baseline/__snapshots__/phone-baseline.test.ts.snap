@@ -683,15 +683,11 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "vm-shared-key",
   "vm-start",
   "vm-transcription",
-  "vma-box",
   "vma-charge",
-  "vma-charge-amount",
-  "vma-charge-confirm",
   "vma-charge-done",
   "vma-charge-go",
   "vma-out",
   "vma-out-dial",
-  "vma-pin",
   "voicemail",
   "voicemail-done",
   "voicemail-offer",
@@ -831,23 +827,15 @@ exports[`baseline: every phone step as it plays today > vm-start 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > vm-transcription 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response/>"`;
 
-exports[`baseline: every phone step as it plays today > vma-box 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vma-charge 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vma-charge 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vma-charge-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">You are back in the owner menu.</Say><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vma-charge-amount 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-charge</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vma-charge-go 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vma-charge-confirm 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-charge</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vma-out 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
-exports[`baseline: every phone step as it plays today > vma-charge-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">You are back in the owner menu.</Say><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
-
-exports[`baseline: every phone step as it plays today > vma-charge-go 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
-
-exports[`baseline: every phone step as it plays today > vma-out 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
-
-exports[`baseline: every phone step as it plays today > vma-out-dial 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vma-pin</Redirect></Response>"`;
-
-exports[`baseline: every phone step as it plays today > vma-pin 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
+exports[`baseline: every phone step as it plays today > vma-out-dial 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/vm-start</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > voicemail 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="1" finishOnKey="#" actionOnEmptyResult="true" action="https://hupup.example/api/voice/vm-greeting-key?g=vm_greeting" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We apologize that we are unable to answer your call. Our team is assisting other customers right now. Please feel free to leave a message after the tone and we will get back to you as soon as possible. When you are finished, you may hang up or press the pound key.</Say></Gather><Record maxLength="120" playBeep="true" finishOnKey="#" timeout="6" action="https://hupup.example/api/voice/vm-recorded?b=1&amp;t=*" method="POST" recordingStatusCallback="https://hupup.example/api/voice/vm-recording?b=1&amp;t=*" recordingStatusCallbackEvent="completed" recordingStatusCallbackMethod="POST" transcribe="false"/><Redirect method="POST">https://hupup.example/api/voice/vm-none?b=1</Redirect></Response>"`;
 
