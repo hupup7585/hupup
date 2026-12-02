@@ -604,6 +604,8 @@ export const SETTING_DEFAULTS = {
   phoneZipMenu: "10950\n10930\n10918\n10992\n10917\n10926",
   /** Hotline item 44 (Dec 2, 2026): star ends the house number and unit entry at once (pound then waits); off = today */
   phoneStarNowHouseUnit: false,
+  /** 9C item 26 (Dec 2, 2026): letters the keypad street search compares, 2 to 8 (the intro line's number wins when it plays) */
+  phoneStreetLetters: "4",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

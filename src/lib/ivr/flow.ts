@@ -48,7 +48,7 @@ import { addressParts, townPhrase } from "@/lib/spoken-address";
 import { lookupByPhone } from "@/lib/directory";
 import { makeVmHandlers } from "./vmail";
 import { findStreet, streetSlotKey, unitSlotKey } from "@/lib/streets";
-import { closestStreet, exactStreet, streetsByPrefix, streetsForZip } from "@/lib/street-search";
+import { closestStreet, exactStreet, streetLetterCount, streetsByPrefix, streetsForZip } from "@/lib/street-search";
 import { promoConfirmRequestSms, smsTermsV2Active } from "@/lib/sms-terms-v2";
 import { requestPromoConfirmation } from "@/lib/sms-reenroll";
 import {
@@ -5918,7 +5918,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "addr-street-keys", { again: 1 });
     }
     const list = await streetsForZip(ctx.session?.data.zip);
-    const matches = streetsByPrefix(typed, list);
+    // 9C item 26: the letters compared (Phone settings), or the number the intro line said when it plays
+    const introPlays = !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
+    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, "street_keys_intro") : null);
+    const matches = streetsByPrefix(typed, list, count);
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);

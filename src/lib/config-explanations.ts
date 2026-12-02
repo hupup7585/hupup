@@ -1714,6 +1714,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Checkout on the phone: the house number and unit steps.",
     ifChanged: "On: star goes back at once there, and pound waits a few seconds. Off: as today.",
   },
+  phoneStreetLetters: {
+    what: "How many letters of the street name the keypad street search compares, 2 to 8 (default 4, today). When the line asking for the letters plays and says a number (\"the first four letters\"), that number is used, so what callers hear and the search always agree.",
+    where: "Checkout on the phone: the street search with the keypad.",
+    ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
+  },
   phoneZipMenu: {
     what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
     where: "Checkout on the phone, the address steps.",

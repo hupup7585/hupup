@@ -387,7 +387,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>
         <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
         <p className="mb-3 text-sm text-muted">
-          The keypad street search compares the first four letters, as its line says.
+          The keypad street search compares the first letters of the street name (set below).
         </p>
         {streetMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{streetMsg}</p>}
         <form action={saveStreetMatchesAction} className="grid gap-2 text-sm">
@@ -395,6 +395,14 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             <span className="font-semibold">Most Streets Read After a Keypad Street Search</span>
             <input name="phoneStreetMatchesMax" type="number" min={1} max={9} defaultValue={String(settings.phoneStreetMatchesMax ?? "9")} className="input w-28" />
             <span className="text-xs text-muted">From 1 to 9, each with its own key. Default 9. More matches than this: the first ones in A to Z order.</span>
+          </label>
+          <label className="grid gap-1">
+            <span className="font-semibold">Letters Compared in the Keypad Street Search</span>
+            <input name="phoneStreetLetters" type="number" min={2} max={8} defaultValue={String(settings.phoneStreetLetters ?? "4")} className="input w-28" />
+            <span className="text-xs text-muted">
+              From 2 to 8. Default 4. When the line asking for the letters (street_keys_intro, a draft played on preview only) plays and says a number, that
+              number is used, so callers always hear the right one.
+            </span>
           </label>
           <button className="btn-dark w-fit">Save</button>
         </form>
