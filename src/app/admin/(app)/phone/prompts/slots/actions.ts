@@ -156,3 +156,18 @@ export async function saveRecordingLinksAction(form: FormData) {
   await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_links.saved", entityType: "settings", entityId: "recordingLinks", after: { count: links.length } });
   revalidatePath("/admin/phone/prompts/slots");
 }
+
+/** New plan 3F item 4: change the words of a slot added in Admin (not while a phone screen uses it). Owner only, logged. */
+export async function setCustomSlotTextAction(key: string, text: string): Promise<R> {
+  const s = await requireOwner();
+  const { draftEditor, liveEditor } = await import("@/lib/screen-drafts");
+  const usedIn = [["the live phone screens", await liveEditor()], ["the draft phone screens", await draftEditor()]]
+    .filter(([, e]) => e && JSON.stringify(e).includes(JSON.stringify(key)))
+    .map(([where]) => where as string);
+  if (usedIn.length) return { ok: false, message: `Not saved. This slot is used in ${usedIn.join(" and ")}, so callers would hear new words before they are approved. Add a new slot with the new words instead, or take this one off the screens first.` };
+  const { setCustomSlotText } = await import("@/lib/custom-slots");
+  const r = await setCustomSlotText(key, text, s.userId);
+  if (!r.ok) return r;
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.text", entityType: "recording_slot", entityId: key, after: { text: text.trim() } });
+  return done(r.message);
+}

@@ -96,9 +96,30 @@ function ringFamily(k: string): Record<string, Explanation> {
       where: "Staff only: in the announcement when answering, in alert texts and emails, and in the Admin call log.",
       ifChanged: "The new name shows on the next call and alert. Callers do not hear it.",
     },
+    // New plan 9C item 21 (Abraham, Dec 2, 2026)
+    [`ringNumber${k}`]: {
+      what: `The extension number of ${line} that staff hear in the call announcement and see in alerts and on its voicemail box. Blank means no number. The key callers press is set on Phone screens.`,
+      where: "Staff only: the announcement when answering, alert texts and emails, the voicemail box name and Admin.",
+      ifChanged: "The next call and alert use the new number. Callers do not hear it. Two lines cannot have the same number.",
+    },
+    [`ringOn${k}`]: {
+      what: `Whether ${line} rings staff phones at all. Off means callers go straight to its voicemail.`,
+      where: `${caller}.`,
+      ifChanged: "Off: no staff phone rings for this line; callers hear the voicemail greeting and can leave a message.",
+    },
+    [`ringShowHotline${k}`]: {
+      what: `Which number staff phones show when ${line} rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always the hotline number.`,
+      where: "Staff only: the number on the staff phone's screen while it rings.",
+      ifChanged: "Staff see the hotline number (they know it is a business call) or the caller's number (they can see who is calling).",
+    },
   };
   if (k !== "0") {
     Object.assign(out, {
+      [`ringFallback${k}`]: {
+        what: `What happens when the ${line} list has no numbers: ring the Operator list (key 0, today) or go straight to the line's voicemail.`,
+        where: `${caller}, only while this line's own list is empty.`,
+        ifChanged: "Voicemail: callers never reach the operator through this line while its list is empty.",
+      },
       [`ringTargets${k}`]: {
         what: `The staff phones that ring for ${line}, one per line, written as "Name | phone number | ring seconds". Blank means it rings the Operator list (key 0) instead.`,
         where: `${caller} during ringing hours. Edited on the Phone settings page.`,
@@ -120,6 +141,16 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneBalloonList: {
+    what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
+    where: "Callers on the jumping balloons list (bookings).",
+    ifChanged: "Callers hear the balloons in the new order and press the new keys; a balloon that is off is not read.",
+  },
+  ringExtraLines: {
+    what: "Extensions the Owner added on Phone settings, one per line as number | name. They need Claude to connect them (their ring list, the key callers press and their voicemail box) before they ring.",
+    where: "Phone settings > Add an Extension. Not used on calls yet.",
+    ifChanged: "The list on Phone settings changes; calls do not change until Claude connects the new extension.",
+  },
   ringName9: {
     what: "The name of the key 9 voicemail box (feedback and comments) shown in alerts. Blank uses \"Feedback and Comments\".",
     where: "Staff only: in voicemail alert texts and emails and in the Admin voicemail list.",
@@ -238,6 +269,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The phone number that gets the copies of incoming customer texts. Blank uses the Owner's phone.",
     where: "Staff only: customers never see this number or know a copy was sent.",
     ifChanged: "Copies go to the new number from the next incoming text.",
+  },
+  vmBoxRules: {
+    what: "Voicemail box choices made on the Voicemail Boxes page: which box each key uses, each box's greeting for open, after hours, Shabbos and Yom Tov, its seconds of silence, whether the MP3 goes with its alert emails and texts, and boxes removed from the list (their messages are kept). Blank means today's rules.",
+    where: "Callers leaving a voicemail, and the new-message alerts.",
+    ifChanged: "Edited on Phone > Voicemail Boxes. The next caller and the next alert follow the new choices.",
   },
   voicemailMms: {
     what: "Attaches the voicemail recording as a sound file to the voicemail alert text (a picture message), so it can be played from the phone.",
@@ -491,6 +527,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers waiting to be connected to staff.",
     ifChanged: "Edited on the Music page. The next waiting caller hears the new songs; blank means the song \"2 Phone Holding Music\" when it is uploaded (with the hold music switch on).",
   },
+  musicPlaceRules: {
+    what: "The rules for each music place, set on the Music page: whether the chosen songs play in the order shown or shuffled, each song's volume there (percent, 100 = as uploaded), and how it plays: like a radio or from the start, the start song, seconds of quiet first, a line between songs every few minutes, and (waiting for staff only) minutes of music before a line and the voicemail. It also keeps each place's name, whether it is on, and the places the Owner added (these need Claude to connect them to the phone). Blank means today's: the radio, in order, full volume, no lines and no limit of its own.",
+    where: "Callers waiting with music (waiting for staff, connecting to the payment line).",
+    ifChanged: "Edited on the Music page. The next song a waiting caller hears follows the new rules.",
+  },
   musicPayConnect: {
     what: "The songs callers hear while the card payment line is being connected.",
     where: "Callers paying by card on the phone.",
@@ -535,6 +576,8 @@ const OTHER: Record<string, Explanation> = {
   phoneSmsConsentNoKey: { what: "What no key means on the order texts question: no (today: no texts, checkout goes on) or repeat (the no-choice line and the question once more, then no). It can never mean yes: texting needs the caller's own key press (the law), so that choice is locked.", where: "Callers checking out on the phone.", ifChanged: "Silent callers are asked once more before it counts as no." },
   phoneCardOptionNoKey: { what: "What no key means on the card payment offer (box 140: stay on the line to pay by card, or press 0 for a payment link): card (today: on to the card payment line) or link (the payment link steps).", where: "Callers at payment when a card payment on the phone is offered.", ifChanged: "Silent callers get the payment link instead of the card line." },
   phonePayChoiceNoKey: { what: "What no key means on the choice \"press 1 to pay now by card, press 2 for a payment link\": link (today) or card.", where: "Callers at payment, when that choice is offered.", ifChanged: "Silent callers go to the card payment instead of the link." },
+  phoneWaitOutLines: { what: "On these lines, a staff call that ends early (rejected, key 2, busy) is waited out with ringing until its full ring time, before the next call; the others move on at once. Ring keys: 2, 4, 5, 6, 8 and 0 (4 is customer service, today the only one). Empty: no line waits.", where: "Callers being rung through to staff.", ifChanged: "On the lines listed, callers hear ringing for the full ring time even when a staff phone declines quickly." },
+  phoneVmAccessCode: { what: "The keys staff press while the general voicemail greeting (main menu key 9) plays, to reach voicemail by phone: star 7 4 today. Star and 1 to 4 digits; it is never announced to callers.", where: "Staff only, on the general voicemail.", ifChanged: "Staff press the new code; the old one no longer works." },
   phoneWrongKeyEndLine: { what: "A recording slot played after the wrong-key line when the limit is reached, before the ending: none today.", where: "Only when the limit above is more than 0.", ifChanged: "An extra line before the ending." },
   closingLinkOpenAfterMinutes: { what: "How many minutes after the zman above the closing line's payment link opens. It then stays open for the payment link's minutes after Shabbos or Yom Tov (two hours); the end of that time is the end time callers hear and the end of the hold.", where: "The closing line before Shabbos and Yom Tov.", ifChanged: "The end time callers hear moves by the same minutes." },
   phoneHangupCheck1Minutes: { what: "When a caller hangs up in the middle of a phone card payment, Sola is checked for that payment this many minutes later. Found = the order is paid as usual.", where: "Phone card payments (Sola PhonePay) that ended with the caller hanging up.", ifChanged: "The first check runs earlier or later (the free 5-minute timer runs it within about 5 minutes of this time)." },
@@ -669,10 +712,40 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card.",
     ifChanged: "After this many, the caller is only offered a payment link. Protects against card testing.",
   },
+  phonePayBlockHours: {
+    what: "How many hours back the calls with card tries from one phone number are counted for the card block (24 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
+  },
+  phonePayEmailsOff: {
+    what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
+    where: "Owner emails about card payments by phone.",
+    ifChanged: "The emails turned off are no longer sent; nothing changes for callers.",
+  },
   phonePayDeclineHangupSeconds: {
     what: "After Sola says a card was declined, how many seconds to wait before hanging up the Sola call.",
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
+  },
+  phonePayHoldLineOn: {
+    what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",
+    where: "Every card payment by phone (Sola PhonePay page).",
+    ifChanged: "Callers hear the hold line or not before the payment line.",
+  },
+  phonePayHoldLine: {
+    what: "Which recording plays as the hold line before the payment line (a recording slot name; default pay_hold_secure).",
+    where: "Every card payment by phone, when the hold line is on.",
+    ifChanged: "Callers hear a different recording before the payment line. Its wording keeps the draft, approve and version history in Hotline prompts.",
+  },
+  phonePayHoldMaxWait: {
+    what: "The longest the call to Sola waits for the hold line to finish before it joins the caller, in seconds (default 60).",
+    where: "Card payments by phone with music for the payment line.",
+    ifChanged: "A long hold line is cut off sooner or later when Sola is ready first.",
+  },
+  phonePayRetryWaitSeconds: {
+    what: "Seconds to wait before calling the payment line a second time (another try, or Sola dropped the first call). Default 3: Sola can drop a call made right after the last one.",
+    where: "Card payment tries by phone after the first.",
+    ifChanged: "The second call to Sola starts sooner or later.",
   },
   phonePaySilenceSeconds: {
     what: "Seconds of silence on the Sola call before the system checks the payment and moves the caller on.",
@@ -795,7 +868,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing to change by hand.",
   },
   staffHoldMusicOn: {
-    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
+    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number. To ring first and then play music, set the seconds of ringing on the Music page (While Callers Wait for Staff).",
     where: "Every transfer to a person on the phone.",
     ifChanged: "Callers hear music or ringing while staff are called; no answer still goes to the line's voicemail.",
   },
@@ -944,6 +1017,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The line under it, about the confirmation text and how to stop (now \"A confirmation text is on its way. You may reply STOP at any time to unsubscribe.\").",
     where: "Website visitors, on the Get Text Updates page (/text-alerts), right after they press Sign Up.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved website text; Undo puts back the version before.",
+  },
+  siteSignupJoinedLine: {
+    what: "The line a visitor sees after typing the right code from our text, when the number has joined the promotional texts (now \"Your phone number has successfully joined our promos.\").",
+    where: "Website visitors, on the home page (Stay Informed) and the Get Text Updates page (/text-alerts), right after they type the right code.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are Abraham's approved line (Nov 30, 2026); Undo puts back the version before.",
   },
   siteTextUpdatesHeading: {
     what: "The big heading at the top of the Get Text Updates page (now \"Get Text Updates\"). Shown in Title Case.",
@@ -1329,6 +1407,19 @@ const OTHER: Record<string, Explanation> = {
   laserPackEvery: { what: "Laser tag: every this-many-th gun pack on a booking is discounted (3 = the 3rd, 6th, 9th ...).", where: "Website, phone and staff bookings with laser tag gun packs.", ifChanged: "New bookings and carts are priced with the new count." },
   laserPackPercent: { what: "Laser tag: how much that pack is discounted, in percent (50 = half price).", where: "Website, phone and staff bookings with laser tag gun packs.", ifChanged: "New bookings and carts are priced with the new percent." },
   discountCombine: { what: "Which discounts may be used together on one order. With every discount on No, an order gets only the one discount that saves the customer the most.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the new rules." },
+  thuSunTimes: { what: "A Thursday to Sunday booking (delivered Thursday, picked up Monday) costs this many times the rental items' day price (1.5 = one and a half).", where: "Website, phone and staff bookings kept Thursday to Sunday.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
+  fourthSundayAfter: { what: "After this many Sundays in a row booked and paid, the next Sunday's rental is free (3 = the 4th Sunday).", where: "Customers who book Sundays in a row.", ifChanged: "New Sunday bookings count with the new number." },
+  deliveryPromoKjCents: { what: "While the free delivery promo is on, delivery in Kiryas Joel costs this (0 = free).", where: "Bookings delivered in Kiryas Joel during the promo dates.", ifChanged: "New bookings in the promo dates get the new price. With the per-item delivery prices only a $0 promo price changes the charge, as before." },
+  deliveryPromoAreaCents: { what: "While the free delivery promo is on, delivery in the nearby towns costs this (1000 = $10).", where: "Bookings delivered in the nearby towns during the promo dates.", ifChanged: "New bookings in the promo dates get the new price." },
+  deliveryPromoOutsideCents: { what: "While the free delivery promo is on, delivery anywhere else costs this. Empty: the promo does not cover anywhere else (as before).", where: "Bookings delivered outside Kiryas Joel and the nearby towns during the promo dates.", ifChanged: "New bookings in the promo dates get the new price." },
+  taxRatesByZone: { what: "A sales tax rate for a delivery zone on the map. A zone not on this list uses the business-wide sales tax.", where: "Every booking's tax, by where it is delivered.", ifChanged: "New prices use the new rate; orders already priced keep theirs until they are priced again.", askAccountant: true },
+  laserAddonsMazeOnly: { what: "On: an additional laser gun pack can only be booked together with an inflatable maze (as before). Off: it can be booked without one, at its price without a maze.", where: "Website and staff bookings; the phone keeps its own menu rule until it is connected.", ifChanged: "New bookings follow it." },
+  laserAddonPriceRules: { what: "Each laser tag add-on pack's own price with a maze and without one. Blank: with a maze, the item's catalog price; without one, the price of the guns-only set of the same size (as before).", where: "Every booking with an add-on pack: website, phone and staff.", ifChanged: "New bookings and carts are priced with it." },
+  payStartEachTime: { what: "Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than the time left.", where: "Customers paying on a payment link.", ifChanged: "Links opened from now on follow it." },
+  paymentMethodList: { what: "Every way to pay, in one list: on or off, its order, and where it shows (phone line, New booking, payment link page, Bookkeeping). A new method is paid outside the system and marked paid by hand on the order (recorded as Other with its name).", where: "The order page's Record a payment now; the other screens once they are connected.", ifChanged: "Record a payment shows the new list at once." },
+  addedFees: { what: "Fees such as late pickup, setup, cancellation or holiday: amount, when it applies, taxed or not, said on the phone or not. Each waits as Needs Claude to connect before it is charged by itself; staff add such a charge to an order as a service.", where: "Admin only for now.", ifChanged: "Nothing is charged until a fee is connected." },
+  discountRules: { what: "Discounts that are not for one phone number: for everyone (on chosen items, days or dates), a customer's first booking, or a school or organization (its phone numbers). A coupon code is saved but waits until a box to type it in is connected. Each has a minimum order, On/Off, a place in the list and whether it combines.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },
+  customOffers: { what: "The Owner's own offers, built on the Offers page from items, days or dates, percent or dollars off or times the price, every Nth item and a minimum order. Each has On/Off, a place in the list (priority) and whether it combines with other discounts.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },
   closedDayPriceTimes: { what: "An item kept over a closed day (for example Friday through Shabbos, picked up after) costs this many times its own day price. Every item counts, ocean balls and laser tag included.", where: "Website, phone and staff bookings that keep an item over a closed day.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
   holidayMutzeAloneDays: { what: "How many rental days are charged for Mutze Shabbos alone.", where: "Customers booking only Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },

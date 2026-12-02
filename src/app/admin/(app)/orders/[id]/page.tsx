@@ -568,6 +568,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
+          recordMethods={(await import("@/lib/payment-methods")).recordOptions((await import("@/lib/payment-methods")).parseMethods((await getSettings()).paymentMethodList))}
         />
       </div>
     </div>

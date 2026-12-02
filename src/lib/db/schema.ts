@@ -268,6 +268,8 @@ export const serviceCatalog = pgTable("service_catalog", {
 });
 
 export type CallData = {
+  /** New plan 3B item 1g (Dec 2, 2026): menus with a "first time on this screen only" line already played on this call */
+  seenScreens?: string[];
   /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */
   quote?: { a: string; d: string; q: { ok: boolean; [k: string]: unknown } };
   /** Stripe keypad card hand-offs on this call (phone pass 2 #3: the per-call limit, like Sola's) */
@@ -377,8 +379,12 @@ export type CallData = {
   closingLine?: { reason: "Shabbes" | "Yom Tov"; until: string; ids: number[] };
   /** the caller pressed 1 on the closing line: the payment-link steps go on past the cut-off (never a card) */
   closingLink?: number;
+  /** New plan 9B item 15: this caller's music wait (place, pieces played, the last queue seconds, when the last between-songs line played). */
+  music?: { place: string; n: number; qt: number; lineAt: number };
   /** New plan 9A item 3: wrong keys pressed in a row (the Admin limit ends them). */
   wrongKeys?: number;
+  /** New plan 9A item 11: this call's cart was kept held after the hang-up (Admin minutes). */
+  keptAfterHangup?: boolean;
   /** Deep check 09:00 P38: the Terms link was already texted on this call (key 1 at the Terms step texts it once) */
   termsTexted?: number;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */

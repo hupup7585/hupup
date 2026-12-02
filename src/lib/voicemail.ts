@@ -40,10 +40,10 @@ export async function boxById(id: number | null | undefined): Promise<VoicemailB
 /** The voicemail box for a main-menu key (2, 4, 5, 6, 8, and 9 for feedback), made on first use with the Main box's alert recipients. Key 0 uses the Main box. */
 export async function boxForKey(key: string | null | undefined, name?: string): Promise<VoicemailBox> {
   if (!key || !["2", "4", "5", "6", "8", "9"].includes(key)) return mainBox();
-  const { EXTENSION_NUMBER } = await import("@/lib/ivr/routing");
+  const { extensionNumber } = await import("@/lib/ivr/routing");
   // Deep check Nov 28 S17: line 8 (schools and corporate) has no extension number, so its box is just its name, the same
-  // rule as extensionLabel (it was "Extension , Schools and Corporate Orders")
-  const num = EXTENSION_NUMBER[key as "4"] ?? key;
+  // rule as extensionLabel (it was "Extension , Schools and Corporate Orders"); item 21: the number from Phone settings
+  const num = extensionNumber((await getSettings()) as never, key as "4");
   const label = num ? `Extension ${num}${name ? `, ${name}` : ""}` : name || `Extension ${key}`;
   const [found] = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.extensionKey, key)).limit(1);
   if (found) {
@@ -366,7 +366,10 @@ async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect, prog
   void session;
   const alert = voicemailAlert(v, { callerName: cust?.name ?? null, box: await boxLabel(box), playLink, attached: Boolean(mp3?.length) });
   const stamp = alertDateTime(v.createdAt).replace(/[^0-9A-Za-z]+/g, "-").replace(/-+$/, "");
-  const attachments = mp3?.length ? [{ filename: `voicemail-${stamp}-${(v.fromNumber || "unknown").replace(/\D/g, "")}.mp3`, content: mp3.toString("base64") }] : [];
+  // New plan 9C item 20: per box, the MP3 on alert emails (today: yes) and in alert texts (today: the switch for all)
+  const { boxRule } = await import("@/lib/vm-box-rules");
+  const rule = boxRule((await getSettings()) as Record<string, unknown>, box.id);
+  const attachments = mp3?.length && rule.mp3Email !== false ? [{ filename: `voicemail-${stamp}-${(v.fromNumber || "unknown").replace(/\D/g, "")}.mp3`, content: mp3.toString("base64") }] : [];
   let sent = 0;
   let held = 0;
   let tried = 0;
@@ -381,7 +384,7 @@ async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect, prog
   // Text alerts start by themselves once Twilio approves texting. The MP3 rides along as an MMS only when the Owner
   // has turned that on (it costs more per message) and the file is small enough for carriers; the link is always there.
   if (textingActive()) {
-    const mms = Boolean((await getSettings()).voicemailMms) && Boolean(mp3?.length) && mp3!.length <= MMS_AUDIO_MAX_BYTES;
+    const mms = (rule.mp3Text ?? Boolean((await getSettings()).voicemailMms)) && Boolean(mp3?.length) && mp3!.length <= MMS_AUDIO_MAX_BYTES;
     for (const to of rcpt.phones) {
       tried++;
       const r = await sendSms(to, alert.text, { kind: "system", event: "owner_alert", ...(mms ? { mediaUrls: [playLink] } : {}) }).catch(() => ({ sent: false, blocked: undefined }));

@@ -91,7 +91,8 @@ export async function setKeyAction(fd: FormData) {
     : { type: "back" };
   // Every target must be real (Hark's review item 4): screen, extension, box, item, number and recordings
   const { keyTargetProblem, loadKeyTargets } = await import("@/lib/screen-keys");
-  const problem = keyTargetProblem(action, await loadKeyTargets());
+  const { editingEditor } = await import("@/lib/screen-drafts");
+  const problem = keyTargetProblem(action, { ...(await loadKeyTargets()), ownScreens: new Set(Object.keys((await editingEditor()).own ?? {})) });
   if (problem) return back(screen, `err=${encodeURIComponent(`Not saved. ${problem}`)}`);
   // New plan 3D item 5: a key that works today changes only after the Owner confirms
   if (fd.get("on") === "on" && (SCREENS[screen]?.keys ?? "").includes(v("key")) && fd.get("confirmChange") !== "on") {
@@ -105,7 +106,7 @@ export async function setKeyAction(fd: FormData) {
 export async function removeKeyAction(fd: FormData) {
   const o = await requireOwner();
   const screen = String(fd.get("screen") ?? "");
-  if (!SCREENS[screen]) return back(screen, "err=Unknown screen.");
+  if (!SCREENS[screen] && !screen.startsWith("own:")) return back(screen, "err=Unknown screen.");
   await edit(screen, o.userId, "phone.screen_key_removed", (d) => removeKey(d, screen, String(fd.get("key") ?? "")));
   back(screen, "ok=1");
 }
@@ -155,5 +156,72 @@ export async function setLinePauseAction(fd: FormData) {
   const ms = Number(fd.get("pause"));
   const pause = (LINE_PAUSES as readonly number[]).includes(ms) ? (ms as (typeof LINE_PAUSES)[number]) : null;
   await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
+  back(screen, "ok=1");
+}
+
+/** New plan 3B item 1g: when a line plays (every time, or only in one case); a draft change. */
+export async function setLineWhenAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_WHENS, setLineWhen } = await import("@/lib/ivr/menu-editor");
+  const v = String(fd.get("when") ?? "");
+  const when = (LINE_WHENS as readonly string[]).includes(v) ? (v as (typeof LINE_WHENS)[number]) : null;
+  // "Only when a switch is on": the switch must be one of the Owner's on/off settings
+  const { configDefs } = await import("@/lib/config-registry");
+  const sw = String(fd.get("switchKey") ?? "");
+  const isSwitch = configDefs().some((d) => d.key === sw && d.type === "bool");
+  if (when === "switchOn" && !isSwitch) return back(screen, `err=${encodeURIComponent("Not saved. Choose which switch.")}`);
+  await edit(screen, o.userId, "phone.screen_line_when", (d) => setLineWhen(d, where(fd), Number(fd.get("index")), when, isSwitch ? sw : undefined));
+  back(screen, "ok=1");
+}
+
+/**
+ * New plan 9C item 19: add one of the Owner's own screens, empty or copied from an existing screen (its lines, and the
+ * keys set in Admin on it; built keys are code and are not copied). A draft change, like every edit here.
+ */
+export async function addOwnScreenAction(fd: FormData) {
+  const o = await requireOwner();
+  const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const from = String(fd.get("copyFrom") ?? "");
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "screen";
+  if (!name) return redirect(`/admin/phone/screens?err=${encodeURIComponent("Not saved. Type a name for the new screen.")}`);
+  const { defaultLayout, layoutIdFor, OWN_PREFIX } = await import("@/lib/ivr/menu-editor");
+  const { PROMPTS } = await import("@/lib/ivr/prompts");
+  let made = "";
+  const r = await edit(`${OWN_PREFIX}${base}`, o.userId, "phone.own_screen_added", (d) => {
+    let id = base;
+    for (let i = 2; d.own?.[id]; i++) id = `${base}-${i}`;
+    made = id;
+    const key = `${OWN_PREFIX}${id}`;
+    let lines: { ref: string; on: boolean }[] = [];
+    let keys = [] as typeof d.keys[string];
+    if (from.startsWith(OWN_PREFIX)) {
+      lines = (d.extra[from] ?? []).map((l) => ({ ...l }));
+      keys = (d.keys[from] ?? []).map((k) => ({ ...k }));
+    } else if (SCREENS[from]) {
+      const lay = SCREENS[from].combos.map(layoutIdFor)[0];
+      const refs = lay ? (d.layouts[lay] ?? defaultLayout(lay)).filter((l) => l.on).map((l) => l.ref) : SCREENS[from].lines.filter((r) => r in PROMPTS);
+      lines = refs.filter((r) => r !== "star" && r !== "pause").map((ref) => ({ ref, on: true }));
+      keys = (d.keys[from] ?? []).map((k) => ({ ...k }));
+    }
+    return { ...d, own: { ...(d.own ?? {}), [id]: { name, on: true } }, extra: { ...d.extra, [key]: lines }, keys: { ...d.keys, [key]: keys } };
+  });
+  if (r.error) return redirect(`/admin/phone/screens?err=${encodeURIComponent(r.error)}`);
+  redirect(`/admin/phone/screens/${encodeURIComponent(`own:${made}`)}?ok=${encodeURIComponent("Added to the draft. Callers reach it only from a key set to go to it, after Make Live, with the Use the Phone screens editor switch on.")}`);
+}
+
+/** Rename, or turn on or off (kept, never deleted), one of the Owner's own screens; a draft change. */
+export async function setOwnScreenAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const id = screen.replace(/^own:/, "");
+  const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const on = fd.get("on");
+  const r = await edit(screen, o.userId, "phone.own_screen_changed", (d) => {
+    const cur = d.own?.[id];
+    if (!cur) return { error: "That screen was not found." };
+    return { ...d, own: { ...d.own, [id]: { name: name || cur.name, on: on === null ? cur.on : on === "1" } } };
+  });
+  if (r.error) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.error}`)}`);
   back(screen, "ok=1");
 }

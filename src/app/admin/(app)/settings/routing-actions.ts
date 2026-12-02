@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting, type Settings } from "@/lib/settings";
-import { RING_KEYS, parseTargets, type RingKey } from "@/lib/ivr/routing";
+import { RING_KEYS, RING_ROUNDS_MAX, RING_TARGETS_MAX, extensionName, extensionNumber, parseExtraLines, parseTargets, type RingKey } from "@/lib/ivr/routing";
 
 /** Setting names for each key's ring list (key 0 is the operator list). */
 function names(k: RingKey) {
@@ -21,13 +21,24 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   const n = names(k);
   const { targets, errors } = parseTargets(String(form.get("targets") || "").trim());
   if (errors.length) return { ok: false, message: errors[0] };
-  if (targets.length > 10) return { ok: false, message: "Up to 10 numbers." };
+  // New plan 9C item 21 (Abraham, Dec 2, 2026): up to 20 numbers (was 10) and 10 rounds (was 5)
+  if (targets.length > RING_TARGETS_MAX) return { ok: false, message: `Up to ${RING_TARGETS_MAX} numbers.` };
+  const number = String(form.get("number") ?? "").trim();
+  if (!/^\d{0,4}$/.test(number)) return { ok: false, message: "The extension number must be up to 4 digits, or blank for no number." };
+  const all = await getSettings();
+  const clash = RING_KEYS.find((o) => o !== k && number && extensionNumber(all as never, o) === number);
+  if (clash) return { ok: false, message: `Extension ${number} is already ${extensionName(all as never, clash)}. Choose another number.` };
+  const lineOn = form.get("lineOn") === "on";
+  const fallback = form.get("fallback") === "voicemail" ? "voicemail" : "operator";
+  const showHotline = form.get("showHotline") === "on";
+  const roundsIn = Number(String(form.get("attempts") ?? "").trim() || "3");
+  if (!(Number.isInteger(roundsIn) && roundsIn >= 1 && roundsIn <= RING_ROUNDS_MAX)) return { ok: false, message: `Times to ring the list: 1 to ${RING_ROUNDS_MAX}.` };
   const mode = form.get("mode") === "simultaneous" ? "simultaneous" : "sequential";
   const accept = form.get("accept") === "on";
   const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const announce = String(form.get("announce") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (announce && !/press 1/i.test(announce)) return { ok: false, message: 'The announcement must tell staff to "press 1" to accept.' };
-  const attempts = String(Math.min(5, Math.max(1, Number(form.get("attempts")) || 3)));
+  const attempts = String(roundsIn);
   const afterHours = form.get("afterHours") === "on";
   const time = (v: FormDataEntryValue | null) => {
     const t = String(v ?? "").trim();
@@ -57,13 +68,17 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   await saveSetting(`ringErevTo${k}` as keyof Settings, erevTo as never, owner.userId);
   await saveSetting(`ringErevToSummer${k}` as keyof Settings, erevToSummer as never, owner.userId);
   await saveSetting(`ringErevBefore${k}` as keyof Settings, erevBefore as never, owner.userId);
+  await saveSetting(`ringNumber${k}` as keyof Settings, number as never, owner.userId);
+  await saveSetting(`ringOn${k}` as keyof Settings, lineOn as never, owner.userId);
+  if (k !== "0") await saveSetting(`ringFallback${k}` as keyof Settings, fallback as never, owner.userId);
+  await saveSetting(`ringShowHotline${k}` as keyof Settings, showHotline as never, owner.userId);
   await db.insert(schema.auditLog).values({
     userId: owner.userId,
     action: "settings.routing_updated",
     entityType: "settings",
     entityId: `ring_key_${k}`,
-    before: { targets: before[n.targets], mode: before[n.mode], accept: before[n.accept], name: before[`ringName${k}` as keyof Settings] },
-    after: { targets: normalized, mode, accept, name, announce, attempts, afterHours, afterFrom, afterTo, erevTo, erevToSummer, erevBefore },
+    before: { targets: before[n.targets], mode: before[n.mode], accept: before[n.accept], name: before[`ringName${k}` as keyof Settings], number: before[`ringNumber${k}` as keyof Settings], lineOn: before[`ringOn${k}` as keyof Settings], fallback: k === "0" ? undefined : before[`ringFallback${k}` as keyof Settings], showHotline: before[`ringShowHotline${k}` as keyof Settings] },
+    after: { targets: normalized, mode, accept, name, announce, attempts, afterHours, afterFrom, afterTo, erevTo, erevToSummer, erevBefore, number, lineOn, fallback: k === "0" ? undefined : fallback, showHotline },
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Saved." };
@@ -82,4 +97,36 @@ export async function saveFeedbackNameAction(_prev: { ok?: boolean; message?: st
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.extension_name_updated", entityType: "settings", entityId: "ring_key_9", before: { name: before }, after: { name } });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Saved." };
+}
+
+/**
+ * New plan 9C item 21, rule R6: undo the last save of one line (every setting that save changed goes back). Owner only;
+ * the undo is itself a change in the history.
+ */
+export async function undoRoutingAction(form: FormData): Promise<void> {
+  const owner = await requireOwner();
+  const k = String(form.get("ringKey") || "0") as RingKey;
+  if (!(RING_KEYS as readonly string[]).includes(k)) return;
+  const n = names(k);
+  const keys = [n.targets, n.mode, n.accept, ...["ringName", "ringAnnounce", "ringAttempts", "ringAfterHours", "ringAfterFrom", "ringAfterTo", "ringErevTo", "ringErevToSummer", "ringErevBefore", "ringNumber", "ringOn", "ringShowHotline", ...(k === "0" ? [] : ["ringFallback"])].map((x) => `${x}${k}`)] as (keyof Settings)[];
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  await undoLastSettingsChange(keys, owner.userId, `Phone settings: line ${k}`);
+  revalidatePath("/admin", "layout");
+}
+
+/** Item 21: extensions the Owner adds (number | name). Shown as "Needs Claude to Connect" until code rings them. */
+export async function saveExtraLinesAction(form: FormData): Promise<void> {
+  const owner = await requireOwner();
+  const { redirect } = await import("next/navigation");
+  const { msgQuery } = await import("@/lib/url-message");
+  const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m)}#extra-lines`);
+  const text = String(form.get("lines") ?? "").trim();
+  const { lines, problem } = parseExtraLines(text);
+  if (problem) back(problem);
+  const all = await getSettings();
+  const taken = lines.find((l) => RING_KEYS.some((k) => extensionNumber(all as never, k) === l.number));
+  if (taken) back(`Extension ${taken.number} is already used by a line above. Choose another number.`);
+  await saveSetting("ringExtraLines", lines.map((l) => `${l.number} | ${l.name}`).join("\n"), owner.userId);
+  revalidatePath("/admin", "layout");
+  back("Saved. New extensions need Claude to connect them before they ring.");
 }

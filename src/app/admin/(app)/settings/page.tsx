@@ -7,6 +7,12 @@ import NotActive from "@/components/NotActive";
 import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
+import FeesTaxSection from "./FeesTaxSection";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import Segmented from "@/components/Segmented";
+import { saveStartPayAction, undoStartPayAction } from "./hold-actions";
+import PaymentMethodsSection from "./PaymentMethodsSection";
+import { trustedMsg } from "@/lib/url-message";
 import EmailSignatureForm from "./EmailSignatureForm";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
 
@@ -19,7 +25,9 @@ function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string
   );
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string; ok?: string; oks?: string; hold?: string; holds?: string; holdErr?: string; holdErrs?: string }> }) {
+  const sp = (await searchParams) ?? {};
+  const feesMsg = trustedMsg(sp.ok, sp.oks) ?? trustedMsg(sp.m, sp.ms);
   await requireOwner();
   const base = config.baseUrl();
   const settings = await getSettings();
@@ -60,6 +68,18 @@ export default async function SettingsPage() {
         <h2 className="mb-3 text-lg font-extrabold">How Long a Payment Link Holds the Rentals</h2>
         <LinkHoldForm phone={String(settings.phoneLinkHoldMinutes)} admin={String(settings.adminLinkHoldMinutes)} />
       </section>
+      {/* New plan item 60 (Abraham, Dec 2, 2026): the start-paying minutes, once per link or each time */}
+      <section className="card mb-6 p-5" id="start-pay" data-start-pay>
+        <h2 className="mb-1 text-lg font-extrabold">When the Customer Starts Paying</h2>
+        <p className="mb-3 text-sm text-muted">When the customer presses to pay on a payment link, the hold restarts with these minutes (never shorter than the time left). Once per link is how it works today; each time gives the minutes again whenever they start paying again.</p>
+        {(trustedMsg(sp.hold, sp.holds) ?? trustedMsg(sp.holdErr, sp.holdErrs)) && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold" role="status">{trustedMsg(sp.hold, sp.holds) ?? trustedMsg(sp.holdErr, sp.holdErrs)}</p>}
+        <form action={saveStartPayAction} className="flex flex-wrap items-end gap-4">
+          <label className="block"><span className="label">Minutes When They Start Paying</span><input name="payStartMinutes" inputMode="numeric" defaultValue={String(settings.payStartMinutes)} className="input w-32" /></label>
+          <div className="flex items-center gap-2"><Segmented name="payStartEachTime" defaultOn={settings.payStartEachTime === true || (settings.payStartEachTime as unknown) === "true"} ariaLabel="Each time they start paying" /> <span className="font-semibold">Each Time (Off = Once per Link)</span></div>
+          <button className="btn-dark">Save</button>
+        </form>
+        <form action={undoStartPayAction} className="mt-3"><ConfirmSubmit message="Undo the last change here? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
+      </section>
       <section className="card mb-6 p-5" id="mailing-address">
         <h2 className="mb-3 text-lg font-extrabold">Mailing Address for Promotional Emails</h2>
         <MailingAddressForm initial={String(settings.emailMailingAddress ?? "")} />
@@ -68,6 +88,8 @@ export default async function SettingsPage() {
         <h2 className="mb-3 text-lg font-extrabold">Sales Tax</h2>
         <SalesTaxForm initial={settings.salesTaxPercent} />
       </section>
+      <FeesTaxSection message={feesMsg} />
+      <PaymentMethodsSection />
       <p className="text-sm text-muted">
         Other settings now live with their topic: <a className="underline" href="/admin/phone/settings">Phone Settings</a>, <a className="underline" href="/admin/delivery-settings">Delivery Settings</a> and{" "}
         <a className="underline" href="/admin/holidays">Business Hours &amp; Holidays</a>.

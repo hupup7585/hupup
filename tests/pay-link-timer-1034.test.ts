@@ -38,7 +38,7 @@ async function order(holdMin = 10) {
 
 describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
   it("the Admin settings start at 5 / 3 / 2 uses / 1 minute warning / 5, button on (Abraham approved its words, 12:19 AM ET)", async () => {
-    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 5, buttonOn: true }); // on: words approved Nov 30, 12:19 AM ET
+    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 5, buttonOn: true, eachTime: false }); // item 60: once per link (as before) // on: words approved Nov 30, 12:19 AM ET
   });
 
   it("start paying resets to 5 minutes (never shorter), logged on the order", async () => {

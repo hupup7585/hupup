@@ -13,12 +13,12 @@ import { addDays } from "@/lib/dates";
  *    had different items). A Thursday to Sunday booking does not count as one of the Sundays. Delivery still has a
  *    minimum: $20 in Kiryas Joel, $30 in the nearby towns, $40 anywhere else in Orange County.
  */
-export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown };
+export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown };
 const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -39,7 +39,7 @@ const ADDONS = /^laser tag add-ons$/i;
 
 type Exec = { execute: typeof db.execute };
 /** `kind`: the category's type from Catalog > Item types (else worked out from its name), when known. */
-type Line = { id: number; productId: number; qty: number; unitPriceCents: number; category: string; name?: string; kind?: import("@/lib/item-types").CategoryKind };
+type Line = { id: number; productId: number; qty: number; unitPriceCents: number; category: string; name?: string; kind?: import("@/lib/item-types").CategoryKind; categoryId?: number | null };
 async function lines(exec: Exec, orderId: number): Promise<Line[]> {
   const r = await exec.execute(sql`
     SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, COALESCE(c.name, '') AS category, c.id AS category_id, p.name
@@ -51,7 +51,7 @@ async function lines(exec: Exec, orderId: number): Promise<Line[]> {
   const raw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'itemTypes' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
   const types = parseItemTypes(raw);
   const typed = (catId: unknown, name: string) => (catId != null && types.categories[String(catId)] ? categoryKind({ id: Number(catId), name }, types) : undefined);
-  return (r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; category: string; category_id: number | null; name: string }[]).map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), category: String(x.category), name: String(x.name ?? ""), kind: typed(x.category_id, String(x.category)) }));
+  return (r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; category: string; category_id: number | null; name: string }[]).map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), category: String(x.category), name: String(x.name ?? ""), kind: typed(x.category_id, String(x.category)), categoryId: x.category_id == null ? null : Number(x.category_id) }));
 }
 
 const RENTAL_KINDS = new Set(["jumping_balloon", "laser_tag", "laser_addons", "paddle_boat"]);
@@ -77,8 +77,21 @@ const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 
 export const isThuSun = (o: { eventDate: string; pickupDate: string }) => weekday(o.eventDate) === 4 && o.pickupDate === addDays(o.eventDate, 4);
 
 /** Thursday to Sunday: 1.5 times the rental, so the extra is half the rental items (a negative discount). */
-export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE): number {
-  return -halfOf(ls, ocean); // the rentals (and the ocean balls once decision 29 is approved)
+export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE, times = 1.5): number {
+  if (times === 1.5) return -halfOf(ls, ocean); // the rentals (and the ocean balls once decision 29 is approved)
+  // Item 49 (Abraham, Dec 2, 2026): Admin > Offers sets the times (thuSunTimes); each line rounded on its own
+  return -ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (times - 1)), 0);
+}
+
+/** Item 49: the Thursday to Sunday times from Admin (1 to 3; anything else = 1.5). */
+export function thuSunTimesOf(s: { thuSunTimes?: unknown }): number {
+  const n = Number(s.thuSunTimes);
+  return Number.isFinite(n) && n >= 1 && n <= 3 ? n : 1.5;
+}
+/** Item 49: how many Sundays in a row come before the free one (1 to 10; anything else = 3). */
+export function fourthSundayAfterOf(s: { fourthSundayAfter?: unknown }): number {
+  const n = Number(s.fourthSundayAfter);
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : 3;
 }
 
 /**
@@ -87,9 +100,12 @@ export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE): num
  * never more than this booking's rentals. A Sunday that was itself the free one does not count toward the next 3.
  * Returns 0 when it doesn't apply.
  */
-export async function fourthSundayDiscount(exec: Exec, o: { id: number; customerId: number | null; eventDate: string }, ls: Line[]): Promise<number> {
+export async function fourthSundayDiscount(exec: Exec, o: { id: number; customerId: number | null; eventDate: string }, ls: Line[], after?: number): Promise<number> {
   if (!o.customerId || weekday(o.eventDate) !== 0) return 0;
-  const prior = [21, 14, 7].map((n) => addDays(o.eventDate, -n));
+  // the phone's early check passes no count: read it here (the same setting)
+  if (after === undefined) after = fourthSundayAfterOf({ fourthSundayAfter: ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'fourthSundayAfter' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value });
+  // Item 49: Admin > Offers sets how many Sundays in a row (fourthSundayAfter, 3 = the 4th Sunday is free)
+  const prior = Array.from({ length: after }, (_, i) => (after - i) * 7).map((n) => addDays(o.eventDate, -n));
   const r = await exec.execute(sql`
     SELECT o.id, o.event_date::text AS event_date, o.pickup_date::text AS pickup_date, o.offer_note
     FROM orders o
@@ -213,11 +229,11 @@ export async function offerChoice(
   }
   // Q28 (Abraham, Dec 2, 2026, 12:08 AM): a booking already made as Thursday to Sunday keeps its price when the Owner
   // later turns the option off (or a later setting would block it); only new bookings follow the switch
-  if (!price && o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines), note: OFFER_NOTES.thuSun };
+  if (!price && o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s)), note: OFFER_NOTES.thuSun };
   // Chanukah and Chol Hamoed: no other discounts; the laser every 3rd pack stays on (Q30 rule 2)
   if (!price && noPromosOn(o.eventDate, s as never)) return plain(0, null, laserKeys);
   // Thursday to Sunday is its own price (1.5 times)
-  if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines), note: OFFER_NOTES.thuSun };
+  if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s)), note: OFFER_NOTES.thuSun };
 
   // The money-off discounts, each worked out on the full catalog prices (Abraham, Nov 26, 2026)
   const { discountCents, discountNote } = await import("@/lib/customer-discounts");
@@ -226,7 +242,7 @@ export async function offerChoice(
   const rentalsFull = full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const money: Partial<Record<DiscountKey, { cents: number; note: string }>> = {};
   if (cd) money.personal = { cents: discountCents(cd, full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0)), note: discountNote(cd) };
-  if (on(s.offerFourthSundayOn)) money.fourthSunday = { cents: await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full), note: OFFER_NOTES.fourthSunday };
+  if (on(s.offerFourthSundayOn)) money.fourthSunday = { cents: await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full, fourthSundayAfterOf(s as never)), note: OFFER_NOTES.fourthSunday };
   const { parseCombine, bestGroup } = await import("@/lib/discount-combine");
   const cfg = parseCombine((s as { discountCombine?: unknown }).discountCombine, s.offersStacking);
   // the order of the choices decides a tie: the laser price stays (as before), then the personal discount, then the 4th Sunday
@@ -240,9 +256,48 @@ export async function offerChoice(
   // the laser pack stays with a booking's own price as before: the phone says it (question for Abraham)
   const best = bestGroup(cfg, options, value, price?.key, ["laserPack"]);
   // the lines keep the laser price, so the result is what the group saves beyond it
-  const discount = value(best.keys) - half.cents;
-  const notes = [price?.note, ...(["personal", "fourthSunday"] as const).filter((k) => best.keys.includes(k)).map((k) => money[k]!.note)].filter((x): x is string => Boolean(x));
-  return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys], leftOut: best.leftOut };
+  let discount = value(best.keys) - half.cents;
+  let moneyKeys = (["personal", "fourthSunday"] as const).filter((k) => best.keys.includes(k));
+  const leftOut = [...best.leftOut];
+  const own: string[] = [];
+  // Item 49 (Abraham, Dec 2, 2026): the Owner's own offers from Admin > Offers, in list order (priority). Combine Yes:
+  // added on top. Combine No: it competes with the money-off discounts above; the bigger saving wins (a tie keeps
+  // what is there). A times-the-price offer above 1 is an extra and always applies. Empty list: nothing changes.
+  // Item 50: the discount rules from Admin > Discounts work the same way, after the offers (for everyone, a first
+  // booking, or a school or organization's phone numbers)
+  const { parseOffers, offerCents, whoMatches } = await import("@/lib/custom-offers");
+  const list = [...parseOffers((s as { customOffers?: unknown }).customOffers), ...parseOffers((s as { discountRules?: unknown }).discountRules)];
+  if (list.length) {
+    const { guessCategoryKind } = await import("@/lib/item-types");
+    const rent = full.filter(isRental).map((l) => ({ ...l, kind: l.kind ?? guessCategoryKind(l.category) }));
+    const who = list.some((x) => x.who && x.who !== "everyone") ? await whoContext(exec, o) : { firstBooking: false, phone: null };
+    const hits = list.filter((x) => whoMatches(x, who)).map((x) => ({ x, cents: offerCents(x, o.eventDate, rent, rentalsFull) })).filter((h) => h.cents !== 0);
+    let alone: (typeof hits)[number] | null = null;
+    for (const h of hits) if (h.cents > 0 && !h.x.combine && (!alone || h.cents > alone.cents)) alone = h;
+    const moneyOnly = moneyKeys.length ? value(best.keys) - value(best.keys.filter((k) => !moneyKeys.includes(k as never))) : 0;
+    if (alone && alone.cents > moneyOnly) {
+      discount += alone.cents - moneyOnly;
+      leftOut.push(...moneyKeys);
+      moneyKeys = [];
+      own.push(alone.x.name);
+    }
+    for (const h of hits) if (h.cents < 0 || h.x.combine) {
+      discount += h.cents;
+      own.push(h.x.name);
+    }
+    // never more money off than the rentals cost
+    discount = Math.min(discount, Math.max(0, rentalsFull - half.cents) + (price ? Math.max(0, price.adj(ls)) : 0));
+  }
+  const notes = [price?.note, ...moneyKeys.map((k) => money[k]!.note), ...own].filter((x): x is string => Boolean(x));
+  return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys.filter((k) => k === "laserPack" || moneyKeys.includes(k as never))], leftOut };
+}
+
+/** Item 50: is this the customer's first booking, and their phone (for a school or organization's discount). */
+async function whoContext(exec: Exec, o: { id: number; customerId: number | null }): Promise<{ firstBooking: boolean; phone: string | null }> {
+  if (!o.customerId) return { firstBooking: true, phone: null };
+  const c = (await exec.execute(sql`SELECT phone FROM customers WHERE id = ${o.customerId} LIMIT 1`)).rows[0] as { phone?: string | null } | undefined;
+  const n = (await exec.execute(sql`SELECT count(*)::int AS n FROM orders WHERE customer_id = ${o.customerId} AND id <> ${o.id} AND status IN ('CONFIRMED', 'DELIVERED', 'PICKED_UP')`)).rows[0] as { n?: number } | undefined;
+  return { firstBooking: Number(n?.n ?? 0) === 0, phone: c?.phone ?? null };
 }
 
 /** What the laser third-set half price takes off these lines, and each laser line's price without it. */
@@ -252,7 +307,7 @@ async function laserHalfSaving(exec: Exec, ls: Line[]): Promise<{ cents: number;
   const r = await exec.execute(sql`SELECT id, name, price_cents FROM products WHERE id IN (${sql.join(laser.map((l) => sql`${l.productId}`), sql`, `)})`);
   const cat = new Map((r.rows as { id: number; name: string; price_cents: number }[]).map((x) => [Number(x.id), { name: String(x.name), price: Number(x.price_cents) }]));
   const { laserAddonPrices } = await import("@/lib/orders");
-  const full = await laserAddonPrices(exec, laser.map((l) => ({ key: l.id, name: cat.get(l.productId)?.name ?? l.name ?? "", cat: l.category, priceCents: cat.get(l.productId)?.price ?? l.unitPriceCents })), false);
+  const full = await laserAddonPrices(exec, laser.map((l) => ({ key: l.id, name: cat.get(l.productId)?.name ?? l.name ?? "", cat: l.category, priceCents: cat.get(l.productId)?.price ?? l.unitPriceCents, productId: l.productId })), false);
   let cents = 0;
   for (const l of laser) {
     const f = full.get(l.id);

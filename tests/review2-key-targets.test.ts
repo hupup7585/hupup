@@ -29,7 +29,7 @@ describe("bad key targets are refused, in plain words", () => {
     expect(brokenKeys(e, t)).toEqual([{ screen: "cats", key: "7", problem: expect.stringContaining("Old slide") }]);
   });
   it("checked when saving a key, again at publish, and listed on the screen page", () => {
-    expect(readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8")).toContain("keyTargetProblem(action, await loadKeyTargets())");
+    expect(readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8")).toContain("keyTargetProblem(action, { ...(await loadKeyTargets()), ownScreens: new Set(Object.keys((await editingEditor()).own ?? {})) })"); // + the Owner's own screens (new plan 9C item 19)
     expect(readFileSync("src/lib/screen-drafts.ts", "utf8")).toContain("brokenKeys(draft as never, targets)");
     expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("data-broken-keys");
   });

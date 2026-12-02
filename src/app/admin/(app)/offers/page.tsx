@@ -2,7 +2,14 @@ import { trustedMsg } from "@/lib/url-message";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
-import { saveHolidayRentalsAction, saveMutzePriceAction, saveOffersAction, saveOffersIntroAction } from "./actions";
+import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOwnOfferAction, undoOffersAction } from "./actions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import Link from "next/link";
+import { asc } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOffers } from "@/lib/custom-offers";
+import OfferList from "./OfferList";
+import { canUndoPage } from "@/lib/page-undo";
 import Segmented from "@/components/Segmented";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
@@ -10,6 +17,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   await requireOwner();
   const sp = await searchParams;
   const settings = await getSettings();
+  const own = parseOffers(settings.customOffers);
+  const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.name));
+  const canUndo = await canUndoPage(OFFERS_PAGE_KEYS);
+  const cur = settings as Record<string, unknown>;
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Offers</h1>
@@ -22,6 +33,29 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <div className="flex items-start gap-2"><Segmented name="offerFourthSundayOn" defaultOn={Boolean(settings.offerFourthSundayOn)} ariaLabel="4th Sunday free" /> <span><b>4th Sunday free.</b> After 3 Sundays in a row, the 4th Sunday&rsquo;s rental is free (the cheapest item). Delivery on the 4th Sunday is the same as any day (one charge per order, Delivery settings; Abraham, Nov 27, 2026: not doubled). Thursday to Sunday bookings don&rsquo;t count as Sundays.</span></div>
           <button className="btn-dark mt-1 w-fit">Save Offers</button>
         </form>
+      </section>
+      {/* New plan item 49 (Abraham, Dec 2, 2026): every number of the current offers */}
+      <section className="card mb-5 p-5" data-offer-numbers>
+        <h2 className="text-xl font-black">Numbers of These Offers</h2>
+        <p className="mb-3 mt-1 text-sm text-muted">Each box shows the number used now. A blank box keeps it. Changes apply to new bookings; an order that is changed later is priced again with the numbers set then.</p>
+        <form action={saveOfferNumbersAction} className="grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="label">Thursday to Sunday: Times the Rental</span><input name="thuSunTimes" inputMode="decimal" defaultValue={String(cur.thuSunTimes ?? "1.5")} className="input" /><span className="text-xs text-muted">A Thursday to Sunday booking costs this many times the day price (1 to 3; now {String(cur.thuSunTimes ?? "1.5")}). The phone line and the order note still say &ldquo;one and a half&rdquo;: new words wait for Abraham&rsquo;s OK.</span></label>
+          <label className="block"><span className="label">Free Sunday: After This Many Sundays in a Row</span><input name="fourthSundayAfter" inputMode="numeric" defaultValue={String(cur.fourthSundayAfter ?? "3")} className="input" /><span className="text-xs text-muted">After this many Sundays in a row booked and paid, the next Sunday&rsquo;s rental is free (1 to 10; 3 = the 4th Sunday). The offer&rsquo;s name and phone line still say &ldquo;4th Sunday&rdquo;.</span></label>
+          <label className="block"><span className="label">Laser Tag: Every Nth Pack Is Discounted</span><input name="laserPackEvery" inputMode="numeric" defaultValue={String(cur.laserPackEvery ?? "3")} className="input" /><span className="text-xs text-muted">Every this-many-th gun pack on a booking is discounted (2 to 20; 3 = the 3rd, 6th, 9th).</span></label>
+          <label className="block"><span className="label">Laser Tag: Percent off That Pack</span><input name="laserPackPercent" inputMode="decimal" defaultValue={String(cur.laserPackPercent ?? "50")} className="input" /><span className="text-xs text-muted">How much that pack is discounted (1 to 100; 50 = half price).</span></label>
+          <p className="text-sm text-muted sm:col-span-2">Whether these three combine with other discounts is set on <Link href="/admin/owner-settings/discount-combine" className="font-semibold text-navy underline">Discount Combining</Link>. They are price rules worked out in a fixed order, so they keep their place; turning one off keeps its numbers.</p>
+          <div className="sm:col-span-2"><button className="btn-dark w-fit">Save Numbers</button></div>
+        </form>
+      </section>
+      {/* New plan item 49: the Owner's own offers, built from blocks */}
+      <section className="card mb-5 p-5" data-own-offers>
+        <h2 className="text-xl font-black">Your Own Offers</h2>
+        <p className="mb-3 mt-1 text-sm text-muted">Build an offer from blocks: which items, which days or dates, how much off (percent, dollars or times the price), every item or only every Nth one, and a minimum order. The list order is the priority: on a tie the higher one wins. An offer the blocks can&rsquo;t say is saved as &ldquo;{NEEDS_CLAUDE}&rdquo; and does not apply until Claude connects it. Offers never apply in Chanukah and Chol Hamoed weeks while that switch is on. The offer&rsquo;s name shows on the order, receipt and invoice.</p>
+        <OfferList entries={own} cats={cats} saveAction={saveOwnOfferAction} commandAction={ownOfferCommandAction} noun="offer" emptyText="No offers of your own yet. Prices are exactly as before." />
+      </section>
+      <section className="mb-5" data-offers-undo>
+        <form action={undoOffersAction}><ConfirmSubmit message="Undo the last change on this page? What was there before it comes back now. Press again later to step back further." className={`font-semibold underline ${canUndo ? "text-navy" : "text-muted"}`}>Undo the Last Change</ConfirmSubmit></form>
+        <p className="text-xs text-muted">Every change here is saved in <Link href="/admin/activity" className="underline">Activity</Link>.</p>
       </section>
       {/* The intro line above, editable (Abraham, Nov 26, 2026) */}
       <details className="mb-5" data-offers-intro-edit>
@@ -81,3 +115,4 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
     </div>
   );
 }
+

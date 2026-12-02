@@ -25,6 +25,12 @@ export function describeTwiml(xml: string): PreviewStep[] {
     const [, tag, attrs, , inner = ""] = m;
     if (tag === "Say") out.push({ kind: "voice", text: `Computer voice: "${unescape(inner)}"` });
     else if (tag === "Play" && /pause-500ms/.test(inner)) out.push({ kind: "pause", text: "Half-second pause" });
+    // Phone Line's 9A item 7 (Dec 2, 2026): every pause length as a silent clip (the fixed files or /api/voice-audio/silence/<ms>)
+    else if (tag === "Play" && /pause-(\d+)ms|\/voice-audio\/silence\/(\d+)/.test(inner)) {
+      const m = inner.match(/pause-(\d+)ms|\/voice-audio\/silence\/(\d+)/)!;
+      const ms = Number(m[1] ?? m[2]);
+      out.push({ kind: "pause", text: ms === 750 ? "Three-quarter-second pause" : ms === 1000 ? "One-second pause" : `Pause of ${ms / 1000} seconds` });
+    }
     else if (tag === "Play") out.push({ kind: "recording", text: `Recording: ${unescape(inner).replace(/^.*\//, "").split("?")[0]}` });
     else if (tag === "Gather") {
       const t = attr(attrs, "timeout");

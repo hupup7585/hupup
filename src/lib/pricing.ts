@@ -1,4 +1,5 @@
 import type { Settings } from "@/lib/settings";
+import { taxPercentFor } from "@/lib/fees-tax";
 
 /**
  * Checkout pricing (Abram, 2026-11-05):
@@ -49,10 +50,15 @@ export function computeTotals(subtotalCents: number, zone: Zone, s: Pick<Setting
   return { subtotalCents, deliveryFeeCents, taxCents, totalCents: subtotalCents + deliveryFeeCents + taxCents, taxPercent: s.salesTaxPercent, zone };
 }
 
+/** Item 51: settings with the per-zone tax rates (General settings > Fees and Tax). */
+type TaxSettings = Pick<Settings, "salesTaxPercent"> & { taxRatesByZone?: unknown };
+
 /** Totals with a known delivery fee (from the price map, or quoted by staff). */
-export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: Pick<Settings, "salesTaxPercent">): Totals {
-  const taxCents = taxOn(subtotalCents + deliveryFeeCents, s.salesTaxPercent);
-  return { subtotalCents, deliveryFeeCents, taxCents, totalCents: subtotalCents + deliveryFeeCents + taxCents, taxPercent: s.salesTaxPercent, zone };
+export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: TaxSettings): Totals {
+  // the delivery zone's own rate when the Owner set one, else the business-wide rate (as before)
+  const pct = taxPercentFor(zone, s);
+  const taxCents = taxOn(subtotalCents + deliveryFeeCents, pct);
+  return { subtotalCents, deliveryFeeCents, taxCents, totalCents: subtotalCents + deliveryFeeCents + taxCents, taxPercent: pct, zone };
 }
 
 /** Items + delivery (by the price map) + tax. Null = no price: outside every zone (we don't deliver there) or not found (ask for the address again). Never set by hand. */

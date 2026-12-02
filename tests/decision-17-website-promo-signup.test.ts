@@ -19,7 +19,7 @@ vi.mock("@/lib/twilio-client", () => ({
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 import { promosThisYear, sendMessage } from "@/lib/sms";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -62,7 +62,7 @@ describe("decision 17: website promotions sign-up", () => {
 
   it("promotions box: signed up right away, one confirmation text with his exact words, no YES request", async () => {
     h.sent.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455551701", marketing: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455551701", marketing: "on" }), h.sent);
     expect(r).toMatchObject({ ok: true, promo: true });
     expect(h.sent).toEqual([{ to: "+18455551701", body: EXACT }]); // the text Twilio is given keeps every line break
     expect(h.sent[0].body.split("\n\n")).toHaveLength(4);
@@ -75,7 +75,7 @@ describe("decision 17: website promotions sign-up", () => {
 
   it("both boxes: one text for each program, the promotions one in his exact words", async () => {
     h.sent.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455551702", marketing: "on", transactional: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455551702", marketing: "on", transactional: "on" }), h.sent);
     expect(r).toMatchObject({ ok: true, orders: true, promo: true });
     expect(h.sent).toHaveLength(2);
     expect(h.sent.filter((s) => s.body === EXACT)).toHaveLength(1);
