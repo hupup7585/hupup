@@ -89,7 +89,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   const s0 = await getSettings();
-  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
+  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   // Offers first (the customer is on the order now): the rentals total after the one offer (Nov 17, 2026)
   const { refreshOrderTotals } = await import("@/lib/orders");
   await refreshOrderTotals(orderId);
@@ -164,7 +164,7 @@ export type BookingQuote = {
 export async function quoteBooking(input: { items: { productId: number; qty: number }[]; eventDate: string; thuSun: boolean; phone: string | null; address: string | null; taxExempt?: boolean }): Promise<BookingQuote> {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): the live total has no sales tax, the same as the saved order
   const s0 = await getSettings();
-  const s = input.taxExempt ? { ...s0, salesTaxPercent: "0" } : s0;
+  const s = input.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   const { inArray, sql } = await import("drizzle-orm");
   const items = input.items.filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId); // the saved order's line order
   const ids = items.map((i) => i.productId);

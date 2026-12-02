@@ -56,7 +56,9 @@ export async function repriceTax(orderId: number) {
   const { taxOn } = await import("@/lib/pricing");
   const { getSettings } = await import("@/lib/settings");
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
-  const rate = o.taxExempt ? "0" : String((await getSettings()).salesTaxPercent);
+  // item 51: the delivery zone's own rate when the Owner set one
+  const { taxPercentFor } = await import("@/lib/fees-tax");
+  const rate = o.taxExempt ? "0" : taxPercentFor(o.deliveryZone, await getSettings());
   const sub = o.subtotalCents;
   const fee = o.deliveryFeeCents ?? 0;
   const tax = taxOn(sub + fee, rate);

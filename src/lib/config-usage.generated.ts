@@ -359,13 +359,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "salesTaxPercent": [
   "app/admin/(app)/quote-calc-actions.ts",
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
+  "lib/fees-tax.ts",
   "lib/order-pricing.ts",
   "lib/order-services.ts",
-  "lib/pricing.ts",
-  "lib/tax-exempt.ts"
+  "lib/pricing.ts"
  ],
  "zoneKjPlaces": [
   "app/admin/(app)/delivery-settings/page.tsx",
@@ -537,6 +538,33 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offer-list-admin.ts",
   "lib/offers.ts"
  ],
+ "deliveryPromoKjCents": [
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "lib/fees-tax.ts"
+ ],
+ "deliveryPromoAreaCents": [
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "lib/fees-tax.ts"
+ ],
+ "deliveryPromoOutsideCents": [
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "lib/fees-tax.ts"
+ ],
+ "taxRatesByZone": [
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "lib/fees-tax.ts",
+  "lib/order-pricing.ts",
+  "lib/pricing.ts"
+ ],
+ "addedFees": [
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "lib/fees-tax.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -621,6 +649,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryAreas": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
   "lib/delivery-areas.ts"
  ],
  "achirdWholeLine": [
