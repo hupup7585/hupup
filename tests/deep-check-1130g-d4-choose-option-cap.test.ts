@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 
 /* Deep check Nov 30, 2026 17:58 D4 (Z26 leftover): "Choose this option" on a payment link refused for Shabbos, chosen
    inside the one hour after Shabbos, held the items for the full link hold: past {end}. Now never past {end}. */
@@ -13,6 +13,8 @@ import { db, schema } from "@/lib/db";
 import { holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
 import { erevCandleLighting } from "@/lib/jewish-calendar";
 import { chooseLinkOption, removedWithOptions } from "@/lib/late-payment";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const min = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 

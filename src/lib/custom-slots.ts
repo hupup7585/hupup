@@ -15,7 +15,7 @@ const SETTING = "customRecordingSlots";
 
 export const SLOT_GROUPS = ["Streets", "Towns", "Zip codes", "Unit numbers", "Number words", "Letters", "Address steps", "Box lines", "Other"] as const;
 
-export type CustomSlot = { key: string; label: string; group: string; text: string; lookup: string; plays: string };
+export type CustomSlot = { key: string; label: string; group: string; text: string; lookup: string; plays: string; retired?: string };
 
 /** The slot key live joining looks for, from the group and the lookup key. Null = the lookup key does not fit. */
 export function slotKeyFor(group: string, lookup: string): string | null {
@@ -43,7 +43,8 @@ export function slotKeyFor(group: string, lookup: string): string | null {
   }
 }
 
-async function readList(): Promise<CustomSlot[]> {
+/** Every stored slot, retired ones too (new plan 3F item 9: a retired slot is kept, with its recordings, as "Not used"). */
+async function readAll(): Promise<CustomSlot[]> {
   try {
     const [row] = await db.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, SETTING)).limit(1);
     return Array.isArray(row?.value) ? (row!.value as CustomSlot[]).filter((x) => x && x.key && x.text) : [];
@@ -52,11 +53,24 @@ async function readList(): Promise<CustomSlot[]> {
   }
 }
 
+/** The slots in use: retired slots never play and are not offered on the screens. */
+async function readList(): Promise<CustomSlot[]> {
+  return (await readAll()).filter((x) => !x.retired);
+}
+
+/** Saves the slots in use; retired slots stay stored after them unless a slot in use took their key back. */
 async function writeList(list: CustomSlot[], userId: number | null) {
+  const keys = new Set(list.map((x) => x.key));
+  const value = [...list, ...(await readAll()).filter((x) => x.retired && !keys.has(x.key))];
   await db
     .insert(schema.appSettings)
-    .values({ key: SETTING, value: list, updatedAt: new Date(), updatedBy: userId })
-    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value: list, updatedAt: new Date(), updatedBy: userId } });
+    .values({ key: SETTING, value, updatedAt: new Date(), updatedBy: userId })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: new Date(), updatedBy: userId } });
+}
+
+/** Retired slots (shown as "Not used" in the Recordings library, with their recordings). */
+export async function retiredCustomSlots(): Promise<CustomSlot[]> {
+  return (await readAll()).filter((x) => x.retired);
 }
 
 export async function customSlotList(): Promise<CustomSlot[]> {
@@ -67,7 +81,8 @@ export async function customSlots(): Promise<Slot[]> {
   return (await readList()).map((x) => ({ key: x.key, kind: "line" as const, group: x.group, label: x.label, text: x.text }));
 }
 
-export type NewSlot = { name: string; group: string; text: string; lookup: string; plays?: string };
+/** allowContraction (new plan 3B item 2): the Owner's override for an approved exception (for example the approved cart-empty line). */
+export type NewSlot = { name: string; group: string; text: string; lookup: string; plays?: string; allowContraction?: boolean };
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -80,7 +95,7 @@ function check(input: NewSlot, existing: { key: string; group: string }[]): { ok
   const plays = clean(input.plays ?? "");
   if (!name || !group || !text || !lookup) return { ok: false, message: "Fill in the slot name, the group, the exact text and the lookup key." };
   if (name.length > 120 || group.length > 60 || text.length > 1200 || lookup.length > 120 || plays.length > 200) return { ok: false, message: "Something is too long. Keep the name under 120 letters and the text under 1,200." };
-  if (hasContraction(text)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  if (hasContraction(text) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
   const key = slotKeyFor(group, lookup);
   if (!key) return { ok: false, message: `The lookup key "${lookup}" does not fit the group ${group} (for example: a street's spoken name, zip 10930, unit 301, number 25, letter A).` };
   const dup = existing.find((e) => e.key === key);
@@ -127,7 +142,31 @@ export async function renameCustomSlot(key: string, name: string, userId: number
 /** Owner only (checked by the caller), after the Are you sure check. The recordings stay in the history. */
 export async function deleteCustomSlot(key: string, userId: number | null): Promise<{ ok: boolean; message: string }> {
   const list = await readList();
-  if (!list.some((x) => x.key === key)) return { ok: false, message: "Only slots added in Admin can be deleted." };
-  await writeList(list.filter((x) => x.key !== key), userId);
-  return { ok: true, message: "Deleted" };
+  const slot = list.find((x) => x.key === key);
+  if (!slot) return { ok: false, message: "Only slots added in Admin can be retired." };
+  // New plan 3F item 9: never deleted; the slot is kept as "Not used" with its recordings, and stops playing
+  const all = (await readAll()).map((x) => (x.key === key ? { ...x, retired: new Date().toISOString() } : x));
+  await db
+    .insert(schema.appSettings)
+    .values({ key: SETTING, value: all, updatedAt: new Date(), updatedBy: userId })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value: all, updatedAt: new Date(), updatedBy: userId } });
+  return { ok: true, message: "Retired (kept as Not used, with its recordings)" };
+}
+
+/**
+ * Change a slot's exact words (new plan 3F item 4, Dec 2, 2026). Its confirmation was for the old words, so it goes
+ * back to Waiting for Abraham by itself (the confirmed text no longer matches). Owner only (checked by the caller); the
+ * caller also refuses a slot that a phone screen uses, so callers never hear new words before they are approved.
+ */
+export async function setCustomSlotText(key: string, text: string, userId: number | null): Promise<{ ok: boolean; message: string }> {
+  const t = clean(text);
+  if (!t || t.length > 1200) return { ok: false, message: "Type the exact words, under 1,200 letters." };
+  if (hasContraction(t)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  const list = await readList();
+  const s = list.find((x) => x.key === key);
+  if (!s) return { ok: false, message: "Only slots added in Admin can have their words changed here." };
+  if (s.text === t) return { ok: true, message: "Saved" };
+  s.text = t;
+  await writeList(list, userId);
+  return { ok: true, message: "Saved. The new words wait for Abraham's confirm before Hark records them." };
 }

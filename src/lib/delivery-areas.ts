@@ -1,4 +1,5 @@
 import { db, schema } from "@/lib/db";
+import { promoCents } from "@/lib/fees-tax";
 import { eq } from "drizzle-orm";
 import { applyZoneList, countiesOf, countyCodeOf, lineMetersOf, mapKmlUrl } from "@/lib/delivery-zone-list";
 
@@ -81,7 +82,7 @@ export const isLocalArea = (a: DeliveryArea) => (a.group ? a.group === "kj" : /^
 export const RULE_CENTS = { local: 1000, area: 1500, outside: 2000 } as const;
 
 /** The Owner's zone prices (Admin, Delivery settings), with Abraham's rule as the default. */
-export type ZonePrices = { deliveryFeeKjCents?: string; deliveryFeeAreaCents?: string; deliveryFeeOutsideCents?: string; deliveryPromoOn?: boolean | string; deliveryPromoStart?: string; deliveryPromoEnd?: string };
+export type ZonePrices = { deliveryFeeKjCents?: string; deliveryFeeAreaCents?: string; deliveryFeeOutsideCents?: string; deliveryPromoOn?: boolean | string; deliveryPromoStart?: string; deliveryPromoEnd?: string } & import("@/lib/fees-tax").PromoPrices;
 /** Free delivery promo prices (Abraham, Nov 17, 2026): KJ free, nearby towns $10; the $20 zone is unchanged. */
 export const PROMO_CENTS = { local: 0, area: 1000 } as const;
 
@@ -101,7 +102,11 @@ export function deliveryPromoActive(s: ZonePrices, when: Date | string = new Dat
 
 /** The delivery fee for a zone: the Owner's prices, or the promo price while the promo is on. */
 export function zoneFee(kind: "local" | "area" | "outside", s: ZonePrices = {}, now: Date | string = new Date()): number {
-  if (kind !== "outside" && deliveryPromoActive(s, now)) return PROMO_CENTS[kind];
+  // Item 51 (Abraham, Dec 2, 2026): the promo price per zone from General settings > Fees and Tax (defaults: PROMO_CENTS)
+  if (deliveryPromoActive(s, now)) {
+    const p = promoCents(kind, s);
+    if (p !== null) return p;
+  }
   if (kind === "local") return cents(s.deliveryFeeKjCents, RULE_CENTS.local);
   if (kind === "area") return cents(s.deliveryFeeAreaCents, RULE_CENTS.area);
   return cents(s.deliveryFeeOutsideCents, RULE_CENTS.outside);

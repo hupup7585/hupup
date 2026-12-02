@@ -8,7 +8,9 @@ import { orderNumber } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { dualDateTime } from "@/lib/dual-date";
-import { savePhonePayAction } from "./actions";
+import { savePayHoldAction, savePhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
+import { FAIL_EMAILS, LOCKED_EMAILS, LOCKED_LOOKUP_RULES, blockHoursOf, failEmailOn } from "@/lib/phonepay-safety";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
 import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
 import PayMusicWarning from "@/components/PayMusicWarning";
@@ -26,10 +28,13 @@ const NOTE: Record<string, string> = {
 };
 
 /** Owner only (Abraham, Nov 14, 2026): callers pay by card through Sola's free PhonePay line. No card data, ever. */
-export default async function PhonePayPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string }> }) {
+export default async function PhonePayPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string; safe?: string; safes?: string; safeErr?: string; safeErrs?: string }> }) {
   await requireOwner();
-  const { m: rawM, ms } = await searchParams;
+  const sp = await searchParams;
+  const { m: rawM, ms } = sp;
   const m = trustedMsg(rawM, ms);
+  const safeOk = trustedMsg(sp.safe, sp.safes);
+  const safeErr = trustedMsg(sp.safeErr, sp.safeErrs);
   const [s, attempts] = await Promise.all([getSettings(), recentAttempts(20)]);
   const ready = {
     pin: Boolean(process.env.SOLA_PHONEPAY_PIN),
@@ -80,7 +85,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           <label className="block"><span className="label">Backup Number (Used If the First Does Not Answer)</span><input name="backup" type="tel" inputMode="tel" defaultValue={formatPhone(s.solaPhonePayBackup)} className="input" placeholder="(844) 422-7356" /></label>
           <label className="block" data-phonepay-limits><span className="label">Card Tries per Call</span><input name="triesPerCall" type="number" min={1} max={20} defaultValue={String(s.phonePayTriesPerCall)} className="input" /></label>
           <label className="block">
-            <span className="label">Calls with card tries per caller number in 24 hours, then card by phone is blocked</span>
+            <span className="label">Calls with card tries per caller number in {blockHoursOf(s as never)} hours, then card by phone is blocked</span>
             <input name="callsPerDay" type="number" min={1} max={20} defaultValue={String(s.phonePayCallsPerDay)} className="input" />
             <span className="mt-1 block text-xs text-muted">Blocked numbers are on <a className="underline" href="/admin/phone/card-blocks">Card Blocks</a>, where staff can unlock them.</span>
           </label>
@@ -119,6 +124,69 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
         {s.sensitiveSwitchGuard && !s.solaPhonePayOn && <SwitchConfirm sw="solaPhonePayOn" label={SENSITIVE_SWITCHES.solaPhonePayOn.label} phrase={SENSITIVE_SWITCHES.solaPhonePayOn.phrase} />}
         {s.sensitiveSwitchGuard && s.solaPhonePayOn && s.phoneCardProvider !== "stripe" && <SwitchConfirm sw="stripeProvider" label={SENSITIVE_SWITCHES.stripeProvider.label} phrase={SENSITIVE_SWITCHES.stripeProvider.phrase} />}
         <button className="btn-dark w-fit">Save</button>
+      </form>
+
+      <section id="safety" className="card mb-5 p-5" data-phonepay-safety>
+        <h2 className="mb-1 text-lg font-bold">Card by Phone Safety</h2>
+        <p className="mb-3 text-sm text-muted">Choose which failed card tries email you, and how far back the card block counts. With nothing changed, every email goes and the block counts 24 hours, as before.</p>
+        {safeOk && <p className="mb-3 text-sm font-semibold text-[#13895C]" data-safety-message>{safeOk}</p>}
+        {safeErr && <p className="mb-3 text-sm font-semibold text-[#C83A2F]" data-safety-message>{safeErr}</p>}
+        <form action={savePhonePaySafetyAction} className="grid gap-4">
+          <label className="block max-w-sm">
+            <span className="label">Card Block Window, in Hours</span>
+            <input name="blockHours" type="number" min={1} max={168} defaultValue={String(blockHoursOf(s as never))} className="input" />
+            <span className="mt-1 block text-xs text-muted">Calls with card tries from one caller number are counted over this many hours; at the limit above, card by phone is blocked for that number. 24 is one day (as before); 168 is one week.</span>
+          </label>
+          <fieldset className="grid gap-3">
+            <legend className="label">Emails to You When a Card Try Fails</legend>
+            {FAIL_EMAILS.map((e) => (
+              <div key={e.key} className="flex items-start gap-2" data-fail-email={e.key}>
+                <Segmented name={`email_${e.key}`} defaultOn={failEmailOn(s as never, e.key)} ariaLabel={e.label} />
+                <span><b>{e.label}.</b> <span className="text-sm text-muted">{e.help}</span></span>
+              </div>
+            ))}
+          </fieldset>
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoPhonePaySafetyAction} className="mt-3"><ConfirmSubmit message="Undo the last change here? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
+        <div className="mt-4 border-t border-line pt-4 text-sm" data-phonepay-locked>
+          <p className="font-semibold">Locked: Always Emailed</p>
+          <p className="text-muted">These always go, because a charge may have been taken and you need to know.</p>
+          <ul className="mb-3 mt-1 list-disc pl-5">{LOCKED_EMAILS.map((x) => <li key={x}>{x}</li>)}</ul>
+          <p className="font-semibold">Locked: How a Payment Is Found in Sola</p>
+          <p className="text-muted">These rules protect your money and the customer&rsquo;s card, so they cannot be changed here. Ask Claude if one needs to change.</p>
+          <ul className="mt-1 list-disc pl-5">{LOCKED_LOOKUP_RULES.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      </section>
+
+      {/* New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line, and its two waits */}
+      <form action={savePayHoldAction} className="card mb-5 grid gap-4 p-5" id="pay-hold" data-pay-hold-form>
+        <h2 className="text-lg font-bold">Hold Line Before the Payment Line</h2>
+        <div className="flex items-start gap-3">
+          <Segmented name="holdLineOn" defaultOn={s.phonePayHoldLineOn !== false} ariaLabel="Hold line before the payment line" />
+          <span className="text-sm text-muted">On (default): the caller hears the hold line below while the payment line is called. Off: no line; the music, or the payment line, starts at once.</span>
+        </div>
+        <label className="block">
+          <span className="label">Which Recording</span>
+          <input name="holdLine" defaultValue={String(s.phonePayHoldLine || "pay_hold_secure")} className="input font-mono" />
+          <span className="mt-1 block text-xs text-muted">A recording slot name from Hotline prompts. Default: pay_hold_secure.</span>
+        </label>
+        <label className="block">
+          <span className="label">Longest Wait for the Hold Line, in Seconds</span>
+          <input name="holdMaxWait" type="number" min={10} max={120} defaultValue={String(s.phonePayHoldMaxWait)} className="input" />
+          <span className="mt-1 block text-xs text-muted">With music for the payment line: when Sola is ready first, it waits for the hold line to finish, at most this long. Default 60.</span>
+        </label>
+        <label className="block">
+          <span className="label">Wait Before Calling Sola Again, in Seconds</span>
+          <input name="retryWait" type="number" min={1} max={15} defaultValue={String(s.phonePayRetryWaitSeconds)} className="input" />
+          <span className="mt-1 block text-xs text-muted">Before a second call to the payment line (another try, or Sola dropped the call). Sola can drop a call made right after the last one. Default 3.</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-dark w-fit">Save</button>
+        </div>
+      </form>
+      <form action={undoPayHoldAction} className="-mt-3 mb-5">
+        <ConfirmSubmit message="Undo the last change to the hold line settings?" className="btn-ghost px-3 py-1 text-sm" data-pay-hold-undo>Undo Last Change (Hold Line)</ConfirmSubmit>
       </form>
 
       <section className="card p-5" data-phonepay-attempts>

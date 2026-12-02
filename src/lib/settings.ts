@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
+import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
@@ -10,6 +11,8 @@ export const SETTING_DEFAULTS = {
   smsForwardEnabled: true,
   /** Voicemail text alerts also carry the MP3 as an MMS (Abraham turned it on, Nov 10, 2026; sends once Twilio texting works). */
   voicemailMms: true,
+  /** New plan 9C item 20 (Abraham, Dec 2, 2026): voicemail box choices (JSON, src/lib/vm-box-rules.ts); blank = today */
+  vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
@@ -103,6 +106,8 @@ export const SETTING_DEFAULTS = {
   catalogEmailSubjectText: "",
   catalogEmailBodyText: "",
   musicPayConnect: "",
+  /** New plan 9B (Abraham, Dec 2, 2026): each music place's rules (JSON, src/lib/music-places.ts); blank = today's behavior */
+  musicPlaceRules: "",
   /** Batch 4 (Abraham, Nov 25, 2026): two separate payment-link holds. Links sent from the phone line: 10 minutes.
    * Links staff send from Admin New booking: 25 minutes. The spoken and texted wording says these times. */
   /** Abraham, Nov 25, 2026, 12:36: household names spoken live 10 percent faster (Google speaking rate). */
@@ -110,6 +115,8 @@ export const SETTING_DEFAULTS = {
   phoneLinkHoldMinutes: "10",
   /** The payment-link timer (Abraham, Nov 30, 2026, 10:34 / 10:38 / 10:39 PM ET; src/lib/late-payment.ts payTimer) */
   payStartMinutes: "5",
+  // Item 60 (Abraham, Dec 2, 2026): the start-paying minutes once per link (false, Q17 as before) or each time
+  payStartEachTime: false,
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
@@ -121,6 +128,25 @@ export const SETTING_DEFAULTS = {
   /** Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's closing mode starts this many
    *  minutes before shkiah on Erev Shabbos and Erev Yom Tov (16 = 1 minute before candle lighting in Monroe) */
   phoneClosingMinutes: "16",
+  // New plan 9A items 1 to 3 (Abraham, Dec 2, 2026): no key and wrong key, today's behavior by default
+  phoneMenuNoKeyEnd: "hangup",
+  phoneMenuNoKeyEndLine: "no_input_final",
+  phoneNoKeyLine: "no_choice",
+  phoneNoKeyEnd: "hangup",
+  phoneNoKeyEndLine: "no_input_final",
+  phoneNoKeyVoicemailBox: "main",
+  phoneScreenTiming: "",
+  phoneWrongKeyLine: "not_valid",
+  phoneWrongKeyLimit: "0",
+  phoneWrongKeyEnd: "operator",
+  phoneWrongKeyEndLine: "none",
+  phoneKeypadOnly: "",
+  phoneTermsTries: "2",
+  phoneSmsConsentNoKey: "no",
+  phoneCardOptionNoKey: "card",
+  phonePayChoiceNoKey: "link",
+  phoneWaitOutLines: "4",
+  phoneVmAccessCode: "*74",
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
@@ -133,6 +159,10 @@ export const SETTING_DEFAULTS = {
   phoneHangupBackupMinutes: "60",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
+  /** New plan 3J item 2 (Abraham, Dec 2, 2026): the Phone screens editor's new controls (a pause after a line, and
+   *  what comes next) reach the phone line only when this is on. Off: the phone line plays exactly as today, including
+   *  every change already made live on Phone screens. */
+  phoneScreensEditorOn: false,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
@@ -212,6 +242,8 @@ export const SETTING_DEFAULTS = {
   phonePayDeclinesPerDay: "5",
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",
+  phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
+  phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,
@@ -223,6 +255,36 @@ export const SETTING_DEFAULTS = {
   holidayFridayMutzeDays: "1.5",
   // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
   closedDayPriceTimes: "1.5",
+  // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
+  laserPackEvery: "3",
+  // Q29 (Abraham, Dec 2, 2026): paddle boats per order, boats 1-2 at $60, boat 3 and after at $45 (item pricing)
+  paddleBoatPriceCents: "", // empty = the boat's own catalog price ($60)
+  paddleBoatLaterPriceCents: "4500",
+  paddleBoatLaterFrom: "3",
+  laserPackPercent: "50",
+  // One discount per order and which may combine (Abraham, Dec 2, 2026, 12:04-12:11 AM): Admin > Discount Combining
+  discountCombine: "",
+  // New plan item 49 (Abraham, Dec 2, 2026, 1:34 AM ET): Admin > Offers. The numbers of the current offers, and the
+  // Owner's own offers built from blocks (empty list = prices exactly as before)
+  thuSunTimes: "1.5",
+  fourthSundayAfter: "3",
+  customOffers: "",
+  // Item 50 (Abraham, Dec 2, 2026): Admin > Discounts, discounts for everyone, a category, a date range, first
+  // bookings, schools and organizations (JSON list; empty = none)
+  discountRules: "",
+  // Item 51 (Abraham, Dec 2, 2026): General settings > Fees and Tax. The promo price per zone (empty "anywhere else" =
+  // no promo there, as before), sales tax per delivery zone and the added fees list (JSON lists; empty = none)
+  deliveryPromoKjCents: "0",
+  deliveryPromoAreaCents: "1000",
+  deliveryPromoOutsideCents: "",
+  taxRatesByZone: "",
+  addedFees: "",
+  // Item 52 (Abraham, Dec 2, 2026): Catalog, laser tag add-ons. "Only with a maze" (on = as before) and each add-on's
+  // own price with a maze and without one (JSON by item id; empty = as before)
+  laserAddonsMazeOnly: true,
+  laserAddonPriceRules: "",
+  // Item 59 (Abraham, Dec 2, 2026): General settings > Payment Methods (JSON list; empty = today's methods as they are)
+  paymentMethodList: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
@@ -233,6 +295,13 @@ export const SETTING_DEFAULTS = {
   solaListenOn: false,
   // Silence check: no Sola voice, no key tones and no result for this many seconds = check Sola once more, then box 147
   phonePaySilenceSeconds: "20",
+  /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
+   *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
+   *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  phonePayHoldLineOn: true,
+  phonePayHoldLine: "pay_hold_secure",
+  phonePayHoldMaxWait: "60",
+  phonePayRetryWaitSeconds: "3",
   /** Menus made of several recordings: the Owner's order (JSON, src/lib/ivr/menu-order.ts). Empty = the default order. */
   menuOrders: "",
   solaPhonePayOwnerOnly: false,
@@ -270,8 +339,8 @@ export const SETTING_DEFAULTS = {
    * is $15 (Ruach Hchaim $20). Owner-editable in Admin > Delivery settings. */
   localStreets: "Acres Road\nAmsterdam Way\nAnipoli Drive\nApta Way\nAustra Parkway\nBakertown Road\nBeer Shava Street\nBerdichev Drive\nBuchanan Court\nCarter Lane\nChernobyl Court\nChevron Road\nChust Road\nCounty Route 105\nDaj Boulevard\nDavid Weider Boulevard\nDinev Road\nDriveway\nDrubige Way\nDzikov Street\nEahal Court\nFillmore Court\nForest Road\nFrankfurt Road\nG Road\nGarfield Road\nGetzil Berger Boulevard\nGorlitz Court\nHamaspik Way\nHamburg Way\nHayes Court\nHershey Friedman Way\nIron Hill Plaza\nIsrael Zupnick Drive\nKahan Drive\nKalev Way\nKarlin Boulevard\nKarlsburg Road\nKashinov Road\nKerestier Court\nKomarna Way\nKoritz Court\nKosnitz Drive\nKrakow Boulevard\nKrolla Drive\nLeipnik Way\nLemberg Court\nLipa Friedman Lane\nLiska Way\nLizensk Boulevard\nLublin Way\nMaglenitz Street\nMelitz Road\nMeron Drive\nMezabish Place\nMezabish Road\nMeziritch Street\nMinkach Way\nMordche Sher Boulevard\nMountain Road\nNadvorna Way\nNickelsburg Road\nNicklesburg Road\nNininger Road\nOrshava Court\nPaksh Place\nPilnua Road\nPrag Boulevard\nPremishlan Way\nPreshburg Boulevard\nQuickway Road\nRadamsk Way\nRatzfert Way\nRimenev Court\nRovna Court\nRuzhin Road\nS M Rosmer Road\nSanz Court\nSasev Court\nSatmar Drive\nSchunnemunk Road\nSeven Springs Mountain Road\nShinev Court\nSiget Court\nState Route 17 West\nStrelisk Court\nStropkov Court\nTaitch Court\nTarnigrad Way\nTarnopol Way\nTaylor Court\nTeverya Way\nToltchav Way\nTzfas Road\nUngvar Street\nUnnamed Street\nVan Buren Drive\nVitebsk Street\nVolova Court\nVyoel Moshe Drive\nYoel Klein Boulevard\nZenta Road\nZiditchoc Street\nZlotchev Way",
   calendarEnabled: "yes",
-  calendarLatitude: "41.3407",
-  calendarLongitude: "-74.1679",
+  calendarLatitude: String(DEFAULT_LOCATION.latitude), // Books item 55: the starting location, from business-location.ts
+  calendarLongitude: String(DEFAULT_LOCATION.longitude),
   /** Erev Shabbes closes at: "chatzos" (halachic midday) or "candles" (candle lighting) */
   erevShabbosClose: "chatzos",
   /** Erev Yom Tov closes at: "chatzos" or "candles" (pending Abraham; default chatzos) */
@@ -302,8 +371,15 @@ export const SETTING_DEFAULTS = {
   closeTishaBav: "yes",
   closeMinorFasts: "no",
   closeLagBaomer: "no",
+  /** Books item 53 (Abraham, Dec 2, 2026): "yes" closes every phone line on Mutze Shabbos and on the evening after a
+   * Yom Tov ends (switch on the Hours page). "no" (the starting value): each line follows its own Mutze Shabbos hours. */
+  closeMutzeShabbos: "no",
   /** Owner overrides, one per line: "2027-01-01 closed" or "2027-04-25 open" (optionally followed by a note) */
   calendarOverrides: "",
+  /** Books item 54 (Abraham, Dec 2, 2026): the business's own days on Business hours & holidays: a name, and which
+   * phone lines the day's Open / Closed / hours entry is for (JSON by date: {"2027-01-05": {"name": "Staff day",
+   * "lines": ["cs"]}}). No lines (the starting value) = every line and bookings, exactly as before. */
+  calendarDayExtras: "{}",
   /* Office hours (walk-ins and live calls), Eastern time, "HH:MM-HH:MM" (24-hour). The automated phone system
      books 24/7 regardless. Items marked "to confirm" are Abraham's pending answers. */
   /** Hours page (Abraham, Nov 25, 2026, 4:54 PM): every line's schedule, groups and date overrides, as JSON; empty = the decided defaults. */
@@ -369,6 +445,36 @@ export const SETTING_DEFAULTS = {
   ringAnnounce6: "",
   ringAnnounce8: "",
   /** Extension names staff hear in the call announcement (empty = the default name for that key). */
+  /** New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, every default today's: each line's extension number
+   *  (staff hear it; blank = no number), on/off, what an empty list rings (the operator list, or voicemail), and whether
+   *  staff phones show the hotline number instead of the caller's. */
+  ringNumber0: "0",
+  ringNumber2: "2",
+  ringNumber4: "3",
+  ringNumber5: "4",
+  ringNumber6: "5",
+  ringNumber8: "",
+  ringOn0: true,
+  ringOn2: true,
+  ringOn4: true,
+  ringOn5: true,
+  ringOn6: true,
+  ringOn8: true,
+  ringFallback2: "operator",
+  ringFallback4: "operator",
+  ringFallback5: "operator",
+  ringFallback6: "operator",
+  ringFallback8: "operator",
+  ringShowHotline0: false,
+  ringShowHotline2: false,
+  ringShowHotline4: false,
+  ringShowHotline5: false,
+  ringShowHotline6: false,
+  ringShowHotline8: false,
+  /** Item 21: extensions the Owner added (one per line "number | name"); they need Claude to connect them to a key. */
+  ringExtraLines: "",
+  /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
+  phoneBalloonList: "",
   ringName0: "",
   ringName2: "",
   ringName4: "",
@@ -521,6 +627,7 @@ export async function getSettings(): Promise<Settings> {
   out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
+  rememberLocation(out); // Books item 55: one zmanim location everywhere
   return out;
 }
 

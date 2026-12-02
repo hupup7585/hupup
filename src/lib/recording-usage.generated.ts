@@ -2,6 +2,8 @@
 export const RECORDING_USAGE: Record<string, string[]> = {
  "added": [
   "app/admin/(app)/message-triggers/actions.ts",
+  "app/admin/(app)/settings/fees-actions.ts",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
   "lib/books.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
@@ -86,10 +88,16 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "ask_email": [
   "lib/ivr/flow.ts"
  ],
+ "ask_email_keypad": [
+  "lib/ivr/flow.ts"
+ ],
  "ask_email_required": [
   "lib/ivr/flow.ts"
  ],
  "ask_name": [
+  "lib/ivr/flow.ts"
+ ],
+ "ask_name_keypad": [
   "lib/ivr/flow.ts"
  ],
  "attraction_after": [
@@ -536,10 +544,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/vmail.ts"
  ],
  "email_failed_pay_now": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts"
  ],
- "email_skip": [],
- "email_unclear": [],
+ "email_skip": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx"
+ ],
+ "email_unclear": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx"
+ ],
  "field_trouble": [
   "lib/ivr/flow.ts"
  ],
@@ -862,15 +878,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "mutze_delivery_lead": [],
  "nearest_date": [],
  "no_choice": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
+  "lib/settings.ts"
  ],
  "no_input": [],
  "no_input_final": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
+  "lib/settings.ts"
  ],
  "not_valid": [
   "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts",
   "lib/ivr/vmail.ts",
+  "lib/settings.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "ocean_200": [
@@ -901,6 +923,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "office_closed": [
+  "lib/ivr/flow.ts"
+ ],
+ "one_discount_free_sunday": [
+  "lib/ivr/flow.ts"
+ ],
+ "one_discount_personal": [
   "lib/ivr/flow.ts"
  ],
  "only_some_left": [],
@@ -953,8 +981,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "pay_hold_secure": [
+  "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/pos/PosForm.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "pay_link_how": [
   "app/admin/(app)/pos/PosForm.tsx",

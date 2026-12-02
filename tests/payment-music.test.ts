@@ -163,7 +163,9 @@ describe("connect timing (Abraham, Nov 25, 2026): Sola is called before the hold
     const a = (await db.select().from(schema.phonepayAttempts)).at(-1)!;
     expect(said(await call("music", {}, `place=pay&a=${a.id}`))).toEqual([HOLD]);
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("waitMs: process.env.VITEST ? 0 : 3000");
+    // new plan 9B item 17 (Dec 2, 2026): the 3 seconds is the Sola PhonePay page's retry wait (default 3)
+    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s)");
+    expect(readFileSync("src/lib/settings.ts", "utf8")).toContain('phonePayRetryWaitSeconds: "3"');
   });
 });
 

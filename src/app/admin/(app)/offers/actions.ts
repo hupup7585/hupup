@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
+import { pageSaveTag } from "@/lib/page-undo";
 
 /** Offers on/off switches (Owner only, audited). Its own page in the side menu (Abraham, Nov 17, 2026). */
 export async function saveOffersAction(fd: FormData) {
@@ -17,7 +18,8 @@ export async function saveOffersAction(fd: FormData) {
     offerFourthSundayOn: fd.get("offerFourthSundayOn") === "on",
   };
   const before = { laserThirdSetHalfOn: s.laserThirdSetHalfOn, offerThuSunOn: s.offerThuSunOn, offerFourthSundayOn: s.offerFourthSundayOn };
-  for (const [k, v] of Object.entries(after)) await saveSetting(k as keyof typeof after, v, owner.userId);
+  const tag = pageSaveTag("Offers page");
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as keyof typeof after, v, owner.userId, tag);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offers_updated", entityType: "settings", entityId: "offers", before, after });
   revalidatePath("/admin", "layout");
   redirect(`/admin/offers?${msgQuery("Offers saved. They apply to new bookings.", "ok")}`);
@@ -63,7 +65,8 @@ export async function saveHolidayRentalsAction(fd: FormData) {
   };
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, (s as Record<string, unknown>)[k]]));
-  for (const [k, v] of Object.entries(after)) await saveSetting(k as keyof typeof after, v as never, owner.userId);
+  const tag = pageSaveTag("Offers page");
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as keyof typeof after, v as never, owner.userId, tag);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.holiday_rentals", entityType: "settings", entityId: "holiday_rentals", before, after });
   revalidatePath("/admin", "layout");
   redirect(`/admin/offers?${msgQuery("Chanukah and Chol Hamoed settings saved. They apply to new bookings.", "ok")}`);
@@ -92,7 +95,8 @@ export async function saveMutzePriceAction(fd: FormData) {
   after.phoneMutzeRegularWeeks = phoneOn;
   const cur = s as Record<string, unknown>;
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, cur[k]]));
-  for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId);
+  const tag = pageSaveTag("Offers page");
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId, tag);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.mutze_price", entityType: "settings", entityId: "mutze_price", before, after });
   revalidatePath("/admin", "layout");
   redirect(`/admin/offers?${msgQuery("Mutze Shabbos price saved. It applies to new bookings.", "ok")}`);
@@ -103,8 +107,62 @@ export async function saveOffersIntroAction(fd: FormData) {
   const owner = await requireOwner();
   const s = await getSettings();
   const text = String(fd.get("offersIntro") ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
-  await saveSetting("offersIntro", text || "Turn each offer on or off here. Customers only get the offers that are on.", owner.userId);
+  await saveSetting("offersIntro", text || "Turn each offer on or off here. Customers only get the offers that are on.", owner.userId, pageSaveTag("Offers page"));
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offers_intro_updated", entityType: "settings", entityId: "offers", before: { offersIntro: s.offersIntro }, after: { offersIntro: text } });
   revalidatePath("/admin/offers");
   redirect(`/admin/offers?${msgQuery("Saved.", "ok")}`);
+}
+
+/**
+ * New plan item 49 (Abraham, Dec 2, 2026, 1:34 AM ET): the numbers of the current offers. A blank box keeps the saved
+ * value; one number out of range saves nothing. Owner only, logged in Activity.
+ */
+export async function saveOfferNumbersAction(fd: FormData) {
+  const owner = await requireOwner();
+  const cur = (await getSettings()) as Record<string, unknown>;
+  const bad: string[] = [];
+  const spec: [string, number, number, boolean, string][] = [
+    ["thuSunTimes", 1, 3, false, "Thursday to Sunday times"],
+    ["fourthSundayAfter", 1, 10, true, "Sundays in a row before the free one"],
+    ["laserPackEvery", 2, 20, true, "Laser tag every Nth pack"],
+    ["laserPackPercent", 1, 100, false, "Laser tag percent off"],
+  ];
+  const after: Record<string, string> = {};
+  for (const [k, min, max, whole, label] of spec) {
+    const raw = String(fd.get(k) ?? "").trim();
+    if (raw === "") continue;
+    const v = Number(raw);
+    if (Number.isFinite(v) && v >= min && v <= max && (!whole || Number.isInteger(v))) after[k] = String(v);
+    else bad.push(`${label}: ${raw} (allowed ${min} to ${max}${whole ? ", whole numbers" : ""})`);
+  }
+  if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join("; ")}. Nothing was changed.`)}`);
+  const before = Object.fromEntries(Object.keys(after).map((k) => [k, cur[k]]));
+  const tag = pageSaveTag("Offers page");
+  for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId, tag);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offer_numbers", entityType: "settings", entityId: "offers", before, after });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/offers?${msgQuery("Offer numbers saved. They apply to new bookings.", "ok")}`);
+}
+
+const OFFERS_LIST = async () => ({ key: "customOffers" as const, path: "/admin/offers", page: "Offers page", keys: (await import("@/lib/custom-offers")).OFFERS_PAGE_KEYS });
+
+/** Add a new offer or save an edited one (item 49). Owner only, logged in Activity. */
+export async function saveOwnOfferAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { saveListEntry } = await import("@/lib/offer-list-admin");
+  await saveListEntry(await OFFERS_LIST(), fd, owner.userId);
+}
+
+/** On/Off, combine Yes/No, move up or down (priority), or remove one offer (item 49). Owner only, logged. */
+export async function ownOfferCommandAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { listCommand } = await import("@/lib/offer-list-admin");
+  await listCommand(await OFFERS_LIST(), fd, owner.userId);
+}
+
+/** Undo the last change on the Offers page (rule R6). Owner only, logged in Activity. */
+export async function undoOffersAction() {
+  const owner = await requireOwner();
+  const { undoList } = await import("@/lib/offer-list-admin");
+  await undoList(await OFFERS_LIST(), owner.userId);
 }

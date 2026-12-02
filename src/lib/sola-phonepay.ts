@@ -624,7 +624,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   await finishAttempt(attemptId, { matched: false, note: label });
   // Hark's 2nd phone check, A1: "Sola could not be checked" is never recorded as declined on the order
   if (result !== "check_failed") await recordPaymentResult(ids, "declined", null, null);
-  if (result === "check_failed" && news("check_failed")) await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
+  if (result === "check_failed" && news("check_failed") && (await (await import("@/lib/phonepay-safety")).failEmailOnNow("checkFailed"))) await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
   return { result };
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 
 /*
  * Q21 (Abraham, Tue Dec 1, 2026, 11:01 PM ET, widened; replaces question 41's "next working day at business hours"):
@@ -20,6 +20,8 @@ import { db, schema } from "@/lib/db";
 import { saveSetting } from "@/lib/settings";
 import { bookingLock } from "@/lib/jewish-calendar";
 import { holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 const et = (d: Date | null | undefined) => d?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });

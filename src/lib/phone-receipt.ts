@@ -47,6 +47,8 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   // delivery details of every booking confirmation email with a delivery
   const { DELIVERY_SOMEONE_HOME } = await import("@/lib/delivery-someone-home");
   const delivered = live.some((d) => d.order.deliveryAddress?.trim());
-  const out = writtenShabbos(text);
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, his approved words): only when a discount was left out
+  const one = await (await import("@/lib/discount-combine")).oneDiscountNotice(live.map((d) => d.order.id), live.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0));
+  const out = writtenShabbos(one ? `${text.trimEnd()}\n\n${one.text}` : text);
   return delivered && !out.includes(DELIVERY_SOMEONE_HOME) ? `${out.trimEnd()}\n\n${DELIVERY_SOMEONE_HOME}` : out;
 }

@@ -14,7 +14,8 @@ vi.mock("next/headers", () => ({
 // YES request), so the texts are counted where they are sent
 vi.mock("@/lib/sms", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms")>()),
-  sendMessage: async (m: { to: string }) => (h.texts.push(m.to), { ok: true, status: "sent" }),
+  // the phone check's code texts are not counted here (tests/signup-phone-check.test.ts counts them)
+  sendMessage: async (m: { to: string; body?: string }) => (/Your code is/.test(m.body ?? "") || h.texts.push(m.to), { ok: true, status: "sent" }),
 }));
 vi.mock("@/lib/sms-reenroll", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms-reenroll")>()),
@@ -24,6 +25,7 @@ vi.mock("@/lib/sms-reenroll", async (orig) => ({
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code";
 import { catalogEmailedToday } from "@/lib/catalog-request";
 import { catalogTextedToday, handleCatalogEmail, replyToCatalogText } from "@/lib/catalog-send";
 import { handleSmsStatus, smsStatusRank } from "@/lib/sms-inbound";
@@ -47,14 +49,21 @@ describe("E1, E2, E10: text-alerts sign-up", () => {
     expect(h.texts).toHaveLength(0);
   });
   it("E1: promo-box-only requests count toward the per-internet-address limit", async () => {
-    let ok = 0;
-    for (let i = 0; i < 25; i++) {
-      const r = await signUpForTexts({}, form({ phone: `84555512${String(i).padStart(2, "0")}`, marketing: "on" }));
-      if (r.ok) ok++;
-      else expect(r.error).toBe("Too many sign-ups right now. Please try again tomorrow or call us.");
+    // phone check (Nov 30, 2026): 10 codes an hour per address come first, so the day's 20 are reached over the hours
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      let ok = 0;
+      for (let i = 0; i < 25; i++) {
+        vi.setSystemTime(new Date(Date.UTC(2026, 11, 1, 12 + Math.floor(i / 10), i)));
+        const r = await signUpWithCode(form({ phone: `84555512${String(i).padStart(2, "0")}`, marketing: "on" }));
+        if (r.ok) ok++;
+        else expect(r.error).toBe("Too many sign-ups right now. Please try again tomorrow or call us.");
+      }
+      expect(ok).toBe(20);
+      expect(h.texts).toHaveLength(20);
+    } finally {
+      vi.useRealTimers();
     }
-    expect(ok).toBe(20);
-    expect(h.texts).toHaveLength(20);
   });
   it("E10: while the button says Not active yet, a direct post records nothing", async () => {
     const env = { ...process.env };

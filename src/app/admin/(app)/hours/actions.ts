@@ -82,3 +82,36 @@ export async function removeFromGroupAction(fd: FormData) {
   await store(data, removeFromGroup(data, String(fd.get("group") ?? ""), member), owner.userId, "settings.hours_group_removed");
   back("ok=1");
 }
+
+/* ---- Always-closed days (Books item 53, Abraham, Dec 2, 2026) ---- */
+
+/** The three switches on the Hours page. Shabbos and Yom Tov are locked (always closed) and have no switch. */
+const ALWAYS_CLOSED_SWITCHES = ["closePurim", "closeTishaBav", "closeMutzeShabbos"] as const;
+
+/** Owner only: save the always-closed switches. Each change is one history row (so Undo knows the value before) and one Activity entry. */
+export async function saveAlwaysClosedAction(fd: FormData) {
+  const owner = await requireOwner();
+  const s = await getSettings();
+  const changed: Record<string, { before: string; after: string }> = {};
+  for (const k of ALWAYS_CLOSED_SWITCHES) {
+    const after = fd.get(k) === "on" ? "yes" : "no";
+    const before = String(s[k] ?? "");
+    if (before === after) continue;
+    await saveSetting(k, after, owner.userId, "Hours page: always-closed days");
+    changed[k] = { before, after };
+  }
+  if (!Object.keys(changed).length) back("ok=1");
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.always_closed_changed", entityType: "settings", entityId: "hours", after: changed });
+  revalidatePath("/", "layout");
+  back("ok=1");
+}
+
+/** Undo the last change (R6): the last change to these switches (from any page) goes back to the value before it. */
+export async function undoAlwaysClosedAction() {
+  const owner = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(ALWAYS_CLOSED_SWITCHES, owner.userId, "Hours page: always-closed days");
+  revalidatePath("/", "layout");
+  if (!r.restored.length) back(`err=${encodeURIComponent(r.skipped.length ? "That switch was changed again since. Nothing changed." : "Nothing has been changed here yet.")}`);
+  back("ok=1");
+}

@@ -5,7 +5,11 @@ import { allSlots } from "@/lib/recording-slots";
 import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { db, schema } from "@/lib/db";
-import { SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
+import { SCREENS, screenLabel } from "@/lib/ivr/screens";
+import { screenHasDraft, screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
+import { draftChanges, editingEditor } from "@/lib/screen-drafts";
+import { addOwnScreenAction } from "./actions";
+import { SubmitButton } from "@/components/staff/SubmitButton";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
 
@@ -42,14 +46,18 @@ const PARTS: [string, string, RegExp][] = [
   ["Hours", "Key 7 reads the hours from the Hours page with the number and date word recordings, or plays its own recordings set on the Key 7 screen.", /dates and times|number clips/i],
 ];
 
-export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string }> }) {
+export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string; q?: string }> }) {
   await requireOwner();
   const sp = (await searchParams) ?? {};
+  const q = String(sp.q ?? "").slice(0, 100);
   const slots = allSlots(await catalogItems(), {}, await customSlots());
   const inUse = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const groups = [...new Set(slots.map((s) => s.group))];
-  const areas = new Map<string, string[]>();
-  for (const id of Object.keys(SCREENS).sort()) areas.set(screenArea(id), [...(areas.get(screenArea(id)) ?? []), id]);
+  // New plan 3A item 2: extensions in main-menu key order, screens in the order a caller reaches them, and a search
+  const found = searchScreens(q);
+  const drafts = await draftChanges();
+  const own = (await editingEditor()).own ?? {};
+  const areas = new Map<string, string[]>(screensInCallerOrder(found));
   return (
     <div className="w-full" data-phone-screens>
       <h1 className="text-2xl font-black sm:text-3xl">Phone Screens</h1>
@@ -60,6 +68,44 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       {sp.err && <p className="mb-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       <DraftBanner />
 
+      <form method="get" className="mb-5 flex flex-wrap items-end gap-2" role="search" data-screens-search>
+        <label className="grow">
+          <span className="block text-sm font-bold">Find a Screen</span>
+          <input name="q" defaultValue={q} className="input w-full" placeholder="A screen's name, its code name, or any word it says" />
+        </label>
+        <button className="btn-dark" type="submit">Search</button>
+        {q && <Link className="text-navy underline" href="/admin/phone/screens">Show All</Link>}
+      </form>
+      {q && <p className="mb-3 text-sm text-muted" role="status" data-search-count>{found.length} {found.length === 1 ? "screen matches" : "screens match"} &ldquo;{q}&rdquo;.</p>}
+
+      <section className="card mb-5 p-5" data-own-screens>
+        <h2 className="mb-1 text-lg font-black">Your Own Screens</h2>
+        <p className="mb-3 text-sm text-muted">Screens you add, empty or copied from another screen, with their own lines and keys. Callers reach one only from a key set to go to it, after Make Live, and only with Use the Phone screens editor on (All Settings). Turn a screen off to keep it without callers reaching it. Rename a built screen on <Link className="text-navy underline" href="/admin/phone/menu-names">Menu Names</Link>.</p>
+        {Object.keys(own).length > 0 && (
+          <ul className="mb-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {Object.entries(own).map(([oid, o]) => (
+              <li key={oid}>
+                <Link href={`/admin/phone/screens/${encodeURIComponent(`own:${oid}`)}`} className="block rounded-xl border border-line p-3 hover:bg-bg" data-own-screen={oid}>
+                  <span className="block font-bold">{o.name}</span>
+                  <span className="block text-xs text-muted">{o.on ? "On" : "Off (kept)"}{screenHasDraft(`own:${oid}`, drafts) ? " · Draft, Not on the Phone Line" : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={addOwnScreenAction} className="flex flex-wrap items-end gap-2">
+          <label><span className="label">New Screen Name</span><input name="name" className="input" placeholder="e.g. Winter specials" /></label>
+          <label><span className="label">Start From</span>
+            <select name="copyFrom" className="input w-auto" defaultValue="">
+              <option value="">An Empty Screen</option>
+              {Object.entries(own).map(([oid, o]) => <option key={oid} value={`own:${oid}`}>A Copy of {o.name}</option>)}
+              {Object.keys(SCREENS).map((x) => <option key={x} value={x}>A Copy of {screenLabel(x)}</option>)}
+            </select>
+          </label>
+          <SubmitButton className="btn-dark">Add Screen (As a Draft)</SubmitButton>
+        </form>
+      </section>
+
       {[...areas.entries()].map(([area, ids]) => (
         <section key={area} className="card mb-5 p-5" data-screens-area={area}>
           <h2 className="mb-3 text-lg font-black">{area}</h2>
@@ -68,6 +114,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
               <li key={id}>
                 <Link href={`/admin/phone/screens/${encodeURIComponent(id)}`} className="block rounded-xl border border-line p-3 hover:bg-bg">
                   <span className="block font-bold">{screenLabel(id)}</span>
+                  {screenHasDraft(id, drafts) && <span className="block text-xs font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</span>}
                   {UNREACHED_SCREENS.includes(id) && <span className="block text-xs font-semibold text-muted" data-not-reached>Not reached (kept so old routes do not break)</span>}
                   <span className="block text-sm text-muted" data-screen-what>{SCREEN_EXPLANATIONS[id]?.what}</span>
                   <span className="block text-xs text-muted">
@@ -81,7 +128,8 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       ))}
 
       <section className="card mb-5 p-5" data-building-blocks>
-        <h2 className="mb-3 text-lg font-black">Building Blocks (Everything Already Built)</h2>
+        <h2 className="mb-1 text-lg font-black">Building Blocks (Everything Already Built)</h2>
+        <p className="mb-3 text-sm"><Link className="font-semibold text-navy underline" href="/admin/phone/screens/building-blocks">Every Building Block, Its Settings and the Screens That Use It</Link></p>
         <dl className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {BLOCKS.map(([name, what]) => (
             <div key={name}>
@@ -94,6 +142,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
 
       <section className="card mb-5 p-5" data-changing-parts>
         <h2 className="mb-1 text-lg font-black">Changing Parts and Their Recordings</h2>
+        <p className="mb-2 text-sm"><Link className="font-semibold text-navy underline" href="/admin/phone/screens/changing-parts">Every Changing Part, Its Rule and Its Missing Recordings</Link></p>
         <p className="mb-3 text-sm text-muted">What the phone fills in each call, and the recordings it uses. Open a group to pick or replace its recordings.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {PARTS.map(([name, what, re]) => {

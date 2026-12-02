@@ -1,3 +1,4 @@
+import { cutoffMinutesBeforeCandles } from "@/lib/closing-line";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { staffPause } from "@/lib/staff-pause";
 import { bookingLock } from "@/lib/jewish-calendar";
@@ -79,8 +80,10 @@ export function inMarketingHours(to: string, now = new Date(), customerTimeZone?
  * queue at its own pace, so the last texts reached customers on Shabbos.
  */
 function promoCutoff(now: Date): boolean {
-  const mins = Number((calendarCache?.s as { phoneCutoffMinutes?: string } | undefined)?.phoneCutoffMinutes ?? 15);
-  return smsBookingLock(new Date(now.getTime() + (Number.isFinite(mins) && mins > 0 ? mins : 15) * 60_000)).locked;
+  // the phone's own cut-off (closing line, Abraham, Dec 1, 2026), but never later than 15 minutes before candle
+  // lighting: Twilio sends its queue at its own pace (E10), so promotions keep their margin before Shabbos
+  const mins = Math.max(15, calendarCache?.s ? cutoffMinutesBeforeCandles(calendarCache.s as never) : 15);
+  return smsBookingLock(new Date(now.getTime() + mins * 60_000)).locked;
 }
 
 /** Shabbes or Yom Tov right now (from candle lighting until the hotline opens again after). */
@@ -310,6 +313,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   info_email_alert: { afterStop: false }, // every info@ email, texted to the owner (Abraham, Nov 17, 2026)
   compliance_alert: { afterStop: false }, // compliance report to the owner
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
+  signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
@@ -364,6 +368,11 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   if (await stopped()) return "opted_out";
   if (kind === "transactional") return (await hasTransactionalConsent(to)) ? null : "no_transactional_consent";
   if (!customer?.marketingOptIn) return "no_marketing_consent";
+  // Abraham, Nov 30, 2026, 10:14 PM ET: a website promotions sign-up saved without the phone code gets no promotions
+  {
+    const sc = await import("@/lib/signup-code");
+    if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec))) return "no_marketing_consent";
+  }
   if (!input.heldRecheck && (await promosThisYear(to, input.now, input.exec)) >= (await yearlyLimit(input.exec))) return "yearly_limit";
   if (!inMarketingHours(to, input.now, customer.timeZone)) return "quiet_hours";
   return null;

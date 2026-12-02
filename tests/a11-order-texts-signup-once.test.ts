@@ -18,7 +18,7 @@ vi.mock("@/lib/sms", async (orig) => ({
   sendMessage: async (m: { to: string; body: string }) => (h.texts.push({ to: m.to, body: m.body }), { sent: true, ok: true, status: "sent" }),
 }));
 
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 import { TRANSACTIONAL_CONFIRMATION_SMS, recordConsent } from "@/lib/sms-consent";
 
 process.env.PUBLIC_BASE_URL = "https://hupup.example";
@@ -32,16 +32,16 @@ const orderConfirms = (to: string) => h.texts.filter((t) => t.to === to && t.bod
 describe("A11: the order-texts confirmation is not sent again to a number already signed up", () => {
   it("signing up the same number 3 times sends one confirmation; each sign-up is still recorded as ok", async () => {
     const phone = "+18455550301";
-    for (let i = 0; i < 3; i++) expect((await signUpForTexts({}, form({ phone: "845-555-0301", transactional: "on" }))).ok).toBe(true);
+    for (let i = 0; i < 3; i++) expect((await signUpWithCode(form({ phone: "845-555-0301", transactional: "on" }), h.texts)).ok).toBe(true);
     expect(orderConfirms(phone)).toBe(1);
   });
 
   it("a number that stopped order texts, then signs up again on the website, is not texted the confirmation by mistake", async () => {
     const phone = "+18455550302";
-    expect((await signUpForTexts({}, form({ phone: "845-555-0302", transactional: "on" }))).ok).toBe(true);
+    expect((await signUpWithCode(form({ phone: "845-555-0302", transactional: "on" }), h.texts)).ok).toBe(true);
     await recordConsent({ phone, scope: "transactional", action: "opt_out", source: "sms", method: "keyword", wording: "STOP", wordingVersion: "stop" } as never);
     const before = orderConfirms(phone);
-    await signUpForTexts({}, form({ phone: "845-555-0302", transactional: "on" }));
+    await signUpWithCode(form({ phone: "845-555-0302", transactional: "on" }), h.texts);
     // after an opt-out the last record is no longer a sign-up: if the page lets them back in, they get the confirmation
     // once more; if the STOP rule refuses them, nothing is sent. Either way never two in a row without a stop between.
     expect(orderConfirms(phone) - before).toBeLessThanOrEqual(1);

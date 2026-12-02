@@ -13,7 +13,26 @@ import { SCREENS } from "@/lib/ivr/screens";
  * Stored in the setting `screenEditor` (JSON).
  */
 
-export type Line = { ref: string; on: boolean };
+/**
+ * pause (new plan 3B item 1h): milliseconds of quiet after the line (500, 750 or 1000); none when absent.
+ * when (new plan 3B item 1g): the line plays only in this case; every time when absent.
+ */
+export type Line = { ref: string; on: boolean; pause?: LinePause; when?: LineWhen; switchKey?: string };
+export const LINE_WHENS = ["firstTime", "cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn"] as const;
+export type LineWhen = (typeof LINE_WHENS)[number];
+export const WHEN_LABEL: Record<LineWhen, string> = {
+  firstTime: "First time on this screen only",
+  cartItems: "Only when the cart has items",
+  cartEmpty: "Only when the cart is empty",
+  officeOpen: "Only during office hours",
+  officeClosed: "Only after hours",
+  switchOn: "Only when a switch is on",
+};
+/** The answers for this call step (worked out only when a line asks); switches: each Owner switch a line names. */
+export type WhenFacts = Partial<Record<Exclude<LineWhen, "switchOn" | "firstTime">, boolean>> & { switches?: Record<string, boolean>; seen?: readonly string[] };
+export const LINE_PAUSES = [500, 750, 1000] as const;
+export type LinePause = (typeof LINE_PAUSES)[number];
+export const PAUSE_LABEL: Record<LinePause, string> = { 500: "Half a second", 750: "Three quarters of a second", 1000: "One second" };
 export type KeyAction =
   | { type: "screen"; target: string }
   | { type: "ring"; ext: string }
@@ -22,9 +41,20 @@ export type KeyAction =
   | { type: "text"; text: string; picture?: string }
   | { type: "forward"; phone: string }
   | { type: "item"; productId: number }
-  | { type: "back" };
+  | { type: "back" }
+  // New plan 3D item 4 (Dec 2, 2026), only with the Owner's "Use the Phone screens editor" switch on:
+  | { type: "category"; categoryId: number }
+  | { type: "hangup"; line?: string };
 export type KeyDef = { key: string; on: boolean; line?: string; action: KeyAction };
-export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]> };
+/**
+ * The Owner's own screens (new plan 9C item 19, Dec 2, 2026): a name and on/off here; the screen's lines are
+ * extra["own:<id>"] and its keys keys["own:<id>"], so the usual line and key controls work on it. A caller reaches one
+ * only from a key set to "Go to another screen", and only with the Use the Phone screens editor switch on.
+ */
+export type OwnScreen = { name: string; on: boolean };
+export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]>; own?: Record<string, OwnScreen> };
+export const OWN_PREFIX = "own:";
+export const isOwnScreen = (screen: string) => screen.startsWith(OWN_PREFIX);
 
 export const EMPTY_EDITOR: Editor = { layouts: {}, extra: {}, keys: {} };
 export const KEY_ACTIONS: Record<KeyAction["type"], string> = {
@@ -35,6 +65,8 @@ export const KEY_ACTIONS: Record<KeyAction["type"], string> = {
   text: "Send a text or picture text",
   forward: "Forward the call to a phone number",
   item: "Add an item to the cart",
+  category: "Open an item list (a category)",
+  hangup: "Hang up after a goodbye line",
   back: "Go back (the same as star)",
 };
 
@@ -56,12 +88,32 @@ export function defaultLayout(layoutId: string): Line[] {
 
 export function parseEditor(v: unknown): Editor {
   const x = (v && typeof v === "object" ? v : {}) as Partial<Editor>;
-  const lines = (l: unknown): Line[] => (Array.isArray(l) ? l.filter((y) => y && typeof y.ref === "string").map((y) => ({ ref: String(y.ref), on: y.on !== false })) : []);
+  const lines = (l: unknown): Line[] =>
+    Array.isArray(l)
+      ? l
+          .filter((y) => y && typeof y.ref === "string")
+          .map((y) => ({
+            ref: String(y.ref),
+            on: y.on !== false,
+            ...((LINE_PAUSES as readonly number[]).includes(Number(y.pause)) ? { pause: Number(y.pause) as LinePause } : {}),
+            ...((LINE_WHENS as readonly string[]).includes(String(y.when)) && (y.when !== "switchOn" || /^[a-zA-Z0-9]+$/.test(String(y.switchKey ?? ""))) ? { when: String(y.when) as LineWhen } : {}),
+            ...(y.when === "switchOn" && /^[a-zA-Z0-9]+$/.test(String(y.switchKey ?? "")) ? { switchKey: String(y.switchKey) } : {}),
+          }))
+      : [];
   const rec = <T>(o: unknown, f: (y: unknown) => T): Record<string, T> => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).map(([k, y]) => [k, f(y)]));
   return {
     layouts: rec(x.layouts, lines),
     extra: rec(x.extra, lines),
     keys: rec(x.keys, (k) => (Array.isArray(k) ? (k as KeyDef[]).filter((d) => d && /^[0-9]$/.test(d.key) && d.action && d.action.type in KEY_ACTIONS) : [])),
+    ...(x.own && typeof x.own === "object"
+      ? {
+          own: Object.fromEntries(
+            Object.entries(x.own as Record<string, unknown>)
+              .filter(([k, v]) => /^[a-z0-9-]{1,40}$/.test(k) && v && typeof v === "object" && typeof (v as OwnScreen).name === "string")
+              .map(([k, v]) => [k, { name: String((v as OwnScreen).name).slice(0, 80), on: (v as OwnScreen).on !== false }]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -70,8 +122,16 @@ export function parseEditor(v: unknown): Editor {
  * line after them; a built part missing from the layout keeps its place after the part before it; an added line plays
  * where it sits once on. No layout = exactly what the code plays.
  */
-export function applyLayout(layout: Line[] | undefined, parts: readonly string[]): string[] {
+export function applyLayout(layout: Line[] | undefined, parts: readonly string[], facts?: WhenFacts, layoutId?: string): string[] {
   if (!layout?.length) return [...parts];
+  // New plan 3B item 1g: a line whose case does not hold this call step is off for this step (no facts: every case holds)
+  if (facts && layout.some((l) => l.when)) {
+    const holds = (l: Line) =>
+      l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] !== false
+      : l.when === "firstTime" ? !(layoutId && facts.seen?.includes(layoutId))
+      : !l.when || facts[l.when] !== false;
+    layout = layout.map((l) => (holds(l) ? l : { ...l, on: false }));
+  }
   // units: a part with the pauses just before it
   const units: { part: string; pre: number }[] = [];
   let pre = 0;
@@ -93,6 +153,8 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
     if (u) {
       if (l.on) emit(u);
     } else if (l.on && !isBuiltRef(l.ref)) out.push(l.ref); // an added line (only when on)
+    // New plan 3B item 1h: the Owner's pause after this line ("pause:<ms>"; only stored pauses, see stripPauses)
+    if (l.on && l.pause && (u || !isBuiltRef(l.ref))) out.push(`pause:${l.pause}`);
     endAt.set(l.ref, out.length);
   }
   // built parts the layout does not know (new in the code): after the part before them, as built; when that part is
@@ -105,6 +167,39 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
     out.splice(at, 0, ...Array(u.pre).fill("pause"), u.part);
   });
   return out;
+}
+
+/** Key actions added by the new plan: they act only with the Owner's switch on. */
+export const NEW_PLAN_KEY_TYPES: readonly KeyAction["type"][] = ["category", "hangup"];
+
+/**
+ * The editor without the new-plan choices (the Phone screens editor switch is off): no pauses after lines and no keys
+ * with a new-plan action, so the phone line is exactly today's.
+ */
+export function stripPauses(e: Editor): Editor {
+  const strip = (o: Record<string, Line[]>) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.map(({ ref, on }) => ({ ref, on }))]));
+  // own screens are new-plan too: off, they are not reached and no key goes to one
+  const toOwn = (d: KeyDef) => d.action.type === "screen" && isOwnScreen(d.action.target);
+  const keys = Object.fromEntries(Object.entries(e.keys).filter(([k]) => !isOwnScreen(k)).map(([k, list]) => [k, list.filter((d) => !NEW_PLAN_KEY_TYPES.includes(d.action.type) && !toOwn(d))]));
+  const extra = Object.fromEntries(Object.entries(e.extra).filter(([k]) => !isOwnScreen(k)));
+  return { layouts: strip(e.layouts), extra: strip(extra), keys };
+}
+
+/** Set (or clear, with null) when one line plays. */
+export function setLineWhen(e: Editor, where: { layout?: string; screen?: string }, index: number, when: LineWhen | null, switchKey?: string): Editor {
+  return edit(e, where, (l) =>
+    l.map((x, i) => {
+      if (i !== index) return x;
+      const { when: _w, switchKey: _s, ...rest } = x;
+      if (!when || (when === "switchOn" && !switchKey)) return rest;
+      return { ...rest, when, ...(when === "switchOn" ? { switchKey } : {}) };
+    }),
+  );
+}
+
+/** Set (or clear, with null) the pause after one line. */
+export function setLinePause(e: Editor, where: { layout?: string; screen?: string }, index: number, pause: LinePause | null): Editor {
+  return edit(e, where, (l) => l.map((x, i) => (i !== index ? x : pause ? { ...x, pause } : (({ pause: _p, ...rest }) => rest)(x))));
 }
 
 /** A line the code itself plays somewhere (a recording slot of a screen, or a built part), not an added line. */
@@ -187,7 +282,7 @@ export function protectedKeyProblems(e: Editor): string[] {
 /** Set (or replace) a key on a screen. Star and pound are reserved; a key starts as the Owner chose (on or off). */
 export function setKey(e: Editor, screen: string, def: KeyDef): Editor | { error: string } {
   if (!/^[0-9]$/.test(def.key)) return { error: "Choose a key from 0 to 9. Star and pound stay as built." };
-  if (!SCREENS[screen]?.choice) return { error: "This step does not wait for a key." };
+  if (!SCREENS[screen]?.choice && !(isOwnScreen(screen) && e.own?.[screen.slice(OWN_PREFIX.length)])) return { error: "This step does not wait for a key." };
   if (protectedKeys(screen).includes(def.key)) return { error: PROTECTED_REASON };
   const list = (e.keys[screen] ?? []).filter((k) => k.key !== def.key);
   return { ...e, keys: { ...e.keys, [screen]: [...list, def].sort((a, b) => a.key.localeCompare(b.key)) } };
@@ -204,6 +299,8 @@ export function removeKey(e: Editor, screen: string, key: string): Editor {
 export function wholeFits(id: string, parts: readonly string[], layout: Line[] | undefined, overrides: PromptOverrides): boolean {
   const combo = MENU_COMBOS[id];
   if (!combo || !overrides[`whole_${id}` as PromptKey]?.recordingId) return false;
+  // New plan 3C item 4: a line that plays only in some cases means the screen is not always the combined recording's lines
+  if (layout?.some((l) => l.when)) return false;
   const want = combo.join("|");
   return parts.join("|") === want && applyLayout(layout, parts).join("|") === want && wholeCurrent(id, overrides);
 }

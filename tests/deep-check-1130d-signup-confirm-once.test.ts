@@ -19,7 +19,7 @@ vi.mock("@/lib/sms", async (orig) => ({
 
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 import { WEBSITE_PROMO_SIGNED_UP_SMS } from "@/lib/sms-consent-copy";
 
 process.env.PUBLIC_BASE_URL = "https://hupup.example";
@@ -33,22 +33,22 @@ const confirmations = (to: string) => h.texts.filter((t) => t.to === to && t.bod
 describe("Z7: one sign-up confirmation per number, for good", () => {
   it("website sign-up, NOPROMO, website sign-up again: one confirmation", async () => {
     const phone = "+18455550191";
-    expect((await signUpForTexts({}, form({ phone: "845-555-0191", marketing: "on" }))).ok).toBe(true);
+    expect((await signUpWithCode(form({ phone: "845-555-0191", marketing: "on" }), h.texts)).ok).toBe(true);
     await db.update(schema.customers).set({ marketingOptIn: false }).where(eq(schema.customers.phone, phone)); // NOPROMO
-    expect((await signUpForTexts({}, form({ phone: "845-555-0191", marketing: "on" }))).ok).toBe(true);
+    expect((await signUpWithCode(form({ phone: "845-555-0191", marketing: "on" }), h.texts)).ok).toBe(true);
     expect(confirmations(phone)).toBe(1);
   });
 
   it("a number that already got the JOIN confirmation gets none from the website", async () => {
     const phone = "+18455550192";
     await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`sent:seasonal-confirm:${phone}`}, to_jsonb('x'::text), now())`);
-    expect((await signUpForTexts({}, form({ phone: "845-555-0192", marketing: "on" }))).ok).toBe(true);
+    expect((await signUpWithCode(form({ phone: "845-555-0192", marketing: "on" }), h.texts)).ok).toBe(true);
     expect(confirmations(phone)).toBe(0);
   });
 
   it("a first-time website sign-up still gets it, and JOIN later sees it", async () => {
     const phone = "+18455550193";
-    await signUpForTexts({}, form({ phone: "845-555-0193", marketing: "on" }));
+    await signUpWithCode(form({ phone: "845-555-0193", marketing: "on" }), h.texts);
     expect(confirmations(phone)).toBe(1);
     const { gotSeasonalJoinConfirm } = await import("@/lib/seasonal-confirm");
     expect(await gotSeasonalJoinConfirm(phone)).toBe(true);

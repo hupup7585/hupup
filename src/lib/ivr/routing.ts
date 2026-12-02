@@ -76,6 +76,20 @@ export type RingKey = (typeof RING_KEYS)[number];
 // Nov 19, 2026 (Hark for Abraham): rental issues is key 4, delivery and pickup is key 5 (each line keeps its ring list)
 export const EXTENSION_NUMBER: Record<RingKey | "9", string> = { "2": "2", "4": "3", "5": "4", "6": "5", "8": "", "0": "0", "9": "9" };
 
+/**
+ * New plan 9C item 21 (Abraham, Dec 2, 2026): each line's extension number, editable in Phone settings (the number staff
+ * hear and alerts show; the key callers press is set on Phone screens). Blank = no number (as line 8 today).
+ */
+export function extensionNumber(s: Partial<Record<`ringNumber${RingKey | "9"}`, string>> | null | undefined, k: RingKey | "9"): string {
+  const v = s?.[`ringNumber${k}`];
+  return typeof v === "string" && /^\d{0,4}$/.test(v.trim()) ? v.trim() : EXTENSION_NUMBER[k];
+}
+/** Item 21: the most numbers a line can ring, and the most at the same time (Twilio rings at most 10 in one call). */
+export const RING_TARGETS_MAX = 20;
+export const RING_AT_ONCE_MAX = 10;
+/** Item 21: the most rounds of the list before voicemail. */
+export const RING_ROUNDS_MAX = 10;
+
 export const RING_KEY_LABELS: Record<RingKey, string> = {
   "2": "Extension 2: Equipment instructions and guidance",
   "4": "Extension 3: Customer service",
@@ -103,8 +117,30 @@ export function extensionName(s: Partial<Record<`ringName${RingKey | "9"}`, stri
 }
 
 /** "Extension 3, Customer Service": how a line or box is shown in alerts (the name always fresh from Admin). */
-export const extensionLabel = (s: Partial<Record<`ringName${RingKey | "9"}`, string>>, k: RingKey | "9") =>
-  EXTENSION_NUMBER[k] ? `Extension ${EXTENSION_NUMBER[k]}, ${extensionName(s, k)}` : extensionName(s, k); // schools and corporate: no number
+export const extensionLabel = (s: Partial<Record<`ringName${RingKey | "9"}` | `ringNumber${RingKey | "9"}`, string>>, k: RingKey | "9") =>
+  extensionNumber(s, k) ? `Extension ${extensionNumber(s, k)}, ${extensionName(s, k)}` : extensionName(s, k); // schools and corporate: no number
+
+/** Item 21: a line's heading in Admin with its current number and name ("Extension 3: Customer Service"). */
+export function lineLabel(s: Partial<Record<`ringName${RingKey | "9"}` | `ringNumber${RingKey | "9"}`, string>>, k: RingKey): string {
+  const num = extensionNumber(s, k);
+  if (num) return `Extension ${num}: ${extensionName(s, k)}`;
+  return k === "8" ? `Bookings menu 9: ${extensionName(s, k)} (no extension number)` : `${extensionName(s, k)} (no extension number)`;
+}
+
+/** Item 21: extensions the Owner added ("number | name", one per line). They need Claude to connect them to a key. */
+export function parseExtraLines(text: unknown): { lines: { number: string; name: string }[]; problem: string | null } {
+  const lines: { number: string; name: string }[] = [];
+  for (const raw of String(text ?? "").split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l) continue;
+    const [num, ...rest] = l.split("|").map((x) => x.trim());
+    const name = rest.join(" ").trim();
+    if (!/^\d{1,4}$/.test(num) || !name || name.length > 60) return { lines, problem: `"${l}": write it as number | name, for example 6 | Party Planning.` };
+    if (lines.some((x) => x.number === num)) return { lines, problem: `Extension ${num} is listed twice.` };
+    lines.push({ number: num, name });
+  }
+  return { lines, problem: null };
+}
 
 /**
  * What a staff member hears when they answer a forwarded call (Abraham, approved word for word; the extension number
@@ -120,24 +156,34 @@ export function staffAnnouncement(
     withNumber: "Call from Hup Up Attractions, extension {number}, {name}. Press 1 to accept, or press 2 to reject.",
     noNumber: "Call from Hup Up Attractions, {name} extension. Press 1 to accept, or press 2 to reject.",
   },
+  // item 21: the line's extension number from Phone settings (default: today's)
+  number: string = EXTENSION_NUMBER[k],
 ): string {
   if (custom?.trim()) return custom.trim(); // this extension's own announcement (Phone settings)
-  const t = EXTENSION_NUMBER[k] ? templates.withNumber : templates.noNumber;
-  return t.replace(/\{number\}/g, EXTENSION_NUMBER[k]).replace(/\{name\}/g, name);
+  const t = number ? templates.withNumber : templates.noNumber;
+  return t.replace(/\{number\}/g, number).replace(/\{name\}/g, name);
 }
 
 type RingSettings = Pick<Settings, "operatorTargets" | "operatorMode" | "operatorAcceptPrompt"> &
   Partial<Record<`ringTargets${"2" | "4" | "5" | "6" | "8"}`, string>> &
   Partial<Record<`ringMode${"2" | "4" | "5" | "6" | "8"}`, string>> &
-  Partial<Record<`ringAccept${"2" | "4" | "5" | "6" | "8"}`, boolean>>;
+  Partial<Record<`ringAccept${"2" | "4" | "5" | "6" | "8"}`, boolean>> &
+  Partial<Record<`ringOn${RingKey}` | `ringShowHotline${RingKey}`, boolean>> &
+  Partial<Record<`ringFallback${RingKey}`, string>>;
 
 /** The list a key rings. An empty list for 2, 4, 5, 6 or 8 falls back to the operator list (0). */
-export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean } {
+export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
+  // New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, each default today's: a line switched off rings no one
+  // (callers go to its voicemail); an empty list rings the operator list, or (fallback "voicemail") no one; staff phones
+  // show the caller's number, or the hotline number
+  const showHotline = s[`ringShowHotline${key}`] === true;
+  if (s[`ringOn${key}`] === false) return { targets: [], mode: "sequential", accept: true, usesOperatorList: false, showHotline };
   if (key !== "0") {
     const own = parseTargets(s[`ringTargets${key}`] || "").targets;
-    if (own.length) return { targets: own, mode: s[`ringMode${key}`] || "sequential", accept: s[`ringAccept${key}`] !== false, usesOperatorList: false };
+    if (own.length) return { targets: own, mode: s[`ringMode${key}`] || "sequential", accept: s[`ringAccept${key}`] !== false, usesOperatorList: false, showHotline };
+    if (s[`ringFallback${key}`] === "voicemail") return { targets: [], mode: "sequential", accept: true, usesOperatorList: false, showHotline };
   }
-  return { targets: routeTargets(s), mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: key !== "0" };
+  return { targets: routeTargets(s), mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: key !== "0", showHotline };
 }
 
 /* ---------------- When a line rings (Abraham, Phone Menu v3) ---------------- */
@@ -145,7 +191,7 @@ export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarg
 /** How many times the list rings before voicemail (each ring = that number's ring seconds). */
 export function ringAttempts(s: Partial<Record<`ringAttempts${RingKey}`, string | number>>, k: RingKey): number {
   const n = Number(s[`ringAttempts${k}`] ?? 3);
-  return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : 3;
+  return Number.isFinite(n) && n >= 1 && n <= RING_ROUNDS_MAX ? Math.round(n) : 3; // item 21: up to 10 rounds
 }
 
 /** Winter (standard time) or summer (daylight saving time) in New York on that moment; same rule as the Hours page. */

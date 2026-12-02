@@ -12,6 +12,12 @@ const { orders, orderItems, products, customers } = schema;
 
 /** How long a phone cart holds stock if the call-ended webhook never arrives. */
 export const PHONE_HOLD_MINUTES = 15;
+/** New plan 9A item 11 (Abraham, Dec 2, 2026): the phone cart hold from Admin (15 minutes by default). */
+export async function phoneHoldMinutes(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const { timerValues } = await import("@/lib/ivr/timers");
+  return timerValues((await getSettings()) as Record<string, unknown>).timerCartHoldMinutes;
+}
 /** How long a texted payment link holds stock before it's released. */
 export const PAYMENT_HOLD_MINUTES = 10; // Abraham, Nov 13, 2026: rentals are held 10 minutes while the caller pays
 /** Admin New booking payment link: rentals held 25 minutes (Abraham, Nov 13, 2026; was 60). */
@@ -129,7 +135,8 @@ async function reserveInTx(
   if (!p.active && !opts.allowInactive) return { ok: false, reason: "inactive" };
   // The additional gun packs go only with an inflatable maze on the same booking (Abraham, Nov 24, 2026), never with
   // plain laser guns. createOrderWithItems checks its whole list first, then skips this per item.
-  if (!opts.mazeChecked && (await isLaserAddon(tx, p.id)) && !(opts.orderId && (await orderHasMaze(tx, opts.orderId)))) return { ok: false, reason: "needs_maze" };
+  // Item 52 (Abraham, Dec 2, 2026): Catalog's "only with a maze" switch (On = as before)
+  if (!opts.mazeChecked && (await isLaserAddon(tx, p.id)) && !(opts.orderId && (await orderHasMaze(tx, opts.orderId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(tx))) return { ok: false, reason: "needs_maze" };
 
   let orderId = opts.orderId ?? null;
   let heldUntil = pickupDate;
@@ -197,6 +204,21 @@ export async function laserThirdSetHalfOn(tx: { execute: typeof db.execute }): P
 }
 
 /**
+ * Q30 (Abraham, Dec 2, 2026, 12:10 AM): every Nth pack (3 to start: the 3rd, 6th, 9th ...) is this percent off (50 to
+ * start). Both in Admin (Offers and discounts); read in the booking's own transaction.
+ */
+export async function laserPackRule(tx: { execute: typeof db.execute }): Promise<{ every: number; percent: number }> {
+  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('laserPackEvery', 'laserPackPercent')`);
+  const m = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, Number(x.value)]));
+  const every = m.get("laserPackEvery");
+  const percent = m.get("laserPackPercent");
+  return {
+    every: every !== undefined && Number.isInteger(every) && every >= 2 && every <= 20 ? every : 3,
+    percent: percent !== undefined && Number.isFinite(percent) && percent > 0 && percent <= 100 ? percent : 50,
+  };
+}
+
+/**
  * Laser tag line prices, in the order the lines were added (Nov 24, 2026: shared by saved orders, the booking screen's
  * live total and the phone's spoken price). Extra gun sets: the add-on price with a maze on the booking, else the
  * regular price of the same size set. "Laser tag: every third set half price" (Abraham, Nov 25, 2026, 4:03 PM): when
@@ -204,7 +226,7 @@ export async function laserThirdSetHalfOn(tx: { execute: typeof db.execute }): P
  * price: the sets in the order added, the maze's own guns counting as the first set (Nov 26, 2026). Each line is
  * halved at most once, from its catalog price. Off: no third-set discount. Prices before tax.
  */
-export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows: { key: number; name: string; cat: string; priceCents: number }[], halfOn?: boolean): Promise<Map<number, number>> {
+export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows: { key: number; name: string; cat: string; priceCents: number; productId?: number }[], halfOn?: boolean): Promise<Map<number, number>> {
   const out = new Map<number, number>();
   const base = (x: { cat: string }) => x.cat !== LASER_ADDONS_GROUP && /laser/i.test(x.cat);
   const addons = rows.filter((x) => x.cat === LASER_ADDONS_GROUP);
@@ -213,9 +235,14 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
   // Guns-only sets (6 or 4 laser guns, no maze) count as gun sets on a booking with no maze (Abraham, Nov 25, 2026, 15:06)
   const plainSets = hasMaze ? [] : rows.filter((x) => base(x) && !/maze/i.test(x.name) && /\d+\s+laser guns/i.test(x.name));
   if (!addons.length && !plainSets.length && !fullSets.length) return out;
+  // Item 52 (Abraham, Dec 2, 2026): each add-on's own price with a maze and without one (Catalog); blank = as before
+  const rules = addons.length ? await (await import("@/lib/laser-addon-rules")).addonRules(tx) : {};
   for (const a of addons) {
     let target = a.priceCents;
-    if (!hasMaze) {
+    const own = a.productId !== undefined ? rules[String(a.productId)] : undefined;
+    if (hasMaze && own?.withMaze !== undefined) target = own.withMaze;
+    else if (!hasMaze && own?.noMaze !== undefined) target = own.noMaze;
+    else if (!hasMaze) {
       const n = /(\d+)\s*-?\s*pack/i.exec(a.name)?.[1];
       if (n) {
         const reg = await tx.execute(sql`
@@ -231,33 +258,108 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
   for (const pl of plainSets) out.set(pl.key, pl.priceCents);
   for (const f of fullSets) out.set(f.key, f.priceCents);
   if (!(halfOn ?? (await laserThirdSetHalfOn(tx)))) return out;
+  const rule = await laserPackRule(tx);
+  const cut = (c: number) => Math.round((c * (100 - rule.percent)) / 100);
   // Gun sets (Abraham, Nov 26, 2026, key 9 offer): every laser set on the booking counts in the order it was added,
   // the maze's own guns being the first set; every 3rd set is half its catalog price (with the cap of 3 sets on the
   // phone, the third one). The set halved is the one added third, so the price the caller hears is the price charged
   // (this replaces the Nov 25, 5:06 PM "cheapest set" choice for gun sets).
   const sets = [...(hasMaze ? fullSets : []), ...addons, ...plainSets].sort((x, y) => x.key - y.key);
+  // Q30: every Nth pack (Admin, 3 to start) at the Admin percent off (50 to start): with a maze, off the Additional
+  // pack price ($37.50 for a 6-pack, $25 for a 4-pack); without one, off the guns-only price ($55, $37.50)
   sets.forEach((a, i) => {
-    if (i % 3 === 2 && !fullSets.includes(a)) out.set(a.key, Math.round((out.get(a.key) ?? a.priceCents) / 2));
+    if (i % rule.every === rule.every - 1 && !fullSets.includes(a)) out.set(a.key, cut(out.get(a.key) ?? a.priceCents));
   });
-  // Full sets (a maze with its guns) are counted apart: for every 3, the cheapest is half (Nov 25, 2026, 5:06 PM)
-  const n = Math.floor(fullSets.length / 3);
+  // Full sets (a maze with its guns) are counted apart: for every N, the cheapest is off (Nov 25, 2026, 5:06 PM)
+  const n = Math.floor(fullSets.length / rule.every);
   const byAdded = [...fullSets].sort((x, y) => x.key - y.key);
-  const third = (a: (typeof rows)[number]) => (byAdded.indexOf(a) % 3 === 2 ? 0 : 1);
+  const third = (a: (typeof rows)[number]) => (byAdded.indexOf(a) % rule.every === rule.every - 1 ? 0 : 1);
   byAdded
     .slice()
     .sort((x, y) => (out.get(x.key) ?? x.priceCents) - (out.get(y.key) ?? y.priceCents) || third(x) - third(y) || y.key - x.key)
     .slice(0, n)
-    .forEach((a) => out.set(a.key, Math.round((out.get(a.key) ?? a.priceCents) / 2)));
+    .forEach((a) => out.set(a.key, cut(out.get(a.key) ?? a.priceCents)));
   return out;
 }
 
-async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
+/**
+ * Q29 (Abraham, Dec 2, 2026): paddle boats per order: boats 1 and 2 at $60 each, boat 3 and after at $45 each (7 boats
+ * = $345). Both prices and the boat the lower price starts from are Admin settings. Normal item pricing, never a
+ * discount (outside the combine rules).
+ */
+export async function paddleTierRule(tx: { execute: typeof db.execute }): Promise<{ first: number | null; later: number; from: number }> {
+  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('paddleBoatPriceCents', 'paddleBoatLaterPriceCents', 'paddleBoatLaterFrom')`);
+  const m = new Map((r.rows as { key: string; value: unknown }[]).filter((x) => x.value !== "" && x.value !== null).map((x) => [x.key, Number(x.value)]));
+  const cents = (k: string) => {
+    const v = m.get(k);
+    return v !== undefined && Number.isInteger(v) && v >= 0 && v <= 1_000_000 ? v : null;
+  };
+  const from = m.get("paddleBoatLaterFrom");
+  // the first price: the Admin price when set, else the boat's own catalog price ($60)
+  return { first: cents("paddleBoatPriceCents"), later: cents("paddleBoatLaterPriceCents") ?? 4500, from: from !== undefined && Number.isInteger(from) && from >= 1 && from <= 100 ? from : 3 };
+}
+
+/** A paddle boat (its category is Paddle Boats). */
+export const isPaddleCat = (cat: string) => /paddle/i.test(cat);
+
+/**
+ * The paddle boats of a booking split into the two prices: in the order added, boats before `from` at the first price,
+ * the rest at the later price. Returns, per product, how many at each price.
+ */
+export function paddleSplit(lines: { productId: number; qty: number }[], rule: { from: number }): Map<number, { first: number; later: number }> {
+  const out = new Map<number, { first: number; later: number }>();
+  let n = 0;
+  for (const l of lines) {
+    const t = out.get(l.productId) ?? { first: 0, later: 0 };
+    for (let i = 0; i < l.qty; i++) {
+      n++;
+      if (n < rule.from) t.first++;
+      else t.later++;
+    }
+    out.set(l.productId, t);
+  }
+  return out;
+}
+
+/**
+ * Q29: a booking's paddle boat lines become one line at the first price and one at the later price per boat item. The
+ * existing line ids are kept (only counts and prices change); a line left with no boats is taken off the order.
+ */
+async function repricePaddleBoats(tx: Tx | typeof db, orderId: number) {
   const r = await tx.execute(sql`
-    SELECT oi.id, oi.unit_price_cents, p.name, p.price_cents, c.name AS cat
+    SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, p.price_cents, c.name AS cat
+    FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
+    WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
+  const rows = (r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; price_cents: number; cat: string }[])
+    .filter((x) => isPaddleCat(String(x.cat)))
+    .map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), price: Number(x.unit_price_cents), catalog: Number(x.price_cents) }));
+  if (!rows.length) return;
+  const rule = await paddleTierRule(tx);
+  for (const [productId, t] of paddleSplit(rows, rule)) {
+    const mine = rows.filter((x) => x.productId === productId);
+    const want = [
+      { qty: t.first, price: rule.first ?? mine[0].catalog },
+      { qty: t.later, price: rule.later },
+    ].filter((w) => w.qty > 0);
+    if (mine.length === want.length && mine.every((m, i) => m.qty === want[i].qty && m.price === want[i].price)) continue;
+    for (let i = 0; i < Math.max(mine.length, want.length); i++) {
+      const m = mine[i];
+      const w = want[i];
+      if (m && w) await tx.execute(sql`UPDATE order_items SET qty = ${w.qty}, unit_price_cents = ${w.price} WHERE id = ${m.id}`);
+      else if (m) await tx.execute(sql`DELETE FROM order_items WHERE id = ${m.id}`);
+      else if (w) await tx.execute(sql`INSERT INTO order_items (order_id, product_id, qty, unit_price_cents) VALUES (${orderId}, ${productId}, ${w.qty}, ${w.price})`);
+    }
+  }
+}
+
+async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
+  await repricePaddleBoats(tx, orderId);
+  const r = await tx.execute(sql`
+    SELECT oi.id, oi.unit_price_cents, p.id AS product_id, p.name, p.price_cents, c.name AS cat
     FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
     WHERE oi.order_id = ${orderId}`);
-  const rows = r.rows as { id: number; unit_price_cents: number; name: string; price_cents: number; cat: string }[];
-  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents })));
+  const rows = r.rows as { id: number; unit_price_cents: number; product_id: number; name: string; price_cents: number; cat: string }[];
+  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents, productId: Number(x.product_id) })));
   for (const a of rows) {
     const target = targets.get(a.id);
     if (target !== undefined && target !== a.unit_price_cents) await tx.execute(sql`UPDATE order_items SET unit_price_cents = ${target} WHERE id = ${a.id}`);
@@ -297,8 +399,14 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
 async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   await repriceLaserAddOns(tx, orderId);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer
-  const { bestOffer, offerSwitches } = await import("@/lib/offers");
-  const offer = await bestOffer(tx, orderId, await offerSwitches(tx));
+  const { bestOfferChoice, offerSwitches } = await import("@/lib/offers");
+  const offer = await bestOfferChoice(tx, orderId, await offerSwitches(tx));
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): what was applied when another discount was left out, for
+  // the "Only one discount can be used per order" line on the pay page, the receipt and the phone's read-back
+  const { oneDiscountKind } = await import("@/lib/discount-combine");
+  const kind = oneDiscountKind(offer.applied, offer.leftOut);
+  if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
+  else await tx.execute(sql`DELETE FROM app_settings WHERE key = ${`one_discount:order:${orderId}`}`);
   const was = (await tx.execute(sql`SELECT offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_note: string | null } | undefined;
   await tx.execute(sql`
     UPDATE orders SET
@@ -368,7 +476,7 @@ export async function createOrderWithItems(opts: {
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
-    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId)))) return { ok: false, reason: "needs_maze" };
+    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
   try {
     return await db.transaction(async (tx) => {
@@ -430,7 +538,7 @@ export async function editOrderItems(orderId: number, opts: { items: { productId
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
-    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId)))) return { ok: false, reason: "needs_maze" };
+    if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
   try {
     return await db.transaction(async (tx) => {
@@ -717,6 +825,7 @@ async function staffPartialCharge(orderId: number, cents: number): Promise<boole
  */
 export async function recheckHolds(orderIds: number[]): Promise<{ orderId: number; productId: number; eventDate: string; qty: number }[]> {
   if (!orderIds.length) return [];
+  const holdMinutes = await phoneHoldMinutes(); // read before the transaction (item 11)
   return db.transaction(async (tx) => {
     const ords = (await tx.select().from(orders).where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD")))).sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
     if (!ords.length) return [];
@@ -729,7 +838,7 @@ export async function recheckHolds(orderIds: number[]): Promise<{ orderId: numbe
     for (const o of ords) {
       // Back in the count, then its items are put back one at a time, each checked with the ones before it counted
       // (Hark's website list A1: two items sharing the maze or a laser pool never both pass when only one is free)
-      await tx.update(orders).set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) }).where(eq(orders.id, o.id));
+      await tx.update(orders).set({ holdExpiresAt: minutesFromNow(holdMinutes) }).where(eq(orders.id, o.id));
       const gone = await recheckOrderLines(tx, o);
       for (const l of gone) taken.push({ orderId: o.id, productId: l.productId, eventDate: o.eventDate, qty: l.qty });
       if (gone.length) await recalcSubtotal(tx, o.id);
@@ -741,13 +850,14 @@ export async function recheckHolds(orderIds: number[]): Promise<{ orderId: numbe
 /** Keeps every day of the caller's cart held while they keep going (Audit C2): only holds still active are renewed. */
 export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: boolean } = {}) {
   if (!orderIds.length) return;
+  const holdMinutes = await phoneHoldMinutes(); // read before any transaction (item 11)
   // Box 30 (Abraham, Nov 24, 2026): while the caller presses keys the cart never runs out, so a key press renews the
   // hold even if its time just passed (as long as it was not released yet); any other step renews only active holds
   await db
     .update(orders)
     // Deep check Nov 30 11:58 B2: never shortens a hold (a cart saved at the Shabbos / Yom Tov cut-off runs until after
     // Yom Tov; the closed greeting's next step must not cut it back to 15 minutes)
-    .set({ holdExpiresAt: sql`GREATEST(${orders.holdExpiresAt}, ${minutesFromNow(PHONE_HOLD_MINUTES).toISOString()}::timestamptz)` })
+    .set({ holdExpiresAt: sql`GREATEST(${orders.holdExpiresAt}, ${minutesFromNow(holdMinutes).toISOString()}::timestamptz)` })
     .where(and(inArray(orders.id, orderIds), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
   if (!opts.keyPressed) return;
   // Deep check Nov 29 U40: an ended hold stopped counting, so another customer may have booked its last unit meanwhile.
@@ -762,7 +872,7 @@ export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: bool
       await lockStock(tx, [...new Set(lines.map((l) => l.productId))].sort((x, y) => x - y));
       const [renewed] = await tx
         .update(orders)
-        .set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) })
+        .set({ holdExpiresAt: minutesFromNow(holdMinutes) })
         .where(and(eq(orders.id, o.id), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} <= now()`))
         .returning({ id: orders.id });
       if (!renewed) return true; // renewed or released meanwhile

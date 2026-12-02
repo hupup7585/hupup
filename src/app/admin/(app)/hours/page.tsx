@@ -4,8 +4,9 @@ import { db, schema } from "@/lib/db";
 import { loadPromptOverrides, promptText } from "@/lib/ivr/prompts";
 import { getSettings } from "@/lib/settings";
 import { LINE_IDS, LINE_LABEL, effectiveLine, formatDateOverrides, formatWindows, loadHours, OPERATOR_FRIDAY_SEASON, recordedHoursWarnings, scheduleWords, seasonAt, timeWords, type Schedule } from "@/lib/hours-schedule";
-import { addGroupAction, removeFromGroupAction, saveScheduleAction } from "./actions";
+import { addGroupAction, removeFromGroupAction, saveAlwaysClosedAction, saveScheduleAction, undoAlwaysClosedAction } from "./actions";
 import Segmented from "@/components/Segmented";
+import { Lock } from "lucide-react";
 
 export const metadata = { title: "Hours | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 export default async function HoursPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   await requireOwner();
   const sp = await searchParams;
-  const data = loadHours(await getSettings());
+  const settings = await getSettings();
+  const data = loadHours(settings);
   // The hours line's approved text and the words its chosen recording was made for (Nov 26, 2026)
   const prompts = await loadPromptOverrides();
   const recId = prompts.book_r3c?.recordingId;
@@ -38,6 +40,8 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
       {warnings.map((w) => (
         <p key={w} className="mb-4 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 font-bold text-[#C83A2F]" data-hours-warning>{w}</p>
       ))}
+
+      <AlwaysClosed purim={settings.closePurim === "yes"} tishaBav={settings.closeTishaBav === "yes"} mutze={settings.closeMutzeShabbos === "yes"} />
 
       {data.groups.map((g) => (
         <section key={g.id} className="card mb-5 p-5" data-hours-group={g.id}>
@@ -89,6 +93,44 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
         </form>
       </section>
     </div>
+  );
+}
+
+/** Books item 53 (Abraham, Dec 2, 2026): always-closed days. Shabbos and Yom Tov locked and shown; the rest are switches. */
+function AlwaysClosed({ purim, tishaBav, mutze }: { purim: boolean; tishaBav: boolean; mutze: boolean }) {
+  const locked = (name: string) => (
+    <li className="flex items-center gap-2 text-sm" data-locked-day={name}>
+      <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span className="font-semibold">{name}</span>
+      <span className="text-muted">Always closed, every line. Locked: the business is never open on {name}.</span>
+    </li>
+  );
+  const sw = (name: string, label: string, on: boolean, help: string) => (
+    <div className="grid gap-1" data-always-closed={name}>
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Segmented name={name} defaultOn={on} ariaLabel={label} /> {label}
+      </div>
+      <span className="text-xs text-muted">{help}</span>
+    </div>
+  );
+  return (
+    <section className="card mb-5 p-5" data-always-closed-days>
+      <h2 className="text-xl font-black">Always-Closed Days</h2>
+      <p className="mb-3 text-sm text-muted">Days that close every phone line, whatever each line&rsquo;s hours say.</p>
+      <ul className="mb-4 grid gap-1">
+        {locked("Shabbos")}
+        {locked("Yom Tov")}
+      </ul>
+      <form action={saveAlwaysClosedAction} className="grid gap-3">
+        {sw("closePurim", "Closed on Purim", purim, "On: every line is closed on Purim (bookings too). You can still open one Purim on Business hours & holidays. Same switch as on Business hours & holidays.")}
+        {sw("closeTishaBav", "Closed on Tisha B'Av", tishaBav, "On: every line is closed on Tisha B'Av (bookings too). You can still open one Tisha B'Av on Business hours & holidays. Same switch as on Business hours & holidays.")}
+        {sw("closeMutzeShabbos", "Closed on Mutze Shabbos", mutze, "On: every line is closed on Mutze Shabbos and on the evening after a Yom Tov ends. Off: each line follows its own Mutze Shabbos hours below.")}
+        <button className="btn-dark w-fit">Save Always-Closed Days</button>
+      </form>
+      <form action={undoAlwaysClosedAction} className="mt-3">
+        <button className="text-sm font-bold underline" data-undo-always-closed>Undo the Last Change</button>
+      </form>
+    </section>
   );
 }
 

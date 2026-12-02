@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { recordingChunkAction, selectRecordingAction, startRecordingAction } from "../actions";
-import { confirmSlotAction, deleteSlotAction, markRecordedAction, renameSlotAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
+import { confirmSlotAction, deleteSlotAction, markRecordedAction, renameSlotAction, setCustomSlotTextAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
 
 const CHUNK = 3 * 1024 * 1024;
 const STYLE: Record<string, string> = {
@@ -70,13 +70,24 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
             </button>
             <button
               type="button"
+              className="font-bold text-navy underline-offset-2 hover:underline"
+              data-edit-slot-words
+              onClick={() => {
+                const t = window.prompt("The slot's exact words (Abraham confirms them again before Hark records):", props.text);
+                if (t !== null && t.trim() && t.trim() !== props.text) run(() => setCustomSlotTextAction(props.slotKey, t));
+              }}
+            >
+              Edit Words
+            </button>
+            <button
+              type="button"
               className="font-bold text-[#b3261e] underline-offset-2 hover:underline"
               data-delete-slot
               onClick={() => {
-                if (window.confirm(`Are you sure you want to delete the slot "${props.custom!.name}"? This cannot be undone.`)) run(() => deleteSlotAction(props.slotKey));
+                if (window.confirm(`Retire the slot "${props.custom!.name}"? It stops playing and is kept as Not used, with its recordings.`)) run(() => deleteSlotAction(props.slotKey));
               }}
             >
-              Delete
+              Retire
             </button>
           </span>
         )}

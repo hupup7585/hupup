@@ -75,3 +75,79 @@ export async function savePhonePayAction(form: FormData) {
   revalidatePath("/admin/phone/phonepay");
   return back("Saved.");
 }
+
+/**
+ * Item 61 (Abraham, Dec 2, 2026): card by phone safety. Which failed tries email the Owner, and the hours the card block
+ * counts back (24 as before). Owner only; logged in Activity; Undo steps back. The lookup rules stay locked (R7).
+ */
+export async function savePhonePaySafetyAction(form: FormData) {
+  const owner = await requireOwner();
+  const { FAIL_EMAILS, emailsOff } = await import("@/lib/phonepay-safety");
+  const { pageSaveTag } = await import("@/lib/page-undo");
+  const back = (m: string, ok = false): never => redirect(`/admin/phone/phonepay?${msgQuery(m, ok ? "safe" : "safeErr")}#safety`);
+  const hours = Math.floor(Number(form.get("blockHours")));
+  if (!(hours >= 1 && hours <= 168)) back("Not saved. The card block hours must be a whole number from 1 to 168 (one week).");
+  const off = FAIL_EMAILS.filter((e) => form.get(`email_${e.key}`) !== "on").map((e) => e.key).join(",");
+  const s = await getSettings();
+  const tag = pageSaveTag("Card by phone safety");
+  await saveSetting("phonePayBlockHours" as never, String(hours) as never, owner.userId, tag);
+  await saveSetting("phonePayEmailsOff" as never, off as never, owner.userId, tag);
+  await db.insert(schema.auditLog).values({
+    userId: owner.userId,
+    action: "settings.phonepay_safety",
+    entityType: "settings",
+    entityId: "phonepay_safety",
+    before: { blockHours: s.phonePayBlockHours, emailsOff: [...emailsOff(s.phonePayEmailsOff)] },
+    after: { blockHours: hours, emailsOff: off ? off.split(",") : [] },
+  });
+  revalidatePath("/admin/phone/phonepay");
+  back("Saved. Card payments by phone follow it from now on.", true);
+}
+
+/** Item 61: undo the last change to card by phone safety (rule R6). */
+export async function undoPhonePaySafetyAction() {
+  const owner = await requireOwner();
+  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
+  const { SAFETY_PAGE_KEYS } = await import("@/lib/phonepay-safety");
+  let keys: string[] = [];
+  try {
+    keys = await undoLastPageChange(SAFETY_PAGE_KEYS, owner.userId);
+  } catch (e) {
+    if (e instanceof UndoError) redirect(`/admin/phone/phonepay?${msgQuery(e.message, "safeErr")}#safety`);
+    throw e;
+  }
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.phonepay_safety_undo", entityType: "settings", entityId: "phonepay_safety", before: null, after: { undone: keys } });
+  revalidatePath("/admin/phone/phonepay");
+  redirect(`/admin/phone/phonepay?${msgQuery("The last change was undone. Press again to step back one more.", "safe")}#safety`);
+}
+
+/**
+ * New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line (on or off, which recording), the
+ * longest the call to Sola waits for it (seconds), and the wait before calling Sola again. Owner only; each save is in
+ * the settings history, with Undo Last Change below the form.
+ */
+export async function savePayHoldAction(form: FormData) {
+  const owner = await requireOwner();
+  const back = (m: string) => redirect(`/admin/phone/phonepay?${msgQuery(m)}#pay-hold`);
+  const { PROMPTS } = await import("@/lib/ivr/prompts");
+  const line = String(form.get("holdLine") ?? "").trim();
+  if (!(line in PROMPTS)) return back(`"${line}" is not a recording slot. Use a slot name from Hotline prompts, for example pay_hold_secure.`);
+  const max = Number(form.get("holdMaxWait"));
+  if (!(Number.isInteger(max) && max >= 10 && max <= 120)) return back("The longest wait for the hold line must be a whole number of seconds from 10 to 120.");
+  const retry = Number(form.get("retryWait"));
+  if (!(Number.isInteger(retry) && retry >= 1 && retry <= 15)) return back("The wait before calling Sola again must be a whole number of seconds from 1 to 15.");
+  await saveSetting("phonePayHoldLineOn", form.get("holdLineOn") === "on", owner.userId);
+  await saveSetting("phonePayHoldLine", line, owner.userId);
+  await saveSetting("phonePayHoldMaxWait", String(max), owner.userId);
+  await saveSetting("phonePayRetryWaitSeconds", String(retry), owner.userId);
+  revalidatePath("/admin/phone/phonepay");
+  return back("Saved.");
+}
+
+export async function undoPayHoldAction() {
+  const owner = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(["phonePayHoldLineOn", "phonePayHoldLine", "phonePayHoldMaxWait", "phonePayRetryWaitSeconds"], owner.userId, "Sola PhonePay page: hold line");
+  revalidatePath("/admin/phone/phonepay");
+  redirect(`/admin/phone/phonepay?${msgQuery(r.restored.length ? `Undone: ${r.restored.join(", ")}.` : r.skipped.length ? `Nothing undone: ${r.skipped.join(", ")} changed since.` : "Nothing to undo yet.")}#pay-hold`);
+}

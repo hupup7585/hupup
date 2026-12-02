@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeAll } from "vitest";
 
 /*
  * Decision 14 (2b0da25a): "no 'you are all set' to the customer until the Owner confirms". After the Owner presses
@@ -25,6 +25,8 @@ import { orderNumber } from "@/lib/orders";
 import { erevCandleLighting } from "@/lib/jewish-calendar";
 import { holdForCardPage } from "@/lib/late-payment";
 import { reviewPaidAfterCutoff } from "@/lib/paid-after-cutoff";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes); // the times this file was written with (closing line, Dec 1, 2026)
 
 afterEach(() => vi.useRealTimers());
 const etString = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(",", "");

@@ -1,4 +1,5 @@
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON } from "@/lib/catalog-request-copy";
+import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
 import { FINAL_CTA_TEXT, FINAL_CTA_TITLE, HOW_IT_WORKS_DELIVERY, INTRO, SERVICE_AREA_DELIVERY_NOTE, SLOGAN, STEPS, WEBSITE_HOURS_NOTE, WHY } from "@/lib/site-copy";
 
 /**
@@ -27,6 +28,8 @@ export const SITE_WORD_DEFAULTS = {
   // Abraham, Nov 30, 2026, 12:29 AM ET (approved, final): the page shown right after a successful website text sign-up
   siteSignupDoneTitle: "Thank you, you are now signed up.",
   siteSignupDoneLine: "A confirmation text is on its way. You may reply STOP at any time to unsubscribe.",
+  // Abraham, Nov 30, 2026, 10:16 PM ET (approved, as written): the page right after the right sign-up code, promotions joined
+  siteSignupJoinedLine: PROMO_JOINED_LINE,
   // Website Phase W6 (Nov 30, 2026): more of the website's own words in Admin, starting as today's words exactly. The
   // opt-in (consent) words and the "up to 5 promo texts a year" line stay in code: they are the A2P opt-in record.
   siteTextUpdatesHeading: "Get Text Updates",
@@ -94,6 +97,7 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteHoursNote: 60,
   siteSignupDoneTitle: 80,
   siteSignupDoneLine: 200,
+  siteSignupJoinedLine: 120,
   siteTextUpdatesHeading: 60,
   siteTextUpdatesIntro: 200,
   siteStayKicker: 40,
@@ -164,6 +168,8 @@ export type SiteWords = {
   /** The text updates page, right after a successful sign-up (Abraham, Nov 30, 2026, 12:29 AM ET). */
   signupDoneTitle: string;
   signupDoneLine: string;
+  /** After the right sign-up code, promotions joined (Abraham, Nov 30, 2026, 10:16 PM ET). */
+  promoJoinedLine: string;
   /** Website Phase W6: the text updates page heading and intro, and the home page Stay Informed label, title and intro. */
   textUpdatesHeading: string;
   textUpdatesIntro: string;
@@ -201,6 +207,7 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     hoursNote: get("siteHoursNote"),
     signupDoneTitle: get("siteSignupDoneTitle"),
     signupDoneLine: get("siteSignupDoneLine"),
+    promoJoinedLine: get("siteSignupJoinedLine"),
     textUpdatesHeading: get("siteTextUpdatesHeading"),
     textUpdatesIntro: get("siteTextUpdatesIntro"),
     stayKicker: get("siteStayKicker"),

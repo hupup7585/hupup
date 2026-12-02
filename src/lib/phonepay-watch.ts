@@ -390,12 +390,13 @@ export function phonePayLimits(s: Record<string, unknown>): { triesPerCall: numb
 
 const NOT_PAID = ["declined", "wrong_amount_voided", "wrong_amount_not_voided"];
 
-/** Card tries that did not go through from this phone in the last 24 hours. */
+/** Card tries that did not go through from this phone in the card block window (24 hours unless changed, item 61). */
 export async function declinesLast24h(phone: string, now = new Date()): Promise<number> {
+  const hours = await (await import("@/lib/phonepay-safety")).blockHoursNow();
   const rows = await db
     .select({ id: schema.phonepayAttempts.id })
     .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.callerPhone, phone), gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - 24 * 3600_000)), inArray(schema.phonepayAttempts.result, NOT_PAID)));
+    .where(and(eq(schema.phonepayAttempts.callerPhone, phone), gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - hours * 3600_000)), inArray(schema.phonepayAttempts.result, NOT_PAID)));
   return rows.length;
 }
 
@@ -404,10 +405,11 @@ export async function declinesLast24h(phone: string, now = new Date()): Promise<
  * calls with card tries per caller number in 24 hours, replacing 5 declines).
  */
 export async function cardCallsLast24h(phone: string, exceptCallSid: string, now = new Date()): Promise<number> {
+  const hours = await (await import("@/lib/phonepay-safety")).blockHoursNow(); // item 61: the window is editable
   const rows = await db
     .select({ callSid: schema.phonepayAttempts.callSid })
     .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.callerPhone, phone), gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - 24 * 3600_000))));
+    .where(and(eq(schema.phonepayAttempts.callerPhone, phone), gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - hours * 3600_000))));
   return new Set(rows.map((r) => r.callSid).filter((c) => c !== exceptCallSid)).size;
 }
 
@@ -418,13 +420,15 @@ export async function blockIfTooManyCalls(phone: string | null | undefined, call
   const n = await cardCallsLast24h(phone, callSid, now);
   if (n < limit) return false;
   await db.insert(schema.phonepayBlocks).values({ phone, declines: n });
-  await emailBlocked(phone, `${n} calls with card payment tries in the last 24 hours (${orderLabel})`);
+  const hours = await (await import("@/lib/phonepay-safety")).blockHoursNow();
+  await emailBlocked(phone, `${n} calls with card payment tries in the last ${hours} hours (${orderLabel})`);
   return true;
 }
 
 async function emailBlocked(phone: string, why: string) {
   const to = config.adminEmail();
   if (!to) return;
+  if (!(await (await import("@/lib/phonepay-safety")).failEmailOnNow("blocked"))) return; // item 61
   const { sendEmail } = await import("@/lib/notify");
   const { formatPhone } = await import("@/lib/phone");
   await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_blocked", 
@@ -448,13 +452,14 @@ export async function blockIfTooManyDeclines(phone: string | null | undefined, l
   if (n < limit) return false;
   await db.insert(schema.phonepayBlocks).values({ phone, declines: n });
   const to = config.adminEmail();
-  if (to) {
+  const hours = await (await import("@/lib/phonepay-safety")).blockHoursNow();
+  if (to && (await (await import("@/lib/phonepay-safety")).failEmailOnNow("blocked"))) {
     const { sendEmail } = await import("@/lib/notify");
     const { formatPhone } = await import("@/lib/phone");
     await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_blocked", 
       to,
       `Hup Up Attractions: card payment by phone blocked for ${formatPhone(phone)}`,
-      `${formatPhone(phone)} had ${n} card payments by phone that did not go through in the last 24 hours (${orderLabel}). Card payment by phone is now blocked for this number; the caller is offered the payment link instead.\n\nTo unlock it: ${config.baseUrl()}/admin/phone/card-blocks`,
+      `${formatPhone(phone)} had ${n} card payments by phone that did not go through in the last ${hours} hours (${orderLabel}). Card payment by phone is now blocked for this number; the caller is offered the payment link instead.\n\nTo unlock it: ${config.baseUrl()}/admin/phone/card-blocks`,
     ).catch(() => null);
   }
   return true;

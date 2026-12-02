@@ -72,7 +72,7 @@ describe("Abraham's approved website wording (Nov 10, 2026)", () => {
     const { readFileSync } = await import("node:fs");
     const si = readFileSync("src/components/site/StayInformed.tsx", "utf8");
     // website Phase W6 (Nov 30, 2026): the label, title and intro come from Admin, starting as these exact words
-    expect(si).toContain("<SectionTitle kicker={words.kicker} title={titleCase(words.title)} />");
+    expect(si).toContain("<SectionTitle kicker={words.kicker} title={titleCase(words.title)} on=\"tint\" />"); // kicker color for the tint background (Nov 30, 2026)
     const { SITE_WORD_DEFAULTS } = await import("@/lib/site-words");
     expect([SITE_WORD_DEFAULTS.siteStayKicker, SITE_WORD_DEFAULTS.siteStayTitle]).toEqual(["Never miss a deal", "Stay Informed"]);
     expect(si).toContain('className="mx-auto max-w-6xl px-4 sm:px-6"');

@@ -36,6 +36,8 @@ export default function OrderActions(props: {
   homeAddress?: string | null;
   /** Owner, or a Secretary the Owner allowed to refund: a cancel asks to refund the card money (Nov 30, 2026, 10:05 PM ET) */
   canRefund?: boolean;
+  /** Item 59: "Record a payment" methods from General settings > Payment Methods (missing = today's five) */
+  recordMethods?: { value: string; label: string }[];
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
@@ -44,7 +46,7 @@ export default function OrderActions(props: {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
-  const [method, setMethod] = useState("cash");
+  const [method, setMethod] = useState(props.recordMethods?.[0]?.value ?? "cash");
   const [solaRef, setSolaRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
@@ -129,11 +131,7 @@ export default function OrderActions(props: {
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="cash">Cash</option>
-            <option value="check">Check</option>
-            <option value="zelle">Zelle</option>
-            <option value="sola">Card (Sola)</option>
-            <option value="other">Other</option>
+            {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
           <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
         </div>

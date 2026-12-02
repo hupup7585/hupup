@@ -10,6 +10,7 @@
  *               Shabbes ends = "מוצאי שבת קודש".
  */
 import { zmanim } from "@/lib/hup-calendar/zmanim";
+import { businessLocation } from "@/lib/business-location"; // Books item 55: the one location
 import { parshaForDate } from "@/lib/hup-calendar/parsha";
 
 export const DAY_YI = ["זונטאג", "מאנטאג", "דינסטאג", "מיטוואך", "דאנערשטאג", "פרייטאג", "שבת קודש"] as const;
@@ -19,8 +20,6 @@ export const MORNING = "אינדערפרי";
 export const DAY_START_HOUR = 6;
 
 const TZ = "America/New_York";
-/** Monroe, NY (the business's calendar location). */
-const MONROE = { latitude: 41.3407, longitude: -74.1679 };
 
 const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const addDay = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -34,7 +33,7 @@ function nyParts(at: Date) {
 
 /** When Shabbes ends on this Saturday (tzeis 8.5 degrees in Monroe). */
 export function shabbosEnds(saturdayIso: string): Date {
-  return zmanim(saturdayIso, MONROE).tzeis(8.5);
+  return zmanim(saturdayIso, businessLocation()).tzeis(8.5);
 }
 
 /** A plain calendar day: "זונטאג, פרשת חיי שרה". */

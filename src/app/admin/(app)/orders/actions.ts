@@ -139,7 +139,13 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
-  if (!RECORD_METHODS.includes(method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid: cash, check, Zelle, card (Sola) or other." };
+  // Item 59 (Abraham, Dec 2, 2026): the methods on General settings > Payment Methods; the Owner's own methods are
+  // recorded as "other" with their name (nothing set = today's five)
+  const { parseMethods, recordAs } = await import("@/lib/payment-methods");
+  const as = recordAs(method, parseMethods((await (await import("@/lib/settings")).getSettings()).paymentMethodList));
+  if (!as || !RECORD_METHODS.includes(as.method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid from the list." };
+  const methodName = as.method === method ? null : as.name;
+  method = as.method;
   // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
   // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
   // Sola), so the notice is recognised as the same payment.
@@ -157,7 +163,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
   const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null);
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
-  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}) } });
+  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}) } });
   revalidatePath("/admin", "layout");
   return r ? { ok: true, message: "Payment recorded" } : { ok: false, message: "Order not found" };
 }

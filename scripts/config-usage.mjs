@@ -11,7 +11,7 @@ const keys = [
 ];
 const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.(ts|tsx)$/.test(f) ? [join(d, f)] : []));
 // The settings list itself, its explanations, its registry and its rules name every setting: they are not uses (M4)
-const src = files("src").filter((f) => !/(lib\/settings|config-usage\.generated|config-explanations|config-registry|setting-rules)\.ts$/.test(f)).map((f) => [f, readFileSync(f, "utf8")]);
+const src = files("src").filter((f) => !/(lib\/settings|config-usage\.generated|config-explanations|config-registry|setting-rules|building-blocks)\.ts$/.test(f)).map((f) => [f, readFileSync(f, "utf8")]);
 const out = {};
 // A setting is used where its name appears, or where the code builds its name from a pattern (Hark's review M4):
 // \`ringAttempts\${k}\` reads ringAttempts0 to ringAttempts8; \`music\${place}\` reads musicStaffWait.
