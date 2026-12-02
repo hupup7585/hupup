@@ -91,7 +91,7 @@ export async function payTimer() {
     const v = Math.floor(Number(s[k] ?? d));
     return Number.isFinite(v) && v >= lo && v <= hi ? v : d;
   };
-  return { start: n("payStartMinutes", 5, 1, 60), add: n("payAddMinutes", 3, 1, 30), maxUses: n("payAddMaxUses", 2, 0, 10), warn: n("payAddWarnMinutes", 1, 1, 30), decline: n("payDeclineMinutes", 5, 0, 60), buttonOn: s.payAddButtonOn === true || s.payAddButtonOn === "true" };
+  return { start: n("payStartMinutes", 5, 1, 60), add: n("payAddMinutes", 3, 1, 30), maxUses: n("payAddMaxUses", 2, 0, 10), warn: n("payAddWarnMinutes", 1, 1, 30), decline: n("payDeclineMinutes", 5, 0, 60), buttonOn: s.payAddButtonOn === true || s.payAddButtonOn === "true", eachTime: s.payStartEachTime === true || s.payStartEachTime === "true" };
 }
 const eastern = (d: Date) => `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })} ET`;
 async function logHold(ids: number[], action: string, after: Record<string, unknown>) {
@@ -125,6 +125,7 @@ async function extraGiven(rows: { id: number; linkOpenedAt: Date | null }[], act
 
 /** Has this link already had its start-paying minutes (Q17: once per link)? The page then leaves out "Once you start paying...". */
 export async function cardPageExtraGiven(orderIds: number[], now = new Date()): Promise<boolean> {
+  if ((await payTimer()).eachTime) return false; // item 60: given each time, so never "already given"
   return extraGiven(await heldNow(orderIds, now), "order.hold_card_page");
 }
 
@@ -138,11 +139,12 @@ export async function holdForCardPage(orderIds: number[], now = new Date()) {
   const longer = rows.filter((o) => o.holdExpiresAt! < until);
   for (const o of rows) if (!o.linkOpenedAt) await db.update(schema.orders).set({ linkOpenedAt: now }).where(eq(schema.orders.id, o.id));
   rows = rows.map((o) => ({ ...o, linkOpenedAt: o.linkOpenedAt ?? now }));
-  // Q17: given once per link; pressing again (after reopening the link) keeps the time actually left
-  if (!rows.length || (await extraGiven(rows, "order.hold_card_page"))) return;
+  // Q17: given once per link; pressing again (after reopening the link) keeps the time actually left. Item 60 (Abraham,
+  // Dec 2, 2026): General settings > Holds can make it each time the customer starts paying (off = once, as before)
+  if (!rows.length || (!t.eachTime && (await extraGiven(rows, "order.hold_card_page")))) return;
   if (!longer.length) return; // more than the start minutes left: nothing added, so nothing used up
   const primary = orderIds.find((x) => rows.some((o) => o.id === x)) ?? rows[0].id;
-  await db.insert(schema.auditLog).values({ action: "order.hold_card_page", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The customer started paying: ${t.start} minutes, once per link`, until: until.toISOString(), at: eastern(now) } });
+  await db.insert(schema.auditLog).values({ action: "order.hold_card_page", entityType: "order", entityId: String(primary), createdAt: now, after: { why: `The customer started paying: ${t.start} minutes, ${t.eachTime ? "each time" : "once per link"}`, until: until.toISOString(), at: eastern(now) } });
   await db.update(schema.orders).set({ holdExpiresAt: until, updatedAt: now }).where(inArray(schema.orders.id, longer.map((o) => o.id)));
   await logHold(longer.map((o) => o.id), "order.hold_extended", { why: `The customer started paying: the hold restarted with ${t.start} minutes`, from: longer[0].holdExpiresAt!.toISOString(), until: until.toISOString(), at: eastern(now) });
 }

@@ -244,6 +244,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts"
  ],
  "payStartMinutes": [
+  "app/admin/(app)/settings/hold-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
+  "lib/late-payment.ts"
+ ],
+ "payStartEachTime": [
+  "app/admin/(app)/settings/hold-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
   "lib/late-payment.ts"
  ],
  "payAddMinutes": [

@@ -102,6 +102,8 @@ export const SETTING_DEFAULTS = {
   phoneLinkHoldMinutes: "10",
   /** The payment-link timer (Abraham, Nov 30, 2026, 10:34 / 10:38 / 10:39 PM ET; src/lib/late-payment.ts payTimer) */
   payStartMinutes: "5",
+  // Item 60 (Abraham, Dec 2, 2026): the start-paying minutes once per link (false, Q17 as before) or each time
+  payStartEachTime: false,
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",

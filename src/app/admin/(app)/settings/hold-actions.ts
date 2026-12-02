@@ -39,3 +39,43 @@ export async function saveNameSpeedAction(_prev: { ok?: boolean; message?: strin
     return { ok: false, message: "Not saved. Please try again." };
   }
 }
+
+/**
+ * Item 60 (Abraham, Dec 2, 2026): the minutes the hold restarts with when the customer starts paying, and once per link
+ * or each time. Owner only; logged in Activity; Undo steps back.
+ */
+export async function saveStartPayAction(form: FormData) {
+  const owner = await requireOwner();
+  const { redirect } = await import("next/navigation");
+  const { msgQuery } = await import("@/lib/url-message");
+  const { pageSaveTag } = await import("@/lib/page-undo");
+  const back = (m: string, ok = false): never => redirect(`/admin/settings?${msgQuery(m, ok ? "hold" : "holdErr")}#start-pay`);
+  const min = Math.floor(Number(form.get("payStartMinutes")));
+  if (!(min >= 1 && min <= 60)) back("Not saved. The minutes must be a whole number from 1 to 60.");
+  const each = form.get("payStartEachTime") === "on";
+  const s = await getSettings();
+  const tag = pageSaveTag("Start-paying hold");
+  await saveSetting("payStartMinutes" as never, String(min) as never, owner.userId, tag);
+  await saveSetting("payStartEachTime" as never, each as never, owner.userId, tag);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.start_pay_hold", entityType: "settings", entityId: "start_pay_hold", before: { payStartMinutes: s.payStartMinutes, payStartEachTime: s.payStartEachTime }, after: { payStartMinutes: min, payStartEachTime: each } });
+  revalidatePath("/admin/settings");
+  back("Saved. Links follow it from now on.", true);
+}
+
+/** Item 60: undo the last change to the start-paying hold (rule R6). */
+export async function undoStartPayAction() {
+  const owner = await requireOwner();
+  const { redirect } = await import("next/navigation");
+  const { msgQuery } = await import("@/lib/url-message");
+  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
+  let keys: string[] = [];
+  try {
+    keys = await undoLastPageChange(["payStartMinutes", "payStartEachTime"], owner.userId);
+  } catch (e) {
+    if (e instanceof UndoError) redirect(`/admin/settings?${msgQuery(e.message, "holdErr")}#start-pay`);
+    throw e;
+  }
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.start_pay_hold_undo", entityType: "settings", entityId: "start_pay_hold", before: null, after: { undone: keys } });
+  revalidatePath("/admin/settings");
+  redirect(`/admin/settings?${msgQuery("The last change was undone. Press again to step back one more.", "hold")}#start-pay`);
+}
