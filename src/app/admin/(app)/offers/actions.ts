@@ -144,77 +144,25 @@ export async function saveOfferNumbersAction(fd: FormData) {
   redirect(`/admin/offers?${msgQuery("Offer numbers saved. They apply to new bookings.", "ok")}`);
 }
 
-async function saveOwnOffers(next: import("@/lib/custom-offers").CustomOffer[], ownerId: number | null, what: string, before: unknown) {
-  await saveSetting("customOffers" as never, JSON.stringify(next) as never, ownerId, pageSaveTag("Offers page"));
-  await db.insert(schema.auditLog).values({ userId: ownerId, action: "settings.custom_offers", entityType: "settings", entityId: "customOffers", before: before as never, after: { what, offers: next } as never });
-  revalidatePath("/admin", "layout");
-}
+const OFFERS_LIST = async () => ({ key: "customOffers" as const, path: "/admin/offers", page: "Offers page", keys: (await import("@/lib/custom-offers")).OFFERS_PAGE_KEYS });
 
 /** Add a new offer or save an edited one (item 49). Owner only, logged in Activity. */
 export async function saveOwnOfferAction(fd: FormData) {
   const owner = await requireOwner();
-  const { parseOffers, offerFromForm } = await import("@/lib/custom-offers");
-  const list = parseOffers((await getSettings()).customOffers);
-  const editId = String(fd.get("id") ?? "").trim();
-  const at = editId ? list.findIndex((o) => o.id === editId) : -1;
-  if (editId && at < 0) redirect(`/admin/offers?${msgQuery("That offer is no longer on the list. Nothing was changed.")}`);
-  if (!editId && list.length >= 50) redirect(`/admin/offers?${msgQuery("The list holds up to 50 offers. Remove one first.")}`);
-  const id = editId || `o${Date.now().toString(36)}`;
-  const r = offerFromForm((k) => String(fd.get(k) ?? ""), (k) => fd.getAll(k).map(String), id);
-  if ("errors" in r) redirect(`/admin/offers?${msgQuery(`Not saved: ${r.errors.join("; ")}. Nothing was changed.`)}`);
-  const next = [...list];
-  if (at >= 0) next[at] = r.offer;
-  else next.push(r.offer);
-  await saveOwnOffers(next, owner.userId, at >= 0 ? `edited ${r.offer.name}` : `added ${r.offer.name}`, { offers: list });
-  redirect(`/admin/offers?${msgQuery(at >= 0 ? `${r.offer.name} saved.` : `${r.offer.name} added${r.offer.needsClaude ? " (Needs Claude to connect: it does not apply until connected)" : r.offer.on ? "" : " (off: turn it on when ready)"}.`, "ok")}`);
+  const { saveListEntry } = await import("@/lib/offer-list-admin");
+  await saveListEntry(await OFFERS_LIST(), fd, owner.userId);
 }
 
 /** On/Off, combine Yes/No, move up or down (priority), or remove one offer (item 49). Owner only, logged. */
 export async function ownOfferCommandAction(fd: FormData) {
   const owner = await requireOwner();
-  const { parseOffers } = await import("@/lib/custom-offers");
-  const list = parseOffers((await getSettings()).customOffers);
-  const id = String(fd.get("id") ?? "");
-  const cmd = String(fd.get("cmd") ?? "");
-  const i = list.findIndex((o) => o.id === id);
-  if (i < 0) redirect(`/admin/offers?${msgQuery("That offer is no longer on the list. Nothing was changed.")}`);
-  const next = [...list];
-  const o = { ...next[i] };
-  let msg = "";
-  if (cmd === "toggle") {
-    o.on = !o.on;
-    next[i] = o;
-    msg = `${o.name} is ${o.on ? "on" : "off"}.`;
-  } else if (cmd === "combine") {
-    o.combine = !o.combine;
-    next[i] = o;
-    msg = `${o.name}: ${o.combine ? "adds on top of other discounts" : "not with other discounts"}.`;
-  } else if (cmd === "up" || cmd === "down") {
-    const j = cmd === "up" ? i - 1 : i + 1;
-    if (j < 0 || j >= next.length) redirect(`/admin/offers?${msgQuery("It is already at that end of the list.", "ok")}`);
-    [next[i], next[j]] = [next[j], next[i]];
-    msg = `${o.name} moved ${cmd}.`;
-  } else if (cmd === "remove") {
-    next.splice(i, 1);
-    msg = `${o.name} removed. Undo the last change brings it back.`;
-  } else redirect(`/admin/offers?${msgQuery("Unknown change. Nothing was changed.")}`);
-  await saveOwnOffers(next, owner.userId, `${cmd} ${o.name}`, { offers: list });
-  redirect(`/admin/offers?${msgQuery(msg, "ok")}`);
+  const { listCommand } = await import("@/lib/offer-list-admin");
+  await listCommand(await OFFERS_LIST(), fd, owner.userId);
 }
 
 /** Undo the last change on the Offers page (rule R6). Owner only, logged in Activity. */
 export async function undoOffersAction() {
   const owner = await requireOwner();
-  const { OFFERS_PAGE_KEYS } = await import("@/lib/custom-offers");
-  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
-  let keys: string[] = [];
-  try {
-    keys = await undoLastPageChange(OFFERS_PAGE_KEYS, owner.userId);
-  } catch (e) {
-    if (e instanceof UndoError) redirect(`/admin/offers?${msgQuery(e.message)}`);
-    throw e;
-  }
-  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offers_undo", entityType: "settings", entityId: "offers", before: null, after: { undone: keys } });
-  revalidatePath("/admin", "layout");
-  redirect(`/admin/offers?${msgQuery("The last change on this page was undone. Press again to step back one more.", "ok")}`);
+  const { undoList } = await import("@/lib/offer-list-admin");
+  await undoList(await OFFERS_LIST(), owner.userId);
 }

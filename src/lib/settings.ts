@@ -205,7 +205,10 @@ export const SETTING_DEFAULTS = {
   // Owner's own offers built from blocks (empty list = prices exactly as before)
   thuSunTimes: "1.5",
   fourthSundayAfter: "3",
-  customOffers: "", // JSON list; empty = no offers of the Owner's own
+  customOffers: "",
+  // Item 50 (Abraham, Dec 2, 2026): Admin > Discounts, discounts for everyone, a category, a date range, first
+  // bookings, schools and organizations (JSON list; empty = none)
+  discountRules: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.

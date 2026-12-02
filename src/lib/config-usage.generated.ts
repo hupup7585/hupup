@@ -527,6 +527,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
+  "lib/offer-list-admin.ts",
+  "lib/offers.ts"
+ ],
+ "discountRules": [
+  "app/admin/(app)/discounts/actions.ts",
+  "app/admin/(app)/discounts/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/offer-list-admin.ts",
   "lib/offers.ts"
  ],
  "holidayMutzeAloneDays": [

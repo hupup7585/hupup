@@ -87,6 +87,7 @@ const EXACT: Record<string, Spec> = {
   discountCombine: page("/admin/owner-settings/discount-combine", "Offers and discounts", { label: "Which discounts may combine", type: "json" }),
   thuSunTimes: page("/admin/offers", "Offers and discounts", { label: "Thursday to Sunday: times the rental", type: "number", min: 1, max: 3 }),
   fourthSundayAfter: page("/admin/offers", "Offers and discounts", { label: "Free Sunday: after this many Sundays in a row", type: "int", min: 1, max: 10 }),
+  discountRules: page("/admin/discounts", "Offers and discounts", { label: "Discounts for groups and everyone (list)", type: "json" }),
   customOffers: page("/admin/offers", "Offers and discounts", { label: "The Owner's own offers (list)", type: "json" }),
   offersStacking: { mode: "edit", label: "How offers combine", group: "Offers and discounts", type: "choice", choices: ["best", "add"] },
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },

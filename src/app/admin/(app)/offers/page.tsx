@@ -7,8 +7,8 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { CATEGORY_KINDS, CATEGORY_KIND_LABEL } from "@/lib/item-types";
-import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, describeOffer, parseOffers, type CustomOffer } from "@/lib/custom-offers";
+import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOffers } from "@/lib/custom-offers";
+import OfferList from "./OfferList";
 import { canUndoPage } from "@/lib/page-undo";
 import Segmented from "@/components/Segmented";
 
@@ -19,8 +19,6 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const settings = await getSettings();
   const own = parseOffers(settings.customOffers);
   const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.name));
-  const catName = (id: number) => cats.find((c) => c.id === id)?.name ?? `Category ${id} (removed)`;
-  const kindLabel = (k: string) => CATEGORY_KIND_LABEL[k as keyof typeof CATEGORY_KIND_LABEL] ?? k;
   const canUndo = await canUndoPage(OFFERS_PAGE_KEYS);
   const cur = settings as Record<string, unknown>;
   return (
@@ -53,29 +51,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       <section className="card mb-5 p-5" data-own-offers>
         <h2 className="text-xl font-black">Your Own Offers</h2>
         <p className="mb-3 mt-1 text-sm text-muted">Build an offer from blocks: which items, which days or dates, how much off (percent, dollars or times the price), every item or only every Nth one, and a minimum order. The list order is the priority: on a tie the higher one wins. An offer the blocks can&rsquo;t say is saved as &ldquo;{NEEDS_CLAUDE}&rdquo; and does not apply until Claude connects it. Offers never apply in Chanukah and Chol Hamoed weeks while that switch is on. The offer&rsquo;s name shows on the order, receipt and invoice.</p>
-        {own.length === 0 ? <p className="text-sm text-muted" data-own-offers-empty>No offers of your own yet. Prices are exactly as before.</p> : (
-          <ol className="grid gap-3">
-            {own.map((o, i) => (
-              <li key={o.id} className="rounded-xl border border-line p-3" data-own-offer={o.id}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <b>{i + 1}. {o.name}</b>
-                  <span className={`rounded-full px-2 text-xs font-bold ${o.needsClaude ? "bg-coral/15 text-coral" : o.on ? "bg-mint/15 text-[#13895C]" : "bg-line text-muted"}`}>{o.needsClaude ? NEEDS_CLAUDE : o.on ? "On" : "Off"}</span>
-                </div>
-                <p className="mt-1 text-sm text-muted">{describeOffer(o, kindLabel, catName)}</p>
-                <div className="mt-2 flex flex-wrap gap-2 text-sm">
-                  {(["toggle", "combine", "up", "down"] as const).map((cmd) => (
-                    <form key={cmd} action={ownOfferCommandAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="cmd" value={cmd} />
-                      <button className="rounded-lg border border-line px-2 py-1 font-semibold" disabled={(cmd === "up" && i === 0) || (cmd === "down" && i === own.length - 1)}>{cmd === "toggle" ? (o.on ? "Turn Off" : "Turn On") : cmd === "combine" ? (o.combine ? "Combine: Yes" : "Combine: No") : cmd === "up" ? "Move Up" : "Move Down"}</button>
-                    </form>
-                  ))}
-                  <form action={ownOfferCommandAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="cmd" value="remove" /><ConfirmSubmit message={`Remove ${o.name}? Undo the last change brings it back.`} className="rounded-lg border border-line px-2 py-1 font-semibold text-coral">Remove</ConfirmSubmit></form>
-                </div>
-                <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-navy">Edit</summary><OfferForm o={o} cats={cats} kindLabel={kindLabel} /></details>
-              </li>
-            ))}
-          </ol>
-        )}
-        <details className="mt-4" data-add-offer><summary className="cursor-pointer font-semibold text-navy">Add an Offer</summary><OfferForm cats={cats} kindLabel={kindLabel} /></details>
+        <OfferList entries={own} cats={cats} saveAction={saveOwnOfferAction} commandAction={ownOfferCommandAction} noun="offer" emptyText="No offers of your own yet. Prices are exactly as before." />
       </section>
       <section className="mb-5" data-offers-undo>
         <form action={undoOffersAction}><ConfirmSubmit message="Undo the last change on this page? What was there before it comes back now. Press again later to step back further." className={`font-semibold underline ${canUndo ? "text-navy" : "text-muted"}`}>Undo the Last Change</ConfirmSubmit></form>
@@ -140,38 +116,3 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   );
 }
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-/** The add / edit form for one offer (item 49). */
-function OfferForm({ o, cats, kindLabel }: { o?: CustomOffer; cats: { id: number; name: string }[]; kindLabel: (k: string) => string }) {
-  const value = o ? (o.type === "dollar" ? (o.value / 100).toFixed(2) : String(o.value || "")) : "";
-  return (
-    <form action={saveOwnOfferAction} className="mt-2 grid gap-3 sm:grid-cols-2" data-offer-form>
-      {o && <input type="hidden" name="id" value={o.id} />}
-      <label className="block sm:col-span-2"><span className="label">Name (Shown on the Order and Receipt)</span><input name="name" required maxLength={80} defaultValue={o?.name ?? ""} className="input" /></label>
-      <label className="block"><span className="label">How Much</span>
-        <select name="type" defaultValue={o?.type ?? "percent"} className="input"><option value="percent">Percent Off</option><option value="dollar">Dollars Off</option><option value="multiplier">Times the Price</option></select>
-      </label>
-      <label className="block"><span className="label">Amount</span><input name="value" inputMode="decimal" defaultValue={value} className="input" /><span className="text-xs text-muted">Percent: 1 to 100. Dollars: like 10.00. Times the price: like 0.8 (20% less) or 1.5.</span></label>
-      <label className="block"><span className="label">Every Nth Item Only</span><input name="setNumber" inputMode="numeric" defaultValue={o?.setNumber ? String(o.setNumber) : ""} className="input" /><span className="text-xs text-muted">Blank = every matching item. 3 = only every 3rd item.</span></label>
-      <label className="block"><span className="label">Minimum Order (Rentals, Dollars)</span><input name="minOrder" inputMode="decimal" defaultValue={o?.minOrderCents ? (o.minOrderCents / 100).toFixed(2) : ""} className="input" /><span className="text-xs text-muted">Blank = no minimum.</span></label>
-      <fieldset className="sm:col-span-2"><legend className="label">Items (None Ticked = Every Rental Item)</legend>
-        <div className="flex flex-wrap gap-3 text-sm">
-          {CATEGORY_KINDS.map((k) => <label key={k} className="flex items-center gap-1"><input type="checkbox" name="kinds" value={k} defaultChecked={o?.kinds.includes(k)} /> {kindLabel(k)}</label>)}
-          {cats.map((c) => <label key={c.id} className="flex items-center gap-1"><input type="checkbox" name="categoryIds" value={c.id} defaultChecked={o?.categoryIds.includes(c.id)} /> {c.name}</label>)}
-        </div>
-      </fieldset>
-      <fieldset className="sm:col-span-2"><legend className="label">Days of the Booking (None Ticked = Any Day)</legend>
-        <div className="flex flex-wrap gap-3 text-sm">{DAYS.map((d, i) => <label key={d} className="flex items-center gap-1"><input type="checkbox" name="weekdays" value={i} defaultChecked={o?.weekdays.includes(i)} /> {d}</label>)}</div>
-      </fieldset>
-      <label className="block"><span className="label">Start Date (Optional)</span><input name="start" type="date" defaultValue={o?.start ?? ""} className="input" /></label>
-      <label className="block"><span className="label">End Date (Optional)</span><input name="end" type="date" defaultValue={o?.end ?? ""} className="input" /></label>
-      <label className="block"><span className="label">Combine with Other Discounts</span>
-        <select name="combine" defaultValue={o?.combine ? "yes" : "no"} className="input"><option value="no">No: The Bigger Saving Wins</option><option value="yes">Yes: Adds on Top</option></select>
-      </label>
-      <div className="flex items-center gap-2 self-end"><Segmented name="on" defaultOn={o ? o.on : false} ariaLabel="Offer on" /> <span className="font-semibold">On</span></div>
-      <label className="block sm:col-span-2"><span className="label">The Blocks Can&rsquo;t Say It? Describe It Here</span><textarea name="needsClaude" rows={2} maxLength={500} defaultValue={o?.needsClaude ?? ""} className="input" /><span className="text-xs text-muted">Filled in: saved as &ldquo;Needs Claude to connect&rdquo; and it does not apply until Claude connects it.</span></label>
-      <div className="sm:col-span-2"><button className="btn-dark w-fit">{o ? "Save Offer" : "Add Offer"}</button></div>
-    </form>
-  );
-}

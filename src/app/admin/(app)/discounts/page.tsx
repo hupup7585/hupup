@@ -4,7 +4,14 @@ import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 import { discountNote } from "@/lib/customer-discounts";
-import { addDiscountAction, turnOffDiscountAction } from "./actions";
+import { addDiscountAction, discountRuleCommandAction, saveDiscountRuleAction, turnOffDiscountAction, turnOnDiscountAction, undoDiscountRulesAction } from "./actions";
+import { asc } from "drizzle-orm";
+import Link from "next/link";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import OfferList from "../offers/OfferList";
+import { DISCOUNTS_PAGE_KEYS, parseOffers } from "@/lib/custom-offers";
+import { getSettings } from "@/lib/settings";
+import { canUndoPage } from "@/lib/page-undo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Discounts · Hup Up Attractions", robots: { index: false } };
@@ -20,6 +27,9 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
   const rows = await db.select().from(schema.customerDiscounts).orderBy(desc(schema.customerDiscounts.id)).limit(200);
   const on = rows.filter((r) => r.active);
   const off = rows.filter((r) => !r.active);
+  const rules = parseOffers((await getSettings()).discountRules);
+  const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.name));
+  const canUndo = await canUndoPage(DISCOUNTS_PAGE_KEYS);
   const label = (r: (typeof rows)[number]) => discountNote({ kind: r.kind, amount_cents: r.amountCents, percent: r.percent }).replace("Customer discount: ", "");
   return (
     <div className="w-full" data-discounts>
@@ -59,10 +69,22 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-semibold text-muted">Turned off ({off.length})</summary>
             {off.map((r) => (
-              <p key={r.id} className="mt-1 text-sm text-muted">{formatPhone(r.phone)}: {label(r)}{r.note ? ` · ${r.note}` : ""}</p>
+              <form key={r.id} action={turnOnDiscountAction} className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+                <input type="hidden" name="id" value={r.id} />
+                <span>{formatPhone(r.phone)}: {label(r)}{r.note ? ` · ${r.note}` : ""}</span>
+                <button className="font-semibold text-navy underline">Turn Back On</button>
+              </form>
             ))}
           </details>
         )}
+      </section>
+      {/* New plan item 50 (Abraham, Dec 2, 2026): discounts that are not for one phone number */}
+      <section className="card mt-6 p-5" data-discount-rules>
+        <h2 className="text-xl font-black">Discounts for Groups and Everyone</h2>
+        <p className="mb-3 mt-1 text-sm text-muted">For everyone (on chosen items, a whole category, days or a date range), a customer&rsquo;s first booking, or a school or organization (by its phone numbers). Each has a minimum order, On/Off, a place in the list (on a tie the higher one wins) and whether it adds on top of other discounts. A coupon code is saved and waits as &ldquo;Needs Claude to connect&rdquo; until there is a box where the customer types it. The discount&rsquo;s name shows on the order, receipt and invoice.</p>
+        <OfferList entries={rules} cats={cats} saveAction={saveDiscountRuleAction} commandAction={discountRuleCommandAction} noun="discount" emptyText="No group discounts yet. Prices are exactly as before." withWho />
+        <form action={undoDiscountRulesAction} className="mt-4"><ConfirmSubmit message="Undo the last change to this list? What was there before it comes back now. Press again later to step back further." className={`font-semibold underline ${canUndo ? "text-navy" : "text-muted"}`}>Undo the Last Change</ConfirmSubmit></form>
+        <p className="text-xs text-muted">Every change here is saved in <Link href="/admin/activity" className="underline">Activity</Link>. A discount for one phone number is turned off and kept above; Turn Back On brings it back.</p>
       </section>
     </div>
   );

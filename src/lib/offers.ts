@@ -13,12 +13,12 @@ import { addDays } from "@/lib/dates";
  *    had different items). A Thursday to Sunday booking does not count as one of the Sundays. Delivery still has a
  *    minimum: $20 in Kiryas Joel, $30 in the nearby towns, $40 anywhere else in Orange County.
  */
-export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown };
+export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown };
 const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -263,12 +263,15 @@ export async function offerChoice(
   // Item 49 (Abraham, Dec 2, 2026): the Owner's own offers from Admin > Offers, in list order (priority). Combine Yes:
   // added on top. Combine No: it competes with the money-off discounts above; the bigger saving wins (a tie keeps
   // what is there). A times-the-price offer above 1 is an extra and always applies. Empty list: nothing changes.
-  const { parseOffers, offerCents } = await import("@/lib/custom-offers");
-  const list = parseOffers((s as { customOffers?: unknown }).customOffers);
+  // Item 50: the discount rules from Admin > Discounts work the same way, after the offers (for everyone, a first
+  // booking, or a school or organization's phone numbers)
+  const { parseOffers, offerCents, whoMatches } = await import("@/lib/custom-offers");
+  const list = [...parseOffers((s as { customOffers?: unknown }).customOffers), ...parseOffers((s as { discountRules?: unknown }).discountRules)];
   if (list.length) {
     const { guessCategoryKind } = await import("@/lib/item-types");
     const rent = full.filter(isRental).map((l) => ({ ...l, kind: l.kind ?? guessCategoryKind(l.category) }));
-    const hits = list.map((x) => ({ x, cents: offerCents(x, o.eventDate, rent, rentalsFull) })).filter((h) => h.cents !== 0);
+    const who = list.some((x) => x.who && x.who !== "everyone") ? await whoContext(exec, o) : { firstBooking: false, phone: null };
+    const hits = list.filter((x) => whoMatches(x, who)).map((x) => ({ x, cents: offerCents(x, o.eventDate, rent, rentalsFull) })).filter((h) => h.cents !== 0);
     let alone: (typeof hits)[number] | null = null;
     for (const h of hits) if (h.cents > 0 && !h.x.combine && (!alone || h.cents > alone.cents)) alone = h;
     const moneyOnly = moneyKeys.length ? value(best.keys) - value(best.keys.filter((k) => !moneyKeys.includes(k as never))) : 0;
@@ -287,6 +290,14 @@ export async function offerChoice(
   }
   const notes = [price?.note, ...moneyKeys.map((k) => money[k]!.note), ...own].filter((x): x is string => Boolean(x));
   return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys.filter((k) => k === "laserPack" || moneyKeys.includes(k as never))], leftOut };
+}
+
+/** Item 50: is this the customer's first booking, and their phone (for a school or organization's discount). */
+async function whoContext(exec: Exec, o: { id: number; customerId: number | null }): Promise<{ firstBooking: boolean; phone: string | null }> {
+  if (!o.customerId) return { firstBooking: true, phone: null };
+  const c = (await exec.execute(sql`SELECT phone FROM customers WHERE id = ${o.customerId} LIMIT 1`)).rows[0] as { phone?: string | null } | undefined;
+  const n = (await exec.execute(sql`SELECT count(*)::int AS n FROM orders WHERE customer_id = ${o.customerId} AND id <> ${o.id} AND status IN ('CONFIRMED', 'DELIVERED', 'PICKED_UP')`)).rows[0] as { n?: number } | undefined;
+  return { firstBooking: Number(n?.n ?? 0) === 0, phone: c?.phone ?? null };
 }
 
 /** What the laser third-set half price takes off these lines, and each laser line's price without it. */

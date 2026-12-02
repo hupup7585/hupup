@@ -33,7 +33,21 @@ export type CustomOffer = {
   minOrderCents: number;
   /** Set when the blocks can't express the offer: what it should do. It never applies until Claude connects it. */
   needsClaude: string;
+  /**
+   * Item 50 (Admin > Discounts): who gets it. everyone (default), firstBooking (the customer's first booking),
+   * organization (a school or organization: the phone numbers listed), coupon (a code the customer gives).
+   */
+  who?: Who;
+  /** organization: its phone numbers (+1...). */
+  phones?: string[];
+  /** coupon: the code. */
+  code?: string;
 };
+export type Who = "everyone" | "firstBooking" | "organization" | "coupon";
+export const WHO: Who[] = ["everyone", "firstBooking", "organization", "coupon"];
+export const WHO_LABEL: Record<Who, string> = { everyone: "Everyone", firstBooking: "First Booking", organization: "School or Organization", coupon: "Coupon Code" };
+/** A coupon code has no box to be typed in yet (website, phone and pay page belong to other sections). */
+export const COUPON_PENDING = "A coupon code needs a box where the customer types it (website, phone or pay page)";
 
 export const NEEDS_CLAUDE = "Needs Claude to connect";
 
@@ -67,7 +81,26 @@ export function cleanOffer(x: unknown, i = 0): CustomOffer | null {
     setNumber: int(r.setNumber, 0, 20, 0),
     minOrderCents: int(r.minOrderCents, 0, 10_000_000, 0),
     needsClaude: String(r.needsClaude ?? "").replace(/\s+/g, " ").trim().slice(0, 500),
+    ...whoFields(r),
   };
+}
+
+function whoFields(r: Record<string, unknown>): Pick<CustomOffer, "who" | "phones" | "code"> {
+  const who = WHO.includes(r.who as Who) ? (r.who as Who) : undefined;
+  if (!who || who === "everyone") return who ? { who } : {};
+  if (who === "organization") return { who, phones: Array.isArray(r.phones) ? r.phones.map(String).filter((x) => /^\+1\d{10}$/.test(x)).slice(0, 200) : [] };
+  if (who === "coupon") return { who, code: String(r.code ?? "").trim().toUpperCase().slice(0, 40) };
+  return { who };
+}
+
+/** What we know about the customer, for the "who" of a discount rule. */
+export type WhoContext = { firstBooking: boolean; phone: string | null };
+/** Whether this rule's "who" matches (a coupon never does until it is connected). */
+export function whoMatches(o: CustomOffer, c: WhoContext): boolean {
+  if (!o.who || o.who === "everyone") return true;
+  if (o.who === "firstBooking") return c.firstBooking;
+  if (o.who === "organization") return Boolean(c.phone && o.phones?.includes(c.phone));
+  return false;
 }
 
 export function parseOffers(raw: unknown): CustomOffer[] {
@@ -130,6 +163,8 @@ export const OFFERS_PAGE_KEYS = [
   "holidayPerDayChanukah", "holidayPerDayCholHamoed", "holidayNoPromos", "holidayPickupAfterShabbesMin", "staffMutzeDeliveryAfterMin", "holidaySundayPickup", "mutzeNightCutoff", "holidayFridayMutzeDays", "holidayMutzeAloneDays",
   "mutzePriceChanukah", "mutzePriceCholHamoed", "mutzePriceRegular", "phoneMutzeRegularWeeks",
 ];
+/** Item 50: the discount rules on the Discounts page (its Undo covers these). */
+export const DISCOUNTS_PAGE_KEYS = ["discountRules"];
 
 /** Dollars typed in a box ("12", "12.50", "$12.50") to cents; NaN when it isn't a number. */
 const dollars = (raw: string) => {
@@ -174,6 +209,26 @@ export function offerFromForm(get: (k: string) => string, getAll: (k: string) =>
     minOrderCents: Number.isFinite(min) ? min : 0,
     needsClaude,
   };
+  const who = get("who");
+  if (who && who !== "everyone") {
+    if (!WHO.includes(who as Who)) errors.push("Who gets it: pick one from the list");
+    else if (who === "organization") {
+      const raw = get("phones").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+      const phones: string[] = [];
+      for (const x of raw) {
+        const d = x.replace(/\D/g, "");
+        const e = d.length === 10 ? `+1${d}` : d.length === 11 && d.startsWith("1") ? `+${d}` : null;
+        if (e) phones.push(e);
+        else errors.push(`Phone ${x}: a US phone number like 845-415-7585`);
+      }
+      if (!raw.length) errors.push("School or organization: add at least one phone number");
+      Object.assign(offer, { who, phones: [...new Set(phones)] });
+    } else if (who === "coupon") {
+      const code = get("code").trim().toUpperCase();
+      if (!/^[A-Z0-9-]{3,40}$/.test(code)) errors.push("Coupon code: 3 to 40 letters, numbers or dashes");
+      Object.assign(offer, { who, code, needsClaude: offer.needsClaude || COUPON_PENDING });
+    } else Object.assign(offer, { who });
+  } else if (who === "everyone") offer.who = "everyone";
   if (name) errors.push(...offerProblems(offer));
   return errors.length ? { errors } : { offer };
 }
@@ -183,7 +238,7 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 /** The offer in one plain sentence (Admin only). */
 export function describeOffer(o: CustomOffer, kindLabel: (k: string) => string = (k) => k, catName: (id: number) => string = (id) => `category ${id}`): string {
-  if (o.needsClaude) return `${NEEDS_CLAUDE}: ${o.needsClaude}`;
+  if (o.needsClaude) return `${NEEDS_CLAUDE}: ${o.needsClaude}${o.who === "coupon" && o.code ? ` (code ${o.code})` : ""}`;
   const how = o.type === "percent" ? `${o.value}% off` : o.type === "dollar" ? `${money(o.value)} off` : `${o.value} times the price of`;
   const what = [...o.kinds.map(kindLabel), ...o.categoryIds.map(catName)];
   const items = what.length ? what.join(", ") : "every rental item";
@@ -191,5 +246,6 @@ export function describeOffer(o: CustomOffer, kindLabel: (k: string) => string =
   const days = o.weekdays.length ? ` on ${o.weekdays.map((d) => DAY_NAMES[d]).join(", ")}` : "";
   const dates = o.start && o.end ? ` from ${o.start} to ${o.end}` : o.start ? ` from ${o.start}` : o.end ? ` until ${o.end}` : "";
   const min = o.minOrderCents ? `, with rentals of at least ${money(o.minOrderCents)}` : "";
-  return `${how} ${nth}${items}${days}${dates}${min}. ${o.combine ? "Adds on top of other discounts." : "Not with other discounts: the bigger saving wins."}`;
+  const who = o.who === "firstBooking" ? " on a customer's first booking" : o.who === "organization" ? ` for ${o.phones?.length ?? 0} phone number${o.phones?.length === 1 ? "" : "s"}` : "";
+  return `${how} ${nth}${items}${who}${days}${dates}${min}. ${o.combine ? "Adds on top of other discounts." : "Not with other discounts: the bigger saving wins."}`;
 }
