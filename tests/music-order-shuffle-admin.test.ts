@@ -76,3 +76,47 @@ describe("9B item 13: order and shuffle", () => {
     }
   });
 });
+
+describe("9B item 14: volume per song and place", () => {
+  it("100 keeps the same URL; another volume asks the music route with ?v=", async () => {
+    const { pieceUrl } = await import("@/lib/music");
+    expect(pieceUrl(5, 0)).toMatch(/\/api\/music\/music\/5\/0\.wav$/);
+    expect(pieceUrl(5, 0, 50)).toMatch(/\/api\/music\/music\/5\/0\.wav\?v=50$/);
+  });
+  it("scaleWav halves and doubles the sound data (kept within 16 bits) and leaves the header alone", async () => {
+    const { joinWav } = await import("@/lib/music");
+    const { scaleWav } = await import("@/lib/music-places");
+    const pcm = new Uint8Array(6);
+    const dv = new DataView(pcm.buffer);
+    dv.setInt16(0, 1000, true);
+    dv.setInt16(2, -20000, true);
+    dv.setInt16(4, 30000, true);
+    const wav = new Uint8Array(joinWav([pcm]));
+    const half = new DataView(scaleWav(wav, 50).buffer);
+    expect([half.getInt16(44, true), half.getInt16(46, true), half.getInt16(48, true)]).toEqual([500, -10000, 15000]);
+    const loud = new DataView(scaleWav(wav, 200).buffer);
+    expect([loud.getInt16(44, true), loud.getInt16(46, true), loud.getInt16(48, true)]).toEqual([2000, -32768, 32767]);
+    expect(Buffer.from(scaleWav(wav, 50).slice(0, 44)).equals(Buffer.from(wav.slice(0, 44)))).toBe(true);
+    expect(scaleWav(wav, 100)).toBe(wav);
+  });
+  it("the Music page saves a song's volume per place; the radio plays it with that volume; a wrong number saves nothing", async () => {
+    const ids = (await db.select({ id: schema.musicTracks.id }).from(schema.musicTracks)).map((r) => r.id);
+    const fd = new FormData();
+    fd.append("staff", String(ids[0]));
+    fd.set(`staff-vol-${ids[0]}`, "60");
+    fd.set(`pay-vol-${ids[0]}`, "100");
+    await expect(savePlacesAction(fd)).rejects.toThrow(/REDIRECT/);
+    expect(parsePlaceRules((await getSettings()).musicPlaceRules)).toEqual({ staff: { volumes: { [ids[0]]: 60 } } });
+    const p = await nextPiece("staff", new Date("2026-12-03T10:00:00Z"));
+    expect(p!.url).toMatch(/\?v=60$/);
+    const bad = new FormData();
+    bad.append("staff", String(ids[1]));
+    bad.set(`staff-vol-${ids[1]}`, "500");
+    await expect(savePlacesAction(bad)).rejects.toThrow(/Volume/);
+    expect((await getSettings()).musicStaffWait).toBe(String(ids[0])); // unchanged
+  });
+  it("the music route only scales for a volume in range", async () => {
+    const src = (await import("node:fs")).readFileSync("src/app/api/music/[...key]/route.ts", "utf8");
+    expect(src).toContain("okVolume(v) && v !== 100");
+  });
+});

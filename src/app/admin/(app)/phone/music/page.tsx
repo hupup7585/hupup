@@ -8,7 +8,7 @@ import MusicUpload from "./MusicUpload";
 import PayMusicWarning from "@/components/PayMusicWarning";
 import { savePlacesAction, saveStaffWaitAction, trashTrackAction } from "./actions";
 import { placeTracks } from "@/lib/music";
-import { parsePlaceRules } from "@/lib/music-places";
+import { VOLUME_MAX, VOLUME_MIN, parsePlaceRules, songVolume } from "@/lib/music-places";
 import { trustedMsg } from "@/lib/url-message";
 
 export const metadata = { title: "Music · Hup Up Attractions", robots: { index: false } };
@@ -86,7 +86,7 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
       <section className="card mb-5 p-5" id="places">
         <h2 className="text-xl font-black">Where Each Song Plays</h2>
         {saved && <p role="status" className="mt-2 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{saved}</p>}
-        <p className="mb-3 mt-1 text-sm text-muted">Tick the songs for each place; they play in the order of the numbers (or shuffled). No song ticked: no music there, except while callers wait for staff, where the song "2 Phone Holding Music" plays when it is uploaded.</p>
+        <p className="mb-3 mt-1 text-sm text-muted">Tick the songs for each place; they play in the order of the numbers (or shuffled). The percent is each song&apos;s volume at that place: 100 is as uploaded, from 10 to 200 (above 100 can sound distorted). No song ticked: no music there, except while callers wait for staff, where the song "2 Phone Holding Music" plays when it is uploaded.</p>
         <form action={savePlacesAction} className="grid gap-5 sm:grid-cols-2" data-music-places>
           {(Object.keys(MUSIC_PLACES) as MusicPlace[]).map((place) => (
             <fieldset key={place}>
@@ -98,6 +98,9 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
                   <label className="flex items-center gap-2">
                     <input type="checkbox" name={place} value={t.id} defaultChecked={chosen(place).includes(String(t.id))} /> {t.name}
                   </label>
+                  {/* New plan 9B item 14: this song's volume at this place, in percent (100 = as uploaded) */}
+                  <input type="number" name={`${place}-vol-${t.id}`} min={VOLUME_MIN} max={VOLUME_MAX} defaultValue={songVolume(rules[place] ?? {}, t.id)} className="input ml-auto w-20 px-2 py-1" aria-label={`Volume of ${t.name} (percent)`} data-music-vol={`${place}-${t.id}`} />
+                  <span className="text-sm text-muted">%</span>
                 </div>
               ))}
               <label className="mt-2 flex items-center gap-2 text-sm">

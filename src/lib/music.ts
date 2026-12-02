@@ -2,7 +2,7 @@ import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
-import { nextSongPos, placeRule } from "@/lib/music-places";
+import { nextSongPos, placeRule, songVolume } from "@/lib/music-places";
 
 /*
  * Music like a radio (Abraham, Nov 17, 2026, item 10). Each song is kept as short pieces. For each place (waiting for
@@ -28,7 +28,8 @@ export const pieceKey = (trackId: number, piece: number) => `music/${trackId}/${
 export const ORIGINAL_PIECE_BYTES = 3 * 1024 * 1024;
 export const ORIGINAL_MAX_BYTES = 200 * 1024 * 1024;
 export const originalKey = (trackId: number, n: number) => `music/${trackId}/original/${n}`;
-export const pieceUrl = (trackId: number, piece: number) => `${config.baseUrl()}/api/music/${pieceKey(trackId, piece)}`;
+/** New plan 9B item 14: a volume other than 100 percent is asked for with ?v= (the music route scales the piece). */
+export const pieceUrl = (trackId: number, piece: number, volume = 100) => `${config.baseUrl()}/api/music/${pieceKey(trackId, piece)}${volume === 100 ? "" : `?v=${volume}`}`;
 
 /** The songs chosen for a place, in order (only complete, not in Garbage). */
 export async function placeTracks(place: MusicPlace): Promise<{ id: number; pieces: number; pieceSeconds: number }[]> {
@@ -62,7 +63,8 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
   const tracks = await placeTracks(place);
   if (!tracks.length) return null;
   // New plan 9B item 13 (Abraham, Dec 2, 2026): shuffle per place (read before the transaction, never inside it)
-  const shuffle = Boolean(placeRule((await getSettings()) as Record<string, unknown>, place).shuffle);
+  const rule = placeRule((await getSettings()) as Record<string, unknown>, place);
+  const shuffle = Boolean(rule.shuffle);
   return db.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO music_radio (place, track_pos, piece, started_at) VALUES (${place}, 0, 0, ${now.toISOString()}::timestamptz) ON CONFLICT (place) DO NOTHING`); // a new place starts at the first piece, now
     const r = await (tx as unknown as Exec).execute(sql`SELECT track_pos, piece, started_at FROM music_radio WHERE place = ${place} FOR UPDATE`);
@@ -83,10 +85,10 @@ export async function nextPiece(place: MusicPlace, now = new Date()): Promise<{ 
       }
     } else {
       // Still playing: join the same piece
-      return { trackId: tracks[pos].id, piece, url: pieceUrl(tracks[pos].id, piece) };
+      return { trackId: tracks[pos].id, piece, url: pieceUrl(tracks[pos].id, piece, songVolume(rule, tracks[pos].id)) };
     }
     await tx.execute(sql`UPDATE music_radio SET track_pos = ${pos}, piece = ${piece}, started_at = ${now.toISOString()}::timestamptz WHERE place = ${place}`);
-    return { trackId: tracks[pos].id, piece, url: pieceUrl(tracks[pos].id, piece) };
+    return { trackId: tracks[pos].id, piece, url: pieceUrl(tracks[pos].id, piece, songVolume(rule, tracks[pos].id)) };
   });
 }
 

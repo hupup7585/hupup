@@ -10,7 +10,7 @@ import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { R2_STOP_BYTES, r2Put, r2Used } from "@/lib/r2";
 import { getSettings, saveSetting } from "@/lib/settings";
-import { parsePlaceRules } from "@/lib/music-places";
+import { VOLUME_MAX, VOLUME_MIN, okVolume, parsePlaceRules } from "@/lib/music-places";
 import { MUSIC_PLACES, ORIGINAL_MAX_BYTES, ORIGINAL_PIECE_BYTES, PIECE_SECONDS, originalKey, pieceKey, type MusicPlace } from "@/lib/music";
 
 /* Music in Admin (Abraham, Nov 17, 2026): Owner only. The browser turns each song into phone-quality pieces. */
@@ -90,6 +90,8 @@ export async function trashTrackAction(fd: FormData) {
 /** Which songs play where, in order. */
 export async function savePlacesAction(fd: FormData) {
   const owner = await requireOwner();
+  // Item 14: every volume is checked before anything is saved
+  for (const [k, raw] of fd.entries()) if (/-vol-\d+$/.test(k) && String(raw).trim() !== "" && !okVolume(Number(raw))) redirect(`/admin/phone/music?${msgQuery(`Volume: a whole number from ${VOLUME_MIN} to ${VOLUME_MAX} percent.`)}#places`);
   const rules = parsePlaceRules((await getSettings()).musicPlaceRules);
   for (const place of Object.keys(MUSIC_PLACES) as MusicPlace[]) {
     const ids = fd.getAll(place).map(String).filter((x) => /^\d+$/.test(x));
@@ -101,7 +103,15 @@ export async function savePlacesAction(fd: FormData) {
     const sorted = ids.map((id, i) => ({ id, i })).sort((a, b) => pos(a.id) - pos(b.id) || a.i - b.i).map((x) => x.id);
     await saveSetting(MUSIC_PLACES[place].setting as "musicStaffWait", sorted.join(","), owner.userId);
     const shuffle = fd.get(`${place}-shuffle`) === "1";
-    rules[place] = { ...rules[place], shuffle: shuffle || undefined };
+    // New plan 9B item 14: each song's volume at this place (100 = as uploaded, not saved); a wrong number stops the save
+    const volumes: Record<string, number> = {};
+    for (const [k, raw] of fd.entries()) {
+      const m = k.match(new RegExp(`^${place}-vol-(\\d+)$`));
+      if (!m || String(raw).trim() === "") continue;
+      const n = Number(raw);
+      if (n !== 100) volumes[m[1]] = n;
+    }
+    rules[place] = { ...rules[place], shuffle: shuffle || undefined, volumes: Object.keys(volumes).length ? volumes : undefined };
     if (!Object.values(rules[place]).some((v) => v !== undefined)) delete rules[place];
   }
   await saveSetting("musicPlaceRules", Object.keys(rules).length ? JSON.stringify(rules) : "", owner.userId);
