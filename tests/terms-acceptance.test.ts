@@ -37,7 +37,7 @@ describe("(a) payment link: unchecked 'I agree' box required before payment", ()
     const form = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(form).toContain("useState(false)");
     expect(form).toContain('href="/terms"');
-    expect(form).toContain("disabled={!agreed || pending}");
+    expect(form).toContain("disabled={(askTerms && !agreed) || pending}");
     expect(PAY_AGREE_LABEL).toBe("I agree to the Terms and Conditions");
   });
   it("not agreed: refused, nothing recorded, no payment", async () => {

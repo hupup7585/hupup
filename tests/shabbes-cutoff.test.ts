@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-/* The phone's booking cut-off before Shabbes (Abraham, Nov 26, 2026, 11:51 PM): from 15 minutes before candle
-   lighting no booking is finished and nothing is paid; a caller's cart is saved until 1 hour after the phone opens
-   again; calling back, welcome back offers it; then it goes back to stock. */
+/* The phone's booking cut-off before Shabbes (Abraham, Nov 26, 2026, 11:51 PM): no booking is finished and nothing is
+   paid; calling back, welcome back offers the saved cart; then it goes back to stock. Since the closing line (Abraham,
+   Dec 1, 2026, 11:35 PM to 11:46 PM ET, tests/closing-line.test.ts): the cut-off starts 16 minutes before shkiah (1
+   minute before candle lighting), the caller hears the closing line and the cart is held until the zman + 2 hours 1
+   minute (Rabbeinu Tam by default). */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
@@ -44,7 +46,7 @@ describe("Shabbes cut-off", () => {
     expect(bookingCutoff(new Date(candles.getTime() - 14 * 60_000), s, 15).cut).toBe(true);
   });
 
-  it("a caller with a cart at the cut-off: items saved until 1 hour after Shabbes, no payment, call ends; welcome back after Shabbes; then released", async () => {
+  it("a caller with a cart at the cut-off: the closing line, held until Rabbeinu Tam + 2 hours 1 minute, no payment, call ends; welcome back after Shabbes", async () => {
     const sid = "CAcut1";
     await ensureSession(sid, FROM);
     const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: EVENT, channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 10 * 60_000), callSid: sid });
@@ -52,12 +54,13 @@ describe("Shabbes cut-off", () => {
     holdId = r.orderId;
     await db.update(schema.callSessions).set({ orderId: holdId, data: { dayOrderIds: [holdId] } }).where(eq(schema.callSessions.callSid, sid));
 
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 14 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString();
     const xml = await call(sid, "cart");
-    // Abraham y, Nov 27, 2026, 10:33 AM ET: Rabbeinu Tam (the phone opens 2 minutes after it) plus one hour
-    const until = new Date(bookingLock(candles, (await getSettings()) as never).opensAt!.getTime() - 2 * 60_000 + 60 * 60_000);
+    // closing line (Abraham, Dec 1, 2026): Rabbeinu Tam (the phone opens 2 minutes after it) plus 2 hours 1 minute
+    const until = new Date(bookingLock(candles, (await getSettings()) as never).opensAt!.getTime() - 2 * 60_000 + 121 * 60_000);
     const clock = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-    expect(said(xml)).toBe(`Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at ${clock}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.`);
+    expect(said(xml)).toContain(`Our orders and payments are closing soon for Shabbes`);
+    expect(said(xml)).toContain(`Mutze Shabbes, January sixteenth at ${clock}.`);
     expect(xml).toContain("<Hangup/>");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, holdId));
     expect([o.status, o.holdExpiresAt?.getTime()]).toEqual(["HOLD", until.getTime()]);
@@ -92,15 +95,15 @@ describe("Shabbes cut-off", () => {
     const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: "2029-06-04", channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(fri.getTime() + 10 * 60_000), callSid: sid });
     if (!r.ok) throw new Error("no hold");
     await db.update(schema.callSessions).set({ orderId: r.orderId, data: { dayOrderIds: [r.orderId] } }).where(eq(schema.callSessions.callSid, sid));
-    process.env.HUP_CALENDAR_NOW = new Date(fri.getTime() - 14 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(fri.getTime() - 30_000).toISOString();
     try {
       const xml = await call(sid, "cart");
       expect(said(xml)).not.toContain("Mutze Shabbes, at");
       const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId));
-      expect(o.status).toBe("HOLD"); // still saved, until one hour after the phone opens again
-      // item 34 (Nov 30, 2026): the night Yom Tov ends works like Saturday night: the phone opens 2 minutes after the
-      // reopen time, and the hour is counted from the reopen time (not those 2 minutes), as after Shabbes
-      expect(o.holdExpiresAt!.getTime()).toBe(lock.opensAt!.getTime() - 2 * 60_000 + 60 * 60_000);
+      expect(o.status).toBe("HOLD"); // still held, to the end of the last day
+      // closing line item 6 (Dec 1, 2026): back to back, the end of the last day: its Rabbeinu Tam (the phone opens 2
+      // minutes after it) + 2 hours 1 minute
+      expect(o.holdExpiresAt!.getTime()).toBe(lock.opensAt!.getTime() - 2 * 60_000 + 121 * 60_000);
     } finally {
       process.env.HUP_CALENDAR_NOW = PINNED;
       await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, r.orderId));
@@ -119,7 +122,7 @@ describe("Shabbes cut-off", () => {
   it("deep check 06:00 M45: a first item chosen after the cut-off (browsing started before it) is never put on hold", async () => {
     const sid = "CAcut45";
     await ensureSession(sid, FROM);
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 10 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString();
     const xml = await call(sid, "add", {}, `p=${pid}&d=2027-01-25`);
     expect(said(xml)).toContain("We are closed now for Shabbes");
     const holds = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, "2027-01-25"));
@@ -127,14 +130,14 @@ describe("Shabbes cut-off", () => {
     process.env.HUP_CALENDAR_NOW = PINNED;
   });
   it("an empty cart at the cut-off: the closed greeting, as today", async () => {
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 10 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString();
     const xml = await call("CAcut3", "book");
     expect(said(xml)).toContain("We are closed now for Shabbes");
     expect(xml).toContain("<Record");
     process.env.HUP_CALENDAR_NOW = PINNED;
   });
   it("deep check 06:00 M45: browsing started before the cut-off, first item added after it: no hold, the closed greeting", async () => {
-    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 10 * 60_000).toISOString();
+    process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString();
     await ensureSession("CAcut45", FROM);
     const xml = await call("CAcut45", "add", {}, `p=${pid}&d=${EVENT}`);
     expect(said(xml)).toContain("We are closed now for Shabbes");
@@ -154,9 +157,9 @@ describe("Shabbes cut-off line (Abraham y, Nov 27, 2026, 10:33 AM ET): part 1, t
     expect(keys).toEqual(expect.arrayContaining(["shabbes_cutoff_part1", "shabbes_cutoff_part2"]));
     expect(keys).not.toContain("shabbes_cutoff_saved#1");
   });
-  // this week (Nov 27, 2026: Rabbeinu Tam 5:41 PM, so 6:41 PM), and the weeks around both clock changes
-  for (const [friday, want] of [["2026-11-27", "6:41 PM"], ["2026-10-30", null], ["2026-11-06", null], ["2027-03-12", null], ["2027-03-19", null]] as const) {
-    it(`Friday ${friday}: saved until Rabbeinu Tam + 1 hour, spoken as the clock time${want ? ` (${want})` : ""}`, async () => {
+  // this week (Nov 27, 2026: Rabbeinu Tam 5:41 PM, so 7:42 PM since the closing line), and the weeks around both clock changes
+  for (const [friday, want] of [["2026-11-27", "7:42 PM"], ["2026-10-30", null], ["2026-11-06", null], ["2027-03-12", null], ["2027-03-19", null]] as const) {
+    it(`Friday ${friday}: held until Rabbeinu Tam + 2 hours 1 minute (closing line), spoken as the clock time${want ? ` (${want})` : ""}`, async () => {
       const st = (await getSettings()) as never;
       const cl = erevCandleLighting(friday, st)!;
       const sid = `CAw${friday.replace(/-/g, "")}`;
@@ -165,13 +168,13 @@ describe("Shabbes cut-off line (Abraham y, Nov 27, 2026, 10:33 AM ET): part 1, t
       const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: ev, channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 10 * 60_000), callSid: sid });
       if (!r.ok) throw new Error("no hold");
       await db.update(schema.callSessions).set({ orderId: r.orderId, data: { dayOrderIds: [r.orderId] } }).where(eq(schema.callSessions.callSid, sid));
-      process.env.HUP_CALENDAR_NOW = new Date(cl.getTime() - 10 * 60_000).toISOString();
+      process.env.HUP_CALENDAR_NOW = new Date(cl.getTime() - 30_000).toISOString();
       const xml = await call(sid, "cart");
       const rt = new Date(bookingLock(cl, st).opensAt!.getTime() - 2 * 60_000); // Rabbeinu Tam (the phone opens 2 minutes later)
-      const until = new Date(rt.getTime() + 60 * 60_000);
+      const until = new Date(rt.getTime() + 121 * 60_000);
       const clock = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
       if (want) expect(clock).toBe(want);
-      expect(said(xml)).toContain(`Mutze Shabbes, at ${clock}. Please call us back right after Shabbes`);
+      expect(said(xml)).toMatch(new RegExp(`zman of Mutze Shabbes, Mutze Shabbes, [A-Z][a-z]+ [a-z-]+ at ${clock}\\. You can call us back`));
       expect((await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)))[0].holdExpiresAt?.getTime()).toBe(until.getTime());
       expect(xml).toContain("<Hangup/>");
       process.env.HUP_CALENDAR_NOW = PINNED;

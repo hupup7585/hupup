@@ -38,6 +38,7 @@ export default function ReplyForm({ phone }: { phone: string }) {
   const [files, setFiles] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const total = files.reduce((t, f) => t + f.size, 0);
@@ -80,6 +81,7 @@ export default function ReplyForm({ phone }: { phone: string }) {
       fd.set("fileIds", ids.join(","));
       const r = await sendReplyAction(null, fd);
       if (r?.error) return setError(r.error);
+      setNotice(r?.notice ?? null);
       setBody("");
       setFiles([]);
       setSent(true);
@@ -123,7 +125,7 @@ export default function ReplyForm({ phone }: { phone: string }) {
         </button>
         <button className="btn-dark" disabled={pending}>{pending ? "Sending..." : "Send Text"}</button>
         {files.length > 0 && <span className="text-xs text-muted">{files.length} file{files.length > 1 ? "s" : ""}, {mb(total)} of 5 MB</span>}
-        {sent && <span className="text-sm font-semibold text-[#13895C]">Sent.</span>}
+        {sent && <span className="text-sm font-semibold text-[#13895C]" data-held-notice={notice ? "" : undefined}>{notice ?? "Sent."}</span>}
         {error && <span role="alert" className="text-sm font-semibold text-[#C83A2F]">{error}</span>}
       </div>
       <p className="text-xs text-muted">Sent from the hotline number. Photos (JPG, PNG, GIF), PDFs and voice notes (MP3, WAV) go as a picture text, up to 10 files and 5 MB. Some phone companies only deliver voice notes up to about 600 KB. Customers who replied STOP, or never agreed to order texts, won&rsquo;t receive it.</p>

@@ -173,6 +173,22 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
  * own channel, so guesses from elsewhere never lock it out (Abraham, Nov 29, 12:14 AM).
  */
 const MAX_CODE_TRIES_PER_DAY = 20;
+/**
+ * Q55 (Abraham, Dec 1, 2026): the number of wrong tries before each lock is the Owner's to change (All Settings,
+ * Sign-in); 5 passwords and 20 codes to start. Kept within safe limits whatever is saved.
+ */
+export async function signInTryLimits(): Promise<{ password: number; code: number }> {
+  try {
+    const s = await (await import("@/lib/settings")).getSettings();
+    const n = (v: unknown, d: number, lo: number, hi: number) => {
+      const x = Math.trunc(Number(v));
+      return Number.isFinite(x) && x > 0 ? Math.min(hi, Math.max(lo, x)) : d;
+    };
+    return { password: n(s.signInPassTries, MAX_PASSWORD_FAILURES, 3, 20), code: n(s.signInCodeTriesPerDay, MAX_CODE_TRIES_PER_DAY, 5, 100) };
+  } catch {
+    return { password: MAX_PASSWORD_FAILURES, code: MAX_CODE_TRIES_PER_DAY };
+  }
+}
 // Abraham's words (Nov 29, 2026, 3:16 PM correction of decision D9), exactly
 const DAY_LIMIT_MESSAGE = "Too many tries. Please try again in 24 hours.";
 const DAY_LOCKOUT = "login.code_day_lockout";
@@ -229,8 +245,9 @@ async function lockIfTooManyTries(channel: string, userId: number | null) {
   const lifted = await latestOf(LOCKOUT_LIFTED, channel); // tries before the Owner lifted a lockout no longer count
   const since = new Date(Math.max(Date.now() - 24 * 3_600_000, prev ? prev.getTime() : 0, lifted ? lifted.getTime() : 0));
   const r = await db.execute(sql`SELECT coalesce(sum(attempts), 0)::int AS n FROM login_codes WHERE channel = ${channel} AND created_at > ${since}`);
-  if (Number((r.rows[0] as { n: number }).n) < MAX_CODE_TRIES_PER_DAY) return false;
-  await db.insert(schema.auditLog).values({ userId, action: DAY_LOCKOUT, entityType: "login_channel", entityId: channel, after: { tries: MAX_CODE_TRIES_PER_DAY, hours: 24 }, createdAt: new Date() });
+  const max = (await signInTryLimits()).code;
+  if (Number((r.rows[0] as { n: number }).n) < max) return false;
+  await db.insert(schema.auditLog).values({ userId, action: DAY_LOCKOUT, entityType: "login_channel", entityId: channel, after: { tries: max, hours: 24 }, createdAt: new Date() });
   return true;
 }
 
@@ -405,7 +422,8 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
     .where(eq(adminUsers.id, u.id))
     .returning({ failures: adminUsers.failedLogins, lockedUntil: adminUsers.lockedUntil });
   const failures = c?.failures ?? u.failedLogins + 1;
-  if ((c?.lockedUntil && c.lockedUntil > new Date()) || failures > MAX_PASSWORD_FAILURES) {
+  const maxFailures = (await signInTryLimits()).password;
+  if ((c?.lockedUntil && c.lockedUntil > new Date()) || failures > maxFailures) {
     // Deep check 11-28 N3: past the 5 tries with no lock written (the try that reached 5 stopped before writing it), the
     // lock is written now, so it runs out by itself after the usual minutes instead of refusing passwords for good
     if (!c?.lockedUntil) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) }).where(and(eq(adminUsers.id, u.id), isNull(adminUsers.lockedUntil)));
@@ -414,7 +432,7 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
   }
   if (!(await bcrypt.compare(password, u.passwordHash))) {
     // Deep check B2: counted in the database in one step (above), so guesses sent at the same moment all count
-    const lock = failures >= MAX_PASSWORD_FAILURES ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
+    const lock = failures >= maxFailures ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
     if (lock) await db.update(adminUsers).set({ lockedUntil: lock }).where(eq(adminUsers.id, u.id));
     await audit(lock ? "login.locked" : "login.password_failed", u.id, { failures });
     return { ok: false, error: lock ? `${generic} Too many tries: try again later or use a texted code.` : generic };
@@ -452,7 +470,51 @@ export async function currentStaff(): Promise<(StaffUser & { sessionId: number }
   if (!s.userId) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone: toE164(config.adminPhone()) ?? "", sessionId: s.id };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
-  return { userId: u.id, role: u.role, name: u.name, phone: u.phone, sessionId: s.id };
+  return { userId: u.id, role: await workingRole(u.id, u.role), name: u.name, phone: u.phone, sessionId: s.id };
+}
+
+/**
+ * Roles and permissions (Abraham, Dec 1, 2026): what the rest of Admin reads as the person's role follows what the
+ * Owner ticked for them (a role with screens beyond Deliveries and Tasks works like Secretary, else like Delivery).
+ */
+async function workingRole(userId: number, saved: Role): Promise<Role> {
+  if (saved === "owner") return saved;
+  try {
+    const { permsFor } = await import("@/lib/staff-perms");
+    const { baseFor } = await import("@/lib/permissions");
+    const p = await permsFor({ userId, role: saved });
+    return p ? baseFor(p) : saved;
+  } catch {
+    return saved;
+  }
+}
+
+/** The Admin address being opened (set by the middleware), or null. */
+async function adminPath(): Promise<string | null> {
+  try {
+    return (await headers()).get("x-admin-path");
+  } catch {
+    return null;
+  }
+}
+
+const isRedirect = (e: unknown) => String((e as { digest?: unknown })?.digest ?? "").startsWith("NEXT_REDIRECT");
+
+/**
+ * The section gate (roles and permissions): for anyone but the Owner, true = the Owner ticked this screen for them,
+ * false = not (they are sent to their own first screen), null = not a ticked screen (the older role rules decide).
+ */
+async function sectionGate(s: StaffUser, ownerPage: boolean): Promise<boolean | null> {
+  if (s.role === "owner") return null;
+  try {
+    const { pathAllowed, homeOf } = await import("@/lib/staff-perms");
+    const ok = await pathAllowed(s, await adminPath(), ownerPage);
+    if (ok === false) redirect(await homeOf(s));
+    return ok;
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return null;
+  }
 }
 
 export function homeFor(role: Role) {
@@ -464,14 +526,20 @@ export async function requireAdmin() {
   const s = await currentStaff();
   if (!s) redirect("/admin/login");
   if (s.role === "delivery") redirect("/admin/deliveries");
+  await sectionGate(s, false);
   return s;
 }
 
-/** Owner only (settings, staff, catalog, hotline prompts, finances). */
+/**
+ * Owner only (settings, staff, catalog, hotline prompts, finances). Someone else gets in only on a screen that was the
+ * Owner's alone and that the Owner ticked for them (Admin > Staff > Roles).
+ */
 export async function requireOwner() {
-  const s = await requireAdmin();
-  if (s.role !== "owner") redirect(homeFor(s.role));
-  return s;
+  const s = await currentStaff();
+  if (!s) redirect("/admin/login");
+  if (s.role === "owner") return s;
+  if (s.role !== "delivery" && (await sectionGate(s, true)) === true) return s;
+  redirect(homeFor(s.role));
 }
 
 /** Any of the given roles. */
@@ -479,6 +547,7 @@ export async function requireStaff(roles: Role[]) {
   const s = await currentStaff();
   if (!s) redirect("/admin/login");
   if (!roles.includes(s.role)) redirect(homeFor(s.role));
+  await sectionGate(s, false);
   return s;
 }
 

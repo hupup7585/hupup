@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { staffPause } from "@/lib/staff-pause";
 import { bookingLock } from "@/lib/jewish-calendar";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
@@ -104,6 +105,10 @@ export async function refreshSmsCalendar(force = false) {
 }
 function smsBookingLock(now: Date) {
   return calendarCache ? bookingLock(now, calendarCache.s) : bookingLock(now);
+}
+/** Q59: the staff pause (15 minutes before candle lighting until 10 minutes after havdalah), with Admin's calendar. */
+function staffPauseCached(now: Date) {
+  return calendarCache ? staffPause(now, calendarCache.s) : staffPause(now);
 }
 
 /** Staff and Owner alert texts wait out Shabbes and Yom Tov (Abraham, Nov 27, 2026); sign-in codes never wait. */
@@ -426,8 +431,12 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
     // Staff and Owner alerts during Shabbes or Yom Tov: held, then sent right after (customer-requested texts never wait)
     const lock = kind === "system" && !blocked && STAFF_ALERTS_HELD.has(String(input.event)) ? smsBookingLock(input.now ?? new Date()) : null;
     if (lock?.locked) blocked = "quiet_hours";
+    // Q59 (Abraham, Dec 1, 2026): a staff text typed in Admin during the Shabbos / Yom Tov pause (15 minutes before
+    // candle lighting until 10 minutes after havdalah) is held and goes out by itself after the pause
+    const pause = !blocked && input.event === "staff_reply" ? staffPauseCached(input.now ?? new Date()) : null;
+    if (pause?.paused) blocked = "quiet_hours";
     const held = blocked === "quiet_hours";
-    const sendAfter = !held ? null : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
+    const sendAfter = !held ? null : pause?.paused ? pause.until : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
     if (held && sendAfter) await (await import("@/lib/wake-flags")).armWake("held-texts", sendAfter, { earliest: true });
     let messageId: number | undefined;
     if (log || held || kind === "marketing") {
@@ -665,7 +674,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   const due = await db
     .select()
     .from(schema.messages)
-    .where(and(eq(schema.messages.status, "held"), inArray(schema.messages.kind, ["marketing", "system"]), lte(schema.messages.sendAfter, now)))
+    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), eq(schema.messages.event, "staff_reply")), lte(schema.messages.sendAfter, now)))
     .orderBy(asc(schema.messages.sendAfter), asc(schema.messages.id)) // oldest first
     .limit(HELD_TEXTS_PER_RUN);
   const out = { sent: 0, canceled: 0, rescheduled: 0 };
@@ -677,6 +686,15 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
     now = new Date(runStart.getTime() + (Date.now() - startedReal));
     const to = m.toNumber || m.contactPhone || "";
     const customer = m.customerId ? ((await db.select().from(schema.customers).where(eq(schema.customers.id, m.customerId)))[0] ?? null) : await customerByPhone(to);
+    if (m.event === "staff_reply") {
+      // Q59: a staff text held for the Shabbos / Yom Tov pause
+      const pause = staffPauseCached(now);
+      if (pause.paused) {
+        await db.update(schema.messages).set({ sendAfter: pause.until }).where(eq(schema.messages.id, m.id));
+        out.rescheduled++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      continue;
+    }
     if (m.kind === "system") {
       // a staff alert held for Shabbes or Yom Tov
       const lock = smsBookingLock(now);

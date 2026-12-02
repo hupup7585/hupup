@@ -1,6 +1,7 @@
 "use server";
 
 import { isDbId } from "@/lib/db-id";
+import { eq } from "drizzle-orm";
 
 import { easternInput } from "@/lib/eastern-input";
 import { revalidatePath } from "next/cache";
@@ -48,6 +49,8 @@ export async function sendReplyAction(emailId: number, body: string, fileIds: nu
   if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
   try {
+    const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: emailId, to: "", subject: "", body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
+    if (held) return held;
     const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.reply_sent" : "inbox.reply_failed", entityType: "inbox_email", entityId: String(emailId), after: { to: r.toAddress, subject: r.subject, files: fileIds.length } });
@@ -58,11 +61,38 @@ export async function sendReplyAction(emailId: number, body: string, fileIds: nu
   }
 }
 
+/**
+ * Q59 (Abraham, Dec 1, 2026): an info@ email typed during the Shabbos / Yom Tov pause (15 minutes before candle lighting
+ * until 10 minutes after havdalah) is held: saved as a scheduled email for the end of the pause, and sent by itself then.
+ * null = not the pause (send now).
+ */
+async function holdForPause(x: { draftId: number | null; replyToEmailId: number | null; forwardOf?: number | null; attachCatalog?: boolean; to: string; subject: string; body: string; fileIds: number[]; bodyHtml: string | null; userId: number | null }): Promise<R | null> {
+  const { staffPauseNow, heldNotice, HELD_LABEL } = await import("@/lib/staff-pause");
+  const p = await staffPauseNow();
+  if (!p.paused || !p.until) return null;
+  if (!x.body.trim()) return { ok: false, message: "Write your email first." };
+  if (!x.replyToEmailId) {
+    const { validAddress } = await import("@/lib/inbox");
+    if (!validAddress(x.to)) return { ok: false, message: "Enter one email address to send to." };
+    if (!x.subject.trim()) return { ok: false, message: "Write a subject first." };
+  }
+  const d = schema.inboxDrafts;
+  const values = { replyToEmailId: x.replyToEmailId, forwardOfEmailId: x.forwardOf ?? null, toAddress: x.to.trim(), subject: x.subject.trim(), body: x.body, bodyHtml: x.bodyHtml, fileIds: x.fileIds, attachCatalog: Boolean(x.attachCatalog), userId: x.userId, sendAt: p.until, sendError: HELD_LABEL, updatedAt: new Date() };
+  let id = x.draftId;
+  if (id) await db.update(d).set(values).where(eq(d.id, id));
+  else [{ id }] = await db.insert(d).values(values).returning({ id: d.id });
+  await db.insert(schema.auditLog).values({ userId: x.userId, action: "inbox.held_for_pause", entityType: "inbox_draft", entityId: String(id), after: { sendAt: p.until.toISOString(), reply: Boolean(x.replyToEmailId) } });
+  revalidatePath("/admin/inbox");
+  return { ok: true, message: heldNotice(p.until) };
+}
+
 /** Owner: a new email from info@ (not a reply), with attachments. */
 export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null): Promise<R> {
   const s = await requireOwner();
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   try {
+    const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: null, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), to, subject, body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
+    if (held) return held;
     const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.new_email_sent" : "inbox.new_email_failed", entityType: "inbox_reply", entityId: String(r.id), after: { to: r.toAddress, subject: r.subject, files: fileIds.length, catalog: Boolean(attachCatalog) } });

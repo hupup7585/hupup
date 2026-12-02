@@ -6,8 +6,11 @@ import { PAY_AGREE_LABEL, PAY_SMS_HELP_LINE } from "./label";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
 import { BILLING_SAME_AS_DELIVERY } from "@/lib/billing-address";
 
-export default function PayForm({ orderId, token, consent, deliveryAddress = null }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null }) {
+/** askTerms false (live site while the Terms are a draft, decision 53): no Terms box, the button works without it. */
+/** saveCardLabel (Q23): the box to save the card for later additions; null (never shown) until Abraham approves its words. */
+export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true, saveCardLabel = null }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null }) {
   const [agreed, setAgreed] = useState(false);
+  const [saveCard, setSaveCard] = useState(false);
   const [billingSame, setBillingSame] = useState(false);
   const [sms, setSms] = useState({ transactional: false, marketing: false });
   const [error, setError] = useState<string | null>(null);
@@ -18,11 +21,12 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await agreeAndPayAction(orderId, token, agreed, sms, deliveryAddress ? billingSame : false);
+          const r = await agreeAndPayAction(orderId, token, agreed, sms, deliveryAddress ? billingSame : false, Boolean(saveCardLabel) && saveCard);
           if (r?.error) setError(r.error);
         });
       }}
     >
+      {askTerms && (
       <label className="flex items-start gap-3 text-base">
         <input type="checkbox" name="agree" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-hu-deep" />
         <span>
@@ -33,6 +37,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
           )
         </span>
       </label>
+      )}
       {/* Abraham, Nov 29, 2026, 8:44 PM: only this box (shown when the order has a delivery address) */}
       {deliveryAddress && (
         <label className="flex items-start gap-3 text-base" data-billing-same>
@@ -43,13 +48,25 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
           </span>
         </label>
       )}
+      {saveCardLabel && (
+        <label className="flex items-start gap-3 text-base" data-save-card>
+          <input
+            type="checkbox"
+            name="saveCard"
+            checked={saveCard}
+            onChange={(e) => setSaveCard(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-hu-deep"
+          />
+          <span>{saveCardLabel}</span>
+        </label>
+      )}
       <TextConsentBoxes transactionalText={consent.transactionalText} marketingText={consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={consent.smsNumber} helpLine={PAY_SMS_HELP_LINE} />
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 font-semibold text-red-800">
           {error}
         </p>
       )}
-      <button className="hu-btn w-full disabled:opacity-50" disabled={!agreed || pending}>
+      <button className="hu-btn w-full disabled:opacity-50" disabled={(askTerms && !agreed) || pending}>
         {pending ? "One Moment…" : "Continue to Secure Payment"}
       </button>
       <p className="text-sm text-hu-deep/70">You will pay on our payment provider&rsquo;s secure page.</p>

@@ -42,11 +42,11 @@ const KIND_TAG: Record<string, string> = {
  * Short lines (Abraham, Nov 28, 2026, 11:30 PM): each menu or step in at most six plain words, with the key or value;
  * the technical text (box numbers, slot names, recorded or live voice) only behind "Details", for the Owner.
  */
-function Timeline({ events, start, owner, catalog }: { events: JourneyEvent[]; start: Date; owner: boolean; catalog: Record<string, string> }) {
+function Timeline({ events, start, owner, catalog, names }: { events: JourneyEvent[]; start: Date; owner: boolean; catalog: Record<string, string>; names: Record<string, string> }) {
   if (!events.length) return <p className="text-xs text-muted">No step-by-step record for this call (calls before Nov 8, 2026 only have the outcome).</p>;
   return (
     <ol className="space-y-1.5" data-timeline>
-      {journeyLines(events, catalog).map((e) => {
+      {journeyLines(events, catalog, names).map((e) => {
         const secs = Math.max(0, Math.round((e.at.getTime() - start.getTime()) / 1000));
         return (
           <li key={e.id} className="flex min-w-0 items-start gap-2 text-xs" data-journey-line>
@@ -81,6 +81,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
+  // Q54 (Abraham, Dec 1, 2026): the phone menus by their current names (renamed by the Owner in Phone System > Menu Names)
+  const mn = await import("@/lib/menu-names");
+  const names = mn.stepNames(await mn.loadMenuNames());
+  const canRename = await (await import("@/lib/staff-perms")).can(staff, "action:renameMenus");
   const catalog: Record<string, string> = Object.fromEntries(Object.entries(PROMPTS).map(([k, v]) => [k, writtenShabbos((v as { label: string }).label)]));
   return (
     <div className="w-full">
@@ -96,6 +100,11 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           ))}
         </dl>
       </details>
+      {canRename && (
+        <p className="mb-3 text-sm">
+          <Link href="/admin/phone/menu-names" className="font-semibold text-navy underline">Rename Menus</Link> <span className="text-muted">(the names the call log shows; callers never hear them)</span>
+        </p>
+      )}
       <form className="mb-3 flex w-full gap-2" role="search" data-call-search>
         <input name="q" defaultValue={q} placeholder="Search a phone number or name" aria-label="Search calls" className="input" />
         <button className="btn-ghost">Search</button>
@@ -139,10 +148,15 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                 </tr>,
                 <tr key={`${c.call_sid}-j`} className="border-b border-line">
                   <td colSpan={6} className="px-3 pb-3">
+                    {mn.menusInOrder(ev, names).length > 0 && (
+                      <p className="mb-1 text-xs" data-call-menus>
+                        <b>Menus:</b> {mn.menusInOrder(ev, names).join(" → ")}
+                      </p>
+                    )}
                     <details>
                       <summary className="cursor-pointer text-xs font-bold text-navy">Journey ({ev.filter((e) => e.kind !== "step").length} events, {ev.filter((e) => e.kind === "step").length} steps)</summary>
                       <div className="mt-2">
-                        <Timeline events={ev} start={new Date(c.started_at)} owner={staff.role === "owner"} catalog={catalog} />
+                        <Timeline events={ev} start={new Date(c.started_at)} owner={staff.role === "owner"} catalog={catalog} names={names} />
                       </div>
                     </details>
                   </td>

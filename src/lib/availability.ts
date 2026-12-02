@@ -51,6 +51,10 @@ export async function getUsage(
   productIds?: number[],
   exec: Executor = db,
 ): Promise<UsageMap> {
+  // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): payment links sent before the Shabbos cut-off keep their items held through
+  // Shabbos and its reopen window, before any stock is counted (a quick time check outside that time; never in a
+  // transaction, which passes its own exec)
+  if (exec === db) await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes().catch((e) => console.error("[hold over Shabbos]", e));
   const productFilter =
     productIds && productIds.length
       ? sql`AND oi.product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})`

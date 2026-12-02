@@ -1,0 +1,43 @@
+import { SHABBES_EXTRA_MINUTES, candleMinutes, localISO, shabbesEndsAt, type CalendarSettings } from "@/lib/jewish-calendar";
+
+/**
+ * Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET), Monroe NY 10950.
+ *
+ * 1. The closing mode starts `phoneClosingMinutes` (Admin, 16) before shkiah on Erev Shabbos and Erev Yom Tov, which is
+ *    1 minute before candle lighting. The phone's cut-off (bookingCutoff) counts minutes before candle lighting, so this
+ *    gives it that number (never below candle lighting itself, where everything is locked anyway).
+ * 6. The end time callers hear = the zman + 2 hours 1 minute: the link opens `closingLinkOpenAfterMinutes` (1) after the
+ *    zman and stays open the payment link's window after Shabbos (`payReopenWindowMinutes`, two hours). The hold ends at
+ *    that same moment. Back-to-back closed days: the end of the last day.
+ * 7. Which zman (Rabbeinu Tam, or tzeis = the regular Mutze Shabbos zman) is an Admin choice, Rabbeinu Tam until
+ *    Abraham decides.
+ */
+type St = CalendarSettings & Record<string, unknown>;
+
+const int = (v: unknown, def: number, min: number, max: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : def;
+};
+
+/** Minutes before shkiah the closing mode starts (Admin, 16 by default). */
+export const closingMinutes = (st: St) => int(st.phoneClosingMinutes, 16, 0, 120);
+
+/** The same moment as minutes before candle lighting, for bookingCutoff (0 = at candle lighting). */
+export function cutoffMinutesBeforeCandles(st: St): number {
+  return Math.min(120, Math.max(0, closingMinutes(st) - candleMinutes(st.candleLightingMinutes as string | undefined)));
+}
+
+/** The zman the link opens after: "rabbeinu_tam" (the calendar's reopen time) or "tzeis" (nightfall). */
+export const closingZman = (st: St): "rabbeinu_tam" | "tzeis" => (String(st.closingLinkZman ?? "").trim() === "tzeis" ? "tzeis" : "rabbeinu_tam");
+
+/**
+ * The end time of the closing line: the chosen zman of the run's last day + the open-after minutes + the link window.
+ * `opensAt` is the phone's reopen moment from the cut-off (the last day's reopen time plus its 2 minutes).
+ */
+export function closingEnd(opensAt: Date, st: St, windowMinutes: number): { zman: Date; end: Date } {
+  const lastReopen = new Date(opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+  const lastDay = localISO(lastReopen);
+  const zman = shabbesEndsAt(lastDay, closingZman(st) === "tzeis" ? { ...st, reopenAfter: "tzeis" } : st) ?? lastReopen;
+  const after = int(st.closingLinkOpenAfterMinutes, 1, 0, 60);
+  return { zman, end: new Date(zman.getTime() + (after + windowMinutes) * 60_000) };
+}

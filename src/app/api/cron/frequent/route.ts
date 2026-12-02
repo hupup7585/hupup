@@ -49,6 +49,8 @@ export async function GET(req: Request) {
       // out with the same wake right after it ends (they waited for the 3-hourly run, up to 3 hours late)
       out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
     }
+    // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
+    if (await wakeDue("phone-hangup-checks")) out.hangupChecks = await runJob("Phone hang-up checks (when due)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
       if (out.addressChecks === null) await armWake("address-rechecks", inAnHour());
@@ -68,6 +70,7 @@ export async function GET(req: Request) {
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
   // Hotline deep check B item 9 (Dec 1, 2026): phone card tries nobody checked for 20 minutes are checked in Sola
+  await runJob("Phone hang-up checks (every 3 hours)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
   await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job", { lookBackDays: (await import("@/lib/sola-sweep")).CATCH_UP_DAYS, timeoutMs: 20_000 }));
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());

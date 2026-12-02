@@ -46,7 +46,7 @@ async function cartAtCutoff(sid: string) {
   const r = await reserveItem({ orderId: null, productId: pid, qty: 1, eventDate: EVENT, channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 10 * 60_000), callSid: sid });
   if (!r.ok) throw new Error("no hold");
   await db.update(schema.callSessions).set({ orderId: r.orderId, data: { dayOrderIds: [r.orderId] } }).where(eq(schema.callSessions.callSid, sid));
-  process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 14 * 60_000).toISOString();
+  process.env.HUP_CALENDAR_NOW = new Date(candles.getTime() - 30_000).toISOString(); // inside the closing time (1 minute before candle lighting)
   return r.orderId;
 }
 
@@ -67,25 +67,28 @@ describe("item 34: the night a weekday Yom Tov ends works like Saturday night (p
     expect(Math.round((opens.getTime() - rabbeinuTamAt("2027-04-29", s).getTime()) / 60_000)).toBe(Math.round((sat.getTime() - rabbeinuTamAt("2027-05-08", s).getTime()) / 60_000));
   });
 
-  it("cut-off with a cart, Yom Tov line still waiting for Abraham's OK: the closed message (today), cart saved until one hour after the phone opens", async () => {
-    expect((PROMPTS.yomtov_cutoff_saved as { pending?: boolean }).pending).toBe(true);
+  // Since the closing line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET, approved): the Yom Tov closing line replaces
+  // the waiting yomtov_cutoff_saved line; the order is held to the reopen time (no 2 minutes) + 2 hours 1 minute
+  it("cut-off with a cart: the approved Yom Tov closing line with Thursday and the end time; held until Rabbeinu Tam + 2 hours 1 minute", async () => {
     h.overrides = {};
     const id = await cartAtCutoff("CAi34a");
     const xml = await call("CAi34a", "cart");
     expect(said(xml)).not.toContain("Yom Tov is starting soon");
     const opens = bookingLock(candles, (await getSettings()) as never).opensAt!;
-    const until = new Date(opens.getTime() - 2 * 60_000 + 60 * 60_000);
+    const until = new Date(opens.getTime() - 2 * 60_000 + 121 * 60_000);
+    expect(said(xml)).toContain(`Mutze Yom Tov, Thursday, April twenty-ninth at ${clock(until)}.`);
+    expect(said(xml)).toContain("A good Yom Tov!");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
     expect([o.status, o.holdExpiresAt?.getTime()]).toEqual(["HOLD", until.getTime()]);
   });
 
-  it("once Abraham approves the line: the Yom Tov version of the Saturday-night message, with Thursday night and the time; the call ends", async () => {
+  it("the older waiting Yom Tov line never plays now, even if approved: the closing line instead; the call ends", async () => {
+    expect((PROMPTS.yomtov_cutoff_saved as { pending?: boolean }).pending).toBe(true);
     h.overrides = { yomtov_cutoff_saved: { approvedAt: new Date().toISOString() } };
     await cartAtCutoff("CAi34b");
     const xml = await call("CAi34b", "cart");
-    const opens = bookingLock(candles, (await getSettings()) as never).opensAt!;
-    const until = new Date(opens.getTime() - 2 * 60_000 + 60 * 60_000);
-    expect(said(xml)).toBe(`Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Thursday night, at ${clock(until)}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.`);
+    expect(said(xml)).not.toContain("Yom Tov is starting soon");
+    expect(said(xml)).toContain("Our orders and payments are closing soon for Yom Tov");
     expect(xml).toContain("<Hangup/>");
     h.overrides = {};
   });

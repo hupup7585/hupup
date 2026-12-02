@@ -525,6 +525,7 @@ export async function sendScheduledEmails(now = new Date()) {
   const d = schema.inboxDrafts;
   // Extra check G2 (Nov 27, 2026): nothing goes out on Shabbes or Yom Tov (Admin's calendar settings, like the phone);
   // emails due then keep their time and go out on the first run after
+  // (Q59: an email staff typed during the pause is scheduled for 10 minutes after havdalah, so it is not due before then)
   const { bookingLock } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");
   if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbos or Yom Tov" }; // Admin bug 5: shown in Admin's job results, written Shabbos
@@ -540,7 +541,10 @@ export async function sendScheduledEmails(now = new Date()) {
       .returning({ id: d.id });
     if (!claimed) continue;
     try {
-      const r = await sendNewEmail({ to: x.toAddress, subject: x.subject, body: x.body, fileIds: x.fileIds ?? [], userId: x.userId, forwardOf: x.forwardOfEmailId, attachCatalog: x.attachCatalog, bodyHtml: x.bodyHtml });
+      // Q59: a reply held for the pause goes out as the reply it was
+      const r = x.replyToEmailId
+        ? await sendReply({ emailId: x.replyToEmailId, body: x.body, fileIds: x.fileIds ?? [], userId: x.userId, bodyHtml: x.bodyHtml })
+        : await sendNewEmail({ to: x.toAddress, subject: x.subject, body: x.body, fileIds: x.fileIds ?? [], userId: x.userId, forwardOf: x.forwardOfEmailId, attachCatalog: x.attachCatalog, bodyHtml: x.bodyHtml });
       if (r.sent) {
         await db.update(d).set({ sentReplyId: r.id, sendError: null, sendAt: x.sendAt }).where(eq(d.id, x.id));
         sent++;

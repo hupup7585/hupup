@@ -414,8 +414,10 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   const pay = await pick(o);
   if (o5.ref && !pay) throw new RefundError("This card payment was not found on the order.");
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
-  if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider))
-    throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
+  // Q22: a Stripe backup payment with only the Admin-saved key: a test key counts as the sandbox
+  const backupTest = pay.provider === "stripe" && !stripeKey("refunds") && (await (await import("@/lib/stripe-backup")).backupMode().catch(() => null)) === "test";
+  if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider) && !backupTest)
+    throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") && !(await (await import("@/lib/stripe-backup")).backupSecret("secret").catch(() => null)) ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
   // Bug 2 (Dec 1, 2026): an earlier Stripe refund with no answer is settled from Stripe first (never refunded twice)
   if (pay.provider === "stripe") {
     const blocked = await settleUnknownStripeRefunds(o, pay.ref, fetcher);

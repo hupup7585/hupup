@@ -254,6 +254,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
     ifChanged: "Off: the box does nothing for the Secretary; each sign-in lasts the normal 12 hours.",
   },
+  signInPassTries: {
+    what: "How many wrong passwords in a row lock a staff member's password sign-in for 15 minutes. 5 to start. A lower number locks out real staff sooner; a higher one makes guessing easier.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
+  },
+  signInCodeTriesPerDay: {
+    what: "How many wrong sign-in codes (texted or emailed) in 24 hours lock a staff member's code sign-in for 24 hours. 20 to start. Drivers sign in by code only.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
+  },
   keepSignedInDriver: {
     what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",
     where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
@@ -508,6 +518,14 @@ const OTHER: Record<string, Explanation> = {
   payAddMinutes: { what: "How many minutes the \"add more time\" button on the payment link adds each time it is pressed.", where: "The payment link page, when time is almost up.", ifChanged: "Each press adds a different number of minutes." },
   payAddMaxUses: { what: "How many times a customer can press the \"add more time\" button on one payment link. After that the button goes away. A declined card gives the uses back.", where: "The payment link page.", ifChanged: "Customers can add time more or fewer times." },
   payAddWarnMinutes: { what: "The \"add more time\" button shows when this many minutes or fewer are left on the payment link.", where: "The payment link page.", ifChanged: "The button shows earlier or later." },
+  phoneClosingMinutes: { what: "How many minutes before shkiah (sunset in Monroe, NY 10950) the phone closes orders and card payments on Erev Shabbos and Erev Yom Tov. New callers from then hear the closed greeting; a caller in the middle of an order hears the closing line, their order is held, and the call ends. 16 is 1 minute before candle lighting.", where: "Every Erev Shabbos and Erev Yom Tov, on the phone line.", ifChanged: "The phone closes earlier or later before Shabbos and Yom Tov." },
+  closingLinkZman: { what: "After Shabbos or Yom Tov, the zman the closing line's payment link opens after: rabbeinu_tam (the reopen time in the Jewish calendar settings, 72 minutes after shkiah) or tzeis (nightfall, the regular Mutze Shabbos zman). The spoken end time and the end of the hold are counted from it.", where: "The closing line before Shabbos and Yom Tov, and the call-back line after.", ifChanged: "The end time callers hear, and how long their order stays held, move to the other zman." },
+  closingLinkOpenAfterMinutes: { what: "How many minutes after the zman above the closing line's payment link opens. It then stays open for the payment link's minutes after Shabbos or Yom Tov (two hours); the end of that time is the end time callers hear and the end of the hold.", where: "The closing line before Shabbos and Yom Tov.", ifChanged: "The end time callers hear moves by the same minutes." },
+  phoneHangupCheck1Minutes: { what: "When a caller hangs up in the middle of a phone card payment, Sola is checked for that payment this many minutes later. Found = the order is paid as usual.", where: "Phone card payments (Sola PhonePay) that ended with the caller hanging up.", ifChanged: "The first check runs earlier or later (the free 5-minute timer runs it within about 5 minutes of this time)." },
+  phoneHangupCheck2Minutes: { what: "Sola is checked again this many minutes after the hang-up. Still not paid: the order's hold is released and the items are back in stock. The order stays held until then.", where: "The same orders.", ifChanged: "Items of an unfinished phone payment are held longer or shorter." },
+  phoneHangupBackupMinutes: { what: "One last Sola check this many minutes after the hang-up, in case Sola was down. A charge found on an order already released books the same order again if everything is still free, and the Owner is emailed (rebooked, or not available: needs care or a refund). Never refunded automatically. Then the order is not checked again.", where: "The same orders.", ifChanged: "The backup check runs earlier or later." },
+  phoneCardStopMinutes: { what: "In these last minutes before the Shabbos or Yom Tov cut-off, the phone starts no new card payment: the caller keeps the order held and gets the payment link instead, which opens again after Shabbos or Yom Tov.", where: "The phone line's card payment (Sola PhonePay or Stripe).", ifChanged: "Card payments on the phone stop earlier or later before Shabbos. 0 lets them run until the cut-off." },
+  payReopenWindowMinutes: { what: "A payment link sent before the Shabbos or Yom Tov cut-off and not paid stays held over Shabbos or Yom Tov, and works again for this many minutes after it ends (Rabbeinu Tam after Shabbos). Then the link expires and the items are released unless it was paid.", where: "Every payment link, and the closed notice on the payment page ({start} and {end}).", ifChanged: "The link stays open longer or shorter after Shabbos or Yom Tov, and the notice's end time changes with it." },
   payDeclineMinutes: { what: "When a card is declined on the payment link, this many minutes are added to the hold right away, so the customer does not run out of time while trying again.", where: "Every payment link (Sola's declined notice).", ifChanged: "More or fewer minutes after a decline. 0 adds nothing." },
   deliveryPhotoRequired: { what: "When on, the driver (or staff) must add a photo of the stop with Add photo before pressing Delivered or Picked up.", where: "The Deliveries screen and the driver screen (staff only). Customers do not see this.", ifChanged: "Off (the default): Delivered and Picked up work without a photo, as today. On: without a photo of that stop the button says to add one first." },
   posItemPhotosOn: { what: "Shows each item's Catalog photo next to it in New booking's item list, so staff see what it is.", where: "New booking (staff only). The website and the phone do not change.", ifChanged: "On (the default): photos show, and an item without one shows \"No photo in Catalog\". Off: no photos, so the list is shorter and loads faster on a slow phone." },
@@ -1200,6 +1218,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Every Mutze Shabbos delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbos bookings show the new delivery time. Bookings already made keep theirs.",
   },
+  phoneMenuNames: {
+    what: "The plain name of each phone menu as the call log shows it (for example Bookings menu). The Owner can rename any of them. Names are for Admin only: callers never hear them and no recording changes.",
+    where: "Admin only: the call log's Journey lines and each call's Menus line, on past and new calls alike.",
+    ifChanged: "Every call in the log, past and new, shows the new name at once (each call keeps which menu it was, not the name).",
+  },
+  joinInviteText: {
+    what: "The one-time text that invites a number to reply JOIN for special offers and new rentals. Approved wording (Abraham, Dec 1, 2026): \"Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.\"",
+    where: "The JOIN invite text, sent once to a number that gets order texts. It joins promos only after its owner replies JOIN (texting consent). JOIN number: (845) 415-7585.",
+    ifChanged: "The next invite uses the new words. Invites already sent stay as they were.",
+  },
   mutzeNightCutoff: {
     what: "In the summer the Mutze Shabbos delivery time can be after midnight (about June 19 to July 3, 2027, for example 12:15 AM). A delivery time from midnight until this time belongs to the Mutze Shabbos of the Saturday before. 6:00 AM to start.",
     where: "Every staff screen: the Calendar, Bookings by Date, the order page and the Deliveries screen show it under that Saturday as \"Mutze Shabbos, 12:15 AM\", not as Sunday; until this time on a Sunday night the Deliveries screen still opens on the Saturday.",
@@ -1228,7 +1256,7 @@ const OTHER: Record<string, Explanation> = {
   sensitiveSwitchGuard: {
     what: "When on, turning on call recording, the paid Google voice, phone card payments or Stripe asks for a fresh code sent to the Owner's own phone and typed words, so none of them can be turned on by a stray click or on a device left signed in.",
     where: "Owner only: the Phone settings, Hotline prompts slots and phone card payment pages, at the moment one of those is turned on. Turning them off is never blocked.",
-    ifChanged: "On: those four need the code and the typed words to turn on. Off: they turn on with their own checks only, as before.",
+    ifChanged: "Locked on (Abraham, Dec 1, 2026): those switches always need the code and the typed words to turn on. It cannot be switched off.",
   },
   callRecording: {
     what: "Records calls. Every caller would hear the recording notice first.",
@@ -1272,6 +1300,7 @@ const OTHER: Record<string, Explanation> = {
   holidayPickupAfterShabbesMin: { what: "During those weeks, Friday rentals are picked up this many minutes after Shabbos.", where: "Customers with a Friday holiday rental.", ifChanged: "Pickup moves earlier or later." },
   holidayMutzeDeliveryAfterMin: { what: "Mutze Shabbos deliveries start this many minutes after Shabbos ends.", where: "Customers booking for Mutze Shabbos.", ifChanged: "Deliveries start earlier or later." },
   holidaySundayPickup: { what: "The pickup time on Sunday morning for holiday rentals.", where: "Customers with a Mutze Shabbos holiday rental.", ifChanged: "Pickup moves to the new time." },
+  closedDayPriceTimes: { what: "An item kept over a closed day (for example Friday through Shabbos, picked up after) costs this many times its own day price. Every item counts, ocean balls and laser tag included.", where: "Website, phone and staff bookings that keep an item over a closed day.", ifChanged: "New bookings get the new price; bookings already made keep theirs." },
   holidayFridayMutzeDays: { what: "How many rental days are charged for Friday plus Mutze Shabbos.", where: "Customers keeping a rental from Friday through Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
   holidayMutzeAloneDays: { what: "How many rental days are charged for Mutze Shabbos alone.", where: "Customers booking only Mutze Shabbos.", ifChanged: "The price for that booking changes on new orders." },
 };

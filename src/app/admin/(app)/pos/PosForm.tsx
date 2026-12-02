@@ -590,6 +590,7 @@ export default function PosForm(props: {
                 isOwner={edit.isOwner}
                 deliveryAddress={form.address.trim() || null}
                 homeAddress={edit.homeAddress}
+                savedCardLast4={editResult.savedCardLast4}
               />
             )}
           </div>

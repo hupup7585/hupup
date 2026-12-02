@@ -123,6 +123,12 @@ export function amountParts(cents: number) {
 
 /* ---- Attempts (Admin shows the last 20; never any card data) ---- */
 
+/** Q19: the days of this booking still waiting for payment before a payment is counted (only those are flagged). */
+async function waitingDayIds(orderId: number): Promise<number[]> {
+  const g = await (await import("@/lib/orders")).getPaymentGroup(orderId);
+  return (g?.orders ?? []).filter((d) => ["PENDING_PAYMENT", "HOLD", "CANCELLED"].includes(d.order.status)).map((d) => d.order.id);
+}
+
 export async function startAttempt(orderId: number | null, callSid: string, amountCents: number, kind: PayKind = "order") {
   const [row] = await db.insert(schema.phonepayAttempts).values({ orderId: orderId || null, callSid, amountCents, kind }).returning();
   return row;
@@ -323,11 +329,13 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
   }
   if (found) {
     if (attemptId) await finishAttempt(attemptId, { matched: true, solaRef: found.refNum, last4: found.last4, cardType: found.cardType, note: "Paid" });
+    const waited = await waitingDayIds(orderId);
     const counted = await markGroupPaid(orderId, found.amountCents, PHONEPAY_METHOD, found.refNum);
     const group = await getPaymentGroup(orderId);
     const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
     const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
     await recordPaymentResult(ids, "approved", found.last4, found.refNum, found.at, found.cardType);
+    if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, found.amountCents, found.refNum, found.at); // Q19
     if (newlyCounted(counted)) await paymentReceivedNotices(orderId, found.amountCents);
     return { paid: true, reason: "found" };
   }
@@ -453,7 +461,7 @@ export const ANSWER_BUDGET_MS = 12_000;
 /** One Sola void never waits longer than this. */
 export const VOID_TIMEOUT_MS = 5_000;
 
-export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
+export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean; quiet?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
@@ -577,9 +585,12 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   if (c?.kind === "paid" && c.paid) {
     await db.update(schema.phonepayAttempts).set({ result: "paid" }).where(eq(schema.phonepayAttempts.id, attemptId));
     await finishAttempt(attemptId, { matched: true, solaRef: c.paid.refNum, last4: c.paid.last4, cardType: c.paid.cardType, note: `${voids.length || reachedBack.length ? "Paid; a second charge was voided" : "Paid"}${c.paid.invoice ? ` (Sola Invoice field: ${c.paid.invoice})` : ""}` });
+    const waited = await waitingDayIds(orderId);
     const counted = await markGroupPaid(orderId, c.paid.amountCents, PHONEPAY_METHOD, c.paid.refNum);
     await recordPaymentResult(ids, "approved", c.paid.last4, c.paid.refNum, c.paid.at, c.paid.cardType);
-    if (newlyCounted(counted)) await paymentReceivedNotices(orderId, c.paid.amountCents);
+    if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, c.paid.amountCents, c.paid.refNum, c.paid.at); // Q19
+    // Q24: quiet = a charge found by the 1-hour check after the hold was released: no customer message (Owner emailed)
+    if (newlyCounted(counted) && !deps.quiet) await paymentReceivedNotices(orderId, c.paid.amountCents);
     // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
     // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
     const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));

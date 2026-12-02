@@ -23,7 +23,7 @@ describe("payment link page words", () => {
     expect(LINK_TEXT.gone(3)).toBe("These items are no longer available for your date.");
     expect(LINK_TEXT.goneCall).toBe("Please call us at (845) 777-7585, to choose another option or another day.");
     expect(LINK_TEXT.cardNote(25, 5)).toBe("This link holds your booking for 25 minutes. Once you start paying, you get 5 more minutes.");
-    expect(WORD_DEFS.filter((d) => d.section === "paylink").length).toBe(12);
+    expect(WORD_DEFS.filter((d) => d.section === "paylink").length).toBe(13);
   });
   it("the Owner's words show on the page; {minutes} is guarded", async () => {
     await saveSetting(WORD_KEY("paylink.checkButton") as never, "See if it is still free" as never, null, "test");

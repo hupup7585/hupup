@@ -827,6 +827,20 @@
       "when": 1796020000000,
       "tag": "0117_service_additional_price",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796030000000,
+      "tag": "0118_order_numbers_11001",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796040000000,
+      "tag": "0119_staff_roles",
+      "breakpoints": true
     }
   ]
 }
