@@ -6,7 +6,8 @@ import { PAY_AGREE_LABEL, PAY_SMS_HELP_LINE } from "./label";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
 import { BILLING_SAME_AS_DELIVERY } from "@/lib/billing-address";
 
-export default function PayForm({ orderId, token, consent, deliveryAddress = null }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null }) {
+/** askTerms false (live site while the Terms are a draft, decision 53): no Terms box, the button works without it. */
+export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean }) {
   const [agreed, setAgreed] = useState(false);
   const [billingSame, setBillingSame] = useState(false);
   const [sms, setSms] = useState({ transactional: false, marketing: false });
@@ -23,6 +24,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
         });
       }}
     >
+      {askTerms && (
       <label className="flex items-start gap-3 text-base">
         <input type="checkbox" name="agree" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-hu-deep" />
         <span>
@@ -33,6 +35,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
           )
         </span>
       </label>
+      )}
       {/* Abraham, Nov 29, 2026, 8:44 PM: only this box (shown when the order has a delivery address) */}
       {deliveryAddress && (
         <label className="flex items-start gap-3 text-base" data-billing-same>
@@ -49,7 +52,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
           {error}
         </p>
       )}
-      <button className="hu-btn w-full disabled:opacity-50" disabled={!agreed || pending}>
+      <button className="hu-btn w-full disabled:opacity-50" disabled={(askTerms && !agreed) || pending}>
         {pending ? "One Moment…" : "Continue to Secure Payment"}
       </button>
       <p className="text-sm text-hu-deep/70">You will pay on our payment provider&rsquo;s secure page.</p>

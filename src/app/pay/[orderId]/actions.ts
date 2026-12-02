@@ -8,7 +8,7 @@ import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
 import { splitBillingAddress } from "@/lib/billing-address";
-import { CURRENT_TERMS_VERSION, recordTermsAcceptance, verifyPayToken } from "@/lib/rental-terms";
+import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive, verifyPayToken } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { PAY_AGREE_LABEL } from "./label";
 import { recordBookingConsents } from "@/lib/booking-consent";
@@ -30,7 +30,9 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     }
   }
   if (!verifyPayToken(orderId, token)) return { error: "This payment link is not valid. Please call us." };
-  if (!agreed) return { error: "Please check the box to agree to the Terms and Conditions before paying." };
+  // Decision 53: while the Terms are a draft on the live site there is no Terms box, so none is required or recorded
+  const askTerms = termsActive();
+  if (askTerms && !agreed) return { error: "Please check the box to agree to the Terms and Conditions before paying." };
   // Nov 24, 2026: no online payment without the Sola page name (never the test link on the live site)
   if (!onlinePaymentReady()) return { error: PAYMENT_UNAVAILABLE };
   // One charge for every rental day booked together (payment group)
@@ -68,7 +70,7 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   const h = await headers();
   // One record per rental day paid together (Abraham: every reservation), each with date, time, IP and version
   const pendingDays = group.orders.filter((x) => x.order.status === "PENDING_PAYMENT");
-  for (const day of pendingDays) {
+  for (const day of askTerms ? pendingDays : []) {
     await recordTermsAcceptance({
       orderId: day.order.id,
       customerId: full.customer?.id ?? null,

@@ -48,8 +48,8 @@ describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
     await holdForCardPage([id], at(8));
     expect(await end(id)).toBe(13);
     expect((await logs(id, "order.hold_extended")).length).toBe(1);
-    await holdForCardPage([id], at(8.5)); // 4.5 left: 5 from now
-    expect(await end(id)).toBe(13.5);
+    await holdForCardPage([id], at(8.5)); // Q17 (Abraham, Dec 1, 10:54 PM ET): once per link, pressing again adds nothing
+    expect(await end(id)).toBe(13);
   });
 
   it("add 3 minutes: offered only with 1 minute or less left, at most 2 times; a third press is not offered", async () => {
@@ -69,7 +69,7 @@ describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
     expect((await logs(id, "order.hold_add_minutes")).length).toBe(2);
   });
 
-  it("a declined card adds 5 minutes right away and gives the 2 uses back (2 presses, a decline, then the button again)", async () => {
+  it("a declined card adds 5 minutes right away, once per link; Q17: the 2 uses are not given back", async () => {
     const id = await order(10);
     await keepHoldWhileActive([id], at(0));
     await addMinutesToHold([id], at(9));
@@ -81,9 +81,10 @@ describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
     await holdAfterDecline([id], "ref-1", at(15.6)); // the same notice again: nothing more
     expect(await end(id)).toBe(21);
     const again = await addMinutesOffer([id], at(20.5));
-    expect(again).toMatchObject({ show: true, usesLeft: 2 });
-    expect((await addMinutesToHold([id], at(20.5))).ok).toBe(true);
-    expect(await end(id)).toBe(24);
+    expect(again).toMatchObject({ show: false, usesLeft: 0 });
+    expect((await addMinutesToHold([id], at(20.5))).ok).toBe(false);
+    await holdAfterDecline([id], "ref-2", at(20.6)); // a second decline: nothing more
+    expect(await end(id)).toBe(21);
   });
 
   it("Sola's declined notice adds the 5 minutes (whole notice path)", async () => {
