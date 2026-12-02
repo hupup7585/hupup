@@ -23,3 +23,10 @@ export const SCREEN_SETTINGS_LINKS: Record<string, readonly SettingsLink[]> = {
   directions: [CHECKOUT],
   "addr-lookup": [CHECKOUT],
 };
+
+/** Settings that apply to every screen (Phone Line 9C items 30 to 32), linked from the Phone screens list. */
+export const PHONE_WIDE_LINKS: readonly SettingsLink[] = [
+  { href: "/admin/phone/settings#hotline-voice", label: "Hotline Voice", what: "The computer voice for lines that have no recording yet (Puck today)." },
+  { href: "/admin/phone/settings#errors", label: "Errors", what: "What a caller hears and where the call goes when a step fails or is unknown." },
+  { href: "/admin/phone/settings#blocked-callers", label: "Blocked and Withheld Callers", what: "Which caller IDs count as withheld, and what blocked callers get (busy today)." },
+];

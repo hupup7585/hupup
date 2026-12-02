@@ -44,3 +44,15 @@ describe("Phone screens: settings links for Phone Line item 25", () => {
     expect(readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8")).toContain('id="checkout-steps"');
   });
 });
+
+describe("Phone screens: phone-wide settings (Phone Line items 30 to 32)", () => {
+  it("the Phone screens list links hotline voice, errors and blocked callers, and the anchors exist", async () => {
+    const { PHONE_WIDE_LINKS } = await import("@/lib/screen-settings-links");
+    const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
+    for (const l of PHONE_WIDE_LINKS) {
+      expect(settings).toContain(`id="${l.href.split("#")[1]}"`);
+      expect(l.label).toBe(titleCase(l.label));
+    }
+    expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain("data-phone-wide-links");
+  });
+});
