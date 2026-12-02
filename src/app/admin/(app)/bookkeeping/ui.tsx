@@ -50,6 +50,14 @@ export async function ownMethodOptions() {
   return ownBookMethods(parseMethods((await getSettings()).paymentMethodList));
 }
 
+/** The order page's record methods the Owner turned off (or hid from Bookkeeping); none set = none. */
+export async function recordMethodsOff(): Promise<string[]> {
+  const { parseMethods, RECORD_KEYS } = await import("@/lib/payment-methods");
+  const { getSettings } = await import("@/lib/settings");
+  const list = parseMethods((await getSettings()).paymentMethodList);
+  return RECORD_KEYS.filter((k) => !list.some((m) => m.key === k && m.on && m.shows.includes("bookkeeping")));
+}
+
 export async function MethodSelect({ defaultValue }: { defaultValue?: string }) {
   const own = await ownMethodOptions();
   return (

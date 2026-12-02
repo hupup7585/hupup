@@ -110,6 +110,17 @@ describe("in the app", () => {
     await saveSetting("paymentMethodList", "");
   });
 
+  it("a booking invoice's quick payment form hides a record method turned off (none set = none hidden)", async () => {
+    const { recordMethodsOff } = await import("@/app/admin/(app)/bookkeeping/ui");
+    const { saveSetting } = await import("@/lib/settings");
+    expect(await recordMethodsOff()).toEqual([]);
+    await saveSetting("paymentMethodList", JSON.stringify(withOwn([], { zelle: { on: false } })));
+    expect(await recordMethodsOff()).toEqual(["zelle"]);
+    await saveSetting("paymentMethodList", "");
+    const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
+    expect(page).toContain("!(d.orderId && recordOff.includes(v))");
+  });
+
   it("Add entry and the invoice payment offer the Owner's own methods; bills and expenses keep their list", () => {
     const ui = readFileSync("src/app/admin/(app)/bookkeeping/ui.tsx", "utf8");
     expect(ui).toMatch(/export async function MethodSelect[\s\S]*ownMethodOptions\(\)[\s\S]*data-own-method/);
