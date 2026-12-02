@@ -473,6 +473,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
+ "laserPackEvery": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatPriceCents": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatLaterPriceCents": [
+  "lib/orders.ts"
+ ],
+ "paddleBoatLaterFrom": [
+  "lib/orders.ts"
+ ],
+ "laserPackPercent": [
+  "lib/orders.ts"
+ ],
+ "discountCombine": [
+  "app/admin/(app)/owner-settings/discount-combine/actions.ts",
+  "app/admin/(app)/owner-settings/discount-combine/page.tsx",
+  "lib/discount-combine.ts",
+  "lib/offers.ts"
+ ],
  "holidayMutzeAloneDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -1303,6 +1324,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "offersStacking": [
+  "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/offers.ts"
  ],
  "siteCatalogCardOn": [

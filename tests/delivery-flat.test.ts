@@ -132,7 +132,8 @@ describe("the same price everywhere it is charged", () => {
     h.kind = "local";
     const q = await quote([["Paddle Boat", 3]]);
     expect(q.deliveryCents).toBe(2000);
-    expect(q.taxCents).toBe(Math.round((15000 + 2000) * Number(q.taxPercent) / 100));
+    // Q29 (Abraham, Dec 2, 2026): boats 1-2 at the boat's price ($50 here), boat 3 at $45
+    expect(q.taxCents).toBe(Math.round((5000 + 5000 + 4500 + 2000) * Number(q.taxPercent) / 100));
   });
 });
 

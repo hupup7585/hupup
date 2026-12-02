@@ -192,6 +192,15 @@ export const SETTING_DEFAULTS = {
   holidayFridayMutzeDays: "1.5",
   // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
   closedDayPriceTimes: "1.5",
+  // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
+  laserPackEvery: "3",
+  // Q29 (Abraham, Dec 2, 2026): paddle boats per order, boats 1-2 at $60, boat 3 and after at $45 (item pricing)
+  paddleBoatPriceCents: "", // empty = the boat's own catalog price ($60)
+  paddleBoatLaterPriceCents: "4500",
+  paddleBoatLaterFrom: "3",
+  laserPackPercent: "50",
+  // One discount per order and which may combine (Abraham, Dec 2, 2026, 12:04-12:11 AM): Admin > Discount Combining
+  discountCombine: "",
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.

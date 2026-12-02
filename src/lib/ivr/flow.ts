@@ -730,6 +730,9 @@ async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: num
   const groups = box56Groups(days.map((d, i) => ({ subtotalCents: subtotals[i] ?? 0, lines: d.items.map((it) => ({ categoryName: catOf.get(it.productId) ?? "", productName: it.name, qty: it.qty, cents: it.qty * it.unitPriceCents, setKind: kindOf.get(it.productId) })) })));
   // The order number is spoken only after the payment is approved (Abraham, Nov 26, 2026): not here, before payment
   void orderId;
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): right before the total, only when a discount was left out
+  const one = await (await import("@/lib/discount-combine")).oneDiscountNotice(days.map((d) => d.order.id), totals.totalCents);
+  if (one) sp(vr, ctx, one.kind === "fourthSunday" ? "one_discount_free_sunday" : "one_discount_personal", { total: spokenMoney(totals.totalCents) });
   sp(vr, ctx, "checkout_total", { total: spokenMoney(totals.totalCents) });
   const piece = (n: number) => clipUrls(ctx.prompts, [`checkout_includes#${n}`]);
   // Hotline A item 36: staff-added services are in the total, so they are in the breakdown too, each as its amount and

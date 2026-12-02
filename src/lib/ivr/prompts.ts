@@ -845,6 +845,10 @@ export const PROMPTS = {
   address_not_found: { group: "Checkout", label: "Address not found on the map", text: "Sorry, we could not find that address. Please say the full address again: the house number, the street, and the town.", pending: true },
   // Box 56 (Abraham, Nov 24, 2026, 21:02, approved): order number, total, the breakdown by rental type, then the hold line
   checkout_order_number: { group: "Checkout", label: "Your order number is {number} (not played before payment: the order number is said only after the payment is approved, Abraham)", text: "Your order number is {number}.", vars: ["number"] },
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, approved words): right before the total, only when a
+  // discount was left out. The recording runs up to "will be"; the total is said with the money number clips.
+  one_discount_free_sunday: { group: "Checkout", label: "One discount per order: the free 4th Sunday was applied (before the total)", text: "Your free fourth Sunday was applied. Only one discount can be used per order. Your order total will be {total}.", vars: ["total"] },
+  one_discount_personal: { group: "Checkout", label: "One discount per order: the customer's discount was applied (before the total)", text: "Your discount was applied. Only one discount can be used per order. Your order total will be {total}.", vars: ["total"] },
   checkout_total: { group: "Checkout", label: "Box 56: Your total is {total}", text: "Your total is {total}.", vars: ["total"] },
   checkout_includes: { group: "Checkout", label: "Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax", text: "That includes {amount} {type}, {delivery} for delivery, and {tax} sales tax.", vars: ["amount", "type", "delivery", "tax"] },
   terms_notice: {
