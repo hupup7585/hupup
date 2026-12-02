@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
  */
 const h = vi.hoisted(() => ({
   session: { callSid: "CA923", fromNumber: "+18455550123", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "browsing", startedAt: new Date() },
+  prompts: {} as Record<string, unknown>,
   ids: { boats: 0, slides: 0, trains: 0 },
 }));
 vi.mock("@/lib/db", async () => {
@@ -19,7 +20,7 @@ vi.mock("@/lib/ivr/session", () => ({
   getSession: async () => h.session,
   updateSession: async (_s: string, patch: Record<string, unknown> & { data?: Record<string, unknown> }) => Object.assign(h.session, { ...patch, data: { ...h.session.data, ...(patch.data ?? {}) } }),
 }));
-vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
+vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => h.prompts }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`REDIRECT ${decodeURIComponent(u)}`); } }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
@@ -55,6 +56,7 @@ beforeAll(async () => {
 beforeEach(() => {
   h.session.data = {};
   delete process.env.VERCEL_ENV;
+  h.prompts = {};
 });
 
 describe("9C item 22: more categories on key 9", () => {
@@ -80,6 +82,12 @@ describe("9C item 22: more categories on key 9", () => {
     process.env.VERCEL_ENV = "production";
     expect(said(await call("cats"))).not.toContain("more categories");
     expect(redirect(await call("cats-choice", { Digits: "9" }))).toBe("cats");
+  });
+  it("once Abraham approves both lines, the live line offers key 9", async () => {
+    h.prompts = { cats_more: { approvedAt: new Date().toISOString() }, cats_more_item: { approvedAt: new Date().toISOString() } };
+    process.env.VERCEL_ENV = "production";
+    expect(said(await call("cats"))).toContain("For more categories, press 9.");
+    expect(redirect(await call("cats-choice", { Digits: "9" }))).toBe("cats-more");
   });
   it("Undo goes back to off", async () => {
     await expect(undoCatsMoreAction()).rejects.toThrow(/Undone/);
