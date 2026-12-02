@@ -299,9 +299,10 @@ export function mergeAreas(fromMap: DeliveryArea[], old: DeliveryArea[]): Delive
   });
 }
 
-export async function reloadDeliveryMap(fetcher: typeof fetch = fetch): Promise<{ ok: boolean; message: string; areas?: DeliveryArea[] }> {
+export async function reloadDeliveryMap(fetcher: typeof fetch = fetch, mapUrl?: string): Promise<{ ok: boolean; message: string; areas?: DeliveryArea[] }> {
   const { getSettings, saveSetting } = await import("@/lib/settings");
-  const url = mapKmlUrl((await getSettings()).deliveryMapUrl, DELIVERY_MAP_KML);
+  // mapUrl: a new link being saved (audit, Dec 2, 2026), read before the link itself is saved
+  const url = mapKmlUrl(mapUrl ?? (await getSettings()).deliveryMapUrl, DELIVERY_MAP_KML);
   let kml = "";
   try {
     const r = await fetcher(url, { signal: AbortSignal.timeout(15000) });

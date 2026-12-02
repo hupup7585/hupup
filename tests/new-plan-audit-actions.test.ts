@@ -85,6 +85,28 @@ describe("item 57: delivery zones", () => {
     expect(list.ok && list.value.order).toEqual(["Local#0", "Chester#0", "Monroe#0"]);
     expect(await call(() => moveZoneAction(fd({ move: "Local#0|-1" })))).toContain("cannot move further");
   });
+  it("a new map link is read first: a map that cannot be read changes nothing; one that can is used at once; Undo reads the old map again", async () => {
+    const url = "https://www.google.com/maps/d/viewer?mid=newmap1";
+    const kml = `<kml><Document><Placemark><name>Local</name><Polygon><outerBoundaryIs><LinearRing><coordinates>-74.2,41.3,0 -74.1,41.3,0 -74.1,41.4,0 -74.2,41.4,0 -74.2,41.3,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>`;
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (u: string) => {
+      seen.push(String(u));
+      return String(u).includes("newmap1") ? new Response("", { status: 404 }) : new Response(kml);
+    });
+    expect(await call(() => saveZoneMapAction(fd({ mapUrl: url, lineMeters: "10", county: "36071" })))).toContain("The map link was not changed");
+    expect((await getSettings()).deliveryMapUrl).toBe("");
+    vi.stubGlobal("fetch", async (u: string) => {
+      seen.push(String(u));
+      return new Response(kml);
+    });
+    expect(await call(() => saveZoneMapAction(fd({ mapUrl: url, lineMeters: "10", county: "36071" })))).toContain("Saved");
+    expect((await getSettings()).deliveryMapUrl).toBe(url);
+    expect(seen.at(-1)).toContain("mid=newmap1");
+    expect(await call(() => undoZoneAction())).toContain("read again from that map");
+    expect((await getSettings()).deliveryMapUrl).toBe("");
+    expect(seen.at(-1)).not.toContain("newmap1");
+    vi.unstubAllGlobals();
+  });
   it("map link, line and counties: checked, saved, undone", async () => {
     expect(await call(() => saveZoneMapAction(fd({ mapUrl: "https://example.com/x", lineMeters: "10", county: "36071" })))).toContain("Not saved");
     expect(await call(() => saveZoneMapAction(fd({ mapUrl: "", lineMeters: "99", county: "36071" })))).toContain("Not saved");
