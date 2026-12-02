@@ -168,3 +168,17 @@ export async function undoOffersAction() {
   const { undoList } = await import("@/lib/offer-list-admin");
   await undoList(await OFFERS_LIST(), owner.userId);
 }
+
+/** Question 49 parked for Abraham: save the draft words (not used until he approves; then Claude connects them). */
+export async function saveOfferWordsDraftAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { OFFER_NOTES } = await import("@/lib/offers");
+  const { parseOfferWordsDraft } = await import("@/lib/custom-offers");
+  const today = { thuSunNote: OFFER_NOTES.thuSun, fourthSundayName: OFFER_NOTES.fourthSunday };
+  const draft = parseOfferWordsDraft({ thuSunNote: fd.get("thuSunNote"), fourthSundayName: fd.get("fourthSundayName") }, today);
+  const before = (await getSettings()).offerWordsDraft;
+  await saveSetting("offerWordsDraft" as never, JSON.stringify(draft) as never, owner.userId, pageSaveTag("Offers page"));
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offer_words_draft", entityType: "settings", entityId: "offers", before: { offerWordsDraft: before }, after: { offerWordsDraft: draft } });
+  revalidatePath("/admin/offers");
+  redirect(`/admin/offers?${msgQuery("Draft saved. Customers still see today's words until Abraham approves.", "ok")}#offer-words`);
+}

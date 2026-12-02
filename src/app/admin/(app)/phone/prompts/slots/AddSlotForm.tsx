@@ -24,7 +24,7 @@ const failed = (message?: string) => ({ ok: false, text: message ? `Not saved. $
  * Add a new slot (Abraham, Nov 23, 2026): slot name, group, exact spoken text, lookup key and where it plays; or many
  * at once from a CSV; then many recordings at once, matched to slots by file name.
  */
-export default function AddSlotForm({ groups, slots }: { groups: string[]; slots: { key: string; label: string; text: string; lookup: string | null }[] }) {
+export default function AddSlotForm({ groups, slots, places = [] }: { groups: string[]; slots: { key: string; label: string; text: string; lookup: string | null }[]; places?: string[] }) {
   const [open, setOpen] = useState<"" | "one" | "csv" | "audio">("");
   const [msg, setMsg] = useState<Feedback>(null);
   const [lines, setLines] = useState<string[]>([]);
@@ -125,7 +125,9 @@ export default function AddSlotForm({ groups, slots }: { groups: string[]; slots
             </label>
             <label className="block">
               <span className="label">Where It Plays</span>
-              <input name="plays" className="input" maxLength={200} placeholder="For example: address read-back" />
+              <input name="plays" className="input" maxLength={200} placeholder="For example: Key 1 Bookings › Cart" list="slot-places" />
+              {/* New plan 3F item 6: pick the extension and screen it plays on (or type any words) */}
+              <datalist id="slot-places">{places.map((p) => <option key={p} value={p} />)}</datalist>
             </label>
           </div>
           <label className="block">

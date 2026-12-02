@@ -154,6 +154,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const liveDays = group.orders.filter((d) => d.order.status !== "CANCELLED");
   const oneDiscount = await (await import("@/lib/discount-combine")).oneDiscountNotice(liveDays.map((d) => d.order.id), liveDays.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0));
   const pickupLine = writtenShabbos(await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
+  // Website plan item 66 (Dec 2, 2026): this page's words from Admin (starting as today's)
+  const payWords = (await import("@/lib/site-words")).siteWordsFrom((await getSettings()) as never).pay;
   // Setup on the pay page (Abraham, Dec 1, 2026): offered while a day still waits for payment and something is due
   const { setupService, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
   const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;
@@ -168,7 +170,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
       <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6">
         <h1 className="text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
-        <h2 className="mt-2 text-xl font-bold">Review and Pay for Order #{orderNumber(id)}</h2>
+        <h2 className="mt-2 text-xl font-bold">{titleCase(payWords.reviewTitle.replace("{number}", String(orderNumber(id))))}</h2>
         {sameDay && <p className="mt-3 rounded-xl bg-hu-tint p-3 text-sm" data-same-day-notice>{sameDay}</p>}
         {/* Abraham, Nov 27, 2026 (item 4): the lines add up to Total due; each heading only when it has lines */}
         {breakdown.days.map((day) => (
@@ -269,12 +271,24 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         {rules && held && due > 0 && <p data-held-again className="mt-4 rounded-lg bg-[#e5f4e4] px-3 py-2 text-sm font-semibold">{LINK_TEXT.heldAgain(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)))}</p>}
         {/* Q17: the time actually left; with 1 minute or less left the line is left out (never "1 minutes"; the add-time button shows then) */}
         {rules && o.status === "PENDING_PAYMENT" && due > 0 && !(o.holdExpiresAt && minutesLeft(o.holdExpiresAt) < 2) && <p data-card-note className="mt-3 text-sm">{LINK_TEXT.cardNote(o.holdExpiresAt ? minutesLeft(o.holdExpiresAt) : await linkHoldMinutes(linkHoldKindOf(o)), (await (await import("@/lib/late-payment")).payTimer()).start, !(await (await import("@/lib/late-payment")).cardPageExtraGiven(group.orders.map((d) => d.order.id))))}</p>}
+        {/* Payments audit (Dec 2, 2026): the Owner's own paid-by-hand methods, only while his switch is on (off to start) */}
+        {o.status === "PENDING_PAYMENT" && due > 0 && !paidInFull && (await (async () => {
+          const { payLinkMethods } = await import("@/lib/payment-methods");
+          const st = await getSettings();
+          const own = payLinkMethods(st as never);
+          return own.length ? (
+            <section data-pay-own-methods className="mt-4 rounded-lg border border-hu-deep/15 px-3 py-2 text-sm">
+              <h2 className="font-extrabold">{titleCase(String(st.payLinkOwnMethodsTitle ?? "").trim() || "Other Ways to Pay")}</h2>
+              <ul className="mt-1 space-y-1">{own.map((m) => <li key={m.key} data-pay-own-method={m.key}><b>{m.name}:</b> {m.instructions}</li>)}</ul>
+            </section>
+          ) : null;
+        })())}
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} askTerms={termsActive()} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">This order is not waiting for payment. Questions? Call (845) 777-7585.</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={termsActive()} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

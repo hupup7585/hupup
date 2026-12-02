@@ -15,7 +15,10 @@ export function footerYear(at: Date = new Date()): number {
 /** Website Phase W9 (Nov 30, 2026): the three column headings from Admin; the error page (no database) shows the starting words. */
 const FOOTER_HEADINGS_DEFAULT = { explore: SITE_WORD_DEFAULTS.siteFooterExplore, rentals: SITE_WORD_DEFAULTS.siteFooterRentals, contact: SITE_WORD_DEFAULTS.siteFooterContact };
 
-export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string } }) {
+/** The footer's short description, today's words (website plan item 66: editable in Admin, Footer: short description). */
+export const FOOTER_BLURB_DEFAULT = "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.";
+
+export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string }) {
   const year = footerYear(); // deep check 0600 M36: the New York year (UTC showed next year on Dec 31 evening)
   return (
     <footer className="bg-hu-deep text-white">
@@ -23,7 +26,7 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
         <div>
           <Wordmark logoUrl={c.logoUrl} light />
           <p className="mt-4 max-w-xs leading-relaxed text-white/85">
-            Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.
+            {blurb}
           </p>
         </div>
         <div>

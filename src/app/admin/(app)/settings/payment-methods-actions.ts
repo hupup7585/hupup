@@ -66,7 +66,7 @@ export async function undoPayMethodsAction() {
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {
-    keys = await undoLastPageChange(["paymentMethodList"], owner.userId);
+    keys = await undoLastPageChange(["paymentMethodList", "payLinkOwnMethodsOn", "payLinkOwnMethodsTitle"], owner.userId);
   } catch (e) {
     if (e instanceof UndoError) return go(e.message);
     throw e;
@@ -74,4 +74,23 @@ export async function undoPayMethodsAction() {
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.payment_methods_undo", entityType: "settings", entityId: "paymentMethodList", before: null, after: { undone: keys } });
   revalidatePath("/admin", "layout");
   go("The last change to the payment methods was undone. Press again to step back one more.", true);
+}
+
+/**
+ * Payments audit (Dec 2, 2026): your own methods on the payment link. Off to start; turning it on is Abraham's OK of
+ * the heading and the How to pay words. Owner only; logged in Activity; Undo steps back.
+ */
+export async function savePayLinkMethodsAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { getSettings, saveSetting: save2 } = await import("@/lib/settings");
+  const { PAY_LINK_TITLE_DEFAULT } = await import("@/lib/payment-methods");
+  const on = fd.get("payLinkOwnMethodsOn") === "on";
+  const title = String(fd.get("payLinkOwnMethodsTitle") ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || PAY_LINK_TITLE_DEFAULT;
+  const s = await getSettings();
+  const tag = pageSaveTag("Payment Methods");
+  await save2("payLinkOwnMethodsOn" as never, on as never, owner.userId, tag);
+  await save2("payLinkOwnMethodsTitle" as never, title as never, owner.userId, tag);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.pay_link_methods", entityType: "settings", entityId: "paymentMethodList", before: { on: s.payLinkOwnMethodsOn, title: s.payLinkOwnMethodsTitle }, after: { on, title } });
+  revalidatePath("/admin", "layout");
+  go(on ? "Saved. Payment links now show your own methods that tick Payment Link." : "Saved. Payment links show only the card form, as before.", true);
 }

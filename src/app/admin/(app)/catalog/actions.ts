@@ -93,8 +93,10 @@ export async function saveProductAction(fd: FormData) {
       return String(fd.get("sizeOrder") ?? "").trim() && Number.isInteger(n) && n >= 1 && n <= 99 ? n : null;
     })(),
     active: fd.get("active") === "on",
+    // Item 41 (Abraham, Dec 2, 2026): items that share one unit, chosen in Admin (blank = its own stock, as before)
+    ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
-  const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
   // S22 (Nov 29, 2026): the jumping balloons phone menu finds each balloon by its name (each key has its own
   // recordings). Renaming a balloon that is on the phone menu takes it off the menu, so it needs a tick first.
   {
@@ -113,6 +115,8 @@ export async function saveProductAction(fd: FormData) {
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from
   // the "Units owned" box (a page opened before a unit was marked Damaged would make it bookable again)
   if (id) await (await import("@/lib/units")).syncQuantity(id);
+  if (was && "stockGroup" in values && (was.stockGroup ?? null) !== (values.stockGroup ?? null))
+    await db.insert(schema.auditLog).values({ userId: (await requireOwner()).userId ?? null, action: "catalog.stock_group_changed", entityType: "product", entityId: String(id), before: { stockGroup: was.stockGroup }, after: { stockGroup: values.stockGroup ?? null } });
   // A price spoken inside recordings (ocean balls, Nov 27, 2026): changed = those recordings are flagged
   if (was && was.priceCents !== values.priceCents) {
     const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, values.categoryId));

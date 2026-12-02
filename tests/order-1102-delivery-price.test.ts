@@ -99,7 +99,7 @@ describe("order 1102: 20 Austra Parkway, unit 103, Monroe, NY 10950", () => {
     // (4) the automatic re-check later places that house in the nearby towns: staff get the right price; the order is
     // never repriced, charged or refunded by the check
     const sent: string[] = [];
-    await db.update(schema.addressChecks).set({ nextAt: new Date(Date.now() - 1000) }).where(eq(schema.addressChecks.orderId, unknown.id));
+    await db.update(schema.addressChecks).set({ nextAt: new Date("2026-12-02T14:59:59Z") }).where(eq(schema.addressChecks.orderId, unknown.id)); // due before the check's fixed "now" (was Date.now(), which failed after 15:00 UTC)
     await runAddressChecks({ fetcher: maps(() => IN_NEARBY), send: async (_t, b) => (sent.push(b), { sent: true }), now: new Date("2026-12-02T15:00:00Z") });
     const mark = (await addressMarks([unknown.id])).get(unknown.id);
     expect(mark).toMatch(/^Address is in nearby towns zone, customer paid for Kiryas Joel; delivery should be \$15\.00 \(charged \$10\.00\)$/);

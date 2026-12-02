@@ -14,6 +14,7 @@ export const CALENDAR_KEYS = [
   "sameDayCloseAreas",
   "shabbesSaveMinutes",
   "reopenAfter",
+  "reopenExtraMinutes",
   "closeCholHamoed",
   "closeChanukah",
   "closePurim",

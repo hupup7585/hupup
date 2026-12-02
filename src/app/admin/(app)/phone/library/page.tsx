@@ -30,8 +30,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const status = (Object.keys(STATUS_LABEL) as LibraryStatus[]).find((k) => k === sp.status);
   const extOf = (e: { screens: string[]; kind: LibraryKind }) => (e.screens.length > 1 && e.kind !== "combined" ? "Shared lines" : e.screens.length ? areaOf(e.screens[0]) : "Not on a key screen");
   const rank = (a: string) => (a === "Shared lines" ? AREA_ORDER.length : a === "Not on a key screen" ? AREA_ORDER.length + 1 : Math.max(0, (AREA_ORDER as readonly string[]).indexOf(a)));
+  const names = await (await import("@/lib/slot-names")).slotNameOverrides(); // new plan 3F items 3 and 5: the Owner's names
   const all = recordingLibrary()
-    .map((e) => ({ ...e, status: libraryStatus(e, chosen, uploaded), ext: extOf(e) }))
+    .map((e) => ({ ...e, label: names[e.key] ?? e.label, status: libraryStatus(e, chosen, uploaded), ext: extOf(e) }))
     .filter((e) => (!kind || e.kind === kind) && (!status || e.status === status) && (!q || `${e.key} ${e.label} ${e.text} ${e.screens.join(" ")}`.toLowerCase().includes(q)))
     .sort((a, b) => rank(a.ext) - rank(b.ext));
   const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
