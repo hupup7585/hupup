@@ -48,3 +48,18 @@ describe("Item 73: pronunciation list", () => {
     expect(f).toContain("Needs Claude to Connect");
   });
 });
+
+describe("Item 73: applying the list safely", () => {
+  it("ignores capitals, changes each word once, and uses the spoken text exactly", async () => {
+    const { applyPronunciation } = await import("@/lib/pronunciation");
+    const list = [
+      { written: "Chol Hamoed", spoken: "Hola moed", on: true },
+      { written: "moed", spoken: "MO-ed", on: true },
+      { written: "Chanukah", spoken: "Hanukkah $& $1", on: true },
+      { written: "off", spoken: "never", on: false },
+    ];
+    expect(applyPronunciation("open chol hamoed and CHANUKAH, not off", list)).toBe("open Hola moed and Hanukkah $& $1, not off");
+    expect(applyPronunciation("moed alone", list)).toBe("MO-ed alone");
+    expect(applyPronunciation("Chanukahs", list)).toBe("Chanukahs"); // whole words only
+  });
+});

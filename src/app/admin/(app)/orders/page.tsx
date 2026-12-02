@@ -4,6 +4,7 @@ import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { canEditOrder } from "@/lib/edit-order";
 import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
@@ -77,7 +78,8 @@ export default async function OrdersPage({
           <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {/* item 44: in the Owner's order (Settings > Statuses) */}
-          {shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>).map((s) => (
+          {/* a turned-off status chosen by an older link stays in the list, so the filter shows what is really chosen */}
+          {[...new Set([...shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>), ...(sp.status && sp.status in STATUS_LABEL ? [sp.status] : [])])].map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>
           ))}
         </select>
@@ -109,6 +111,7 @@ export default async function OrdersPage({
             <tr>
               {/* the column names in the Owner's words (Settings > Wording, Orders list column names) */}
               {["number", "customer", "dates", "items", "channel", "placedBy", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
+              <th className="th"><span className="sr-only">Edit Order</span></th>
             </tr>
           </thead>
           <tbody>
@@ -152,10 +155,14 @@ export default async function OrdersPage({
                     </div>
                   )}
                 </td>
+                {/* Message 82 item 1 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit Order on every row it is allowed on */}
+                <td className="td whitespace-nowrap">
+                  {canEditOrder(staff.role, o.status) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
+                </td>
               </tr>
             ))}
             {list.length === 0 && (
-              <tr><td colSpan={9} className="py-10 text-center text-muted">No orders match.</td></tr>
+              <tr><td colSpan={10} className="py-10 text-center text-muted">No orders match.</td></tr>
             )}
           </tbody>
         </table>

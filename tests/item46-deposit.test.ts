@@ -33,6 +33,7 @@ describe("Item 46: deposit", () => {
   it("is saved by the Owner with checks, logged, and undone", async () => {
     expect((await saveDepositAction({ on: true, kind: "percent", value: "150", days: "0" })).ok).toBe(false);
     expect((await saveDepositAction({ on: true, kind: "amount", value: "-5", days: "0" })).ok).toBe(false);
+    expect((await saveDepositAction({ on: true, kind: "amount", value: "500000", days: "0" })).ok).toBe(false); // above the $100,000 the rule allows
     expect((await saveDepositAction({ on: true, kind: "percent", value: "30", days: "99" })).ok).toBe(false);
     expect((await saveDepositAction({ on: true, kind: "amount", value: "49.99", days: "2" })).ok).toBe(true);
     expect(depositRule(await st())).toEqual({ on: true, kind: "amount", value: 4999, balanceDaysBefore: 2 });

@@ -54,6 +54,18 @@ describe("Item 64: sign-in rules", () => {
     expect(roleMayUse("delivery", "password", back)).toBe(false);
   });
 
+  it("wrong-password and wrong-code limits are on the same form, checked and undone", async () => {
+    const { signInTryLimits } = await import("@/lib/auth");
+    expect(await signInTryLimits()).toEqual({ password: 5, code: 20 });
+    expect((await saveSignInRulesAction({ ...today, passTries: "2" })).ok).toBe(false);
+    expect((await saveSignInRulesAction({ ...today, codeTriesDay: "500" })).ok).toBe(false);
+    expect((await saveSignInRulesAction({ ...today, passTries: "7", codeTriesDay: "30" })).ok).toBe(true);
+    expect(await signInTryLimits()).toEqual({ password: 7, code: 30 });
+    expect((await undoSignInRulesAction()).ok).toBe(true);
+    expect(await signInTryLimits()).toEqual({ password: 5, code: 20 });
+    expect(readFileSync("src/app/admin/(app)/staff/SignInRulesForm.tsx", "utf8")).toContain("Wrong Passwords Before the Lock");
+  });
+
   it("sign-in reads the rules and the Staff page shows them", () => {
     const auth = readFileSync("src/lib/auth.ts", "utf8");
     expect(auth).toContain("roleMayUse(u.role, \"password\"");
