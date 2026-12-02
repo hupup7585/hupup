@@ -3,6 +3,8 @@ import { requireOwner } from "@/lib/auth";
 import { websitePreview, type WebsitePreview } from "@/lib/website-preview";
 import { websiteSections as parts } from "@/lib/website-preview-sections";
 import { COLOR_LABELS, COLOR_NAMES, readability } from "@/lib/site-colors";
+import { homeSectionName, homeSections } from "@/lib/home-sections";
+import { MenuLinksControl, SectionsControl } from "./ListControls";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -89,6 +91,16 @@ export default async function WebsitePreviewPage() {
         <Side live={p.switches.live.cardOn ? "On" : "Off"} draft={p.switches.draft.cardOn ? "On" : "Off"} />
         <div className="mb-1 mt-3 text-sm font-semibold">Most catalog sends from one internet address in 24 hours</div>
         <Side live={p.switches.live.perDay} draft={p.switches.draft.perDay} />
+      </section>
+
+      {/* Website plan rule R1 (Abraham, Dec 2, 2026): buttons for the lists (sections, menu links); saved as drafts */}
+      <h2 className="mb-2 mt-8 text-xl font-bold">Home Page Sections</h2>
+      <section className="card p-4">
+        <SectionsControl initial={homeSections(p.raw.siteHomeSections).map((x) => ({ key: x.key, name: homeSectionName(x.key), on: x.on }))} />
+      </section>
+      <h2 className="mb-2 mt-8 text-xl font-bold">Menu Links</h2>
+      <section className="card p-4">
+        <MenuLinksControl initial={p.words.live.nav} />
       </section>
 
       {/* Website plan item 68 (Abraham, Dec 2, 2026): colors and logo are previewed here before they are published */}
