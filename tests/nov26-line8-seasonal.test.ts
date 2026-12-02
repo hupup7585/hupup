@@ -100,29 +100,11 @@ describe("Line 8: seasonal offers by text after a paid order", () => {
       expect(redirect(x)).toBe("goodbye");
     }
   });
-  it("press 1 -> step 2: the existing which-number line; star goes back to step 1", async () => {
-    expect(redirect(await call("promo-consent-answer", { Digits: "1" }))).toBe("tx-which?p=promo");
-    const which = await call("tx-which", {}, "p=promo");
-    expect(said(which).join(" ")).toContain(WHICH);
-    expect(redirect(await call("tx-which-choice", { Digits: "*" }, "p=promo"))).toBe("promo-consent");
-  });
-  it("press 1 -> different number -> read back -> confirm -> step 3 -> Line 7; the opt-in is recorded for that number", async () => {
-    expect(redirect(await call("tx-which-choice", { Digits: "2" }, "p=promo"))).toBe("tx-enter?p=promo");
-    expect(redirect(await call("tx-heard", { Digits: "8455550622#" }, "p=promo"))).toBe("tx-heard-again?p=promo");
-    const heard = await call("tx-heard-again", {}, "p=promo");
-    expect(said(heard).join(" ")).toMatch(/^I have /);
-    const done = await call("tx-confirm", { Digits: "1" }, "p=promo");
-    expect(said(done)).toEqual([JOINED]);
-    expect(redirect(done)).toBe("goodbye");
-    const [row] = await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, OTHER));
-    expect(row).toMatchObject({ scope: "marketing", action: "opt_in", source: "phone", method: "keypad", wording: LINE8, callerPhone: CALLER, callSid: "CAPROMO" });
-    expect(row.response).toContain("phone after paid order");
-    expect(row.response).toContain("a different number");
-    expect(h.sent).toEqual([{ to: OTHER, body: SEASONAL_JOIN_CONFIRM_TEXT }]); // Nov 27, 2026: the approved text, once
-  });
-  it("press 1 -> the number calling -> step 3 -> Line 7; opt-in row with time, source and the exact step 1 words", async () => {
+  // Abraham, Dec 1, 2026, 4:47 PM ET: only the number calling can join promotions, so press 1 signs it up at once (no
+  // "which number" step; a typed number was never agreed to by its owner)
+  it("press 1 -> the number calling joins at once -> step 3 -> Line 7; opt-in row with time, source and the exact step 1 words", async () => {
     const before = Date.now() - 1000;
-    const x = await call("tx-which-choice", { Digits: "1" }, "p=promo");
+    const x = await call("promo-consent-answer", { Digits: "1" });
     expect(said(x)).toEqual([JOINED]);
     expect(redirect(x)).toBe("goodbye");
     const [row] = await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, CALLER));
@@ -133,13 +115,22 @@ describe("Line 8: seasonal offers by text after a paid order", () => {
     expect(c.marketingOptIn).toBe(true);
     expect(h.sent).toEqual([{ to: CALLER, body: SEASONAL_JOIN_CONFIRM_TEXT }]); // Nov 27, 2026: the approved text, once
   });
+  it("a different number (an old link to the which-number step) is never signed up: 2 and a typed number end on the goodbye", async () => {
+    expect(redirect(await call("tx-which-choice", { Digits: "2" }, "p=promo"))).toBe("goodbye");
+    h.session.data = { ...h.session.data, catPhone: OTHER };
+    const done = await call("tx-confirm", { Digits: "1" }, "p=promo");
+    expect(said(done)).toEqual([]);
+    expect(redirect(done)).toBe("goodbye");
+    expect(await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, OTHER))).toHaveLength(0);
+    expect(h.sent).toEqual([]);
+    // star on the old which-number step still goes back to step 1
+    expect(redirect(await call("tx-which-choice", { Digits: "*" }, "p=promo"))).toBe("promo-consent");
+  });
   it("Owner setting seasonalJoinConfirmOn off (Nov 28, 2026): press 1 still signs up and plays the joined line, but no text goes out; back on: the text goes out again", async () => {
     const NEWNUM = "+18455550644";
     await saveSetting("seasonalJoinConfirmOn", false, null);
     try {
-      await call("tx-which-choice", { Digits: "2" }, "p=promo");
-      await call("tx-heard", { Digits: "8455550644#" }, "p=promo");
-      const done = await call("tx-confirm", { Digits: "1" }, "p=promo");
+      const done = await handleVoice({ action: "promo-consent-answer", query: new URLSearchParams(), body: { CallSid: "CAPROMO", Digits: "1" }, callSid: "CAPROMO", from: NEWNUM });
       expect(said(done)).toEqual([JOINED]);
       expect(redirect(done)).toBe("goodbye");
       expect(await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.phone, NEWNUM))).toHaveLength(1);

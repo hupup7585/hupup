@@ -267,7 +267,7 @@ describe("promo texts by phone, keys only (Abraham, Nov 10, 2026)", () => {
     expect(xml).toContain("/api/voice/goodbye");
     expect(h.recorded.filter((r) => r.action === "opt_in")).toEqual([]); // nothing is signed up until YES
   });
-  it("Step 3 (boxes 143 and 144): a different number is read back in groups, confirmed with 1, and the text goes to that number", async () => {
+  it("Step 3 (boxes 143 and 144): a different number is read back in groups, but never asked to join (Abraham, Dec 1, 2026, 4:47 PM ET: only the number calling joins promotions)", async () => {
     expect(await call("promo-which-answer", { Digits: "2" })).toContain("/api/voice/promo-enter");
     const ask = await call("promo-enter");
     expect(ask).toContain("Please enter the 10-digit phone number. When you are finished, please press pound.");
@@ -275,10 +275,9 @@ describe("promo texts by phone, keys only (Abraham, Nov 10, 2026)", () => {
     const heard = await call("promo-heard", { Digits: "8455551234" });
     expect(heard).toContain("I have 8 4 5, 5 5 5, 1 2 3 4. If that is correct, press 1. To enter a different number, press 2.");
     const xml = await call("promo-confirm", { Digits: "1" });
-    expect(h.promoRequests[0].to).toBe("+18455551234");
-    expect(h.promoRequests[0].how).toContain("number chosen: entered number +18455551234");
-    expect(h.messages.find((x) => x.event === "promo_confirm_request")!.to).toBe("+18455551234");
-    expect(xml).toContain("Thanks! We just sent a text.");
+    expect(h.promoRequests).toHaveLength(0);
+    expect(h.messages.find((x) => x.event === "promo_confirm_request")).toBeUndefined();
+    expect(xml).toContain("/api/voice/goodbye");
   });
   it("Step 3: press 2 enters it again; not 10 digits says sorry, and after 2 tries skips", async () => {
     await call("promo-heard", { Digits: "8455551234" });

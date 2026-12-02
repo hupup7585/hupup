@@ -322,6 +322,8 @@ export type CallData = {
   /** Chanukah and Chol Hamoed (Nov 18, 2026): Fridays kept for Mutze Shabbes (picked up Sunday 9:00 AM), and a Friday
    *  whose box 149 still needs its item price (the date came before the item) */
   mutzeDays?: string[];
+  /** Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): Thursdays the caller kept to Sunday (picked up Monday) */
+  thuSunDays?: string[];
   mutzeAnnounce?: string;
   /** Item 26 (Abraham, Nov 29, 2026): "Please make sure someone is home to receive it." already played on this call */
   someoneHomeSaid?: boolean;

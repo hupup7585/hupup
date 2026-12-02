@@ -289,6 +289,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box18_second": [
   "lib/ivr/flow.ts"
  ],
+ "box18_thusun": [
+  "lib/ivr/flow.ts"
+ ],
  "box25_added": [
   "lib/ivr/flow.ts"
  ],
@@ -299,6 +302,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "box34_record": [
+  "lib/ivr/flow.ts"
+ ],
+ "box34_setup_added": [
+  "lib/ivr/flow.ts"
+ ],
+ "box34_setup_menu": [
   "lib/ivr/flow.ts"
  ],
  "box34_thanks": [
@@ -505,6 +514,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "disconnect_goodbye": [
   "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
+ ],
+ "email_failed_pay_now": [
+  "lib/ivr/flow.ts"
  ],
  "email_skip": [],
  "email_unclear": [],
@@ -1204,6 +1216,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "thanks_order": [],
+ "thusun_price": [
+  "lib/ivr/flow.ts"
+ ],
  "transfer_connecting": [
   "lib/ivr/flow.ts"
  ],
