@@ -58,6 +58,8 @@ export default function PosForm(props: {
   holdExplain?: string;
   /** Catalog > Item types (Admin handoff Phase 4): the Owner's explicit types; empty = worked out from the names as before */
   itemTypes?: string;
+  /** Catalog "Only with a maze" for laser tag add-on packs (Payments item 52): On (true, the default) = as today */
+  addonsMazeOnly?: boolean;
   products: P[];
   /** Ask how the customer accepted the Terms (off on the live site until the final Terms are in) */
   askTerms?: boolean;
@@ -121,6 +123,7 @@ export default function PosForm(props: {
   const mazeIds = new Set(props.products.filter((p) => laserCatIds.has(p.categoryId) && isMazeRole(laserRole(p, "laser_tag", types))).map((p) => p.id));
   const addonIds = new Set(props.products.filter((p) => addonCatIds.has(p.categoryId)).map((p) => p.id));
   const mazePicked = [...mazeIds].some((id) => (qty[id] || 0) > 0);
+  const addonsNeedAMaze = props.addonsMazeOnly !== false;
   const balloonCats = new Set(props.categories.filter((c) => (setKind(c) ? setKind(c) === "jumping_balloon" : BALLOON.test(c.name) && !OCEAN.test(c.name.trim()))).map((c) => c.id));
 
   useEffect(() => {
@@ -320,7 +323,7 @@ export default function PosForm(props: {
             if (!items.length) return null;
             // The additional gun packs only with an inflatable maze on this booking (Abraham, Nov 24, 2026; the server
             // refuses them otherwise too)
-            if (/^laser tag add-ons$/i.test(c.name) && !mazePicked) return null;
+            if (/^laser tag add-ons$/i.test(c.name) && addonsNeedAMaze && !mazePicked) return null;
             return (
               <div key={c.id} className="mb-4">
                 {/* Grouped per category, in the Catalog's order (Abraham, Nov 28, 2026, 8:03 PM) */}
@@ -354,7 +357,7 @@ export default function PosForm(props: {
                           onClick={() => {
                             const next: Record<string, number> = { ...qty, [p.id]: q - 1 };
                             // the last maze taken off: its additional gun packs go too
-                            if (mazeIds.has(p.id) && ![...mazeIds].some((id) => (next[id] || 0) > 0)) for (const id of addonIds) next[id] = 0;
+                            if (addonsNeedAMaze && mazeIds.has(p.id) && ![...mazeIds].some((id) => (next[id] || 0) > 0)) for (const id of addonIds) next[id] = 0;
                             setQty(next);
                           }}
                         >
