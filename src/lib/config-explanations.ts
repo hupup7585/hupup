@@ -1425,6 +1425,11 @@ const OTHER: Record<string, Explanation> = {
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
   },
+  sitePages: {
+    what: "Your own website pages, for example party tips or a holiday notice. Each page is a block; put a line with only --- between pages. The first line of a block is: name | Title | on or off | menu or no menu (for example: party-tips | Party Tips | on | menu); the lines under it are the page's text, a blank line between paragraphs. The name is the page's address (hupupattractions.com/p/name). The order of the blocks is the order in the menu. Up to 10 pages; each title must be different from every other page's (Google needs it). Now: no pages. Pictures on these pages: not yet (Needs Claude to connect a picture upload).",
+    where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. The menu links to a hidden section simply scroll nowhere, so hide only what you do not want.",
