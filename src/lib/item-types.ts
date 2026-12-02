@@ -106,6 +106,17 @@ export function typeDefFor(cat: { id: number; name: string }, types: ItemTypes):
   const all = typeDefs(types);
   return all.find((d) => d.id === id) ?? all.find((d) => d.id === "other")!;
 }
+/**
+ * Item 41 (Dec 2, 2026): the add-ons marked Required on a type that are missing from a booking: for each chosen
+ * category, its type's required add-on types that no chosen category is. Names of the missing types, each once.
+ */
+export function missingRequiredAddOns(chosen: { id: number; name: string }[], types: ItemTypes): string[] {
+  const all = typeDefs(types);
+  const have = new Set(chosen.map((c) => categoryTypeId(c, types)));
+  const out = new Set<string>();
+  for (const c of chosen) for (const r of typeDefFor(c, types).required ?? []) if (!have.has(r)) out.add(all.find((d) => d.id === r)?.name ?? r);
+  return [...out];
+}
 /** What a type works like (a new way not connected yet works like Other). */
 export const kindOfType = (t: TypeDef): CategoryKind => (t.worksLike === "new" ? "other" : t.worksLike);
 
