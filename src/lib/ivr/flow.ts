@@ -7213,7 +7213,9 @@ const handlers: Record<string, Handler> = {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
     });
-    for (const t of [T(vr, "timerStaffAccept"), T(vr, "timerStaffAcceptAgain")]) {
+    // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
+    const plays = T(vr, "timerStaffAcceptPlays");
+    for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
       const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: t, action: url("staff-leg-accept", { c, k }), method: "POST" });
       say(g, text);
     }
@@ -7272,7 +7274,7 @@ const handlers: Record<string, Handler> = {
     // Deep check M18: a staff member who pressed 1 took the call; the conversation is what ended. Board item 5 (Nov 29,
     // 2026): in either order (another phone's "press 2" can arrive after the "press 1"); both marks are cleared below
     // at the end of every ring round, so a press 1 from an earlier round never counts
-    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
+    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < T(vr, "timerStaffPassMinutes") * 60_000) && !acceptedAt; // item 9: Admin, 10
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     const settings = await getSettings();
     const list = ringListFor(settings, k);
@@ -7289,7 +7291,8 @@ const handlers: Record<string, Handler> = {
     const steps = ringSteps(settings, k, ctx.from);
     // Customer service (Abraham, Nov 25, 2026, 4:14 PM): every call lasts its full ring time; a call that ends early
     // (rejected, key 2, busy, failed) is waited out with the same ringing, then a new call
-    if (k === "4" && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
+    // New plan 9A item 9: the lines that wait out a short call are chosen in Admin (customer service, ring key 4, today)
+    if (waitOutLines(settings).includes(k) && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
       const can = ringableTargets(list, ctx.from);
       const ring = list.mode === "simultaneous" ? can : [can[i % can.length]];
       const perCall = Math.max(...ring.map((t) => t.ringSeconds));
@@ -7832,6 +7835,12 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
   }
   if (phonePayOffered(caller, payCfg) && !(await isPhonePayBlocked(callerPhoneOf(ctx))) && (payCfg.solaPhonePayOwnerOnly || PHONEPAY_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k)))) return "phonepay-go";
   return null;
+}
+
+/** Item 9: the ring lines (by key) that wait out a call ended early with ringing, from Admin (phoneWaitOutLines). */
+function waitOutLines(settings: Record<string, unknown>): string[] {
+  const raw = String(settings.phoneWaitOutLines ?? "4");
+  return raw.split(/[\s,]+/).filter((k) => (RING_KEYS as readonly string[]).includes(k));
 }
 
 export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
