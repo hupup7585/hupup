@@ -37,3 +37,10 @@ describe("Phone screens: settings links for Phone Line items 23 and 28", () => {
     expect(settings).toContain('id="welcome-back"');
   });
 });
+
+describe("Phone screens: settings links for Phone Line item 25", () => {
+  it("directions and the address lookup link Checkout Steps on the Phone", () => {
+    for (const id of ["directions", "addr-lookup"]) expect(SCREEN_SETTINGS_LINKS[id][0].href).toBe("/admin/phone/settings#checkout-steps");
+    expect(readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8")).toContain('id="checkout-steps"');
+  });
+});

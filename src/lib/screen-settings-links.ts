@@ -1,6 +1,6 @@
 /**
  * Settings pages that change what a phone screen does, shown on that screen's page in Phone screens
- * (Phone Line new plan 9C items 23, 24, 26 and 28, Dec 2, 2026). Admin only; links, nothing else.
+ * (Phone Line new plan 9C items 23 to 26 and 28, Dec 2, 2026). Admin only; links, nothing else.
  */
 export type SettingsLink = { href: string; label: string; what: string };
 
@@ -8,6 +8,7 @@ const OFFERS: SettingsLink = { href: "/admin/phone/offers", label: "Offers Durin
 const NEAREST: SettingsLink = { href: "/admin/phone/offers", label: "Offers During the Call", what: "How many days before and after are searched for the nearest free dates." };
 const ATTRACTION: SettingsLink = { href: "/admin/phone/settings#attractions", label: "Key 2 and Key 6: Recordings per Attraction", what: "Which recordings play for each attraction type (key 2 instructions, key 6 about it)." };
 const WELCOME: SettingsLink = { href: "/admin/phone/settings#welcome-back", label: "Welcome Back (Unfinished Cart)", what: "Whether a caller with an unfinished cart is welcomed back, and how many calls and days count." };
+const CHECKOUT: SettingsLink = { href: "/admin/phone/settings#checkout-steps", label: "Checkout Steps on the Phone", what: "Turn checkout steps on or off: delivery instructions (box 34), the box 56 breakdown and the directory address lookup." };
 const STREETS: SettingsLink = { href: "/admin/phone/settings#address-steps", label: "Address Steps on the Phone", what: "The most street matches read to the caller." };
 
 export const SCREEN_SETTINGS_LINKS: Record<string, readonly SettingsLink[]> = {
@@ -19,4 +20,6 @@ export const SCREEN_SETTINGS_LINKS: Record<string, readonly SettingsLink[]> = {
   resume: [WELCOME],
   "nearest-date": [NEAREST],
   "addr-street-pick": [STREETS],
+  directions: [CHECKOUT],
+  "addr-lookup": [CHECKOUT],
 };
