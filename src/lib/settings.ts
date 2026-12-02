@@ -453,6 +453,10 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
+  phoneWelcomeBackOn: true,
+  phoneWelcomeBackCalls: "1",
+  phoneWelcomeBackDays: "0",
   /** 9C item 23 (Dec 2, 2026): key 2 and key 6 recordings per attraction type (src/lib/attraction-lines.ts); blank = today's */
   phoneAttractionLines: "",
   /** 9C item 26 (Dec 2, 2026): the most streets read after a keypad street search (1 to 9, keys 1 to 9); default 9 as today */

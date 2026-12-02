@@ -19,6 +19,8 @@ import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
 import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
+import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
+import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -27,10 +29,11 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
@@ -150,6 +153,40 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       })()}
       {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
       {/* New plan 9C item 23 (Abraham, Dec 2, 2026): key 2 and key 6 recordings per attraction type */}
+      {/* New plan 9C item 28 (Abraham, Dec 2, 2026): welcome back (an unfinished cart from an earlier call) */}
+      {(() => {
+        const w = welcomeBack(settings as Record<string, unknown>);
+        return (
+          <section className="card mb-6 p-5" id="welcome-back" data-welcome-back>
+            <h2 className="mb-1 text-lg font-extrabold">Welcome Back (Unfinished Cart)</h2>
+            <p className="mb-3 text-sm text-muted">
+              A caller whose earlier call ended with items still in the cart is offered them again, once per call, with the approved welcome back lines. Never for a
+              placed order, and never for dates that have passed or can no longer be booked.
+            </p>
+            {welcomeMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{welcomeMsg}</p>}
+            <form action={saveWelcomeBackAction} className="grid gap-3 text-sm">
+              <div className="flex items-center gap-2">
+                <Segmented name="phoneWelcomeBackOn" defaultOn={w.on} ariaLabel="Welcome back on" />
+                <span className="font-semibold">Welcome Back On (Default On)</span>
+              </div>
+              <label className="grid gap-1">
+                <span className="font-semibold">Earlier Calls Counted</span>
+                <input name="phoneWelcomeBackCalls" type="number" min={1} max={WELCOME_CALLS_MAX} defaultValue={w.calls} className="input w-28" />
+                <span className="text-xs text-muted">From 1 to {WELCOME_CALLS_MAX}. Default 1: only this number&apos;s last call. With more, the items left in each of those calls are offered together.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">Days Back</span>
+                <input name="phoneWelcomeBackDays" type="number" min={0} max={WELCOME_DAYS_MAX} defaultValue={w.days} className="input w-28" />
+                <span className="text-xs text-muted">From 0 to {WELCOME_DAYS_MAX}. Default 0: no limit.</span>
+              </label>
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoWelcomeBackAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to welcome back?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <section className="card mb-6 p-5" id="attractions" data-attraction-lines>
         <h2 className="mb-1 text-lg font-extrabold">Key 2 and Key 6: Recordings per Attraction</h2>
         <p className="mb-3 text-sm text-muted">

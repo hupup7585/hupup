@@ -105,6 +105,7 @@ import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { phoneOffers } from "@/lib/phone-offers";
 import { attractionLines } from "@/lib/attraction-lines";
+import { welcomeBack } from "@/lib/welcome-back";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -1681,10 +1682,39 @@ function resumeActive(ctx: Ctx, env: Record<string, string | undefined> = proces
 async function releaseSavedCart(ctx: Ctx) {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return;
+  for (const last of await welcomeBackCalls(ctx, from)) {
+    // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
+    if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) continue;
+    for (const id of last.data.cartLeft ?? []) await cancelHold(id);
+  }
+}
+
+/**
+ * New plan 9C item 28 (Abraham, Dec 2, 2026): the earlier calls welcome back looks at, by the Owner's choices on Phone
+ * settings: off = none; how many earlier calls count (default 1: this number's last call, as today, with a cart the
+ * Shabbes cut-off saved); how many days back that call may be (default 0: no limit, as today).
+ */
+async function welcomeBackCalls(ctx: Ctx, from: string): Promise<NonNullable<Awaited<ReturnType<typeof cartSession>>>[]> {
+  const w = welcomeBack((await getSettings()) as Record<string, unknown>);
+  if (!w.on) return [];
+  const since = w.days ? new Date(Date.now() - w.days * 86_400_000) : null;
+  const recent = async (callSid: string) => {
+    if (!since) return true;
+    const [r] = await db.select({ at: schema.callSessions.startedAt }).from(schema.callSessions).where(eq(schema.callSessions.callSid, callSid)).limit(1);
+    return Boolean(r && r.at >= since);
+  };
   const last = await cartSession(ctx, from);
-  // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
-  if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) return;
-  for (const id of last.data.cartLeft ?? []) await cancelHold(id);
+  const out = last && (await recent(last.callSid)) ? [last] : [];
+  if (w.calls > 1) {
+    const older = await db
+      .select({ callSid: schema.callSessions.callSid, data: schema.callSessions.data, at: schema.callSessions.startedAt })
+      .from(schema.callSessions)
+      .where(and(eq(schema.callSessions.fromNumber, from), sql`${schema.callSessions.callSid} <> ${ctx.callSid}`))
+      .orderBy(desc(schema.callSessions.startedAt))
+      .limit(w.calls);
+    for (const c of older) if (!out.some((x) => x.callSid === c.callSid) && (!since || c.at >= since)) out.push({ callSid: c.callSid, data: c.data });
+  }
+  return out;
 }
 
 /**
@@ -1695,16 +1725,21 @@ async function releaseSavedCart(ctx: Ctx) {
 async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: string; qty: number; date: string; pickup: string; span: number | null }[]> {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return [];
-  const last = await cartSession(ctx, from);
-  const left = (last?.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
-  if (!last || !left.length) return [];
-  // that call placed an order (paid or waiting for payment): no welcome back
-  // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
-  const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
-  if (placed) return [];
-  // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
-  const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
-  if (shabbosLink.rows.length) return [];
+  // 9C item 28: the calls counted (default: the last call, as before); each is checked on its own
+  const left: number[] = [];
+  for (const last of await welcomeBackCalls(ctx, from)) {
+    const ids = (last.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
+    if (!ids.length) continue;
+    // that call placed an order (paid or waiting for payment): no welcome back
+    // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
+    const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
+    if (placed) continue;
+    // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
+    const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
+    if (shabbosLink.rows.length) continue;
+    left.push(...ids);
+  }
+  if (!left.length) return [];
   const rows = await db
     .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents })
     .from(orderItems)
@@ -1721,8 +1756,10 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // at night, so its cart comes back like any open day (it was always left out)
   const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
   const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
+  const seen = new Set<string>(); // 9C item 28: the same item for the same date from two earlier calls is offered once
   return rows
     .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
+    .filter((r) => (seen.has(`${r.productId}:${r.date}`) ? false : (seen.add(`${r.productId}:${r.date}`), true)))
     .map(({ paid: _p, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
