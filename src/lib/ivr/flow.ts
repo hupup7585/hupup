@@ -100,7 +100,7 @@ import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, callOutActive, callOutNumber, vmAccessActive } from "@/lib/vm-access";
+import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
@@ -460,6 +460,9 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
+const ACCESS_CODE = new WeakMap<object, string>();
+const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
 /** Item 8: the response each key wait belongs to (so a pause inside a menu reads this request's Admin lengths). */
 const GATHER_OF = new WeakMap<object, VR>();
 /** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
@@ -2510,8 +2513,8 @@ function vmGreetingThenTone(vr: VR, ctx: Ctx, box: { id: number; maxLengthSec: n
   const staff = vmAccessActive() && x === "9";
   const g = vr.gather({
     input: ["dtmf"],
-    numDigits: staff ? VM_ACCESS_KEYS.length : 1,
-    timeout: staff ? VM_ACCESS_KEY_GAP : 1,
+    numDigits: staff ? accessCodeOf(ctx).length : 1,
+    timeout: staff ? T(vr, "timerVmAccessGap") : 1,
     finishOnKey: "#",
     actionOnEmptyResult: true,
     action: url("vm-greeting-key", { x: x ?? undefined, n: n || undefined, g: greeting }),
@@ -7417,7 +7420,7 @@ const handlers: Record<string, Handler> = {
   async "vm-greeting-key"(ctx, vr) {
     const x = ctx.query.get("x");
     const d = ctx.body.Digits ?? "";
-    if (d === VM_ACCESS_KEYS && x === "9" && vmAccessActive()) return back(vr, "vm-start"); // the full voicemail (Nov 23, 2026)
+    if (d === accessCodeOf(ctx) && x === "9" && vmAccessActive()) return back(vr, "vm-start"); // the full voicemail (Nov 23, 2026)
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
@@ -7879,6 +7882,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
+  ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
     // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself
     // and on its no-key step

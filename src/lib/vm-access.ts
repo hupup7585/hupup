@@ -33,6 +33,22 @@ export const CALLBACK_CALLER_ID = "+18457777585";
 
 const PIN_KEY = "vm_access_pin_hash";
 
+/**
+ * New plan 9A item 10 (Abraham, Dec 2, 2026): the access code, the gap between its keys, the wrong tries and the lock
+ * minutes from Admin (defaults: star 7 4, 3 seconds, 3 tries, 15 minutes). Tries stay between 1 and 5.
+ */
+export function vmAccessCode(settings: Record<string, unknown>): string {
+  const v = String(settings.phoneVmAccessCode ?? "").trim();
+  return /^\*[0-9]{1,4}$/.test(v) ? v : VM_ACCESS_KEYS;
+}
+export async function vmAccessRules(): Promise<{ code: string; gap: number; tries: number; lockMinutes: number }> {
+  const { getSettings } = await import("@/lib/settings");
+  const { timerValues } = await import("@/lib/ivr/timers");
+  const st = (await getSettings()) as Record<string, unknown>;
+  const t = timerValues(st);
+  return { code: vmAccessCode(st), gap: t.timerVmAccessGap, tries: t.timerVmPinTries, lockMinutes: t.timerVmLockMinutes };
+}
+
 export function vmAccessActive(env: Record<string, string | undefined> = process.env) {
   return VM_ACCESS_LIVE_APPROVED || env.VERCEL_ENV !== "production";
 }
@@ -86,7 +102,8 @@ export async function vmLockedUntil(now = new Date()): Promise<Date | null> {
     .where(and(eq(schema.vmAccessLog.result, "locked"), gt(schema.vmAccessLog.createdAt, day)))
     .orderBy(desc(schema.vmAccessLog.createdAt));
   if (locks.length >= VM_LONG_LOCK_AFTER) return new Date(locks[0].at.getTime() + VM_LONG_LOCK_HOURS * 3_600_000);
-  const since15 = new Date(now.getTime() - VM_LOCK_MINUTES * 60_000);
+  const { lockMinutes } = await vmAccessRules();
+  const since15 = new Date(now.getTime() - lockMinutes * 60_000);
   const since = since15 > day ? since15 : day;
   const [r] = await db
     .select()
@@ -94,7 +111,7 @@ export async function vmLockedUntil(now = new Date()): Promise<Date | null> {
     .where(and(eq(schema.vmAccessLog.result, "locked"), gt(schema.vmAccessLog.createdAt, since)))
     .orderBy(desc(schema.vmAccessLog.createdAt))
     .limit(1);
-  return r ? new Date(r.createdAt.getTime() + VM_LOCK_MINUTES * 60_000) : null;
+  return r ? new Date(r.createdAt.getTime() + lockMinutes * 60_000) : null;
 }
 
 /** 3 wrong tries: lock for 15 minutes and email the Owner. */
@@ -105,10 +122,11 @@ export async function lockVmAccess(callSid: string | null, from: string | null, 
   const to = config.adminEmail();
   if (!to) return;
   const when = now.toLocaleString("en-US", { timeZone: BUSINESS_TZ, dateStyle: "medium", timeStyle: "short" });
+  const rules = await vmAccessRules();
   await sendEmail(
     to,
     "Hup Up Attractions: voicemail access locked",
-    `Someone entered a wrong voicemail PIN ${VM_PIN_TRIES} times on the hotline.\n\nCalling from: ${from ? formatPhone(from) : "withheld number"}\nTime: ${when}\n\nVoicemail access by phone is locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day; setting the PIN again in Admin > Voicemail unlocks it)` : `${VM_LOCK_MINUTES} minutes`}. Every sign-in is listed in Admin > Voicemail.`,
+    `Someone entered a wrong voicemail PIN ${rules.tries} times on the hotline.\n\nCalling from: ${from ? formatPhone(from) : "withheld number"}\nTime: ${when}\n\nVoicemail access by phone is locked for ${long ? `${VM_LONG_LOCK_HOURS} hours (${VM_LONG_LOCK_AFTER} lockouts within a day; setting the PIN again in Admin > Voicemail unlocks it)` : `${rules.lockMinutes} minutes`}. Every sign-in is listed in Admin > Voicemail.`,
   ).catch((e) => console.error("[vm access] lockout email failed:", e));
 }
 

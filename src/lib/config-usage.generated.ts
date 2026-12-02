@@ -317,6 +317,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneWaitOutLines": [
   "lib/ivr/flow.ts"
  ],
+ "phoneVmAccessCode": [
+  "lib/vm-access.ts"
+ ],
  "closingLinkZman": [
   "lib/closing-line.ts"
  ],
@@ -1606,6 +1609,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "timerVmGreetingMax": [
   "lib/ivr/timers.ts",
   "lib/ivr/vmail.ts"
+ ],
+ "timerVmAccessGap": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts",
+  "lib/vm-access.ts"
+ ],
+ "timerVmPinTries": [
+  "lib/ivr/timers.ts",
+  "lib/vm-access.ts"
+ ],
+ "timerVmLockMinutes": [
+  "lib/ivr/timers.ts",
+  "lib/vm-access.ts"
  ],
  "timerStaffMenus": [
   "lib/ivr/timers.ts"
