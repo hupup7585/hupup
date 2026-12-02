@@ -368,10 +368,14 @@ async function quoteToInvoiceOnce(id: number, userId: number | null) {
       orderId: q.doc.orderId,
       issueDate: todayISO(),
       termsDays: q.doc.termsDays,
-      lines: q.lines.map((l) => ({ description: l.description, qty: l.qty, unitCents: l.unitCents, productId: l.productId })),
+      // Books audit (Dec 1, 2026): each line's date and kind, and the exempt organization number and file, as the quote
+      // showed them (they were dropped: no item dates, and a tax exempt invoice without its exempt number)
+      lines: q.lines.map((l) => ({ description: l.description, qty: l.qty, unitCents: l.unitCents, productId: l.productId, detail: l.detail, lineKind: l.lineKind as LineInput["lineKind"] })),
       discountCents: q.doc.discountCents,
       taxCents: q.doc.taxCents,
       taxExempt: q.doc.taxExempt,
+      exemptCertNo: q.doc.exemptCertNo,
+      exemptFileId: q.doc.exemptFileId,
       depositRequiredCents: q.doc.depositRequiredCents,
       notes: q.doc.notes,
     },
