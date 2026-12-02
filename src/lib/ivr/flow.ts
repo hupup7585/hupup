@@ -6502,6 +6502,8 @@ const handlers: Record<string, Handler> = {
     if (route === "phonepay-go") {
       const g = keypad(vr, url("phonepay-option", { o }), { numDigits: 1, timeout: T(vr, "timerPhonePayOption") });
       sp(g, ctx, "pay_card_line");
+      // New plan 9A item 6 (Main's check, Dec 2, 2026): silence follows the Owner's choice (the card today, or the link)
+      if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
       return back(vr, "phonepay-go", { o, c: 1 }); // no key: straight on to the payment line, as in box 140
     }
     sp(vr, ctx, "not_valid");
@@ -6591,6 +6593,9 @@ const handlers: Record<string, Handler> = {
     if (!earlier.length && ctx.query.get("c") !== "1") {
       const g = keypad(vr, url("phonepay-option", { o }), { numDigits: 1, timeout: T(vr, "timerPhonePayOption") });
       sp(g, ctx, "pay_card_line");
+      // New plan 9A item 6 (Main's check, Dec 2, 2026): silence follows the Owner's choice (the card today, or the link);
+      // the Gather falls through on silence, so the choice is made here as well as in phonepay-option
+      if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
       return back(vr, "phonepay-go", { o, c: 1 }); // no key: straight on to the payment line
     }
     // Earlier Sola calls end on the main account (Nov 23, 2026: the subaccount gave Twilio error 21220)
