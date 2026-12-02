@@ -176,6 +176,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
+  phoneUnitRequiredOn: {
+    what: "On (default, today): an address that the directory lists with units must type a unit number. Off: it gets the approved question instead (if this address has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Callers at those addresses can go on without a unit; staff see Unit not verified.",
+  },
   phoneAddressLookupOn: {
     what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
     where: "Callers checking out by phone.",

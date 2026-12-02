@@ -298,6 +298,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           ["phoneCheckoutDirectionsOn", c.directions, "Delivery Instructions Question (Box 34)", "Off: skipped, as when no key is pressed. While box 34 offers the Setup service it always plays."],
           ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without the breakdown that follows it."],
           ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
+          ["phoneUnitRequiredOn", c.unitRequired, "Unit Required When the Directory Lists Units", "Off: those addresses get the approved question instead (has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified."],
         ] as const;
         return (
           <section className="card mb-6 p-5" id="checkout-steps" data-checkout-steps>
@@ -322,7 +323,6 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             <div className="mt-3 grid gap-1 text-xs text-muted" data-checkout-locked>
               <p><b>Kept as they are:</b> the tax note, the name, the address and its read-back, the delivery price, the totals, the Terms, the texting number and consent, the payment and the goodbye. The order needs them, and the Terms, texting consent, tax and prices follow the law and the price rules.</p>
               <p><b>The confirmation and receipt offer after payment (Line 5):</b> kept: it tells the caller how they get their confirmation.</p>
-              <p><b>The unit question required or not:</b> kept as today (asked when the directory shows units; &ldquo;no unit&rdquo; flags the order for staff).</p>
               <p><b>The order of the steps:</b> <span className="font-semibold text-coral">Needs Claude to Connect</span>. Each step&apos;s star and recordings lead to the step before it.</p>
             </div>
           </section>

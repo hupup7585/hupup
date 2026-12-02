@@ -5902,7 +5902,8 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { unit: undefined, unitUnverified: undefined } }, ctx.session);
       return back(vr, "addr-check");
     }
-    if (units === "units") return back(vr, "addr-unit");
+    // deep audit (item 25): the Owner can make the unit optional for those too (Phone settings > Checkout Steps)
+    if (units === "units" && checkoutSteps((await getSettings()) as Record<string, unknown>).unitRequired) return back(vr, "addr-unit");
     const g = keypad(vr, url("addr-unit-ask-choice"));
     menuRun(g, ctx, "addr_unit_ask", ["addr_unit_ask", "star"]);
     return repeatMenu(vr, ctx, "addr-unit-ask");

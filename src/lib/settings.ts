@@ -577,6 +577,8 @@ export const SETTING_DEFAULTS = {
   phoneCheckoutDirectionsOn: true,
   phoneCheckoutBreakdownOn: true,
   phoneAddressLookupOn: true,
+  /** Deep audit (item 25): an address with units in the directory must type a unit (today); off = asks 1 unit, 2 none */
+  phoneUnitRequiredOn: true,
   /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
   phoneWelcomeBackOn: true,
   phoneWelcomeBackCalls: "1",
