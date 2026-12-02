@@ -15,7 +15,7 @@ describe("grouped admin menu", () => {
       Inbox: ["Email", "SMS"], // Inbox: info@ (Abraham, Nov 12, 2026; Owner only)
       "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Directory list", "Catalog", "Services", "Catalog email & text", "Offers", "Discounts", "Equipment units"],
       Deliveries: ["Deliveries", "Delivery settings"],
-      "Phone system": ["Call log", "Voicemail", "Campaigns", "Hotline prompts", "Phone screens", "Recording library", "Menu order", "Menu names", "Compliance", "Phone settings", "Phone timing", "Music", "Sola PhonePay", "Card blocks"],
+      "Phone system": ["Call log", "Voicemail", "Campaigns", "Hotline prompts", "Phone screens", "Recording library", "Menu order", "Menu names", "Compliance", "Phone settings", "Voicemail boxes", "Phone timing", "Music", "Sola PhonePay", "Card blocks"],
       Bookkeeping: ["Overview", "Income", "Invoices", "Expenses", "Bills I owe", "Sola fees", "Stripe fees", "Bank & card", "Sales tax", "Equipment", "Staff & 1099", "Mileage", "Reports", "All entries", "General ledger", "Settings"],
       Staff: ["Staff", "Tasks", "Activity"],
     });
