@@ -1,4 +1,4 @@
-import { and, desc, eq, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Exec } from "@/lib/sms-consent";
 
@@ -64,7 +64,9 @@ export async function joinAfterStopBlockedByTwilio(phone: string, exec: Pick<typ
   const rows = await exec
     .select({ action: schema.smsConsents.action, keyword: schema.smsConsents.keyword })
     .from(schema.smsConsents)
-    .where(eq(schema.smsConsents.phone, phone))
+    // Audit (Dec 1, 2026): only the two programs count; a later one-time catalog consent (scope "catalog") is not a STOP
+    // or a sign-up, and must not hide the JOIN
+    .where(and(eq(schema.smsConsents.phone, phone), inArray(schema.smsConsents.scope, ["transactional", "marketing"])))
     .orderBy(desc(schema.smsConsents.createdAt), desc(schema.smsConsents.id));
   const [newest] = rows;
   if (!newest || newest.action !== "opt_in" || (newest.keyword ?? "").toUpperCase() !== "JOIN") return false;
