@@ -1,6 +1,6 @@
 "use client";
 
-import { categoryKind, isMazeRole, laserRole, parseItemTypes } from "@/lib/item-types";
+import { categoryKind, isMazeRole, laserRole, parseItemTypes, missingRequiredAddOns } from "@/lib/item-types";
 import { POS_PAY_CHOICES } from "@/lib/pos-pay-choices";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
@@ -249,6 +249,10 @@ export default function PosForm(props: {
     ) : null;
   const linkBlocked = Boolean(quote?.problem); // no booking at all until the address can be priced (delivery always applies)
   // Book It fix (Dec 2, 2026): why Book It cannot be pressed (staff-only Admin words), or null
+  // item 41 (Dec 2, 2026): add-ons the Owner marked Required on a chosen item's type (Catalog > Item types); a staff
+  // note only, booking is not blocked
+  const chosenCats = props.categories.filter((c) => props.products.some((p) => p.categoryId === c.id && (qty[p.id] ?? 0) > 0));
+  const missingAddOns = missingRequiredAddOns(chosenCats, types);
   const blockedWhy = posBlockedReason({ date, itemCount: total, checkOk: check?.ok !== false, addressProblem: linkBlocked, termsMissing: !edit && props.askTerms !== false && !form.termsVia });
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
@@ -600,6 +604,7 @@ export default function PosForm(props: {
           {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
         {blockedWhy && !pending && <p className="text-xs font-semibold text-muted" data-pos-blocked-why>{blockedWhy}</p>}
+        {missingAddOns.length > 0 && <p className="text-xs font-semibold text-coral" data-pos-required-addons>Required with these items: {missingAddOns.join(", ")}.</p>}
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
             {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open Order</Link>
