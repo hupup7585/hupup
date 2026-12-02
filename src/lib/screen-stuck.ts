@@ -15,7 +15,7 @@ import { SCREENS, screenLabel } from "@/lib/ivr/screens";
  */
 export type StuckProblem = { screen: string; problem: string };
 
-const SPOKEN = (part: string) => part !== "pause" && part !== "star";
+const SPOKEN = (part: string) => part !== "pause" && part !== "star" && !part.startsWith("pause:");
 
 export function stuckProblems(raw: Editor): StuckProblem[] {
   const e = parseEditor(raw); // the same cleaning the phone line uses (a stored draft may hold stray values)

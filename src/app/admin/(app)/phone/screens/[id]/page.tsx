@@ -9,7 +9,7 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { MENU_COMBOS, PROMPTS, loadPromptOverrides, promptArea, wholeCurrent } from "@/lib/ivr/prompts";
 import { RING_KEYS, RING_KEY_LABELS } from "@/lib/ivr/routing";
-import { KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
+import { LINE_PAUSES, PAUSE_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
@@ -17,7 +17,7 @@ import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
 import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction } from "../actions";
 import Segmented from "@/components/Segmented";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
@@ -44,6 +44,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
+  const editorOn = Boolean(((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>).phoneScreensEditorOn);
   // New plan 3A item 6: this screen's published changes, each with Undo this change
   const { screenHistory } = await import("@/lib/screen-history");
   const history = await screenHistory(id).catch(() => []);
@@ -120,6 +121,18 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                 </span>
               )}
             </span>
+            {layout && (
+              <form action={setLinePauseAction} className="flex items-center gap-1" data-line-pause>
+                <H />
+                <label className="text-xs font-semibold">Pause After
+                  <select name="pause" defaultValue={String(l.pause ?? 0)} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="0">None</option>
+                    {LINE_PAUSES.map((ms) => <option key={ms} value={ms}>{PAUSE_LABEL[ms]}</option>)}
+                  </select>
+                </label>
+                <button className="btn-ghost !py-1 text-xs">Save</button>
+              </form>
+            )}
             <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</button></form>
             <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><button className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</button></form>
             <form action={moveLineAction}><H /><input type="hidden" name="dir" value="down" /><button className="btn-ghost !py-1 text-sm" disabled={i === lines.length - 1}>Down</button></form>
@@ -197,6 +210,11 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       </div>
       {UNREACHED_SCREENS.includes(id) && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" data-not-reached>Not reached (kept so old routes do not break): no call comes to this screen any more. Changes here do nothing until a step sends callers to it.</p>}
       <DraftBanner screen={id} />
+      {!editorOn && (
+        <p className="mb-3 rounded-xl bg-bg p-3 text-sm" data-editor-switch-off>
+          <b>Use the Phone screens editor is off.</b> New choices such as a pause after a line are saved and shown in Test This Screen only when it is on; callers hear the phone line exactly as today. Turn it on in <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: booking), first on the preview site.
+        </p>
+      )}
       {stuck.length > 0 && (
         <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" role="alert" data-stuck-caller>
           A caller could get stuck on this screen. Make Live is refused until this is fixed:

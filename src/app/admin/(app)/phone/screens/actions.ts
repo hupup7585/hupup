@@ -138,3 +138,14 @@ export async function undoScreenChangeAction(fd: FormData) {
   revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
   back(screen, `ok=${encodeURIComponent("The screen as it was before that change is now a draft. Press Make Live to put it on the phone line.")}`);
 }
+
+/** New plan 3B item 1h: the pause after a line (none, half a second, three quarters, one second); a draft change. */
+export async function setLinePauseAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_PAUSES, setLinePause } = await import("@/lib/ivr/menu-editor");
+  const ms = Number(fd.get("pause"));
+  const pause = (LINE_PAUSES as readonly number[]).includes(ms) ? (ms as (typeof LINE_PAUSES)[number]) : null;
+  await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
+  back(screen, "ok=1");
+}

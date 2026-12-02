@@ -124,6 +124,10 @@ export const SETTING_DEFAULTS = {
   phoneHangupBackupMinutes: "60",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
+  /** New plan 3J item 2 (Abraham, Dec 2, 2026): the Phone screens editor's new controls (a pause after a line, and
+   *  what comes next) reach the phone line only when this is on. Off: the phone line plays exactly as today, including
+   *  every change already made live on Phone screens. */
+  phoneScreensEditorOn: false,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

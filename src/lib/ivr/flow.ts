@@ -29,7 +29,7 @@ import {
 import { payPageLink } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
-import { getSettings } from "@/lib/settings";
+import { getSettings, unwrapValue } from "@/lib/settings";
 import { totalsWithFee } from "@/lib/pricing";
 import { deliveryQuote, fallbackQuote, type DeliveryQuote } from "@/lib/delivery-areas";
 import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
@@ -84,7 +84,7 @@ import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeS
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, type Editor, type KeyDef } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
@@ -353,12 +353,16 @@ function backLine(g: Gather, ctx: { prompts: PromptOverrides }) {
 const EDITOR = new WeakMap<PromptOverrides, { e: Editor; texts: Record<string, string> }>();
 const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) ?? { e: EMPTY_EDITOR, texts: {} };
 
-async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string> }> {
+async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
-    return { e: parseEditor(get("screenEditor")), texts: Object.fromEntries(custom.filter((c) => c && c.key).map((c) => [c.key, String(c.text ?? "")])) };
+    // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
+    const sw = unwrapValue(get("phoneScreensEditorOn"));
+    const on = sw === true || sw === "true";
+    const e = parseEditor(get("screenEditor"));
+    return { on, e: on ? e : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }
@@ -397,6 +401,7 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   for (const part of run) {
     if (part === "star") backLine(g, ctx);
     else if (part === "pause") halfPause(g);
+    else if (part.startsWith("pause:")) linePause(g, part);
     else playRef(g, ctx, part);
   }
 }
@@ -429,7 +434,8 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
   const lay = menu === "book" ? editorOf(ctx).e.layouts.book : undefined;
   const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x))).map((x) => (x === "star" ? "book_back" : x)) : order;
   for (const part of run) {
-    if (part === "balloon_items") await items?.(g);
+    if (part.startsWith("pause:")) linePause(g, part);
+    else if (part === "balloon_items") await items?.(g);
     else if (part === "book_back") backLine(g, ctx);
     else if (!(part in PROMPTS)) playRef(g, ctx, part);
     else sp(g, ctx, part as PromptKey);
@@ -2136,6 +2142,14 @@ async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "enter
 export const SHORT_PAUSE_FILE = "/audio/pause-750ms.wav";
 function shortPause(target: VR | Gather) {
   target.play(`${config.baseUrl()}${SHORT_PAUSE_FILE}`);
+}
+
+/** The Owner's pause after a line (new plan 3B item 1h, "pause:<ms>"): 500 and 750 ms are silent clips, 1000 is <Pause>. */
+function linePause(target: VR | Gather, part: string) {
+  const ms = Number(part.slice(6));
+  if (ms === 500) halfPause(target);
+  else if (ms === 750) shortPause(target);
+  else if (ms === 1000) pause(target, 1);
 }
 
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
@@ -7183,7 +7197,8 @@ const handlers: Record<string, Handler> = {
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
       for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts)) {
-        if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
+        if (part.startsWith("pause:")) linePause(vr, part);
+        else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
     shortPause(vr);
     return back(vr, "menu");
@@ -7799,7 +7814,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const prompts = await loadPromptOverrides();
   const loaded = await loadEditor();
   // Test this screen, Draft column (Hark's review item 8): only a preview call may use another set of screens
-  EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: editorOverride } : loaded);
+  EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: loaded.on ? editorOverride : stripPauses(editorOverride) } : loaded);
   const ctx = { ...input, prompts };
   const handler = handlers[ctx.action];
   if (!handler) {
