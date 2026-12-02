@@ -122,5 +122,22 @@ describe("an extra word means only one thing (Dec 2 audit)", () => {
     await expect(publishNow("extraHelpWords", "quitit", null, "test")).rejects.toThrow(/listed twice/);
     clearSettingsCache();
     expect(await extraKeywords()).toEqual({ stop: ["QUITIT"], help: [], nopromo: ["NOMORE"] });
+  });  it("an extra word and a text auto-reply keyword never clash, whichever is saved first (Dec 2 audit)", async () => {
+    const { saveAutoReply, checkAutoReply } = await import("@/lib/sms-auto-replies");
+    const input = { keywords: "PRICES", reply: "Our prices are on the website.", enabled: true, isCatalog: false, repeatAmount: null, repeatUnit: "days" as const, afterReplyId: null, afterAmount: 1, afterUnit: "days" as const, channel: "sms" as const };
+    const r = await saveAutoReply(null, input, null, "Abraham");
+    expect(r.ok).toBe(true);
+    await publishNow("extraStopWords", "QUITIT", null, "test");
+    await publishNow("extraNopromoWords", "NOMORE", null, "test");
+    // PRICES as an extra STOP word would unsubscribe whoever texts PRICES and the reply would never go out: refused
+    await expect(publishNow("extraStopWords", "QUITIT\nPRICES", null, "test")).rejects.toThrow(/keyword of a text auto-reply/);
+    await expect(publishNow("extraHelpWords", "prices", null, "test")).rejects.toThrow(/keyword of a text auto-reply/);
+    clearSettingsCache();
+    expect((await extraKeywords()).stop).toEqual(["QUITIT"]);
+    // the other way round: an auto-reply on an extra word is refused
+    expect(await checkAutoReply({ ...input, keywords: "quitit" }, null)).toMatch(/already an extra STOP, HELP or NOPROMO word/);
+    expect(await checkAutoReply({ ...input, keywords: "nomore" }, null)).toMatch(/already an extra STOP, HELP or NOPROMO word/);
+    // an email auto-reply is not a text keyword: fine
+    expect(String(await checkAutoReply({ ...input, keywords: "QUITIT", channel: "email", emailMatch: "subject" }, null))).not.toMatch(/extra STOP/);
   });
 });
