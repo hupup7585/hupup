@@ -181,6 +181,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers are offered their address from the directory or not.",
   },
+  hotlineVoice: {
+    what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear another voice for lines that have no recording, next to the recordings made in Puck.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",

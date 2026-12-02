@@ -245,6 +245,7 @@ const EXACT: Record<string, Spec> = {
   phoneCheckoutDirectionsOn: page("/admin/phone/settings", "Phone: checkout", { label: "Checkout: delivery instructions question (box 34)", type: "bool" }),
   phoneCheckoutBreakdownOn: page("/admin/phone/settings", "Phone: checkout", { label: "Checkout: what the total includes (box 56)", type: "bool" }),
   phoneAddressLookupOn: page("/admin/phone/settings", "Phone: checkout", { label: "Checkout: address lookup by phone number", type: "bool" }),
+  hotlineVoice: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice (lines with no recording)", type: "text" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
   blockedCallers: page("/admin/phone/settings", "Phone: ringing", { label: "Blocked callers", type: "list" }),

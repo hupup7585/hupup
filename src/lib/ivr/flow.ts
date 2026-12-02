@@ -2,7 +2,7 @@ import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { BUSINESS_NAME, config } from "@/lib/config";
+import { BUSINESS_NAME, config, safeVoice } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
@@ -129,8 +129,11 @@ export type Ctx = {
 
 const MAX_NO_INPUT = 3;
 
+/** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
+ *  value for every call (a setting), so two calls at once always agree. */
+let VOICE_NOW: string | null = null;
 function voice() {
-  return { voice: config.voice() as never, language: "en-US" as never };
+  return { voice: (VOICE_NOW ?? config.voice()) as never, language: "en-US" as never };
 }
 
 export function url(action: string, params: Record<string, string | number | undefined> = {}) {
@@ -8165,6 +8168,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
+  VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

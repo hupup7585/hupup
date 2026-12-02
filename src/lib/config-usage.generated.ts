@@ -1470,6 +1470,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/balloon-menu.ts"
  ],
+ "hotlineVoice": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/voice-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "phoneCheckoutDirectionsOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

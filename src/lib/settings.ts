@@ -485,6 +485,8 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
+  hotlineVoice: "",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
   phoneCheckoutDirectionsOn: true,
   phoneCheckoutBreakdownOn: true,
