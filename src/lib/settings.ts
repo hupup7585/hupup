@@ -287,7 +287,9 @@ export const SETTING_DEFAULTS = {
   laserAddonsMazeOnly: true,
   laserAddonPriceRules: "",
   // Item 59 (Abraham, Dec 2, 2026): General settings > Payment Methods (JSON list; empty = today's methods as they are)
-  paymentMethodList: "", // JSON list; empty = no offers of the Owner's own
+  paymentMethodList: "",
+  payLinkOwnMethodsOn: false, // payments audit: your own methods on the payment link (off: as before; on = Abraham's OK of the words)
+  payLinkOwnMethodsTitle: "Other Ways to Pay", // draft heading above them on the payment link // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
