@@ -42,3 +42,11 @@ describe("Combined recordings (3C items 2 and 4)", () => {
     expect(page).toContain("The combined recording no longer matches this screen. Make a new combined recording.");
   });
 });
+
+describe("Test This Screen labels every pause length (Phone Line 9A item 7)", () => {
+  it("names the 750 ms file and the silence link pauses", async () => {
+    const { describeTwiml } = await import("@/lib/ivr/screen-preview");
+    const xml = "<Response><Play>https://x/audio/pause-500ms.wav</Play><Play>https://x/audio/pause-750ms.wav</Play><Play>https://x/api/voice-audio/silence/1200</Play><Play>https://x/audio/pause-300ms.wav</Play></Response>";
+    expect(describeTwiml(xml).map((s) => s.text)).toEqual(["Half-second pause", "Three-quarter-second pause", "Pause of 1.2 seconds", "Pause of 0.3 seconds"]);
+  });
+});

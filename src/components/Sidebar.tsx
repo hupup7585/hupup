@@ -93,6 +93,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/phone/menu-names", FileText, "Menu names", O], // Q54 (Dec 1, 2026): the menu names the call log shows
       ["/admin/compliance", ShieldCheck, "Compliance", OS],
       ["/admin/phone/settings", PhoneForwarded, "Phone settings", O],
+      ["/admin/phone/settings/voicemail-boxes", Voicemail, "Voicemail boxes", O], // Phone Line 9C item 20 (Dec 2, 2026): each key's box, greetings and rules
       ["/admin/phone/timing", Gauge, "Phone timing", O], // every wait on the phone line (Phase 3, Nov 26, 2026)
       ["/admin/phone/music", Music, "Music", O], // Abraham, Nov 17, 2026: songs for waiting and payment
       ["/admin/phone/phonepay", CreditCard, "Sola PhonePay", O], // card payments by phone (Abraham, Nov 14, 2026)

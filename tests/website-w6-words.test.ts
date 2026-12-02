@@ -50,7 +50,7 @@ describe("website Phase W6: more website words in Admin", () => {
     const home = readFileSync("src/app/page.tsx", "utf8");
     expect(home).toContain("words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }}");
     const box = readFileSync("src/components/site/StayInformed.tsx", "utf8");
-    expect(box).toContain("<SectionTitle kicker={words.kicker} title={titleCase(words.title)} />");
+    expect(box).toContain("<SectionTitle kicker={words.kicker} title={titleCase(words.title)} on=\"tint\" />"); // kicker color for the tint background (Nov 30, 2026)
     expect(box).toContain("{words.intro}</p>");
     expect(box).toContain("Up to {PROMOS_PER_YEAR} promo texts a year, never more.");
   });

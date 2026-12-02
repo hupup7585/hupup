@@ -71,12 +71,22 @@ export function Wave({ fill = "#FFFFFF", className = "" }: { fill?: string; clas
   );
 }
 
+/**
+ * The small kicker / eyebrow color (Abraham, Nov 30, 2026, 10:44 PM ET, via Hark): the softer navy it used to have,
+ * text-hu-deep/70, where that still passes WCAG AA for small text (4.5:1). On the light tint and sky blue sections /70
+ * would not pass (4.40 and 3.33), so those use the lightest step that does: /75 (5.01) and /85 (4.59).
+ * tests/kicker-soft-color.test.ts checks every pair.
+ */
+export const KICKER_COLOR = { white: "text-hu-deep/70", tint: "text-hu-deep/75", sky: "text-hu-deep/85" } as const;
+export type KickerOn = keyof typeof KICKER_COLOR;
+
 export function SectionTitle({
   kicker,
   title,
   className = "",
   compactLg = false,
   kickerSpacing = "mb-2",
+  on = "white",
 }: {
   kicker?: string;
   title: string;
@@ -84,10 +94,12 @@ export function SectionTitle({
   compactLg?: boolean;
   /** Margin classes for the small label above the heading (default mb-2). */
   kickerSpacing?: string;
+  /** The section's background, for the kicker's softer color (KICKER_COLOR). */
+  on?: KickerOn;
 }) {
   return (
     <div className={className}>
-      {kicker && <p className={`${kickerSpacing} text-sm font-extrabold tracking-[0.18em] text-hu-deep`}>{keepName(titleCase(kicker))}</p>}
+      {kicker && <p className={`${kickerSpacing} text-sm font-extrabold tracking-[0.18em] ${KICKER_COLOR[on]}`} data-kicker>{keepName(titleCase(kicker))}</p>}
       <h2 className={`font-display text-[1.7rem] font-extrabold leading-tight text-hu-deep min-[370px]:text-3xl sm:text-4xl ${compactLg ? "lg:text-4xl xl:text-5xl" : "lg:text-5xl"}`}>{keepName(title)}</h2>
     </div>
   );

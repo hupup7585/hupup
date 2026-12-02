@@ -31,6 +31,7 @@ describe("website delivery charges from Admin", () => {
     expect((await getSiteContent()).deliveryCharges.lines[0]).toBe("Bounce houses: $12 in Kiryas Joel, $15 outside Kiryas Joel.");
     await saveSetting("deliveryBounceKjCents" as never, "1000" as never);
     const { readFileSync } = await import("node:fs");
-    for (const f of ["src/components/site/ServiceArea.tsx", "src/components/site/ServiceAreaC.tsx"]) expect(readFileSync(f, "utf8")).toContain("(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map(");
+    // the home page's Service Area (ServiceAreaC) shows no prices since Abraham's Nov 30, 11:16 PM ET revert; Option A (sample page) still does
+    expect(readFileSync("src/components/site/ServiceArea.tsx", "utf8")).toContain("(c.deliveryCharges ?? DELIVERY_CHARGES).lines.map(");
   });
 });

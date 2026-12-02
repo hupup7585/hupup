@@ -87,3 +87,16 @@ describe("No-contractions override (new plan 3B item 2)", () => {
     expect(readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8")).toContain("phone.screen_line_contraction_allowed");
   });
 });
+
+describe("Edit a slot's words (new plan 3F item 4)", () => {
+  it("changes only an Admin-added slot's words, refuses contractions, and the action refuses a slot a screen uses", async () => {
+    const { addCustomSlot, setCustomSlotText, customSlots } = await import("@/lib/custom-slots");
+    await addCustomSlot({ name: "Words", group: "Other", text: "Old words.", lookup: "words test" }, [], null);
+    expect((await setCustomSlotText("custom:words_test", "New words.", null)).ok).toBe(true);
+    expect((await customSlots()).find((s) => s.key === "custom:words_test")?.text).toBe("New words.");
+    expect((await setCustomSlotText("custom:words_test", "We can't.", null)).ok).toBe(false);
+    expect((await setCustomSlotText("zip:10950", "x", null)).ok).toBe(false);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/actions.ts", "utf8")).toContain("so callers would hear new words before they are approved");
+  });
+});

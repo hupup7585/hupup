@@ -218,6 +218,8 @@ export const SHORT_STEP: Record<string, string> = {
   "cs-closed": "Customer service closed",
   "cs-closed-key": "Customer service closed",
   hours: "Hours of operation",
+  "own-screen": "Own screen (set in Admin)",
+  "own-screen-choice": "Own screen: key pressed",
   ring: "Ringing staff",
   operator: "Asked for a person",
   "operator-done": "Staff did not answer",

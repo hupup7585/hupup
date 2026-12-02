@@ -9,7 +9,7 @@ import { customSlots } from "@/lib/custom-slots";
 import { catalogItems } from "@/lib/slot-status";
 import { MENU_COMBOS, PROMPTS, loadPromptOverrides, promptArea, wholeCurrent } from "@/lib/ivr/prompts";
 import { RING_KEYS, RING_KEY_LABELS } from "@/lib/ivr/routing";
-import { LINE_PAUSES, PAUSE_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
+import { LINE_PAUSES, LINE_WHENS, PAUSE_LABEL, WHEN_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
@@ -17,7 +17,7 @@ import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
 import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction, setLineWhenAction, setOwnScreenAction } from "../actions";
 import Segmented from "@/components/Segmented";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
@@ -34,7 +34,10 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   await requireOwner();
   const { id: raw } = await params;
   const id = decodeURIComponent(raw);
-  const s = SCREENS[id];
+  // New plan 9C item 19: the Owner's own screens ("own:<id>") open here too, with their lines and keys
+  const ownId = id.startsWith("own:") ? id.slice(4) : null;
+  const ownScreen = ownId ? (await editingEditor()).own?.[ownId] ?? null : null;
+  const s = SCREENS[id] ?? (ownScreen ? { choice: "own-screen-choice", lines: [] as readonly string[], keys: "", combos: [] as readonly string[] } : undefined);
   if (!s) notFound();
   const sp = await searchParams;
   const { draftEditor } = await import("@/lib/screen-drafts");
@@ -45,7 +48,23 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
-  const editorOn = Boolean(((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>).phoneScreensEditorOn);
+  // New plan 3A item 3d / 3G: this screen's waits and what no key or a wrong key does (Phone Line's settings, Phone: timing)
+  const allSettings = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const { noKeyRules } = await import("@/lib/ivr/no-key");
+  const { timerValues } = await import("@/lib/ivr/timers");
+  const rules = noKeyRules(allSettings as never);
+  const tv = timerValues(allSettings);
+  const own = rules.screens[id] ?? (s.choice ? rules.screens[s.choice] : undefined);
+  const endingWords: Record<string, string> = { hangup: "the goodbye line and the call ends", operator: "the call goes to the operator", voicemail: "the call goes to voicemail", menu: "the caller goes to the main menu" };
+  const timing = {
+    wait: own?.wait ?? (id === "menu" ? tv.timerMenuWait : tv.timerNoKey),
+    end: own?.end ?? (id === "menu" ? tv.timerMenuMinSeconds : tv.timerNoKeyEnd),
+    noKeyLine: own?.line ?? rules.noKeyLine,
+    ending: own?.ending ?? (id === "menu" ? rules.menuEnding : rules.ending),
+    own: Boolean(own),
+  };
+  const editorOn = Boolean(allSettings.phoneScreensEditorOn);
+  const switches = (await import("@/lib/config-registry")).configDefs().filter((d) => d.type === "bool" && d.mode === "edit");
   // New plan 3A item 6: this screen's published changes, each with Undo this change
   const { screenHistory } = await import("@/lib/screen-history");
   const history = await screenHistory(id).catch(() => []);
@@ -123,6 +142,24 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
               )}
             </span>
             {layout && (
+              <form action={setLineWhenAction} className="flex items-center gap-1" data-line-when>
+                <H />
+                <label className="text-xs font-semibold">When It Plays
+                  <select name="when" defaultValue={l.when ?? ""} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="">Every Time</option>
+                    {LINE_WHENS.map((w) => <option key={w} value={w}>{WHEN_LABEL[w]}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Which Switch
+                  <select name="switchKey" defaultValue={l.switchKey ?? ""} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="">None</option>
+                    {switches.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+                  </select>
+                </label>
+                <SubmitButton className="btn-ghost !py-1 text-xs">Save</SubmitButton>
+              </form>
+            )}
+            {layout && (
               <form action={setLinePauseAction} className="flex items-center gap-1" data-line-pause>
                 <H />
                 <label className="text-xs font-semibold">Pause After
@@ -163,7 +200,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   );
   const keyName = (k: KeyDef) => {
     const a = k.action;
-    return a.type === "screen" ? `Go to ${screenLabel(a.target)}`
+    return a.type === "screen" ? `Go to ${a.target.startsWith("own:") ? `${e.own?.[a.target.slice(4)]?.name ?? a.target} (your own screen)` : screenLabel(a.target)}`
       : a.type === "ring" ? `Ring ${RING_KEY_LABELS[a.ext as keyof typeof RING_KEY_LABELS] ?? a.ext}`
       : a.type === "voicemail" ? `Voicemail box ${a.box === "9" ? "General Voicemail (key 9)" : RING_KEY_LABELS[a.box as keyof typeof RING_KEY_LABELS] ?? a.box}`
       : a.type === "play" ? `Play ${a.lines.map((r) => info(r).name).join(", ")}, then this menu again`
@@ -179,7 +216,21 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   return (
     <div className="w-full" data-screen-editor={id}>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
-      <h1 className="text-2xl font-black sm:text-3xl">{screenLabel(id)}</h1>
+      <h1 className="text-2xl font-black sm:text-3xl">{ownScreen ? `${ownScreen.name} (your own screen)` : screenLabel(id)}</h1>
+      {ownScreen && (
+        <form action={setOwnScreenAction} className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-bg p-3 text-sm" data-own-screen-form>
+          <input type="hidden" name="screen" value={id} />
+          <label><span className="label">Name</span><input name="name" defaultValue={ownScreen.name} className="input" /></label>
+          <label><span className="label">On or Off</span>
+            <select name="on" defaultValue={ownScreen.on ? "1" : "0"} className="input w-auto">
+              <option value="1">On</option>
+              <option value="0">Off (Kept, Callers Do Not Reach It)</option>
+            </select>
+          </label>
+          <SubmitButton className="btn-dark">Save</SubmitButton>
+          <span className="w-full text-xs text-muted">Callers reach this screen only from a key set to go to it, after Make Live, and only with Use the Phone screens editor on. Star goes back to the main menu.</span>
+        </form>
+      )}
       {/* New plan 3A item 5: this screen's own state */}
       {screenHasDraft(id, await draftChanges()) ? (
         <p className="mt-1 inline-block rounded-full bg-[#FFF8E1] px-3 py-0.5 text-sm font-bold text-[#8A6A00]" data-screen-state="draft">Draft, Not on the Phone Line</p>
@@ -194,6 +245,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
+      <section className="card mt-3 p-4 text-sm" data-screen-timing>
+        <h2 className="font-black">Waits and Timers</h2>
+        <ul className="mt-1 grid gap-0.5">
+          <li>Waits for a key: <b>{timing.wait} seconds</b> after the last line{timing.own ? " (this screen's own value)" : ""}.</li>
+          <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          <li>Wrong key: {rules.wrongLine && rules.wrongLine !== "none" ? <>plays <b>{info(rules.wrongLine).name}</b> and the screen again</> : "the screen plays again"}{rules.wrongLimit ? `; after ${rules.wrongLimit} in a row, ${endingWords[rules.wrongEnding] ?? rules.wrongEnding}` : " (no limit)"}.</li>
+        </ul>
+        <p className="mt-1 text-xs text-muted">Change these on <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: timing; one screen&rsquo;s own values go in Phone screen timing, for example &ldquo;{id}: wait=8&rdquo;).</p>
+      </section>
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
         {(["from", "next"] as const).map((dir) => {
@@ -349,6 +409,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   </tr>
                 );
               })}
+              {/* New plan 3D item 8: on lists of 10 or more choices, keys 10, 11, 12 ... pick the item with that number */}
+              {["category", "balloons", "balloon-key", "remove"].includes(id) &&
+                ["10", "11", "12"].map((d) => (
+                  <tr key={d} data-key-two-digit={d}>
+                    <td className="td font-black">{d}</td>
+                    <td className="td"><b className="text-navy">As built:</b> the choice numbered {d} in the list, when the list has that many (the caller presses {d.split("").join(" then ")}; the phone waits {tv.timerTwoDigit} seconds for the second key).</td>
+                    <td className="td" />
+                  </tr>
+                ))}
               {/* New plan 3D item 3: star and pound stay as built and cannot be changed here */}
               <tr data-key-locked="star">
                 <td className="td font-black">*</td>
@@ -370,7 +439,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block"><span className="label">Key</span><select name="key" className="input">{"1234567890".split("").filter((d) => !protectedKeys(id).includes(d)).map((d) => <option key={d} value={d}>{d}{s.keys.includes(d) ? " (used now: this changes it)" : ""}</option>)}</select></label>
             <label className="block"><span className="label">What It Does</span><select name="type" className="input">{Object.entries(KEY_ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="block"><span className="label">Its Line (For a New Key)</span><select name="line" className="input" defaultValue=""><option value="">None</option>{addedHere.map((r) => <option key={r} value={r}>{info(r).name}</option>)}</select></label>
-            <label className="block"><span className="label">Go to (Menu or Step)</span><select name="target" className="input">{GO_TO_SCREENS.map((x) => <option key={x} value={x}>{x in SCREENS ? screenLabel(x) : x === "menu" ? "Main menu" : x}</option>)}</select></label>
+            <label className="block"><span className="label">Go to (Menu or Step)</span><select name="target" className="input">{GO_TO_SCREENS.map((x) => <option key={x} value={x}>{x in SCREENS ? screenLabel(x) : x === "menu" ? "Main menu" : x}</option>)}{Object.entries(e.own ?? {}).filter(([o]) => `own:${o}` !== id).map(([o, v]) => <option key={o} value={`own:${o}`}>{v.name} (your own screen{v.on ? "" : ", off"})</option>)}</select></label>
             <label className="block"><span className="label">Ring (Extension)</span><select name="ext" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}</select></label>
             <label className="block"><span className="label">Voicemail Box</span><select name="box" className="input">{RING_KEYS.map((k) => <option key={k} value={k}>{RING_KEY_LABELS[k]}</option>)}<option value="9">General Voicemail (Key 9)</option></select></label>
             <label className="block md:col-span-2"><span className="label">Play These Recordings (Hold Ctrl to Pick Several)</span>{pickList("lines", true)}</label>

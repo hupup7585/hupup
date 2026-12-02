@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -38,6 +38,7 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
 import { placeTracks } from "@/lib/music";
 import { placeRule } from "@/lib/music-places";
+import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -88,12 +89,12 @@ import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { silencePath } from "./silence";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
@@ -395,6 +396,42 @@ function playRef(target: VR | Gather, ctx: { prompts: PromptOverrides }, ref: st
   else say(target, text);
 }
 
+/** The answers to the Owner's "when it plays" choices for this call step (new plan 3B item 1g). */
+const WHEN = new WeakMap<PromptOverrides, WhenFacts>();
+const whenOf = (ctx: { prompts: PromptOverrides }) => WHEN.get(ctx.prompts);
+async function loadWhenFacts(ctx: Ctx) {
+  const e = editorOf(ctx).e;
+  const asked = new Set(Object.values(e.layouts).flatMap((l) => l.flatMap((x) => (x.when ? [x.when] : []))));
+  if (!asked.size) return;
+  const facts: WhenFacts = {};
+  if (asked.has("cartItems") || asked.has("cartEmpty")) {
+    const items = (await cartLines(ctx).catch(() => [])).length > 0;
+    facts.cartItems = items;
+    facts.cartEmpty = !items;
+  }
+  if (asked.has("officeOpen") || asked.has("officeClosed")) {
+    const open = officeOpenNow(new Date(), await getSettings());
+    facts.officeOpen = open;
+    facts.officeClosed = !open;
+  }
+  if (asked.has("firstTime")) facts.seen = ctx.session?.data?.seenScreens ?? [];
+  if (asked.has("switchOn")) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const keys = Object.values(e.layouts).flatMap((l) => l.flatMap((x) => (x.when === "switchOn" && x.switchKey ? [x.switchKey] : [])));
+    facts.switches = Object.fromEntries(keys.map((k) => [k, st[k] === true || st[k] === "true"]));
+  }
+  WHEN.set(ctx.prompts, facts);
+}
+
+/** Menus played this step that have a "first time on this screen only" line (saved to the call after the step). */
+const SEEN_NOW = new WeakMap<PromptOverrides, Set<string>>();
+function markSeen(ctx: { prompts: PromptOverrides }, layoutId: string) {
+  if (!editorOf(ctx).e.layouts[layoutId]?.some((l) => l.when === "firstTime")) return;
+  const s = SEEN_NOW.get(ctx.prompts) ?? new Set<string>();
+  s.add(layoutId);
+  SEEN_NOW.set(ctx.prompts, s);
+}
+
 /** The last key wait each step made, so lines added in Admin can play at the end of that screen. */
 const LAST_GATHER = new WeakMap<VR, Gather>();
 
@@ -407,7 +444,8 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
-  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts);
+  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts, whenOf(ctx), layoutIdFor(id));
+  markSeen(ctx, layoutIdFor(id));
   // Hark's review 2, item 1: the combined recording only when what would play is exactly its lines (every line on,
   // none moved or added) and those lines still have the words and recordings it was made for
   if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts) && wholeByeReady(ctx, whole)) return void sp(g, ctx, whole);
@@ -445,7 +483,8 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
   }
   // The bookings menu's order, on/off and added lines from Admin > Phone > Screens (nothing saved: as built)
   const lay = menu === "book" ? editorOf(ctx).e.layouts.book : undefined;
-  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x))).map((x) => (x === "star" ? "book_back" : x)) : order;
+  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x)), whenOf(ctx), "book").map((x) => (x === "star" ? "book_back" : x)) : order;
+  if (lay) markSeen(ctx, "book");
   for (const part of run) {
     if (part.startsWith("pause:")) linePause(g, part);
     else if (part === "balloon_items") await items?.(g);
@@ -468,6 +507,11 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
+const VM_RULES = new WeakMap<object, VmBoxRules>();
+/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
+const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
+const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -2318,9 +2362,12 @@ function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
-  const ring = simultaneous ? targets : [targets[i % targets.length]];
+  // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
+  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
   const dial = vr.dial({
-    callerId: staffCallerId(from), // Abraham: staff phones show the customer's own number (hotline if blocked or unknown)
+    // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
+    // hotline number, per line (Phone settings)
+    callerId: list.showHotline ? (process.env.TWILIO_PHONE_NUMBER ?? staffCallerId(from)) : staffCallerId(from),
     timeout: Math.max(...ring.map((t) => t.ringSeconds)),
     action: url("operator-done", { i, k }),
     method: "POST",
@@ -2465,8 +2512,14 @@ export function customerDiscountLine(days: { note: string | null; discountCents:
   return { spoken, beforeCents };
 }
 
-/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. */
+/** The voicemail box for a menu key: an extension's own box (named after it in Admin), otherwise Main. New plan 9C
+ *  item 20: a key can be pointed at another box on the Voicemail Boxes page. */
 async function vmBox(x: string | null | undefined) {
+  const mapped = x ? parseVmBoxRules((await getSettings()).vmBoxRules).keys[x] : undefined;
+  if (mapped) {
+    const b = await boxById(mapped);
+    if (b.id === mapped) return b;
+  }
   if (x && ((RING_KEYS as readonly string[]).includes(x) || x === "9") && x !== "0") return boxForKey(x, extensionName(await getSettings(), x as RingKey | "9"));
   return mainBox();
 }
@@ -2497,6 +2550,20 @@ async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
+/**
+ * New plan 9C item 20: the box's own greeting for this moment (open, after hours, Shabbes, Yom Tov), chosen on the
+ * Voicemail Boxes page; none chosen = today's rule above.
+ */
+async function vmGreetingFor(boxId: number, x: string | null | undefined, prompts: PromptOverrides): Promise<PromptKey> {
+  const def = await vmGreeting(x, prompts);
+  const settings = await getSettings();
+  const rule = boxRule(settings as Record<string, unknown>, boxId);
+  if (!GREETING_FIELDS.some((f) => rule[f])) return def;
+  const lock = bookingLock(calendarNow(), settings);
+  const when = lock.locked && lock.reason ? lock.reason : def === "vm_closed" || def === "vm_after_hours" ? "after" : "open";
+  const k = boxGreeting(rule, when);
+  return k && k in PROMPTS ? (k as PromptKey) : def;
+}
 const vmSent = (x: string | null | undefined) => (x === "9" ? "vm9_sent" : "vm_sent");
 
 /** The tone, then recording until # or hang-up (Twilio posts the recording back to vm-recorded). */
@@ -2505,7 +2572,8 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
     maxLength: Math.min(Math.max(box.maxLengthSec, 10), 600),
     playBeep: true,
     finishOnKey: "#",
-    timeout: T(vr, "timerVoicemailSilence"),
+    // New plan 9C item 20: the box's own silence (Voicemail Boxes page), else the phone timer
+    timeout: VM_RULES.get(vr)?.boxes[String(box.id)]?.silence ?? T(vr, "timerVoicemailSilence"),
     action: url("vm-recorded", { b: box.id, x: x ?? undefined, t: box.transcribe ? 1 : 0 }),
     method: "POST",
     recordingStatusCallback: url("vm-recording", { b: box.id, t: box.transcribe ? 1 : 0 }),
@@ -4183,8 +4251,9 @@ const handlers: Record<string, Handler> = {
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
     await playMenu(g, ctx, "balloons", (g) => {
-      for (const b of BALLOON_MENU) {
-        if (!items.some((p) => balloonEntry(p.name)?.key === b.key)) continue; // not active in Admin: not read
+      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
+      for (const b of menu) {
+        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
         // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
         sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
@@ -4233,7 +4302,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -7295,7 +7364,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
     const plays = T(vr, "timerStaffAcceptPlays");
     for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
@@ -7328,6 +7397,45 @@ const handlers: Record<string, Handler> = {
    * holidays), word for word as Abraham approved them for the website; dashes are read as "to". If the office is closed
    * right now, the approved "office closed" line plays first. Then the main menu again.
    */
+  /**
+   * The Owner's own screen (new plan 9C item 19): its lines (each on, and its "when it plays" case holds), then a key.
+   * Reached only from a key set in Admin, and only with the Use the Phone screens editor switch on; otherwise the
+   * main menu. No key: the screen again, three times at most, then the main menu.
+   */
+  async "own-screen"(ctx, vr) {
+    const id = String(ctx.query.get("s") ?? "");
+    const e = editorOf(ctx).e;
+    const sc = e.own?.[id];
+    if (!sc?.on) return back(vr, "menu");
+    const n = Number(ctx.query.get("n") ?? "0") || 0;
+    if (n >= 3) return back(vr, "menu");
+    await track(ctx.callSid, "step", `Own screen: ${sc.name}`);
+    const g = keypad(vr, url("own-screen-choice", { s: id }));
+    const facts = whenOf(ctx);
+    for (const l of e.extra[`own:${id}`] ?? []) {
+      if (!l.on) continue;
+      if (facts && l.when && (l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] === false : l.when !== "firstTime" && facts[l.when] === false)) continue;
+      playRef(g, ctx, l.ref);
+      if (l.pause) linePause(g, `pause:${l.pause}`);
+    }
+    vr.redirect({ method: "POST" }, url("own-screen", { s: id, n: n + 1 }));
+    return vr;
+  },
+
+  /** A key on the Owner's own screen: star = the main menu; a key set in Admin; any other key: not valid, the screen again. */
+  async "own-screen-choice"(ctx, vr) {
+    const id = String(ctx.query.get("s") ?? "");
+    const d = ctx.body.Digits ?? "";
+    if (d === "*" || !editorOf(ctx).e.own?.[id]?.on) return back(vr, "menu");
+    const k = (editorOf(ctx).e.keys[`own:${id}`] ?? []).find((x) => x.key === d && x.on);
+    if (k) {
+      await track(ctx.callSid, "step", `Key ${k.key} on own screen ${editorOf(ctx).e.own?.[id]?.name ?? id}: ${k.action.type}`);
+      return ownKey(ctx, vr, `own:${id}`, k);
+    }
+    sp(vr, ctx, "not_valid");
+    return back(vr, "own-screen", { s: id });
+  },
+
   async hours(ctx, vr) {
     const settings = await getSettings();
     const open = officeOpenNow(new Date(), settings);
@@ -7340,7 +7448,7 @@ const handlers: Record<string, Handler> = {
     // exactly these lines (none off, moved or added); else the separate lines, as before
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
-      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts)) {
+      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
@@ -7411,7 +7519,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAccept"), action: url("whisper-accept"), method: "POST" });
     say(g, text);
     const again = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAcceptAgain"), action: url("whisper-accept"), method: "POST" });
@@ -7479,7 +7587,7 @@ const handlers: Record<string, Handler> = {
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "voicemail", data: { vmEntry: (entry === "9" ? "9" : x) ?? undefined, vmReached: true } }, ctx.session);
     // Deep check Nov 29 08:58 D13 (T20 completed): the greeting follows the line the caller rang, also when that line's
     // own box is off and Main takes the message (key 9 keeps Main's greeting then, T19)
-    return vmGreetingThenTone(vr, ctx, box, x, await vmGreeting(x ?? (entry !== "9" ? entry : null), ctx.prompts));
+    return vmGreetingThenTone(vr, ctx, box, x, await vmGreetingFor(box.id, x ?? (entry !== "9" ? entry : null), ctx.prompts));
   },
 
   /** A key during the Shabbes / Yom Tov closed message: pound or the end = the tone; any other key = the message again. */
@@ -7510,9 +7618,9 @@ const handlers: Record<string, Handler> = {
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
-    if (!d || n >= VM_GREETING_REPLAYS(vr)) return vmRecord(vr, box, x);
+    if (!d || n >= (VM_RULES.get(vr)?.boxes[String(box.id)]?.restarts ?? VM_GREETING_REPLAYS(vr))) return vmRecord(vr, box, x); // item 20: per box
     const gq = ctx.query.get("g");
-    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreeting(x, ctx.prompts);
+    const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreetingFor(box.id, x, ctx.prompts);
     return vmGreetingThenTone(vr, ctx, box, x, greet, n + 1);
   },
 
@@ -7829,8 +7937,11 @@ const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-le
 async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
   const here = Object.fromEntries(ctx.query.entries());
   const a = k.action;
+  // On the Owner's own screen (new plan 9C item 19) "this screen again" is the own-screen step
+  const again = () => (screen.startsWith("own:") ? back(vr, "own-screen", { s: screen.slice(4) }) : back(vr, screen, here));
   switch (a.type) {
     case "screen":
+      if (a.target.startsWith("own:")) return back(vr, "own-screen", { s: a.target.slice(4) });
       return back(vr, (GO_TO_SCREENS as readonly string[]).includes(a.target) ? a.target : "menu");
     case "ring":
       return back(vr, "ring", { k: (RING_KEYS as readonly string[]).includes(a.ext) ? a.ext : "0" });
@@ -7840,19 +7951,19 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
       return back(vr, "voicemail", { x: a.box });
     case "play":
       for (const ref of a.lines) playRef(vr, ctx, ref);
-      return back(vr, screen, here);
+      return again();
     case "text": {
       const to = toE164(ctx.session?.fromNumber ?? ctx.from);
       const r = to && a.text.trim() ? await sendMessage({ to, body: a.text, ...(a.picture ? { mediaUrls: [a.picture] } : {}), kind: "system", event: "menu_key_request", callSid: ctx.callSid }) : null;
       await track(ctx.callSid, "step", r?.sent ? `Texted the caller (key ${k.key} on ${screen})` : `Text not sent (key ${k.key} on ${screen})`, { to });
-      return back(vr, screen, here);
+      return again();
     }
     case "forward": {
       const n = toE164(a.phone);
-      if (!n) return back(vr, screen, here);
+      if (!n) return again();
       // Hotline A item 23: busy or no answer used to end the call (the Dial had no next step); now the caller comes
       // back to the same screen (its own lines play again)
-      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen }), method: "POST" }, n);
+      vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen.startsWith("own:") ? "own-screen" : screen }), method: "POST" }, n);
       return vr;
     }
     case "item": {
@@ -7973,6 +8084,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const allSettings = (await getSettings()) as Record<string, unknown>;
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
+  VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
+  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
@@ -8047,6 +8160,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   }
   try {
     const full = { ...ctx, session: current ?? session ?? (await getSession(ctx.callSid)) };
+    // New plan 3B item 1g: the facts a line's "when it plays" needs, worked out only when a live line asks (switch on)
+    await loadWhenFacts(full);
     // A key the Owner set for this screen in Admin (Nov 26, 2026); star and pound always stay as built
     const screen = screenForChoice(ctx.action, ctx.query);
     const own = screen ? activeKey(editorOf(ctx).e, screen, ctx.body.Digits) : null;
@@ -8063,6 +8178,15 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       const g = LAST_GATHER.get(vr);
       const extra = editorOf(ctx).e.extra[ctx.action];
       if (g && extra?.length) for (const l of extra) if (l.on) playRef(g, ctx, l.ref);
+    }
+    // New plan 3B item 1g: remember the menus with a "first time on this screen only" line that played this step
+    const seenNow = SEEN_NOW.get(prompts);
+    if (seenNow?.size && ctx.callSid) {
+      // read the call fresh: this step may have saved its own changes, which must not be overwritten
+      const fresh = await getSession(ctx.callSid).catch(() => null);
+      const was = fresh?.data?.seenScreens ?? [];
+      const next = [...new Set([...was, ...seenNow])];
+      if (fresh && next.length !== was.length) await updateSession(ctx.callSid, { data: { seenScreens: next } }, fresh).catch(() => undefined);
     }
     // New plan 9A item 3: wrong keys in a row; at the Admin limit the chosen line and ending instead of the screen again
     if (noKey.wrongLimit > 0 && ctx.callSid && full.session) {

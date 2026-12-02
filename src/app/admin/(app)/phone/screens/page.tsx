@@ -7,7 +7,9 @@ import { catalogItems } from "@/lib/slot-status";
 import { db, schema } from "@/lib/db";
 import { SCREENS, screenLabel } from "@/lib/ivr/screens";
 import { screenHasDraft, screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
-import { draftChanges } from "@/lib/screen-drafts";
+import { draftChanges, editingEditor } from "@/lib/screen-drafts";
+import { addOwnScreenAction } from "./actions";
+import { SubmitButton } from "@/components/staff/SubmitButton";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
 
@@ -54,6 +56,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
   // New plan 3A item 2: extensions in main-menu key order, screens in the order a caller reaches them, and a search
   const found = searchScreens(q);
   const drafts = await draftChanges();
+  const own = (await editingEditor()).own ?? {};
   const areas = new Map<string, string[]>(screensInCallerOrder(found));
   return (
     <div className="w-full" data-phone-screens>
@@ -74,6 +77,34 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
         {q && <Link className="text-navy underline" href="/admin/phone/screens">Show All</Link>}
       </form>
       {q && <p className="mb-3 text-sm text-muted" role="status" data-search-count>{found.length} {found.length === 1 ? "screen matches" : "screens match"} &ldquo;{q}&rdquo;.</p>}
+
+      <section className="card mb-5 p-5" data-own-screens>
+        <h2 className="mb-1 text-lg font-black">Your Own Screens</h2>
+        <p className="mb-3 text-sm text-muted">Screens you add, empty or copied from another screen, with their own lines and keys. Callers reach one only from a key set to go to it, after Make Live, and only with Use the Phone screens editor on (All Settings). Turn a screen off to keep it without callers reaching it. Rename a built screen on <Link className="text-navy underline" href="/admin/phone/menu-names">Menu Names</Link>.</p>
+        {Object.keys(own).length > 0 && (
+          <ul className="mb-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {Object.entries(own).map(([oid, o]) => (
+              <li key={oid}>
+                <Link href={`/admin/phone/screens/${encodeURIComponent(`own:${oid}`)}`} className="block rounded-xl border border-line p-3 hover:bg-bg" data-own-screen={oid}>
+                  <span className="block font-bold">{o.name}</span>
+                  <span className="block text-xs text-muted">{o.on ? "On" : "Off (kept)"}{screenHasDraft(`own:${oid}`, drafts) ? " · Draft, Not on the Phone Line" : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={addOwnScreenAction} className="flex flex-wrap items-end gap-2">
+          <label><span className="label">New Screen Name</span><input name="name" className="input" placeholder="e.g. Winter specials" /></label>
+          <label><span className="label">Start From</span>
+            <select name="copyFrom" className="input w-auto" defaultValue="">
+              <option value="">An Empty Screen</option>
+              {Object.entries(own).map(([oid, o]) => <option key={oid} value={`own:${oid}`}>A Copy of {o.name}</option>)}
+              {Object.keys(SCREENS).map((x) => <option key={x} value={x}>A Copy of {screenLabel(x)}</option>)}
+            </select>
+          </label>
+          <SubmitButton className="btn-dark">Add Screen (As a Draft)</SubmitButton>
+        </form>
+      </section>
 
       {[...areas.entries()].map(([area, ids]) => (
         <section key={area} className="card mb-5 p-5" data-screens-area={area}>

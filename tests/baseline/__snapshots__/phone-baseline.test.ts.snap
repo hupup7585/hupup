@@ -260,6 +260,10 @@ exports[`baseline: every phone step as it plays today > operator 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > operator-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/voicemail?x=0</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > own-screen 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > own-screen-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > packs 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/added-menu?n=1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > packs-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/added-menu?n=1</Redirect></Response>"`;
@@ -540,6 +544,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "ocean-choice",
   "operator",
   "operator-done",
+  "own-screen",
+  "own-screen-choice",
   "packs",
   "packs-choice",
   "pay-approved",
