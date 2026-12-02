@@ -132,3 +132,12 @@ describe("wired in", () => {
     expect(readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8")).toMatch(/requireOwner/);
   });
 });
+
+describe("every alert on the list is really sent (Dec 2 audit)", () => {
+  it("each alert without its own page or text-only number is sent through the routes somewhere", async () => {
+    const { execSync } = await import("node:child_process");
+    const { OWNER_ALERT_LIST } = await import("@/lib/owner-alert-routes");
+    const sent = execSync(`grep -rhoE 'ownerAlertEmail\\("[a-z_]+"' src`, { encoding: "utf8" });
+    for (const a of OWNER_ALERT_LIST) if (!a.ownSwitch && !a.textOnly) expect(sent, a.id).toContain(`ownerAlertEmail("${a.id}"`);
+  });
+});
