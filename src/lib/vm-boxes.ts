@@ -6,7 +6,7 @@ import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { sendEmail } from "@/lib/notify";
-import { VM_LOCK_MINUTES, VM_PIN_TRIES, validPin } from "@/lib/vm-access";
+import { validPin } from "@/lib/vm-access";
 import { deletePieces } from "@/lib/vm-audio";
 import { r2Delete } from "@/lib/r2";
 
@@ -79,6 +79,8 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
   // Hotline deep check A item 13 (Abraham, Dec 1, 2026, 12:20 PM ET): no default password. A box with no password set
   // in Admin is refused (the Owner box could charge a card with 1234); no try is used up
   if (!box.pinHash) return "no_pin";
+  const { vmAccessRules } = await import("@/lib/vm-access");
+  const VM_PIN_TRIES = (await vmAccessRules()).tries; // new plan 9A item 10: Admin, 3
   // Extra check I1 (Nov 27, 2026): the lock and the count are read and changed by the database in one step each, so
   // several calls guessing at the same moment share the same 3 tries (before, each call got its own 3)
   const b = schema.voicemailBoxes;
@@ -115,7 +117,8 @@ export async function checkBoxPin(box: Box, pin: string, now = new Date()): Prom
  */
 async function lockBox(box: Box, now: Date, where: ReturnType<typeof and>) {
   const b = schema.voicemailBoxes;
-  const { VM_LONG_LOCK_AFTER, VM_LONG_LOCK_HOURS } = await import("@/lib/vm-access");
+  const { VM_LONG_LOCK_AFTER, VM_LONG_LOCK_HOURS, vmAccessRules } = await import("@/lib/vm-access");
+  const { tries: VM_PIN_TRIES, lockMinutes: VM_LOCK_MINUTES } = await vmAccessRules(); // new plan 9A item 10
   const earlier = await db
     .select({ id: schema.auditLog.id })
     .from(schema.auditLog)

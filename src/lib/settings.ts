@@ -130,6 +130,8 @@ export const SETTING_DEFAULTS = {
   phoneSmsConsentNoKey: "no",
   phoneCardOptionNoKey: "card",
   phonePayChoiceNoKey: "link",
+  phoneWaitOutLines: "4",
+  phoneVmAccessCode: "*74",
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
