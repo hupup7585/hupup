@@ -212,6 +212,8 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
  * that already ended is not brought back.
  */
 export async function holdAfterDecline(orderIds: number[], solaRef: string | null, now = new Date()) {
+  // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): a decline after the Shabbos / Yom Tov cut-off adds no extra minutes
+  if (await (await import("@/lib/payments-closed")).paymentsClosed(now)) return;
   const t = await payTimer();
   const rows = await heldNow(orderIds, now);
   if (!rows.length || t.decline <= 0) return;

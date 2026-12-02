@@ -64,6 +64,7 @@ const EXACT: Record<string, Spec> = {
   payAddMaxUses: { mode: "edit", label: "Payment link: how many times the button can be used", group: "Payments", type: "int", min: 0, max: 10 },
   payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
+  phoneCardStopMinutes: { mode: "edit", label: "Phone card payments: minutes before the Shabbos cut-off with no new card payment", group: "Payments", type: "int", min: 0, max: 60 },
   payReopenWindowMinutes: { mode: "edit", label: "Payment link: minutes it stays open after Shabbos or Yom Tov", group: "Payments", type: "int", min: 15, max: 240 },
   payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },
   // Abraham, Dec 1, 2026, 4:51 PM ET: the lowest is 2 minutes (at 1 the phone would say "one minutes")

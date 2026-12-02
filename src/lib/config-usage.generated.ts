@@ -248,6 +248,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payDeclineMinutes": [
   "lib/late-payment.ts"
  ],
+ "payReopenWindowMinutes": [
+  "lib/payments-closed.ts"
+ ],
+ "phoneCardStopMinutes": [
+  "lib/payments-closed.ts"
+ ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],

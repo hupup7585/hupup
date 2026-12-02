@@ -306,3 +306,17 @@ export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promis
     stretching = false;
   }
 }
+
+/**
+ * Q19 (Abraham, Tue Dec 1, 2026, 11:05 PM ET): no new card payment starts on the phone in the last minutes before the
+ * Shabbos / Yom Tov cut-off (Admin "phoneCardStopMinutes", 10 by default; 0 = off). A caller who reaches payment then
+ * keeps the order held and gets the payment link, which pauses over Shabbos and reopens after it (Q18 / Q21).
+ */
+export async function cardPayStopsSoon(at: Date = calendarNow()): Promise<boolean> {
+  const st = await getSettings();
+  const w0 = Number((st as Record<string, unknown>).phoneCardStopMinutes ?? 10);
+  const w = Number.isInteger(w0) && w0 >= 0 && w0 <= 60 ? w0 : 10;
+  if (!w) return false;
+  const m = Number(st.phoneCutoffMinutes ?? 15);
+  return !bookingCutoff(at, st as never, m).cut && bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m).cut;
+}
