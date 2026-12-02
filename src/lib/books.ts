@@ -115,7 +115,13 @@ export function assertNoCardNumber(...texts: (string | null | undefined)[]) {
   }
 }
 
-export const isoDate = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
+/** Books audit Dec 2, 2026: a real calendar date only (2027-02-31 passed and the save failed with a page error). */
+export const isoDate = (v: unknown) => {
+  const t = String(v ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+  const d = new Date(`${t}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t ? t : null;
+};
 
 export async function isLocked(dateIso: string, exec: Pick<typeof db, "select"> = db) {
   const [l] = await exec.select().from(schema.bookLocks).where(eq(schema.bookLocks.month, dateIso.slice(0, 7)));

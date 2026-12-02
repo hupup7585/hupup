@@ -71,7 +71,13 @@ function money(f: FormData, k: string, label = "amount") {
   if (c === null || c <= 0) throw new BooksError(`Enter the ${label}, for example 125.00.`);
   return c;
 }
-const optMoney = (f: FormData, k: string) => (s(f, k) ? (parseMoney(s(f, k)) ?? (() => { throw new BooksError(`Check the ${k} amount.`); })()) : 0);
+// Books audit Dec 2, 2026: a negative tax, tip or delivery was saved (a minus tax lowered the sales tax report)
+const optMoney = (f: FormData, k: string) => {
+  if (!s(f, k)) return 0;
+  const c = parseMoney(s(f, k));
+  if (c === null || c < 0) throw new BooksError(`Check the ${k} amount.`);
+  return c;
+};
 const date = (f: FormData, k: string, label = "date") => isoDate(s(f, k)) ?? (() => { throw new BooksError(`Enter the ${label}.`); })();
 /** Item 59 follow-up: the method chosen, as booked (General settings > Payment Methods; nothing set = as before). */
 async function chosenMethod(f: FormData, fallback: string, booking = false) {
