@@ -114,4 +114,28 @@ describe("item 56: the payment link email failed", () => {
     expect((await status(o!)).status).toBe("PENDING_PAYMENT");
     expect(redirect(await call("email-failed-pay", { Digits: "5" }, `o=${o}`))).toBe("promo-consent");
   });
+
+  it("pay now resumes only this call's own hold: an expired hold stays On Hold with no history line", async () => {
+    h.overrides = { email_failed_pay_now: { text: "Approved words. To pay now with your card on this call, press 1.", approvedAt: new Date() } };
+    const { o } = await emailStep("bad.address");
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o!));
+    await call("email-failed-pay", { Digits: "1" }, `o=${o}`);
+    expect((await status(o!)).status).toBe("ON_HOLD");
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, o!));
+    expect(hist.some((x) => x.toStatus === "PENDING_PAYMENT" && /pay now by card/.test(x.reason ?? ""))).toBe(false);
+  });
+
+  it("pay now never touches a day put On Hold by staff or by another call", async () => {
+    h.overrides = { email_failed_pay_now: { text: "Approved words. To pay now with your card on this call, press 1.", approvedAt: new Date() } };
+    const { o } = await emailStep("bad.address");
+    // another call (another CallSid) presses 1 for this order: not its hold
+    await handleVoice({ action: "email-failed-pay", query: new URLSearchParams(`o=${o}`), body: { CallSid: "CA57", Digits: "1" }, callSid: "CA57", from: FROM });
+    expect((await status(o!)).status).toBe("ON_HOLD");
+    // a day staff put On Hold (no phone audit line): untouched
+    n++;
+    const staff = await pendingOrder(`2027-03-${String(n + 1).padStart(2, "0")}`, "CA56");
+    await db.update(schema.orders).set({ status: "ON_HOLD", holdExpiresAt: new Date(Date.now() + 3_600_000) }).where(eq(schema.orders.id, staff));
+    await call("email-failed-pay", { Digits: "1" }, `o=${staff}`);
+    expect((await status(staff)).status).toBe("ON_HOLD");
+  });
 });

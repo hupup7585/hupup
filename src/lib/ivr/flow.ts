@@ -2847,17 +2847,28 @@ async function holdAfterEmailFailed(ctx: Ctx, orderId: number): Promise<boolean>
   return done.length > 0;
 }
 
-/** Item 56, key 1 (pay now): the days this call put On Hold go back to Payment pending for the card steps. */
-async function resumeFromEmailHold(orderId: number) {
+/**
+ * Item 56, key 1 (pay now): the days THIS call put On Hold (its own audit line) go back to Payment pending for the card
+ * steps. A day staff put On Hold is never touched, and a day whose hold already ran out (or that changed meanwhile)
+ * gets no history line.
+ */
+async function resumeFromEmailHold(orderId: number, callSid: string) {
   const group = await getPaymentGroup(orderId);
-  const ids = (group?.orders ?? []).filter((d) => d.order.status === "ON_HOLD" && d.order.paidCents === 0).map((d) => d.order.id);
+  const onHold = (group?.orders ?? []).filter((d) => d.order.status === "ON_HOLD" && d.order.paidCents === 0).map((d) => String(d.order.id));
+  if (!onHold.length) return;
+  const mine = await db
+    .select({ id: schema.auditLog.entityId, after: schema.auditLog.after })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, "order.phone_hold_email_failed"), eq(schema.auditLog.entityType, "order"), inArray(schema.auditLog.entityId, onHold)));
+  const ids = [...new Set(mine.filter((r) => (r.after as { callSid?: string } | null)?.callSid === callSid).map((r) => Number(r.id)))];
   if (!ids.length) return;
-  await db
+  const done = await db
     .update(orders)
     .set({ status: "PENDING_PAYMENT", linkHoldKind: "phone", updatedAt: new Date() })
-    .where(and(inArray(orders.id, ids), eq(orders.status, "ON_HOLD"), sql`${orders.holdExpiresAt} > now()`));
+    .where(and(inArray(orders.id, ids), eq(orders.status, "ON_HOLD"), eq(orders.paidCents, 0), sql`${orders.holdExpiresAt} > now()`))
+    .returning({ id: orders.id });
   const { explainStatus } = await import("@/lib/status-history");
-  for (const id of ids) await explainStatus(id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
+  for (const r of done) await explainStatus(r.id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
 }
 
 const handlers: Record<string, Handler> = {
@@ -6082,7 +6093,7 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "1" && o && emailFailPayNowOn(ctx)) {
       // back from On Hold to Payment pending (the card steps take only orders waiting for payment), then the usual
       // PhonePay steps (their own hold renewal and checks)
-      await resumeFromEmailHold(o);
+      await resumeFromEmailHold(o, ctx.callSid);
       await track(ctx.callSid, "step", `Payment link email failed: the caller chose to pay now by card (order #${orderNumber(o)})`, { orderId: o });
       return back(vr, "phonepay-go", { o, n: 1 });
     }
