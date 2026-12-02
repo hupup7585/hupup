@@ -540,6 +540,8 @@ export async function matchLineAction(f: FormData) {
     // Books audit Dec 2, 2026: the numbers were never checked, so a typo matched the line to an entry that does not
     // exist (the line left the unmatched list with nothing behind it), and one entry could be matched to two lines
     // (automatic matching never does that). Each number must be an entry in the books not matched to another line.
+    const [cur] = await db.select({ status: schema.bookBankLines.status }).from(schema.bookBankLines).where(eq(schema.bookBankLines.id, id));
+    if (cur?.status !== "unmatched") throw new BooksError("That statement line was not found, or it is already matched or ignored.");
     if (!ignore) {
       const uniq = [...new Set(ids)];
       const found = new Set((await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(inArray(schema.bookEntries.id, uniq))).map((r) => r.id));
