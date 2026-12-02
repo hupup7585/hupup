@@ -6,7 +6,7 @@ vi.mock("@/components/site/LegalPage", async () => { const { createElement } = a
 /* SMS Terms v3 (Abraham, Nov 9, 2026, message 3 of 3): the whole page, word for word; only the Privacy link is filled in. */
 const render = async () => {
   const { default: SmsTerms } = await import("@/app/sms-terms/page");
-  const html = renderToStaticMarkup(SmsTerms() as never);
+  const html = renderToStaticMarkup((await SmsTerms()) as never); // async since website plan item 69 (the Owner's text, if any)
   return html
     .replace(/<\/(p|h2)>/g, "\n")
     .replace(/<[^>]+>/g, "")

@@ -165,7 +165,10 @@ export async function undoAlertsAction() {
 /* Dates in texts and emails (new plan item 39) */
 export async function saveMessageDatesAction(f: FormData) {
   const v: Record<string, string> = {};
-  for (const m of MESSAGE_DATE_LIST) if (f.get(m.id) === "both") v[m.id] = "both";
+  for (const m of MESSAGE_DATE_LIST) {
+    const pick = f.get(m.id) === "both" ? "both" : "en";
+    if (pick !== m.def) v[m.id] = pick; // only what differs from today is saved
+  }
   await run("dates", "", async (u) => {
     const r = parseMessageDates(JSON.stringify(v));
     if (!r.ok) throw new ConfigError(r.error);

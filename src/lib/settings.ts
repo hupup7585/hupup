@@ -5,6 +5,8 @@ import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
+import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
+import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -354,6 +356,10 @@ export const SETTING_DEFAULTS = {
   holidayMutzeAloneDays: "1",
   /** Bug 2 (parked): how the days box above is used ("off" = not used, as today; draft until Abraham approves). */
   mutzeAloneDaysUse: "off",
+  /** Books audit (parked): a cancelled booking's invoice: "asToday" or "nothingOwed" (draft until Abraham approves). */
+  invoiceCancelledBooking: "asToday",
+  /** Books audit Dec 2, 2026: the payment terms new invoices start with (days; 0 = due now, as before). */
+  invoiceTermsDays: "0",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
   phonePayDeclineHangupSeconds: "6",
@@ -554,6 +560,19 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
+  hotlineVoice: "",
+  /** 9C item 30: the speaking speed for lines with no recording, 0.75 to 1.5; "1" = normal (today) */
+  hotlineVoiceRate: "1",
+  /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
+  phoneErrorLine: "tech_error",
+  phoneErrorAction: "hangup",
+  phoneUnknownStepLine: "went_wrong",
+  phoneUnknownStepAction: "menu",
+  /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
+  phoneCheckoutDirectionsOn: true,
+  phoneCheckoutBreakdownOn: true,
+  phoneAddressLookupOn: true,
   /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
   phoneWelcomeBackOn: true,
   phoneWelcomeBackCalls: "1",
@@ -590,6 +609,15 @@ export const SETTING_DEFAULTS = {
    * Patterns: an exact number, * for any digits (+1845*), ? for one digit (+1845555????), or "withheld".
    */
   blockedCallers: "",
+  /** 9C item 32 (Dec 2, 2026): caller IDs that count as withheld (one per line); defaults today's list (caller-filter.ts) */
+  phoneWithheldList: "anonymous\nrestricted\nunknown\nunavailable\nprivate\n+266696687\n+86282452253\n+8656696",
+  /** 9C item 32: what blocked callers get: busy (today), line (a recording slot, then hang up) or voicemail */
+  phoneBlockedAction: "busy",
+  phoneBlockedLine: "",
+  /** 9C item 27 (Dec 2, 2026): the keypad email endings, one per line (src/lib/email-endings.ts); used once the ending menu's words name them */
+  phoneEmailEndings: "gmail.com\noutlook.com\nyahoo.com\nicloud.com",
+  /** 9C item 26 (Dec 2, 2026): the zip menu's zips in key order (src/lib/zip-menu.ts); used once the menu's words name them */
+  phoneZipMenu: "10950\n10930\n10918\n10992\n10917\n10926",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.
@@ -669,6 +697,20 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
+   *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
+   *  effective date (empty = today's) and Terms on the live website (off, as today). */
+  siteHomeSections: HOME_SECTIONS_DEFAULT,
+  sitePages: "",
+  siteLogoUrl: "",
+  siteColors: COLORS_DEFAULT_TEXT,
+  legalPrivacyText: "",
+  legalPrivacyDate: "",
+  legalTermsText: "",
+  legalTermsDate: "",
+  legalSmsTermsText: "",
+  legalSmsTermsDate: "",
+  termsLiveOn: false,
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",

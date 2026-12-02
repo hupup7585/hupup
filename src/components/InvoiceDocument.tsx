@@ -1,6 +1,6 @@
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
-import { type DocKind, type docDetail } from "@/lib/invoices";
+import { CANCELLED_BADGE_DRAFT, type DocKind, type docDetail } from "@/lib/invoices";
 import { titleCase } from "@/lib/title-case";
 import { word } from "@/lib/customer-words";
 
@@ -56,7 +56,10 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         <div>
           <div className="flex items-center gap-3">
             {h1 ? <h1 className="text-2xl font-black tracking-wide">{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide">{titleCase(title)}</div>}
-            {doc.kind === "invoice" ? (
+            {doc.kind === "invoice" && d.cancelled ? (
+              // a cancelled booking (draft, shown only once Abraham approves; Books audit Dec 2, 2026)
+              <span className="rounded bg-[#6B7280] px-2 py-0.5 text-sm font-black text-white" data-invoice-badge="cancelled">{CANCELLED_BADGE_DRAFT}</span>
+            ) : doc.kind === "invoice" ? (
               <span className={`rounded px-2 py-0.5 text-sm font-black text-white ${paid ? "bg-[#13895C]" : "bg-[#C83A2F]"}`} data-invoice-badge={paid ? "paid" : "unpaid"}>{word(paid ? "invoice.badgePaid" : "invoice.badgeUnpaid")}</span>
             ) : (
               <span className="rounded-full bg-bg px-3 py-0.5 text-xs font-bold" data-invoice-status>{d.status}</span>

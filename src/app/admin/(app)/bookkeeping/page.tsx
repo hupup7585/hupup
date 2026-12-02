@@ -99,8 +99,9 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
-      {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} />}
+      {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
+      {tab === "settings" && <CancelledInvoice />}
     </div>
   );
 }
@@ -239,6 +240,7 @@ async function Income({ cats }: { cats: string[] }) {
 }
 
 async function Invoices({ today }: { today: string }) {
+  const settings = await getSettings(); // the Owner's default payment terms (Books audit Dec 2, 2026)
   const own = await ownMethodOptions(); // item 59 follow-up: the Owner's own payment methods (none set = none)
   // an invoice made from a booking takes what "Record a payment" on the order page takes: a record method the Owner
   // turned off there is not offered (nothing set = all offered, as before)
@@ -258,7 +260,7 @@ async function Invoices({ today }: { today: string }) {
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
           <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
           <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
-          <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} defaultValue={0} className="input w-24" /></Field>
+          <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input w-24" /></Field>
           <Save label="Make Draft" />
         </form>
       </Card>
@@ -271,7 +273,7 @@ async function Invoices({ today }: { today: string }) {
             <Field label="Phone"><input name="customerPhone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" /></Field>
             <Field label="Billing Address" wide><input name="billingAddress" className="input" /></Field>
             <Field label="Date"><input type="date" name="issueDate" defaultValue={today} className="input" /></Field>
-            <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} defaultValue={0} className="input" /></Field>
+            <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input" /></Field>
             <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
               <select name="relatedInvoiceId" className="input" defaultValue="">
@@ -846,7 +848,26 @@ async function RefundSwitches() {
   );
 }
 
-async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string }) {
+/** Books audit Dec 2, 2026 (parked, Abraham's open question): a cancelled booking's invoice. Owner only; a draft. */
+async function CancelledInvoice() {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (me?.role !== "owner") return null;
+  const v = String((await getSettings()).invoiceCancelledBooking ?? "asToday");
+  const { CANCELLED_INVOICE_APPROVED, CANCELLED_BADGE_DRAFT } = await import("@/lib/invoices");
+  return (
+    <Card title="A Cancelled Booking's Invoice (Owner)" note="Cancelling a booking does not void its invoice. This sets what the customer's invoice shows after that.">
+      <form action={A.saveCancelledInvoiceAction} className="space-y-3" data-cancelled-invoice>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="asToday" defaultChecked={v !== "nothingOwed"} /><span><b>As today</b>: the invoice keeps its balance due and the Unpaid badge.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="nothingOwed" defaultChecked={v === "nothingOwed"} /><span><b>Nothing more owed</b>: balance due $0.00 and a grey &ldquo;{CANCELLED_BADGE_DRAFT}&rdquo; badge.</span></label>
+        {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
+        <Save />
+      </form>
+    </Card>
+  );
+}
+
+async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
   return (
     <>
@@ -859,6 +880,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <Field label="Remind Me This Many Days Before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
             <Field label="Opening Cash Balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
             <Field label="Opening Balance Date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
+            <Field label="Payment Terms for New Invoices (Days)" hint="Days the customer has to pay. 0 = due now."><input name="invoiceTermsDays" type="number" min={0} max={365} defaultValue={termsDays} className="input" data-invoice-terms-days /></Field>
           </Grid>
           <Save />
         </form>

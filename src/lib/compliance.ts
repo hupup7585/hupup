@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
-import { inRecipientPromoHours } from "@/lib/area-code-tz";
+import { PROMO_HOURS, inRecipientPromoHours } from "@/lib/area-code-tz";
 import { PROMO_ENDING_V2, PROMO_OPENING, PROMO_PREFIX_V2 } from "@/lib/sms-consent-copy";
 import { sendEmail } from "@/lib/notify";
 import { sendMessage } from "@/lib/sms";
@@ -52,7 +52,8 @@ export function findComplianceIssues(input: { messages: Msg[]; consents: Consent
     if (m.kind === "marketing") {
       const c = latestBefore(phone, "marketing", sentAt);
       if (c?.action !== "opt_in") out.push({ check: "promo_without_consent", messageId: m.id, phone, at: m.createdAt, detail: "Promotional text sent without a promotional opt-in on record at that time." });
-      if (!inRecipientPromoHours(phone, sentAt, m.customerId ? tz.get(m.customerId) : null))
+      // audit (Dec 2, 2026): judged by the legal 8 AM - 9 PM window, not the Owner's narrower sending hours (which may have changed since)
+      if (!inRecipientPromoHours(phone, sentAt, m.customerId ? tz.get(m.customerId) : null, PROMO_HOURS))
         out.push({ check: "promo_quiet_hours", messageId: m.id, phone, at: m.createdAt, detail: "Promotional text sent outside 8 AM - 9 PM for the recipient." });
       if (!hasPromoOpening(m.body)) out.push({ check: "promo_missing_opening", messageId: m.id, phone, at: m.createdAt, detail: `Promotional text doesn't begin with "${PROMO_PREFIX_V2}" and end with "${PROMO_ENDING_V2}".` });
     }
