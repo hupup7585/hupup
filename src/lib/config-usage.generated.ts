@@ -139,6 +139,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts",
   "lib/pricing.ts"
  ],
+ "deliveryZoneList": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts",
+  "lib/delivery-zone-list.ts"
+ ],
+ "deliveryMapUrl": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
+ "zoneLineMeters": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
+ "deliveryCounties": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-areas.ts"
+ ],
  "deliveryFeeOutsideCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",

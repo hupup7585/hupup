@@ -53,6 +53,13 @@ export const SETTING_DEFAULTS = {
    *  value). While the setting still equals it, the whole recording plays; filled in automatically */
   recordingValues: "{}",
   deliveryFeeAreaCents: "1500",
+  /** New plan item 57 (Dec 2, 2026), Delivery settings: zones on or off, their order and prices (JSON,
+   *  src/lib/delivery-zone-list.ts); the map link (empty = today's map); how close to a zone line counts as on it
+   *  (meters); the counties served outside every zone (Census codes, empty = Orange County, NY only). Empty = today. */
+  deliveryZoneList: "",
+  deliveryMapUrl: "",
+  zoneLineMeters: "10",
+  deliveryCounties: "",
   /** Anywhere else in Orange County (outside every colored area on the map), Owner-editable (Abraham, Nov 17, 2026). */
   deliveryFeeOutsideCents: "2000",
   /**

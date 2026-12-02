@@ -1,5 +1,6 @@
 import { db, schema } from "@/lib/db";
 import { eq } from "drizzle-orm";
+import { applyZoneList, countiesOf, countyCodeOf, lineMetersOf, mapKmlUrl } from "@/lib/delivery-zone-list";
 
 /**
  * Delivery fees by map area (Abraham, Nov 15, 2026). The source is his Google My Maps "Price list"; the live site
@@ -11,7 +12,7 @@ import { eq } from "drizzle-orm";
 export const DELIVERY_MAP_KML = "https://www.google.com/maps/d/kml?mid=1Wuj9Q746oXbWSeTPs0nO7yVpJ0En6N8&forcekml=1";
 
 export type Ring = [number, number][]; // [longitude, latitude]
-export type DeliveryArea = { id: string; mapName: string; name: string; priceCents: number | null; polygons: Ring[] };
+export type DeliveryArea = { id: string; mapName: string; name: string; priceCents: number | null; polygons: Ring[]; /** new plan item 57: the prices this zone uses (set on Delivery settings); none = by its map name */ group?: "kj" | "out" };
 
 const text = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 
@@ -70,7 +71,7 @@ function metersToEdge([x, y]: [number, number], ring: Ring): number {
 export const ON_LINE_METERS = 10;
 
 /** Is this the KJ line (the map's "Local" shape)? */
-export const isLocalArea = (a: DeliveryArea) => /^\s*local\s*$/i.test(a.mapName.replace(/\$\s*\d+(\.\d+)?/g, "").replace(/[^a-z\s]/gi, " "));
+export const isLocalArea = (a: DeliveryArea) => (a.group ? a.group === "kj" : /^\s*local\s*$/i.test(a.mapName.replace(/\$\s*\d+(\.\d+)?/g, "").replace(/[^a-z\s]/gi, " ")));
 
 /**
  * Delivery prices (Abraham, Nov 15, 2026), one rule, from the house's spot only (never the map's price labels):
@@ -109,13 +110,13 @@ export function zoneFee(kind: "local" | "area" | "outside", s: ZonePrices = {}, 
 export const zoneKind = (a: DeliveryArea | null): "local" | "area" | "outside" => (!a ? "outside" : isLocalArea(a) ? "local" : "area");
 
 /** The zones a house is in or on the line of. */
-export function areasAt(lng: number, lat: number, areas: DeliveryArea[]): DeliveryArea[] {
-  return areas.filter((a) => a.polygons.some((r) => inRing([lng, lat], r) || metersToEdge([lng, lat], r) <= ON_LINE_METERS));
+export function areasAt(lng: number, lat: number, areas: DeliveryArea[], meters: number = ON_LINE_METERS): DeliveryArea[] {
+  return areas.filter((a) => a.polygons.some((r) => inRing([lng, lat], r) || metersToEdge([lng, lat], r) <= meters));
 }
 
 /** The zone that sets the price: the KJ line wins when the house is in it or on its line. */
-export function areaAt(lng: number, lat: number, areas: DeliveryArea[]): DeliveryArea | null {
-  const hits = areasAt(lng, lat, areas);
+export function areaAt(lng: number, lat: number, areas: DeliveryArea[], meters: number = ON_LINE_METERS): DeliveryArea | null {
+  const hits = areasAt(lng, lat, areas, meters);
   return hits.find(isLocalArea) ?? hits[0] ?? null;
 }
 
@@ -175,7 +176,7 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
       const loc = hit?.geometry?.location;
       if (!loc) return { found: null, answered: false };
       const comp = (t: string) => hit?.address_components?.find((c) => c.types.includes(t))?.long_name ?? "";
-      const county = comp("administrative_area_level_2") ? (/orange/i.test(comp("administrative_area_level_2")) && /new york/i.test(comp("administrative_area_level_1")) ? ORANGE_COUNTY_NY : "other") : null;
+      const county = comp("administrative_area_level_2") ? countyCodeOf(comp("administrative_area_level_2"), comp("administrative_area_level_1")) : null;
       return { found: { lng: loc.lng, lat: loc.lat, source: "google", county }, answered: true };
     } catch {
       return { found: null, answered: false };
@@ -203,7 +204,7 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
       const j = (await r.json()) as { lat?: string; lon?: string; address?: { county?: string; state?: string } }[];
       if (!Array.isArray(j)) return { found: null, answered: false };
       const a = j[0];
-      const county = a?.address?.county ? (/orange/i.test(a.address.county) && /new york/i.test(a.address.state ?? "") ? ORANGE_COUNTY_NY : "other") : null;
+      const county = a?.address?.county ? countyCodeOf(a.address.county, a.address.state ?? "") : null;
       return { found: a?.lat && a?.lon ? { lng: Number(a.lon), lat: Number(a.lat), source: "openstreetmap", county } : null, answered: true };
     } catch {
       return { found: null, answered: false };
@@ -295,9 +296,10 @@ export function mergeAreas(fromMap: DeliveryArea[], old: DeliveryArea[]): Delive
 
 export async function reloadDeliveryMap(fetcher: typeof fetch = fetch): Promise<{ ok: boolean; message: string; areas?: DeliveryArea[] }> {
   const { getSettings, saveSetting } = await import("@/lib/settings");
+  const url = mapKmlUrl((await getSettings()).deliveryMapUrl, DELIVERY_MAP_KML);
   let kml = "";
   try {
-    const r = await fetcher(DELIVERY_MAP_KML, { signal: AbortSignal.timeout(15000) });
+    const r = await fetcher(url, { signal: AbortSignal.timeout(15000) });
     kml = r.ok ? await r.text() : "";
   } catch {
     kml = "";
@@ -357,7 +359,8 @@ export type DeliveryQuote = { ok: true; zone: string; feeCents: number; kind?: "
  */
 export async function deliveryQuote(address: string | null | undefined, s: ZonePrices & { deliveryAreas: string; zoneKjPlaces: string; zoneAreaPlaces: string; deliveryFeeKjCents: string; deliveryFeeAreaCents: string; localStreets?: string }, fetcher: typeof fetch = fetch, now: Date | string = new Date()): Promise<DeliveryQuote> {
   if (!address?.trim()) return { ok: false, reason: "no_address" };
-  const areas = savedAreas(s.deliveryAreas);
+  const extra = s as { deliveryZoneList?: unknown; zoneLineMeters?: unknown; deliveryCounties?: unknown };
+  const areas = applyZoneList(savedAreas(s.deliveryAreas), extra.deliveryZoneList);
   if (!areas.length) {
     const { deliveryZone } = await import("@/lib/pricing");
     const z = deliveryZone(address, s);
@@ -383,11 +386,12 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
     const t = fallbackQuote(address, s, now);
     return t ?? { ok: false, reason: "not_found" };
   }
-  const a = areaAt(at.lng, at.lat, areas);
-  // Outside every colored area: Orange County, NY only (Abraham, Nov 17, 2026)
+  const a = areaAt(at.lng, at.lat, areas, lineMetersOf(extra.zoneLineMeters));
+  // Outside every colored area: Orange County, NY only (Abraham, Nov 17, 2026); since new plan item 57 the counties set
+  // on Delivery settings (empty = Orange County, NY only)
   if (!a) {
     const county = at.county ?? (await countyAt(at.lng, at.lat, fetcher));
-    if (county && county !== ORANGE_COUNTY_NY) return { ok: false, reason: "outside" };
+    if (county && !countiesOf(extra.deliveryCounties).includes(county)) return { ok: false, reason: "outside" };
   }
   return { ok: true, zone: a ? a.name : "Anywhere else in Orange County", feeCents: priceFor(a, s, now), kind: zoneKind(a), source: at.source };
 }

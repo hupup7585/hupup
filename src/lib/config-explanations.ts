@@ -305,6 +305,10 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New orders use the new fee. Orders already placed keep the fee they were given. Sales tax is worked out on the fee too.",
     askAccountant: true,
   },
+  deliveryZoneList: { what: "The delivery zones from the Google map as a list: each one on or off (off = kept, but not used), the order (when a house is in two zones, the one with the Kiryas Joel prices wins, then the higher one on the list), and whether it uses the Kiryas Joel prices or the outside Kiryas Joel prices.", where: "Delivery settings > Delivery Prices by Map Area.", ifChanged: "The next price quoted (phone, website, New booking) follows the new list. Orders already made keep their price." },
+  deliveryMapUrl: { what: "The Google My Maps map the zone shapes come from. Empty = today's map.", where: "Delivery settings > Map, Line and Counties.", ifChanged: "The next Reload the map reads the new map. Your names, order and prices are kept for zones with the same name." },
+  zoneLineMeters: { what: "A house within this many meters of a zone line counts as on the line and gets the lower price. Today: 10.", where: "Delivery settings > Map, Line and Counties.", ifChanged: "Houses near a line are priced the new way from the next quote." },
+  deliveryCounties: { what: "Outside every zone, we deliver only to houses in these counties. Empty = Orange County, NY only (today).", where: "Delivery settings > Map, Line and Counties.", ifChanged: "A house outside every zone in a county not on the list is told we do not deliver there." },
   deliveryFeeAreaCents: {
     what: "The delivery fee for the nearby towns (for example Monroe and Highland Mills), in cents. 1500 means $15.00.",
     where: "Customers booking an address in a nearby town: phone order total, payment link, receipt and New booking.",
