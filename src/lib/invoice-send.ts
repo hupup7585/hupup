@@ -44,7 +44,9 @@ async function invoiceForOrder(orderId: number, userId: number | null) {
     const { bookAudit } = await import("@/lib/books");
     await bookAudit(userId, "invoice_voided", "book_invoice", last.id, { reason: "Replaced by a newer invoice: the order changed", orderId });
   }
-  const doc = await docFromBooking(orderId, "invoice", userId);
+  // Books audit Dec 2, 2026: the Owner's default payment terms (Bookkeeping > Settings; 0 = due now, as before)
+  const { getSettings } = await import("@/lib/settings");
+  const doc = await docFromBooking(orderId, "invoice", userId, Number((await getSettings()).invoiceTermsDays) || 0);
   await issueDoc(doc.id, userId);
   return doc;
 }

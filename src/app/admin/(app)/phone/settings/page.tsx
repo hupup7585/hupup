@@ -11,34 +11,55 @@ import { trustedMsg } from "@/lib/url-message";
 import BlockingForm from "../../settings/BlockingForm";
 import RecordingForm from "../../settings/RecordingForm";
 import TextingForm from "../../settings/TextingForm";
-import { PROMPTS } from "@/lib/ivr/prompts";
+import { PROMPTS, loadPromptOverrides } from "@/lib/ivr/prompts";
+import { ENDINGS_MAX, endingKeys, endingMenuHeard, endingMenuWords } from "@/lib/email-endings";
+import { saveEmailEndingsAction, undoEmailEndingsAction } from "./endings-actions";
+import { zipMenuHeard, zipMenuKeys, zipMenuWords, zipTown } from "@/lib/zip-menu";
+import { ZIP_CODES } from "@/lib/streets";
 import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
-import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
+import { saveStreetMatchesAction, saveZipMenuAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
+import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
+import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
+import { saveErrorStepsAction, undoErrorStepsAction } from "./error-actions";
+import { saveBlockedCallersAction, undoBlockedCallersAction } from "./withheld-actions";
+import { blockedCallerRule, withheldWords } from "@/lib/ivr/caller-filter";
+import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-steps";
+import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
+import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
-import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
+import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);
+  const errorMsg = trustedMsg((await searchParams)?.em, (await searchParams)?.ems);
+  const blockedMsg = trustedMsg((await searchParams)?.km, (await searchParams)?.kms);
+  const endingsMsg = trustedMsg((await searchParams)?.xm, (await searchParams)?.xms);
+  const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
+  const balloonProducts = await balloonCategoryProducts().catch(() => []);
+  const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
+  const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
@@ -115,31 +136,33 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           </div>
         </div>
       </section>
-      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): the recorded jumping balloons, their order on the phone and which are read */}
+      {/* New plan 9C item 22 and Hotline item 47 (Abraham, Dec 2, 2026): the jumping balloons on the phone, from Catalog */}
       {(() => {
         const list = parseBalloonList(settings.phoneBalloonList);
-        const menu = balloonMenu(settings as Record<string, unknown>);
-        const place = (n: string) => [...list.order, ...BALLOON_MENU.map((b) => b.number).filter((x) => !list.order.includes(x))].indexOf(n) + 1;
-        const rows = [...BALLOON_MENU].sort((a, b) => place(a.number) - place(b.number));
+        const slots = balloonSlots(settings as Record<string, unknown>, balloonProducts);
         return (
           <section className="card mb-6 p-5" id="balloons" data-balloon-list>
             <h2 className="mb-1 text-lg font-extrabold">Jumping Balloons on the Phone</h2>
             <p className="mb-3 text-sm text-muted">
-              The order of the 12 recorded balloons on the phone list and which of them are read. Each balloon keeps its own recorded name and item number; its key
-              is its place in the order. A balloon that is off is not read and its key does nothing. Default: the list as recorded (Soft Hop is key 1). Balloons added
-              in Catalog come after these (keys 13 and on). A balloon switched off in Catalog is not read either.
+              Every jumping balloon in <Link className="font-semibold text-navy underline" href="/admin/catalog">Catalog</Link> is on the phone list: add, remove or switch one
+              off there. Here: their order and which of them are read. The key is the place in the order. A balloon that is off here or no longer in Catalog is
+              not read, and the keys after it stay. The 12 recorded balloons at keys 1 to 12 play their recorded name, item number and key; any other balloon is
+              said by the hotline voice in the same words (&ldquo;For the Castle, press 13.&rdquo;). Default: today&apos;s list (Soft Hop is key 1 to Bounce Blast key 12,
+              then balloons added in Catalog in Catalog order).
             </p>
             {balloonMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{balloonMsg}</p>}
             <form action={saveBalloonListAction} className="grid gap-2 text-sm">
-              {rows.map((b) => (
-                <div key={b.number} className="flex flex-wrap items-center gap-3">
+              {slots.map((x) => (
+                <div key={x.id} className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2">
                     <span className="font-semibold">Place</span>
-                    <input name={`pos-${b.number}`} type="number" min={1} max={BALLOON_MENU.length} defaultValue={place(b.number)} className="input w-20" aria-label={`Place of ${b.name}`} />
+                    <input name={`pos-${x.id}`} type="number" min={1} max={slots.length} defaultValue={x.key} className="input w-20" aria-label={`Place of ${x.name}`} />
                   </label>
-                  <Segmented name={`on-${b.number}`} defaultOn={!list.off.includes(b.number)} ariaLabel={`${b.name} on the phone`} />
+                  <Segmented name={`on-${x.id}`} defaultOn={!list.off.includes(x.id)} ariaLabel={`${x.name} on the phone`} />
                   <span>
-                    {b.name} (item {b.number}){menu.find((m) => m.number === b.number) ? `: key ${menu.find((m) => m.number === b.number)!.key}` : ": off"}
+                    {x.name}
+                    {x.number ? ` (item ${x.number})` : " (added in Catalog)"}
+                    {x.productId === null ? ": not in Catalog" : x.off ? ": off" : `: key ${x.key}${slotRecorded(x) ? ", recorded" : ", hotline voice"}`}
                   </span>
                 </div>
               ))}
@@ -153,6 +176,146 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       })()}
       {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
       {/* New plan 9C item 23 (Abraham, Dec 2, 2026): key 2 and key 6 recordings per attraction type */}
+      {/* New plan 9C item 30 (Abraham, Dec 2, 2026): the hotline voice for lines with no recording */}
+      <section className="card mb-6 p-5" id="hotline-voice" data-hotline-voice>
+        <h2 className="mb-1 text-lg font-extrabold">Hotline Voice</h2>
+        <p className="mb-3 text-sm text-muted">
+          The computer voice for every line that has no recording yet. Recorded lines keep their recordings (made in Puck). Only voices Twilio accepts are offered,
+          the same kind as Puck. Listen to samples on <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>. Now:{" "}
+          <b>{(settings.hotlineVoice ? safeVoice(String(settings.hotlineVoice)) : config.voice()).replace(/^Google\.en-US-Chirp3-HD-/, "").replace(/^Google\./, "")}</b>.
+        </p>
+        {voiceMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{voiceMsg}</p>}
+        <form action={saveHotlineVoiceAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Voice</span>
+            <select name="hotlineVoice" defaultValue={String(settings.hotlineVoice ?? "")} className="input w-72">
+              <option value="">Today&apos;s Voice (Default)</option>
+              {TWILIO_CHIRP3_HD.map((n) => <option key={n} value={`Google.en-US-Chirp3-HD-${n}`}>{n}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="font-semibold">Speed</span>
+            <input name="hotlineVoiceRate" type="number" min={0.75} max={1.5} step={0.05} defaultValue={String(settings.hotlineVoiceRate ?? "1")} className="input w-28" />
+            <span className="text-xs text-muted">From 0.75 (slower) to 1.5 (faster). Default 1: normal, as today. Household names keep their own speed (Speed for Spoken Names).</span>
+          </label>
+          <p className="text-xs text-muted">
+            A separate voice for names and the live parts made by Google (switched off; it costs money): <span className="font-semibold text-coral">Needs Claude to Connect</span>.
+          </p>
+          <button className="btn-dark w-fit">Save Voice</button>
+        </form>
+        <form action={undoHotlineVoiceAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the hotline voice?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 27 (Abraham, Dec 2, 2026): the keypad email endings (catalog by email) */}
+      <section className="card mb-6 p-5" id="email-endings" data-email-endings>
+        <h2 className="mb-1 text-lg font-extrabold">Email Endings on the Keypad</h2>
+        <p className="mb-3 text-sm text-muted">
+          Main-menu key 8, catalog by email: the first ending is key 1 and so on; the next key types another ending. The ending menu is one line (catalog_ending in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>) that says each ending and its key, so a changed list is
+          used only once that line&apos;s approved words (or its recording&apos;s words) name exactly these endings and keys. Until then today&apos;s keys stay.
+        </p>
+        {endingsMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{endingsMsg}</p>}
+        <p className="mb-3 text-sm" data-endings-status>
+          {endingsNow.live ? (
+            <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+          ) : (
+            <>
+              <span className="font-semibold text-coral">Waiting for Abraham:</span> the ending menu does not say this list yet. Suggested words for catalog_ending:{" "}
+              <i>{endingMenuWords(endingsNow.list)}</i>
+            </>
+          )}
+        </p>
+        <form action={saveEmailEndingsAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Endings, in Key Order</span>
+            <textarea name="phoneEmailEndings" rows={5} defaultValue={endingsNow.list.join("\n")} className="input w-72 font-mono" />
+            <span className="text-xs text-muted">One per line, up to {ENDINGS_MAX}. Default: gmail.com, outlook.com, yahoo.com, icloud.com.</span>
+          </label>
+          <button className="btn-dark w-fit">Save Endings</button>
+        </form>
+        <form action={undoEmailEndingsAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the email endings?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 31 (Abraham, Dec 2, 2026): what the phone does on a system error */}
+      {(() => {
+        const e = errorSteps(settings as Record<string, unknown>);
+        const rows = [
+          ["phoneErrorLine", "phoneErrorAction", e.line, e.action, "A Step Fails (Server or Database Problem)", "tech_error", "Hang Up", "Default: tech_error, the goodbye lines, then hang up."],
+          ["phoneUnknownStepLine", "phoneUnknownStepAction", e.unknownLine, e.unknownAction, "An Unknown Step (an Old Link)", "went_wrong", "Main Menu", "Default: went_wrong, then the main menu."],
+        ] as const;
+        return (
+          <section className="card mb-6 p-5" id="errors" data-error-steps>
+            <h2 className="mb-1 text-lg font-extrabold">Errors</h2>
+            <p className="mb-3 text-sm text-muted">
+              What a caller hears and where the call goes when something fails on our side. The line is a recording slot from{" "}
+              <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved; pick one whose words fit
+              the place it goes (tech_error asks the caller to call back later). If the place it goes fails again in the same call, the call ends with the line and the goodbye.
+            </p>
+            {errorMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{errorMsg}</p>}
+            <form action={saveErrorStepsAction} className="grid gap-3 text-sm">
+              {rows.map(([lk, ak, line, action, label, dLine, dAction, help]) => (
+                <fieldset key={lk} className="grid gap-2 sm:grid-cols-2">
+                  <legend className="font-extrabold">{label}</legend>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Line</span>
+                    <input name={lk} defaultValue={line} placeholder={dLine} className="input font-mono" />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Then</span>
+                    <select name={ak} defaultValue={action} className="input">
+                      {ERROR_ACTIONS.map((a) => <option key={a} value={a}>{ERROR_ACTION_LABELS[a]}{ERROR_ACTION_LABELS[a] === dAction ? " (Default)" : ""}</option>)}
+                    </select>
+                  </label>
+                  <span className="text-xs text-muted sm:col-span-2">{help}</span>
+                </fieldset>
+              ))}
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoErrorStepsAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to errors?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
+      {/* New plan 9C item 25 (Abraham, Dec 2, 2026): checkout steps on the phone */}
+      {(() => {
+        const c = checkoutSteps(settings as Record<string, unknown>);
+        const rows = [
+          ["phoneCheckoutDirectionsOn", c.directions, "Delivery Instructions Question (Box 34)", "Off: skipped, as when no key is pressed. While box 34 offers the Setup service it always plays."],
+          ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without the breakdown that follows it."],
+          ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
+        ] as const;
+        return (
+          <section className="card mb-6 p-5" id="checkout-steps" data-checkout-steps>
+            <h2 className="mb-1 text-lg font-extrabold">Checkout Steps on the Phone</h2>
+            <p className="mb-3 text-sm text-muted">Steps that can be switched off. Every one is on by default, as today.</p>
+            {checkoutMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{checkoutMsg}</p>}
+            <form action={saveCheckoutStepsAction} className="grid gap-3 text-sm">
+              {rows.map(([k, now, label, help]) => (
+                <div key={k} className="flex items-start gap-2">
+                  <Segmented name={k} defaultOn={now} ariaLabel={label} />
+                  <span>
+                    <span className="font-semibold">{label}</span>
+                    <span className="block text-xs text-muted">{help}</span>
+                  </span>
+                </div>
+              ))}
+              <button className="btn-dark w-fit">Save Checkout Steps</button>
+            </form>
+            <form action={undoCheckoutStepsAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to the checkout steps?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+            <div className="mt-3 grid gap-1 text-xs text-muted" data-checkout-locked>
+              <p><b>Kept as they are:</b> the tax note, the name, the address and its read-back, the delivery price, the totals, the Terms, the texting number and consent, the payment and the goodbye. The order needs them, and the Terms, texting consent, tax and prices follow the law and the price rules.</p>
+              <p><b>The confirmation and receipt offer after payment (Line 5):</b> kept: it tells the caller how they get their confirmation.</p>
+              <p><b>The unit question required or not:</b> kept as today (asked when the directory shows units; &ldquo;no unit&rdquo; flags the order for staff).</p>
+              <p><b>The order of the steps:</b> <span className="font-semibold text-coral">Needs Claude to Connect</span>. Each step&apos;s star and recordings lead to the step before it.</p>
+            </div>
+          </section>
+        );
+      })()}
       {/* New plan 9C item 28 (Abraham, Dec 2, 2026): welcome back (an unfinished cart from an earlier call) */}
       {(() => {
         const w = welcomeBack(settings as Record<string, unknown>);
@@ -224,9 +387,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>
         <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
         <p className="mb-3 text-sm text-muted">
-          The zip menu (Monroe, Highland Mills, Chester, Washingtonville, Central Valley, Harriman, 7 for another zip) is one recording that says each town and
-          its key, so its towns and their order change only with a new recording approved by Abraham. The keypad street search compares the first four letters,
-          as its line says.
+          The keypad street search compares the first four letters, as its line says.
         </p>
         {streetMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{streetMsg}</p>}
         <form action={saveStreetMatchesAction} className="grid gap-2 text-sm">
@@ -239,6 +400,36 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoStreetMatchesAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the most streets read?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* New plan 9C item 26: the zip menu's towns */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="zip-menu">Zip Menu Towns</h3>
+        <p className="mb-2 text-sm text-muted">
+          The first zip is key 1 and so on; the next key types another zip. The zip menu is one line (addr_zip in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>) that says each town, its zip and its key, so a changed
+          list is used only once that line&apos;s approved words (or its recording&apos;s words) name exactly this list. Until then today&apos;s keys stay. Only zip codes
+          with a street list: {ZIP_CODES.map((z) => `${zipTown(z)} ${z}`).join(", ")}. Another zip code needs its street list first:{" "}
+          <span className="font-semibold text-coral">Needs Claude to Connect</span>.
+        </p>
+        <p className="mb-2 text-sm" data-zip-status>
+          {zipNow.live ? (
+            <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+          ) : (
+            <>
+              <span className="font-semibold text-coral">Waiting for Abraham:</span> the zip menu does not say this list yet. Suggested words for addr_zip:{" "}
+              <i>{zipMenuWords(zipNow.list)}</i>
+            </>
+          )}
+        </p>
+        <form action={saveZipMenuAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Zip Codes, in Key Order</span>
+            <textarea name="phoneZipMenu" rows={6} defaultValue={zipNow.list.join("\n")} className="input w-40 font-mono" />
+            <span className="text-xs text-muted">One per line. Default: 10950, 10930, 10918, 10992, 10917, 10926.</span>
+          </label>
+          <button className="btn-dark w-fit">Save Zip Menu</button>
+        </form>
+        <form action={undoZipMenuAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the zip menu?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="texting">
@@ -278,12 +469,52 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         <h2 className="mb-3 text-lg font-extrabold">Caller Blocking</h2>
         <BlockingForm initial={settings.blockedCallers} />
       </section>
+      {/* New plan 9C item 32 (Abraham, Dec 2, 2026): withheld caller IDs and what blocked callers get */}
+      {(() => {
+        const r = blockedCallerRule(settings as Record<string, unknown>);
+        return (
+          <section className="card mb-6 p-5" id="blocked-callers" data-blocked-callers>
+            <h2 className="mb-1 text-lg font-extrabold">Blocked and Withheld Callers</h2>
+            <p className="mb-3 text-sm text-muted">
+              A withheld line in the block list above blocks every caller whose caller ID is on this list. A blank caller ID always counts as withheld.
+            </p>
+            {blockedMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{blockedMsg}</p>}
+            <form action={saveBlockedCallersAction} className="grid gap-3 text-sm">
+              <label className="grid gap-1">
+                <span className="font-semibold">Withheld Caller IDs</span>
+                <textarea name="phoneWithheldList" rows={6} defaultValue={withheldWords(settings as Record<string, unknown>).join("\n")} className="input w-72 font-mono" />
+                <span className="text-xs text-muted">One per line: a word Twilio sends for a hidden number, or a number that stands for one. Default: anonymous, restricted, unknown, unavailable, private and 3 spam numbers.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">What Blocked Callers Get</span>
+                <select name="phoneBlockedAction" defaultValue={r.action} className="input w-72">
+                  <option value="busy">Busy Signal (Default)</option>
+                  <option value="line">A Line, Then the End of the Call</option>
+                  <option value="voicemail">Voicemail</option>
+                </select>
+                <span className="text-xs text-muted">A busy signal never answers the call. A line and the voicemail answer it.</span>
+              </label>
+              <label className="grid gap-1">
+                <span className="font-semibold">Line for Blocked Callers</span>
+                <input name="phoneBlockedLine" defaultValue={r.line} placeholder="recording slot" className="input w-72 font-mono" />
+                <span className="text-xs text-muted">
+                  A recording slot from <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved. Used only with a line.
+                </span>
+              </label>
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoBlockedCallersAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to blocked and withheld callers?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <details className="card p-5" data-developer-notes>
         <summary className="cursor-pointer font-bold">Developer Notes: Twilio Phone Number Setup</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">
           <li>Voice → “A call comes in”: <b>Webhook</b>, <code className="rounded bg-bg px-1">{base}/api/voice/incoming</code>, HTTP POST</li>
           <li>Voice → “Call status changes”: <code className="rounded bg-bg px-1">{base}/api/voice/status</code> (releases cart holds when callers hang up)</li>
-          <li>Hotline voice: <b>{config.voice()}</b> (change with IVR_VOICE)</li>
+          <li>Hotline voice: <b>{settings.hotlineVoice ? safeVoice(String(settings.hotlineVoice)) : config.voice()}</b> (Hotline Voice above; blank uses IVR_VOICE)</li>
           <li>“Press 0” rings: <b>{routeSummary(routeTargets(settings), settings.operatorMode)}</b> (edit above)</li>
         </ol>
       </details>

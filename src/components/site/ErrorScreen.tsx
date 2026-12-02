@@ -11,12 +11,14 @@ import SiteFooterView from "./SiteFooterView";
  * button back to the homepage. Built only from fixed content (no database), so it shows even when the database is
  * down. No error codes or technical words.
  */
-export default function ErrorScreen() {
+export default function ErrorScreen({ contact }: { contact?: { phoneDisplay: string; phoneE164: string; email: string } } = {}) {
+  // Website plan item 68: page not found passes the website's phone and email (Admin); a crash (error.tsx, in the
+  // browser, maybe with the database down) keeps the hotline number and public email
   const c = {
     logoUrl: null,
-    phoneDisplay: config.hotlineDisplay,
-    phoneE164: config.hotlineE164,
-    email: publicEmail({ VERCEL_ENV: process.env.HUP_SITE_ENV }),
+    phoneDisplay: contact?.phoneDisplay ?? config.hotlineDisplay,
+    phoneE164: contact?.phoneE164 ?? config.hotlineE164,
+    email: contact?.email ?? publicEmail({ VERCEL_ENV: process.env.HUP_SITE_ENV }),
     categories: DEFAULT_CATEGORIES.map((x) => ({ ...x, slug: slugify(x.name) })),
   };
   const termsLink = process.env.HUP_SITE_ENV !== "production" || TERMS_EFFECTIVE_DATE !== "draft";
@@ -28,8 +30,8 @@ export default function ErrorScreen() {
           <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl">{ERROR_PAGE_HEADING}</h1>
           <p className="mx-auto mt-5 max-w-md font-sans text-lg leading-relaxed text-hu-deep/85 sm:text-xl" data-error-text>
             {ERROR_PAGE_LINE_BEFORE_PHONE}{" "}
-            <a href={`tel:${ERROR_PAGE_PHONE_TEL}`} className="whitespace-nowrap font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 hover:decoration-hu-deep" data-error-phone>
-              {ERROR_PAGE_PHONE}
+            <a href={`tel:${contact ? c.phoneE164 : ERROR_PAGE_PHONE_TEL}`} className="whitespace-nowrap font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 hover:decoration-hu-deep" data-error-phone>
+              {contact ? c.phoneDisplay : ERROR_PAGE_PHONE}
             </a>
             . {ERROR_PAGE_LINE_AFTER_PHONE}
           </p>

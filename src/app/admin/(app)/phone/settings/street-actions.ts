@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { saveSetting } from "@/lib/settings";
+import { getSettings, saveSetting } from "@/lib/settings";
+import { ZIP_CODES } from "@/lib/streets";
 import { msgQuery } from "@/lib/url-message";
 import { undoLastSettingsChange } from "@/lib/undo-settings";
 
@@ -23,6 +24,27 @@ export async function saveStreetMatchesAction(form: FormData) {
 export async function undoStreetMatchesAction() {
   const owner = await requireOwner();
   const r = await undoLastSettingsChange(["phoneStreetMatchesMax"], owner.userId, "Phone settings: address steps");
+  revalidatePath("/admin/phone/settings");
+  back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
+}
+
+/* New plan 9C item 26: the zip menu's towns (remove, reorder; only zips with a street list). Used on the phone once the
+   zip menu's words name the list. */
+export async function saveZipMenuAction(form: FormData) {
+  const owner = await requireOwner();
+  const list = [...new Set(String(form.get("phoneZipMenu") ?? "").split(/[\s,]+/).filter(Boolean))];
+  if (!list.length) back("Not saved: add at least one zip code.");
+  for (const z of list) if (!ZIP_CODES.includes(z)) back(`Not saved: ${z} has no street list on the phone yet (zip codes: ${ZIP_CODES.join(", ")}).`);
+  const next = list.join("\n");
+  if (String((await getSettings()).phoneZipMenu) === next) back("Nothing changed.");
+  await saveSetting("phoneZipMenu", next, owner.userId, "Phone settings: zip menu");
+  revalidatePath("/admin/phone/settings");
+  back("Saved.");
+}
+
+export async function undoZipMenuAction() {
+  const owner = await requireOwner();
+  const r = await undoLastSettingsChange(["phoneZipMenu"], owner.userId, "Phone settings: zip menu");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
 }

@@ -13,7 +13,7 @@ describe("public website uses the real site address, never a vercel.app one (ite
   it("sitemap and robots point at hupupattractions.com on the live site even when PUBLIC_BASE_URL is a vercel.app address", async () => {
     process.env = { ...saved, VERCEL_ENV: "production", PUBLIC_BASE_URL: "https://hupup.vercel.app" };
     delete process.env.PUBLIC_SITE_URL;
-    const sitemap = (await import("@/app/sitemap")).default();
+    const sitemap = await (await import("@/app/sitemap")).default(); // async since website plan item 67 (the Owner's pages)
     expect(sitemap.length).toBeGreaterThan(0);
     for (const e of sitemap) expect(e.url.startsWith("https://hupupattractions.com")).toBe(true);
     const robots = (await import("@/app/robots")).default();
@@ -22,7 +22,7 @@ describe("public website uses the real site address, never a vercel.app one (ite
 
   it("previews still have no sitemap and block crawling", async () => {
     process.env = { ...saved, VERCEL_ENV: "preview" };
-    expect((await import("@/app/sitemap")).default()).toEqual([]);
+    expect(await (await import("@/app/sitemap")).default()).toEqual([]);
     expect((await import("@/app/robots")).default().rules).toEqual([{ userAgent: "*", disallow: "/" }]);
   });
 

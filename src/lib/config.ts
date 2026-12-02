@@ -10,7 +10,7 @@ export const DEFAULT_VOICE = "Google.en-US-Chirp3-HD-Puck"; // Abraham, Nov 15, 
  * dropped. Only voices Twilio is known to accept are ever used; anything else falls back to Puck, so a wrong voice
  * setting can never hang up a caller.
  */
-const TWILIO_CHIRP3_HD = ["Aoede", "Charon", "Fenrir", "Kore", "Leda", "Orus", "Puck", "Zephyr"];
+export const TWILIO_CHIRP3_HD = ["Aoede", "Charon", "Fenrir", "Kore", "Leda", "Orus", "Puck", "Zephyr"];
 export function safeVoice(v: string | undefined | null): string {
   const name = (v ?? "").trim();
   const ok =

@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     openGraph: {
       title: "Hup Up Attractions | Bounce House, Laser Tag & Paddle Boat Rentals",
-      description: "Friendly party rentals for birthdays, schools and celebrations in Kiryas Joel and Orange County, NY. Call (845) 777-7585 to book.",
+      description: `Friendly party rentals for birthdays, schools and celebrations in Kiryas Joel and Orange County, NY. Call ${(await (await import("@/lib/site-content")).websiteContact()).phoneDisplay} to book.`, // the website's phone (Admin, item 68)
       type: "website",
       siteName: "Hup Up Attractions",
     },
@@ -58,11 +58,11 @@ export default async function Home() {
     name: "Hup Up Attractions",
     description:
       "Jumping Balloon (bounce house) rental in Kiryas Joel, plus laser tag, inflatable maze and paddle boat rentals for birthday parties, schools and celebrations across Orange County, NY. Reservations by phone; delivery available for an additional fee.",
-    telephone: "+1-845-777-7585",
+    telephone: c.phoneE164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3"), // the website's phone (Admin, item 68)
     email: c.email,
     url: config.siteUrl(),
     logo: c.logoUrl || `${config.siteUrl()}/brand/hupup-logo-320.png`, // deep check 08:58 D27: the site logo (site.logoUrl is never set)
-    address: { "@type": "PostalAddress", addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
+    address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },
       ...serviceAreaPlaces(c.serviceArea) // the towns from Admin (website plan item 66)
@@ -353,6 +353,16 @@ export default async function Home() {
                   </div>
                 </div>
               </li>
+              {/* Website plan item 68: the business address, only when the Owner set one */}
+              {w.business.address && (
+                <li className="flex items-center gap-4 py-4" data-business-address>
+                  <IconTile icon={Store} tone="sky" />
+                  <div>
+                    <p className="text-sm font-bold tracking-wider opacity-70">{titleCase(w.business.addressLabel)}</p>
+                    <p className="font-semibold">{w.business.address}</p>
+                  </div>
+                </li>
+              )}
               <li className="flex items-center gap-4 py-4">
                 <IconTile icon={MapPin} tone="sky" />
                 <div>
@@ -398,7 +408,7 @@ export default async function Home() {
   return (
     <div id="top" className="font-display text-hu-deep">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
+      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
       <main>
         {sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (

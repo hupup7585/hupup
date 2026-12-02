@@ -50,7 +50,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "addr_unit_skip": [],
  "addr_zip": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/zip-menu.ts"
  ],
  "addr_zip_bad": [
   "lib/ivr/flow.ts"
@@ -397,6 +398,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_ending": [
+  "lib/email-endings.ts",
   "lib/ivr/flow.ts"
  ],
  "catalog_final": [
@@ -1248,7 +1250,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "tech_error": [
-  "lib/ivr/flow.ts"
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts",
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "terms_link_no_text": [
   "lib/ivr/flow.ts"
@@ -1511,7 +1516,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "voicemail_prompt": [],
  "voicemail_thanks": [],
  "went_wrong": [
-  "lib/ivr/flow.ts"
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts",
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "went_wrong_try": [
   "lib/ivr/flow.ts"

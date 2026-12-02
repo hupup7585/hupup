@@ -91,7 +91,7 @@ export async function createDoc(d: NewDoc, userId: number | null) {
     const credited = (await creditsFor([inv.id])).get(inv.id) ?? 0;
     if (t.totalCents + credited > inv.amountCents) throw new BooksError("The credit is more than the invoice total.");
   }
-  const due = d.dueDate && isoDate(d.dueDate) ? d.dueDate : addDays(d.issueDate, d.termsDays ?? 0);
+  const due = d.dueDate && isoDate(d.dueDate) ? d.dueDate : addDays(d.issueDate, checkTermsDays(d.termsDays));
   // Extra check H4 (Nov 27, 2026): two documents made at the same moment could read the same last number; the
   // database refuses the second (unique number), so it simply takes the next number and tries again.
   let doc: Invoice | undefined;
@@ -151,7 +151,16 @@ async function insertDoc(d: NewDoc, number: string, due: string, t: { subtotalCe
 }
 
 /** Draft from a booking: its items and delivery fee as lines, its sales tax copied as charged. */
+/** Books audit Dec 2, 2026: payment terms are a whole number of days, 0 to 365 (a negative or wrong value gave a due
+ * date before the invoice date, or a page error). */
+export function checkTermsDays(n: unknown): number {
+  const v = n === null || n === undefined || n === "" ? 0 : Number(n);
+  if (!Number.isInteger(v) || v < 0 || v > 365) throw new BooksError("Payment terms are a whole number of days, 0 to 365.");
+  return v;
+}
+
 export async function docFromBooking(orderId: number, kind: DocKind, userId: number | null, termsDays = 0) {
+  termsDays = checkTermsDays(termsDays);
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
   if (!o) throw new BooksError("Booking not found.");
   await loadWords();
@@ -234,6 +243,16 @@ function replacedInvoiceOf(orderId: number) {
   return sql`${schema.bookEntries.invoiceId} IN (SELECT id FROM book_invoices WHERE order_id = ${orderId} AND kind = 'invoice' AND status = 'void')`;
 }
 
+/**
+ * A cancelled booking's invoice (Books audit Dec 2, 2026; Abraham's open question, parked): cancelling a booking does
+ * not void its invoice, so the customer's invoice shows its whole total due with an Unpaid badge. Owner choice
+ * invoiceCancelledBooking: "asToday" (the starting value: exactly as now) or "nothingOwed" (balance due $0.00 and a grey
+ * badge). Draft: the badge word is new customer wording, so the choice changes nothing until Abraham approves it.
+ */
+export const CANCELLED_INVOICE_APPROVED = false;
+export const CANCELLED_BADGE_DRAFT = "Cancelled";
+export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => approved && v === "nothingOwed";
+
 export async function docDetail(id: number) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
@@ -253,10 +272,13 @@ export async function docDetail(id: number) {
   const credits = doc.kind === "invoice" ? await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open"))) : [];
   const paidCents = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amountCents : p.amountCents), 0);
   const creditCents = credits.reduce((s, c) => s + c.amountCents, 0);
-  // A cancelled booking's invoice keeps showing its own balance here (the customer's invoice and its Paid / Unpaid
-  // badge): what it should say is Abraham's open question (Books audit Dec 2, 2026); the Invoices list follows B43
-  const balanceCents = doc.kind === "invoice" ? doc.amountCents - paidCents - creditCents : 0;
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, status: displayStatus(doc, paidCents, creditCents) };
+  // A cancelled booking's invoice (Books audit Dec 2, 2026, parked): as today (its own balance, Paid / Unpaid badge)
+  // unless the Owner picks "nothing more owed" AND Abraham has approved the badge word (CANCELLED_INVOICE_APPROVED)
+  const order = doc.kind === "invoice" && doc.orderId ? (await ordersForInvoices([doc.orderId])).get(doc.orderId) : undefined;
+  const cancelled = order?.status === "CANCELLED" && cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking);
+  const owed = cancelled ? invoiceOwed(doc.amountCents, paidCents, creditCents, order) : doc.amountCents;
+  const balanceCents = doc.kind === "invoice" ? owed - paidCents - creditCents : 0;
+  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {
@@ -393,6 +415,18 @@ async function quoteToInvoiceOnce(id: number, userId: number | null) {
 }
 
 /** Customer statement: every issued invoice, credit and payment for this customer, with a running balance. */
+/**
+ * Books audit Dec 2, 2026 (capitals style guide): the customer statement showed the stored method code ("zelle",
+ * "cash"); it now shows the word with its capital ("Zelle", "Cash"). Only the capitals change. The phone card
+ * payment's code (sola_phonepay) has no customer word yet: the draft "Card by phone" shows only once Abraham approves it.
+ */
+export const STATEMENT_PHONE_CARD_APPROVED = false;
+export const STATEMENT_PHONE_CARD_DRAFT = "Card by phone";
+export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED): string {
+  if (m === "sola_phonepay") return approved ? STATEMENT_PHONE_CARD_DRAFT : m;
+  return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
+}
+
 export async function statement(customerName: string) {
   const docs = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.customerName, customerName))).filter((d) => d.status === "open" && d.kind !== "quote");
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);
@@ -418,7 +452,7 @@ export async function statement(customerName: string) {
     : [];
   const rows = [
     ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? d.amountCents : -d.amountCents })),
-    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${p.method}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
+    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
   let bal = 0;
   return rows.map((r) => ((bal += r.cents), { ...r, balanceCents: bal }));
