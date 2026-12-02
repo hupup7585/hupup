@@ -86,6 +86,10 @@ export default async function StripeBackupPage({ searchParams }: { searchParams:
         </form>
       </section>
 
+      {/* Payments audit (Dec 2, 2026): rules R6 and R7 */}
+      <p className="mb-4 text-xs text-muted" data-stripe-backup-locked>
+        Locked, no Undo button here: the keys and the switch decide where real card payments go, so an undo could bring back a removed key or turn Stripe back on without the safety check. Change them here directly. Every change is saved in Activity.
+      </p>
       <section className="card mb-4 p-4">
         <h2 className="font-bold">Phone and When to Switch</h2>
         <form action={optionsAction} className="mt-2 grid gap-3">

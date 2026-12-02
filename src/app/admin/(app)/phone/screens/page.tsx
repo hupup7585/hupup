@@ -12,6 +12,7 @@ import { addOwnScreenAction } from "./actions";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
+import { PHONE_WIDE_LINKS } from "@/lib/screen-settings-links";
 
 export const metadata = { title: "Phone screens | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -77,6 +78,15 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
         {q && <Link className="text-navy underline" href="/admin/phone/screens">Show All</Link>}
       </form>
       {q && <p className="mb-3 text-sm text-muted" role="status" data-search-count>{found.length} {found.length === 1 ? "screen matches" : "screens match"} &ldquo;{q}&rdquo;.</p>}
+
+      <section className="card mb-5 p-5" data-phone-wide-links>
+        <h2 className="mb-1 text-lg font-black">Settings for Every Screen</h2>
+        <ul className="grid gap-0.5 text-sm">
+          {PHONE_WIDE_LINKS.map((l) => (
+            <li key={l.href}><Link className="font-semibold text-navy underline" href={l.href}>{l.label}</Link>: <span className="text-muted">{l.what}</span></li>
+          ))}
+        </ul>
+      </section>
 
       <section className="card mb-5 p-5" data-own-screens>
         <h2 className="mb-1 text-lg font-black">Your Own Screens</h2>

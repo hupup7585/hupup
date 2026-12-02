@@ -53,6 +53,12 @@ export function threshold1099For(year: number, st: St): number {
   return law1099Cents(year);
 }
 
+/** How often sales tax is filed: New York's quarterly periods unless the Owner chose annual (New York State assigns
+ *  annual filing) with the accountant's OK ticked. */
+export function salesTaxFrequency(st: St): "quarterly" | "annual" {
+  return String(st?.booksSalesTaxFrequency ?? "") === "annual" && String(st?.booksTaxAccountantOk ?? "") === "yes" ? "annual" : "quarterly";
+}
+
 export async function booksSettings(): Promise<Record<string, unknown>> {
   try {
     return (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;

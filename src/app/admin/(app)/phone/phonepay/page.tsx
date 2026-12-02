@@ -8,7 +8,7 @@ import { orderNumber } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { dualDateTime } from "@/lib/dual-date";
-import { savePayHoldAction, savePhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
+import { savePayHoldAction, savePhonePayAction, undoPhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
 import { FAIL_EMAILS, LOCKED_EMAILS, LOCKED_LOOKUP_RULES, blockHoursOf, failEmailOn } from "@/lib/phonepay-safety";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
@@ -124,6 +124,10 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
         {s.sensitiveSwitchGuard && !s.solaPhonePayOn && <SwitchConfirm sw="solaPhonePayOn" label={SENSITIVE_SWITCHES.solaPhonePayOn.label} phrase={SENSITIVE_SWITCHES.solaPhonePayOn.phrase} />}
         {s.sensitiveSwitchGuard && s.solaPhonePayOn && s.phoneCardProvider !== "stripe" && <SwitchConfirm sw="stripeProvider" label={SENSITIVE_SWITCHES.stripeProvider.label} phrase={SENSITIVE_SWITCHES.stripeProvider.phrase} />}
         <button className="btn-dark w-fit">Save</button>
+      </form>
+      <form action={undoPhonePayAction} className="-mt-3 mb-5" data-phonepay-undo>
+        <ConfirmSubmit message="Undo the last save of the numbers and digits above? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit>
+        <span className="block text-xs text-muted">Puts back the numbers, phone numbers and digits. It never turns on card payments by phone, Stripe, calls from every number or the hang-up helper: use their switches above (with the safety check).</span>
       </form>
 
       <section id="safety" className="card mb-5 p-5" data-phonepay-safety>

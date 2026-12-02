@@ -1,5 +1,5 @@
 import { BUSINESS_NAME, config } from "@/lib/config";
-import { dualDate } from "@/lib/dual-date";
+import { dualDate, messageDate } from "@/lib/dual-date";
 import { formatPhone } from "@/lib/phone";
 import { orderNumber, type getOrderWithItems } from "@/lib/orders";
 import { orderPath } from "@/lib/order-path";
@@ -11,15 +11,17 @@ const money = (c: number | null | undefined) => `$${((c ?? 0) / 100).toFixed(2)}
  * The order details emailed to the business when an order is paid (Abraham's checklist: "email the business the
  * order details"). Goes only to the business (ADMIN_EMAIL), never to customers. English and Hebrew dates.
  */
-export function businessOrderEmail(full: Full, paidCents: number): { subject: string; text: string } {
+export function businessOrderEmail(full: Full, paidCents: number, hebrew = true): { subject: string; text: string } {
   const o = full.order;
+  // Admin > Message Triggers > Dates (owner_email): both dates by default, as always
+  const day = (iso: string, style: "long" | "short" = "long") => (hebrew ? dualDate(iso, style) : messageDate(iso, false));
   const num = orderNumber(o.id);
   const c = full.customer;
   const lines = [
     `New paid order #${num} (${o.channel === "PHONE" ? "booked by phone" : o.channel === "WEB" ? "booked on the website" : "booked in person"})`, // a website order (Dec 1, 2026): as the order page says
     "",
-    `Delivery: ${dualDate(o.eventDate)}${o.deliveryTime ? ` at ${o.deliveryTime}` : ""}`,
-    `Pickup: ${dualDate(o.pickupDate)}`,
+    `Delivery: ${day(o.eventDate)}${o.deliveryTime ? ` at ${o.deliveryTime}` : ""}`,
+    `Pickup: ${day(o.pickupDate)}`,
     `Address: ${o.deliveryAddress || "not given"}`,
     "",
     `Customer: ${c?.name || "no name"}`,
@@ -40,5 +42,5 @@ export function businessOrderEmail(full: Full, paidCents: number): { subject: st
     "",
     `Open the order: ${config.baseUrl()}${orderPath(o.id)}`,
   ];
-  return { subject: `${BUSINESS_NAME}: new paid order #${num} for ${dualDate(o.eventDate, "short")}`, text: lines.join("\n") };
+  return { subject: `${BUSINESS_NAME}: new paid order #${num} for ${day(o.eventDate, "short")}`, text: lines.join("\n") };
 }

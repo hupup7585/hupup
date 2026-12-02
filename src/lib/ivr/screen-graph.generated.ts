@@ -17,9 +17,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "nearest-date",
    "product",
    "resume",
-   "taken-size",
-   "vma-charge",
-   "vma-out"
+   "taken-size"
   ],
   "next": [
    "book",
@@ -1036,15 +1034,11 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "vma-charge": {
   "from": [],
-  "next": [
-   "menu"
-  ]
+  "next": []
  },
  "vma-out": {
   "from": [],
-  "next": [
-   "menu"
-  ]
+  "next": []
  },
  "vm-options": {
   "from": [],

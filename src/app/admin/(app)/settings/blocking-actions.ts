@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
-import { matchBlock, normalizePattern, parseBlockList } from "@/lib/ivr/caller-filter";
+import { matchBlock, normalizePattern, parseBlockList, withheldWords } from "@/lib/ivr/caller-filter";
 
 async function store(text: string, userId: number | null, before: string) {
   await saveSetting("blockedCallers", text, userId);
@@ -29,7 +29,8 @@ export async function saveBlockListAction(_prev: { ok?: boolean; message?: strin
 export async function testNumberAction(_prev: { message?: string } | null, form: FormData): Promise<{ message?: string }> {
   await requireOwner();
   const n = String(form.get("number") || "").trim();
-  const rule = matchBlock(n || null, parseBlockList((await getSettings()).blockedCallers));
+  const s = await getSettings();
+  const rule = matchBlock(n || null, parseBlockList(s.blockedCallers), withheldWords(s as Record<string, unknown>));
   return { message: rule ? `Blocked by "${rule.pattern}"${rule.note ? ` (${rule.note})` : ""}.` : "Not blocked: this caller reaches the hotline." };
 }
 

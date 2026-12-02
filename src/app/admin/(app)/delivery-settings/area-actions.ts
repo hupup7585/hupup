@@ -15,6 +15,13 @@ export async function saveAreasAction(form: FormData) {
   const owner = await requireOwner();
   const areas = savedAreas((await getSettings()).deliveryAreas);
   const before = areas.map((a) => ({ id: a.id, name: a.name, priceCents: a.priceCents }));
+  // audit (Dec 2, 2026): every zone off would leave no delivery price for any address; refused before anything is saved
+  {
+    const { parseZoneList: parse } = await import("@/lib/delivery-zone-list");
+    const now = parse(String((await getSettings()).deliveryZoneList ?? ""));
+    const isOff = (id: string) => (form.getAll("zone").includes(id) ? form.get(`on:${id}`) !== "on" : Boolean(now.ok && now.value.zones[id]?.off));
+    if (areas.length && areas.every((a) => isOff(a.id))) return back("Not saved: at least one delivery zone must stay on, or no address gets a delivery price.");
+  }
   for (const a of areas) {
     const name = String(form.get(`name:${a.id}`) ?? "").trim();
     if (name) a.name = name.slice(0, 80);
@@ -240,7 +247,13 @@ export async function saveZoneMapAction(form: FormData) {
   const counties = picked.length === DEFAULT_COUNTIES.length && picked.every((c) => DEFAULT_COUNTIES.includes(c)) ? "" : picked.join("\n");
   const s = await getSettings();
   const { publishNow } = await import("@/lib/setting-publish");
-  if (url !== String(s.deliveryMapUrl ?? "")) await publishNow("deliveryMapUrl", url, owner.userId, "Delivery map link changed");
+  if (url !== String(s.deliveryMapUrl ?? "")) {
+    // audit (Dec 2, 2026): the zones come from the map, so a new link is read first; if it cannot be read, nothing is saved
+    const r = await reloadDeliveryMap(fetch, url);
+    if (!r.ok) return back(`Not saved: ${r.message} The map link was not changed.`);
+    await publishNow("deliveryMapUrl", url, owner.userId, "Delivery map link changed");
+    await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_map_reloaded", entityType: "settings", entityId: "delivery_areas", after: { areas: r.areas?.map((a) => a.name), mapUrl: url || "the usual map" } });
+  }
   if (String(meters) !== String(s.zoneLineMeters ?? "10")) await publishNow("zoneLineMeters", String(meters), owner.userId, "Zone line distance changed");
   if (counties !== String(s.deliveryCounties ?? "")) await publishNow("deliveryCounties", counties, owner.userId, "Delivery counties changed");
   revalidatePath("/admin", "layout");
@@ -263,5 +276,10 @@ export async function undoZoneAction() {
     return back(`Not undone: ${e instanceof Error ? e.message : "something went wrong"}.`);
   }
   revalidatePath("/admin", "layout");
+  // audit (Dec 2, 2026): the map link went back, so the zones are read again from that map
+  if (newest.k === "deliveryMapUrl") {
+    const r = await reloadDeliveryMap();
+    return back(r.ok ? "The last change is undone. The zones were read again from that map." : `The last change is undone, but ${r.message.charAt(0).toLowerCase()}${r.message.slice(1)} Then press Reload the Map.`);
+  }
   return back("The last change is undone.");
 }
