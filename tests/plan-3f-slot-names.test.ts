@@ -46,3 +46,13 @@ describe("new plan 3F items 3 and 5: rename any recording slot (the name Admin s
     expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/page.tsx", "utf8")).toContain("slotNameOverrides");
   });
 });
+
+describe("new plan 3F item 6: a new slot's extension and screen", () => {
+  it("Where It Plays suggests every screen as extension › screen", async () => {
+    const form = readFileSync("src/app/admin/(app)/phone/prompts/slots/AddSlotForm.tsx", "utf8");
+    expect(form).toContain('list="slot-places"');
+    expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/page.tsx", "utf8")).toContain("<AddSlotForm places={places}");
+    const { screensInCallerOrder } = await import("@/lib/ivr/screen-order");
+    expect(screensInCallerOrder().flatMap(([, ids]) => ids).length).toBeGreaterThan(50);
+  });
+});
