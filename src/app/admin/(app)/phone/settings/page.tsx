@@ -161,7 +161,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         const c = checkoutSteps(settings as Record<string, unknown>);
         const rows = [
           ["phoneCheckoutDirectionsOn", c.directions, "Delivery Instructions Question (Box 34)", "Off: skipped, as when no key is pressed. While box 34 offers the Setup service it always plays."],
-          ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without each rental type, delivery and sales tax."],
+          ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without the breakdown that follows it."],
           ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
         ] as const;
         return (

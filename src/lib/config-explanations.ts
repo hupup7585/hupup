@@ -172,7 +172,7 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     ifChanged: "Callers are asked for delivery instructions or not.",
   },
   phoneCheckoutBreakdownOn: {
-    what: "On (default): after the total, the phone says what it includes (each rental type, delivery and sales tax; box 56). Off: the total only.",
+    what: "On (default): after the total, the phone reads the breakdown of the total (box 56: \"That includes ...\", each rental type and delivery). Off: the total only. It changes what is read, never an amount.",
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
