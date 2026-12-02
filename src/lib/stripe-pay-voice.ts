@@ -8,7 +8,7 @@ import { PAYMENT_HOLD_MINUTES, getPaymentGroup, markGroupPaid, orderNumber } fro
 import { RECEIPT_APPROVED, sendPhoneReceipt } from "@/lib/phone-receipt";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { loadPromptOverrides, promptAudio, promptText, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
-import { stripePhonePayMode, payConnector, payLast4, verifyPaySip } from "@/lib/phone-pay";
+import { stripePhonePayMode, payLast4, verifyPaySip } from "@/lib/phone-pay";
 import { paymentReceivedNotices, recordPaymentResult } from "@/lib/payment-result";
 import { linkHoldMinutes } from "@/lib/settings";
 
@@ -94,7 +94,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
   // account), so it is paused there before this payment line is dialed (flow.ts "pay-keypad") and resumed after
   // ("pay-done"); this subaccount call is never recorded
   const pay = vr.pay({
-    paymentConnector: payConnector(),
+    paymentConnector: await (await import("@/lib/stripe-backup")).backupConnector(), // Q22: the name saved in Admin, else Vercel's
     chargeAmount: (due / 100).toFixed(2),
     currency: "usd",
     input: "dtmf",
@@ -171,7 +171,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     return vr.toString();
   }
   const { getSettings } = await import("@/lib/settings");
-  if (stripePhonePayMode(process.env, await getSettings()) === "off" || (process.env.TWILIO_PAY_ACCOUNT_SID && body.AccountSid !== process.env.TWILIO_PAY_ACCOUNT_SID)) {
+  // Q22: the Stripe backup (On in Admin) uses this keypad too, when Sola's payment line is down
+  if ((stripePhonePayMode(process.env, await getSettings()) === "off" && !(await (await import("@/lib/stripe-backup")).backupActive())) || (process.env.TWILIO_PAY_ACCOUNT_SID && body.AccountSid !== process.env.TWILIO_PAY_ACCOUNT_SID)) {
     vr.hangup();
     return vr.toString();
   }
@@ -180,6 +181,11 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     // The hotline handed the call over with the order in signed SIP headers
     const v = verifyPaySip(body);
     if (!v) {
+      vr.hangup();
+      return vr.toString();
+    }
+    // Q22: as the Stripe backup (Sola is the phone's processor), Sola is checked for the order first: nobody pays twice
+    if ((await getSettings()).phoneCardProvider !== "stripe" && (await (await import("@/lib/stripe-backup")).solaPaidOrPending(v.orderId))) {
       vr.hangup();
       return vr.toString();
     }
@@ -231,6 +237,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         await recordPaymentResult(ids, "approved", last4, code, new Date(), body.PaymentCardType || null);
         // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): finished after the Shabbos / Yom Tov cut-off: flagged for the Owner
         if (fresh) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waitedIds, cents, code, new Date());
+        // Q22: taken as the Stripe backup (Sola is the phone's processor): logged, and the Owner is emailed
+        if (fresh && (await getSettings()).phoneCardProvider !== "stripe") await (await import("@/lib/stripe-backup")).backupPaymentDone(orderId, cents, code, "phone").catch(() => null);
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
         if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)
