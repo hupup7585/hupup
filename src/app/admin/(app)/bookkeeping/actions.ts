@@ -601,7 +601,10 @@ export async function addEquipmentAction(f: FormData) {
     const life = Number(s(f, "lifeYears") || 5);
     // Books audit Dec 2, 2026: whole numbers only (2.5 passed the check and the save failed with a page error)
     if (!(Number.isInteger(qty) && qty >= 1 && qty <= 999) || !(Number.isInteger(life) && life >= 1 && life <= 40)) throw new BooksError("Check the quantity and years.");
-    const [q] = await db.insert(schema.bookEquipment).values({ productId, name, purchaseDate: date(f, "purchaseDate", "purchase date"), costCents: money(f, "cost", "cost per unit"), qty, lifeYears: life, notes: s(f, "notes") || null }).returning();
+    const purchaseDate = date(f, "purchaseDate", "purchase date");
+    // Books audit Dec 2, 2026: a locked month takes nothing new (equipment changes its depreciation and balance sheet)
+    if (await isLocked(purchaseDate)) throw new BooksError(`${purchaseDate.slice(0, 7)} is locked. Use a purchase date in an open month.`);
+    const [q] = await db.insert(schema.bookEquipment).values({ productId, name, purchaseDate, costCents: money(f, "cost", "cost per unit"), qty, lifeYears: life, notes: s(f, "notes") || null }).returning();
     await bookAudit(userId, "equipment_added", "book_equipment", q.id, { ...q });
     return `${name} added to equipment.`;
   });
