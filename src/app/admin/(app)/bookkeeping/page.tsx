@@ -26,7 +26,6 @@ import {
   processorView,
   receivablesAging,
   salesTaxSummary,
-  threshold1099,
 } from "@/lib/books-reports";
 import * as A from "./actions";
 import * as G from "./gl-actions";
@@ -38,6 +37,10 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
+import { agingBuckets, agingDays, bankMatchDays, law1099Cents, threshold1099For } from "@/lib/books-settings";
+import BooksNumbersForm from "./BooksNumbersForm";
+import CustomReportsEditor from "../reports/CustomReportsEditor";
+import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
 
@@ -244,7 +247,7 @@ async function Invoices({ today }: { today: string }) {
   const docs = await listDocs();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
-  const buckets = ["current", "1-30", "31-60", "61-90", "90+"] as const;
+  const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
   const customers = [...new Set(docs.filter((d) => d.status === "open").map((d) => d.customerName))].sort();
   return (
     <>
@@ -411,7 +414,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const bills = [...latestBills, ...unpaidBills].sort((a, b) => b.id - a.id);
   const open = new Map((await openBills()).map((b) => [b.id, b]));
   const aging = await payablesAging(today);
-  const buckets = ["current", "1-30", "31-60", "61-90", "90+"] as const;
+  const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
   return (
     <>
       <Steps steps={["When a bill arrives that is not paid yet, fill in New bill with the due date and press Save bill.", "Bills due soon show on the Overview page under Reminders.", "When you pay it, type the date and amount in the Pay column and press Pay. A part payment is fine; the rest stays owed.", "Entered by mistake? Type the reason and press Void. It stays on record as voided."]} />
@@ -677,7 +680,7 @@ async function People({ year }: { year: number }) {
           <Save />
         </form>
       </Card>
-      <Card title={`${year} totals per person`} note={`1099-NEC is generally needed for a person paid $${(threshold1099(year) / 100).toLocaleString()} or more in the year (confirm with your accountant).`}>
+      <Card title={`${year} totals per person`} note={`1099-NEC is generally needed for a person paid $${(threshold1099For(year, (await getSettings()) as unknown as Record<string, unknown>) / 100).toLocaleString()} or more in the year (confirm with your accountant).`}>
         <form className="mb-3 flex items-end gap-3" method="get"><input type="hidden" name="tab" value="people" /><Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field><button className="btn-dark">Show</button></form>
         <Table head={["Person", "Number of Payments", "Total Paid", "1099 Form Needed?"]} empty="No payments this year." rows={people.map((p) => [p.name, p.payments, money(p.cents), p.needs1099 ? <b>Yes</b> : "No"])} />
       </Card>
@@ -749,6 +752,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           </Field>
         }
       />
+      {/* item 71, Bookkeeping part (Dec 2, 2026): the Owner's own reports */}
+      <OwnBookReports from={from} to={to} group={group} />
       <Card title="Download" note="Excel and CSV for every report; QuickBooks Online (bank-transactions CSV) and QuickBooks Desktop (IIF) for all entries; printable pages to save as PDF.">
         <Table
           head={["Report", "Excel", "CSV (Spreadsheet)", "Print or Save as PDF"]}
@@ -878,6 +883,8 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           <Save />
         </form>
       </Card>
+      {/* item 72 (Dec 2, 2026): the aging buckets, the bank match days and the 1099 amount */}
+      <BooksNumbersCard />
       <Card title="Expense Categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
         <form action={A.addCategoryAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="New Category"><input name="name" className="input" required /></Field>
@@ -924,5 +931,54 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
         )}
       </Card>
     </>
+  );
+}
+
+/** Item 72 (new plan, Abraham, Dec 2, 2026): Bookkeeping numbers. Owner only; locked lists say why. */
+async function BooksNumbersCard() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const year = Number(todayISO().slice(0, 4));
+  return (
+    <Card title="Bookkeeping Numbers" note="With nothing changed everything works as today.">
+      <BooksNumbersForm
+        initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes" }}
+        law1099={(law1099Cents(year) / 100).toLocaleString()}
+      />
+      <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax periods (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov, due the 20th) are set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
+    </Card>
+  );
+}
+
+/** Item 71, Bookkeeping part (new plan, Abraham, Dec 2, 2026): the Owner's own bookkeeping reports. */
+async function OwnBookReports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
+  const me = await (await import("@/lib/auth")).currentStaff();
+  const { bookReportBases, customBookReports } = await import("@/lib/custom-book-reports");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const mine = customBookReports(st);
+  const q = (id: string, f = "xlsx") => `/api/admin/books/export?report=custom-${id}&from=${from}&to=${to}&group=${group}&format=${f}`;
+  const shown = mine.filter((r) => r.on);
+  return (
+    <Card title="Your Own Reports" note="Start from a report below and choose its columns and their order. The reports below stay as they are.">
+      {shown.length > 0 && (
+        <ul className="mb-4 divide-y divide-line" data-own-book-reports>
+          {shown.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+              <b className="min-w-[12rem]">{r.name}</b>
+              <a className="text-navy underline" href={q(r.id)}>Excel</a>
+              <a className="text-navy underline" href={q(r.id, "csv")}>CSV</a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {me?.role === "owner" && (
+        <CustomReportsEditor
+          initial={mine.map((r) => ({ ...r, status: "", roles: ["owner"] }))}
+          bases={await bookReportBases(todayISO())}
+          statuses={[]}
+          roleNames={{}}
+          books={{ save: saveCustomBookReportsAction as never, undo: undoCustomBookReportsAction }}
+        />
+      )}
+    </Card>
   );
 }
