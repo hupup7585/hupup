@@ -86,17 +86,26 @@ describe("getting in", () => {
       expect(await call("vm-greeting-key", { Digits: "5" }, `x=${x}&n=3`)).not.toContain("<Gather");
     }
   });
-  it("Hotline A item 27 (Dec 1, 2026): the old staff-access steps are gone; vma-pin and vma-box only hand over to the full voicemail", async () => {
-    h.session.data = {};
-    expect(redirect(await call("vma-pin", {}, "old=1"))).toBe("vm-start");
-    expect(redirect(await call("vma-box"))).toBe("vma-pin"); // not signed in on this call
-    h.session.data = { vmaOk: 1 };
-    expect(redirect(await call("vma-box"))).toBe("vm-start");
-    h.session.data = { vmaOk: 1, vmMine: 1 };
-    expect(redirect(await call("vma-box"))).toBe("vm-main?s=1");
+  it("Hotline A item 27 (Dec 1, 2026; cleanup Dec 2): the old staff-access steps are gone, their hand-offs too; the charge and call-out steps go straight back to the full voicemail", async () => {
+    const prev = process.env.VERCEL_ENV;
+    process.env.VERCEL_ENV = "production"; // calling out off: vma-out hands straight back
+    try {
+      h.session.data = {};
+      expect(redirect(await call("vma-out"))).toBe("vm-start"); // not signed in on this call: the full voicemail's sign-in
+      h.session.data = { vmaOk: 1 };
+      expect(redirect(await call("vma-out"))).toBe("vm-start"); // signed in, no own box: the sign-in, as vma-box did
+      h.session.data = { vmaOk: 1, vmMine: 1 };
+      expect(redirect(await call("vma-out"))).toBe("vm-main?s=1"); // the own box menu, as vma-box did
+    } finally {
+      process.env.VERCEL_ENV = prev;
+    }
     const { readFileSync } = await import("node:fs");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    for (const gone of ["vma-pin-check", "vma-box-choice", "vma-play", "vma-options", "vma-choice", "vma-newpin"]) expect(flow).not.toContain(`"${gone}"(ctx`);
+    for (const gone of ["vma-pin", "vma-box", "vma-pin-check", "vma-box-choice", "vma-play", "vma-options", "vma-choice", "vma-newpin", "vma-charge-amount", "vma-charge-confirm"]) {
+      expect(flow).not.toMatch(new RegExp(`"${gone}"\\(ctx`));
+      expect(flow).not.toContain(`back(vr, "${gone}"`);
+      expect(flow).not.toContain(`url("${gone}"`);
+    }
     expect(flow).not.toContain("checkVmPin"); // the shared password's 1234 default can never sign in by phone again
   });
   it("PIN stored hashed (the shared staff password kept for Admin)", async () => {
@@ -112,7 +121,7 @@ describe("on the live line (Abraham, Nov 16, 2026): calling out stays off until 
     process.env.VERCEL_ENV = "production";
     try {
       h.session.data = { vmaOk: 1 };
-      expect(redirect(await call("vma-out"))).toBe("vma-box");
+      expect(redirect(await call("vma-out"))).toBe("vm-start"); // back to the full voicemail (no own box on this call)
       expect(await call("vma-out-dial", { Digits: "8455550123" })).not.toContain("<Dial");
     } finally {
       process.env.VERCEL_ENV = prev;
@@ -124,7 +133,6 @@ describe("on the live line (Abraham, Nov 16, 2026): calling out stays off until 
     expect(said(x).join(" ")).not.toMatch(/All card information|You entered|dollars and/);
     expect(x).toContain("<Dial");
     expect(x).toContain("vma-charge-done");
-    expect(redirect(await call("vma-charge-amount", { Digits: "12550" }))).toBe("vma-charge"); // old links
   });
 
 });

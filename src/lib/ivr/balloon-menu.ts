@@ -49,12 +49,14 @@ export function parseBalloonList(text: unknown): BalloonList {
     raw = {};
   }
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const nums = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(String).filter((n) => NUMBERS.includes(n)))] : []);
+  // Hotline item 47: an Admin-added balloon is "p" and its Catalog id (p31); the 12 recorded ones are their item numbers
+  const nums = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(String).filter((n) => NUMBERS.includes(n) || /^p\d+$/.test(n)))] : []);
   return { order: nums(r.order), off: nums(r.off) };
 }
 /** The balloons that are read on the phone, each with its key, in the Owner's order (default: box 153 as recorded). */
 export function balloonMenu(settings: Record<string, unknown> | undefined): BalloonMenuEntry[] {
   const list = parseBalloonList(settings?.phoneBalloonList);
+  list.order = list.order.filter((n) => NUMBERS.includes(n)); // the 12 recorded ones only (see balloonSlots for all)
   const order = [...list.order, ...NUMBERS.filter((n) => !list.order.includes(n))];
   return order
     .map((n, i) => ({ ...BALLOON_MENU.find((b) => b.number === n)!, key: String(i + 1) }))
@@ -92,3 +94,33 @@ export function balloonSizes(dimensions: string): { length: string; width: strin
  * read them; Abraham will say how they are spoken (Nov 19, 2026).
  */
 export const balloonKeyWords = (key: string) => (key.length > 1 ? digitWords(key) : key);
+
+/**
+ * Hotline item 47 (Abraham, Dec 2, 2026): the balloon list on the phone comes from Admin: every active balloon in the
+ * jumping balloons category of Catalog (added, removed or switched off there), in the order and on/off set on Phone
+ * settings (phoneBalloonList). Default: today's list exactly: the 12 recorded balloons as recorded (Soft Hop key 1 to
+ * Bounce Blast key 12), then balloons added in Catalog in Catalog order (keys 13 and on). The key is the place in the
+ * order; a balloon that is off or no longer in Catalog keeps its place (the keys after it do not move) and is not read.
+ * A recorded balloon at keys 1 to 12 plays its recorded name, item number and "press N."; any other is said by the
+ * hotline voice in the same words ("For the {name}, press {key}.", line balloon_extra).
+ */
+export type BalloonSlot = { key: string; id: string; name: string; number: string | null; productId: number | null; off: boolean };
+export const balloonId = (p: { id: number; name: string }) => balloonEntry(p.name)?.number ?? `p${p.id}`;
+export function balloonSlots(settings: Record<string, unknown> | undefined, products: readonly { id: number; name: string }[]): BalloonSlot[] {
+  const list = parseBalloonList(settings?.phoneBalloonList);
+  const extras = products.filter((p) => !balloonEntry(p.name));
+  const all = [...NUMBERS, ...extras.map((p) => `p${p.id}`)];
+  const order = [...list.order.filter((id) => all.includes(id)), ...all.filter((id) => !list.order.includes(id))];
+  return order.map((id, i) => {
+    const rec = BALLOON_MENU.find((b) => b.number === id);
+    const prod = rec ? products.find((p) => norm(p.name) === norm(rec.name)) : products.find((p) => `p${p.id}` === id);
+    return { key: String(i + 1), id, name: rec?.name ?? prod?.name ?? id, number: rec?.number ?? null, productId: prod?.id ?? null, off: list.off.includes(id) || !prod };
+  });
+}
+/** The balloon for a key: on, in Catalog, and among `available` (the list as read, e.g. free that date). */
+export function slotForKey<T extends { id: number }>(key: string, slots: readonly BalloonSlot[], available: readonly T[]): T | null {
+  const slot = slots.find((x) => x.key === key && !x.off);
+  return (slot && available.find((p) => p.id === slot.productId)) ?? null;
+}
+/** True when the slot plays its three recordings (one of the 12 recorded, at keys 1 to 12). */
+export const slotRecorded = (x: BalloonSlot) => x.number !== null && Number(x.key) <= BALLOON_MENU.length;

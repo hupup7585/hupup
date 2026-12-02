@@ -99,3 +99,15 @@ describe("changed in Admin, used at once", () => {
     expect(a).toContain('if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");');
   });
 });
+
+describe("the HELP reply at send time (Dec 2 audit)", () => {
+  it("a saved reply that fails the save check is never sent; today's reply goes instead", async () => {
+    const { helpReply, HELP_REPLY } = await import("@/lib/sms-inbound");
+    const { HELP_EMAIL } = await import("@/lib/help-email");
+    const good = `Hup Up Attractions: help at (845) 777-7585 or ${HELP_EMAIL}. Reply STOP to opt out.`;
+    expect(helpReply(good)).toBe(good);
+    expect(helpReply(good.replace(" Reply STOP to opt out.", ""))).toBe(HELP_REPLY);
+    expect(helpReply(good + " " + "x".repeat(160))).toBe(HELP_REPLY);
+    expect(helpReply("")).toBe(HELP_REPLY);
+  });
+});

@@ -64,3 +64,19 @@ describe("item 60: the start-paying hold", () => {
     expect(readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8")).toContain("data-start-pay");
   });
 });
+
+describe("payments audit: the link holds are covered by Undo (R6)", () => {
+  it("a link-hold save is tagged and undone together", async () => {
+    const { pageSaveTag, undoLastPageChange } = await import("@/lib/page-undo");
+    const { getSettings } = await import("@/lib/settings");
+    const tag = pageSaveTag("Payment link holds");
+    await saveSetting("phoneLinkHoldMinutes" as never, "12" as never, null, tag);
+    await saveSetting("adminLinkHoldMinutes" as never, "30" as never, null, tag);
+    const keys = await undoLastPageChange(["payStartMinutes", "payStartEachTime", "phoneLinkHoldMinutes", "adminLinkHoldMinutes"], null);
+    expect(keys.sort()).toEqual(["adminLinkHoldMinutes", "phoneLinkHoldMinutes"]);
+    const s = await getSettings();
+    expect([String(s.phoneLinkHoldMinutes), String(s.adminLinkHoldMinutes)]).toEqual(["10", "25"]);
+    const src = readFileSync("src/app/admin/(app)/settings/hold-actions.ts", "utf8");
+    expect(src).toContain('pageSaveTag("Payment link holds")');
+  });
+});

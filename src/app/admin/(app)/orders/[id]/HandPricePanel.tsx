@@ -14,7 +14,7 @@ export default function HandPricePanel(props: { orderId: number; rentalsCents: n
   return (
     <div className="card p-5" data-hand-price-panel>
       <h2 className="font-bold">Price by Hand</h2>
-      <p className="mb-2 text-xs text-muted">Set the rentals amount for this order yourself. Delivery and sales tax are still added as usual. Nothing is charged or refunded here; the customer pays the new total with the usual payment link.</p>
+      <p className="mb-2 text-xs text-muted">Set the rentals amount for this order yourself. Delivery and sales tax are still added as usual. Nothing is charged or refunded here; the customer pays the new total with the usual payment link. While a price is set by hand, adding or removing items does not change it: set it again or go back to the usual price.</p>
       {props.hand ? (
         <p className="mb-2 text-sm" data-hand-price-now>
           Rentals set by hand: <b>{money(props.hand.cents)}</b> ({props.hand.reason}){props.hand.by ? `, by ${props.hand.by}` : ""}{props.hand.at ? ` on ${props.hand.at}` : ""}.

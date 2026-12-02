@@ -358,9 +358,12 @@ export function countyFor(address: string | null | undefined): string {
   return best?.county ?? "Orange (check)";
 }
 
-/** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. */
-export function salesTaxPeriods(year: number) {
+/** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. An annual
+ *  filer (only when New York State assigned it and the accountant said OK, Bookkeeping > Settings) files once for
+ *  Mar 1 - Feb 28/29, due Mar 20. */
+export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" = "quarterly") {
   const febEnd = (y: number) => (new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29 ? `${y}-02-29` : `${y}-02-28`);
+  if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20` }];
   return [
     { label: `Dec ${year - 1} - Feb ${year}`, from: `${year - 1}-12-01`, to: febEnd(year), due: `${year}-03-20` },
     { label: `Mar - May ${year}`, from: `${year}-03-01`, to: `${year}-05-31`, due: `${year}-06-20` },
@@ -392,7 +395,9 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
     if (i.dueDate < today && i.balanceCents > 0) out.push({ kind: "invoice", due: i.dueDate, label: `Invoice #${i.id} to ${i.customerName} is overdue`, overdue: true, cents: i.balanceCents });
   }
   const y = Number(today.slice(0, 4));
-  for (const p of [...salesTaxPeriods(y), ...salesTaxPeriods(y + 1)]) {
+  const bs = await import("@/lib/books-settings");
+  const freq = bs.salesTaxFrequency(await bs.booksSettings());
+  for (const p of [...salesTaxPeriods(y, freq), ...salesTaxPeriods(y + 1, freq)]) {
     if (p.due >= today && p.due <= until) out.push({ kind: "sales_tax", due: p.due, label: `NY sales tax return for ${p.label}`, overdue: false });
   }
   for (const e of [...estimatedTaxDates(y - 1), ...estimatedTaxDates(y)]) {

@@ -78,6 +78,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
       <section className="card mb-6 p-5" id="link-holds">
         <h2 className="mb-3 text-lg font-extrabold">How Long a Payment Link Holds the Rentals</h2>
         <LinkHoldForm phone={String(settings.phoneLinkHoldMinutes)} admin={String(settings.adminLinkHoldMinutes)} />
+        <p className="mt-2 text-xs text-muted">To put back the last change here, use Undo the Last Change under When the Customer Starts Paying (it covers both sections).</p>
       </section>
       {/* New plan item 60 (Abraham, Dec 2, 2026): the start-paying minutes, once per link or each time */}
       <section className="card mb-6 p-5" id="start-pay" data-start-pay>
@@ -89,7 +90,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
           <div className="flex items-center gap-2"><Segmented name="payStartEachTime" defaultOn={settings.payStartEachTime === true || (settings.payStartEachTime as unknown) === "true"} ariaLabel="Each time they start paying" /> <span className="font-semibold">Each Time (Off = Once per Link)</span></div>
           <button className="btn-dark">Save</button>
         </form>
-        <form action={undoStartPayAction} className="mt-3"><ConfirmSubmit message="Undo the last change here? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
+        <form action={undoStartPayAction} className="mt-3" data-hold-undo><ConfirmSubmit message="Undo the last change to the payment link holds or the start-paying minutes? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
       </section>
       <section className="card mb-6 p-5" id="mailing-address">
         <h2 className="mb-3 text-lg font-extrabold">Mailing Address for Promotional Emails</h2>

@@ -19,12 +19,17 @@ export async function nextOrderNumber(exec: Exec): Promise<{ next: number; lowes
   return { next: ORDER_NUMBER_OFFSET + Math.max(nextId, maxId + 1), lowest: ORDER_NUMBER_OFFSET + maxId + 1 };
 }
 
-/** Moves the counter so the next new order gets `number`. Refused when lower than the next number today. */
-export async function setNextOrderNumber(exec: Exec, number: number): Promise<{ ok: boolean; message: string; before?: number }> {
+/** A jump bigger than this must be confirmed: the number never goes back, so a typo could not be undone. */
+export const BIG_JUMP = 1000;
+
+/** Moves the counter so the next new order gets `number`. Refused when lower than the next number today, and a jump of
+ *  more than BIG_JUMP needs `confirmed`. */
+export async function setNextOrderNumber(exec: Exec, number: number, confirmed = false): Promise<{ ok: boolean; message: string; before?: number; needsConfirm?: boolean }> {
   if (!Number.isInteger(number) || number > MAX_ORDER_NUMBER) return { ok: false, message: `The next order number is a whole number up to ${MAX_ORDER_NUMBER}.` };
   const { next } = await nextOrderNumber(exec);
   if (number < next) return { ok: false, message: `The next order number can only go up (it is ${next} now), so a number is never used twice.` };
   if (number === next) return { ok: true, message: "No changes.", before: next };
+  if (number - next > BIG_JUMP && !confirmed) return { ok: false, needsConfirm: true, message: `That skips ${(number - next).toLocaleString("en-US")} numbers (from ${next} to ${number}) and can never be undone. Press Save again to confirm.` };
   await exec.execute(sql`SELECT setval('orders_id_seq', ${number - ORDER_NUMBER_OFFSET - 1}, true)`);
   return { ok: true, message: `The next new order will be number ${number}.`, before: next };
 }

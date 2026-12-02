@@ -61,8 +61,33 @@ describe("Item 72: bookkeeping numbers", () => {
     const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
     expect(page).toContain("agingBuckets(agingDays(");
     expect(page).toContain("Bookkeeping Numbers");
-    expect(page).toContain("Locked: the sales tax periods");
+    expect(page).toContain("Locked: the sales tax due day");
     expect(readFileSync("src/app/admin/(app)/bookkeeping/actions.ts", "utf8")).toContain("bankMatchDays(");
     expect(readFileSync("src/lib/books-reports.ts", "utf8")).toContain("threshold1099For(year");
+  });
+});
+
+/* Open question 3 for Abraham (built around it): sales tax once a year, only with the accountant's OK. */
+describe("Item 72: sales tax filing", () => {
+  it("stays quarterly unless annual is chosen with the accountant's OK", async () => {
+    const { salesTaxFrequency } = await import("@/lib/books-settings");
+    const { salesTaxPeriods } = await import("@/lib/books");
+    expect(salesTaxFrequency({})).toBe("quarterly");
+    expect(salesTaxFrequency({ booksSalesTaxFrequency: "annual" })).toBe("quarterly");
+    expect(salesTaxFrequency({ booksSalesTaxFrequency: "annual", booksTaxAccountantOk: "yes" })).toBe("annual");
+    expect(salesTaxPeriods(2028, "annual")).toEqual([{ label: "Mar 2027 - Feb 2028", from: "2027-03-01", to: "2028-02-29", due: "2028-03-20" }]);
+    expect(salesTaxPeriods(2026)).toHaveLength(4);
+  });
+
+  it("is saved only with the accountant's OK, and undone", async () => {
+    const { saveBooksNumbersAction, undoBooksNumbersAction } = await import("@/app/admin/(app)/bookkeeping/books-numbers-actions");
+    const { getSettings } = await import("@/lib/settings");
+    const { salesTaxFrequency } = await import("@/lib/books-settings");
+    const base = { agingDays: "30, 60, 90", matchDays: "5", amount1099: "", accountantOk: false };
+    expect((await saveBooksNumbersAction({ ...base, salesTaxFrequency: "annual" })).ok).toBe(false);
+    expect((await saveBooksNumbersAction({ ...base, salesTaxFrequency: "annual", taxAccountantOk: true })).ok).toBe(true);
+    expect(salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>)).toBe("annual");
+    expect((await undoBooksNumbersAction()).ok).toBe(true);
+    expect(salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>)).toBe("quarterly");
   });
 });

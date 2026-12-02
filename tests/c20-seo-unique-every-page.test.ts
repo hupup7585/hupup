@@ -13,7 +13,8 @@ const APP = join(process.cwd(), "src/app");
 const pageFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
-    if (statSync(p).isDirectory()) return n === "admin" || n === "api" ? [] : pageFiles(p);
+    // the Owner's own pages (website plan item 67, /p/name) take their titles from Admin: checked below
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" ? [] : pageFiles(p);
     return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
   });
 
@@ -81,5 +82,16 @@ describe("C20: every public page has its own title and description", () => {
     // and the pages as served with that published title would then share it
     const metas = files.map((f) => metaOf(f, { seoPrivacyTitle: "Thank You | Hup Up Attractions" }));
     expect(dupes(metas, "title")).toEqual([]); // refused by checkSeo, so seoFor keeps the starting title
+  });
+});
+
+describe("C20 for the Owner's own pages (website plan item 67)", () => {
+  it("each takes its own title and description; Admin refuses a title another page has", async () => {
+    const src = readFileSync(join(APP, "p/[slug]/page.tsx"), "utf8");
+    expect(src).toContain("title: `${p.title} | Hup Up Attractions`, description: pageDescription(p)");
+    const { checkSitePages } = await import("@/lib/site-pages");
+    expect(checkSitePages("privacy-copy | Privacy Policy | on | no menu\nSome text here.")).toMatch(/its own title/);
+    expect(checkSitePages("thanks | Thank You | on | no menu\nSome text here.")).toMatch(/its own title/);
+    expect(checkSitePages("a | Party Tips | on | menu\nText one.\n---\nb | Party Tips | off | no menu\nText two.")).toMatch(/its own title/);
   });
 });
