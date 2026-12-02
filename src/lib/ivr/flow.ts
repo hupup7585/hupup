@@ -108,6 +108,7 @@ import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
+import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -4890,8 +4891,43 @@ const handlers: Record<string, Handler> = {
       return back(vr, "booked", { p: p.id, d: date });
     }
     // Abraham, Nov 18, 2026: no "How many would you like?" question and never how many are in stock; every item goes
-    // into the cart as one (laser tag and paddle boats then offer one more at a time)
+    // into the cart as one (laser tag and paddle boats then offer one more at a time).
+    // New plan 9C item 22 (Dec 2, 2026): a category the Owner set to ask (Phone settings, off by default) asks how many,
+    // up to its highest quantity and never more than are free; the line waits for Abraham's words (preview only till then)
+    const max = Math.min(qtyMax((await getSettings()) as Record<string, unknown>, p.categoryId), free);
+    if (max >= 2 && !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "qty_ask"))) return back(vr, "qty-ask", { p: p.id, d: date, m: max });
     return back(vr, "add", { p: p.id, d: date, q: 1 });
+  },
+
+  /** 9C item 22: "How many would you like? Please enter a number from 1 to {max}." (draft until approved) */
+  "qty-ask"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const g = keypad(vr, url("qty-choice", { p, d, m }));
+    spPreviewDraft(g, ctx, "qty_ask", { max: m });
+    backLine(g, ctx);
+    return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+  },
+
+  async "qty-choice"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const d = ctx.query.get("d")!;
+    const m = Math.min(Math.max(Number(ctx.query.get("m")) || 1, 1), QTY_MAX);
+    const k = ctx.body.Digits ?? "";
+    if (k === "*") {
+      // star: one step back, the item list it came from
+      const prod = await getProduct(Number(p));
+      if (!prod) return back(vr, "cats");
+      return (await isBounceHouse(prod.categoryId)) ? back(vr, "balloons", { c: prod.categoryId }) : back(vr, "category", { c: prod.categoryId });
+    }
+    if (!k) return bookNoInput(vr, ctx, "qty-ask", { p, d, m });
+    const q = Number(k);
+    if (!(Number.isInteger(q) && q >= 1 && q <= m)) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "qty-ask", { p, d, m });
+    }
+    return back(vr, "add", { p, d, q });
   },
 
   async "soldout-choice"(ctx, vr) {

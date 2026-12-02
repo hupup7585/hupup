@@ -1719,6 +1719,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Checkout on the phone: the street search with the keypad.",
     ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
   },
+  phoneQtyAsk: {
+    what: "Which categories ask how many on the phone, each with its highest number (2 to 9). Off for every category by default: each item goes in as one, as today. Never more than are free that day. The question is a new line waiting for Abraham's words; until he approves it the live line does not ask.",
+    where: "Bookings on the phone, after an item and its date are chosen.",
+    ifChanged: "Callers in that category are asked how many and can book several at once.",
+  },
   phoneZipMenu: {
     what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
     where: "Checkout on the phone, the address steps.",

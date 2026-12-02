@@ -35,14 +35,16 @@ import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
-import { balloonCategoryProducts } from "@/lib/balloon-admin";
+import { activeCategories, balloonCategoryProducts } from "@/lib/balloon-admin";
+import { QTY_MAX, parseQtyAsk } from "@/lib/qty-ask";
+import { saveQtyAskAction, undoQtyAskAction } from "./qty-actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string; qm?: string; qms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
@@ -54,10 +56,13 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
+  const qtyMsg = trustedMsg((await searchParams)?.qm, (await searchParams)?.qms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
   const balloonProducts = await balloonCategoryProducts().catch(() => []);
+  const qtyCats = await activeCategories().catch(() => []);
+  const qtyNow = parseQtyAsk(settings.phoneQtyAsk);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
@@ -453,6 +458,31 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoZipMenuAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the zip menu?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): categories that ask the quantity on the phone; off by default */}
+      <section className="card mb-6 p-5" id="quantity">
+        <h2 className="mb-1 text-lg font-extrabold">Quantity Question</h2>
+        <p className="mb-3 text-sm text-muted">
+          Blank (default, today): every item goes into the cart as one. A number from 2 to {QTY_MAX}: after the item and its date, the caller is asked how many,
+          from 1 to that number, never more than are free that day; one free item is added as one without asking. The question is the qty_ask line in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>.{" "}
+          <span className="font-semibold text-coral">Waiting for Abraham&apos;s words:</span> until he approves that line, only the preview line asks; the live line
+          adds one as today.
+        </p>
+        {qtyMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{qtyMsg}</p>}
+        <form action={saveQtyAskAction} className="grid gap-2 text-sm">
+          {qtyCats.map((c) => (
+            <label key={c.id} className="flex items-center gap-3">
+              <input name={`qty_${c.id}`} type="number" min={2} max={QTY_MAX} defaultValue={qtyNow[String(c.id)] ?? ""} className="input w-20" aria-label={`Highest number for ${c.name}`} />
+              <span className="font-semibold">{c.name}</span>
+            </label>
+          ))}
+          {!qtyCats.length && <p className="text-muted">No active categories yet.</p>}
+          <button className="btn-dark w-fit">Save</button>
+        </form>
+        <form action={undoQtyAskAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the quantity question?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="texting">

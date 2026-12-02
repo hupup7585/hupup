@@ -1902,6 +1902,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/street-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneQtyAsk": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/qty-actions.ts",
+  "lib/qty-ask.ts"
+ ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",

@@ -606,6 +606,8 @@ export const SETTING_DEFAULTS = {
   phoneStarNowHouseUnit: false,
   /** 9C item 26 (Dec 2, 2026): letters the keypad street search compares, 2 to 8 (the intro line's number wins when it plays) */
   phoneStreetLetters: "4",
+  /** 9C item 22 (Dec 2, 2026): categories that ask the quantity on the phone, JSON {category id: highest 2-9}; blank = none (today) */
+  phoneQtyAsk: "",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

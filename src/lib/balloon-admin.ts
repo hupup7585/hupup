@@ -12,3 +12,8 @@ export async function balloonCategoryProducts(): Promise<{ id: number; name: str
   }
   return [];
 }
+
+/** 9C item 22: the active categories in menu order (Phone settings, the quantity question). */
+export async function activeCategories(): Promise<{ id: number; name: string }[]> {
+  return db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.active, true)).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id));
+}

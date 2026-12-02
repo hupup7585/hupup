@@ -1124,6 +1124,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "promo_which": [
   "lib/ivr/flow.ts"
  ],
+ "qty_ask": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
  "receipt_email_failed": [
   "lib/ivr/flow.ts"
  ],
