@@ -681,7 +681,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "shabbesSaveMinutes": [
-  "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts"
  ],
  "candleLightingMinutes": [
