@@ -55,7 +55,7 @@ export async function createDocAction(f: FormData) {
         billingAddress: s(f, "billingAddress") || null,
         orderId: s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null, // T6: the booking number typed
         issueDate: s(f, "issueDate") || todayISO(),
-        termsDays: s(f, "termsDays") ? Number(s(f, "termsDays")) : 0,
+        termsDays: s(f, "termsDays") ? Number(s(f, "termsDays")) : 0, // checked in createDoc (0 to 365)
         lines,
         discountCents: money(f, "discount"),
         taxCents: money(f, "tax"),

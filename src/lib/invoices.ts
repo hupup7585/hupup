@@ -91,7 +91,7 @@ export async function createDoc(d: NewDoc, userId: number | null) {
     const credited = (await creditsFor([inv.id])).get(inv.id) ?? 0;
     if (t.totalCents + credited > inv.amountCents) throw new BooksError("The credit is more than the invoice total.");
   }
-  const due = d.dueDate && isoDate(d.dueDate) ? d.dueDate : addDays(d.issueDate, d.termsDays ?? 0);
+  const due = d.dueDate && isoDate(d.dueDate) ? d.dueDate : addDays(d.issueDate, checkTermsDays(d.termsDays));
   // Extra check H4 (Nov 27, 2026): two documents made at the same moment could read the same last number; the
   // database refuses the second (unique number), so it simply takes the next number and tries again.
   let doc: Invoice | undefined;
@@ -151,7 +151,16 @@ async function insertDoc(d: NewDoc, number: string, due: string, t: { subtotalCe
 }
 
 /** Draft from a booking: its items and delivery fee as lines, its sales tax copied as charged. */
+/** Books audit Dec 2, 2026: payment terms are a whole number of days, 0 to 365 (a negative or wrong value gave a due
+ * date before the invoice date, or a page error). */
+export function checkTermsDays(n: unknown): number {
+  const v = n === null || n === undefined || n === "" ? 0 : Number(n);
+  if (!Number.isInteger(v) || v < 0 || v > 365) throw new BooksError("Payment terms are a whole number of days, 0 to 365.");
+  return v;
+}
+
 export async function docFromBooking(orderId: number, kind: DocKind, userId: number | null, termsDays = 0) {
+  termsDays = checkTermsDays(termsDays);
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
   if (!o) throw new BooksError("Booking not found.");
   await loadWords();
