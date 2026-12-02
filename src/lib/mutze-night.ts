@@ -55,6 +55,17 @@ export function mutzeTimeLabel(eventDate: string, deliveryTime: string | null | 
   return null;
 }
 
+/**
+ * Where a delivery goes in a day's list (minutes): its clock time, but a Mutze Shabbos time after midnight goes after
+ * every other time of that Saturday (12:15 AM is the last run of the night, not the first of the day). No time: last.
+ */
+export function staffTimeSortKey(eventDate: string, deliveryTime: string | null | undefined, cutoff?: unknown): number {
+  const m = clockMinutes(deliveryTime);
+  if (m === null) return 3000;
+  const night = afterMidnightMutze(eventDate, deliveryTime, cutoff) || (isSaturday(eventDate) && isMutze(deliveryTime) && m < cutoffMinutes(cutoff));
+  return night ? 1440 + m : m;
+}
+
 /** Staff "today" (Eastern): from midnight until the cut-off on a Sunday it is still the Saturday (Mutze Shabbos night). */
 export function staffToday(now: Date = new Date(), cutoff?: unknown): string {
   const today = todayISO(now);

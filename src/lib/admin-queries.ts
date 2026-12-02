@@ -215,7 +215,7 @@ export async function runsForDay(day: string) {
   // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off is
   // the Saturday before's run: read the next day's deliveries too, then keep each delivery on its staff day
   const { addDays } = await import("@/lib/dates");
-  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const { staffDeliveryDay, staffTimeSortKey } = await import("@/lib/mutze-night");
   const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
   const next = addDays(day, 1);
   const all = await rows<{
@@ -233,7 +233,10 @@ export async function runsForDay(day: string) {
     -- Extra check HQ1 (Nov 27, 2026): a "Needs attention" order holds its items (usually part-paid): it is on the day too
     WHERE (o.status IN ('PENDING_PAYMENT','CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION'))
     ORDER BY k.kind, o.delivery_time NULLS LAST, o.id`);
-  return all.filter((r) => r.kind === "pickup" || staffDeliveryDay(r.event_date, r.delivery_time, cutoff) === day);
+  // deliveries by time; an after-midnight Mutze Shabbos time comes after the Saturday's other times
+  // (deliveries first, as before; pickups keep their order: the sort is stable)
+  const at = (r: (typeof all)[number]) => (r.kind === "delivery" ? staffTimeSortKey(r.event_date, r.delivery_time, cutoff) : 10000);
+  return all.filter((r) => r.kind === "pickup" || staffDeliveryDay(r.event_date, r.delivery_time, cutoff) === day).sort((a, b) => at(a) - at(b));
 }
 
 export async function recentCalls(limit = 100, q?: string) {

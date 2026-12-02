@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db, schema } from "@/lib/db";
-import { afterMidnightMutze, clockMinutes, cutoffMinutes, mutzeTimeLabel, staffDeliveryDay, staffToday } from "@/lib/mutze-night";
+import { afterMidnightMutze, clockMinutes, cutoffMinutes, mutzeTimeLabel, staffDeliveryDay, staffTimeSortKey, staffToday } from "@/lib/mutze-night";
 import { mutzeDeliveryAt, staffMutze } from "@/lib/staff-mutze";
 import { bookingsForDay } from "@/lib/bookings-by-date";
 import { runsForDay } from "@/lib/admin-queries";
@@ -36,6 +36,8 @@ beforeAll(async () => {
   await order("typed", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "12:15 AM" });
   // the same night saved on the Sunday and picked up that Sunday: listed under Saturday, and as a pickup on Sunday
   await order("sameDayPickup", { eventDate: SUN, pickupDate: SUN, deliveryTime: "12:30 AM" });
+  // a usual Saturday-night delivery on the same Saturday, before midnight: listed before the after-midnight ones
+  await order("satEvening", { deliveryTime: "10:00 PM" });
   // a usual Sunday morning delivery stays on Sunday
   await order("sunday", { eventDate: SUN, pickupDate: "2027-06-28", deliveryTime: "9:00 AM" });
 });
@@ -69,6 +71,15 @@ describe("the rule", () => {
     expect(afterMidnightMutze(SUN, "12:15 AM", "01:00")).toBe(true);
     expect(clockMinutes("delivery from 12:15 AM")).toBe(15);
   });
+  it("in a day's list an after-midnight Mutze Shabbos time comes after the Saturday's other times; clock order, not text", () => {
+    const k = (d: string, t: string | null) => staffTimeSortKey(d, t);
+    expect(k(SAT, "10:00 PM")).toBeLessThan(k(SAT, "Mutze Shabbos, delivery from 12:15 AM"));
+    expect(k(SAT, "Mutze Shabbos, delivery from 12:15 AM")).toBe(k(SUN, "12:15 AM"));
+    expect(k(SUN, "12:15 AM")).toBeLessThan(k(SUN, "12:30 AM"));
+    expect(k("2027-06-28", "9:00 AM")).toBeLessThan(k("2027-06-28", "10:00 AM")); // "10:00 AM" sorted before "9:00 AM" as text
+    expect(k(SAT, "Mutze Shabbos, delivery from 8:10 PM")).toBe(20 * 60 + 10); // a winter one stays in the evening
+    expect(k(SAT, null)).toBeGreaterThan(k(SUN, "12:30 AM")); // no time: last
+  });
   it("drivers' 'today' at 12:15 AM on Sunday is still the Saturday; at 6:00 AM it is Sunday", () => {
     expect(staffToday(new Date("2027-06-27T04:15:00Z"))).toBe(SAT); // 12:15 AM Eastern (EDT)
     expect(staffToday(new Date("2027-06-27T10:00:00Z"))).toBe(SUN); // 6:00 AM
@@ -79,25 +90,30 @@ describe("the rule", () => {
 describe("the staff screens", () => {
   it("Bookings by Date: both 12:15 AM orders are on Saturday June 26, 2027, not on Sunday", async () => {
     const sat = await bookingsForDay(SAT);
-    expect(sat.rentals.map((r) => r.id).sort()).toEqual([ids.booked, ids.typed, ids.sameDayPickup].sort());
+    expect(sat.rentals.map((r) => r.id).sort()).toEqual([ids.booked, ids.typed, ids.sameDayPickup, ids.satEvening].sort());
+    // by time: 10:00 PM first, then the after-midnight Mutze Shabbos runs (12:15 AM, 12:15 AM, 12:30 AM)
+    expect(sat.rentals.map((r) => r.id)).toEqual([ids.satEvening, ids.booked, ids.typed, ids.sameDayPickup]);
     const sun = await bookingsForDay(SUN);
     expect(sun.rentals.map((r) => r.id)).toEqual([ids.sunday]);
   });
   it("Bookings by Date: a 12:30 AM delivery picked up that same Sunday is still in Sunday's Pickups (not lost)", async () => {
     const sun = await bookingsForDay(SUN);
-    expect(sun.pickups.map((r) => r.id).sort()).toEqual([ids.booked, ids.sameDayPickup].sort());
+    expect(sun.pickups.map((r) => r.id).sort()).toEqual([ids.booked, ids.sameDayPickup, ids.satEvening].sort());
     expect(sun.pickups.some((r) => r.id === ids.sunday)).toBe(false);
   });
   it("the Calendar's day list: Saturday's deliveries have both, Sunday's only the morning one", async () => {
     const sat = (await runsForDay(SAT)).filter((r) => r.kind === "delivery").map((r) => r.id).sort();
-    expect(sat).toEqual([ids.booked, ids.typed, ids.sameDayPickup].sort());
+    expect(sat).toEqual([ids.booked, ids.typed, ids.sameDayPickup, ids.satEvening].sort());
+    const order = (await runsForDay(SAT)).filter((r) => r.kind === "delivery").map((r) => r.id);
+    expect(order[0]).toBe(ids.satEvening); // 10:00 PM first; the two 12:15 AM runs, then 12:30 AM last
+    expect(order[3]).toBe(ids.sameDayPickup);
     const sun = (await runsForDay(SUN)).filter((r) => r.kind === "delivery").map((r) => r.id);
     expect(sun).toEqual([ids.sunday]);
   });
   it("the Dashboard's Today's Runs: on Saturday June 26, 2027 the after-midnight deliveries count; Sunday counts only the morning one", async () => {
     const { todaysRuns } = await import("@/lib/admin-queries");
-    expect(await todaysRuns(SAT)).toEqual({ deliveries: 3, pickups: 0 });
-    expect(await todaysRuns(SUN)).toEqual({ deliveries: 1, pickups: 2 });
+    expect(await todaysRuns(SAT)).toEqual({ deliveries: 4, pickups: 0 });
+    expect(await todaysRuns(SUN)).toEqual({ deliveries: 1, pickups: 3 });
   });
   it("every staff screen uses the one rule and shows the Mutze Shabbos time", () => {
     const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { OrderStatus } from "@/lib/db/schema";
 import { addDays, isValidISO } from "@/lib/dates";
 import { getSettings } from "@/lib/settings";
-import { staffDeliveryDay } from "@/lib/mutze-night";
+import { staffDeliveryDay, staffTimeSortKey } from "@/lib/mutze-night";
 
 /**
  * Bookings by Date (Abraham, Dec 1, 2026, 4:36 PM ET: "I must have an extra entry with all orders divided by date. The
@@ -53,7 +53,9 @@ export async function bookingsForDay(day: string): Promise<{ rentals: DayBooking
   const cutoff = (await getSettings()).mutzeNightCutoff;
   const next = addDays(day, 1);
   const [both, pickups] = await Promise.all([rows(sql`o.event_date IN (${day}::date, ${next}::date)`), rows(sql`o.pickup_date = ${day}::date`)]);
-  const rentals = both.filter((b) => staffDeliveryDay(b.event_date, b.delivery_time, cutoff) === day);
+  // listed by time, cancelled last; an after-midnight Mutze Shabbos time comes after the Saturday's other times
+  const key = (b: DayBooking) => (b.status === "CANCELLED" ? 10000 : 0) + staffTimeSortKey(b.event_date, b.delivery_time, cutoff);
+  const rentals = both.filter((b) => staffDeliveryDay(b.event_date, b.delivery_time, cutoff) === day).sort((a, b) => key(a) - key(b) || a.id - b.id);
   // a pickup is every order picked up this day that is not already a rental of this day: this includes an after-midnight
   // Mutze Shabbos delivery (saved on the Sunday, listed under Saturday) that is picked up on that same Sunday
   return { rentals, pickups: pickups.filter((b) => !rentals.some((r) => r.id === b.id)) };

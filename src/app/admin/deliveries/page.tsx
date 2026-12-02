@@ -40,7 +40,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
   // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): from midnight until the cut-off on a Sunday the
   // drivers' "today" is still the Saturday, so a 12:15 AM Mutze Shabbos delivery is on the list they have open
-  const { mutzeTimeLabel, staffDeliveryDay, staffToday } = await import("@/lib/mutze-night");
+  const { mutzeTimeLabel, staffDeliveryDay, staffTimeSortKey, staffToday } = await import("@/lib/mutze-night");
   const cutoff = (await getSettings()).mutzeNightCutoff;
   const day = sp.d && isValidISO(sp.d) ? sp.d : staffToday(new Date(), cutoff);
   const nextDay = addDays(day, 1);
@@ -84,7 +84,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     .filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId))
     // Pickups first (Abraham, Nov 24, 2026: out the door by 9:00 AM), so a unit picked up in the morning is back before
     // it goes out again the same day; then the deliveries by time
-    .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
+    // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
+    .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   const stockAddress = (await getSettings()).stockAddress.trim() || null;
