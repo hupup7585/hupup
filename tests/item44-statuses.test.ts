@@ -62,3 +62,10 @@ describe("Item 44: statuses and stages", () => {
     expect(readFileSync("src/app/admin/(app)/owner-settings/statuses/StatusListsEditor.tsx", "utf8")).toContain("Undo the Last Change");
   });
 });
+
+describe("Item 44: a turned-off status chosen by an older link", () => {
+  it("stays in the Orders filter so the filter shows what is chosen", () => {
+    const page = require("node:fs").readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8") as string;
+    expect(page).toContain("sp.status && sp.status in STATUS_LABEL ? [sp.status] : []");
+  });
+});

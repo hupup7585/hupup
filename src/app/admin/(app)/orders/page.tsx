@@ -78,7 +78,8 @@ export default async function OrdersPage({
           <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {/* item 44: in the Owner's order (Settings > Statuses) */}
-          {shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>).map((s) => (
+          {/* a turned-off status chosen by an older link stays in the list, so the filter shows what is really chosen */}
+          {[...new Set([...shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>), ...(sp.status && sp.status in STATUS_LABEL ? [sp.status] : [])])].map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>
           ))}
         </select>
