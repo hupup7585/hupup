@@ -58,3 +58,16 @@ describe("Item 71: the Owner's own reports", () => {
     expect(page).toContain("Who May Download It");
   });
 });
+
+describe("item 71 audit (Dec 2, 2026): a custom report never saves without a real column", async () => {
+  const { cleanCustomReports } = await import("@/lib/custom-reports");
+  it("refuses a report whose columns are all unknown", () => {
+    const r = cleanCustomReports([{ id: "r_x", name: "X", base: "bookings", columns: ["Nope"], status: "", roles: ["owner"], on: true }]);
+    expect(r.error).toMatch(/choose at least one column/);
+  });
+  it("refuses a repeated id instead of dropping the second report", () => {
+    const one = { id: "r_x", name: "X", base: "bookings", columns: ["Order"], status: "", roles: ["owner" as const], on: true };
+    expect(cleanCustomReports([one, { ...one, name: "Y" }]).error).toMatch(/could not be read/);
+    expect(cleanCustomReports([one]).list).toHaveLength(1);
+  });
+});

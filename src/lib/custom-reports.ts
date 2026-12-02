@@ -53,7 +53,13 @@ export function cleanCustomReports(list: CustomReport[]): { list: CustomReport[]
     if (!Array.isArray(r.columns) || !r.columns.length) return { list: [], error: `"${clean(r.name)}": choose at least one column.` };
   }
   if ((list ?? []).length > 50) return { list: [], error: "At most 50 reports." };
-  return { list: parseCustomReports(list) };
+  const parsed = parseCustomReports(list);
+  // audit Dec 2, 2026: columns the report does not have are dropped, so a report left with none was saved and
+  // downloaded as an empty sheet; and a repeated id used to drop the second report without a word
+  if (parsed.length !== (list ?? []).length) return { list: [], error: "One report could not be read (a repeated or broken id). Remove it and add it again." };
+  const empty = parsed.find((r) => !r.columns.length);
+  if (empty) return { list: [], error: `"${empty.name}": choose at least one column.` };
+  return { list: parsed };
 }
 
 export const newReportId = (name: string, taken: string[]) => {
