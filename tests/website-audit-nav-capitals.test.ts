@@ -44,3 +44,15 @@ describe("legal page headings typed in Admin", () => {
     expect(html).toContain("<p>we keep it safe.</p>");
   });
 });
+
+describe("Owner menu pages added to the menu", () => {
+  it("are added after the links, never twice, and the menu stays at 8", async () => {
+    const { withOwnerPages, NAV_MAX_LINKS } = await import("@/lib/site-nav");
+    const pages: [string, string][] = Array.from({ length: 10 }, (_, i) => [`Page ${i}`, `/p/page-${i}`]);
+    const out = withOwnerPages(NAV_DEFAULT, pages);
+    expect(out.length).toBe(NAV_MAX_LINKS);
+    expect(out.slice(0, NAV_DEFAULT.length)).toEqual(NAV_DEFAULT.map(([l, h]) => [l, h]));
+    expect(withOwnerPages([["Tips", "/p/tips"]], [["Tips", "/p/tips"]])).toEqual([["Tips", "/p/tips"]]);
+    expect(withOwnerPages(NAV_DEFAULT, [])).toEqual(NAV_DEFAULT.map(([l, h]) => [l, h]));
+  });
+});
