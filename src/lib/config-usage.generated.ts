@@ -358,6 +358,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryMapUrl": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts"
  ],
  "zoneLineMeters": [
