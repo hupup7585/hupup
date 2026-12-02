@@ -40,7 +40,7 @@ beforeAll(() => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
 });
 beforeEach(async () => {
-  for (const k of KEYS) await set(k, (SETTING_DEFAULTS as Record<string, string>)[k]);
+  for (const k of KEYS) await set(k, String((SETTING_DEFAULTS as unknown as Record<string, unknown>)[k]));
   sid = `CAnokey${++n}`;
   await ensureSession(sid, "+18455550177");
 });
