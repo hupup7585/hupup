@@ -1970,6 +1970,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/qty-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneAttractionTypes": [
+  "app/admin/(app)/phone/settings/attraction-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/attraction-lines.ts",
+  "lib/ivr/flow.ts"
+ ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
