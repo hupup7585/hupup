@@ -64,13 +64,21 @@ export async function kpis(from: string, to: string) {
 }
 
 export async function todaysRuns(today: string) {
-  const [r] = await rows<{ deliveries: number; pickups: number }>(sql`
-    SELECT
-      COUNT(*) FILTER (WHERE o.event_date = ${today}::date)::int AS deliveries,
-      COUNT(*) FILTER (WHERE o.pickup_date = ${today}::date)::int AS pickups
-    FROM orders o WHERE o.status IN ('CONFIRMED','DELIVERED','PENDING_PAYMENT','NEEDS_ATTENTION') -- HQ1: holds its items
-       OR (o.status = 'PICKED_UP' AND o.pickup_date = ${today}::date)`);
-  return r;
+  // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a Sunday delivery from midnight until the cut-off
+  // counts on the Saturday before, the same rule as every other staff screen
+  const { staffDeliveryDay } = await import("@/lib/mutze-night");
+  const cutoff = (await (await import("@/lib/settings")).getSettings()).mutzeNightCutoff;
+  const next = addDays(today, 1);
+  const list = await rows<{ event_date: string; delivery_time: string | null; pickup_date: string; status: OrderStatus }>(sql`
+    SELECT o.event_date::text AS event_date, o.delivery_time, o.pickup_date::text AS pickup_date, o.status
+    FROM orders o
+    WHERE (o.status IN ('CONFIRMED','DELIVERED','PENDING_PAYMENT','NEEDS_ATTENTION') -- HQ1: holds its items
+       OR (o.status = 'PICKED_UP' AND o.pickup_date = ${today}::date))
+      AND (o.event_date IN (${today}::date, ${next}::date) OR o.pickup_date = ${today}::date)`);
+  return {
+    deliveries: list.filter((o) => staffDeliveryDay(o.event_date, o.delivery_time, cutoff) === today).length,
+    pickups: list.filter((o) => o.pickup_date === today).length,
+  };
 }
 
 /** Booked revenue by event week: the last few weeks plus upcoming weeks already on the books. */

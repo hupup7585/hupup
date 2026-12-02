@@ -94,6 +94,11 @@ describe("the staff screens", () => {
     const sun = (await runsForDay(SUN)).filter((r) => r.kind === "delivery").map((r) => r.id);
     expect(sun).toEqual([ids.sunday]);
   });
+  it("the Dashboard's Today's Runs: on Saturday June 26, 2027 the after-midnight deliveries count; Sunday counts only the morning one", async () => {
+    const { todaysRuns } = await import("@/lib/admin-queries");
+    expect(await todaysRuns(SAT)).toEqual({ deliveries: 3, pickups: 0 });
+    expect(await todaysRuns(SUN)).toEqual({ deliveries: 1, pickups: 2 });
+  });
   it("every staff screen uses the one rule and shows the Mutze Shabbos time", () => {
     const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
     expect(cal).toContain('mutzeTimeLabel(r.event_date, r.delivery_time, cutoff) ?? "9–12"');
