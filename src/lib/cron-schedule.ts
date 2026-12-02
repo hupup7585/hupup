@@ -40,6 +40,8 @@ export async function runWhileAwake(): Promise<void> {
   const { sendScheduledEmails } = await import("@/lib/inbox");
   await runJob("Voicemail alerts safety net (while in use)", () => notifyStragglers());
   await runJob("Scheduled emails (while in use)", () => sendScheduledEmails());
+  // Q24: Sola checks after a caller hung up during a phone card payment, when due
+  await runJob("Phone hang-up checks (while in use)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
 }
 /** For tests: forget the last run. */
 export function resetWhileAwake() {

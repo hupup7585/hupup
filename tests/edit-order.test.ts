@@ -68,7 +68,9 @@ describe("Edit Order", () => {
     const r = await editOrderAction(id, await input(id, { items: { [castle]: 1, [slide]: 1 } }));
     expect(r.ok).toBe(true);
     expect(r.orderId).toBe(id);
-    expect(r.message).toBe(`Saved order number ${orderNumber(id)}.`);
+    // Q23 (Dec 1, 2026, 11:46 PM ET): added items on a paid booking: a new payment link for the added amount is sent
+    // (this test customer has no text consent and no email, so the reason it was not sent is shown)
+    expect(r.message).toBe(`Saved order number ${orderNumber(id)}. No new payment link sent: No text consent; call or email.`);
     const after = await get(id);
     expect(after.totalCents! - before.totalCents!).toBeGreaterThan(10000); // the slide plus its sales tax
     expect(r.chargeCents).toBe(after.totalCents! - before.totalCents!);
@@ -181,7 +183,8 @@ describe("Add items to an existing order (Abraham, Nov 30, 2026, 10:35 PM ET)", 
     expect(balanceDueCents(after)).toBe(after.totalCents! - before.totalCents!);
     expect(r.chargeCents).toBe(balanceDueCents(after));
     expect(after.paidCents).toBe(before.paidCents);
-    expect(after.status).toBe("CONFIRMED");
+    // Q23: the new payment link for the added amount: waiting for that payment, with no end time (keeps its items)
+    expect([after.status, after.holdExpiresAt]).toEqual(["PENDING_PAYMENT", null]);
   });
 
   it("paying the difference by the payment link: the order is Paid in full by itself, each payment on its own line", async () => {

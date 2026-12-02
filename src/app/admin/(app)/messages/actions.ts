@@ -40,7 +40,7 @@ export async function uploadTextFileAction(form: FormData): Promise<{ ok: true; 
  * already uploaded. Goes through sendMessage, so STOP, consent, the test window and card-number rules all apply and the
  * message is logged. With files it's a picture text (MMS); without, a plain text (SMS).
  */
-export async function sendReplyAction(_prev: { ok?: boolean; error?: string } | null, form: FormData): Promise<{ ok?: boolean; error?: string }> {
+export async function sendReplyAction(_prev: { ok?: boolean; error?: string; notice?: string } | null, form: FormData): Promise<{ ok?: boolean; error?: string; notice?: string }> {
   const s = await requireOwner();
   const phone = toE164(String(form.get("phone") || ""));
   const body = String(form.get("body") || "").trim();
@@ -67,6 +67,11 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string } | 
   // Every file stays with the message in the history, sent or not
   if (r.messageId) await linkFilesToMessage(files.map((f) => f.id), r.messageId);
   revalidatePath("/admin/messages");
+  // Q59: typed during the Shabbos / Yom Tov pause: held, and sent by itself after it
+  if (!r.sent && r.held && r.messageId) {
+    const [m] = await db.select({ sendAfter: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.id, r.messageId)).limit(1);
+    return { ok: true, notice: (await import("@/lib/staff-pause")).heldNotice(m?.sendAfter ?? null) };
+  }
   if (!r.sent) return { error: r.error || "Not sent." };
   if (r.mmsFallback) return { error: "The files could not go out as a picture text, so only the words were sent." };
   return { ok: true };

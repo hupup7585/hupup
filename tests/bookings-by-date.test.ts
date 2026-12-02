@@ -61,7 +61,7 @@ describe("Bookings by Date: every order for one date, past days too", () => {
     expect(prevDay("2024-03-01")).toBe("2024-02-29");
   });
   it("the Orders page from/to filter finds a past day's orders", async () => {
-    const list = await listOrders({ status: "ALL", from: PAST, to: PAST });
+    const list = await listOrders({ status: "ALL", from: PAST, to: PAST, showCancelled: true }); // Q70: cancelled only with Show Cancelled
     expect(list.map((o) => o.id).sort()).toEqual([ids.delivered, ids.unpaid, ids.cancelled].sort());
   });
 });

@@ -90,6 +90,12 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   }
   const before = group.primary;
   const days = group.orders;
+  // Q22 (Abraham, Dec 1, 2026): Sola approved late on a booking already paid through the Stripe backup: the Sola sale is
+  // voided in Sola (nobody pays twice) and the Owner is emailed; a void that fails is recorded as usual (second payment)
+  if (group.paid && before.order.solaRefNum !== (field(fields, "xRefNum") || null)) {
+    const { lateSolaSaleAfterBackup } = await import("@/lib/stripe-backup");
+    if (await lateSolaSaleAfterBackup(orderId, field(fields, "xRefNum")!, cents).catch(() => false)) return new Response("ok (voided: paid through the Stripe backup)");
+  }
   // Deep check Nov 27 #7: a payment saved halfway before (same reference, order still waiting) is finished now, with
   // its paid notice, as if new
   const ref = field(fields, "xRefNum") || null;
@@ -117,6 +123,9 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   if (!updated.length && fresh) return new Response("unknown order", { status: 404 });
   // Evidence: tie this payment to the rental terms version the customer accepted (or record that none was).
   if (fresh) await linkPaymentToAcceptance(orderId, field(fields, "xRefNum") || null, cents);
+  // Q23: the customer ticked "save my card" (option On, words approved): Sola's card token is kept, encrypted
+  const cardToken = field(fields, "xToken");
+  if (fresh && cardToken) await (await import("@/lib/saved-card")).keepSolaToken(paidDays.length ? paidDays : [orderId], cardToken, last4Of(fields), field(fields, "xCardType") || null);
 
   // Decision 14 (Nov 30, 2026, 10:47 PM ET): paid while payments are closed for Shabbes / Yom Tov (the card page opened
   // before the cut-off): recorded, then flagged for the Owner (Needs attention, items held, email after Shabbes); no

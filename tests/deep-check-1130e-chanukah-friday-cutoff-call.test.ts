@@ -85,12 +85,12 @@ describe("Erev Shabbos Chanukah Dec 4, 2026: Friday call, payment link opened ov
     at(min(candles, -14));
     const closed = await payPage(o.id);
     expect(closed).toContain("data-payments-closed");
-    expect(closed).toContain(`on Mutze Shabbos at ${et(end)}, and stay open for one hour, until ${et(min(end, 60))}`);
+    expect(closed).toContain(`on Mutze Shabbos at ${et(end)}, and stay open for two hours, until ${et(min(end, 120))}`);
     expect(closed).toContain("A Good Shabbos!"); // the blessing heading (Abraham, Nov 30, 12:39 and 12:42 AM)
     expect(closed).not.toMatch(/<button|<form/);
-    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].holdExpiresAt!.getTime()).toBe(min(end, 60).getTime());
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].holdExpiresAt!.getTime()).toBe(min(end, 120).getTime());
     // Shabbes end and 59 minutes after: open and payable
-    for (const m of [0, 59]) {
+    for (const m of [0, 119]) {
       at(min(end, m));
       const open = await payPage(o.id);
       expect(open, `${m} minutes after`).not.toContain("data-payments-closed");
@@ -98,7 +98,7 @@ describe("Erev Shabbos Chanukah Dec 4, 2026: Friday call, payment link opened ov
       expect(open, `${m} minutes after`).toContain("Total Due");
     }
     // today: opening the link added the one-time 4 minutes (keepHoldWhileActive), so it expires at 64 minutes
-    at(min(end, 65));
+    at(min(end, 125));
     expect(await payPage(o.id)).toContain("data-link-expired");
   });
   // FINDING for the main session (posted on the board): Abraham's Shabbes words say the link stays open "for one hour,
@@ -110,7 +110,7 @@ describe("Erev Shabbos Chanukah Dec 4, 2026: Friday call, payment link opened ov
     expect(await payPage(o.id)).toContain("data-payments-closed");
     at(end);
     expect(await payPage(o.id)).toContain("Total Due");
-    at(min(end, 61));
+    at(min(end, 121));
     expect(await payPage(o.id)).toContain("data-link-expired");
   });
 });

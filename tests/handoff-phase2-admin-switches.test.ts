@@ -61,8 +61,10 @@ describe("Phase 2: Admin switches once set in code", () => {
     await saveSetting("sensitiveSwitchGuard", true);
     expect(await act(A.saveRefundSwitchesAction(form({ liveRefundsOn: "on", invoiceEmailOn: "on" })))).toMatch(/Not saved/);
     expect(await liveRefundsOn()).toBe(false);
+    // Q62 (Dec 1, 2026): the safety check is locked on, so saving it off still needs the code
     await saveSetting("sensitiveSwitchGuard", false);
-    expect(await act(A.saveRefundSwitchesAction(form({ liveRefundsOn: "on", invoiceEmailOn: "on" })))).toMatch(/Live refunds: on/);
+    expect(await act(A.saveRefundSwitchesAction(form({ liveRefundsOn: "on", invoiceEmailOn: "on" })))).toMatch(/Not saved/);
+    await saveSetting("liveRefundsOn", true);
     expect(await liveRefundsOn()).toBe(true);
     await saveSetting("sensitiveSwitchGuard", true);
     expect(await act(A.saveRefundSwitchesAction(form({ invoiceEmailOn: "on" })))).toMatch(/Live refunds: off/); // off: no code

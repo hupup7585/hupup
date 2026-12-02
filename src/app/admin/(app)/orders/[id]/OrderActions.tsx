@@ -123,6 +123,9 @@ export default function OrderActions(props: {
             {card?.cardUrl && <CardPaymentWatcher orderId={props.orderId} startPaidCents={props.paidCents ?? 0} />}
           </div>
         )}
+        {/* roles and permissions (Dec 1, 2026): recording a payment is part of Money and charges */}
+        {props.canChargeCard && (
+          <>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
@@ -140,6 +143,8 @@ export default function OrderActions(props: {
             <span className="label">Sola Reference Number (Ref # in Sola)</span>
             <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
           </label>
+        )}
+          </>
         )}
       </div>
 

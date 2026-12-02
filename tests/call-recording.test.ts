@@ -12,6 +12,8 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
+// the safety check (locked on since Q62) is tested on its own (tests/review2-switch-guard.test.ts)
+vi.mock("@/lib/switch-guard", async (orig) => ({ ...(await orig<typeof import("@/lib/switch-guard")>()), sensitiveRefusal: async () => null }));
 vi.mock("@/lib/ivr/session", () => ({
   ensureSession: async () => h.session,
   getSession: async () => h.session,

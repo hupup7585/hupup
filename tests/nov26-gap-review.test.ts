@@ -177,7 +177,7 @@ describe("paying twice or with an old link", () => {
     expect(await agreeAndPayAction(o.id, "old-or-wrong-token", true)).toEqual({ error: "This payment link is not valid. Please call us." });
   });
   it("the pay button cannot be pressed twice while it is sending", () => {
-    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain("disabled={!agreed || pending}");
+    expect(readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8")).toContain("disabled={(askTerms && !agreed) || pending}");
   });
 });
 
@@ -229,7 +229,8 @@ describe("server-side guards", () => {
     }
     const auth = readFileSync("src/lib/auth.ts", "utf8");
     expect(auth).toMatch(/if \(s\.role === "delivery"\) redirect\("\/admin\/deliveries"\)/); // Delivery never reaches booking or money pages
-    expect(auth).toMatch(/if \(s\.role !== "owner"\) redirect\(homeFor\(s\.role\)\)/); // Owner-only
+    // Owner-only, unless the Owner ticked that Owner-only screen for the person (roles and permissions, Dec 1, 2026)
+    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true\)\) === true\) return s;\n  redirect\(homeFor\(s\.role\)\)/);
   });
 });
 

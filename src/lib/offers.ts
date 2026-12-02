@@ -69,6 +69,9 @@ const isOcean = (l: Line) => (l.kind ? l.kind === "ocean_balls" : /ocean/i.test(
 export const isHalfDayLine = (l: Line, ocean = OCEAN_SECOND_DAY_LIVE) => isRental(l) || (ocean && isOcean(l));
 export const halfOf = (ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE) => ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
 
+/** Q26: every line's own day price times the extra days (each line rounded on its own, so the receipt's lines add up). */
+export const extraDays = (ls: Line[], days: number) => ls.reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (days - 1)), 0);
+
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 Sunday ... 4 Thursday
 
 export const isThuSun = (o: { eventDate: string; pickupDate: string }) => weekday(o.eventDate) === 4 && o.pickupDate === addDays(o.eventDate, 4);
@@ -153,8 +156,9 @@ export async function bestOfferFor(
     const days = friMutzeDays(s as never);
     // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): set to 2 or 3 days by the Owner, every item and add-on is charged
     // the full days (ocean balls and laser sets too), never the rentals only; one and a half days as before
-    const every = ls.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: days === 1.5 ? -halfOf(ls) : -Math.round(every * (days - 1)), note: OFFER_NOTES.friMutze };
+    // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day is its own day price times the days, EVERY
+    // item (ocean balls and laser tag included), no exceptions: one and a half days = 1.5 x each item's day price
+    return { discountCents: -extraDays(ls, days), note: OFFER_NOTES.friMutze };
   }
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
   // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks), its own price, never an offer. At 100
@@ -173,9 +177,13 @@ export async function bestOfferFor(
     // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM): "Everything should be calculated as a second full day (2 full day
     // prices)." On a booking priced as full days, every item and add-on (ocean balls and laser sets included) is
     // charged each extra day at its full price, never the 50% second-day rate. One and a half days are unchanged.
-    const everything = ls.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
-    return { discountCents: span === 1.5 ? -halfOf(ls) : -Math.round(everything * (span - 1)), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
+    // Q26 (Abraham, Dec 2, 2026, 12:07 AM): the closed-day price (box 17) is every item's own day price times the days
+    // the booking was made with (1.5 to start, Admin: closedDayPriceTimes), ocean balls and laser tag included
+    return { discountCents: -extraDays(ls, span), note: `Closed day: ${span === 1.5 ? "one and a half" : span} days` };
   }
+  // Q28 (Abraham, Dec 2, 2026, 12:08 AM): a booking already made as Thursday to Sunday keeps its price when the Owner
+  // later turns the option off (or a later setting would block it); only new bookings follow the switch
+  if (o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
   if (noPromosOn(o.eventDate, s as never)) return { discountCents: 0, note: null };
   // Thursday to Sunday is its own price (1.5 times), never combined with the others (a customer discount included)
   if (on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) return { discountCents: thuSunAdjustment(ls), note: OFFER_NOTES.thuSun };
