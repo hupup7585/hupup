@@ -563,7 +563,15 @@ function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayCon
   return T(vr, key) || T(vr, "timerCheckoutAnswer");
 }
 
-function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
+/**
+ * Hotline item 44 (Abraham, Dec 2, 2026): on the fixed-length typing screens (zip, phone numbers) star ends the entry at
+ * once. Twilio ends a key wait on one key only, so these screens end on star; pound is still the last of the counted
+ * keys (10 digits and pound = 11), so pound still ends the entry at once too. ks=1 marks them: the step always answers,
+ * star reaches the screen's own star rule, and no key at all follows the screen's own no-key step (nk, see starKeys).
+ */
+const STAR_NOW = { finishOnKey: "*", actionOnEmptyResult: true, starNow: true } as const;
+function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean; starNow?: boolean } = {}) {
+  if (opts.starNow) action = `${action}${action.includes("?") ? "&" : "?"}ks=1`;
   const g = vr.gather({
     input: ["dtmf"],
     numDigits: opts.numDigits ?? 1,
@@ -3542,7 +3550,7 @@ const handlers: Record<string, Handler> = {
     const p = txPurpose(ctx);
     const o = ctx.query.get("o") ?? undefined;
     const t = ctx.query.get("t") ?? undefined; // item 57: wrong numbers so far
-    const g = keypad(vr, url("tx-heard", { p, o, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("tx-heard", { p, o, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW }); // item 44: star at once
     sp(g, ctx, "text_enter");
     return repeatMenu(vr, ctx, "tx-enter", { p, o, t });
   },
@@ -5660,7 +5668,7 @@ const handlers: Record<string, Handler> = {
 
   /** A different phone number: 10 digits, starting with the area code; pound when done. */
   "addr-phone"(ctx, vr) {
-    const g = keypad(vr, url("addr-phone-heard"), { numDigits: 11, timeout: T(vr, "timerNoKey"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-phone-heard"), { numDigits: 11, timeout: T(vr, "timerNoKey"), ...STAR_NOW }); // item 44: star at once
     menuRun(g, ctx, "lookup_phone_enter", ["lookup_phone_enter", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-phone");
   },
@@ -5855,7 +5863,7 @@ const handlers: Record<string, Handler> = {
   },
 
   "addr-zip-enter"(ctx, vr) {
-    const g = keypad(vr, url("addr-zip-heard"), { numDigits: 6, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-zip-heard"), { numDigits: 6, timeout: T(vr, "timerAddressDigits"), ...STAR_NOW }); // item 44: star at once
     if (ctx.query.get("bad")) sp(g, ctx, "addr_zip_bad"); // Nov 23, 2026: the invalid line, then the entry prompt again
     sp(g, ctx, "addr_zip_enter");
     return repeatMenu(vr, ctx, "addr-zip-enter", { bad: ctx.query.get("bad") ?? undefined });
@@ -6268,7 +6276,7 @@ const handlers: Record<string, Handler> = {
   },
 
   "phone-enter"(ctx, vr) {
-    const g = keypad(vr, url("phone-heard"), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" }); // 10 digits + pound (audit M2)
+    const g = keypad(vr, url("phone-heard"), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW }); // 10 digits + pound (audit M2); item 44: star at once
     sp(g, ctx, "phone_enter");
     spPreviewDraft(g, ctx, "press_pound_done");
     return noInput(vr, ctx, "phone-enter");
@@ -8172,9 +8180,37 @@ async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, ac
   else vr.hangup();
 }
 
-export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+/**
+ * Item 44: a star screen's answer (ks=1). Star (Twilio's FinishedOnKey) reaches the step as a star key, so its own star
+ * rule goes back at once. No key at all: the screen's own no-key step, exactly what Twilio ran before (nk).
+ */
+function starKeys(raw: Omit<Ctx, "session" | "prompts">): Omit<Ctx, "session" | "prompts"> | string {
+  if (raw.query.get("ks") !== "1") return raw;
+  const query = new URLSearchParams(raw.query);
+  const nk = query.get("nk");
+  query.delete("ks");
+  query.delete("nk");
+  const digits = raw.body.Digits ?? "";
+  const star = raw.body.FinishedOnKey === "*";
+  if (!digits && !star) {
+    const out = new twilio.twiml.VoiceResponse();
+    out.redirect({ method: "POST" }, nk && nk.startsWith(`${config.baseUrl()}/api/voice/`) ? nk : url("menu"));
+    return out.toString();
+  }
+  return { ...raw, query, body: star && !digits.includes("*") ? { ...raw.body, Digits: `${digits}*` } : raw.body };
+}
+/** Item 44: each star screen's no-key step (the Redirect after its key wait) goes on its action as nk. */
+function starFallthrough(xml: string): string {
+  if (!xml.includes("ks=1")) return xml;
+  return xml.replace(/(<Gather [^>]*action="[^"]*?ks=1)("[^>]*>[\s\S]*?<\/Gather>)(<Redirect method="POST">([^<]+)<\/Redirect><\/Response>)$/, (_m, a: string, b: string, red: string, u: string) => `${a}&amp;nk=${encodeURIComponent(u.replace(/&amp;/g, "&"))}${b}${red}`);
+}
+
+export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+  const keyed = starKeys(input);
+  if (typeof keyed === "string") return keyed;
+  const raw = { ...input, ...keyed };
   try {
-    return await handleVoiceInner(raw);
+    return starFallthrough(await handleVoiceInner(raw));
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
     const err = new twilio.twiml.VoiceResponse();
