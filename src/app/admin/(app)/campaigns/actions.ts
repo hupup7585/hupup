@@ -57,3 +57,17 @@ export async function sendCampaignAction(form: FormData) {
   revalidatePath("/admin/campaigns");
   back(msg);
 }
+
+/** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the Owner edits the JOIN invite text. Must keep the business name and JOIN. */
+export async function saveJoinInviteAction(form: FormData) {
+  const s = await requireOwner();
+  const { JOIN_INVITE_MAX } = await import("@/lib/join-invite");
+  const text = String(form.get("joinInviteText") ?? "").replace(/\s+/g, " ").trim();
+  if (!text) back("Type the invite text.", true);
+  if (text.length > JOIN_INVITE_MAX) back(`Keep the invite text to ${JOIN_INVITE_MAX} characters.`, true);
+  if (!text.startsWith("Hup Up Attractions") || !/\bJOIN\b/.test(text)) back('The invite text must start with "Hup Up Attractions" and ask to reply JOIN.', true);
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("joinInviteText", text, s.userId);
+  revalidatePath("/admin/campaigns");
+  back("JOIN invite text saved.");
+}

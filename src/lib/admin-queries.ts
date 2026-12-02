@@ -153,12 +153,14 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string }) {
+export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
   if (f.status === "OPEN") conds.push(sql`o.status IN ('PENDING_PAYMENT','CONFIRMED','DELIVERED')`);
-  else if (f.status === "ALL" || !f.status) conds.push(sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)`); // hide abandoned phone carts
+  // Q70 (Abraham, Dec 1, 2026, 10:32 PM ET): cancelled orders are left out of the default list (never deleted); "Show
+  // Cancelled" (or a search) brings them back. Abandoned phone carts stay hidden under "All" either way.
+  else if (f.status === "ALL" || !f.status) conds.push(filters.showCancelled || f.q ? sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)` : sql`o.status <> 'CANCELLED'`);
   else conds.push(sql`o.status = ${f.status}`);
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
   // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): the list shows a Sunday delivery from midnight until
@@ -210,6 +212,17 @@ export async function listOrders(filters: { q?: string; status?: string; from?: 
       return (!f.from || d >= f.from) && (!f.to || d <= f.to);
     })
     .slice(0, limit);
+}
+
+/** Q70: how many cancelled orders (not abandoned carts) the default list leaves out. */
+export async function hiddenCancelledCount(raw: { from?: string; to?: string }) {
+  const { cleanFilters } = await import("@/lib/filter-params");
+  const f = cleanFilters(raw);
+  const conds = [sql`o.status = 'CANCELLED' AND o.customer_id IS NOT NULL`];
+  if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
+  if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  const r = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM orders o WHERE ${sql.join(conds.map((c) => sql`(${c})`), sql` AND `)}`);
+  return Number(r[0]?.n ?? 0);
 }
 
 /** How many abandoned phone carts (cancelled, never given a customer) "All" leaves out (Admin bug 2, Nov 24, 2026). */
