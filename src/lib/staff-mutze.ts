@@ -1,6 +1,7 @@
 import { dayInfo, kinds, type CalendarSettings } from "@/lib/jewish-calendar";
 import { zmanim } from "@/lib/hup-calendar/zmanim";
 import { addDays } from "@/lib/dates";
+import { placeFrom } from "@/lib/business-location";
 
 /**
  * Mutze Shabbes bookings by staff, every week (Abraham, Nov 26, 2026, 8:34 PM): New booking in Admin may book a
@@ -19,12 +20,12 @@ export type StaffMutzeSettings = CalendarSettings & { staffMutzeEveryWeek?: bool
 const on = (v: unknown) => v === true || v === "true";
 /** When Shabbes ends on this Saturday in Monroe: nightfall (tzeis, 8.5 degrees), from the Admin location. */
 export function shabbesEndsAt(saturday: string, s: CalendarSettings): Date {
-  const place = { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
+  const place = placeFrom(s); // Books item 55: the one location
   return zmanim(saturday, place).tzeis(8.5);
 }
 /** Rabbeinu Tam in Monroe on this Saturday: 72 minutes after sunset (the time the hotline itself reopens from). */
 export function rabbeinuTamAt(saturday: string, s: CalendarSettings): Date {
-  const place = { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
+  const place = placeFrom(s); // Books item 55: the one location
   return new Date(zmanim(saturday, place).sunset().getTime() + 72 * 60_000);
 }
 

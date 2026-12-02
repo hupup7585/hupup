@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
+import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
@@ -216,8 +217,8 @@ export const SETTING_DEFAULTS = {
    * is $15 (Ruach Hchaim $20). Owner-editable in Admin > Delivery settings. */
   localStreets: "Acres Road\nAmsterdam Way\nAnipoli Drive\nApta Way\nAustra Parkway\nBakertown Road\nBeer Shava Street\nBerdichev Drive\nBuchanan Court\nCarter Lane\nChernobyl Court\nChevron Road\nChust Road\nCounty Route 105\nDaj Boulevard\nDavid Weider Boulevard\nDinev Road\nDriveway\nDrubige Way\nDzikov Street\nEahal Court\nFillmore Court\nForest Road\nFrankfurt Road\nG Road\nGarfield Road\nGetzil Berger Boulevard\nGorlitz Court\nHamaspik Way\nHamburg Way\nHayes Court\nHershey Friedman Way\nIron Hill Plaza\nIsrael Zupnick Drive\nKahan Drive\nKalev Way\nKarlin Boulevard\nKarlsburg Road\nKashinov Road\nKerestier Court\nKomarna Way\nKoritz Court\nKosnitz Drive\nKrakow Boulevard\nKrolla Drive\nLeipnik Way\nLemberg Court\nLipa Friedman Lane\nLiska Way\nLizensk Boulevard\nLublin Way\nMaglenitz Street\nMelitz Road\nMeron Drive\nMezabish Place\nMezabish Road\nMeziritch Street\nMinkach Way\nMordche Sher Boulevard\nMountain Road\nNadvorna Way\nNickelsburg Road\nNicklesburg Road\nNininger Road\nOrshava Court\nPaksh Place\nPilnua Road\nPrag Boulevard\nPremishlan Way\nPreshburg Boulevard\nQuickway Road\nRadamsk Way\nRatzfert Way\nRimenev Court\nRovna Court\nRuzhin Road\nS M Rosmer Road\nSanz Court\nSasev Court\nSatmar Drive\nSchunnemunk Road\nSeven Springs Mountain Road\nShinev Court\nSiget Court\nState Route 17 West\nStrelisk Court\nStropkov Court\nTaitch Court\nTarnigrad Way\nTarnopol Way\nTaylor Court\nTeverya Way\nToltchav Way\nTzfas Road\nUngvar Street\nUnnamed Street\nVan Buren Drive\nVitebsk Street\nVolova Court\nVyoel Moshe Drive\nYoel Klein Boulevard\nZenta Road\nZiditchoc Street\nZlotchev Way",
   calendarEnabled: "yes",
-  calendarLatitude: "41.3407",
-  calendarLongitude: "-74.1679",
+  calendarLatitude: String(DEFAULT_LOCATION.latitude), // Books item 55: the starting location, from business-location.ts
+  calendarLongitude: String(DEFAULT_LOCATION.longitude),
   /** Erev Shabbes closes at: "chatzos" (halachic midday) or "candles" (candle lighting) */
   erevShabbosClose: "chatzos",
   /** Erev Yom Tov closes at: "chatzos" or "candles" (pending Abraham; default chatzos) */
@@ -460,6 +461,7 @@ export async function getSettings(): Promise<Settings> {
   }
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
+  rememberLocation(out); // Books item 55: one zmanim location everywhere
   return out;
 }
 

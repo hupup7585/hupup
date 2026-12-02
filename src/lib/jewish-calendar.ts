@@ -36,6 +36,7 @@ export type CalendarSettings = Pick<
 >;
 
 import { TZ } from "@/lib/dates";
+import { placeFrom } from "@/lib/business-location";
 export const TIME_ZONE = TZ; // one business time zone for dates and zmanim (B28)
 const yes = (v: string) => v.trim().toLowerCase() === "yes";
 
@@ -62,7 +63,7 @@ function weekday(iso: string) {
 }
 
 function place(s: CalendarSettings) {
-  return { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
+  return placeFrom(s); // Books item 55: the one location (business-location.ts)
 }
 /** Sunrise, sunset, chatzos and tzeis for a date at the business's location. */
 function zmanim(iso: string, s: CalendarSettings) {
@@ -227,10 +228,14 @@ export function shabbesEndsAt(iso: string, s: CalendarSettings = calendarDefault
   return shabbosOrYomTov(iso) ? reopenTime(zmanim(iso, s), s.reopenAfter) : null;
 }
 
-/** Candle lighting, minutes before sunset: 10 to 60 from Admin; anything else uses 18 (the earlier, safer close). */
+/**
+ * Candle lighting, minutes before sunset: 10 to 60 from Admin. Books item 56 (Abraham, Dec 2, 2026: "one value only"):
+ * a blank or unusable value uses the setting's own starting value (15, Abraham Nov 14), never a second number (it was 18).
+ */
 export function candleMinutes(v: string | number | undefined): number {
   const n = Number(v);
-  return Number.isInteger(n) && n >= 10 && n <= 60 ? n : 18;
+  if (v !== "" && v != null && Number.isInteger(n) && n >= 10 && n <= 60) return n;
+  return Number(SETTING_DEFAULTS.candleLightingMinutes);
 }
 
 /** Everything about one calendar day. */
