@@ -668,6 +668,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/laser-addon-rules.ts"
  ],
  "paymentMethodList": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/ui.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/actions.ts",
   "app/admin/(app)/settings/PaymentMethodsSection.tsx",
