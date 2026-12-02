@@ -11,6 +11,9 @@ import { configHistory } from "@/lib/config-versions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { flatPrices } from "@/lib/delivery-flat";
 import Segmented from "@/components/Segmented";
+import RentalDaysForm from "./RentalDaysForm";
+import { PICKUP_RULES, RENTAL_RULES_CONNECTED, WEEKDAYS, parsePickupRules, parseTypeTimes, sameDayReuse } from "@/lib/rental-days";
+import { parseItemTypes, typeDefs } from "@/lib/item-types";
 
 const usd = (c: number | string) => `$${(Number(c) / 100).toFixed(2)}`;
 
@@ -37,6 +40,22 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Delivery Settings</h1>
       <p className="mb-5 text-muted">Delivery area and fees, where the day&rsquo;s run starts, and the texts drivers can send.</p>
       {m && <p className="mb-4 rounded-lg bg-[#E7F1FB] p-3 text-sm font-semibold text-navy" data-areas-message>{m}</p>}
+      <section className="card mb-6 p-5" id="rental-days">
+        <h2 className="mb-1 text-lg font-extrabold">Rental Days</h2>
+        <p className="mb-3 text-sm text-muted">Whole rental days: when deliveries come and when pickups are ready. Nothing changes until you change it here.</p>
+        {(() => {
+          const st = settings as unknown as Record<string, unknown>;
+          return (
+            <RentalDaysForm
+              initial={{ window: String(st.rentalDeliveryWindow ?? ""), pickupBy: String(st.rentalPickupBy ?? ""), reuse: sameDayReuse(st), pickupRules: parsePickupRules(st.rentalPickupRules), typeTimes: parseTypeTimes(st.rentalTypeTimes) }}
+              weekdays={WEEKDAYS}
+              rules={PICKUP_RULES}
+              types={typeDefs(parseItemTypes(st.itemTypes)).filter((t) => t.on).map((t) => ({ id: t.id, name: t.name }))}
+              connected={RENTAL_RULES_CONNECTED}
+            />
+          );
+        })()}
+      </section>
       {(() => {
         const p = flatPrices(settings as never);
         const money = (k: string) => (Number((settings as Record<string, unknown>)[k] ?? 0) / 100).toFixed(2);

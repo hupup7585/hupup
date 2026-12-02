@@ -15,6 +15,7 @@ import { itemDisplayName } from "@/lib/item-name";
 import { fillFromDirectory } from "@/lib/pos-directory-fill";
 import { orderPath } from "@/lib/order-path";
 import { amountPrefill } from "@/lib/pos-amount";
+import { posBlockedReason } from "@/lib/pos-blocked";
 import CardPaymentWatcher from "@/components/staff/CardPaymentWatcher";
 import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
 import type { BillingInput } from "@/lib/billing-address";
@@ -58,7 +59,11 @@ export default function PosForm(props: {
   holdExplain?: string;
   /** Catalog > Item types (Admin handoff Phase 4): the Owner's explicit types; empty = worked out from the names as before */
   itemTypes?: string;
+  /** Catalog "Only with a maze" for laser tag add-on packs (Payments item 52): On (true, the default) = as today */
+  addonsMazeOnly?: boolean;
   products: P[];
+  /** Item 42: Delivery settings > Rental days (default today's 9:00 AM – 12:00 PM and 9:00 AM) */
+  rentalTimes?: { window: string; pickupBy: string };
   /** Ask how the customer accepted the Terms (off on the live site until the final Terms are in) */
   askTerms?: boolean;
   consent?: { transactionalText: string; marketingText: string; smsNumber: string };
@@ -73,6 +78,9 @@ export default function PosForm(props: {
   edit?: EditPrefill & { isOwner: boolean; homeAddress: string | null };
 }) {
   const edit = props.edit;
+  // Book It fix (Dec 2, 2026): effects follow values, not objects, so a page refresh (new props) never restarts them
+  const editId = edit?.orderId ?? null;
+  const setupKey = props.setup ? JSON.stringify(props.setup) : "";
   const [date, setDate] = useState(edit?.date ?? props.initialDate);
   const [avail, setAvail] = useState<Record<string, number>>({});
   const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
@@ -121,6 +129,7 @@ export default function PosForm(props: {
   const mazeIds = new Set(props.products.filter((p) => laserCatIds.has(p.categoryId) && isMazeRole(laserRole(p, "laser_tag", types))).map((p) => p.id));
   const addonIds = new Set(props.products.filter((p) => addonCatIds.has(p.categoryId)).map((p) => p.id));
   const mazePicked = [...mazeIds].some((id) => (qty[id] || 0) > 0);
+  const addonsNeedAMaze = props.addonsMazeOnly !== false;
   const balloonCats = new Set(props.categories.filter((c) => (setKind(c) ? setKind(c) === "jumping_balloon" : BALLOON.test(c.name) && !OCEAN.test(c.name.trim()))).map((c) => c.id));
 
   useEffect(() => {
@@ -136,7 +145,7 @@ export default function PosForm(props: {
     return () => {
       live = false;
     };
-  }, [date, result, editResult, thuSun, edit]);
+  }, [date, result, editResult, thuSun, editId]); // eslint-disable-line react-hooks/exhaustive-deps -- by value (Book It fix, Dec 2)
 
   const total = useMemo(
     () => props.products.reduce((s, p) => s + (qty[p.id] || 0) * p.priceCents, 0),
@@ -147,6 +156,7 @@ export default function PosForm(props: {
   const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number } }) | null>(null);
   const [setupOn, setSetupOn] = useState(false);
   const [quoting, setQuoting] = useState(false);
+  const qtyKey = JSON.stringify(Object.entries(qty).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b)));
   useEffect(() => {
     if (!date || total === 0) {
       setQuote(null);
@@ -164,7 +174,7 @@ export default function PosForm(props: {
       live = false;
       window.clearTimeout(t);
     };
-  }, [date, qty, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, props.setup]);
+  }, [date, qtyKey, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, setupKey]); // eslint-disable-line react-hooks/exhaustive-deps -- by value (Book It fix, Dec 2)
   // Edit order (deep audit, Dec 1, 2026): the order's services (Setup, Delivery...) and their tax count in the total shown,
   // so it is the order's real total next to what was already paid
   const svc = edit && edit.servicesCents > 0 ? { cents: edit.servicesCents, tax: edit.servicesTaxCents } : null;
@@ -238,6 +248,8 @@ export default function PosForm(props: {
       </ul>
     ) : null;
   const linkBlocked = Boolean(quote?.problem); // no booking at all until the address can be priced (delivery always applies)
+  // Book It fix (Dec 2, 2026): why Book It cannot be pressed (staff-only Admin words), or null
+  const blockedWhy = posBlockedReason({ date, itemCount: total, checkOk: check?.ok !== false, addressProblem: linkBlocked, termsMissing: !edit && props.askTerms !== false && !form.termsVia });
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
@@ -249,8 +261,16 @@ export default function PosForm(props: {
         setEditResult(r);
         return;
       }
+      // Book It fix (Dec 2, 2026): pressed while the live total is still loading, a cash or check amount nobody typed is
+      // the server's price for this booking, never the items-only total
+      let amountPaid = form.amountPaid;
+      if (quoting && !amountTyped && (payment === "cash" || payment === "check")) {
+        const q = await quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn }).catch(() => null);
+        const v = amountPrefill(payment, false, q?.totalCents ?? null, total);
+        if (v !== null && q?.totalCents != null) amountPaid = v;
+      }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn });
+      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -320,7 +340,7 @@ export default function PosForm(props: {
             if (!items.length) return null;
             // The additional gun packs only with an inflatable maze on this booking (Abraham, Nov 24, 2026; the server
             // refuses them otherwise too)
-            if (/^laser tag add-ons$/i.test(c.name) && !mazePicked) return null;
+            if (/^laser tag add-ons$/i.test(c.name) && addonsNeedAMaze && !mazePicked) return null;
             return (
               <div key={c.id} className="mb-4">
                 {/* Grouped per category, in the Catalog's order (Abraham, Nov 28, 2026, 8:03 PM) */}
@@ -354,7 +374,7 @@ export default function PosForm(props: {
                           onClick={() => {
                             const next: Record<string, number> = { ...qty, [p.id]: q - 1 };
                             // the last maze taken off: its additional gun packs go too
-                            if (mazeIds.has(p.id) && ![...mazeIds].some((id) => (next[id] || 0) > 0)) for (const id of addonIds) next[id] = 0;
+                            if (addonsNeedAMaze && mazeIds.has(p.id) && ![...mazeIds].some((id) => (next[id] || 0) > 0)) for (const id of addonIds) next[id] = 0;
                             setQty(next);
                           }}
                         >
@@ -436,7 +456,7 @@ export default function PosForm(props: {
           {suggestions("address")}
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
-        <p data-rental-window className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} on the pickup day</p>
+        <p data-rental-window className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} on the pickup day</p>
         <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
         {props.askTerms !== false && !edit && (
         <label className="block">
@@ -574,9 +594,12 @@ export default function PosForm(props: {
           {!edit && payment === "card" && !linkBlocked && <BillingAddressBoxes deliveryAddress={form.address.trim() || null} homeAddress={homeAddress} value={billing} onChange={setBilling} words={{ delivery: w("billingDelivery", ""), home: w("billingHome", ""), explain: w("billingExplain", "") }} />}
           {!edit && payment === "card" && !linkBlocked && <p className="rounded-lg bg-bg p-2 text-xs text-muted" data-pos-card-note>After Book it, open the secure Sola card page and type the customer&apos;s credit or debit card there. The card number never goes through our system.</p>}
         </div>
-        <button className="btn w-full py-3.5" disabled={pending || quoting || !date || total === 0 || check?.ok === false || linkBlocked || (!edit && props.askTerms !== false && !form.termsVia)} onClick={submit} data-pos-submit>
+        {/* Book It fix (Dec 2, 2026): never held back by the live total loading (the server prices the order on save);
+            when it is held back for a real reason, one line says which */}
+        <button className="btn w-full py-3.5" disabled={pending || Boolean(blockedWhy)} onClick={submit} data-pos-submit>
           {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
+        {blockedWhy && !pending && <p className="text-xs font-semibold text-muted" data-pos-blocked-why>{blockedWhy}</p>}
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
             {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open Order</Link>

@@ -204,8 +204,8 @@ export async function eraseForever(id: number, opts: { removeRecording?: boolean
 }
 
 /** Deleted messages older than 30 days are erased forever (daily). */
-export async function purgeOldDeleted(now = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - DELETED_KEEP_DAYS * 86_400_000);
+export async function purgeOldDeleted(now = new Date(), keepDays = DELETED_KEEP_DAYS): Promise<number> {
+  const cutoff = new Date(now.getTime() - keepDays * 86_400_000);
   const old = await db.select({ id: schema.voicemails.id }).from(schema.voicemails).where(and(isNotNull(schema.voicemails.deletedAt), lt(schema.voicemails.deletedAt, cutoff), isNull(schema.voicemails.purgedAt)));
   for (const o of old) await eraseForever(o.id);
   return old.length;

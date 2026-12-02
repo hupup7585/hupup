@@ -9,12 +9,13 @@ import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
 import FeesTaxSection from "./FeesTaxSection";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
-import Segmented from "@/components/Segmented";
 import { saveStartPayAction, undoStartPayAction } from "./hold-actions";
 import PaymentMethodsSection from "./PaymentMethodsSection";
 import { trustedMsg } from "@/lib/url-message";
 import EmailSignatureForm from "./EmailSignatureForm";
 import EmailLookSection from "./EmailLookSection";
+import Segmented from "@/components/Segmented";
+import { saveHandPriceOnAction } from "./look-actions";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -62,6 +63,14 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
         <EmailSignatureForm initial={settings.emailSignature} fallback={EMAIL_SIGNATURE_DEFAULT} />
       </section>
       <EmailLookSection raw={String(settings.emailLook ?? "")} />
+      <section className="card mb-6 p-5" id="hand-price" data-hand-price-switch>
+        <h2 className="mb-1 text-lg font-extrabold">Price on an Order by Hand</h2>
+        <p className="mb-3 text-sm text-muted">On: you can set an order&rsquo;s rentals amount yourself on the order page, with a reason (kept in Activity), and take it back. Delivery and sales tax are still added. Only before any payment; nothing is charged or refunded. Off (as today): nobody changes a price by hand.</p>
+        <form action={saveHandPriceOnAction} className="flex flex-wrap items-center gap-3">
+          <Segmented name="handPriceOn" defaultOn={settings.handPriceOn === true} ariaLabel="Price on an order by hand on or off" />
+          <button className="btn-dark">Save</button>
+        </form>
+      </section>
       <section className="card mb-6 p-5" id="name-speed">
         <h2 className="mb-3 text-lg font-extrabold">Speed for Spoken Names</h2>
         <NameSpeedForm rate={String(settings.nameSpeakingRate)} />

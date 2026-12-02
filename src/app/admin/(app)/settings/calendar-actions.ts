@@ -29,3 +29,14 @@ export async function saveCalendarSettingsAction(values: Record<string, string>)
   revalidatePath("/", "layout"); // the website's Our Hours card reads these same settings (every public page)
   return { ok: true, message: Object.keys(changed).length ? "Calendar settings saved." : "No changes." };
 }
+
+/** Undo the last change (rule R6, item 48): the last change to these calendar settings goes back to the value before it. */
+export async function undoCalendarSettingsAction(): Promise<{ ok: boolean; message: string }> {
+  const owner = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(CALENDAR_KEYS, owner.userId, "Settings: Jewish calendar");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  if (!r.restored.length) return { ok: false, message: "Nothing has been changed here yet." };
+  return { ok: true, message: "The last change was undone." };
+}

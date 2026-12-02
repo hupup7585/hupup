@@ -117,3 +117,36 @@ export function noKeyRules(st: St, known: (k: string) => boolean = () => true): 
     keypadOnly: KEYPAD_ONLY_FIELDS.filter((f) => str(st.phoneKeypadOnly).split(/[\s,]+/).includes(f)),
   };
 }
+
+/**
+ * New plan 3G item 1d (for Main's Phone screens page, display only; Phone Line, Dec 2, 2026): the screens that do NOT
+ * play again when no key is pressed, and where the flow goes instead, exactly as src/lib/ivr/flow.ts does it today.
+ * Every screen not listed here plays again (the no-key rule above), except the main menu, which has its own rule.
+ * Keep in step with flow.ts (test: tests/no-key-moves-on.test.ts).
+ */
+export const NO_KEY_MOVES_ON: Record<string, string> = {
+  "added-second": "Moves on to the keep-shopping line (box 25) after the second-one offer's wait (Phone timing, 4 seconds).",
+  "resume-added": "Moves on to the next item from the last call (welcome back).",
+  directions: "Skipped: moves on to the order texts question (box 49).",
+  "directions-setup": "Skipped: moves on to the order texts question (box 49).",
+  "phonepay-go": "Box 140: moves on to the payment line (the card). Phone timing can make it the payment link instead.",
+  "pay-choice": "Moves on to the payment link. Phone timing can make it the card instead.",
+  "pay-approved": "Moves on to Line 5a or 5b (the confirmation text or email offer).",
+  "pay-approved-text": "Moves on to the offers question (Line 8).",
+  "pay-confirm-how": "Moves on to the offers question (Line 8).",
+  "promo-consent": "Moves on to the goodbye (Line 7), with no change.",
+  "promo-which": "Moves on to the goodbye (Line 7).",
+  "promo-enter": "Counts as a try at the phone number, then moves on as for a wrong number.",
+  "sms-consent": "Counts as no texts and moves on with checkout.",
+  "pay-consent": "Asked once more; then counted as no texts and moves on.",
+  terms: "Moves on to the Terms answer step (tries as set in Phone timing).",
+  hours: "Moves on to the main menu.",
+  "cs-closed": "After-hours set: moves on to the tone and the voicemail recording.",
+  "addr-street-keys": "Moves on to the street search with what was typed (nothing typed: the no-key rule).",
+  type: "Moves on with what was typed (nothing typed: the no-key rule).",
+  "catalog-type": "Moves on with what was typed (nothing typed: the no-key rule).",
+  "catalog-final-choice": "Moves on to the email read-back step.",
+  "vm-options": "The call ends (the message is already saved).",
+  "vm-none": "The call ends.",
+  "vma-charge": "Moves on to the charge step (staff voicemail access).",
+};

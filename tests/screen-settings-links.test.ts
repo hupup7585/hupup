@@ -27,3 +27,13 @@ describe("Phone screens: settings links for Phone Line items 24 and 26", () => {
     expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("data-screen-settings-links");
   });
 });
+
+describe("Phone screens: settings links for Phone Line items 23 and 28", () => {
+  it("attraction links key 2 and 6 recordings; the welcome-back screens link Welcome Back", () => {
+    expect(SCREEN_SETTINGS_LINKS.attraction[0].href).toBe("/admin/phone/settings#attractions");
+    for (const id of ["book", "resume", "resume-added"]) expect(SCREEN_SETTINGS_LINKS[id].some((l) => l.href === "/admin/phone/settings#welcome-back")).toBe(true);
+    const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
+    expect(settings).toContain('id="attractions"');
+    expect(settings).toContain('id="welcome-back"');
+  });
+});

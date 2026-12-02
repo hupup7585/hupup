@@ -19,6 +19,10 @@ export function isNoop(v: unknown): boolean {
 }
 
 export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { tries?: number; waitMs?: number } = {}): Promise<T | null> {
+  // Item 70 (Dec 2, 2026): a job the Owner turned off in System status > Jobs does not run (locked jobs always run)
+  const { isJobOff, jobSettings, jobFailureEmails } = await import("@/lib/job-settings");
+  const st = await jobSettings();
+  if (isJobOff(name, st)) return null;
   const tries = opts.tries ?? JOB_TRIES;
   const wait = opts.waitMs ?? 2000;
   // Neon free plan (Nov 26, 2026): a run that did nothing (first try, no error) writes no row in the job history
@@ -49,8 +53,8 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
     .where(and(eq(schema.jobRuns.name, name), eq(schema.jobRuns.ok, false), gte(schema.jobRuns.startedAt, new Date(startedAt.getTime() - 24 * 3600_000)), ne(schema.jobRuns.id, failed.id)))
     .limit(1)
     .catch(() => []);
-  const to = config.adminEmail();
-  if (to && !earlier.length)
+  // item 70: who is emailed is the Owner's choice (blank = the Owner's email); each goes through Owner alerts (item 37)
+  for (const to of earlier.length ? [] : jobFailureEmails(st, config.adminEmail()))
     await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("job_failed", to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
   return null;
 }

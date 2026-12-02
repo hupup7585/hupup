@@ -11,7 +11,7 @@ import { EMAIL_LOOK_KEY, LOOK_COLORS, parseEmailLook } from "@/lib/email-look";
 /** General Settings > Email look (new plan item 38). Owner only; every change is in the settings history (R6). */
 const ANCHOR = String.fromCharCode(35);
 
-async function run(change: (userId: number | null) => Promise<void>, ok: string) {
+async function run(change: (userId: number | null) => Promise<void>, ok: string, anchorId = "email-look") {
   const owner = await requireOwner();
   let msg = ok;
   let good = true;
@@ -23,7 +23,7 @@ async function run(change: (userId: number | null) => Promise<void>, ok: string)
     if (!(e instanceof ConfigError)) console.error("email look action failed", e);
   }
   revalidatePath("/admin", "layout");
-  redirect(`/admin/settings?${msgQuery(msg, good ? "ok" : "err")}${ANCHOR}email-look`);
+  redirect(`/admin/settings?${msgQuery(msg, good ? "ok" : "err")}${ANCHOR}${anchorId}`);
 }
 
 export async function saveEmailLookAction(f: FormData) {
@@ -45,4 +45,13 @@ export async function resetEmailLookAction() {
     const d = await resetToOriginal(EMAIL_LOOK_KEY, u);
     await publishDraft(EMAIL_LOOK_KEY, d.id, u, { approveWords: true });
   }, "Emails look as they did originally.");
+}
+
+/** New plan item 58: the Owner switch for setting a price on an order by hand (off by default). */
+export async function saveHandPriceOnAction(f: FormData) {
+  const on = f.get("handPriceOn") === "on";
+  await run(async (u) => {
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("handPriceOn", on, u, on ? "Price by hand switched on" : "Price by hand switched off");
+  }, on ? "Price by hand is on: the box shows on each order's page (Owner only)." : "Price by hand is off.", "hand-price");
 }

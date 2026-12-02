@@ -21,7 +21,10 @@ export function middleware(req: NextRequest) {
   const fwd = new Headers(req.headers);
   fwd.set("x-admin-path", pathname);
   const res = NextResponse.next({ request: { headers: fwd } });
-  if (req.cookies.get("hup_keep")?.value === "1") {
+  // Book It fix (Abraham, Dec 2, 2026, 9:35 AM ET): only on a page visit (GET), never on a server action or other POST.
+  // A cookie set on a server action's answer makes Next.js reload the page's data, which gave New booking new props on
+  // every live-total check, so it checked again forever ("updating…" and Book It never clickable).
+  if (req.cookies.get("hup_keep")?.value === "1" && req.method === "GET" && !req.headers.get("next-action")) {
     const opts = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: 400 * 86_400 };
     res.cookies.set("hup_admin", req.cookies.get("hup_admin")!.value, opts);
     res.cookies.set("hup_keep", "1", opts);
