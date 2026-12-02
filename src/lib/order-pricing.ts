@@ -181,7 +181,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   // Laser sets are one line each on the saved order (every third set half price), so they are priced one by one here too
   const isLaser = (id: number) => /laser/i.test(byId.get(id)!.cat);
   const units = known.flatMap((i) => (isLaser(i.productId) ? Array.from({ length: i.qty }, () => ({ productId: i.productId, qty: 1 })) : [i]));
-  const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents })));
+  const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents, productId: i.productId })));
   const priced = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat, categoryId: byId.get(i.productId)!.categoryId ?? null }));
   // Q29 (Abraham, Dec 2, 2026): paddle boats at the first price, then the later price from the Admin boat number on,
   // as the saved order's lines (orders.ts repricePaddleBoats)

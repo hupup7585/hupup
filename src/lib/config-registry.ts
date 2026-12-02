@@ -91,6 +91,8 @@ const EXACT: Record<string, Spec> = {
   deliveryPromoAreaCents: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Delivery promo price: nearby towns (cents)", type: "int", min: 0, max: 1000000 }),
   deliveryPromoOutsideCents: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Delivery promo price: anywhere else (cents; empty = no promo there)", type: "int", min: 0, max: 1000000 }),
   taxRatesByZone: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Sales tax per delivery zone (list)", type: "json" }),
+  laserAddonsMazeOnly: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on packs only with a maze", type: "bool" }),
+  laserAddonPriceRules: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on prices with and without a maze (by item)", type: "json" }),
   addedFees: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Added fees (list)", type: "json" }),
   discountRules: page("/admin/discounts", "Offers and discounts", { label: "Discounts for groups and everyone (list)", type: "json" }),
   customOffers: page("/admin/offers", "Offers and discounts", { label: "The Owner's own offers (list)", type: "json" }),

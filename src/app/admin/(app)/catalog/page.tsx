@@ -6,6 +6,9 @@ import type { Category, Product } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
 import { saveCategoryAction, saveProductAction, trashProductAction } from "./actions";
 import PhotoUpload from "./PhotoUpload";
+import LaserAddonsBlock from "./LaserAddonsBlock";
+import { categoryKind, parseItemTypes } from "@/lib/item-types";
+import { getSettings } from "@/lib/settings";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
 import { balloonEntry } from "@/lib/ivr/balloon-menu";
@@ -87,6 +90,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),
     db.select().from(schema.products).orderBy(asc(schema.products.sortOrder), asc(schema.products.id)),
   ]);
+  // item 52: the laser tag add-ons category (Catalog > Item types, else by its name)
+  const types = parseItemTypes((await getSettings()).itemTypes);
+  const isAddons = (c: Category) => categoryKind({ id: c.id, name: c.name }, types) === "laser_addons";
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -151,6 +157,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               ))}
               {items.length === 0 && <p className="py-3 text-muted">No items yet.</p>}
             </div>
+            {isAddons(c) && items.length > 0 && <LaserAddonsBlock items={items} />}
             <details className="mt-3">
               <summary className="cursor-pointer text-sm font-bold text-coral">+ Add Item to {c.name}</summary>
               <div className="mt-3 rounded-xl bg-bg p-4"><ProductForm categories={cats} categoryId={c.id} /></div>
