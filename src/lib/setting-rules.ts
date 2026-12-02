@@ -79,6 +79,7 @@ export const calendarRules: Record<string, Rule> = {
   closeTishaBav: rules.oneOf(["yes", "no"]),
   closeMinorFasts: rules.oneOf(["yes", "no"]),
   closeLagBaomer: rules.oneOf(["yes", "no"]),
+  closeMutzeShabbos: rules.oneOf(["yes", "no"]),
   calendarOverrides: (v) => {
     const bad = v
       .split(/\r?\n/)

@@ -163,6 +163,8 @@ const dow = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 };
+/** A yes / no switch; missing means its starting value. */
+const onSwitch = (v: string | undefined, start: "yes" | "no") => String(v ?? start).trim().toLowerCase() === "yes";
 const holidayKeys = (iso: string) => holidaysOn(fixedFromISO(iso)).map((e) => ({ key: e.key, flags: e.flags }));
 
 /** Is a schedule open at this moment (Eastern time)? */
@@ -196,7 +198,11 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   // Deep check Nov 29 03:00 T11: a schedule's own dates never open a line during Shabbes or Yom Tov (closed always)
   if (o) return !o.closed && !(info.closed && bookingLock(at, s).locked) && inWindows(o.windows) && cutoff();
   const d = dow(iso);
+  // Books item 53 (Abraham, Dec 2, 2026): the Hours page switch closes every line on Mutze Shabbos and on the evening
+  // after a Yom Tov (off to start: each line's own Mutze Shabbos hours, as before)
+  const mutzeClosed = onSwitch(s.closeMutzeShabbos, "no");
   if (d === 6) {
+    if (mutzeClosed) return false;
     // Saturday night (Motzei Shabbes) windows only once Shabbes (and any Yom Tov) is over
     const sat = sch.days["6"];
     return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
@@ -204,6 +210,7 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   // Abraham, Nov 30, 2026, 12:53 AM ET (final): the evening after a weekday Yom Tov ends is exactly like Saturday night
   // after Shabbos: Saturday night's hours and rule (open only once Yom Tov, and any second day or Shabbes, is over)
   if (isShabbosOrYomTov(iso) && !(own && !own.open)) {
+    if (mutzeClosed) return false;
     const sat = sch.days["6"];
     return !sat.closed && !bookingLock(at, s).locked && inWindows(sat.windows);
   }
@@ -214,7 +221,9 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   // Ba'Omer) is closed all day; only Shabbes and Yom Tov open again by the clock once they are over (T14 above).
   if (info.closed && (bookingLock(at, s).locked || !isShabbosOrYomTov(iso))) return false;
   const keys = holidayKeys(iso);
-  if (!own?.open && keys.some((k) => k.key === "Purim" || k.key.startsWith("Tish'a B'Av"))) return false; // the Owner can open one (Business hours & holidays)
+  // the Owner can open one day (Business hours & holidays); Books item 53: or turn the switch off on the Hours page
+  // (the same Purim / Tisha B'Av switches as Business hours & holidays; on to start, as before)
+  if (!own?.open && keys.some((k) => (k.key === "Purim" && onSwitch(s.closePurim, "yes")) || (k.key.startsWith("Tish'a B'Av") && onSwitch(s.closeTishaBav, "yes")))) return false;
   if (sch.closedShushanPurim && keys.some((k) => k.key === "Shushan Purim")) return false; // 15 Adar (Adar II in a leap year), this block only
   const cholHamoed = keys.some((k) => k.flags.includes("CHOL_HAMOED"));
   const chanukah = d !== 5 && keys.some((k) => k.key.startsWith("Chanukah"));

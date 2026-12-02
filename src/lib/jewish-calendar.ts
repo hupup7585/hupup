@@ -32,6 +32,7 @@ export type CalendarSettings = Pick<
   | "closeTishaBav"
   | "closeMinorFasts"
   | "closeLagBaomer"
+  | "closeMutzeShabbos"
   | "calendarOverrides"
 >;
 

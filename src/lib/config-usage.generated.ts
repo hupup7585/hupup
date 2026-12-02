@@ -563,16 +563,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/jewish-calendar.ts"
  ],
- "calendarLatitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
- "calendarLongitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
  "erevShabbosClose": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
@@ -645,13 +635,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/jewish-calendar.ts"
  ],
  "closePurim": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeTishaBav": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeMinorFasts": [
@@ -662,6 +658,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closeLagBaomer": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/jewish-calendar.ts"
+ ],
+ "closeMutzeShabbos": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "calendarOverrides": [

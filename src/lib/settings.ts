@@ -249,6 +249,9 @@ export const SETTING_DEFAULTS = {
   closeTishaBav: "yes",
   closeMinorFasts: "no",
   closeLagBaomer: "no",
+  /** Books item 53 (Abraham, Dec 2, 2026): "yes" closes every phone line on Mutze Shabbos and on the evening after a
+   * Yom Tov ends (switch on the Hours page). "no" (the starting value): each line follows its own Mutze Shabbos hours. */
+  closeMutzeShabbos: "no",
   /** Owner overrides, one per line: "2027-01-01 closed" or "2027-04-25 open" (optionally followed by a note) */
   calendarOverrides: "",
   /* Office hours (walk-ins and live calls), Eastern time, "HH:MM-HH:MM" (24-hour). The automated phone system
