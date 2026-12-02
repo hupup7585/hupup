@@ -372,7 +372,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phonePayChoiceNoKey": [
-  "lib/ivr/no-key.ts"
+  "lib/ivr/no-key.ts",
+  "lib/screen-no-key-moves.ts"
  ],
  "phoneWaitOutLines": [
   "lib/ivr/flow.ts"

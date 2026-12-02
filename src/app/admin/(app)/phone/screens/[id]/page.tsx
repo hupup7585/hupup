@@ -1,3 +1,4 @@
+import { NO_KEY_MOVES_ON } from "@/lib/screen-no-key-moves";
 import { SCREEN_SETTINGS_LINKS } from "@/lib/screen-settings-links";
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
@@ -250,7 +251,11 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
         <h2 className="font-black">Waits and Timers</h2>
         <ul className="mt-1 grid gap-0.5">
           <li>Waits for a key: <b>{timing.wait} seconds</b> after the last line{timing.own ? " (this screen's own value)" : ""}.</li>
-          <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          {NO_KEY_MOVES_ON[id] ? (
+            <li data-no-key-moves-on>No key: {NO_KEY_MOVES_ON[id].words}{NO_KEY_MOVES_ON[id].setting ? " (set on Phone settings)" : ""}.</li>
+          ) : (
+            <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          )}
           <li>Wrong key: {rules.wrongLine && rules.wrongLine !== "none" ? <>plays <b>{info(rules.wrongLine).name}</b> and the screen again</> : "the screen plays again"}{rules.wrongLimit ? `; after ${rules.wrongLimit} in a row, ${endingWords[rules.wrongEnding] ?? rules.wrongEnding}` : " (no limit)"}.</li>
         </ul>
         {s.keys.length > 0 && (
