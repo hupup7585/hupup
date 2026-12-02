@@ -21,6 +21,7 @@ vi.mock("@/lib/hours-schedule", async (orig) => ({ ...(await orig<typeof import(
 vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }), sendMessage: async () => ({ sent: true }) }));
 
 import { handleVoice } from "@/lib/ivr/flow";
+import { saveSetting } from "@/lib/settings";
 import { db, schema } from "@/lib/db";
 import { afterAll as pinAfterAll, beforeAll as pinBeforeAll } from "vitest";
 // Deep check Nov 30 W (time bomb): the bookings below are dated in Dec 2026, so the clock is pinned (the real clock made
@@ -76,6 +77,17 @@ describe("H2: speech to text starts recording as the tone ends", () => {
     const gather = xml.match(/<Gather[\s\S]*?<\/Gather>/)![0];
     expect(gather).not.toContain("tone.wav");
     expect(xml).toMatch(/<\/Gather><Play>[^<]*tone\.wav<\/Play><Record /);
+  });
+  it("deep audit (Timing page): the name and the street each have their own quiet; 0 = the shared one", async () => {
+    process.env.GOOGLE_TTS_API_KEY = "k";
+    const quiet = async (f: string) => (await call("ask", {}, `f=${f}`)).match(/<Record [^>]*timeout="(\d+)"/)?.[1];
+    expect(await quiet("name")).toBe("3");
+    await saveSetting("timerSpokenSilenceName", 6);
+    expect(await quiet("name")).toBe("6");
+    expect(await quiet("street")).toBe("3");
+    await saveSetting("timerSpokenSilenceName", 0);
+    expect(await quiet("name")).toBe("3");
+    delete process.env.GOOGLE_TTS_API_KEY;
   });
 });
 

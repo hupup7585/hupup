@@ -557,6 +557,12 @@ async function endingAfter(vr: VR, ctx: Ctx, action: EndAction, line: string | n
 function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
 }
+/** Deep audit (Timing page, "the quiet that ends a spoken answer, set for each question"): the name and the street
+    have their own quiet; 0 (default) = the shared spoken answers quiet, as before. */
+function spokenQuiet(vr: VR, f: string): number {
+  const own = f === "name" ? T(vr, "timerSpokenSilenceName") : f === "street" ? T(vr, "timerSpokenSilenceStreet") : 0;
+  return own || T(vr, "timerSpokenSilence");
+}
 /** New plan 9A item 6: a checkout question's own wait, or (0) the checkout questions' wait. */
 function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayConsentWait" | "timerPayChoiceWait" | "timerCardRetryWait"): number {
   return T(vr, key) || T(vr, "timerCheckoutAnswer");
@@ -5453,7 +5459,7 @@ const handlers: Record<string, Handler> = {
       const k = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerHeardKey"), finishOnKey: "", action: url("heard", { f, n }), method: "POST" });
       question(k, false);
       vr.play(tone);
-      vr.record({ maxLength: T(vr, "timerSpokenMax"), timeout: T(vr, "timerSpokenSilence"), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("stt-recorded", { f, n }), method: "POST" });
+      vr.record({ maxLength: T(vr, "timerSpokenMax"), timeout: spokenQuiet(vr, f), playBeep: false, finishOnKey: "#*9", trim: "trim-silence", action: url("stt-recorded", { f, n }), method: "POST" });
       // Extra check P1: nothing said after the tone: Twilio skips the action for an empty recording and runs the next
       // step, so silence goes the same way as an empty answer (Abraham, Nov 24, 2026: "did not catch that", after 3
       // tries box 41) instead of ending the call with no word
