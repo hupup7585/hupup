@@ -411,7 +411,22 @@ async function loadWhenFacts(ctx: Ctx) {
     facts.officeOpen = open;
     facts.officeClosed = !open;
   }
+  if (asked.has("firstTime")) facts.seen = ctx.session?.data?.seenScreens ?? [];
+  if (asked.has("switchOn")) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const keys = Object.values(e.layouts).flatMap((l) => l.flatMap((x) => (x.when === "switchOn" && x.switchKey ? [x.switchKey] : [])));
+    facts.switches = Object.fromEntries(keys.map((k) => [k, st[k] === true || st[k] === "true"]));
+  }
   WHEN.set(ctx.prompts, facts);
+}
+
+/** Menus played this step that have a "first time on this screen only" line (saved to the call after the step). */
+const SEEN_NOW = new WeakMap<PromptOverrides, Set<string>>();
+function markSeen(ctx: { prompts: PromptOverrides }, layoutId: string) {
+  if (!editorOf(ctx).e.layouts[layoutId]?.some((l) => l.when === "firstTime")) return;
+  const s = SEEN_NOW.get(ctx.prompts) ?? new Set<string>();
+  s.add(layoutId);
+  SEEN_NOW.set(ctx.prompts, s);
 }
 
 /** The last key wait each step made, so lines added in Admin can play at the end of that screen. */
@@ -426,7 +441,8 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
-  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts, whenOf(ctx));
+  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts, whenOf(ctx), layoutIdFor(id));
+  markSeen(ctx, layoutIdFor(id));
   // Hark's review 2, item 1: the combined recording only when what would play is exactly its lines (every line on,
   // none moved or added) and those lines still have the words and recordings it was made for
   if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts) && wholeByeReady(ctx, whole)) return void sp(g, ctx, whole);
@@ -464,7 +480,8 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
   }
   // The bookings menu's order, on/off and added lines from Admin > Phone > Screens (nothing saved: as built)
   const lay = menu === "book" ? editorOf(ctx).e.layouts.book : undefined;
-  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x)), whenOf(ctx)).map((x) => (x === "star" ? "book_back" : x)) : order;
+  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x)), whenOf(ctx), "book").map((x) => (x === "star" ? "book_back" : x)) : order;
+  if (lay) markSeen(ctx, "book");
   for (const part of run) {
     if (part.startsWith("pause:")) linePause(g, part);
     else if (part === "balloon_items") await items?.(g);
@@ -7300,7 +7317,7 @@ const handlers: Record<string, Handler> = {
     // exactly these lines (none off, moved or added); else the separate lines, as before
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
-      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx))) {
+      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
@@ -8025,6 +8042,15 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       const g = LAST_GATHER.get(vr);
       const extra = editorOf(ctx).e.extra[ctx.action];
       if (g && extra?.length) for (const l of extra) if (l.on) playRef(g, ctx, l.ref);
+    }
+    // New plan 3B item 1g: remember the menus with a "first time on this screen only" line that played this step
+    const seenNow = SEEN_NOW.get(prompts);
+    if (seenNow?.size && ctx.callSid) {
+      // read the call fresh: this step may have saved its own changes, which must not be overwritten
+      const fresh = await getSession(ctx.callSid).catch(() => null);
+      const was = fresh?.data?.seenScreens ?? [];
+      const next = [...new Set([...was, ...seenNow])];
+      if (fresh && next.length !== was.length) await updateSession(ctx.callSid, { data: { seenScreens: next } }, fresh).catch(() => undefined);
     }
     // New plan 9A item 3: wrong keys in a row; at the Admin limit the chosen line and ending instead of the screen again
     if (noKey.wrongLimit > 0 && ctx.callSid && full.session) {
