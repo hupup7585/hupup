@@ -114,3 +114,12 @@ describe("Item 40: the Item types list", () => {
     expect(page).toContain("defaultValue={picked}");
   });
 });
+
+describe("R6: every Owner settings form in this section has Undo the Last Change", () => {
+  it("the forms of items 40-48, 64, 65, 70-73 each offer it", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["catalog/types/TypeListEditor.tsx", "catalog/types/TypesForm.tsx", "catalog/types/BookingWindowForm.tsx", "owner-settings/statuses/StatusListsEditor.tsx", "phone/pronunciation/PronunciationForm.tsx", "owner-settings/order-number/OrderNumberForm.tsx", "owner-settings/business-numbers/NumbersForm.tsx", "delivery-settings/RentalDaysForm.tsx", "reports/CustomReportsEditor.tsx", "bookkeeping/BooksNumbersForm.tsx", "staff/SignInRulesForm.tsx", "owner-settings/DraftWordsForm.tsx"]) {
+      expect(readFileSync(`src/app/admin/(app)/${f}`, "utf8"), f).toContain("Undo the Last Change");
+    }
+  });
+});

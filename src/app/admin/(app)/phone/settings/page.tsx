@@ -11,7 +11,7 @@ import { trustedMsg } from "@/lib/url-message";
 import BlockingForm from "../../settings/BlockingForm";
 import RecordingForm from "../../settings/RecordingForm";
 import TextingForm from "../../settings/TextingForm";
-import { PROMPTS, loadPromptOverrides } from "@/lib/ivr/prompts";
+import { PROMPTS, loadPromptOverrides, promptText } from "@/lib/ivr/prompts";
 import { ENDINGS_MAX, endingKeys, endingMenuHeard, endingMenuWords } from "@/lib/email-endings";
 import { saveEmailEndingsAction, undoEmailEndingsAction } from "./endings-actions";
 import { zipMenuHeard, zipMenuKeys, zipMenuWords, zipTown } from "@/lib/zip-menu";
@@ -22,7 +22,7 @@ import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
 import { saveStarNowHouseUnitAction, saveStreetMatchesAction, saveZipMenuAction, undoStarNowHouseUnitAction, undoStreetMatchesAction, undoZipMenuAction } from "./street-actions";
-import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
+import { saveAttractionLinesAction, saveAttractionTypesAction, undoAttractionLinesAction, undoAttractionTypesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
 import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
@@ -33,7 +33,8 @@ import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-step
 import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
-import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
+import { ATTRACTION_TYPES, attractionLines, attractionMenuKeys, attractionMenuWords, attractionName } from "@/lib/attraction-lines";
+import { heardWords } from "@/lib/menu-words";
 import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
 import { activeCategories, balloonCategoryProducts } from "@/lib/balloon-admin";
 import { QTY_MAX, parseQtyAsk } from "@/lib/qty-ask";
@@ -62,6 +63,11 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const settings = await getSettings();
   const balloonProducts = await balloonCategoryProducts().catch(() => []);
   const qtyCats = await activeCategories().catch(() => []);
+  const promptsNow: Awaited<ReturnType<typeof loadPromptOverrides>> = await loadPromptOverrides().catch(() => ({}));
+  const attrNames = Object.fromEntries(qtyCats.map((c) => [`c${c.id}`, c.name.toLowerCase()]));
+  const attrI = attractionMenuKeys(settings as Record<string, unknown>, "i", heardWords(promptsNow.instr_menu, promptText(promptsNow, "instr_menu")), attrNames);
+  const attrL = attractionMenuKeys(settings as Record<string, unknown>, "l", heardWords(promptsNow.attraction_choice, promptText(promptsNow, "attraction_choice")), attrNames);
+  const attrAdded = attrI.list.filter((k) => k.startsWith("c")).map((key) => ({ key, label: attractionName(key, "l", attrNames), instr: [] as string[], learn: "" }));
   const moreCats = qtyCats.filter((c) => !(c.ivrDigit != null && c.ivrDigit >= 1 && c.ivrDigit <= 7));
   const qtyNow = parseQtyAsk(settings.phoneQtyAsk);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
@@ -292,6 +298,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           ["phoneCheckoutDirectionsOn", c.directions, "Delivery Instructions Question (Box 34)", "Off: skipped, as when no key is pressed. While box 34 offers the Setup service it always plays."],
           ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without the breakdown that follows it."],
           ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
+          ["phoneUnitRequiredOn", c.unitRequired, "Unit Required When the Directory Lists Units", "Off: those addresses get the approved question instead (has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified."],
         ] as const;
         return (
           <section className="card mb-6 p-5" id="checkout-steps" data-checkout-steps>
@@ -316,7 +323,6 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             <div className="mt-3 grid gap-1 text-xs text-muted" data-checkout-locked>
               <p><b>Kept as they are:</b> the tax note, the name, the address and its read-back, the delivery price, the totals, the Terms, the texting number and consent, the payment and the goodbye. The order needs them, and the Terms, texting consent, tax and prices follow the law and the price rules.</p>
               <p><b>The confirmation and receipt offer after payment (Line 5):</b> kept: it tells the caller how they get their confirmation.</p>
-              <p><b>The unit question required or not:</b> kept as today (asked when the directory shows units; &ldquo;no unit&rdquo; flags the order for staff).</p>
               <p><b>The order of the steps:</b> <span className="font-semibold text-coral">Needs Claude to Connect</span>. Each step&apos;s star and recordings lead to the step before it.</p>
             </div>
           </section>
@@ -361,25 +367,25 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         <p className="mb-3 text-sm text-muted">
           Which recordings play for each attraction: the instructions on main-menu key 2 (one or more slots, played in order) and the line about it on key 6.
           Use recording slot names from <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where their words are drafted and approved. Blank keeps today&apos;s line.
-          The attractions and their keys (1 jumping balloons, 2 laser tag, 3 paddle boats) are said by the recorded key 2 and key 6 menus, so they change only with a new recording approved by Abraham.
+          The attractions and their keys are set below; the recorded key 2 and key 6 menus must say them before a change is used.
           Which category each one is: <Link className="font-semibold text-navy underline" href="/admin/catalog/types">Catalog, Item Types</Link>.
         </p>
         {attractionMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{attractionMsg}</p>}
         <form action={saveAttractionLinesAction} className="grid gap-3 text-sm">
-          {ATTRACTION_TYPES.map((t) => {
+          {[...ATTRACTION_TYPES, ...attrAdded].map((t) => {
             const now = attractionLines(settings as Record<string, unknown>, t.key);
             return (
               <fieldset key={t.key} className="grid gap-2 sm:grid-cols-2">
-                <legend className="font-extrabold">Key {t.key}: {t.label}</legend>
+                <legend className="font-extrabold">{t.key.startsWith("c") ? "Added" : `Key ${t.key}`}: {t.label}</legend>
                 <label className="grid gap-1">
                   <span className="font-semibold">Instructions (Key 2)</span>
                   <input name={`instr-${t.key}`} defaultValue={now.instr.join(", ")} placeholder={t.instr.join(", ")} className="input font-mono" />
-                  <span className="text-xs text-muted">Today: {t.instr.join(", ")}</span>
+                  <span className="text-xs text-muted">Today: {t.instr.join(", ") || "none (rings customer service)"}</span>
                 </label>
                 <label className="grid gap-1">
                   <span className="font-semibold">About It (Key 6)</span>
                   <input name={`learn-${t.key}`} defaultValue={now.learn} placeholder={t.learn} className="input font-mono" />
-                  <span className="text-xs text-muted">Today: {t.learn}</span>
+                  <span className="text-xs text-muted">Today: {t.learn || "none (its items only)"}</span>
                 </label>
               </fieldset>
             );
@@ -388,6 +394,38 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoAttractionLinesAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to these recordings?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+        {/* 9C item 23: add, remove and reorder the attractions; each menu follows the list once its words say it */}
+        <h3 className="mb-1 mt-5 font-extrabold" id="attraction-types">Attractions on Keys 2 and 6</h3>
+        <p className="mb-2 text-sm text-muted">
+          The first is key 1 and so on: 1 jumping balloons, 2 laser tag, 3 paddle boats, or an added attraction by its category (c and its number):{" "}
+          {qtyCats.map((c) => `c${c.id} ${c.name}`).join(", ") || "none"}. Each menu is one line (instr_menu for key 2, attraction_choice for key 6, in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>) that says every attraction and its key, so a changed list is
+          used on a menu only once that line&apos;s approved words (or its recording&apos;s words) say exactly this list. Until then today&apos;s three keys stay.
+        </p>
+        {([["Key 2", attrI, "i"], ["Key 6", attrL, "l"]] as const).map(([name, now, m]) => (
+          <p key={m} className="mb-2 text-sm" data-attraction-status={m}>
+            {name}:{" "}
+            {now.live ? (
+              <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+            ) : (
+              <>
+                <span className="font-semibold text-coral">Waiting for Abraham:</span> the menu does not say this list yet. Suggested words:{" "}
+                <i>{attractionMenuWords(now.list, m, attrNames)}</i>
+              </>
+            )}
+          </p>
+        ))}
+        <form action={saveAttractionTypesAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Attractions, in Key Order</span>
+            <textarea name="phoneAttractionTypes" rows={4} defaultValue={attrI.list.join("\n")} className="input w-40 font-mono" />
+            <span className="text-xs text-muted">One per line. Default: 1, 2, 3.</span>
+          </label>
+          <button className="btn-dark w-fit">Save Attractions</button>
+        </form>
+        <form action={undoAttractionTypesAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the attractions on keys 2 and 6?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>

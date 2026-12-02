@@ -33,7 +33,7 @@ export async function saveCategoryAction(fd: FormData) {
   if (!name) done("Category name is required", true);
   const digitRaw = s(fd, "ivrDigit");
   const ivrDigit = digitRaw ? Number(digitRaw) : null;
-  if (ivrDigit !== null && !(Number.isInteger(ivrDigit) && ivrDigit >= 1 && ivrDigit <= 8)) done("Phone key must be 1-8 (9 = cart, 0 = operator)", true); // HQ9: whole numbers only
+  if (ivrDigit !== null && !(Number.isInteger(ivrDigit) && ivrDigit >= 1 && ivrDigit <= 7)) done("Phone key must be 1-7 (8 = schools, corporate events and organizations, 9 = cart, 0 = operator)", true); // Phone Line, Dec 2, 2026: the menu reads categories on keys 1 to 7 only // HQ9: whole numbers only
   if (ivrDigit !== null) {
     const clash = await db
       .select()

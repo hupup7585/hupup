@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
  * Abraham, 10:39 PM ET: a declined charge adds 5 minutes AND gives the add-3 uses back. A two-day phone booking whose
@@ -23,6 +23,10 @@ const t0 = new Date("2026-12-01T15:00:00Z");
 const at = (m: number) => new Date(t0.getTime() + m * MIN);
 
 describe("Deep check Nov 30 (06:15 merge, item 25): decline resets the add-3 count on a multi-day link", () => {
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
   it("link opens day A (Dec 20); day B (Dec 18) booked second: after 2 presses and a decline, the button is back", async () => {
     const [c] = await db.insert(schema.categories).values({ name: "Cat", sortOrder: 1 }).returning();
     const [p] = await db.insert(schema.products).values({ categoryId: c.id, name: "Castle", priceCents: 20000, quantity: 2 }).returning();

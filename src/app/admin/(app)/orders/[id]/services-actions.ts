@@ -89,3 +89,15 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   const cents = setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
   return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }
+
+/** Payments item 51 (Dec 2, 2026): a fee from Settings, Added Fees, marked "Added by Staff on an Order", added to this
+ *  order as a service with its name, amount and taxed choice. Owner and Secretary, as any service. */
+export async function addFeeServiceAction(orderId: number, feeId: string): Promise<ServiceResult> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const s = await requireAdmin();
+  const { getSettings } = await import("@/lib/settings");
+  const { parseFees } = await import("@/lib/fees-tax");
+  const f = parseFees(((await getSettings()) as unknown as Record<string, unknown>).addedFees).find((x) => x.id === String(feeId ?? "") && x.on && x.when === "manual");
+  if (!f) return { ok: false, message: "That fee is not on the Added Fees list for staff (or is turned off)." };
+  return run(() => addService(orderId, { name: f.name, amount: (f.amountCents / 100).toFixed(2), taxable: f.taxed }, s.userId ?? null), `${f.name} added. The total and sales tax are updated.`);
+}

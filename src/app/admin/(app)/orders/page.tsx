@@ -43,6 +43,7 @@ export default async function OrdersPage({
   const hidden = status === "ALL" && !sp.q ? await abandonedCartCount({ from: sp.from, to: sp.to }) : 0;
   const hiddenCancelled = status === "ALL" && !sp.q && !showCancelled ? await hiddenCancelledCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
+  const editSt = (await getSettings()) as unknown as Record<string, unknown>; // the Owner's switch for Delivered orders
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   return (
@@ -145,7 +146,7 @@ export default async function OrdersPage({
                   )}
                 </td>
                 <td className="td">
-                  <StatusBadge status={o.status} paidCents={o.paid_cents} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} />
+                  <StatusBadge status={o.status} paidCents={o.paid_cents} paymentResult={o.payment_result} solaRefNum={o.sola_ref_num} /><CertificateMissing o={{ taxExempt: (o as { tax_exempt?: boolean }).tax_exempt, exemptFileId: (o as { exempt_file_id?: number | null }).exempt_file_id }} />
                   {o.hold_expires_at && o.status === "ON_HOLD" && (
                     <div data-staff-hold-end className="mt-1 text-xs font-semibold text-navy">{holdUntilLabel(new Date(o.hold_expires_at))}</div>
                   )}
@@ -157,7 +158,7 @@ export default async function OrdersPage({
                 </td>
                 {/* Message 82 item 1 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit Order on every row it is allowed on */}
                 <td className="td whitespace-nowrap">
-                  {canEditOrder(staff.role, o.status) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
+                  {canEditOrder(staff.role, o.status, editSt) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
                 </td>
               </tr>
             ))}
