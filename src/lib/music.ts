@@ -2,7 +2,7 @@ import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
-import { nextSongPos, placeRule, songVolume, startOrder } from "@/lib/music-places";
+import { nextSongPos, parsePlaceRules, placeRule, songVolume, startOrder } from "@/lib/music-places";
 
 /*
  * Music like a radio (Abraham, Nov 17, 2026, item 10). Each song is kept as short pieces. For each place (waiting for
@@ -19,6 +19,25 @@ export const MUSIC_PLACES = {
   pay: { label: "Connecting to the payment line", setting: "musicPayConnect" },
 } as const;
 export type MusicPlace = keyof typeof MUSIC_PLACES;
+
+/** New plan 9B item 16 (Abraham, Dec 2, 2026): every music place for the Music page: built-in ones (hooked into the
+ *  phone) and added ones (not hooked until Claude connects them), with name and on/off. */
+export type PlaceInfo = { id: string; name: string; builtIn: boolean; hooked: boolean; on: boolean; songs: string[] };
+export function allPlaces(settings: Record<string, unknown>): PlaceInfo[] {
+  const rules = parsePlaceRules(settings.musicPlaceRules);
+  const builtIn = (Object.keys(MUSIC_PLACES) as MusicPlace[]).map((id) => ({
+    id,
+    name: rules[id]?.name ?? MUSIC_PLACES[id].label,
+    builtIn: true,
+    hooked: true,
+    on: !rules[id]?.off,
+    songs: String(settings[MUSIC_PLACES[id].setting] ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+  }));
+  const added = Object.entries(rules)
+    .filter(([id, r]) => r.custom && !(id in MUSIC_PLACES))
+    .map(([id, r]) => ({ id, name: r.name ?? id, builtIn: false, hooked: false, on: !r.off, songs: (r.songs ?? []).map(String) }));
+  return [...builtIn, ...added];
+}
 export const PIECE_SECONDS = 8;
 
 type Exec = { execute: typeof db.execute };
@@ -34,6 +53,8 @@ export const pieceUrl = (trackId: number, piece: number, volume = 100) => `${con
 /** The songs chosen for a place, in order (only complete, not in Garbage). */
 export async function placeTracks(place: MusicPlace): Promise<{ id: number; pieces: number; pieceSeconds: number }[]> {
   const s = (await getSettings()) as Record<string, unknown>;
+  // New plan 9B item 16: a place turned off on the Music page has no music (as when no song is chosen, with no default song)
+  if (placeRule(s, place).off) return [];
   const ids = String(s[MUSIC_PLACES[place].setting] ?? "")
     .split(",")
     .map((x) => Number(x.trim()))

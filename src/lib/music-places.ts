@@ -5,6 +5,14 @@
  * The songs themselves stay in the place's own setting (musicStaffWait, musicPayConnect).
  */
 export type PlaceRule = {
+  /** Item 16: the place's name on the Music page (missing = the built-in name). */
+  name?: string;
+  /** Item 16: turned off: no music there (waiting for staff rings; the payment line is dialed without music). */
+  off?: boolean;
+  /** Item 16: a place the Owner added. It is not hooked into the phone until Claude connects it. */
+  custom?: boolean;
+  /** Item 16: an added place's songs, in order (built-in places keep theirs in their own setting). */
+  songs?: number[];
   /** Item 13: play the chosen songs in a random order (a different song each time one ends). */
   shuffle?: boolean;
   /** Item 14: volume in percent per song (track id); missing = 100 (as uploaded). */
@@ -24,6 +32,11 @@ export type PlaceRule = {
   /** ...at most once every this many minutes. */
   betweenEvery?: number;
 };
+/** Item 16: a place name's longest length, and the most added places. */
+export const PLACE_NAME_MAX = 60;
+export const CUSTOM_PLACES_MAX = 20;
+/** Item 16: a new place's id (letters and digits; never a built-in id). */
+export const newPlaceId = (now = Date.now()) => `p${now.toString(36)}`;
 /** Item 15: limits for the numbers (Music page checks them; anything outside is left out). */
 export const START_AFTER_MAX = 120;
 export const STOP_AFTER_MAX = 60;
@@ -52,6 +65,13 @@ export function parsePlaceRules(text: unknown): PlaceRules {
   for (const [place, r] of Object.entries(raw)) {
     if (!/^[a-z0-9-]{1,40}$/.test(place) || !obj(r)) continue;
     const rule: PlaceRule = {};
+    if (typeof r.name === "string" && r.name.trim()) rule.name = r.name.trim().slice(0, PLACE_NAME_MAX);
+    if (r.off === true) rule.off = true;
+    if (r.custom === true) rule.custom = true;
+    if (Array.isArray(r.songs)) {
+      const songs = r.songs.filter((n): n is number => Number.isInteger(n) && (n as number) > 0);
+      if (songs.length) rule.songs = songs;
+    }
     if (r.shuffle === true) rule.shuffle = true;
     if (obj(r.volumes)) {
       const v = Object.fromEntries(Object.entries(r.volumes).filter(([id, n]) => /^\d+$/.test(id) && okVolume(n) && n !== 100));

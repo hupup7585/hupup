@@ -230,13 +230,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-send.ts"
  ],
  "musicPayConnect": [
+  "app/admin/(app)/phone/music/actions.ts",
   "lib/music-places.ts",
   "lib/music.ts"
  ],
  "musicPlaceRules": [
   "app/admin/(app)/phone/music/actions.ts",
   "app/admin/(app)/phone/music/page.tsx",
-  "lib/music-places.ts"
+  "lib/music-places.ts",
+  "lib/music.ts"
  ],
  "nameSpeakingRate": [
   "app/admin/(app)/settings/hold-actions.ts",

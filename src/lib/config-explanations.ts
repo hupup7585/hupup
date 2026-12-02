@@ -492,7 +492,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Edited on the Music page. The next waiting caller hears the new songs; blank means the song \"2 Phone Holding Music\" when it is uploaded (with the hold music switch on).",
   },
   musicPlaceRules: {
-    what: "The rules for each music place, set on the Music page: whether the chosen songs play in the order shown or shuffled, each song's volume there (percent, 100 = as uploaded), and how it plays: like a radio or from the start, the start song, seconds of quiet first, a line between songs every few minutes, and (waiting for staff only) minutes of music before a line and the voicemail. Blank means today's: the radio, in order, full volume, no lines and no limit of its own.",
+    what: "The rules for each music place, set on the Music page: whether the chosen songs play in the order shown or shuffled, each song's volume there (percent, 100 = as uploaded), and how it plays: like a radio or from the start, the start song, seconds of quiet first, a line between songs every few minutes, and (waiting for staff only) minutes of music before a line and the voicemail. It also keeps each place's name, whether it is on, and the places the Owner added (these need Claude to connect them to the phone). Blank means today's: the radio, in order, full volume, no lines and no limit of its own.",
     where: "Callers waiting with music (waiting for staff, connecting to the payment line).",
     ifChanged: "Edited on the Music page. The next song a waiting caller hears follows the new rules.",
   },
