@@ -101,6 +101,24 @@ describe("the Owner's choices", () => {
   });
 });
 
+describe("audit (Dec 2, 2026)", () => {
+  it("text only, but no Owner cell set: the email still goes, so the alert is never lost", async () => {
+    delete process.env.ADMIN_PHONE;
+    await save(ok(applyAlertOp(EMPTY_ALERTS, { op: "set", id: "delivery_problem", route: { on: true, via: "text", staff: [] } })));
+    expect((await ownerAlertEmail("delivery_problem", "owner@example.com", "s", "b")).sent).toBe(true);
+    expect(h.texts).toEqual([]);
+    expect(h.emails).toEqual(["owner@example.com"]);
+  });
+  it("staff who are no longer active get nothing", async () => {
+    const [a] = await db.insert(schema.adminUsers).values({ name: "Gone", phone: "+18455550177", email: "gone@example.com", role: "secretary", active: false } as never).returning();
+    const [b] = await db.insert(schema.adminUsers).values({ name: "Here", phone: "+18455550178", email: "here@example.com", role: "secretary", active: true } as never).returning();
+    await save(ok(applyAlertOp(EMPTY_ALERTS, { op: "set", id: "job_failed", route: { on: true, via: "both", staff: [a.id, b.id] } })));
+    await ownerAlertEmail("job_failed", "owner@example.com", "s", "b");
+    expect(h.emails).toEqual(["owner@example.com", "here@example.com"]);
+    expect(h.texts).toEqual(["+18455550100", "+18455550178"]);
+  });
+});
+
 describe("wired in", () => {
   it("today's alert emails go through the Owner alert routes", () => {
     for (const [f, id] of [["src/lib/delivery-stages.ts", "delivery_problem"], ["src/lib/jobs.ts", "job_failed"], ["src/lib/units.ts", "equipment_conflict"], ["src/lib/orders.ts", "paid_wrong"], ["src/lib/late-payment.ts", "late_payment"], ["src/lib/ivr/flow.ts", "card_failed"]] as const)
