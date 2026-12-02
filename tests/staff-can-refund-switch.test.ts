@@ -35,8 +35,11 @@ describe("Staff: the Owner's Can Refund switch for a Secretary", () => {
     const log = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "staff.permission_changed"));
     expect(log.map((l) => (l.after as { allowed: boolean }).allowed)).toEqual([true, false]);
   });
-  it("never for a Delivery login (and the Owner always can)", async () => {
-    expect((await setRefundPermissionAction(driver, true)).ok).toBe(false);
+  it("off for a Delivery login until the Owner ticks it (roles and permissions, Dec 1, 2026); the Owner always can", async () => {
+    expect(await canRefund({ role: "delivery", userId: driver })).toBe(false);
+    expect((await setRefundPermissionAction(driver, true)).ok).toBe(true);
+    expect(await canRefund({ role: "delivery", userId: driver })).toBe(true);
+    expect((await setRefundPermissionAction(driver, false)).ok).toBe(true);
     expect(await canRefund({ role: "delivery", userId: driver })).toBe(false);
     expect(await canRefund({ role: "owner", userId: null })).toBe(true);
   });

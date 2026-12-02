@@ -30,6 +30,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts"
  ],
+ "signInPassTries": [
+  "lib/auth.ts"
+ ],
+ "signInCodeTriesPerDay": [
+  "lib/auth.ts"
+ ],
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -1173,6 +1179,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/mutze-night.ts"
+ ],
+ "phoneMenuNames": [
+  "app/admin/(app)/phone/menu-names/actions.ts",
+  "lib/menu-names.ts"
  ],
  "joinInviteText": [
   "app/admin/(app)/campaigns/actions.ts",

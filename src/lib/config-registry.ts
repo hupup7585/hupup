@@ -125,6 +125,8 @@ const EXACT: Record<string, Spec> = {
   // Abraham, Nov 29, 2026: "Keep this device signed in" per role and the new-device alert (Staff > Sign-ins and devices)
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
+  signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  signInCodeTriesPerDay: { mode: "edit", label: "Sign-in: wrong codes in 24 hours before the lock", group: "Sign-in", type: "int", min: 5, max: 100 },
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),
@@ -148,6 +150,7 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
+  phoneMenuNames: page("/admin/phone/menu-names", "Phone", { label: "Phone menu names in the call log" }),
   joinInviteText: page("/admin/campaigns", "Texts", { label: "JOIN invite text" }),
   mutzeNightCutoff: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos after midnight: belongs to Saturday until" }),
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),

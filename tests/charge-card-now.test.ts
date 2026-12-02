@@ -189,9 +189,12 @@ describe("Charge card now", () => {
       h.now = null;
     }
   });
-  it("the Secretary can charge; the Delivery role is sent to its own screen and nothing happens", async () => {
+  it("a Secretary charges only with the Owner's Money and charges tick (Q61); the Delivery role is sent to its own screen and nothing happens", async () => {
     const { id } = await order("CONFIRMED");
     await signIn("sec", secretary);
+    expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(false);
+    expect(await started(id)).toHaveLength(0);
+    await db.insert(schema.userPermissionOverrides).values({ userId: secretary, permission: "action:charge", allowed: true });
     expect((await chargeCardNowAction(id, "232.47", { choice: "delivery" })).ok).toBe(true);
     expect((await started(id))[0].userId).toBe(secretary);
     await signIn("drv", driver);

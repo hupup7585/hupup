@@ -28,16 +28,13 @@ export type RefundablePayment = {
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
-/** Owner always; a Secretary only with the Owner's "refunds" permission; Delivery never. */
+/** Owner always; anyone else only with "Can Refund" ticked for their role or for them (Admin > Staff > Roles). */
 export async function canRefund(s: { role: string; userId: number | null } | null | undefined): Promise<boolean> {
   if (!s) return false;
   if (s.role === "owner") return true;
-  if (s.role !== "secretary" || !s.userId) return false;
-  const [o] = await db
-    .select()
-    .from(schema.userPermissionOverrides)
-    .where(and(eq(schema.userPermissionOverrides.userId, s.userId), eq(schema.userPermissionOverrides.permission, "refunds")));
-  return Boolean(o?.allowed);
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  return can({ userId: s.userId, role: s.role as never }, "refunds");
 }
 
 /** Cash or check refunds already given on one cash / check payment (book entry). */
