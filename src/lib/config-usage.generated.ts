@@ -342,7 +342,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneScreenTiming": [
-  "lib/ivr/no-key.ts"
+  "app/admin/(app)/phone/screens/actions.ts",
+  "lib/ivr/no-key.ts",
+  "lib/screen-timing-edit.ts"
  ],
  "phoneWrongKeyLine": [
   "lib/ivr/no-key.ts"
