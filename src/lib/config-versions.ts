@@ -95,6 +95,13 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const bad = checkExtraWords(String(unwrap(waiting.value) ?? ""), others);
     if (bad) throw new ConfigError(bad);
   }
+  // audit (Dec 2, 2026): the promo sending hours must still leave a window (crossed hours would fall back to 8 AM - 9 PM)
+  if (waiting && (key === "promoStartHour" || key === "promoEndHour") && waiting.status === "draft") {
+    const v = Number(unwrap(waiting.value));
+    const start = key === "promoStartHour" ? v : Number(await rawSetting("promoStartHour"));
+    const end = key === "promoEndHour" ? v : Number(await rawSetting("promoEndHour"));
+    if (Number.isFinite(start) && Number.isFinite(end) && start >= end) throw new ConfigError("The earliest hour must be before the stop hour. Nothing changed.");
+  }
   if (waiting && key === "deliveryMapUrl" && waiting.status === "draft") {
     const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
     if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
