@@ -16,14 +16,20 @@ export async function saveStreetMatchesAction(form: FormData) {
   const owner = await requireOwner();
   const n = Number(String(form.get("phoneStreetMatchesMax") ?? "").trim());
   if (!(Number.isInteger(n) && n >= 1 && n <= 9)) back("Not saved: the most streets read must be a whole number from 1 to 9.");
-  await saveSetting("phoneStreetMatchesMax", String(n), owner.userId, "Phone settings: address steps");
+  // Hotline item 26: the letters compared (2 to 8; default 4)
+  const lettersRaw = String(form.get("phoneStreetLetters") ?? "4").trim() || "4";
+  const letters = Number(lettersRaw);
+  if (!(Number.isInteger(letters) && letters >= 2 && letters <= 8)) back("Not saved: the letters compared must be a whole number from 2 to 8.");
+  const now = await getSettings();
+  if (String(now.phoneStreetMatchesMax) !== String(n)) await saveSetting("phoneStreetMatchesMax", String(n), owner.userId, "Phone settings: address steps");
+  if (String(now.phoneStreetLetters) !== String(letters)) await saveSetting("phoneStreetLetters", String(letters), owner.userId, "Phone settings: address steps");
   revalidatePath("/admin/phone/settings");
   back("Saved. It is live from the next call.");
 }
 
 export async function undoStreetMatchesAction() {
   const owner = await requireOwner();
-  const r = await undoLastSettingsChange(["phoneStreetMatchesMax"], owner.userId, "Phone settings: address steps");
+  const r = await undoLastSettingsChange(["phoneStreetMatchesMax", "phoneStreetLetters"], owner.userId, "Phone settings: address steps");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
 }
@@ -45,6 +51,24 @@ export async function saveZipMenuAction(form: FormData) {
 export async function undoZipMenuAction() {
   const owner = await requireOwner();
   const r = await undoLastSettingsChange(["phoneZipMenu"], owner.userId, "Phone settings: zip menu");
+  revalidatePath("/admin/phone/settings");
+  back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
+}
+
+/* Hotline item 44 (Abraham, Dec 2, 2026): star at once on the house number and unit steps; off by default (question for
+   Abraham: pound then waits the typing time). */
+export async function saveStarNowHouseUnitAction(form: FormData) {
+  const owner = await requireOwner();
+  const on = form.get("phoneStarNowHouseUnit") === "on";
+  if ((await getSettings()).phoneStarNowHouseUnit === on) back("Nothing changed.");
+  await saveSetting("phoneStarNowHouseUnit", on, owner.userId, "Phone settings: star on house number and unit");
+  revalidatePath("/admin/phone/settings");
+  back("Saved. It is live from the next call.");
+}
+
+export async function undoStarNowHouseUnitAction() {
+  const owner = await requireOwner();
+  const r = await undoLastSettingsChange(["phoneStarNowHouseUnit"], owner.userId, "Phone settings: star on house number and unit");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
 }

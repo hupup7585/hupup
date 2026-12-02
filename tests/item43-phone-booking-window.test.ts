@@ -38,6 +38,8 @@ describe("Item 43: the phone booking window", () => {
     expect((await saveBookingWindowAction({ ...base, months: "0" })).ok).toBe(false);
     expect((await saveBookingWindowAction({ ...base, days: "1000" })).ok).toBe(false);
     expect((await saveBookingWindowAction({ ...base, byCategory: { "4": { months: "50" } } })).ok).toBe(false);
+    expect((await saveBookingWindowAction({ ...base, days: "20", earliest: "30" })).ok).toBe(false); // no day left to book
+    expect((await saveBookingWindowAction({ ...base, byCategory: { "4": { days: "5", earliest: "10" } } })).ok).toBe(false);
     expect((await saveBookingWindowAction({ ...base, months: "4", byCategory: { "4": { days: "30" }, "5": { months: "", days: "", earliest: "" } } })).ok).toBe(true);
     let st = (await getSettings()) as unknown as Record<string, unknown>;
     expect(st.phoneBookAheadMonths).toBe("4");

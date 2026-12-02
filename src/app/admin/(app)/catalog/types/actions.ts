@@ -88,6 +88,16 @@ export async function saveBookingWindowAction(values: { months: string; days: st
     if (typed !== Object.keys(c).length) return { ok: false, message: "A category's numbers: months 1 to 24, days 1 to 730, earliest 0 to 60, or blank." };
     if (Object.keys(c).length) by[id] = c;
   }
+  // the earliest day must come before the last day, or the phone could book no day at all (checked from February,
+  // the shortest month, so it holds all year)
+  {
+    const { phoneWindow } = await import("@/lib/phone-booking-window");
+    const st = { phoneBookAheadMonths: months, phoneBookAheadDays: days, phoneBookEarliestDays: earliest, phoneBookWindowByCategory: by };
+    for (const cat of [null, ...Object.keys(by).map(Number)]) {
+      const w = phoneWindow("2027-02-01", st, cat);
+      if (w.first > w.last) return { ok: false, message: cat === null ? "The earliest day is after the last day the phone books. Make the earliest day smaller or book further ahead." : "For a category, the earliest day is after the last day the phone books. Make its earliest day smaller or book further ahead." };
+    }
+  }
   const next: Record<(typeof WINDOW_KEYS)[number], string> = { phoneBookAheadMonths: months, phoneBookAheadDays: days, phoneBookEarliestDays: earliest, phoneBookWindowByCategory: JSON.stringify(parseWindowByCategory(by)) };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
   const changed: Record<string, [string, string]> = {};
