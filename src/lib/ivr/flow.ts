@@ -106,6 +106,7 @@ import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib
 import { phoneOffers } from "@/lib/phone-offers";
 import { attractionLines } from "@/lib/attraction-lines";
 import { welcomeBack } from "@/lib/welcome-back";
+import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -838,6 +839,8 @@ async function box56(vr: VR, ctx: Ctx, orderId: number, days: { order: { id: num
   const one = await (await import("@/lib/discount-combine")).oneDiscountNotice(days.map((d) => d.order.id), totals.totalCents);
   if (one) sp(vr, ctx, one.kind === "fourthSunday" ? "one_discount_free_sunday" : "one_discount_personal", { total: spokenMoney(totals.totalCents) });
   sp(vr, ctx, "checkout_total", { total: spokenMoney(totals.totalCents) });
+  // 9C item 25: "That includes ..." switched off (Phone settings, Checkout Steps): the total only
+  if (!checkoutSteps((await getSettings()) as Record<string, unknown>).breakdown) return void (await track(ctx.callSid, "step", "Box 56: total only (breakdown off)"));
   const piece = (n: number) => clipUrls(ctx.prompts, [`checkout_includes#${n}`]);
   // Hotline A item 36: staff-added services are in the total, so they are in the breakdown too, each as its amount and
   // its own name ("{amount} for {name}", as "for delivery"; no recording, said in the live voice)
@@ -1025,7 +1028,7 @@ async function addressTryFailed(ctx: Ctx, vr: VR, why: string): Promise<VR | nul
     return null;
   }
   await updateSession(ctx.callSid, { data: { addrFails: 0, lookupDone: undefined, street: undefined, house: undefined, unit: undefined, zip: undefined, town: undefined, address: undefined } }, ctx.session);
-  return directoryLookupOn() ? back(vr, "addr-lookup") : back(vr, "addr-house");
+  return (await lookupOn()) ? back(vr, "addr-lookup") : back(vr, "addr-house");
 }
 
 /** Typed phone numbers that are not valid before the caller goes one step back (Hotline A item 57). */
@@ -1545,6 +1548,8 @@ async function isLaserBase(categoryId: number) {
 
 /** Directory lookup by caller ID: preview only until Abraham approves its lines (Nov 23, 2026). */
 export const directoryLookupOn = (env: Record<string, string | undefined> = process.env) => env.VERCEL_ENV === "preview" || env.DIRECTORY_LOOKUP === "on";
+/** 9C item 25: the lookup where it may run (above) and the Owner has not switched it off (Phone settings, Checkout Steps). */
+const lookupOn = async () => directoryLookupOn() && checkoutSteps((await getSettings()) as Record<string, unknown>).lookup;
 
 /** Box 25's live parts: "{Qnt} {item}" (singular for 1) and the date, or both dates after box 18 key 2. */
 export function addedVars(a: { name: string; qty: number; date: string; date2?: string }) {
@@ -5178,7 +5183,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "checkout_tax_note"); // Abraham (Phone Menu v3): before checkout
       // Nov 23, 2026 (Abraham): the address lookup comes BEFORE the name; a found family gives the name, no name question
       await updateSession(ctx.callSid, { data: { lookupDone: undefined, nameFromDirectory: undefined } }, ctx.session);
-      if (addrStepsActive(ctx) && directoryLookupOn()) return back(vr, "addr-lookup");
+      if (addrStepsActive(ctx) && (await lookupOn())) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
     if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
@@ -5504,6 +5509,9 @@ const handlers: Record<string, Handler> = {
         for (const id of await phoneSetupDays(ctx)) await applySetupChoice(id, false, "phone");
       }
     }
+    // 9C item 25: Box 34 switched off (Phone settings, Checkout Steps): skipped, as when no key is pressed; never when it
+    // offers the Setup service (that offer is a price, so it always plays)
+    if (!setup && !checkoutSteps((await getSettings()) as Record<string, unknown>).directions) return back(vr, "sms-consent");
     const g = keypad(vr, url("directions-choice", setup ? { s: 1 } : {}), { timeout: T(vr, "timerNoKey") });
     if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
     else sp(g, ctx, "box34_menu");
@@ -5593,7 +5601,7 @@ const handlers: Record<string, Handler> = {
   async addr(ctx, vr) {
     if (!addrStepsActive(ctx)) return back(vr, "ask", { f: "address" });
     // The phone-number lookup (Nov 23, 2026, approved screens): preview only until Abraham approves the test call
-    if (directoryLookupOn() && !ctx.session?.data.lookupDone) return back(vr, "addr-lookup");
+    if ((await lookupOn()) && !ctx.session?.data.lookupDone) return back(vr, "addr-lookup");
     return back(vr, "addr-house");
   },
 

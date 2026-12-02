@@ -20,6 +20,8 @@ import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions"
 import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
 import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
+import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
+import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
@@ -29,10 +31,11 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
@@ -153,6 +156,43 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       })()}
       {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
       {/* New plan 9C item 23 (Abraham, Dec 2, 2026): key 2 and key 6 recordings per attraction type */}
+      {/* New plan 9C item 25 (Abraham, Dec 2, 2026): checkout steps on the phone */}
+      {(() => {
+        const c = checkoutSteps(settings as Record<string, unknown>);
+        const rows = [
+          ["phoneCheckoutDirectionsOn", c.directions, "Delivery Instructions Question (Box 34)", "Off: skipped, as when no key is pressed. While box 34 offers the Setup service it always plays."],
+          ["phoneCheckoutBreakdownOn", c.breakdown, "What the Total Includes (Box 56)", "Off: the total only, without each rental type, delivery and sales tax."],
+          ["phoneAddressLookupOn", c.lookup, "Address Lookup by Phone Number", "Off: the address starts with the house number. It runs only where the directory lookup is allowed (today: preview)."],
+        ] as const;
+        return (
+          <section className="card mb-6 p-5" id="checkout-steps" data-checkout-steps>
+            <h2 className="mb-1 text-lg font-extrabold">Checkout Steps on the Phone</h2>
+            <p className="mb-3 text-sm text-muted">Steps that can be switched off. Every one is on by default, as today.</p>
+            {checkoutMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{checkoutMsg}</p>}
+            <form action={saveCheckoutStepsAction} className="grid gap-3 text-sm">
+              {rows.map(([k, now, label, help]) => (
+                <div key={k} className="flex items-start gap-2">
+                  <Segmented name={k} defaultOn={now} ariaLabel={label} />
+                  <span>
+                    <span className="font-semibold">{label}</span>
+                    <span className="block text-xs text-muted">{help}</span>
+                  </span>
+                </div>
+              ))}
+              <button className="btn-dark w-fit">Save Checkout Steps</button>
+            </form>
+            <form action={undoCheckoutStepsAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to the checkout steps?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+            <div className="mt-3 grid gap-1 text-xs text-muted" data-checkout-locked>
+              <p><b>Kept as they are:</b> the tax note, the name, the address and its read-back, the delivery price, the totals, the Terms, the texting number and consent, the payment and the goodbye. The order needs them, and the Terms, texting consent, tax and prices follow the law and the price rules.</p>
+              <p><b>The confirmation and receipt offer after payment (Line 5):</b> kept: it tells the caller how they get their confirmation.</p>
+              <p><b>The unit question required or not:</b> kept as today (asked when the directory shows units; &ldquo;no unit&rdquo; flags the order for staff).</p>
+              <p><b>The order of the steps:</b> <span className="font-semibold text-coral">Needs Claude to Connect</span>. Each step&apos;s star and recordings lead to the step before it.</p>
+            </div>
+          </section>
+        );
+      })()}
       {/* New plan 9C item 28 (Abraham, Dec 2, 2026): welcome back (an unfinished cart from an earlier call) */}
       {(() => {
         const w = welcomeBack(settings as Record<string, unknown>);
