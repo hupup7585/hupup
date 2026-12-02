@@ -36,6 +36,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
   const shown = slots.filter((x) => (!sp.s || x.status === sp.s) && (!sp.g || x.group === sp.g));
   const groups = [...new Set(slots.map((x) => x.group))];
   const custom = new Map((await customSlotList()).map((c) => [c.key, c]));
+  const names = await (await import("@/lib/slot-names")).slotNameOverrides(); // new plan 3F items 3 and 5
   const allUploaded = count("uploaded") === slots.length;
   return (
     <div className="w-full">
@@ -98,7 +99,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
               <SlotRow
                 key={x.key}
                 slotKey={x.key}
-                label={`${x.group} · ${writtenShabbos(x.label)} (${x.key})`}
+                label={`${x.group} · ${writtenShabbos(names[x.key] ?? x.label)} (${x.key})`}
                 text={x.text}
                 status={x.status}
                 statusWords={STATUS_WORDS[x.status]}
@@ -106,6 +107,8 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 liveRecordingId={x.liveRecordingId}
                 latestUpload={latest.has(x.key) ? { id: latest.get(x.key)!, url: promptRecordingLink(latest.get(x.key)!) } : null}
                 custom={custom.has(x.key) ? { name: x.label, plays: custom.get(x.key)!.plays } : null}
+                name={custom.has(x.key) ? undefined : names[x.key] ?? ""}
+                builtName={x.label}
               />
             ))}
           </tbody>
