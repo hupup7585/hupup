@@ -65,6 +65,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
     const b = payBreakdown(live as never, { paidNowCents: 0 });
     lines = { days: b.days, discounts: b.discounts };
   }
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, his approved words): only when a discount was left out
+  const oneDiscount = signed ? await (await import("@/lib/discount-combine")).oneDiscountNotice(live.map((d) => d.order.id), live.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0)) : null;
   // Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET: the key facts in a calm summary card (label and value rows, values
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
   const { getSettings } = await import("@/lib/settings");
@@ -146,6 +148,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                     {lines.discounts.map((l, n) => (
                       <p key={n} className="flex justify-between gap-3 py-2 font-semibold" data-paid-discount><span>{writtenShabbos(l.label)}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
                     ))}
+                    {oneDiscount && <p className="py-2 text-sm" data-one-discount={oneDiscount.kind}>{oneDiscount.text}</p>}
                     <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-total><dt>Total Paid</dt><dd className="shrink-0">{money(totalPaidCents)}</dd></dl>
                     {balanceCents > 0 && <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></dl>}
                   </div>

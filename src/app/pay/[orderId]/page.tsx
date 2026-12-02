@@ -150,6 +150,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
   const breakdown = payBreakdown(group.orders);
+  // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, his approved words): only when a discount was left out
+  const liveDays = group.orders.filter((d) => d.order.status !== "CANCELLED");
+  const oneDiscount = await (await import("@/lib/discount-combine")).oneDiscountNotice(liveDays.map((d) => d.order.id), liveDays.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0));
   const pickupLine = writtenShabbos(await pickupSentenceFor(group.orders.filter((d) => d.order.status !== "CANCELLED").map((d) => d.order), (await getSettings()) as never)); // written: Shabbos (Abraham, Nov 30, 12:42 AM)
   // Setup on the pay page (Abraham, Dec 1, 2026): offered while a day still waits for payment and something is due
   const { setupService, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
@@ -199,6 +202,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               ))}
             </ul>
           </section>
+        )}
+        {oneDiscount && (
+          <p className="mt-3 rounded-lg bg-hu-tint px-3 py-2 text-sm" data-one-discount={oneDiscount.kind}>
+            {oneDiscount.text}
+          </p>
         )}
         {breakdown.alreadyPaid.length > 0 && (
           <section data-pay-group="already-paid" className="mt-4 border-t border-hu-deep/15 pt-3">
