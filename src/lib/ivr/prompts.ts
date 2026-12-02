@@ -682,6 +682,9 @@ export const PROMPTS = {
   directions_saved: { group: "Checkout", label: "Delivery directions saved", text: "Thank you, we saved that for our delivery team.", pending: true },
   // Abraham, Nov 15, 2026: payment can never be skipped; no texts and no email means the email is required
   ask_email_required: { group: "Checkout", label: "Ask for email (required: no texts)", text: "To send your secure payment link, we need your email address. Please say your email address, like john at gmail dot com." },
+  // New plan 9A item 5 (Dec 2, 2026): the questions when Admin sets them to keypad only. WAIT for Abraham's words
+  ask_name_keypad: { group: "Checkout", label: "Ask for name, keypad only (when Admin sets the name to keypad only). WAITS for Abraham's OK", text: "Let us complete your booking. Please type your first and last name on your keypad.", pending: true },
+  ask_email_keypad: { group: "Checkout", label: "Ask for email, keypad only (when Admin sets the email to keypad only). WAITS for Abraham's OK", text: "Almost done! Please type your email address for your receipt on your keypad.", pending: true },
   ask_email: { group: "Checkout", label: "Ask for email", text: "Almost done! Please say your email address for your receipt, like john at gmail dot com. Or press pound to skip." },
   // Call recording notice (Abraham O): PROPOSED wording, not approved yet; plays only if the Owner turns recording on.
   recording_notice: { group: "Welcome & main menu", label: "Call recording notice (after the greeting; plays only when call recording is on)", text: "This call may be monitored or recorded for quality and training purposes." },

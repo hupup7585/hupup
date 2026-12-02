@@ -6,6 +6,11 @@ import { rules, type Rule } from "@/lib/setting-rules";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
+import { PROMPTS } from "@/lib/ivr/prompts";
+import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+
+/** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
+const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
 
 /**
  * Admin handoff Phase 2 (Abraham, Nov 26, 2026), tightened after Hark's Phase 1-2 review (H1, H4, H5, H6, M1, M2, M7,
@@ -71,6 +76,22 @@ const EXACT: Record<string, Spec> = {
   phoneCardStopMinutes: { mode: "edit", label: "Phone card payments: minutes before the Shabbos cut-off with no new card payment", group: "Payments", type: "int", min: 0, max: 60 },
   phoneClosingMinutes: { mode: "edit", label: "Shabbos closing line: minutes before shkiah the phone closes orders and payments", group: "Phone: timing", type: "int", min: 0, max: 120 },
   closingLinkZman: { mode: "edit", label: "Shabbos closing line: the zman the payment link opens after (rabbeinu_tam or tzeis)", group: "Phone: timing", type: "choice", choices: ["rabbeinu_tam", "tzeis"] },
+  phoneMenuNoKeyEnd: { mode: "edit", label: "Main menu, no key: what happens at the end", group: "Phone: timing", type: "choice", choices: [...MENU_END_ACTIONS] },
+  phoneMenuNoKeyEndLine: { mode: "edit", label: "Main menu, no key: the line played first at the end (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
+  phoneNoKeyLine: { mode: "edit", label: "Every other screen, no key: the line before the screen plays again (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
+  phoneNoKeyEnd: { mode: "edit", label: "Every other screen, no key: what happens at the end", group: "Phone: timing", type: "choice", choices: [...END_ACTIONS] },
+  phoneNoKeyEndLine: { mode: "edit", label: "Every other screen, no key: the line played first at the end (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
+  phoneNoKeyVoicemailBox: { mode: "edit", label: "No key or wrong keys: the voicemail box used when the ending is voicemail", group: "Phone: timing", type: "choice", choices: [...END_BOXES] },
+  phoneScreenTiming: { mode: "edit", label: "No key: a screen's own values (one screen a line)", group: "Phone: timing", type: "text", rule: (v) => parseScreenTiming(v, (k) => k in PROMPTS).problem },
+  phoneWrongKeyLine: { mode: "edit", label: "Wrong key: the line (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
+  phoneWrongKeyLimit: { mode: "edit", label: "Wrong key: how many in a row before the ending (0 = no limit)", group: "Phone: timing", type: "int", min: 0, max: 10 },
+  phoneWrongKeyEnd: { mode: "edit", label: "Wrong key: what happens after the limit", group: "Phone: timing", type: "choice", choices: [...END_ACTIONS] },
+  phoneKeypadOnly: { mode: "edit", label: "Spoken questions answered on the keypad only (name, email; empty = spoken as today)", group: "Phone: timing", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((f) => (KEYPAD_ONLY_FIELDS as readonly string[]).includes(f)) ? null : "List name and/or email, separated by commas, or leave it empty.") },
+  phoneTermsTries: { mode: "edit", label: "Rental terms: tries (no key or a wrong key) before the call ends", group: "Phone: timing", type: "int", min: 1, max: 10 },
+  phoneSmsConsentNoKey: { mode: "edit", label: "Order texts question, no key: no texts, or ask once more (never yes)", group: "Phone: timing", type: "choice", choices: ["no", "repeat"] },
+  phoneCardOptionNoKey: { mode: "edit", label: "Card payment offer (box 140), no key: the card or the payment link", group: "Phone: timing", type: "choice", choices: ["card", "link"] },
+  phonePayChoiceNoKey: { mode: "edit", label: "Pay by card or payment link choice, no key: the link or the card", group: "Phone: timing", type: "choice", choices: ["link", "card"] },
+  phoneWrongKeyEndLine: { mode: "edit", label: "Wrong key: the line played after the limit, before the ending (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
   closingLinkOpenAfterMinutes: { mode: "edit", label: "Shabbos closing line: minutes after that zman the payment link opens", group: "Phone: timing", type: "int", min: 0, max: 60 },
   payReopenWindowMinutes: { mode: "edit", label: "Payment link: minutes it stays open after Shabbos or Yom Tov", group: "Payments", type: "int", min: 15, max: 240 },
   payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },

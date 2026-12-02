@@ -84,6 +84,7 @@ import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeS
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
+import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
@@ -99,7 +100,7 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, callOutActive, callOutNumber, vmAccessActive } from "@/lib/vm-access";
-import { STT_HOLD_FILE, STT_MAX_WAITS, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
+import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
 
@@ -167,6 +168,15 @@ async function sayName(target: VR | Gather, text: string) {
  */
 const SOMEONE_HOME = new WeakMap<PromptOverrides, true>();
 function sp(target: VR | Gather, ctx: { prompts: PromptOverrides; session?: { data?: { someoneHomeSaid?: boolean } } | null }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
+  // New plan 9A item 3 (Abraham, Dec 2, 2026): a wrong key is counted, and plays the line chosen in Admin (or none)
+  if (key === "not_valid") {
+    WRONG_KEY.add(ctx.prompts);
+    const rules = NO_KEY.get(ctx.prompts);
+    if (rules) {
+      if (!rules.wrongLine) return;
+      key = rules.wrongLine as PromptKey;
+    }
+  }
   spLine(target, ctx, key, vars, opts);
   // Abraham, Nov 30, 2026, 12:56 PM ET (final): the someone-home line no longer plays after the added line; it plays
   // once, at the end of a paid delivery call (the goodbye step)
@@ -446,10 +456,41 @@ function pause(target: VR | Gather, seconds = 1) {
   target.pause({ length: seconds });
 }
 
+/** New plan 9A item 5: a question set to keypad only in Admin (phoneKeypadOnly), once its keypad line may play here. */
+function keypadOnly(ctx: Ctx, f: "name" | "email") {
+  if (!(NO_KEY.get(ctx.prompts)?.keypadOnly ?? []).includes(f)) return false;
+  const line = f === "name" ? "ask_name_keypad" : "ask_email_keypad";
+  return !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, line));
+}
+
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
+const NO_KEY = new WeakMap<object, NoKeyRules>();
+/** This request played the wrong-key line (counted after the step, item 3). */
+const WRONG_KEY = new WeakSet<object>();
+const knownSlot = (k: string) => k in PROMPTS;
+
+/**
+ * The ending after no key or too many wrong keys (items 1 to 3): the chosen line first (or none), then hang up, ring the
+ * operator (key 0's ring list), a voicemail box, or the main menu.
+ */
+async function endingAfter(vr: VR, ctx: Ctx, action: EndAction, line: string | null, why: string) {
+  if (line) sp(vr, ctx, line as PromptKey);
+  const box = NO_KEY.get(ctx.prompts)?.box ?? "main";
+  await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? `voicemail (${box === "main" ? "Main" : `box ${box}`})` : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);
+  if (action === "operator") vr.redirect({ method: "POST" }, url("ring", { k: "0" }));
+  else if (action === "voicemail") vr.redirect({ method: "POST" }, url("voicemail", box === "main" ? {} : { x: box }));
+  else if (action === "menu") vr.redirect({ method: "POST" }, url("menu"));
+  else vr.hangup();
+  return vr;
+}
 function T(vr: VR, key: TimerKey): number {
   return TIMING.get(vr)?.[key] ?? PHONE_TIMERS.find((t) => t.key === key)!.default;
+}
+/** New plan 9A item 6: a checkout question's own wait, or (0) the checkout questions' wait. */
+function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayConsentWait" | "timerPayChoiceWait" | "timerCardRetryWait"): number {
+  return T(vr, key) || T(vr, "timerCheckoutAnswer");
 }
 
 function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
@@ -3145,9 +3186,10 @@ const handlers: Record<string, Handler> = {
     const t0 = Number(ctx.query.get("t0")) || Date.now();
     if (await cartSilence(ctx)) return (await disconnectCheckDue(t0)) ? disconnectCheck(vr, ctx) : toStep(vr, ctx, { np, t0 });
     if (np >= T(vr, "timerMenuPlays") && Date.now() - t0 >= T(vr, "timerMenuMinSeconds") * 1000) {
-      sp(vr, ctx, "no_input_final");
-      vr.hangup(); // a voicemail waiting for 1, 2 or 3 is kept when the call ends
-      return vr;
+      // New plan 9A item 1: the line and the ending are chosen in Admin (default: no_input_final, hang up); a voicemail
+      // waiting for 1, 2 or 3 is kept when the call ends
+      const rules = NO_KEY.get(ctx.prompts);
+      return endingAfter(vr, ctx, rules?.menuEnding ?? "hangup", rules ? rules.menuEndLine : "no_input_final", "Main menu, no key");
     }
     return toStep(vr, ctx, { np, t0 });
   },
@@ -3165,12 +3207,15 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "no_choice");
       return toStep(vr, ctx, { nk });
     }
+    // New plan 9A item 2: the no-key line, the ending and its line from Admin (this screen's own, else the default)
+    const rules = NO_KEY.get(ctx.prompts);
+    const own = rules?.screens[ctx.query.get("to") || "menu"];
     if (Date.now() - nk >= T(vr, "timerNoKeyEnd") * 1000) {
-      sp(vr, ctx, "no_input_final");
-      vr.hangup();
-      return vr;
+      const endLine = own?.endLine !== undefined ? (own.endLine === "none" ? null : own.endLine) : rules ? rules.endLine : "no_input_final";
+      return endingAfter(vr, ctx, own?.ending ?? rules?.ending ?? "hangup", endLine, `No key on ${ctx.query.get("to") || "menu"}`);
     }
-    sp(vr, ctx, "no_choice");
+    const noKeyLine = own?.line !== undefined ? (own.line === "none" ? null : own.line) : rules ? rules.noKeyLine : "no_choice";
+    if (noKeyLine) sp(vr, ctx, noKeyLine as PromptKey);
     return toStep(vr, ctx, { nk });
   },
 
@@ -3410,7 +3455,7 @@ const handlers: Record<string, Handler> = {
     const w = Number(ctx.query.get("w") || 1);
     const nk = ctx.query.get("nk") ?? undefined;
     const row = await callSpokenAnswer(ctx, a);
-    if (row && row.status === "pending" && w < STT_MAX_WAITS) {
+    if (row && row.status === "pending" && w < T(vr, "timerSttHoldClips")) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
       return back(vr, "catalog-stt-check", { part, add, a, w: w + 1, nk });
     }
@@ -5025,6 +5070,9 @@ const handlers: Record<string, Handler> = {
     const f = ctx.query.get("f") as Field;
     const n = ctx.query.get("n") ?? undefined;
     const spec = FIELDS[f];
+    // New plan 9A item 5: a question set to keypad only in Admin goes straight to typing, with its keypad question (a
+    // line waiting for Abraham's words: preview only until approved; on the live line nothing changes until then)
+    if ((f === "name" || f === "email") && keypadOnly(ctx, f)) return back(vr, "type", { f, ko: 1 });
     const prompt: PromptKey = f === "email" && ctx.session?.data.emailRequired ? "ask_email_required" : spec.prompt;
     // Abraham, Nov 17, 2026: not understood = only the retry line (the step's own line, with its thanks, never
     // repeats); every spoken question is followed by the tone, then the caller speaks.
@@ -5081,6 +5129,7 @@ const handlers: Record<string, Handler> = {
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerSpelling"), action: url("typed", { f }), method: "POST" });
     // Abraham, Nov 24, 2026: after 9, the directions (type_instructions) and a short beep, then keys; a key pressed during
     // the directions stops them and is the first typed key (Twilio's Gather)
+    if (ctx.query.get("ko") && !ctx.query.get("again") && (f === "name" || f === "email")) spPreviewDraft(g, ctx, f === "name" ? "ask_name_keypad" : "ask_email_keypad");
     if (!ctx.query.get("again")) sp(g, ctx, "type_instructions");
     g.play(`${config.baseUrl()}/audio/tone.wav`);
     return back(vr, "typed", { f });
@@ -5135,7 +5184,7 @@ const handlers: Record<string, Handler> = {
     const a = Number(ctx.query.get("a"));
     const w = Number(ctx.query.get("w") || 1);
     const row = await callSpokenAnswer(ctx, a);
-    if (row && row.status === "pending" && w < STT_MAX_WAITS) {
+    if (row && row.status === "pending" && w < T(vr, "timerSttHoldClips")) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
       return back(vr, "stt-check", { f, n, a, w: w + 1 });
     }
@@ -5459,7 +5508,7 @@ const handlers: Record<string, Handler> = {
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line
   "addr-house"(ctx, vr) {
-    const g = keypad(vr, url("addr-house-heard"), { numDigits: 7, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
@@ -5467,7 +5516,8 @@ const handlers: Record<string, Handler> = {
   async "addr-house-heard"(ctx, vr) {
     if ((ctx.body.Digits || "").includes("*")) return back(vr, "ask", { f: "name" }); // star: one step back, the name
     const digits = (ctx.body.Digits || "").replace(/\D/g, "");
-    if (!/^[0-9]{1,6}$/.test(digits) || /^0+$/.test(digits)) {
+    // New plan 9A item 4: the most digits from Admin (6 by default); one digit more is collected to catch a longer number
+    if (!new RegExp(`^[0-9]{1,${T(vr, "timerHouseDigitsMax")}}$`).test(digits) || /^0+$/.test(digits)) {
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-house");
     }
@@ -5515,7 +5565,7 @@ const handlers: Record<string, Handler> = {
   "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 7, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
+    const g = vr.gather({ input: ["dtmf"], numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), finishOnKey: "#", actionOnEmptyResult: true, action: url("addr-unit-heard", { a }), method: "POST" });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
   },
@@ -5879,7 +5929,7 @@ const handlers: Record<string, Handler> = {
 
   terms(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
-    const g = keypad(vr, url("terms-answer", { n }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("terms-answer", { n }), { timeout: TC(vr, "timerTermsWait") });
     sp(g, ctx, "terms_notice"); // its recording when uploaded (Hark's bug 22); same words
     // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
     // too, so the caller can reach a person before the call ends
@@ -5930,8 +5980,9 @@ const handlers: Record<string, Handler> = {
       return back(vr, "finalize");
     }
     const n = Number(ctx.query.get("n") || 0) + 1;
-    if (ctx.body.Digits && n < 2) sp(vr, ctx, "not_valid"); // wrong key: the shared line, then the terms again
-    if (n >= 2) {
+    const tries = NO_KEY.get(ctx.prompts)?.termsTries ?? 2; // new plan 9A item 6: tries from Admin (2 today)
+    if (ctx.body.Digits && n < tries) sp(vr, ctx, "not_valid"); // wrong key: the shared line, then the terms again
+    if (n >= tries) {
       sp(vr, ctx, "terms_required");
       vr.hangup(); // hanging up releases the held items
       return vr;
@@ -6026,7 +6077,7 @@ const handlers: Record<string, Handler> = {
         return toFinalize(vr, ctx);
       }
     }
-    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
     sp(g, ctx, "consent_transactional");
     return back(vr, "sms-consent-answer", { none: 1 }); // no key: no texts, on with checkout
   },
@@ -6050,6 +6101,11 @@ const handlers: Record<string, Handler> = {
     const n = Number(ctx.query.get("n") || 0);
     if (d) {
       sp(vr, ctx, "not_valid");
+      return back(vr, "sms-consent", { n: n + 1 });
+    }
+    // New plan 9A item 6: no key can ask once more (Admin); it never counts as yes (consent must be a key press)
+    if (NO_KEY.get(ctx.prompts)?.smsConsentNoKey === "repeat" && n < 1) {
+      sp(vr, ctx, "no_choice");
       return back(vr, "sms-consent", { n: n + 1 });
     }
     await recordPhoneConsent(ctx, "transactional", "declined", phone);
@@ -6244,7 +6300,7 @@ const handlers: Record<string, Handler> = {
   /** Texts need the caller's OK for order texts first (the approved consent line); no means the email steps. */
   "pay-consent"(ctx, vr) {
     const o = ctx.query.get("o") ?? undefined;
-    const g = keypad(vr, url("pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined }), { timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerPayConsentWait") });
     if (Number(ctx.query.get("n") || 0) > 0) sp(g, ctx, "no_choice"); // Nov 22, 2026: the system-wide no-choice line
     sp(g, ctx, "consent_transactional");
     return back(vr, "pay-consent-answer", { o, n: ctx.query.get("n") ?? undefined });
@@ -6280,7 +6336,7 @@ const handlers: Record<string, Handler> = {
   "pay-choice"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
     if (!o) return back(vr, "goodbye");
-    const g = keypad(vr, url("pay-choice-answer", { o }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") });
+    const g = keypad(vr, url("pay-choice-answer", { o }), { numDigits: 1, timeout: TC(vr, "timerPayChoiceWait") });
     sp(g, ctx, "phonepay_choice", undefined, { draftOk: true });
     return back(vr, "pay-choice-answer", { o, none: 1 });
   },
@@ -6293,6 +6349,8 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid");
       return back(vr, "pay-choice", { o });
     }
+    // New plan 9A item 6: nothing pressed = the payment link (today) or the card, from Admin
+    if (!ctx.body.Digits && NO_KEY.get(ctx.prompts)?.payChoiceNoKey === "card") return back(vr, "phonepay-go", { o });
     return back(vr, "pay-done", { o }); // 2 or nothing: the secure payment link
   },
 
@@ -6642,6 +6700,8 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid");
       return back(vr, "phonepay-go", { o });
     }
+    // New plan 9A item 6: no key = the card (today) or the payment link, from Admin
+    if (NO_KEY.get(ctx.prompts)?.cardOptionNoKey === "link") return back(vr, "paylink", { o });
     return back(vr, "phonepay-go", { o, c: 1 });
   },
 
@@ -6807,7 +6867,7 @@ const handlers: Record<string, Handler> = {
     // Hotline deep check B item 10 (Hark for Abraham, Dec 1, 2026): the caller presses 1 to try again (no automatic
     // redial); a wrong key: the shared line and the same question; no key: the question again, twice at most
     const keep = { ...(nc ? { nc: 1 } : {}), ...(ctx.query.get("u") === "1" ? { u: 1 } : {}) };
-    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, ...keep }), { numDigits: 1, timeout: T(vr, "timerCheckoutAnswer") }); // the caller presses 1 now: the checkout answer time (8 s), not the 1-second pause before an automatic redial
+    const g = keypad(vr, url("phonepay-retry-answer", { o, n, r: asked, ...keep }), { numDigits: 1, timeout: TC(vr, "timerCardRetryWait") }); // the caller presses 1 now: the checkout answer time (8 s), not the 1-second pause before an automatic redial
     sp(g, ctx, n === max - 1 ? "phonepay_retry_last" : "phonepay_retry", undefined, { draftOk: true });
     if (!asked) await track(ctx.callSid, "step", `Card try ${n}${nc ? " (never reached Sola, not counted)" : ""} did not go through${ctx.query.get("u") === "1" ? " (could not be confirmed)" : ""}: retry line (press 1 to try again)`);
     return back(vr, "phonepay-retry", { o, n, r: asked + 1, ...keep });
@@ -7821,8 +7881,19 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     LAST_GATHER.set(vr, g);
     return g;
   }) as typeof vr.gather;
-  TIMING.set(vr, timerValues((await getSettings()) as Record<string, unknown>)); // Phase 3: every wait from Admin
+  const allSettings = (await getSettings()) as Record<string, unknown>;
+  const timing = timerValues(allSettings);
+  TIMING.set(vr, timing); // Phase 3: every wait from Admin
   const prompts = await loadPromptOverrides();
+  const noKey = noKeyRules(allSettings, knownSlot);
+  NO_KEY.set(prompts, noKey);
+  {
+    // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself
+    // and on its no-key step
+    const own = noKey.screens[raw.action === "idle" ? (raw.query.get("to") ?? "") : raw.action];
+    if (own?.wait) timing.timerNoKey = own.wait;
+    if (own?.end) timing.timerNoKeyEnd = own.end;
+  }
   const loaded = await loadEditor();
   // Test this screen, Draft column (Hark's review item 8): only a preview call may use another set of screens
   EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: loaded.on ? editorOverride : stripPauses(editorOverride) } : loaded);
@@ -7902,6 +7973,21 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       const g = LAST_GATHER.get(vr);
       const extra = editorOf(ctx).e.extra[ctx.action];
       if (g && extra?.length) for (const l of extra) if (l.on) playRef(g, ctx, l.ref);
+    }
+    // New plan 9A item 3: wrong keys in a row; at the Admin limit the chosen line and ending instead of the screen again
+    if (noKey.wrongLimit > 0 && ctx.callSid && full.session) {
+      const was = Number(full.session.data?.wrongKeys) || 0;
+      if (WRONG_KEY.has(prompts)) {
+        if (was + 1 >= noKey.wrongLimit) {
+          await updateSession(ctx.callSid, { data: { wrongKeys: 0 } }).catch(() => undefined);
+          const out = new twilio.twiml.VoiceResponse();
+          TIMING.set(out, timing);
+          if (noKey.wrongLine) sp(out, ctx, noKey.wrongLine as PromptKey);
+          await endingAfter(out, full, noKey.wrongEnding, noKey.wrongEndLine, `${was + 1} wrong keys in a row`);
+          return out.toString();
+        }
+        await updateSession(ctx.callSid, { data: { wrongKeys: was + 1 } }).catch(() => undefined);
+      } else if (was && ctx.body.Digits) await updateSession(ctx.callSid, { data: { wrongKeys: 0 } }).catch(() => undefined);
     }
     const voice = VOICE_LOG.get(prompts);
     if (voice?.length) await track(ctx.callSid, "step", `Voice: ${voice.join(" | ")}`).catch(() => undefined);
