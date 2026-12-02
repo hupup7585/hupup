@@ -31,6 +31,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
     db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.sortOrder), asc(schema.products.id)),
   ]);
   const settings = await getSettings();
+  const { addonsNeedMaze } = await import("@/lib/laser-addon-rules");
+  const addonsMazeOnly = await addonsNeedMaze(db as never);
   const lock = bookingLock(calendarNow(), settings);
   const payOff = posPayChoicesOff(settings.posPayChoicesOff);
   // Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with the order (Owner, Secretary)
@@ -76,6 +78,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         // Item photos (Abraham, Nov 28, 2026, 8:03 PM): the Catalog photo, else the category photo
         photos={Object.fromEntries(shownProds.map((p) => [p.id, itemPhoto(p, cats.find((c) => c.id === p.categoryId))]))}
         holdExplain={(await import("@/lib/staff-hold")).STAFF_HOLD_EXPLAIN}
+        addonsMazeOnly={addonsMazeOnly}
+        rentalTimes={(await import("@/lib/rental-days")).rentalTimes(settings as unknown as Record<string, unknown>)}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={termsActive()}

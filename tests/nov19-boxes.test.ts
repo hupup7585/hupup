@@ -143,7 +143,8 @@ describe("box 156: the Owner's discount is always told before payment (approved 
     expect(customerDiscountLine([{ note: "Customer discount: $25.00 off", discountCents: 2500, zone: "kj", feeCents: 0, subtotalCents: 17500 }], s)?.spoken).toBe("25 dollars");
     expect(customerDiscountLine([{ note: "4th Sunday free", discountCents: 2000, zone: "kj", feeCents: 0, subtotalCents: 18000 }], s)).toBeNull();
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain('if (disc) sp(vr, ctx, "box156"');
+    // payments audit (Dec 2, 2026): still always told unless the Owner turns box 156 off on the Discounts page (on by default)
+    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain('if (disc && (settings as { phoneSaysDiscount?: unknown }).phoneSaysDiscount !== false) sp(vr, ctx, "box156"');
     expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("data-pay-discount");
   });
 });

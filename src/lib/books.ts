@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { addDays, todayISO } from "@/lib/dates";
+import { DEFAULT_AGING_DAYS, bucketFor } from "@/lib/books-settings";
 import { RECORD_KEYS, recordAs, type PayMethod } from "@/lib/payment-methods";
 
 /**
@@ -415,9 +416,25 @@ export async function openInvoices(asOf?: string) {
     const p = paid.get(i.id) ?? 0;
     const c = credits.get(i.id) ?? 0;
     const o = i.orderId != null ? byId.get(i.orderId) : undefined;
-    const owed = !o ? i.amountCents : o.status === "CANCELLED" ? Math.min(i.amountCents, p + c) : Math.min(i.amountCents, o.total ?? o.sub);
+    const owed = invoiceOwed(i.amountCents, p, c, o);
     return { ...i, paidCents: p, creditCents: c, balanceCents: owed - p - c };
   });
+}
+
+/**
+ * What an invoice is owed (B43): its total; one made from a booking, never more than the booking's total now, and
+ * nothing more once the booking is cancelled. One rule for money owed to you, the aging report, the reminders, and
+ * (Books audit Dec 2, 2026) the Invoices list and the invoice page, which showed a cancelled booking's invoice as owed.
+ */
+export function invoiceOwed(amountCents: number, paidCents: number, creditCents: number, o?: { status: string; total: number | null; sub: number }) {
+  if (!o) return amountCents;
+  return o.status === "CANCELLED" ? Math.min(amountCents, paidCents + creditCents) : Math.min(amountCents, o.total ?? o.sub);
+}
+/** The bookings behind these invoices, for invoiceOwed. */
+export async function ordersForInvoices(orderIds: (number | null)[]) {
+  const ids = [...new Set(orderIds.filter((x): x is number => x != null))];
+  const ords = ids.length ? await db.select({ id: schema.orders.id, status: schema.orders.status, total: schema.orders.totalCents, sub: schema.orders.subtotalCents }).from(schema.orders).where(inArray(schema.orders.id, ids)) : [];
+  return new Map(ords.map((o) => [o.id, o]));
 }
 
 /**
@@ -469,14 +486,10 @@ async function paidBy(col: "invoice_id" | "bill_id", ids: number[], asOf?: strin
   return m;
 }
 
-/** Aging buckets by days past due: current, 1-30, 31-60, 61-90, 90+. */
-export function agingBucket(due: string, today = todayISO()): "current" | "1-30" | "31-60" | "61-90" | "90+" {
+/** Aging buckets by days past due: current, 1-30, 31-60, 61-90, 90+ (item 72: the days come from Bookkeeping > Settings). */
+export function agingBucket(due: string, today = todayISO(), edges: number[] = DEFAULT_AGING_DAYS): string {
   const days = Math.round((Date.parse(today) - Date.parse(due)) / 86_400_000);
-  if (days <= 0) return "current";
-  if (days <= 30) return "1-30";
-  if (days <= 60) return "31-60";
-  if (days <= 90) return "61-90";
-  return "90+";
+  return bucketFor(days, edges);
 }
 
 /** Next date of a recurring expense. */
@@ -586,10 +599,11 @@ export function solaFee(cents: number, percent: string, fixedCents: string) {
 }
 
 /**
- * Match unmatched statement lines to the books: a line matches entries with the same signed amount within 5 days,
+ * Match unmatched statement lines to the books: a line matches entries with the same signed amount within 5 days (item
+ * 72: the days come from Bookkeeping > Settings),
  * or (money in) the net of the Sola payments made 0-4 days before it (one batch deposit).
  */
-export async function autoMatch(feePercent: string, feeCents: string) {
+export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5) {
   const lines = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"));
   if (!lines.length) return 0;
   const entries = await db.select().from(schema.bookEntries);
@@ -601,7 +615,7 @@ export async function autoMatch(feePercent: string, feeCents: string) {
       const diff = (Date.parse(l.lineDate) - Date.parse(d)) / 86_400_000;
       return diff >= -after && diff <= before;
     };
-    const one = entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, 5, 5));
+    const one = entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, matchDays, matchDays));
     let ids: number[] = [];
     let note = "";
     if (one) {

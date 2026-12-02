@@ -5,6 +5,7 @@ import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
+import { checkHomeSections } from "@/lib/home-sections";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -122,6 +123,8 @@ const EXACT: Record<string, Spec> = {
   adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 2, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
+  closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
+  closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
   closedDayPriceTimes: { mode: "edit", label: "Closed day kept from the day before to the day after: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 },
   paddleBoatPriceCents: { mode: "edit", label: "Paddle boats: price of each of the first boats on an order (cents; empty = the item's catalog price)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
   paddleBoatLaterPriceCents: { mode: "edit", label: "Paddle boats: price of each boat from the lower-price boat on (cents)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
@@ -137,9 +140,13 @@ const EXACT: Record<string, Spec> = {
   taxRatesByZone: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Sales tax per delivery zone (list)", type: "json" }),
   laserAddonsMazeOnly: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on packs only with a maze", type: "bool" }),
   laserAddonPriceRules: page("/admin/catalog#laser-addons", "Offers and discounts", { label: "Laser tag add-on prices with and without a maze (by item)", type: "json" }),
+  payLinkOwnMethodsOn: page("/admin/settings#payment-methods", "Payments", { label: "Show your own payment methods on the payment link", type: "bool" }),
+  payLinkOwnMethodsTitle: page("/admin/settings#payment-methods", "Payments", { label: "Payment link: heading above your own payment methods (draft)", type: "text" }),
   paymentMethodList: page("/admin/settings#payment-methods", "Payments", { label: "Payment methods (list)", type: "json" }),
   addedFees: page("/admin/settings#fees-tax", "Offers and discounts", { label: "Added fees (list)", type: "json" }),
   discountRules: page("/admin/discounts", "Offers and discounts", { label: "Discounts for groups and everyone (list)", type: "json" }),
+  phoneSaysDiscount: page("/admin/discounts", "Offers and discounts", { label: "Say the discount on the phone (box 156)", type: "bool" }),
+  offerWordsDraft: page("/admin/offers", "Offers and discounts", { label: "Draft words for the offer note and name (waits for Abraham)", type: "json" }),
   customOffers: page("/admin/offers", "Offers and discounts", { label: "The Owner's own offers (list)", type: "json" }),
   offersStacking: { mode: "edit", label: "How offers combine", group: "Offers and discounts", type: "choice", choices: ["best", "add"] },
   disconnectSilenceMinutes: { mode: "edit", label: "Disconnect check: minutes of silence with items in the cart", group: "Phone: after payment", type: "int", min: 1, max: 10 },
@@ -166,6 +173,7 @@ const EXACT: Record<string, Spec> = {
   calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbos and Yom Tov closing" }),
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
   promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
+  handPriceOn: page("/admin/settings", "Offers and discounts", { label: "Price on an order by hand (Owner, with a reason)", type: "bool" }),
   joinInviteOn: page("/admin/campaigns", "Texts and emails", { label: "JOIN invitation by text (on or off)", type: "bool" }),
   promoStartHour: { mode: "edit", label: "Promo texts: earliest hour (8 = 8 AM; never earlier)", group: "Texts and emails", type: "int", min: 8, max: 20 },
   promoEndHour: { mode: "edit", label: "Promo texts: stop at this hour (21 = 9 PM; never later)", group: "Texts and emails", type: "int", min: 9, max: 21 },
@@ -199,7 +207,44 @@ const EXACT: Record<string, Spec> = {
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
   signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  depositOn: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit confirms the order", type: "bool" }), // item 46
+  depositKind: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: percent or amount" }),
+  depositValue: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: the percent or amount" }),
+  depositBalanceDaysBefore: page("/admin/owner-settings/deposit", "Bookings", { label: "Deposit: rest due days before delivery" }),
+  jobsOff: page("/admin/status", "System", { label: "Jobs turned off" }), // item 70
+  backupWeekday: page("/admin/status", "System", { label: "Weekly backup day" }),
+  voicemailKeepDays: page("/admin/status", "System", { label: "Days deleted voicemails are kept" }),
+  jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
+  businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
+  infoAlertPhone: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: info@ email alerts by text" }),
+  callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
+  orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45
+  // Item 42 (Dec 2, 2026): Delivery settings > Rental days
+  rentalDeliveryWindow: page("/admin/delivery-settings", "Bookings", { label: "Rental days: delivery window" }),
+  rentalPickupBy: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup time" }),
+  rentalSameDayReuse: page("/admin/delivery-settings", "Bookings", { label: "Rental days: same-day reuse", type: "bool" }),
+  rentalPickupRules: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup rule for each weekday" }),
+  rentalTypeTimes: page("/admin/delivery-settings", "Bookings", { label: "Rental days: each item type's own times" }),
+  // Item 43 (Dec 2, 2026): the phone booking window, on Catalog > Item types
+  phoneBookAheadMonths: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: months ahead" }),
+  phoneBookAheadDays: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: days ahead instead of months" }),
+  phoneBookEarliestDays: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: earliest day (days from today)" }),
+  phoneBookWindowByCategory: page("/admin/catalog/types", "Bookings", { label: "Phone booking window for each category" }),
   signInCodeTriesPerDay: { mode: "edit", label: "Sign-in: wrong codes in 24 hours before the lock", group: "Sign-in", type: "int", min: 5, max: 100 },
+  customReports: page("/admin/reports", "Reports", { label: "Reports made by the Owner: columns, filter and who may download them" }),
+  booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
+  booksBankMatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank match days", type: "int" }),
+  books1099Cents: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: 1099 amount (cents; empty = the law's)" }),
+  books1099AccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant said OK to the 1099 amount" }),
+  pronunciations: page("/admin/phone/pronunciation", "Phone", { label: "Pronunciation: how the live voice says a word" }),
+  statusLists: page("/admin/owner-settings/statuses", "Bookings", { label: "Statuses, stages and unit conditions: order, on or off, added entries" }),
+  // Item 64 (Dec 2, 2026): sign-in numbers and ways, on the Staff page
+  signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
+  signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
+  signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
+  signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
+  signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),
@@ -230,6 +275,7 @@ const EXACT: Record<string, Spec> = {
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
   mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),
   mutzePriceRegular: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: regular weeks" }),
+  mutzeAloneDaysUse: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos alone: how the days charged are used (draft)" }), // Books bug 2
   phoneMutzeRegularWeeks: lock("Waits for Abraham's approval of the phone lines for regular weeks; switched only on the Offers page.", "Offers and discounts", { label: "Phone offers Mutze Shabbos on regular weeks", page: "/admin/offers" }),
   deliveryZoneList: { mode: "edit", label: "Delivery zones: on or off, order and which prices each zone uses", group: "Delivery", type: "json", rule: (v) => checkZoneListSetting(v) },
   deliveryMapUrl: { mode: "edit", label: "Delivery map link (Google My Maps; empty = today's map)", group: "Delivery", type: "text", rule: (v) => checkMapUrlSetting(v) },
@@ -330,13 +376,35 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteFooterExplore: "Footer: first column heading",
   siteFooterRentals: "Footer: second column heading",
   siteFooterContact: "Footer: third column heading",
+  siteAreaMainLabel: "Service Area: small label in the first card",
+  siteAreaMain: "Service Area: main area (big name in the first card)",
+  siteAreaMainSub: "Service Area: line under the main area",
+  siteAreaAlsoTitle: "Service Area: small label in the second card",
+  siteAreaTowns: "Service Area: nearby towns (one per line)",
+  siteAreaRegion: "Service Area: the county line under the towns",
+  siteFooterBlurb: "Footer: short description under the name",
+  siteHeroCallButton: "Home page: the Call button at the top",
+  siteHeroExploreButton: "Home page: the button to Our Rentals at the top",
+  siteCallBandButton: "Yellow call band: the Call button",
+  sitePayReviewTitle: "Pay page: line under the heading ({number} = order number)",
+  sitePayButton: "Pay page: the button to the secure card page",
+  sitePayButtonPending: "Pay page: the button while it opens the card page",
+  sitePaySecureLine: "Pay page: line under the button",
+  sitePayNotWaiting: "Pay page: when the order is not waiting for payment",
+  sitePaidThanks: "After paying: heading while the payment is confirmed",
+  sitePaidBeingConfirmed: "After paying: line while the payment is confirmed ({order})",
+  sitePaidFailedTitle: "After paying: heading when the card did not go through",
+  sitePaidFailedLine: "After paying: line when the card did not go through ({phone})",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : k.startsWith("sitePay") || k.startsWith("sitePaid") ? "Website: pay page" : "Website: home page", type: k === "siteWhyList" || k === "siteAreaTowns" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
+
+/** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Search listing (website Phase W3): each public page's title and description, customer words. */
 for (const k of SEO_KEYS) {

@@ -13,6 +13,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
     help: "Item prices, offers, discounts for one customer and the Mutze Shabbos price.",
     links: [["/admin/catalog", "Catalog (items and prices)"], ["/admin/offers", "Offers and Mutze Shabbos price"], ["/admin/discounts", "Discounts"], ["/admin/catalog-send", "Catalog email & text"]],
   },
+  { title: "Orders and items", help: "Item types, the phone booking window, rental days, the order number, the deposit, the statuses and the reports.", links: [["/admin/catalog/types", "Item Types"], ["/admin/delivery-settings#rental-days", "Rental Days"], ["/admin/owner-settings/order-number", "Order Number"], ["/admin/owner-settings/deposit", "Deposit"], ["/admin/owner-settings/statuses", "Statuses"], ["/admin/reports", "Reports"]] },
   { title: "Delivery", help: "Delivery zones and prices, the warehouse address, delivery texts.", links: [["/admin/delivery-settings", "Delivery settings"]] },
   {
     title: "Wording",
@@ -26,6 +27,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
       ["/admin/phone/settings", "Phone settings"],
       ["/admin/phone/settings/voicemail-boxes", "Voicemail boxes"],
       ["/admin/phone/prompts", "Hotline prompts"],
+      ["/admin/phone/pronunciation", "Pronunciation"],
       ["/admin/phone/screens", "Phone screens"],
       ["/admin/phone/library", "Recording library"],
       ["/admin/phone/menu-order", "Menu order"],
@@ -39,7 +41,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
   { title: "Payment link", help: "The words on the payment link page while payments are closed for Shabbos and Yom Tov, with this week's times.", links: [["/admin/owner-settings/payment-link", "Payment link words"]] },
   { title: "Texts and emails", help: "Order texts, emails and promo limits.", links: [["/admin/config?q=Texts", "Texts and emails settings"], ["/admin/owner-settings/auto-replies", "Automatic Replies (texts and emails)"], ["/admin/campaigns", "Campaigns"]] },
   { title: "Shabbos and hours", help: "Opening hours of every line, Shabbos and Yom Tov closing, holidays.", links: [["/admin/hours", "Hours"], ["/admin/holidays", "Business hours & holidays"]] },
-  { title: "Staff and logins", help: "Staff members and their roles, API keys, the staff screens.", links: [["/admin/staff", "Staff"], ["/admin/keys", "API keys"], ["/admin/design", "Staff Screens (Preview)"]] },
+  { title: "Staff and logins", help: "Staff members and their roles, API keys, the staff screens.", links: [["/admin/staff", "Staff"], ["/admin/owner-settings/business-numbers", "Business Numbers"], ["/admin/keys", "API keys"], ["/admin/design", "Staff Screens (Preview)"]] },
   { title: "Bookkeeping settings", help: "Sola and Stripe fees, invoices by email, live refunds.", links: [[bookTabHref("settings"), "Bookkeeping settings"]] },
   { title: "Everything in one list", help: "Every setting with its value, original value, explanation, history, Undo last change and Reset to original.", links: [["/admin/config", "All settings"], ["/admin/website", "Website preview (live beside the drafts)"], ["/admin/status", "System status"]] },
 ];

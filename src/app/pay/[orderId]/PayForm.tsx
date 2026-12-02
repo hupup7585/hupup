@@ -1,5 +1,8 @@
 "use client";
 
+import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
+import { titleCase } from "@/lib/title-case";
+
 import { useState, useTransition } from "react";
 import { agreeAndPayAction } from "./actions";
 import { PAY_AGREE_LABEL, PAY_SMS_HELP_LINE } from "./label";
@@ -8,7 +11,10 @@ import { BILLING_SAME_AS_DELIVERY } from "@/lib/billing-address";
 
 /** askTerms false (live site while the Terms are a draft, decision 53): no Terms box, the button works without it. */
 /** saveCardLabel (Q23): the box to save the card for later additions; null (never shown) until Abraham approves its words. */
-export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true, saveCardLabel = null }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null }) {
+/** The button and the line under it (website plan item 66: Admin website words, starting as today's). */
+const PAY_FORM_WORDS = { button: SITE_WORD_DEFAULTS.sitePayButton, pending: SITE_WORD_DEFAULTS.sitePayButtonPending, secureLine: SITE_WORD_DEFAULTS.sitePaySecureLine };
+
+export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true, saveCardLabel = null, words = PAY_FORM_WORDS }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null; words?: { button: string; pending: string; secureLine: string } }) {
   const [agreed, setAgreed] = useState(false);
   const [saveCard, setSaveCard] = useState(false);
   const [billingSame, setBillingSame] = useState(false);
@@ -67,9 +73,9 @@ export default function PayForm({ orderId, token, consent, deliveryAddress = nul
         </p>
       )}
       <button className="hu-btn w-full disabled:opacity-50" disabled={(askTerms && !agreed) || pending}>
-        {pending ? "One Moment…" : "Continue to Secure Payment"}
+        {titleCase(pending ? words.pending : words.button)}
       </button>
-      <p className="text-sm text-hu-deep/70">You will pay on our payment provider&rsquo;s secure page.</p>
+      <p className="text-sm text-hu-deep/70">{words.secureLine}</p>
     </form>
   );
 }

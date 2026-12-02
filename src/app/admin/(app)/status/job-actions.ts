@@ -1,0 +1,43 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireOwner } from "@/lib/auth";
+import { db, schema } from "@/lib/db";
+import { getSettings, saveSetting } from "@/lib/settings";
+import { JOB_LIST, WEEKDAY_NAMES } from "@/lib/job-settings";
+
+const KEYS = ["jobsOff", "backupWeekday", "voicemailKeepDays", "jobFailureEmails"] as const;
+export type JobsResult = { ok: boolean; message: string };
+
+/** Item 70 (new plan, Abraham, Dec 2, 2026): System status > Jobs. Owner only, checked, logged; undo below. */
+export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string }): Promise<JobsResult> {
+  const me = await requireOwner();
+  const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
+  const off = [...new Set((v.off ?? []).map(String))];
+  if (off.some((n) => !allowed.has(n))) return { ok: false, message: "That job protects money or bookings and always runs." };
+  if (!(WEEKDAY_NAMES as readonly string[]).includes(v.backupWeekday)) return { ok: false, message: "Choose a day for the backup." };
+  const days = String(v.voicemailKeepDays ?? "").trim();
+  if (!/^\d{1,3}$/.test(days) || Number(days) < 7 || Number(days) > 365) return { ok: false, message: "Keep deleted voicemails 7 to 365 days." };
+  const emails = String(v.emails ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  if (emails.length > 5 || emails.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) return { ok: false, message: "Up to 5 email addresses, separated by commas, or blank for your own." };
+  const next: Record<(typeof KEYS)[number], string> = { jobsOff: JSON.stringify(off), backupWeekday: v.backupWeekday, voicemailKeepDays: String(Number(days)), jobFailureEmails: emails.join(", ") };
+  const before = (await getSettings()) as unknown as Record<string, unknown>;
+  const changed: Record<string, [string, string]> = {};
+  for (const k of KEYS) {
+    if (String(before[k] ?? "") === next[k]) continue;
+    await saveSetting(k as never, next[k] as never, me.userId ?? null, "System status: Jobs");
+    changed[k] = [String(before[k] ?? ""), next[k]];
+  }
+  if (Object.keys(changed).length) await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "settings.jobs_saved", entityType: "settings", entityId: "jobs", after: changed });
+  revalidatePath("/admin/status");
+  return { ok: true, message: Object.keys(changed).length ? "Saved the jobs settings." : "No changes." };
+}
+
+export async function undoJobSettingsAction(): Promise<JobsResult> {
+  const me = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "System status: Jobs");
+  revalidatePath("/admin/status");
+  if (!r.restored.length) return { ok: false, message: "Nothing has been changed here yet." };
+  return { ok: true, message: "The last change was undone." };
+}

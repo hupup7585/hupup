@@ -42,7 +42,8 @@ describe("item 59: payment methods", () => {
   it("the phone, New booking and payment link page say Needs Claude to connect; Record a payment is connected", () => {
     const own = { key: "mx", builtIn: false };
     expect(connected(own, "bookkeeping")).toBe(true);
-    for (const p of ["phone", "newBooking", "payLink"] as const) expect(connected(own, p)).toBe(false);
+    for (const p of ["phone", "newBooking"] as const) expect(connected(own, p)).toBe(false);
+    expect(connected(own, "payLink")).toBe(true); // payments audit: own methods on the link, behind the Owner's switch (off to start)
     const f = methodFromForm((k) => ({ name: "", on: "on" })[k] ?? "", () => [], "mx", false);
     expect(f).toHaveProperty("errors");
   });

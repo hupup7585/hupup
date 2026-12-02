@@ -210,11 +210,12 @@ export async function offerChoice(
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
   // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks). At 100 percent nothing changes.
   if (!price) {
-    const { isMutzeAlone, mutzeAdjustment, mutzeRuleFor } = await import("@/lib/mutze-price");
+    const { isMutzeAlone, mutzeAloneAdjustment, mutzeRuleFor } = await import("@/lib/mutze-price");
     if (isMutzeAlone(o)) {
       const rule = mutzeRuleFor(o.eventDate, s as never);
-      const adj = mutzeAdjustment(ls.filter(isRental), rule);
-      if (adj) price = { key: "mutze", adj: (lines) => mutzeAdjustment(lines.filter(isRental), rule)?.discountCents ?? 0, note: adj.note ?? "" };
+      // Bug 2 (parked): the "days charged" choice; until Abraham approves it, exactly the Mutze Shabbos price as before
+      const adj = mutzeAloneAdjustment(ls.filter(isRental), rule, s as never);
+      if (adj) price = { key: "mutze", adj: (lines) => mutzeAloneAdjustment(lines.filter(isRental), rule, s as never)?.discountCents ?? 0, note: adj.note ?? "" };
     }
   }
   // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price.

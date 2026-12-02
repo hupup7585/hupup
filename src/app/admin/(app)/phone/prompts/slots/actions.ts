@@ -98,10 +98,20 @@ export async function addSlotsCsvAction(form: FormData): Promise<R & { added?: n
 
 export async function renameSlotAction(key: string, name: string): Promise<R> {
   const s = await requireOwner();
-  const r = await renameCustomSlot(key, name, s.userId);
+  // New plan 3F items 3 and 5: a slot added in Admin keeps its own name; every other slot gets an Admin name over its
+  // built name (the code name, words and recordings never change). An empty name puts the built name back.
+  const { customSlotList } = await import("@/lib/custom-slots");
+  if ((await customSlotList()).some((c) => c.key === key)) {
+    const r = await renameCustomSlot(key, name, s.userId);
+    if (!r.ok) return r;
+    await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.renamed", entityType: "recording_slot", entityId: key, after: { name } });
+    return done("Saved");
+  }
+  const { setSlotName } = await import("@/lib/slot-names");
+  const r = await setSlotName(key, name, s.userId);
   if (!r.ok) return r;
-  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.renamed", entityType: "recording_slot", entityId: key, after: { name } });
-  return done("Saved");
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.renamed", entityType: "recording_slot", entityId: key, before: { name: r.before }, after: { name: name.trim() || null } });
+  return done(r.message);
 }
 
 /** Owner only, after the Are you sure check in the page. */

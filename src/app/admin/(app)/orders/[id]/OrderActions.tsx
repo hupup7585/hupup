@@ -19,6 +19,8 @@ const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
 ];
 
 export default function OrderActions(props: {
+  /** Item 42: Delivery settings > Rental days (default today's 9:00 AM – 12:00 PM and 9:00 AM) */
+  rentalTimes?: { window: string; pickupBy: string };
   orderId: number;
   status: OrderStatus;
   due: number;
@@ -156,7 +158,7 @@ export default function OrderActions(props: {
           </label>
           <input name="deliveryAddress" defaultValue={props.deliveryAddress} className="input" />
         </div>
-        <p className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} (whole rental days)</p>
+        <p className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} (whole rental days)</p>
         {/* Admin bug 3: the box shows the saved notes again after a save (keyed on them), so a second save starts from them */}
         <div><label className="label">Notes</label><textarea key={props.notes ?? ""} name="notes" defaultValue={props.notes} rows={3} className="input" /><input type="hidden" name="notesBefore" value={props.notes ?? ""} /></div>
         <button className="btn-dark w-full" disabled={pending}>Save</button>
