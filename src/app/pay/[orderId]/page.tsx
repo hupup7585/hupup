@@ -63,6 +63,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
     if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
+    await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes(); // Q18: every link sent before the cut-off
   return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
@@ -79,7 +80,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the hour after Shabbes, a link refused for Shabbes whose hold had
   // ended (a Friday booking) is brought back while its items are still free; else the expired page below, as before
   {
-    const { reopenRefusedShabbesLink } = await import("@/lib/payments-closed");
+    const { reopenRefusedShabbesLink, holdSentLinksOverShabbes } = await import("@/lib/payments-closed");
+    await holdSentLinksOverShabbes(); // Q18: a link sent before the cut-off and never opened over Shabbos
     if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
   }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step

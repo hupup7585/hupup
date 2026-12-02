@@ -72,10 +72,10 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
     const line = await paymentsClosedLine();
     expect(line).toContain("Our payments are closed for Shabbos");
     expect(line).toContain("on Mutze Shabbos at 6:05 PM");
-    expect(line).toContain("until 7:05 PM");
+    expect(line).toContain("until 8:05 PM"); // two hours (Abraham, Dec 1, 2026, 11:04 PM ET)
     expect(await agree(orderId)).toBe(`error: ${line}`);
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
-    expect(o.holdExpiresAt!.toISOString().slice(0, 16)).toBe("2027-01-17T00:05"); // Saturday 7:05 PM New York
+    expect(o.holdExpiresAt!.toISOString().slice(0, 16)).toBe("2027-01-17T01:05"); // Saturday 8:05 PM New York
   });
   it("Saturday 6:04 PM (before Rabbeinu Tam): still closed", async () => {
     at("2027-01-16T23:04:00Z");
@@ -89,9 +89,9 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
     expect(await agree(orderId)).toMatch(/^redirect: .*hupupsandbox/);
   });
   it("Abraham's hour exactly: a link opened after Shabbes gets no 4 extra minutes; 7:04 PM payable, 7:06 PM (61 minutes) expired", async () => {
-    at("2027-01-17T00:04:00Z");
-    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false); // opened at 6:35 PM: until 7:05 PM
-    at("2027-01-17T00:06:00Z");
+    at("2027-01-17T01:04:00Z");
+    expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(false); // opened at 6:35 PM: until 8:05 PM
+    at("2027-01-17T01:06:00Z");
     expect(await linkExpired((await getPaymentGroup(orderId))!.orders)).toBe(true);
     expect(await agree(orderId)).toBe("error: This payment link has expired.");
   });
@@ -103,9 +103,9 @@ describe("Friday payment link through Shabbes (board deep-check 2, one part)", (
       .returning();
     at("2027-01-15T21:25:00Z");
     expect(await agree(o.id)).toMatch(/^error: Our payments are closed for Shabbos/);
-    at("2027-01-17T00:04:00Z"); // Saturday 7:04 PM: still open
+    at("2027-01-17T01:04:00Z"); // Saturday 8:04 PM: still open
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders)).toBe(false);
-    at("2027-01-17T00:06:00Z"); // 7:06 PM: 61 minutes after Shabbes
+    at("2027-01-17T01:06:00Z"); // 8:06 PM: 121 minutes after Shabbes
     expect(await linkExpired((await getPaymentGroup(o.id))!.orders)).toBe(true);
     expect(await agree(o.id)).toBe("error: This payment link has expired.");
   });

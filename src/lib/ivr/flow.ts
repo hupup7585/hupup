@@ -1565,6 +1565,9 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // (a cart the Shabbes cut-off saved is still HOLD: it is not a placed order)
   const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.callSid, last.callSid), sql`${orders.status} NOT IN ('CANCELLED', 'HOLD')`)).limit(1);
   if (placed) return [];
+  // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
+  const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
+  if (shabbosLink.rows.length) return [];
   const rows = await db
     .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents })
     .from(orderItems)
