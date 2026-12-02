@@ -25,7 +25,7 @@ describe("list buttons on the Website page", () => {
     expect(html).toContain("Save as a Draft");
   });
   it("menu links: each link's name and address, up, down, remove, and Add a Link; saved as a draft of the menu links", () => {
-    const html = renderToStaticMarkup(createElement(MenuLinksControl, { initial: NAV_DEFAULT.map(([a, b]) => [a, b]) }));
+    const html = renderToStaticMarkup(createElement(MenuLinksControl, { initial: NAV_DEFAULT.map(([a, b]) => [a, b] as [string, string]) }));
     for (const [name, href] of NAV_DEFAULT) {
       expect(html).toContain(`value="${name}"`);
       expect(html).toContain(`value="${href}"`);
