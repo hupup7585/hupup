@@ -537,6 +537,8 @@ export const SETTING_DEFAULTS = {
   /** 9C item 32: what blocked callers get: busy (today), line (a recording slot, then hang up) or voicemail */
   phoneBlockedAction: "busy",
   phoneBlockedLine: "",
+  /** 9C item 27 (Dec 2, 2026): the keypad email endings, one per line (src/lib/email-endings.ts); used once the ending menu's words name them */
+  phoneEmailEndings: "gmail.com\noutlook.com\nyahoo.com\nicloud.com",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

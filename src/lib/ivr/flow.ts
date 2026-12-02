@@ -92,7 +92,7 @@ import { silencePath } from "./silence";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
-import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
+import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
@@ -106,6 +106,7 @@ import { phoneOffers } from "@/lib/phone-offers";
 import { attractionLines } from "@/lib/attraction-lines";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
+import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -3749,11 +3750,13 @@ const handlers: Record<string, Handler> = {
 
   async "catalog-ending-choice"(ctx, vr) {
     const d = ctx.body.Digits ?? "";
-    if (CATALOG_ENDINGS[d]) {
-      await updateSession(ctx.callSid, { data: { catDomain: CATALOG_ENDINGS[d] } }, ctx.session);
+    // New plan 9C item 27: the Owner's endings once the ending menu's words name them (else today's 1 to 4, 5 another)
+    const endings = endingKeys((await getSettings()) as Record<string, unknown>, endingMenuHeard(ctx.prompts));
+    if (endings.keys[d]) {
+      await updateSession(ctx.callSid, { data: { catDomain: endings.keys[d] } }, ctx.session);
       return back(vr, "catalog-final");
     }
-    if (d === "5") return back(vr, "catalog-part", { part: "domain" });
+    if (d === endings.other) return back(vr, "catalog-part", { part: "domain" });
     if (d === "*") return back(vr, "catalog-got", { part: "local" }); // one step back, the first part kept
     sp(vr, ctx, "not_valid");
     return back(vr, "catalog-ending");

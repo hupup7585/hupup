@@ -397,6 +397,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_ending": [
+  "lib/email-endings.ts",
   "lib/ivr/flow.ts"
  ],
  "catalog_final": [

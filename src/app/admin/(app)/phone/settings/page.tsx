@@ -11,7 +11,9 @@ import { trustedMsg } from "@/lib/url-message";
 import BlockingForm from "../../settings/BlockingForm";
 import RecordingForm from "../../settings/RecordingForm";
 import TextingForm from "../../settings/TextingForm";
-import { PROMPTS } from "@/lib/ivr/prompts";
+import { PROMPTS, loadPromptOverrides } from "@/lib/ivr/prompts";
+import { ENDINGS_MAX, endingKeys, endingMenuHeard, endingMenuWords } from "@/lib/email-endings";
+import { saveEmailEndingsAction, undoEmailEndingsAction } from "./endings-actions";
 import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
@@ -37,13 +39,14 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
   const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);
   const errorMsg = trustedMsg((await searchParams)?.em, (await searchParams)?.ems);
   const blockedMsg = trustedMsg((await searchParams)?.km, (await searchParams)?.kms);
+  const endingsMsg = trustedMsg((await searchParams)?.xm, (await searchParams)?.xms);
   const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
@@ -51,6 +54,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
+  const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
@@ -189,6 +193,37 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         </form>
         <form action={undoHotlineVoiceAction} className="mt-2">
           <ConfirmSubmit message="Undo the last change to the hotline voice?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
+      {/* New plan 9C item 27 (Abraham, Dec 2, 2026): the keypad email endings (catalog by email) */}
+      <section className="card mb-6 p-5" id="email-endings" data-email-endings>
+        <h2 className="mb-1 text-lg font-extrabold">Email Endings on the Keypad</h2>
+        <p className="mb-3 text-sm text-muted">
+          Main-menu key 8, catalog by email: the first ending is key 1 and so on; the next key types another ending. The ending menu is one line (catalog_ending in{" "}
+          <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>) that says each ending and its key, so a changed list is
+          used only once that line&apos;s approved words (or its recording&apos;s words) name exactly these endings and keys. Until then today&apos;s keys stay.
+        </p>
+        {endingsMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{endingsMsg}</p>}
+        <p className="mb-3 text-sm" data-endings-status>
+          {endingsNow.live ? (
+            <span className="font-semibold text-[#13895C]">In use on the phone.</span>
+          ) : (
+            <>
+              <span className="font-semibold text-coral">Waiting for Abraham:</span> the ending menu does not say this list yet. Suggested words for catalog_ending:{" "}
+              <i>{endingMenuWords(endingsNow.list)}</i>
+            </>
+          )}
+        </p>
+        <form action={saveEmailEndingsAction} className="grid gap-2 text-sm">
+          <label className="grid gap-1">
+            <span className="font-semibold">Endings, in Key Order</span>
+            <textarea name="phoneEmailEndings" rows={5} defaultValue={endingsNow.list.join("\n")} className="input w-72 font-mono" />
+            <span className="text-xs text-muted">One per line, up to {ENDINGS_MAX}. Default: gmail.com, outlook.com, yahoo.com, icloud.com.</span>
+          </label>
+          <button className="btn-dark w-fit">Save Endings</button>
+        </form>
+        <form action={undoEmailEndingsAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to the email endings?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
       {/* New plan 9C item 31 (Abraham, Dec 2, 2026): what the phone does on a system error */}

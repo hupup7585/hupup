@@ -1421,6 +1421,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
   },
+  phoneEmailEndings: {
+    what: "The email endings a caller picks by key when the catalog is sent by email: the first ending is key 1 and so on, and the next key types another ending. Up to 8. Today: gmail.com, outlook.com, yahoo.com and icloud.com. The ending menu is one line that says each ending and its key, so a changed list is used only once that line's approved words name exactly these endings and keys.",
+    where: "Main-menu key 8, catalog by email, on the keypad.",
+    ifChanged: "Once the ending menu says the new list, callers press the new keys for the endings.",
+  },
   phoneWithheldList: {
     what: "What a hidden number shows as, one per line: words Twilio sends for a hidden number (anonymous, private and so on) and numbers that stand for one. A blank caller number always counts. A withheld line in the block list blocks all of these.",
     where: "Callers with a hidden number, when the block list has a withheld line.",

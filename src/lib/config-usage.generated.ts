@@ -1665,6 +1665,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/withheld-actions.ts",
   "lib/ivr/caller-filter.ts"
  ],
+ "phoneEmailEndings": [
+  "app/admin/(app)/phone/settings/endings-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/email-endings.ts"
+ ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
