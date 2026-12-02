@@ -406,6 +406,18 @@ async function quoteToInvoiceOnce(id: number, userId: number | null) {
 }
 
 /** Customer statement: every issued invoice, credit and payment for this customer, with a running balance. */
+/**
+ * Books audit Dec 2, 2026 (capitals style guide): the customer statement showed the stored method code ("zelle",
+ * "cash"); it now shows the word with its capital ("Zelle", "Cash"). Only the capitals change. The phone card
+ * payment's code (sola_phonepay) has no customer word yet: the draft "Card by phone" shows only once Abraham approves it.
+ */
+export const STATEMENT_PHONE_CARD_APPROVED = false;
+export const STATEMENT_PHONE_CARD_DRAFT = "Card by phone";
+export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED): string {
+  if (m === "sola_phonepay") return approved ? STATEMENT_PHONE_CARD_DRAFT : m;
+  return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
+}
+
 export async function statement(customerName: string) {
   const docs = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.customerName, customerName))).filter((d) => d.status === "open" && d.kind !== "quote");
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);
@@ -431,7 +443,7 @@ export async function statement(customerName: string) {
     : [];
   const rows = [
     ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? d.amountCents : -d.amountCents })),
-    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${p.method}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
+    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
   let bal = 0;
   return rows.map((r) => ((bal += r.cents), { ...r, balanceCents: bal }));
