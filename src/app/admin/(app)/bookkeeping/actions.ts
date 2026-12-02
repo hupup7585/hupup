@@ -410,6 +410,8 @@ export async function saveBookSettingsAction(f: FormData) {
     if (!/^\d{1,2}(\.\d{1,3})?$/.test(pct)) throw new BooksError("Enter the Sola rate as a percent, for example 2.9.");
     if (fixed === null || fixed < 0) throw new BooksError("Enter the per-payment fee, for example 0.30.");
     if (!(days >= 1 && days <= 60)) throw new BooksError("Reminder days must be 1 to 60.");
+    const { checkTermsDays } = await import("@/lib/invoices");
+    const terms = checkTermsDays(s(f, "invoiceTermsDays") || 0);
     // Hark's review L9: an overdrawn account starts below zero: -250.00 or (250.00)
     const typedOpening = s(f, "openingCash").trim().replace(/^\((.*)\)$/, "-$1");
     const opening = parseMoney(typedOpening || "0");
@@ -422,7 +424,8 @@ export async function saveBookSettingsAction(f: FormData) {
     await saveSetting("bookReminderDays", String(days), userId);
     await saveSetting("bookOpeningCashCents", String(opening), userId);
     await saveSetting("bookOpeningDate", openingDate, userId);
-    await bookAudit(userId, "settings_saved", "settings", null, { pct, fixed, days, openingCash: s(f, "openingCash"), openingDate: s(f, "openingDate") });
+    await saveSetting("invoiceTermsDays", String(terms), userId);
+    await bookAudit(userId, "settings_saved", "settings", null, { pct, fixed, days, openingCash: s(f, "openingCash"), openingDate: s(f, "openingDate"), invoiceTermsDays: terms });
     return "Settings saved.";
   });
 }

@@ -291,6 +291,8 @@ export const SETTING_DEFAULTS = {
   mutzeAloneDaysUse: "off",
   /** Books audit (parked): a cancelled booking's invoice: "asToday" or "nothingOwed" (draft until Abraham approves). */
   invoiceCancelledBooking: "asToday",
+  /** Books audit Dec 2, 2026: the payment terms new invoices start with (days; 0 = due now, as before). */
+  invoiceTermsDays: "0",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
   phonePayDeclineHangupSeconds: "6",

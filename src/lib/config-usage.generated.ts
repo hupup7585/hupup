@@ -791,6 +791,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/invoices.ts"
  ],
+ "invoiceTermsDays": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/invoice-send.ts"
+ ],
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
