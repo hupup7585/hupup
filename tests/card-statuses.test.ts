@@ -194,3 +194,17 @@ describe("card statuses: Card Declined", () => {
     expect(keepMinutesOf({ cardApprovedKeepMinutes: "999" })).toBe(60);
   });
 });
+
+describe("card statuses: Bookkeeping", () => {
+  it("lists each card order of the dates (New York days) with its status name", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: CardStatuses } = await import("@/app/admin/(app)/bookkeeping/CardStatuses");
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const html = renderToStaticMarkup(await CardStatuses({ from: today, to: today }));
+    expect(html).toContain('data-card-status="ORDER_CONFIRMED"');
+    expect(html).toContain('data-card-status="CARD_DECLINED"');
+    expect(html).toContain(">Order Confirmed<");
+    const none = renderToStaticMarkup(await CardStatuses({ from: "2020-01-01", to: "2020-01-02" }));
+    expect(none).toContain("No card orders in this range.");
+  });
+});

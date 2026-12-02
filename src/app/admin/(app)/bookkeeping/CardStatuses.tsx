@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { cardStatusOf } from "@/lib/card-status-of";
 import { word } from "@/lib/customer-words";
@@ -13,11 +13,10 @@ import { Card, Table } from "./ui";
  * money in the books; only Order Confirmed does.
  */
 export default async function CardStatuses({ from, to }: { from: string; to: string }) {
-  const end = new Date(new Date(`${to}T00:00:00-05:00`).getTime() + 86_400_000);
   const rows = await db
     .select({ id: schema.orders.id, status: schema.orders.status, paymentResult: schema.orders.paymentResult, paidCents: schema.orders.paidCents, solaRefNum: schema.orders.solaRefNum, at: schema.orders.paymentResultAt })
     .from(schema.orders)
-    .where(and(inArray(schema.orders.paymentResult, ["card_approved", "declined", "approved"]), gte(schema.orders.paymentResultAt, new Date(`${from}T00:00:00-05:00`)), lt(schema.orders.paymentResultAt, end)))
+    .where(and(inArray(schema.orders.paymentResult, ["card_approved", "declined", "approved"]), sql`(${schema.orders.paymentResultAt} AT TIME ZONE 'America/New_York')::date BETWEEN ${from}::date AND ${to}::date`))
     .orderBy(desc(schema.orders.paymentResultAt), desc(sql`${schema.orders.id}`))
     .limit(300);
   const list = rows.map((r) => ({ ...r, card: cardStatusOf(r) })).filter((r) => r.card);
