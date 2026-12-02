@@ -93,6 +93,7 @@ const EXACT: Record<string, Spec> = {
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
   payAddMaxUses: { mode: "edit", label: "Payment link: how many times the button can be used", group: "Payments", type: "int", min: 0, max: 10 },
   payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
+  savedCardWaitsForSola: { mode: "edit", label: "Saved card charge: wait for Sola's records (Card Approved)", group: "Payments", type: "bool" },
   cardApprovedShowPaid: { mode: "edit", label: "Card Approved: show the payment line as Paid (staff screens)", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },

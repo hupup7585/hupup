@@ -672,6 +672,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/pay-label.ts"
  ],
+ "savedCardWaitsForSola": [
+  "lib/saved-card.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
