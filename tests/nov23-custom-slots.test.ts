@@ -81,8 +81,8 @@ describe("Add a new slot", () => {
 describe("No-contractions override (new plan 3B item 2)", () => {
   it("a contraction is refused unless the Owner marks it an approved exception", async () => {
     const { addCustomSlot } = await import("@/lib/custom-slots");
-    expect((await addCustomSlot({ name: "Empty", group: "Menu lines", text: "Your cart's empty.", lookup: "x empty" }, [], null)).ok).toBe(false);
-    expect((await addCustomSlot({ name: "Empty", group: "Menu lines", text: "Your cart's empty.", lookup: "x empty", allowContraction: true }, [], null)).ok).toBe(true);
+    expect((await addCustomSlot({ name: "Empty", group: "Menu lines", text: "We don't have it.", lookup: "x empty" }, [], null)).ok).toBe(false);
+    expect((await addCustomSlot({ name: "Empty", group: "Menu lines", text: "We don't have it.", lookup: "x empty", allowContraction: true }, [], null)).ok).toBe(true);
     const { readFileSync } = await import("node:fs");
     expect(readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8")).toContain("phone.screen_line_contraction_allowed");
   });
