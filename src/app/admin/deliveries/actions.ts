@@ -121,6 +121,9 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   if (stage === "delivered" || stage === "picked_up") return markDoneAction(orderId, stop);
+  // item 44 (Dec 2, 2026): a stage the Owner turned off in Settings > Statuses is not used
+  const { statusOn } = await import("@/lib/status-lists");
+  if (!statusOn("stage", stage, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return { ok: false, message: "This stage is turned off in Settings, Statuses." };
   // Tax exempt: it cannot go out for delivery until the certificate file is attached (a number alone is not enough)
   if (stage === "out_for_delivery") {
     const block = (await import("@/lib/tax-exempt")).deliveryBlock(full.order);

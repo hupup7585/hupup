@@ -36,6 +36,11 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
   const shown = slots.filter((x) => (!sp.s || x.status === sp.s) && (!sp.g || x.group === sp.g));
   const groups = [...new Set(slots.map((x) => x.group))];
   const custom = new Map((await customSlotList()).map((c) => [c.key, c]));
+  const names = await (await import("@/lib/slot-names")).slotNameOverrides(); // new plan 3F items 3 and 5
+  // New plan 3F item 6: every screen as "extension › screen", in caller order, to pick where a new slot plays
+  const { screensInCallerOrder } = await import("@/lib/ivr/screen-order");
+  const { screenLabel } = await import("@/lib/ivr/screens");
+  const places = screensInCallerOrder().flatMap(([area, ids]) => ids.map((id) => `${area} › ${screenLabel(id)}`));
   const allUploaded = count("uploaded") === slots.length;
   return (
     <div className="w-full">
@@ -78,7 +83,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
       </div>
       <VoiceSwitches achird={settings.achirdWholeLine} allUploaded={allUploaded} missing={slots.length - count("uploaded")} google={settings.googleLiveVoice} googleKey={Boolean(process.env.GOOGLE_TTS_API_KEY)} guard={settings.sensitiveSwitchGuard} />
       <RecordingLinksForm />
-      <AddSlotForm groups={[...new Set([...SLOT_GROUPS, ...groups])]} slots={slots.map((x) => ({ key: x.key, label: x.label, text: x.text, lookup: custom.get(x.key)?.lookup ?? null }))} />
+      <AddSlotForm places={places} groups={[...new Set([...SLOT_GROUPS, ...groups])]} slots={slots.map((x) => ({ key: x.key, label: x.label, text: x.text, lookup: custom.get(x.key)?.lookup ?? null }))} />
       <form className="mb-3 flex flex-wrap items-end gap-2">
         {sp.s && <input type="hidden" name="s" value={sp.s} />}
         <label className="block"><span className="label">Group</span>
@@ -98,7 +103,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
               <SlotRow
                 key={x.key}
                 slotKey={x.key}
-                label={`${x.group} · ${writtenShabbos(x.label)} (${x.key})`}
+                label={`${x.group} · ${writtenShabbos(names[x.key] ?? x.label)} (${x.key})`}
                 text={x.text}
                 status={x.status}
                 statusWords={STATUS_WORDS[x.status]}
@@ -106,6 +111,8 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 liveRecordingId={x.liveRecordingId}
                 latestUpload={latest.has(x.key) ? { id: latest.get(x.key)!, url: promptRecordingLink(latest.get(x.key)!) } : null}
                 custom={custom.has(x.key) ? { name: x.label, plays: custom.get(x.key)!.plays } : null}
+                name={custom.has(x.key) ? undefined : names[x.key] ?? ""}
+                builtName={x.label}
               />
             ))}
           </tbody>

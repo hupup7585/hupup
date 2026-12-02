@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
@@ -80,6 +81,13 @@ describe("9A item 6: what no key means", () => {
     expect(redirect(await call("phonepay-option", {}, { o: String(o) }))).toBe(`paylink?o=${o}`);
     expect(redirect(await call("phonepay-option", { Digits: "0" }, { o: String(o) }))).toBe(`paylink?o=${o}`);
     await set("phoneCardOptionNoKey", "card");
+  });
+  it("box 140 itself: on silence Twilio falls through to the step's Redirect, which follows the same choice (Main's check)", () => {
+    const src = readFileSync("src/lib/ivr/flow.ts", "utf8");
+    // both places that play box 140 (phonepay-go, and star from the payment link offer) check the choice before the card
+    const spots = src.split('url("phonepay-option", { o })').slice(1).map((x) => x.slice(0, 500));
+    expect(spots).toHaveLength(2);
+    for (const x of spots) expect(x).toMatch(/cardOptionNoKey === "link"\) return back\(vr, "paylink", \{ o \}\);\s+return back\(vr, "phonepay-go", \{ o, c: 1 \}\)/);
   });
   it("card or link: no key = the link (today) or the card; 2 is always the link", async () => {
     expect(redirect(await call("pay-choice-answer", {}, { o: String(o), none: "1" }))).toBe(`pay-done?o=${o}`);

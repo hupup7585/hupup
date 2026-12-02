@@ -12,7 +12,7 @@ import { db, schema } from "@/lib/db";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { setVmPinAction, setBoxPasswordAction, deleteVoicemailAction, purgeVoicemailAction, restoreVoicemailAction, saveBoxAction, setHeardAction, setUrgentAction } from "./actions";
 import { dualDateTime } from "@/lib/dual-date";
-import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, VM_LOCK_MINUTES, recentVmAccess, vmLockedUntil, vmPinSet } from "@/lib/vm-access";
+import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED, recentVmAccess, vmAccessRules, vmLockedUntil, vmPinSet } from "@/lib/vm-access";
 import Segmented from "@/components/Segmented";
 import { loadWords, word } from "@/lib/customer-words";
 
@@ -49,7 +49,9 @@ export default async function VoicemailPage() {
   const unheard = list.filter((v) => !v.heardAt).length;
   const hidden = staff.role === "owner" ? await hiddenVoicemails() : [];
   const access = staff.role === "owner" ? { pinSet: await vmPinSet(), lockedUntil: await vmLockedUntil(), log: await recentVmAccess(30) } : null;
-  const ACCESS_RESULT: Record<string, string> = { ok: "Signed in", wrong_pin: "Wrong password", locked: `Locked for ${VM_LOCK_MINUTES} minutes (you were emailed)`, refused_locked: "Refused: locked", no_pin: "Refused: no password set", pin_changed: "Password changed by phone (you were emailed)" };
+  // the lock minutes and tries are Admin settings now (Phone Line 9A item 10, default 15 minutes and 3 tries)
+  const vmRules = await vmAccessRules();
+  const ACCESS_RESULT: Record<string, string> = { ok: "Signed in", wrong_pin: "Wrong password", locked: `Locked for ${vmRules.lockMinutes} minutes (you were emailed)`, refused_locked: "Refused: locked", no_pin: "Refused: no password set", pin_changed: "Password changed by phone (you were emailed)" };
   const personal = staff.role === "owner" ? await ensurePersonalBoxes() : [];
   const actions = staff.role === "owner" ? await db.select().from(schema.voicemailActions).orderBy(desc(schema.voicemailActions.id)).limit(100) : [];
   const users = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
@@ -131,7 +133,7 @@ export default async function VoicemailPage() {
         <section className="card mt-8 p-5" data-vm-access>
           <h2 className="text-lg font-black">{word("voicemail.byPhone")}</h2>
           <p className="mt-1 text-sm text-muted">
-            Call the hotline, press 9 for the general voicemail, and while the greeting plays press star 7 4. Calling from your own phone saved in Admin opens your box; from another phone, enter your box number and press pound. Then your box password and pound (the default password until you change it). 3 wrong tries lock the box for {VM_LOCK_MINUTES} minutes and the Owner is emailed. From the main menu, press 8 for the shared boxes (general voicemail and the extensions).
+            Call the hotline, press 9 for the general voicemail, and while the greeting plays press star 7 4. Calling from your own phone saved in Admin opens your box; from another phone, enter your box number and press pound. Then your box password and pound (the default password until you change it). {vmRules.tries} wrong tries lock the box for {vmRules.lockMinutes} minutes and the Owner is emailed. From the main menu, press 8 for the shared boxes (general voicemail and the extensions).
             {!CALL_OUT_LIVE_APPROVED && <b> Calling back is off until you approve the price.</b>}
           </p>
           <table className="mt-3 w-full text-sm" data-vm-personal-boxes>

@@ -10,7 +10,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request, ctx: { params: Promise<{ report: string }> }) {
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
-  const found = reportFor((await ctx.params).report, staff.role);
+  const key = (await ctx.params).report;
+  // item 71 (Dec 2, 2026): a report the Owner made on the Reports page ("custom-<id>")
+  const custom = key.startsWith("custom-") ? (await import("@/lib/custom-reports")).customReportFor(key, staff.role, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) : null;
+  const found = custom ?? reportFor(key, staff.role);
   if ("error" in found) return new Response(found.error, { status: found.status });
   const u = new URL(req.url);
   const raw: ReportParams = {};

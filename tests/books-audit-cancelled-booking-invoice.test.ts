@@ -1,0 +1,60 @@
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+
+/* Books audit Dec 2, 2026: a cancelled booking's invoice (cancelling does not void it) was shown on Bookkeeping >
+   Invoices with its whole total due and a Save payment form, while money owed to you, the aging report and the
+   reminders (B43) say nothing more is owed. The list now follows the same rule (invoiceOwed). The customer's invoice
+   page keeps its own balance and badge: what it should say for a cancelled booking is Abraham's open question. */
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { invoiceOwed, openInvoices } from "@/lib/books";
+import { docDetail, docFromBooking, issueDoc, listDocs } from "@/lib/invoices";
+
+async function bookingInvoice(status: string) {
+  const [cat] = await db.insert(schema.categories).values({ name: `Cat ${status}`, sortOrder: 1, active: true }).returning();
+  const [p] = await db.insert(schema.products).values({ categoryId: cat.id, name: `Item ${status}`, priceCents: 10000, quantity: 5, active: true, sortOrder: 1 }).returning();
+  const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-05-02", pickupDate: "2027-05-03", subtotalCents: 10000, deliveryFeeCents: 0, taxCents: 0, totalCents: 10000, deliveryAddress: "5 Main St, Monroe" } as never).returning();
+  await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 1, unitPriceCents: 10000 });
+  const inv = await docFromBooking(o.id, "invoice", null);
+  const [d] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, inv.id));
+  if (d.status === "draft") await issueDoc(inv.id, null);
+  if (status !== "CONFIRMED") await db.update(schema.orders).set({ status: status as never }).where(eq(schema.orders.id, o.id));
+  return inv.id;
+}
+
+describe("the one rule (B43)", () => {
+  it("no booking: the invoice total; a booking: never more than it costs now; cancelled: nothing more", () => {
+    expect(invoiceOwed(10000, 0, 0)).toBe(10000);
+    expect(invoiceOwed(10000, 0, 0, { status: "CONFIRMED", total: 8000, sub: 8000 })).toBe(8000);
+    expect(invoiceOwed(10000, 0, 0, { status: "CANCELLED", total: 10000, sub: 10000 })).toBe(0);
+    expect(invoiceOwed(10000, 3000, 0, { status: "CANCELLED", total: 10000, sub: 10000 })).toBe(3000);
+  });
+});
+
+describe("Bookkeeping > Invoices", () => {
+  it("a cancelled booking's invoice owes nothing, the same as money owed to you", async () => {
+    const id = await bookingInvoice("CANCELLED");
+    const row = (await listDocs("invoice")).find((d) => d.id === id)!;
+    expect(row.balanceCents).toBe(0);
+    const owed = (await openInvoices()).find((i) => i.id === id)!;
+    expect(owed.balanceCents).toBe(row.balanceCents);
+  });
+  it("a booking that is not cancelled still owes its total (as before)", async () => {
+    const id = await bookingInvoice("CONFIRMED");
+    expect((await listDocs("invoice")).find((d) => d.id === id)!.balanceCents).toBe(10000);
+  });
+  it("the customer's invoice page is unchanged (the open question)", async () => {
+    const id = await bookingInvoice("CANCELLED");
+    expect((await docDetail(id))!.balanceCents).toBe(10000);
+  });
+  it("the list's Save payment form shows only with a balance due", () => {
+    const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
+    expect(page).toContain('d.kind === "invoice" && d.status === "open" && d.balanceCents > 0 ? (');
+  });
+});

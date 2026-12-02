@@ -47,8 +47,21 @@ export const RECORD_KEYS = ["cash", "check", "zelle", "sola", "other"];
 /** Which placements actually follow this list today (the rest say "Needs Claude to connect"). */
 export function connected(m: Pick<PayMethod, "key" | "builtIn">, p: Placement): boolean {
   if (p === "bookkeeping") return !m.builtIn || RECORD_KEYS.includes(m.key);
+  if (p === "payLink") return !m.builtIn; // payments audit: your own methods' "How to pay" on the link (behind its switch)
   return false;
 }
+
+/**
+ * Payments audit (Dec 2, 2026): your own paid-by-hand methods shown on the payment link, with their "How to pay" words.
+ * Only methods that are on, tick Payment Link and have words; nothing at all unless the Owner's switch
+ * (payLinkOwnMethodsOn, off to start) is on: the words are new customer wording, so turning it on is Abraham's OK.
+ */
+export function payLinkMethods(s: { paymentMethodList?: unknown; payLinkOwnMethodsOn?: unknown }): PayMethod[] {
+  if (!(s.payLinkOwnMethodsOn === true || s.payLinkOwnMethodsOn === "true")) return [];
+  return parseMethods(s.paymentMethodList).filter((m) => !m.builtIn && m.on && m.shows.includes("payLink") && m.instructions.trim());
+}
+
+export const PAY_LINK_TITLE_DEFAULT = "Other Ways to Pay";
 
 export function parseMethods(raw: unknown): PayMethod[] {
   let v = raw;

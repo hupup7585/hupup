@@ -72,9 +72,9 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
   const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
   const win = websiteCheckoutWindow(at, st as never);
   if (!cut.cut && win.closed && win.opensAt) {
-    const { SHABBES_EXTRA_MINUTES } = await import("@/lib/jewish-calendar");
+    const { reopenExtraMinutes } = await import("@/lib/jewish-calendar");
     const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
-    cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? SHABBES_EXTRA_MINUTES * 60_000 : 0)) };
+    cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? reopenExtraMinutes(st as never) * 60_000 : 0)) };
   }
   if (!cut.cut) return null;
   // Q21 (Abraham, Tue Dec 1, 2026, 11:01 PM ET, widened; replaces question 41's next business morning): after every closed

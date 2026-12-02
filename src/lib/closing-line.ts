@@ -1,4 +1,4 @@
-import { SHABBES_EXTRA_MINUTES, candleMinutes, localISO, shabbesEndsAt, type CalendarSettings } from "@/lib/jewish-calendar";
+import { candleMinutes, reopenExtraMinutes, localISO, shabbesEndsAt, type CalendarSettings } from "@/lib/jewish-calendar";
 
 /**
  * Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET), Monroe NY 10950.
@@ -35,7 +35,7 @@ export const closingZman = (st: St): "rabbeinu_tam" | "tzeis" => (String(st.clos
  * `opensAt` is the phone's reopen moment from the cut-off (the last day's reopen time plus its 2 minutes).
  */
 export function closingEnd(opensAt: Date, st: St, windowMinutes: number): { zman: Date; end: Date } {
-  const lastReopen = new Date(opensAt.getTime() - SHABBES_EXTRA_MINUTES * 60_000);
+  const lastReopen = new Date(opensAt.getTime() - reopenExtraMinutes(st) * 60_000);
   const lastDay = localISO(lastReopen);
   const zman = shabbesEndsAt(lastDay, closingZman(st) === "tzeis" ? { ...st, reopenAfter: "tzeis" } : st) ?? lastReopen;
   const after = int(st.closingLinkOpenAfterMinutes, 1, 0, 60);

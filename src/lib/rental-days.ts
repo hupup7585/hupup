@@ -5,3 +5,73 @@
  */
 export const DELIVERY_WINDOW = "9:00 AM – 12:00 PM";
 export const PICKUP_BY = "9:00 AM";
+
+/**
+ * Item 42 (new plan, Abraham, Dec 2, 2026): Delivery settings > Rental days. The delivery window and the pickup time
+ * are the Owner's (blank = today's 9:00 AM – 12:00 PM and 9:00 AM). Same-day reuse (a unit picked up in the morning can
+ * go out again that day, as today), the pickup rule for each weekday and each item type's own times are kept here too;
+ * the booking and stock rules read them once Claude connects them (RENTAL_RULES_CONNECTED).
+ */
+export const RENTAL_RULES_CONNECTED = false;
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+export type PickupRule = "next_open_day" | "same_day" | "two_days";
+export const PICKUP_RULES: Record<PickupRule, string> = { next_open_day: "The next open day (as today)", same_day: "The same day", two_days: "Two open days later" };
+export type TypeTimes = { window?: string; pickupBy?: string };
+type St = Record<string, unknown> | null | undefined;
+
+const TIME = /^(1[0-2]|[1-9]):[0-5]\d (AM|PM)$/;
+export const validTime = (v: string) => TIME.test(v.trim());
+/** "9:00 AM – 12:00 PM" or "9:00 AM - 12:00 PM": two times. */
+export function validWindow(v: string): boolean {
+  const parts = v.split(/\s*[–-]\s*/);
+  return parts.length === 2 && parts.every(validTime);
+}
+const tidyWindow = (v: string) => v.split(/\s*[–-]\s*/).map((x) => x.trim()).join(" – ");
+
+function parseJson(raw: unknown): Record<string, unknown> {
+  let v = raw;
+  if (typeof v === "string") {
+    try {
+      v = v.trim() ? JSON.parse(v) : {};
+    } catch {
+      return {};
+    }
+  }
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+export function parsePickupRules(raw: unknown): Partial<Record<(typeof WEEKDAYS)[number], PickupRule>> {
+  const v = parseJson(raw);
+  const out: Partial<Record<(typeof WEEKDAYS)[number], PickupRule>> = {};
+  for (const d of WEEKDAYS) if (typeof v[d] === "string" && v[d] in PICKUP_RULES && v[d] !== "next_open_day") out[d] = v[d] as PickupRule;
+  return out;
+}
+
+export function parseTypeTimes(raw: unknown): Record<string, TypeTimes> {
+  const v = parseJson(raw);
+  const out: Record<string, TypeTimes> = {};
+  for (const [k, r] of Object.entries(v)) {
+    if (!/^[a-z0-9_-]{1,40}$/.test(k) || !r || typeof r !== "object") continue;
+    const w = String((r as TypeTimes).window ?? "").trim();
+    const p = String((r as TypeTimes).pickupBy ?? "").trim();
+    const t: TypeTimes = {};
+    if (w && validWindow(w)) t.window = tidyWindow(w);
+    if (p && validTime(p)) t.pickupBy = p;
+    if (Object.keys(t).length) out[k] = t;
+  }
+  return out;
+}
+
+/** The delivery window and pickup time (for an item type when it has its own), from the settings. */
+export function rentalTimes(st?: St, typeId?: string | null): { window: string; pickupBy: string } {
+  const w = String(st?.rentalDeliveryWindow ?? "").trim();
+  const p = String(st?.rentalPickupBy ?? "").trim();
+  const own = typeId ? parseTypeTimes(st?.rentalTypeTimes)[typeId] : undefined;
+  return {
+    window: own?.window ?? (w && validWindow(w) ? tidyWindow(w) : DELIVERY_WINDOW),
+    pickupBy: own?.pickupBy ?? (p && validTime(p) ? p : PICKUP_BY),
+  };
+}
+
+/** Same-day reuse: On (today) unless the Owner turned it off. */
+export const sameDayReuse = (st?: St) => String(st?.rentalSameDayReuse ?? "yes") !== "no";

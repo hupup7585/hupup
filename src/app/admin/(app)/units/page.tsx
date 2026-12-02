@@ -2,7 +2,6 @@ import { trustedMsg } from "@/lib/url-message";
 import { asc } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { UNIT_STATUSES } from "@/lib/db/schema";
 import { UNIT_STATUS_LABEL, listUnits, unitHistory } from "@/lib/units";
 import { dualDateTime } from "@/lib/dual-date";
 import { addUnitAction, unitStatusAction } from "./actions";
@@ -16,7 +15,14 @@ const money = (c: number | null) => (c == null ? "" : `$${(c / 100).toLocaleStri
 /** Equipment units (Abraham, Nov 15, 2026). One row per physical unit; only Available units can be booked. */
 export default async function UnitsPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string; unit?: string }> }) {
   const staff = await requireAdmin();
-  await (await import("@/lib/customer-words")).loadWords(); // the unit status names in the Owner's words (Settings > Wording)
+  await (await import("@/lib/customer-words")).loadWords();
+  // item 44 (Dec 2, 2026): the Owner's unit statuses and conditions (Settings > Statuses)
+  const { shownStatuses, statusList } = await import("@/lib/status-lists");
+  const stl = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const unitShown = shownStatuses("unit", stl);
+  const conditionList = statusList("condition", stl);
+  const conditionNames = new Map(conditionList.map((c) => [c.id, c.name ?? c.id]));
+  const conditionsShown = conditionList.filter((c) => c.on && !c.extra).map((c) => ({ id: c.id, name: c.name ?? c.id })); // the unit status names in the Owner's words (Settings > Wording)
   const owner = staff.role === "owner";
   const { m: rawM, ms, unit } = await searchParams;
   const m = trustedMsg(rawM, ms);
@@ -46,7 +52,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <td className="td font-mono font-semibold"><a className="underline" href={`/admin/units?unit=${u.id}`}>{u.code}</a></td>
                 <td className="td">{product}</td>
                 <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>{UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}</td>
-                <td className="td capitalize">{u.condition}</td>
+                <td className="td">{conditionNames.get(u.condition) ?? u.condition}</td>
                 <td className="td">{u.location ?? ""}</td>
                 <td className="td text-xs">{[u.serial, u.model].filter(Boolean).join(" · ")}</td>
                 <td className="td">{money(u.replacementValueCents)}</td>
@@ -56,7 +62,8 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                     <form action={unitStatusAction} className="mt-2 grid gap-2">
                       <input type="hidden" name="unitId" value={u.id} />
                       <select name="status" className="input" defaultValue={u.status}>
-                        {UNIT_STATUSES.map((s) => <option key={s} value={s}>{UNIT_STATUS_LABEL[s]}</option>)}
+                        {/* item 44: on statuses in the Owner's order; a unit already in one turned off keeps it */}
+                        {[...new Set([...unitShown, u.status])].map((s) => <option key={s} value={s}>{UNIT_STATUS_LABEL[s as keyof typeof UNIT_STATUS_LABEL] ?? s}</option>)}
                       </select>
                       <input name="reason" className="input" placeholder="Reason (needed to take it out of service)" />
                       <button className="btn-ghost">Save</button>
@@ -88,7 +95,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           <h2 className="text-lg font-black sm:col-span-3">Add a Unit</h2>
           <label className="block"><span className="label">Item</span><select name="productId" required className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className="block"><span className="label">Unit ID</span><input name="code" required className="input font-mono" placeholder="CASTLE-01" /></label>
-          <label className="block"><span className="label">Condition</span><select name="condition" className="input" defaultValue="good"><option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option></select></label>
+          <label className="block"><span className="label">Condition</span><select name="condition" className="input" defaultValue={conditionsShown[0]?.id ?? "good"}>{conditionsShown.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="block"><span className="label">Serial Number</span><input name="serial" className="input" /></label>
           <label className="block"><span className="label">Model</span><input name="model" className="input" /></label>
           <label className="block"><span className="label">Storage Location</span><input name="location" className="input" placeholder="Warehouse, shelf 2" /></label>

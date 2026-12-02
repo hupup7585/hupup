@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { saveCalendarSettingsAction } from "./calendar-actions";
+import { saveCalendarSettingsAction, undoCalendarSettingsAction } from "./calendar-actions";
 import { changedCalendarValues, refreshCalendarForm } from "./calendar-keys";
 import Segmented from "@/components/Segmented";
 
@@ -113,6 +113,11 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           <input className="input" value={v.reopenAfter} onChange={(e) => set("reopenAfter", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">&ldquo;tzeis&rdquo; (nightfall, 8.5°) or a number of minutes after shkiah, e.g. 72.</span>
         </label>
+        <label className="block">
+          <span className="label">Extra Minutes After Reopening</span>
+          <input className="input" inputMode="numeric" value={v.reopenExtraMinutes} onChange={(e) => set("reopenExtraMinutes", e.target.value)} data-reopen-extra />
+          <span className="mt-1 block text-xs text-muted">The phone and bookings open this many minutes after the reopen time (2 to start, 0 to 30). Closing before Shabbos and Yom Tov stays locked.</span>
+        </label>
       </div>
       <fieldset>
         <legend className="label">Closed on these days?</legend>
@@ -160,7 +165,24 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <span className="label">Owner Overrides (One per Line)</span>
         <textarea className="input font-mono text-sm" rows={4} placeholder={"2027-01-01 closed Family simcha\n2027-04-25 open"} value={v.calendarOverrides} onChange={(e) => set("calendarOverrides", e.target.value)} />
       </label>
-      <button className="btn" disabled={pending}>Save Calendar Settings</button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="btn" disabled={pending}>Save Calendar Settings</button>
+        <button
+          type="button"
+          className="text-sm font-bold underline"
+          disabled={pending}
+          data-undo-calendar
+          onClick={() =>
+            start(async () => {
+              const r = await undoCalendarSettingsAction();
+              setMsg(r);
+              if (r.ok) location.reload();
+            })
+          }
+        >
+          Undo the Last Change
+        </button>
+      </div>
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}
     </form>
   );
