@@ -35,6 +35,16 @@ export async function savedCardOn(): Promise<boolean> {
   return wordsApproved() && (r?.value as { on?: boolean } | null)?.on === true;
 }
 
+/**
+ * Card statuses Q3 (open question for Abraham, Dec 2, 2026): when On, a saved-card charge Sola approves waits as Card
+ * Approved until it is found in Sola's records, like every other Sola card payment. Off (the default): counted at once,
+ * as before.
+ */
+export async function savedCardWaitsForSola(): Promise<boolean> {
+  const [r] = await db.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "savedCardWaitsForSola")).limit(1);
+  return r?.value === true || r?.value === "true";
+}
+
 /** Saved setting as stored (the switch can only be On once the words are approved). */
 export async function savedCardSetting(): Promise<{ on: boolean; wordsApproved: boolean; solaReady: boolean }> {
   const [r] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, SAVED_CARD_KEY)).limit(1);
@@ -120,6 +130,18 @@ export async function chargeSavedCard(orderId: number, cents: number, ownerId: n
   // one charge at a time per booking (a second press within 30 seconds is refused)
   const recent = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.saved_card_charge_try' AND entity_id = ${String(orderId)} AND created_at > now() - interval '30 seconds' LIMIT 1`);
   if (recent.rows.length) return { ok: false, message: "A charge was just sent. Wait a moment and open the order again." };
+  // Card statuses Q3 (open question, Admin setting Off by default): while an earlier saved-card charge waits for Sola's
+  // records it is not counted yet, so the balance still shows due: a second charge is refused (nobody is charged twice)
+  const waitOn = await savedCardWaitsForSola();
+  if (waitOn) {
+    const pend = await db.execute(sql`SELECT after->>'solaRef' AS ref FROM audit_log WHERE action = 'payment.card_approved' AND entity_id = ${String(orderId)} AND after->>'source' = 'saved card' AND created_at > now() - interval '24 hours'`);
+    const refs = (pend.rows as { ref: string | null }[]).map((r) => r.ref).filter((r): r is string => Boolean(r));
+    if (refs.length) {
+      const { refsSeen } = await import("@/lib/sola-confirm");
+      const seen = await refsSeen(refs);
+      if (refs.some((r) => !seen.has(r))) return { ok: false, message: "Not charged. An earlier saved-card charge is waiting for Sola's records (Card Approved); open the order again in a few minutes." };
+    }
+  }
   await db.insert(schema.auditLog).values({ userId: ownerId, action: "order.saved_card_charge_try", entityType: "order", entityId: String(orderId), after: { cents, last4: v.last4 } });
   let j: { xResult?: string; xRefNum?: string; xError?: string; xStatus?: string; xMaskedCardNumber?: string };
   try {
@@ -137,6 +159,15 @@ export async function chargeSavedCard(orderId: number, cents: number, ownerId: n
   if (j.xResult !== "A" || !j.xRefNum) {
     await db.insert(schema.auditLog).values({ userId: ownerId, action: "order.saved_card_declined", entityType: "order", entityId: String(orderId), after: { cents, error: j.xError || j.xStatus || null } });
     return { ok: false, message: `Not charged: ${j.xError || j.xStatus || "declined"}. Send the payment link instead.` };
+  }
+  if (waitOn) {
+    // Q3, setting On: Card Approved until the sale is found in Sola's records (the 5-minute Sola watch and the order
+    // checks record it for Sola's own amount, as any Sola sale); nothing counted now
+    await db.insert(schema.auditLog).values({ userId: ownerId, action: "payment.card_approved", entityType: "order", entityId: String(orderId), after: { solaRef: j.xRefNum, cents, source: "saved card", note: "Sola returned approved for the saved card; counted once Sola's records show it." } });
+    await db.insert(schema.auditLog).values({ userId: ownerId, action: "order.saved_card_charged", entityType: "order", entityId: String(orderId), after: { cents, solaRef: j.xRefNum, last4: v.last4, ownerOk: true, waitsForSola: true } });
+    const found = await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "saved card charge").catch(() => null);
+    if (found?.result === "recorded") return { ok: true, message: `Charged $${(cents / 100).toFixed(2)} to the saved card ending ${v.last4 ?? "(not known)"}; found in Sola's records.` };
+    return { ok: true, message: `Card Approved: $${(cents / 100).toFixed(2)} on the saved card ending ${v.last4 ?? "(not known)"} (Sola ref ${j.xRefNum}). It is counted as paid once Sola's records show it, within a few minutes.` };
   }
   await markGroupPaid(orderId, cents, "sola", j.xRefNum);
   const { recordPaymentResult } = await import("@/lib/payment-result");
