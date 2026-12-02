@@ -2011,7 +2011,8 @@ async function attractionNames(): Promise<Record<string, string>> {
   const ids = parseAttractionTypes((await getSettings()).phoneAttractionTypes).filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
   if (!ids.length) return {};
   const rows = await db.select().from(categories).where(eq(categories.active, true));
-  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, (c.spokenName || c.name).toLowerCase()]));
+  // the same name Admin suggests the menu words with (the category name), so the check and the suggestion agree
+  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, c.name.toLowerCase()]));
 }
 /** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
 async function attractionKeys(ctx: Ctx, m: "i" | "l") {
@@ -2153,8 +2154,10 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
 }
 const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
 /** 9C item 24: the ocean balls offer is on, and (default) not yet made on this call, or the Owner chose after every balloon. */
-async function oceanMayOffer(ctx: Ctx) {
+async function oceanMayOffer(ctx: Ctx, productId: number) {
   const o = phoneOffers((await getSettings()) as Record<string, unknown>);
+  // deep audit: only after the balloons the Owner chose (blank = every jumping balloon, today)
+  if (o.oceanItems && !o.oceanItems.includes(productId)) return false;
   return o.ocean && (o.oceanRepeat === "every" || !ctx.session?.data.oceanOffered);
 }
 
@@ -4192,7 +4195,7 @@ const handlers: Record<string, Handler> = {
       await addResumeLine(ctx, lines, i);
       // Nov 19, 2026: a jumping balloon gets the ocean balls question first, then the old-cart added line
       const prod = await getProduct(l.p);
-      if (prod && (await isBounceHouse(prod.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, l.d))) {
+      if (prod && (await isBounceHouse(prod.categoryId)) && (await oceanMayOffer(ctx, prod.id)) && (await oceanOnOffer(ctx, l.d))) {
         await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session); // once per call (Nov 24, 2026)
         return back(vr, "resume-added", { d: l.d, o: l.d }); // the added line, then "To add ocean balls, press 9." (Nov 25, 2026)
       }
@@ -5061,7 +5064,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 19, 2026: row 11 every time an item is added (no shared cart line after it); a jumping balloon gets
     // the ocean balls question first, a maze or laser guns the extra gun packs first
     // Ocean balls only after the FIRST jumping balloon of the call (Abraham, Nov 24, 2026)
-    if ((await isBounceHouse(p.categoryId)) && (await oceanMayOffer(ctx)) && (await oceanOnOffer(ctx, date))) {
+    if ((await isBounceHouse(p.categoryId)) && (await oceanMayOffer(ctx, p.id)) && (await oceanOnOffer(ctx, date))) {
       await updateSession(ctx.callSid, { data: { oceanOffered: true } }, ctx.session);
       // Ocean balls v2 (Nov 25, 2026, 14:08): box 25 with "To add ocean balls, press 9." after the added line
       return back(vr, "added-menu", { o: date });

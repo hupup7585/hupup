@@ -33,6 +33,9 @@ export type PhoneOffers = {
   laserMaxSets: number;
   nearestBefore: number;
   nearestAfter: number;
+  /** Deep audit (item 24, "which items trigger which add-on"): the jumping balloons that lead to the ocean balls
+      offer; null = every jumping balloon (today) */
+  oceanItems: number[] | null;
 };
 
 export function phoneOffers(s: Record<string, unknown> | undefined): PhoneOffers {
@@ -46,5 +49,12 @@ export function phoneOffers(s: Record<string, unknown> | undefined): PhoneOffers
     laserMaxSets: int(x.phoneOfferLaserMaxSets, 3, LASER_SETS_MIN, LASER_SETS_MAX),
     nearestBefore: int(x.phoneOfferNearestBefore, 60, NEAREST_MIN, NEAREST_MAX),
     nearestAfter: int(x.phoneOfferNearestAfter, 90, NEAREST_MIN, NEAREST_MAX),
+    oceanItems: parseOceanItems(x.phoneOfferOceanItems),
   };
+}
+
+/** The Owner's list of balloons (item numbers) that lead to the ocean balls offer; blank = every one (today). */
+export function parseOceanItems(raw: unknown): number[] | null {
+  const ids = String(raw ?? "").split(/[\s,]+/).filter(Boolean).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  return ids.length ? [...new Set(ids)] : null;
 }

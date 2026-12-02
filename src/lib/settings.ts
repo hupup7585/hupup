@@ -384,6 +384,8 @@ export const SETTING_DEFAULTS = {
   phoneOfferLaserMaxSets: "3",
   phoneOfferNearestBefore: "60",
   phoneOfferNearestAfter: "90",
+  /** Deep audit (item 24): the jumping balloons (item numbers) that lead to the ocean balls offer; blank = every one */
+  phoneOfferOceanItems: "",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",

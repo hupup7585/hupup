@@ -1060,6 +1060,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers booking jumping balloons by phone.",
     ifChanged: "Callers hear the ocean balls offer or not.",
   },
+  phoneOfferOceanItems: {
+    what: "Which jumping balloons lead to the ocean balls offer on the phone. All checked (default) is today: every jumping balloon. An unchecked one is added without the offer.",
+    where: "Bookings on the phone, after a jumping balloon is added.",
+    ifChanged: "Only the checked balloons are followed by the ocean balls offer.",
+  },
   phoneOfferOceanRepeat: {
     what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
     where: "Callers booking jumping balloons by phone.",

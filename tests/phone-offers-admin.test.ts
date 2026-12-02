@@ -107,7 +107,7 @@ beforeEach(() => {
 describe("9C item 24: offers during the call", () => {
   it("defaults are today's", async () => {
     const s = (await getSettings()) as Record<string, unknown>;
-    expect(phoneOffers(s)).toEqual({ secondDay: true, laserSet: true, secondOne: true, ocean: true, oceanRepeat: "once", laserMaxSets: 3, nearestBefore: 60, nearestAfter: 90 });
+    expect(phoneOffers(s)).toEqual({ secondDay: true, laserSet: true, secondOne: true, ocean: true, oceanRepeat: "once", laserMaxSets: 3, nearestBefore: 60, nearestAfter: 90, oceanItems: null });
     expect(await offerLine("2027-07-13")).toContain("press 9.");
   });
   it("another laser set off: no key 9 offer; on again: the offer is back", async () => {
@@ -132,7 +132,7 @@ describe("9C item 24: offers during the call", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(src).toContain("if (!phoneOffers(cal as Record<string, unknown>).secondDay) return null;");
     expect(src).toContain('return o.ocean && (o.oceanRepeat === "every" || !ctx.session?.data.oceanOffered);');
-    expect(src.match(/\(await oceanMayOffer\(ctx\)\)/g)?.length).toBe(2);
+    expect(src.match(/\(await oceanMayOffer\(ctx, (prod|p)\.id\)\)/g)?.length).toBe(2);
     expect(src).toContain('if (kind === "paddle" ? !offers.secondOne : !offers.laserSet) return back(vr, "added-menu");');
     expect(src).toContain("nearestFreeDay(p, date, -1, cal, 1, o.nearestBefore), nearestFreeDay(p, date, 1, cal, 1, o.nearestAfter)");
     expect(phoneOffers({ phoneOfferOceanRepeat: "every", phoneOfferNearestBefore: "7", phoneOfferOceanOn: "false" })).toMatchObject({ oceanRepeat: "every", nearestBefore: 7, ocean: false });
