@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw Object.assi
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { addEntry } from "@/lib/books";
+import { BUILT_IN } from "@/lib/payment-methods";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -65,5 +66,51 @@ describe("bills", () => {
     const { addBillAction } = await import("@/app/admin/(app)/bookkeeping/actions");
     expect(await call(addBillAction, { vendor: "Fuel Co", billDate: "2027-03-10", dueDate: "2027-03-01", amount: "50" })).toContain("The due date can't be before the bill date.");
     expect(await call(addBillAction, { vendor: "Fuel Co", billDate: "2027-03-10", dueDate: "2027-03-10", amount: "50" })).toMatch(/Bill number \d+ saved\./);
+  });
+});
+
+describe("categories", () => {
+  it("renaming to a name another category has is refused with a plain message; too long is refused", async () => {
+    const { toggleCategoryAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const [a] = await db.insert(schema.bookCategories).values({ name: "Audit Fuel", kind: "expense" }).returning();
+    await db.insert(schema.bookCategories).values({ name: "Audit Tolls", kind: "expense" });
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "Audit Tolls", active: "on" })).toContain('There is already a category called "Audit Tolls".');
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "x".repeat(61), active: "on" })).toContain("60 characters at most");
+    expect(await call(toggleCategoryAction, { id: String(a.id), rename: "Audit Gas", active: "on" })).toContain("Category updated.");
+    expect(await call(toggleCategoryAction, { id: String(a.id), active: "" })).toContain("Category updated.");
+    const [row] = await db.select().from(schema.bookCategories).where(eq(schema.bookCategories.id, a.id));
+    expect(row).toMatchObject({ name: "Audit Gas", active: false });
+  });
+});
+
+describe("the Owner's own payment methods on bills and recurring expenses (item 59 follow-up)", () => {
+  const venmo = () => JSON.stringify([
+    ...BUILT_IN.map((m) => ({ ...m, shows: [...m.shows] })),
+    { key: "mvenmo", name: "Venmo", on: true, builtIn: false, shows: ["bookkeeping"], instructions: "" },
+  ]);
+  it("a bill paid by the Owner's own method is booked as other with its name (it was refused)", async () => {
+    const { addBillAction, payBillAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("paymentMethodList", venmo());
+    const id = Number((await call(addBillAction, { vendor: "Venmo Vendor", billDate: "2027-03-10", dueDate: "2027-03-20", amount: "40" })).match(/Bill number (\d+)/)![1]);
+    expect(await call(payBillAction, { billId: String(id), amount: "40", date: "2027-03-12", method: "mvenmo" })).toContain(`recorded on bill number ${id}`);
+    const [e] = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.billId, id));
+    expect(e).toMatchObject({ method: "other", notes: "Paid by Venmo." });
+    expect(await call(payBillAction, { billId: String(id), amount: "1", date: "2027-03-12", method: "bitcoin" })).toContain("Choose how it was paid from the list.");
+    await saveSetting("paymentMethodList", "");
+  });
+  it("a recurring expense with the Owner's own method records (it failed every time); a plain one is as before", async () => {
+    const { addRecurringAction, recordRecurringAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("paymentMethodList", venmo());
+    for (const [vendor, method] of [["Audit Venmo Sub", "mvenmo"], ["Audit Cash Sub", "cash"]]) {
+      expect(await call(addRecurringAction, { vendor, amount: "12", method, frequency: "monthly", nextDate: "2027-01-05" })).toContain("saved");
+      const [r] = await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.vendor, vendor));
+      expect(await call(recordRecurringAction, { id: String(r.id) })).toContain(`Recorded ${vendor}.`);
+      const [e] = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.party, vendor));
+      if (method === "mvenmo") expect(e).toMatchObject({ method: "other", notes: "Recurring (monthly). Paid by Venmo." });
+      else expect(e).toMatchObject({ method: "cash", notes: "Recurring (monthly)" });
+    }
+    await saveSetting("paymentMethodList", "");
   });
 });
