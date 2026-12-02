@@ -177,3 +177,55 @@ export async function trashProductAction(fd: FormData) {
   done(restore ? "Item restored: it's back on the catalog list, website and phone menu." : "Item moved to Garbage. You can restore it from the Garbage list.");
 }
 
+
+
+/**
+ * New plan item 52 (Abraham, Dec 2, 2026): laser tag add-ons. "Only with a maze" On/Off and each add-on's price with
+ * a maze and without one (dollars; blank = as before). Owner only; one wrong price saves nothing; logged in Activity.
+ */
+export async function saveLaserAddonsAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { getSettings, saveSetting } = await import("@/lib/settings");
+  const { pageSaveTag } = await import("@/lib/page-undo");
+  const { parseAddonRules } = await import("@/lib/laser-addon-rules");
+  const cur = await getSettings();
+  const ids = fd.getAll("addonId").map(String).filter((x) => /^\d+$/.test(x));
+  const bad: string[] = [];
+  const rules: Record<string, { withMaze?: number; noMaze?: number }> = {};
+  const money = (raw: string, label: string) => {
+    const t = raw.replace(/[$,\s]/g, "");
+    if (t === "") return undefined;
+    if (/^\d+(\.\d{1,2})?$/.test(t) && Number(t) <= 10000) return Math.round(Number(t) * 100);
+    bad.push(`${label}: ${raw} (a dollar amount like 37.50)`);
+    return undefined;
+  };
+  for (const id of ids) {
+    const name = s(fd, `name_${id}`) || `Item ${id}`;
+    const withMaze = money(s(fd, `withMaze_${id}`), `${name} with a maze`);
+    const noMaze = money(s(fd, `noMaze_${id}`), `${name} without a maze`);
+    if (withMaze !== undefined || noMaze !== undefined) rules[id] = { ...(withMaze !== undefined ? { withMaze } : {}), ...(noMaze !== undefined ? { noMaze } : {}) };
+  }
+  if (bad.length) done(`Not saved: ${bad.join("; ")}. Nothing was changed.`, true);
+  const mazeOnly = fd.get("laserAddonsMazeOnly") === "on";
+  const tag = pageSaveTag("Catalog laser add-ons");
+  const before = { laserAddonsMazeOnly: cur.laserAddonsMazeOnly, rules: parseAddonRules(cur.laserAddonPriceRules) };
+  await saveSetting("laserAddonsMazeOnly" as never, mazeOnly as never, owner.userId, tag);
+  await saveSetting("laserAddonPriceRules" as never, (Object.keys(rules).length ? JSON.stringify(rules) : "") as never, owner.userId, tag);
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.laser_addons", entityType: "settings", entityId: "laser_addons", before, after: { laserAddonsMazeOnly: mazeOnly, rules } });
+  done("Laser tag add-on prices saved. They apply to new bookings.");
+}
+
+/** Item 52: undo the last change to the laser tag add-on settings (rule R6). */
+export async function undoLaserAddonsAction() {
+  const owner = await requireOwner();
+  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
+  let keys: string[] = [];
+  try {
+    keys = await undoLastPageChange(["laserAddonsMazeOnly", "laserAddonPriceRules"], owner.userId);
+  } catch (e) {
+    if (e instanceof UndoError) done(e.message, true);
+    throw e;
+  }
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.laser_addons_undo", entityType: "settings", entityId: "laser_addons", before: null, after: { undone: keys } });
+  done("The last change to the laser tag add-ons was undone. Press again to step back one more.");
+}

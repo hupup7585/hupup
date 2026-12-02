@@ -13,8 +13,23 @@ import { SCREENS } from "@/lib/ivr/screens";
  * Stored in the setting `screenEditor` (JSON).
  */
 
-/** pause (new plan 3B item 1h): milliseconds of quiet after the line (500, 750 or 1000); none when absent. */
-export type Line = { ref: string; on: boolean; pause?: LinePause };
+/**
+ * pause (new plan 3B item 1h): milliseconds of quiet after the line (500, 750 or 1000); none when absent.
+ * when (new plan 3B item 1g): the line plays only in this case; every time when absent.
+ */
+export type Line = { ref: string; on: boolean; pause?: LinePause; when?: LineWhen; switchKey?: string };
+export const LINE_WHENS = ["firstTime", "cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn"] as const;
+export type LineWhen = (typeof LINE_WHENS)[number];
+export const WHEN_LABEL: Record<LineWhen, string> = {
+  firstTime: "First time on this screen only",
+  cartItems: "Only when the cart has items",
+  cartEmpty: "Only when the cart is empty",
+  officeOpen: "Only during office hours",
+  officeClosed: "Only after hours",
+  switchOn: "Only when a switch is on",
+};
+/** The answers for this call step (worked out only when a line asks); switches: each Owner switch a line names. */
+export type WhenFacts = Partial<Record<Exclude<LineWhen, "switchOn" | "firstTime">, boolean>> & { switches?: Record<string, boolean>; seen?: readonly string[] };
 export const LINE_PAUSES = [500, 750, 1000] as const;
 export type LinePause = (typeof LINE_PAUSES)[number];
 export const PAUSE_LABEL: Record<LinePause, string> = { 500: "Half a second", 750: "Three quarters of a second", 1000: "One second" };
@@ -69,7 +84,13 @@ export function parseEditor(v: unknown): Editor {
     Array.isArray(l)
       ? l
           .filter((y) => y && typeof y.ref === "string")
-          .map((y) => ({ ref: String(y.ref), on: y.on !== false, ...((LINE_PAUSES as readonly number[]).includes(Number(y.pause)) ? { pause: Number(y.pause) as LinePause } : {}) }))
+          .map((y) => ({
+            ref: String(y.ref),
+            on: y.on !== false,
+            ...((LINE_PAUSES as readonly number[]).includes(Number(y.pause)) ? { pause: Number(y.pause) as LinePause } : {}),
+            ...((LINE_WHENS as readonly string[]).includes(String(y.when)) && (y.when !== "switchOn" || /^[a-zA-Z0-9]+$/.test(String(y.switchKey ?? ""))) ? { when: String(y.when) as LineWhen } : {}),
+            ...(y.when === "switchOn" && /^[a-zA-Z0-9]+$/.test(String(y.switchKey ?? "")) ? { switchKey: String(y.switchKey) } : {}),
+          }))
       : [];
   const rec = <T>(o: unknown, f: (y: unknown) => T): Record<string, T> => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).map(([k, y]) => [k, f(y)]));
   return {
@@ -84,8 +105,16 @@ export function parseEditor(v: unknown): Editor {
  * line after them; a built part missing from the layout keeps its place after the part before it; an added line plays
  * where it sits once on. No layout = exactly what the code plays.
  */
-export function applyLayout(layout: Line[] | undefined, parts: readonly string[]): string[] {
+export function applyLayout(layout: Line[] | undefined, parts: readonly string[], facts?: WhenFacts, layoutId?: string): string[] {
   if (!layout?.length) return [...parts];
+  // New plan 3B item 1g: a line whose case does not hold this call step is off for this step (no facts: every case holds)
+  if (facts && layout.some((l) => l.when)) {
+    const holds = (l: Line) =>
+      l.when === "switchOn" ? facts.switches?.[l.switchKey ?? ""] !== false
+      : l.when === "firstTime" ? !(layoutId && facts.seen?.includes(layoutId))
+      : !l.when || facts[l.when] !== false;
+    layout = layout.map((l) => (holds(l) ? l : { ...l, on: false }));
+  }
   // units: a part with the pauses just before it
   const units: { part: string; pre: number }[] = [];
   let pre = 0;
@@ -136,9 +165,21 @@ export function stripPauses(e: Editor): Editor {
   return { layouts: strip(e.layouts), extra: strip(e.extra), keys };
 }
 
+/** Set (or clear, with null) when one line plays. */
+export function setLineWhen(e: Editor, where: { layout?: string; screen?: string }, index: number, when: LineWhen | null, switchKey?: string): Editor {
+  return edit(e, where, (l) =>
+    l.map((x, i) => {
+      if (i !== index) return x;
+      const { when: _w, switchKey: _s, ...rest } = x;
+      if (!when || (when === "switchOn" && !switchKey)) return rest;
+      return { ...rest, when, ...(when === "switchOn" ? { switchKey } : {}) };
+    }),
+  );
+}
+
 /** Set (or clear, with null) the pause after one line. */
 export function setLinePause(e: Editor, where: { layout?: string; screen?: string }, index: number, pause: LinePause | null): Editor {
-  return edit(e, where, (l) => l.map((x, i) => (i !== index ? x : pause ? { ...x, pause } : { ref: x.ref, on: x.on })));
+  return edit(e, where, (l) => l.map((x, i) => (i !== index ? x : pause ? { ...x, pause } : (({ pause: _p, ...rest }) => rest)(x))));
 }
 
 /** A line the code itself plays somewhere (a recording slot of a screen, or a built part), not an added line. */
@@ -238,6 +279,8 @@ export function removeKey(e: Editor, screen: string, key: string): Editor {
 export function wholeFits(id: string, parts: readonly string[], layout: Line[] | undefined, overrides: PromptOverrides): boolean {
   const combo = MENU_COMBOS[id];
   if (!combo || !overrides[`whole_${id}` as PromptKey]?.recordingId) return false;
+  // New plan 3C item 4: a line that plays only in some cases means the screen is not always the combined recording's lines
+  if (layout?.some((l) => l.when)) return false;
   const want = combo.join("|");
   return parts.join("|") === want && applyLayout(layout, parts).join("|") === want && wholeCurrent(id, overrides);
 }

@@ -157,3 +157,19 @@ export async function setLinePauseAction(fd: FormData) {
   await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
   back(screen, "ok=1");
 }
+
+/** New plan 3B item 1g: when a line plays (every time, or only in one case); a draft change. */
+export async function setLineWhenAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_WHENS, setLineWhen } = await import("@/lib/ivr/menu-editor");
+  const v = String(fd.get("when") ?? "");
+  const when = (LINE_WHENS as readonly string[]).includes(v) ? (v as (typeof LINE_WHENS)[number]) : null;
+  // "Only when a switch is on": the switch must be one of the Owner's on/off settings
+  const { configDefs } = await import("@/lib/config-registry");
+  const sw = String(fd.get("switchKey") ?? "");
+  const isSwitch = configDefs().some((d) => d.key === sw && d.type === "bool");
+  if (when === "switchOn" && !isSwitch) return back(screen, `err=${encodeURIComponent("Not saved. Choose which switch.")}`);
+  await edit(screen, o.userId, "phone.screen_line_when", (d) => setLineWhen(d, where(fd), Number(fd.get("index")), when, isSwitch ? sw : undefined));
+  back(screen, "ok=1");
+}

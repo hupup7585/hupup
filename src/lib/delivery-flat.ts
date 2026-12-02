@@ -134,12 +134,14 @@ export async function deliveryKinds(productIds: number[], exec: Exec = db): Prom
  * delivery free in the zones it covers, as before.
  */
 export async function bookingFlatDelivery(lines: FlatLine[], zoneKind: "local" | "area" | "outside", s: FlatPrices, deliveryDate?: string | Date, exec: Exec = db): Promise<FlatDelivery> {
-  const { deliveryPromoActive, PROMO_CENTS } = await import("@/lib/delivery-areas");
+  const { deliveryPromoActive } = await import("@/lib/delivery-areas");
+  const { promoCents } = await import("@/lib/fees-tax");
   const kinds = await deliveryKinds(lines.map((l) => l.productId), exec);
   const count = countByKind(lines, kinds);
   // An order with no item lines (staff custom-amount orders, older orders) is delivered like one bounce house, as before
   if (!lines.some((l) => l.qty > 0)) count.bounce = 1;
   const f = flatDelivery(count, zoneKind === "local", s);
-  if (f.cents > 0 && zoneKind !== "outside" && deliveryPromoActive(s as never, deliveryDate ?? new Date()) && PROMO_CENTS[zoneKind] === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 };
+  // item 51: the Owner's promo price per zone (only a $0 promo price changes the per-item charge, as before)
+  if (f.cents > 0 && deliveryPromoActive(s as never, deliveryDate ?? new Date()) && promoCents(zoneKind, s as never) === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 };
   return f;
 }

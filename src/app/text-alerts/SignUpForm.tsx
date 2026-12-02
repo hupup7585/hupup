@@ -1,8 +1,10 @@
 "use client";
 
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { keepFormSubmit } from "@/lib/keep-form-submit";
+import SignUpCodeStep from "@/components/site/SignUpCodeStep";
+import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
 import { Check } from "lucide-react";
 import { ALREADY_PROMO_LINE, PROMO_BENEFITS, PROMO_BENEFITS_NOTE, PROMO_HEADING, PROMO_TITLE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import { signUpForTexts, type SignUpState } from "./actions";
@@ -11,15 +13,36 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
+type Props = { done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
+
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
- * and promotional consent is never tied to a purchase.
+ * and promotional consent is never tied to a purchase. "Start Over" on the code step brings back an empty form.
  */
-export default function SignUpForm({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT }: { done?: { title: string; line: string }; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null }) {
-  const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
+export default function SignUpForm(props: Props) {
+  const [round, setRound] = useState(0);
+  return <SignUpRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
+}
 
+const stoppedLine = (smsNumber: string) => (
+  <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
+    This number replied STOP earlier, so our texts are blocked. Text START to {smsNumber} first, then sign up again.
+  </p>
+);
+
+/** What the page shows once the right code was typed (phone check, Abraham, Nov 30, 2026). */
+function DoneView({ state, done, smsNumber, joinedLine = PROMO_JOINED_LINE }: { state: SignUpState; done: { title: string; line: string }; smsNumber: string; joinedLine?: string }) {
+  if (state.stopped) return stoppedLine(smsNumber);
+  // Abraham, Nov 30, 2026, 10:16 PM ET (approved, as written): promotions joined after the right code
+  if (state.promo && state.verified) {
+    return (
+      <div data-signup-done data-promo-joined className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
+        <p className="text-xl font-bold">{joinedLine}</p>
+      </div>
+    );
+  }
   // Decision D18 (Abraham, Nov 29, 2026): already on the promotions list, only the promotions box checked: his line only
-  if (state.ok && state.alreadyPromo && !state.orders) {
+  if (state.alreadyPromo && !state.orders) {
     return (
       <div data-signup-done data-already-promo className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
         <p className="text-xl font-bold">{ALREADY_PROMO_LINE}</p>
@@ -28,24 +51,25 @@ export default function SignUpForm({ transactionalText, marketingText, smsNumber
   }
   // Decision 17 (Nov 29, 2026): both boxes sign up right away (no YES reply). The two lines are Abraham's approved words
   // (Nov 30, 2026, 12:29 AM ET), editable in Admin (All settings, group "Website: text updates page")
-  if (state.ok) {
-    return (
-      <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
-        <p className="text-xl font-bold" data-signup-done-title>{done.title}</p>
-        {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
-        <p className="mt-2" data-signup-done-line>{done.line}</p>
-      </div>
-    );
-  }
+  return (
+    <div data-signup-done className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
+      <p className="text-xl font-bold" data-signup-done-title>{done.title}</p>
+      {state.alreadyPromo && <p data-already-promo className="mt-2">{ALREADY_PROMO_LINE}</p>}
+      <p className="mt-2" data-signup-done-line>{done.line}</p>
+    </div>
+  );
+}
+
+function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
+  const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
+  // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): nothing is signed up until the code texted to the number is typed
+  if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />;
+  if (state.codeSent) return <SignUpCodeStep phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />} />;
 
   return (
     <form action={action} onSubmit={keepFormSubmit(action)} className="space-y-6" noValidate>
       {disabledReason && <p className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">{disabledReason}</p>}
-      {state.stopped && (
-        <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
-          This number replied STOP earlier, so our texts are blocked. Text START to {smsNumber} first, then sign up again.
-        </p>
-      )}
+      {state.stopped && stoppedLine(smsNumber)}
       {state.error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 font-semibold text-red-800">
           {state.error}

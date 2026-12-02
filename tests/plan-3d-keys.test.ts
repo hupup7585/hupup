@@ -30,3 +30,12 @@ describe("Save feedback on Phone screens (3A item 7)", () => {
     expect(readFileSync("src/components/staff/SubmitButton.tsx", "utf8")).toContain("disabled={pending || disabled}");
   });
 });
+
+describe("Waits and timers on each screen (3A item 3d, 3G)", () => {
+  it("shows the screen's wait, no-key and wrong-key rules from Phone: timing, with its own values when set", () => {
+    const page = readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8");
+    expect(page).toContain("data-screen-timing");
+    expect(page).toContain("noKeyRules(allSettings");
+    expect(page).toContain("this screen's own value");
+  });
+});
