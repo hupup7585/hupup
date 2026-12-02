@@ -1,6 +1,6 @@
 /**
  * Settings pages that change what a phone screen does, shown on that screen's page in Phone screens
- * (Phone Line new plan 9C items 23 to 26 and 28, Dec 2, 2026). Admin only; links, nothing else.
+ * (Phone Line new plan 9C items 23 to 28, Dec 2, 2026). Admin only; links, nothing else.
  */
 export type SettingsLink = { href: string; label: string; what: string };
 
@@ -9,6 +9,8 @@ const NEAREST: SettingsLink = { href: "/admin/phone/offers", label: "Offers Duri
 const ATTRACTION: SettingsLink = { href: "/admin/phone/settings#attractions", label: "Key 2 and Key 6: Recordings per Attraction", what: "Which recordings play for each attraction type (key 2 instructions, key 6 about it)." };
 const WELCOME: SettingsLink = { href: "/admin/phone/settings#welcome-back", label: "Welcome Back (Unfinished Cart)", what: "Whether a caller with an unfinished cart is welcomed back, and how many calls and days count." };
 const CHECKOUT: SettingsLink = { href: "/admin/phone/settings#checkout-steps", label: "Checkout Steps on the Phone", what: "Turn checkout steps on or off: delivery instructions (box 34), the box 56 breakdown and the directory address lookup." };
+const ENDINGS: SettingsLink = { href: "/admin/phone/settings#email-endings", label: "Email Endings on the Keypad", what: "The email endings and their keys (a changed list is used only once this screen's approved words name it)." };
+const ZIPS: SettingsLink = { href: "/admin/phone/settings#zip-menu", label: "Zip Menu Towns", what: "The towns and keys in the zip menu (a changed list is used only once this screen's approved words name it)." };
 const STREETS: SettingsLink = { href: "/admin/phone/settings#address-steps", label: "Address Steps on the Phone", what: "The most street matches read to the caller." };
 
 export const SCREEN_SETTINGS_LINKS: Record<string, readonly SettingsLink[]> = {
@@ -21,6 +23,8 @@ export const SCREEN_SETTINGS_LINKS: Record<string, readonly SettingsLink[]> = {
   "nearest-date": [NEAREST],
   "addr-street-pick": [STREETS],
   directions: [CHECKOUT],
+  "catalog-ending": [ENDINGS],
+  "addr-zip": [ZIPS],
   "addr-lookup": [CHECKOUT],
 };
 

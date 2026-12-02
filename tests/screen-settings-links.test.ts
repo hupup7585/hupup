@@ -56,3 +56,13 @@ describe("Phone screens: phone-wide settings (Phone Line items 30 to 32)", () =>
     expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain("data-phone-wide-links");
   });
 });
+
+describe("Phone screens: settings links for Phone Line items 26 and 27", () => {
+  it("the email-ending and zip menus link their lists, and the anchors exist", () => {
+    expect(SCREEN_SETTINGS_LINKS["catalog-ending"][0].href).toBe("/admin/phone/settings#email-endings");
+    expect(SCREEN_SETTINGS_LINKS["addr-zip"][0].href).toBe("/admin/phone/settings#zip-menu");
+    const settings = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
+    expect(settings).toContain('id="email-endings"');
+    expect(settings).toContain('id="zip-menu"');
+  });
+});
