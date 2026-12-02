@@ -21,6 +21,7 @@ import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKe
 import Segmented from "@/components/Segmented";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { promptRecordingLink } from "@/lib/signed-link";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
   const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
+  // New plan 3B item 1d-e: each line's recording (file name and size) and a play button
+  const recFiles = new Map(
+    (await db
+      .select({ key: schema.voicePrompts.key, id: schema.promptRecordings.id, fileName: schema.promptRecordings.fileName, size: schema.promptRecordings.sizeBytes })
+      .from(schema.voicePrompts)
+      .innerJoin(schema.promptRecordings, eq(schema.promptRecordings.id, schema.voicePrompts.recordingId))).map((r) => [r.key, r]),
+  );
+  // New plan 3B item 4: a line used on several screens says so (changing its words or recording changes it on every one)
+  const usedOn = (ref: string) => Object.keys(SCREENS).filter((x) => SCREENS[x].lines.includes(ref));
   const info = (ref: string): Info => {
     if (ref === "star") return { name: "Shared: go back", text: PROMPTS.book_back.text };
     if (ref === "hours_lines") return { name: "The hours, read from the Hours page", text: "Built from Settings > Hours each call." };
@@ -88,6 +98,19 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{x.name} {recorded.has(l.ref) ? <span className="text-xs text-[#13895C]">(recorded)</span> : <span className="text-xs text-muted">(Google voice reads the text)</span>}</span>
               <span className="block text-sm text-muted">&ldquo;{x.text}&rdquo;</span>
+              {recFiles.get(l.ref) && (
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-line-recording>
+                  Recording: {recFiles.get(l.ref)!.fileName} ({Math.max(1, Math.round(recFiles.get(l.ref)!.size / 1024))} KB)
+                  <audio controls preload="none" src={promptRecordingLink(recFiles.get(l.ref)!.id)} className="h-8 max-w-[14rem]" aria-label={`Play: ${x.name}`} />
+                </span>
+              )}
+              {usedOn(l.ref).length > 1 && (
+                <span className="mt-1 block text-xs font-semibold text-navy" data-line-shared>
+                  Shared, used on {usedOn(l.ref).length} screens: changing its words or recording changes it on every one (
+                  {usedOn(l.ref).filter((x2) => x2 !== id).slice(0, 6).map((x2, j) => <span key={x2}>{j ? ", " : ""}<Link className="underline" href={`/admin/phone/screens/${encodeURIComponent(x2)}`}>{screenLabel(x2)}</Link></span>)}
+                  {usedOn(l.ref).length > 7 ? " and more" : ""}).
+                </span>
+              )}
             </span>
             <form action={toggleLineAction}><H /><input type="hidden" name="on" value={l.on ? "0" : "1"} /><button className={l.on ? "btn-ghost !py-1 text-sm" : "btn-dark !py-1 text-sm"}>{l.on ? "On: Turn Off" : "Off: Turn On"}</button></form>
             <form action={moveLineAction}><H /><input type="hidden" name="dir" value="up" /><button className="btn-ghost !py-1 text-sm" disabled={i === 0}>Up</button></form>
