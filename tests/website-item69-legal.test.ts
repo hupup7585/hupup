@@ -66,7 +66,7 @@ describe("the pages", () => {
     expect(text(el)).toContain("We never sell your information.");
     expect(text(el)).toContain("December 2, 2026");
     expect(text(el)).not.toContain("respects your privacy");
-    await saveSetting("legalSmsTermsText" as never, "## Texts\nReply STOP to stop." as never);
+    await saveSetting("legalSmsTermsText" as never, "## Texts\nMessage frequency varies. Message and data rates may apply. Reply HELP for help. Reply STOP to stop." as never);
     expect(text(await (await import("@/app/sms-terms/page")).default())).toContain("Reply STOP to stop.");
   });
 

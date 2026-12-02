@@ -20,13 +20,28 @@ export const LEGAL_TEXT_MAX = 40000;
 
 export type LegalBlock = { heading: string } | { paragraph: string };
 
+/**
+ * What the text message terms page must keep (audit Dec 2, 2026): the texting approval (A2P registration) checks the
+ * page for how to stop and get help, the message rates and how often messages come. Today's page has all of them.
+ */
+export const SMS_TERMS_MUST_KEEP: readonly { re: RegExp; words: string }[] = [
+  { re: /\bSTOP\b/, words: "STOP (in capitals)" },
+  { re: /\bHELP\b/, words: "HELP (in capitals)" },
+  { re: /data rates/i, words: "message and data rates" },
+  { re: /frequency/i, words: "message frequency" },
+];
+
 /** The check for a page's text (null = fine; empty = today's text). */
-export function checkLegalText(v: string): string | null {
+export function checkLegalText(v: string, page?: LegalPageKey): string | null {
   const t = v.replace(/\r/g, "").trim();
   if (!t) return null;
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs. Start a line with ## for a heading.";
   if (t.length > LEGAL_TEXT_MAX) return `Keep the page to ${LEGAL_TEXT_MAX} characters or fewer.`;
   if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
+  if (page === "smsTerms") {
+    const missing = SMS_TERMS_MUST_KEEP.filter((m) => !m.re.test(t)).map((m) => m.words);
+    if (missing.length) return `The texting approval needs this page to say: ${missing.join(", ")}. Please keep them in the text.`;
+  }
   return null;
 }
 
@@ -41,8 +56,8 @@ export function checkLegalDate(v: string): string | null {
 }
 
 /** The page's own text as headings and paragraphs, or null when none is published (today's text shows). */
-export function legalBlocks(v: unknown): LegalBlock[] | null {
-  if (typeof v !== "string" || !v.trim() || checkLegalText(v) !== null) return null;
+export function legalBlocks(v: unknown, page?: LegalPageKey): LegalBlock[] | null {
+  if (typeof v !== "string" || !v.trim() || checkLegalText(v, page) !== null) return null;
   const out: LegalBlock[] = [];
   for (const chunk of v.replace(/\r/g, "").split(/\n\s*\n/)) {
     const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -73,7 +88,7 @@ export async function legalOverride(page: LegalPageKey): Promise<{ blocks: Legal
     const { getSettings } = await import("@/lib/settings");
     const s = (await getSettings()) as Record<string, unknown>;
     const d = s[LEGAL_PAGES[page].dateKey];
-    return { blocks: legalBlocks(s[LEGAL_PAGES[page].textKey]), date: typeof d === "string" && d.trim() && checkLegalDate(d) === null ? d.trim() : null };
+    return { blocks: legalBlocks(s[LEGAL_PAGES[page].textKey], page), date: typeof d === "string" && d.trim() && checkLegalDate(d) === null ? d.trim() : null };
   } catch {
     return { blocks: null, date: null };
   }
@@ -106,7 +121,7 @@ export async function publishedTermsText(): Promise<{ text: string; version: str
   try {
     const s = (await getSettings()) as Record<string, unknown>;
     const v = s.legalTermsText;
-    if (typeof v === "string" && v.trim() && checkLegalText(v) === null) {
+    if (typeof v === "string" && v.trim() && checkLegalText(v, "terms") === null) {
       const { createHash } = await import("node:crypto");
       return { text: v.replace(/\r/g, "").trim(), version: `terms-owner-${createHash("sha256").update(v.trim()).digest("hex").slice(0, 12)}` };
     }
