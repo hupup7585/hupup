@@ -71,6 +71,16 @@ export const FEE_WHEN: FeeWhen[] = ["manual", "every_order", "dates"];
 export const FEE_WHEN_LABEL: Record<FeeWhen, string> = { manual: "Added by Staff on an Order", every_order: "Every Order", dates: "Bookings Between Two Dates" };
 export type AddedFee = { id: string; name: string; on: boolean; amountCents: number; when: FeeWhen; start: string; end: string; taxed: boolean; onPhone: boolean };
 export const FEE_PENDING = "Needs Claude to connect";
+/**
+ * Item 51, connected Dec 2, 2026 (Admin's 5a9e43ad): a fee "Added by Staff on an Order" that is on is listed under
+ * Added Fees in the order page's Add Service list (its name, amount and taxed choice); nothing is charged by itself.
+ * Every Order and Between Two Dates fees still wait as FEE_PENDING (new customer words and other screens).
+ */
+export const FEE_MANUAL_CONNECTED = "On the Order Page: Add Service";
+export function feeStatus(f: Pick<AddedFee, "when" | "on">): { connected: boolean; label: string } {
+  if (f.when === "manual") return { connected: true, label: f.on ? FEE_MANUAL_CONNECTED : `${FEE_MANUAL_CONNECTED} (Off)` };
+  return { connected: false, label: FEE_PENDING };
+}
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseFees(raw: unknown): AddedFee[] {
