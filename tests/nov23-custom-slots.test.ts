@@ -50,10 +50,19 @@ describe("Add a new slot", () => {
     await addCustomSlot({ name: "Temp", group: "Other", text: "Temp line.", lookup: "temp" }, [], null);
     expect((await deleteCustomSlot("custom:temp", null)).ok).toBe(true);
     expect((await deleteCustomSlot("zip:10950", null)).ok).toBe(false); // only slots added in Admin
+    // New plan 3F item 9 (Dec 2, 2026): never deleted; retired = kept as Not used, no longer playing or offered
+    const { retiredCustomSlots } = await import("@/lib/custom-slots");
+    expect((await customSlots()).some((s) => s.key === "custom:temp")).toBe(false);
+    expect((await retiredCustomSlots()).map((s) => s.key)).toContain("custom:temp");
+    await renameCustomSlot("unit:301", "Unit 301 again", null); // saving the list keeps the retired slot
+    expect((await retiredCustomSlots()).map((s) => s.key)).toContain("custom:temp");
+    expect((await addCustomSlot({ name: "Temp back", group: "Other", text: "Temp line.", lookup: "temp" }, [], null)).ok).toBe(true); // the key can be used again
+    expect((await customSlots()).find((s) => s.key === "custom:temp")?.label).toBe("Temp back");
+    expect((await retiredCustomSlots()).map((s) => s.key)).not.toContain("custom:temp");
     const { readFileSync } = await import("node:fs");
     const actions = readFileSync("src/app/admin/(app)/phone/prompts/slots/actions.ts", "utf8");
-    expect(actions).toContain('if (s.role !== "owner") return { ok: false, message: "Only the Owner can delete a slot." };');
-    expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/SlotRow.tsx", "utf8")).toContain("Are you sure you want to delete the slot");
+    expect(actions).toContain('if (s.role !== "owner") return { ok: false, message: "Only the Owner can retire a slot." };');
+    expect(readFileSync("src/app/admin/(app)/phone/prompts/slots/SlotRow.tsx", "utf8")).toContain("It stops playing and is kept as Not used, with its recordings.");
   });
 
   it("read-back for 10 D A Weider Boulevard, unit 301, Monroe New York, 10950: live recordings where there are some, Puck for the rest", async () => {

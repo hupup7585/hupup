@@ -15,3 +15,11 @@ describe("Phone screens lines", () => {
     expect(Object.keys(SCREENS).filter((x) => SCREENS[x].lines.includes("book_back")).length).toBeGreaterThan(5);
   });
 });
+
+describe("Recordings library: retired slots (3F item 9)", () => {
+  it("lists retired slots as Not Used", () => {
+    const lib = readFileSync("src/app/admin/(app)/phone/library/page.tsx", "utf8");
+    expect(lib).toContain("data-library-retired");
+    expect(lib).toContain("retiredCustomSlots()");
+  });
+});
