@@ -12,7 +12,7 @@ export async function alertOwner(subject: string, body: string, entity: { type: 
   await db.insert(schema.auditLog).values({ action: "ops.alert", entityType: entity.type, entityId: entity.id, after: { subject, body } }).catch(() => null);
   const to = config.adminEmail();
   if (!to) return false;
-  const r = await sendEmail(to, `Hup Up Attractions: ${subject}`, `${body}\n\nDetails are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => ({ sent: false }));
+  const r = await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("job_failed", to, `Hup Up Attractions: ${subject}`, `${body}\n\nDetails are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => ({ sent: false }));
   return r.sent;
 }
 

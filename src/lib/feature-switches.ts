@@ -3,6 +3,7 @@ import { JOIN_INVITE_ON } from "@/lib/join-invite";
 import { stripePhonePayMode } from "@/lib/phone-pay";
 import { CALL_OUT_LIVE_APPROVED, VM_ACCESS_LIVE_APPROVED } from "@/lib/vm-access";
 import { MESSAGE_DUAL_DATES } from "@/lib/dual-date";
+import { anyHebrew } from "@/lib/message-dates";
 import { PAY_DATES_LIVE } from "@/lib/ivr/flow";
 import { STT_LIVE_APPROVED } from "@/lib/speech-to-text";
 import { RECEIPT_APPROVED } from "@/lib/phone-receipt";
@@ -28,13 +29,13 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
   const yes = (k: string) => onOff(Boolean(settings[k]));
   const on = (v: unknown) => onOff(v !== false && v !== "false"); // a setting that is on unless turned off
   return [
-    { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON), waitsFor: "Abraham's OK (stays off)" },
+    { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON || settings.joinInviteOn === true), waitsFor: "The Owner's switch on Campaigns", settingKey: "joinInviteOn" },
     { id: "phone_promo_old", label: "Old three-step promo sign-up on the phone", state: mode(PHONE_PROMO_MODE), waitsFor: "Replaced by the paid-order question" },
     { id: "stripe_phone_pay", label: "Stripe card payment on the phone", state: mode(stripePhonePayMode(process.env, { phoneCardProvider: String(settings.phoneCardProvider ?? "sola") })), waitsFor: "Provider setup, a real test call and Abraham's OK for live" },
     { id: "live_refunds", label: "Live refunds", state: yes("liveRefundsOn"), waitsFor: "Provider setup, test results and Abraham's OK", settingKey: "liveRefundsOn" },
     { id: "vm_call_out", label: "Calling a customer back from the voicemail menu", state: onOff(CALL_OUT_LIVE_APPROVED), waitsFor: "Abraham's OK on the price" },
     { id: "vm_access", label: "Staff voicemail by phone", state: onOff(VM_ACCESS_LIVE_APPROVED), waitsFor: "Approved" },
-    { id: "hebrew_dates", label: "Hebrew dates in messages", state: onOff(MESSAGE_DUAL_DATES), waitsFor: "Abraham's OK (stays off)" },
+    { id: "hebrew_dates", label: "Hebrew dates in messages", state: onOff(MESSAGE_DUAL_DATES || anyHebrew(settings.messageDates)), waitsFor: "The Owner's choice per message on Messages and triggers > Dates", settingKey: "messageDates" },
     { id: "staff_promo", label: "Staff promo sign-up box", state: mode(String(settings.staffPromoMode ?? "owner_preview")), waitsFor: "Abraham's OK", settingKey: "staffPromoMode" },
     { id: "seasonal_join_confirm", label: "Seasonal offers: sign-up confirmation text", state: on(settings.seasonalJoinConfirmOn), waitsFor: "Approved Nov 27, 2026", settingKey: "seasonalJoinConfirmOn" },
     { id: "pay_dates", label: "After payment: the delivery and pickup dates line", state: onOff(PAY_DATES_LIVE), waitsFor: "Approved Nov 26, 2026" },

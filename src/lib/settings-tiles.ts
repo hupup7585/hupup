@@ -31,6 +31,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
       ["/admin/phone/menu-order", "Menu order"],
       ["/admin/phone/timing", "Phone timing"],
       ["/admin/phone/music", "Music"],
+      ["/admin/phone/offers", "Offers during the call"],
       ["/admin/phone/phonepay", "Sola PhonePay"],
     ],
   },

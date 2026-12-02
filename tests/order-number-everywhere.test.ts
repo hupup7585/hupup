@@ -22,8 +22,12 @@ describe("order number everywhere", () => {
     for (const f of ["src/app/admin/(app)/orders/actions.ts", "src/app/admin/(app)/pos/actions.ts"]) {
       const src = readFileSync(f, "utf8");
       expect(src, f).toMatch(/subject: `\$\{BUSINESS_NAME\} order #\$\{orderNumber\(/);
-      expect(src, f).toMatch(/body: `\$\{BUSINESS_NAME\} order #\$\{orderNumber\(/);
+      // New plan item 33 (Dec 2, 2026): the body is the Owner's words (Settings > Wording), filled with the order number
+      expect(src, f).toMatch(/word\("paylinktext\.(newBooking|orderPage)", \{ number: orderNumber\(/);
     }
+    const words = readFileSync("src/lib/customer-words.ts", "utf8");
+    expect(words).toContain('"Hup Up Attractions order #{number} for {date}: ${amount}. Pay securely within {minutes} minutes to confirm: {link}"');
+    expect(words).toContain('"Hup Up Attractions order #{number} for {date}: ${amount} due. Pay securely here: {link}"');
   });
   it("receipt text and email show it", () => {
     expect(fill(PROMPTS.msg_receipt_subject.text, { number: orderNumber(31) })).toContain("order #1031");

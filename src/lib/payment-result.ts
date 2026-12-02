@@ -4,7 +4,6 @@ import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { businessOrderEmail } from "@/lib/order-email";
-import { messageDate } from "@/lib/dual-date";
 
 /**
  * Paid or Declined on the order (Admin and the orders sheet), with the date and time and the card's last 4 only
@@ -53,9 +52,10 @@ export async function confirmationText(orderId: number): Promise<string | null> 
   const { messageText } = await import("@/lib/ivr/prompts");
   // Deep check 06:00 M17 (item 24's missed path, box 148): only the days actually booked, as the automatic text
   const days = payingDays(group.orders, group.primary);
+  const dateOf = await (await import("@/lib/message-dates")).dateFor("payment_received"); // new plan item 39
   const msg = days.length > 1
-    ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => messageDate(d.order.eventDate)).join(" and ") })
-    : await messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
+    ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => dateOf(d.order.eventDate)).join(" and ") })
+    : await messageText("msg_payment_received", { number: num, date: dateOf(days[0].order.eventDate), pickup: dateOf(days[0].order.pickupDate) });
   return withSummary(msg, num, days as never);
 }
 
@@ -82,10 +82,11 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   if (days.some((d) => d.order.status === "NEEDS_ATTENTION")) return;
   const num = orderNumber(orderId);
   const { messageText } = await import("@/lib/ivr/prompts");
+  const dateOf = await (await import("@/lib/message-dates")).dateFor("payment_received"); // new plan item 39
   const msg0 =
     days.length > 1
-      ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => messageDate(d.order.eventDate)).join(" and ") })
-      : await messageText("msg_payment_received", { number: num, date: messageDate(days[0].order.eventDate), pickup: messageDate(days[0].order.pickupDate) });
+      ? await messageText("msg_payment_received_days", { number: num, dates: days.map((d) => dateOf(d.order.eventDate)).join(" and ") })
+      : await messageText("msg_payment_received", { number: num, date: dateOf(days[0].order.eventDate), pickup: dateOf(days[0].order.pickupDate) });
   const msg = await withSummary(msg0, num, days as never);
   const { paidSummary, paidSummaryText, paidSummaryHtml } = await import("@/lib/paid-summary");
   const summary = paidSummary(num, days as never, (await (await import("@/lib/settings")).getSettings()) as never);
@@ -95,7 +96,8 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   if (textTo) await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id });
   if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) } });
   if (process.env.ADMIN_PHONE) {
-    await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${messageDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
+    const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
+    await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
   }
   // The business gets the full order details by email
   if (config.adminEmail()) {

@@ -13,6 +13,8 @@ import {
   addEntry,
   assertNoCardNumber,
   autoMatch,
+  bookMethod,
+  paidByNote,
   bookAudit,
   isoDate,
   nextRecurring,
@@ -71,6 +73,13 @@ function money(f: FormData, k: string, label = "amount") {
 }
 const optMoney = (f: FormData, k: string) => (s(f, k) ? (parseMoney(s(f, k)) ?? (() => { throw new BooksError(`Check the ${k} amount.`); })()) : 0);
 const date = (f: FormData, k: string, label = "date") => isoDate(s(f, k)) ?? (() => { throw new BooksError(`Enter the ${label}.`); })();
+/** Item 59 follow-up: the method chosen, as booked (General settings > Payment Methods; nothing set = as before). */
+async function chosenMethod(f: FormData, fallback: string, booking = false) {
+  const { parseMethods } = await import("@/lib/payment-methods");
+  const m = bookMethod(s(f, "method") || fallback, parseMethods((await getSettings()).paymentMethodList), booking);
+  if (!m) throw new BooksError("Choose how it was paid from the list.");
+  return m;
+}
 
 /** Any ledger entry: income (cash, check, Zelle, other), deposit, refund, cancellation fee, expense, processor fee, staff/contractor payment. */
 export async function addEntryAction(f: FormData) {
@@ -83,6 +92,7 @@ export async function addEntryAction(f: FormData) {
     const deliveryCents = optMoney(f, "delivery");
     if (taxCents + tipCents + deliveryCents > amountCents) throw new BooksError("Tax, tip and delivery can't add up to more than the amount.");
     const fileId = await saveFile(f, "file", userId);
+    const how = await chosenMethod(f, "");
     const row = await addEntry(
       {
         entryDate: date(f, "date"),
@@ -93,7 +103,7 @@ export async function addEntryAction(f: FormData) {
         tipCents,
         deliveryCents,
         rentalCents: kind === "income" && bookingId(f) ? amountCents - taxCents - tipCents - deliveryCents : 0,
-        method: s(f, "method") || null,
+        method: how.method || null,
         checkNo: s(f, "checkNo") || null,
         party: s(f, "party") || null,
         personName: s(f, "personName") || null,
@@ -104,7 +114,7 @@ export async function addEntryAction(f: FormData) {
         projectId: n(f, "projectId"),
         county: s(f, "county") || null,
         taxExempt: s(f, "taxExempt") === "on",
-        notes: s(f, "notes") || null,
+        notes: paidByNote(s(f, "notes") || null, how.name),
         fileId,
       },
       userId,
@@ -185,11 +195,13 @@ export async function payInvoiceAction(f: FormData) {
       const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, inv.orderId));
       if (o) {
         const cents = money(f, "amount");
-        const method = s(f, "method") || "check";
+        const how = await chosenMethod(f, "check", true);
         const ref = `invoice-${inv.id}-${Date.now().toString(36)}`; // never a long run of digits (the card-number guard)
         // Deep check Nov 30 03:00 Z2: "Record payment" pressed twice recorded the booking's payment twice (each click its
         // own ref). The same locked 15-second claim as Record payment on the order page (M54), shared with it.
-        const payMethod = ["cash", "check", "sola", "other", "zelle"].includes(method) ? method : "other";
+        // Item 59 follow-up: as "Record a payment" on the order page (General settings > Payment Methods); a books
+        // method that page does not have (card, Stripe, bank) is "other", as before
+        const payMethod = how.method;
         // Deep check Nov 30 11:58 B13: the form is checked before the claim, and a refused save lets the claim go, so a
         // corrected retry is never told "pressed twice" (as claimOnce does for the other invoices)
         const bookDate = date(f, "date");
@@ -203,13 +215,13 @@ export async function payInvoiceAction(f: FormData) {
         if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
         const { markPaid } = await import("@/lib/orders");
         try {
-          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: s(f, "notes") || null } });
+          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name) } });
         } catch (e) {
           await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed)).catch(() => undefined);
           throw e;
         }
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
-        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method, invoiceId: inv.id } });
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}) } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
       }
     }
@@ -224,6 +236,7 @@ export async function payInvoiceAction(f: FormData) {
       taxCents = Math.min(left, Math.round((inv.taxCents * Math.min(paid, inv.amountCents)) / inv.amountCents));
     }
     // Deep check Nov 30 06:00 A4: Save pressed twice recorded the payment twice (Z2 covered invoices from a booking only)
+    const how = await chosenMethod(f, "check");
     const row = await claimOnce(`invoice-pay:${inv.id}`, { cents: String(paid), method: s(f, "method") || "check" }, userId, () => addEntry(
       {
         entryDate: date(f, "date"),
@@ -231,13 +244,13 @@ export async function payInvoiceAction(f: FormData) {
         category: "Invoices",
         amountCents: paid,
         taxCents,
-        method: s(f, "method") || "check",
+        method: how.method,
         checkNo: s(f, "checkNo") || null,
         party: inv.customerName,
         invoiceId: inv.id,
         orderId: inv.orderId,
         taxExempt: inv.taxExempt,
-        notes: s(f, "notes") || null,
+        notes: paidByNote(s(f, "notes") || null, how.name),
       },
       userId,
     ));

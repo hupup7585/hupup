@@ -438,7 +438,7 @@ async function emailBlocked(phone: string, why: string) {
   if (!(await (await import("@/lib/phonepay-safety")).failEmailOnNow("blocked"))) return; // item 61
   const { sendEmail } = await import("@/lib/notify");
   const { formatPhone } = await import("@/lib/phone");
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_blocked", 
     to,
     `Hup Up Attractions: card payment by phone blocked for ${formatPhone(phone)}`,
     `${formatPhone(phone)} had ${why}. Card payment by phone is now blocked for this number; the caller is offered the payment link instead.\n\nThe secretary can unlock it here: ${config.baseUrl()}/admin/phone/card-blocks`,
@@ -463,7 +463,7 @@ export async function blockIfTooManyDeclines(phone: string | null | undefined, l
   if (to && (await (await import("@/lib/phonepay-safety")).failEmailOnNow("blocked"))) {
     const { sendEmail } = await import("@/lib/notify");
     const { formatPhone } = await import("@/lib/phone");
-    await sendEmail(
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_blocked", 
       to,
       `Hup Up Attractions: card payment by phone blocked for ${formatPhone(phone)}`,
       `${formatPhone(phone)} had ${n} card payments by phone that did not go through in the last ${hours} hours (${orderLabel}). Card payment by phone is now blocked for this number; the caller is offered the payment link instead.\n\nTo unlock it: ${config.baseUrl()}/admin/phone/card-blocks`,

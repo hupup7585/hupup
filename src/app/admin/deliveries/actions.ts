@@ -16,10 +16,15 @@ import { recordStage, type Stage } from "@/lib/delivery-stages";
 export type DeliveryResult = { ok: boolean; message: string };
 
 /** Delivery, Owner and Secretary. Template texts only: the body always comes from the approved list, never the browser. */
-export async function sendTemplateAction(orderId: number, key: TemplateKey): Promise<DeliveryResult> {
+export async function sendTemplateAction(orderId: number, key: TemplateKey | string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   // Deep check Nov 29 S37 + S36: only a key of the approved list itself (never "constructor" and the like), and a real id
-  const t = Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key] : undefined;
+  // New plan item 33 (Dec 2, 2026): or one of the Owner's own driver texts (approved words only); a text turned off on
+  // Messages and triggers > Templates is not sent
+  const { builtinDriverOn, customDriverText } = await import("@/lib/message-templates");
+  const builtin = typeof key === "string" && Object.hasOwn(DELIVERY_TEMPLATES, key) ? DELIVERY_TEMPLATES[key as TemplateKey] : undefined;
+  const custom = !builtin && typeof key === "string" && key.startsWith("custom.") ? await customDriverText(key) : null;
+  const t = builtin && (await builtinDriverOn(key as TemplateKey)) ? builtin : custom;
   if (!t) return { ok: false, message: "Choose an approved message." };
   if (!isDbId(orderId)) return { ok: false, message: "No customer phone on this order." };
   const full = await getOrderWithItems(orderId);
@@ -36,12 +41,12 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey): Pro
     phone: textTo,
     email: full.customer.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
-    body: await deliveryTextBody(key), // the Owner's words (Settings > Wording, Delivery texts to customers)
+    body: custom ? custom.text : await deliveryTextBody(key as TemplateKey), // the Owner's words (Settings > Wording, Delivery texts to customers)
     mediaUrls: photo ? [deliveryPhotoLink(photo.id)] : [],
     orderId,
     customerId: full.customer.id,
     userId: staff.userId,
-    event: `delivery_${key}`,
+    event: custom ? "delivery_custom" : `delivery_${key}`,
   });
   return { ok: r.texted || r.emailed, message: r.texted ? `Sent: ${t.label}${photo ? " (with the photo)" : ""}` : r.message };
 }

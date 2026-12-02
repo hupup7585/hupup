@@ -71,3 +71,56 @@ export async function saveJoinInviteAction(form: FormData) {
   revalidatePath("/admin/campaigns");
   back("JOIN invite text saved.");
 }
+
+/** New plan item 36 (Dec 2, 2026): the JOIN invitation switch (Owner only, logged with the value before). */
+export async function saveJoinInviteOnAction(form: FormData) {
+  const s = await requireOwner();
+  const on = form.get("joinInviteOn") === "on";
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("joinInviteOn", on, s.userId, "Switched on Campaigns");
+  revalidatePath("/admin/campaigns");
+  back(on ? "JOIN invitation is on: customers who get order texts and are not on promotions are invited once, in the sending hours." : "JOIN invitation is off.");
+}
+
+const PROMO_RULES = ["promosPerYear", "promoStartHour", "promoEndHour"];
+/** New plan item 36: the yearly limit (never above the SMS Terms) and the sending hours (never wider than 8 AM - 9 PM). */
+export async function savePromoRuleAction(form: FormData) {
+  const s = await requireOwner();
+  const key = String(form.get("key") ?? "");
+  let msg = "Saved. It counts from the next promotional text.";
+  let err = false;
+  try {
+    if (!PROMO_RULES.includes(key)) throw new Error("Unknown setting.");
+    const { publishNow } = await import("@/lib/setting-publish");
+    await publishNow(key, String(form.get("value") ?? "").trim(), s.userId, "Changed on Campaigns");
+    // the other hour must still leave a window (start before end)
+    const { getSettings } = await import("@/lib/settings");
+    const st = await getSettings();
+    if (Number(st.promoStartHour) >= Number(st.promoEndHour)) {
+      const { undoNow } = await import("@/lib/setting-publish");
+      await undoNow(key, s.userId);
+      throw new Error("The earliest hour must be before the stop hour. Nothing changed.");
+    }
+    (await import("@/lib/sms")).refreshSmsCalendar(true);
+  } catch (e) {
+    msg = (e as Error).message ? `Not saved: ${(e as Error).message}` : "Not saved.";
+    err = true;
+  }
+  revalidatePath("/admin/campaigns");
+  back(msg, err);
+}
+export async function undoPromoRuleAction(form: FormData) {
+  const s = await requireOwner();
+  const key = String(form.get("key") ?? "");
+  let msg = "The value from before the last change is back.";
+  let err = false;
+  try {
+    if (!PROMO_RULES.includes(key)) throw new Error("Unknown setting.");
+    await (await import("@/lib/setting-publish")).undoNow(key, s.userId);
+  } catch (e) {
+    msg = `Not saved: ${(e as Error).message}`;
+    err = true;
+  }
+  revalidatePath("/admin/campaigns");
+  back(msg, err);
+}

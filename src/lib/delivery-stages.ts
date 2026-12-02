@@ -60,7 +60,7 @@ export async function recordStage(orderId: number, stop: Stop, stage: Stage, use
     const { orderNumber } = await import("@/lib/orders");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
     if (to)
-      await sendEmail(
+      await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("delivery_problem", 
         to,
         `Hup Up Attractions: problem on the ${stop} for order #${orderNumber(orderId)}`,
         `${who ?? "A driver"} reported a problem on the ${stop} for order #${orderNumber(orderId)}${o?.deliveryAddress ? ` (${o.deliveryAddress})` : ""}:\n\n${clean}\n\n${config.baseUrl()}${orderPath(orderId)}`,
