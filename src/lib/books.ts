@@ -243,6 +243,9 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
 export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } = {}) {
   try {
     if (cents <= 0) return;
+    // Books audit Dec 2, 2026: the Owner's added towns are read before the transaction (a read outside it, while it holds
+    // the connection, would wait for it)
+    const extraTowns = await ownerCountyTowns();
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
     // check (read, then insert) and booked the income twice. The check and the insert now run as one step per order.
     await db.transaction(async (db) => {
@@ -310,7 +313,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
         orderId,
         ref: ref ?? null,
-        county: countyFor(o.deliveryAddress, await ownerCountyTowns()),
+        county: countyFor(o.deliveryAddress, extraTowns),
         taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0), // tax exempt order (Nov 29, 2026)
         source: "auto",
         // deep check Nov 29 T7: a payment recorded on the booking's invoice keeps the invoice, check number and note

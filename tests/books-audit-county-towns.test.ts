@@ -50,6 +50,19 @@ describe("finding the county", () => {
   });
 });
 
+describe("a new booking payment", () => {
+  it("gets the added town's county", async () => {
+    const { recordBookingPayment } = await import("@/lib/books");
+    const { eq } = await import("drizzle-orm");
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-05-02", pickupDate: "2027-05-03", subtotalCents: 10000, deliveryFeeCents: 0, taxCents: 0, totalCents: 10000, deliveryAddress: "9 Elm St, Hillcrest NY" } as never).returning();
+    await saveSetting("booksCountyTowns", "Rockland: Hillcrest");
+    await recordBookingPayment(o.id, 10000, "cash", "county-test-1", "2027-05-02");
+    const [e] = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, o.id));
+    expect(e.county).toBe("Rockland");
+    await saveSetting("booksCountyTowns", "");
+  });
+});
+
 describe("in Admin", () => {
   it("Bookkeeping, Settings saves it (Owner only, undo), and refuses text it can't read", async () => {
     const { saveBooksNumbersAction } = await import("@/app/admin/(app)/bookkeeping/books-numbers-actions");
