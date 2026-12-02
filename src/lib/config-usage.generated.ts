@@ -1089,6 +1089,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/offers/page.tsx",
   "lib/phone-offers.ts"
  ],
+ "phoneOfferOceanItems": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
  "phonePayHoldLineOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",

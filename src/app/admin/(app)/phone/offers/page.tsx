@@ -6,6 +6,7 @@ import Segmented from "@/components/Segmented";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { LASER_SETS_MAX, LASER_SETS_MIN, NEAREST_MAX, NEAREST_MIN, OFFER_SWITCHES, phoneOffers } from "@/lib/phone-offers";
 import { saveOffersAction, undoOffersAction } from "./actions";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Offers During the Call · Hup Up Attractions", robots: { index: false } };
@@ -20,6 +21,7 @@ export default async function PhoneOffersPage({ searchParams }: { searchParams?:
   const msg = trustedMsg(sp.m, sp.ms);
   const s = (await getSettings()) as Record<string, unknown>;
   const o = phoneOffers(s);
+  const balloons = await balloonCategoryProducts().catch(() => []);
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Offers During the Call</h1>
@@ -47,6 +49,21 @@ export default async function PhoneOffersPage({ searchParams }: { searchParams?:
             <option value="every">After Every Jumping Balloon</option>
           </select>
         </label>
+        {balloons.length > 0 && (
+          <fieldset className="block" data-ocean-items>
+            <legend className="label">Jumping Balloons That Lead to the Ocean Balls Offer</legend>
+            <input type="hidden" name="oceanItemsShown" value="1" />
+            <div className="grid gap-1 sm:grid-cols-2">
+              {balloons.map((b) => (
+                <label key={b.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="phoneOfferOceanItems" value={b.id} defaultChecked={!o.oceanItems || o.oceanItems.includes(b.id)} />
+                  {b.name}
+                </label>
+              ))}
+            </div>
+            <span className="mt-1 block text-xs text-muted">Default: all checked (every jumping balloon). An unchecked balloon is added without the offer.</span>
+          </fieldset>
+        )}
         <label className="block">
           <span className="label">Most Laser Sets on One Booking</span>
           <input name="phoneOfferLaserMaxSets" type="number" min={LASER_SETS_MIN} max={LASER_SETS_MAX} defaultValue={o.laserMaxSets} className="input w-28" />
