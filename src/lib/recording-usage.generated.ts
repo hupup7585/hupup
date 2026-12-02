@@ -2,6 +2,7 @@
 export const RECORDING_USAGE: Record<string, string[]> = {
  "added": [
   "app/admin/(app)/settings/fees-actions.ts",
+  "app/admin/(app)/settings/payment-methods-actions.ts",
   "lib/books.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"

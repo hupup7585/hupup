@@ -8,6 +8,7 @@ import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
 import FeesTaxSection from "./FeesTaxSection";
+import PaymentMethodsSection from "./PaymentMethodsSection";
 import { trustedMsg } from "@/lib/url-message";
 import EmailSignatureForm from "./EmailSignatureForm";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
@@ -73,6 +74,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
         <SalesTaxForm initial={settings.salesTaxPercent} />
       </section>
       <FeesTaxSection message={feesMsg} />
+      <PaymentMethodsSection />
       <p className="text-sm text-muted">
         Other settings now live with their topic: <a className="underline" href="/admin/phone/settings">Phone Settings</a>, <a className="underline" href="/admin/delivery-settings">Delivery Settings</a> and{" "}
         <a className="underline" href="/admin/holidays">Business Hours &amp; Holidays</a>.
