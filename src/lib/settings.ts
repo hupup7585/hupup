@@ -50,6 +50,7 @@ export const SETTING_DEFAULTS = {
   /** Item 72 (Abraham, Dec 2, 2026): Bookkeeping numbers (src/lib/books-settings.ts). Empty = today's. */
   /** Item 71 (Abraham, Dec 2, 2026): reports made on the Reports page (src/lib/custom-reports.ts) */
   customReports: "[]",
+  customBookReports: "[]",
   booksAgingDays: "",
   booksBankMatchDays: "5",
   books1099Cents: "",

@@ -15,7 +15,11 @@ const newReportId = (name: string, taken: string[]) => {
 type Base = { id: string; title: string; columns: string[] };
 
 /** Item 71 (new plan, Abraham, Dec 2, 2026): add, edit, remove, reorder and turn off the Owner's reports. Owner only. */
-export default function CustomReportsEditor({ initial, bases, statuses, roleNames }: { initial: CustomReport[]; bases: Base[]; statuses: { id: string; name: string }[]; roleNames: Record<string, string> }) {
+/**
+ * `books` (item 71, Bookkeeping part): the same list on Bookkeeping > Reports, with its own save and undo; no status
+ * filter, and who may download follows Bookkeeping access.
+ */
+export default function CustomReportsEditor({ initial, bases, statuses, roleNames, books }: { initial: CustomReport[]; bases: Base[]; statuses: { id: string; name: string }[]; roleNames: Record<string, string>; books?: { save: (l: CustomReport[]) => Promise<ReportsResult>; undo: () => Promise<ReportsResult> } }) {
   const [list, setList] = useState<CustomReport[]>(initial);
   const [msg, setMsg] = useState<ReportsResult | null>(null);
   const [pending, start] = useTransition();
@@ -51,7 +55,7 @@ export default function CustomReportsEditor({ initial, bases, statuses, roleName
                   {bases.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
                 </select>
               </label>
-              {(r.base === "bookings" || r.base === "payments") && (
+              {!books && (r.base === "bookings" || r.base === "payments") && (
                 <label className="block">
                   <span className="label">Status</span>
                   <select className="input" value={r.status} onChange={(e) => set(i, { status: e.target.value })}>
@@ -82,8 +86,8 @@ export default function CustomReportsEditor({ initial, bases, statuses, roleName
               )}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-              <span>Who May Download It: {roleNames.owner} always</span>
-              {(["secretary", "delivery"] as const).map((role) => (
+              <span>Who May Download It: {books ? "whoever may use Bookkeeping" : `${roleNames.owner} always`}</span>
+              {!books && (["secretary", "delivery"] as const).map((role) => (
                 <label key={role} className="flex items-center gap-1">
                   <input type="checkbox" checked={r.roles.includes(role)} onChange={(e) => set(i, { roles: e.target.checked ? [...r.roles, role] : r.roles.filter((x) => x !== role) })} /> {roleNames[role]}
                 </label>
@@ -102,8 +106,8 @@ export default function CustomReportsEditor({ initial, bases, statuses, roleName
       })}
       <button type="button" className="btn-ghost" onClick={() => setList((l) => [...l, { id: newReportId(`report ${l.length + 1}`, l.map((x) => x.id)), name: "", base: bases[0].id, columns: [...bases[0].columns], status: "", roles: ["owner"], on: true }])}>Add a Report</button>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => saveCustomReportsAction(list))}>{pending ? "Saving..." : "Save the Reports"}</button>
-        <button type="button" className="text-sm font-bold underline" disabled={pending} onClick={() => run(() => undoCustomReportsAction())} data-undo-reports>Undo the Last Change</button>
+        <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => (books ? books.save(list) : saveCustomReportsAction(list)))}>{pending ? "Saving..." : "Save the Reports"}</button>
+        <button type="button" className="text-sm font-bold underline" disabled={pending} onClick={() => run(() => (books ? books.undo() : undoCustomReportsAction()))} data-undo-reports>Undo the Last Change</button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral"}`}>{msg.message}</span>}
       </div>
     </div>

@@ -39,6 +39,8 @@ import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
 import { agingBuckets, agingDays, bankMatchDays, law1099Cents, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
+import CustomReportsEditor from "../reports/CustomReportsEditor";
+import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
 
@@ -749,6 +751,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           </Field>
         }
       />
+      {/* item 71, Bookkeeping part (Dec 2, 2026): the Owner's own reports */}
+      <OwnBookReports from={from} to={to} group={group} />
       <Card title="Download" note="Excel and CSV for every report; QuickBooks Online (bank-transactions CSV) and QuickBooks Desktop (IIF) for all entries; printable pages to save as PDF.">
         <Table
           head={["Report", "Excel", "CSV (Spreadsheet)", "Print or Save as PDF"]}
@@ -921,6 +925,40 @@ async function BooksNumbersCard() {
         law1099={(law1099Cents(year) / 100).toLocaleString()}
       />
       <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax periods (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov, due the 20th) are set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
+    </Card>
+  );
+}
+
+/** Item 71, Bookkeeping part (new plan, Abraham, Dec 2, 2026): the Owner's own bookkeeping reports. */
+async function OwnBookReports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
+  const me = await (await import("@/lib/auth")).currentStaff();
+  const { bookReportBases, customBookReports } = await import("@/lib/custom-book-reports");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const mine = customBookReports(st);
+  const q = (id: string, f = "xlsx") => `/api/admin/books/export?report=custom-${id}&from=${from}&to=${to}&group=${group}&format=${f}`;
+  const shown = mine.filter((r) => r.on);
+  return (
+    <Card title="Your Own Reports" note="Start from a report below and choose its columns and their order. The reports below stay as they are.">
+      {shown.length > 0 && (
+        <ul className="mb-4 divide-y divide-line" data-own-book-reports>
+          {shown.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+              <b className="min-w-[12rem]">{r.name}</b>
+              <a className="text-navy underline" href={q(r.id)}>Excel</a>
+              <a className="text-navy underline" href={q(r.id, "csv")}>CSV</a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {me?.role === "owner" && (
+        <CustomReportsEditor
+          initial={mine.map((r) => ({ ...r, status: "", roles: ["owner"] }))}
+          bases={await bookReportBases(todayISO())}
+          statuses={[]}
+          roleNames={{}}
+          books={{ save: saveCustomBookReportsAction as never, undo: undoCustomBookReportsAction }}
+        />
+      )}
     </Card>
   );
 }

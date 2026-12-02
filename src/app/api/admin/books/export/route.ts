@@ -16,7 +16,9 @@ export async function GET(req: Request) {
   if (!s || !(await canUseBooks(s))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);
   const report = (u.searchParams.get("report") ?? "ledger") as BookReport;
-  if (!BOOK_REPORTS.includes(report)) return new Response("Unknown report", { status: 400 });
+  // item 71 (Dec 2, 2026): the Owner's own bookkeeping reports ("custom-<id>"), Excel or CSV
+  const own = report.startsWith("custom-") ? (await import("@/lib/custom-book-reports")).customBookReports((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).find((r) => r.on && `custom-${r.id}` === report) : undefined;
+  if (!BOOK_REPORTS.includes(report) && !own) return new Response("Unknown report", { status: 400 });
   await (await import("@/lib/export-audit")).logExport(s.userId, `books:${report}`, Object.fromEntries(new URL(req.url).searchParams)); // D23
   // Deep check A15 (Nov 27, 2026): today in New York (on Dec 31 evening the year was already the next one)
   const today = todayISO();
@@ -26,6 +28,7 @@ export async function GET(req: Request) {
   const format = u.searchParams.get("format") ?? "xlsx";
   const name = `hup-up-${report}-${from}-to-${to}`;
   await bookAudit(s.userId, "export", "report", report, { from, to, format });
+  if (own && (format === "qbo" || format === "iif")) return new Response("Your own reports download as Excel or CSV.", { status: 400 });
   if (format === "qbo") {
     const body = quickbooksCsv(await entriesBetween(from, to)).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-online.csv"`, "Cache-Control": "no-store" } });
@@ -33,7 +36,7 @@ export async function GET(req: Request) {
   if (format === "iif") {
     return new Response(quickbooksIif(await entriesBetween(from, to)), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
   }
-  const sheets = await buildBookReport(report, from, to, group);
+  const sheets = own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group);
   if (format === "csv") {
     const body = sheets.map((sh) => [sh.header, ...sh.rows].map((r) => r.map(csvCell).join(",")).join("\n")).join("\n\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" } });

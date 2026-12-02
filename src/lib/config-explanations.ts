@@ -420,6 +420,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Reports page and the Excel or CSV downloads.",
     ifChanged: "The Reports page lists the reports at once; a report turned off cannot be downloaded.",
   },
+  customBookReports: {
+    what: "Bookkeeping reports the Owner made on Bookkeeping, Reports: each starts from a built-in bookkeeping report, with chosen columns in a chosen order.",
+    where: "Staff only: Bookkeeping, Reports, and the Excel or CSV downloads. Whoever may use Bookkeeping may download them.",
+    ifChanged: "The list shows at once; a report turned off cannot be downloaded.",
+  },
   booksAgingDays: {
     what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
     where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
