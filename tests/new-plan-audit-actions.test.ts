@@ -105,6 +105,12 @@ describe("item 57: delivery zones", () => {
     expect(await call(() => undoZoneAction())).toContain("read again from that map");
     expect((await getSettings()).deliveryMapUrl).toBe("");
     expect(seen.at(-1)).not.toContain("newmap1");
+    // the same check on every page that saves the link (All Settings publishes through the same step)
+    const { publishNow } = await import("@/lib/setting-publish");
+    vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+    await expect(publishNow("deliveryMapUrl", url, null, "All settings")).rejects.toThrow(/The map link was not changed/);
+    clearSettingsCache();
+    expect((await getSettings()).deliveryMapUrl).toBe("");
     vi.unstubAllGlobals();
   });
   it("map link, line and counties: checked, saved, undone", async () => {

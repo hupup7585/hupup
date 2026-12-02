@@ -85,6 +85,12 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
+  // audit (Dec 2, 2026): the delivery zones come from the map, so a new map link (from any page, Undo included) is
+  // read first and its zones are used at once; a map that cannot be read leaves the link as it was
+  if (waiting && key === "deliveryMapUrl" && waiting.status === "draft") {
+    const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
+    if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
+  }
   return inTx(async (tx) => {
     const [draft] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key))).for("update");
     if (!draft || draft.status !== "draft") throw new ConfigError("This draft is no longer waiting (it was published, discarded or replaced). Nothing changed. Review the page again.");
