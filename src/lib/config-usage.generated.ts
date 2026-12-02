@@ -141,6 +141,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/books/export/route.ts",
   "lib/custom-book-reports.ts"
  ],
+ "depositWordsDraft": [
+  "lib/draft-words.ts"
+ ],
+ "depositWords": [
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWordsDraft": [
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWords": [
+  "lib/draft-words.ts"
+ ],
  "booksAgingDays": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "lib/books-settings.ts"

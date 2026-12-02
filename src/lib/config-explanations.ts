@@ -420,6 +420,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Reports page and the Excel or CSV downloads.",
     ifChanged: "The Reports page lists the reports at once; a report turned off cannot be downloaded.",
   },
+  depositWordsDraft: {
+    what: "The Owner's draft of the words customers read about a deposit and the balance due. Customers never see a draft.",
+    where: "Staff only: Settings, Deposit.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the deposit is connected.",
+  },
+  depositWords: {
+    what: "The approved deposit words (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: the payment page and the receipt, once the deposit is connected. Set in Settings, Deposit.",
+    ifChanged: "Once the deposit is connected, customers read the new words.",
+  },
+  orderPrefixWordsDraft: {
+    what: "The Owner's draft of how customers see the order number with its prefix. Customers never see a draft.",
+    where: "Staff only: Settings, Order Number.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the prefix is connected.",
+  },
+  orderPrefixWords: {
+    what: "The approved words for how customers see the order number (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: texts, emails, the payment page and receipts, once the prefix is connected. Set in Settings, Order Number.",
+    ifChanged: "Once the prefix is connected, customers see the order number this way.",
+  },
   customBookReports: {
     what: "Bookkeeping reports the Owner made on Bookkeeping, Reports: each starts from a built-in bookkeeping report, with chosen columns in a chosen order.",
     where: "Staff only: Bookkeeping, Reports, and the Excel or CSV downloads. Whoever may use Bookkeeping may download them.",

@@ -52,6 +52,11 @@ export const SETTING_DEFAULTS = {
   /** Item 71 (Abraham, Dec 2, 2026): reports made on the Reports page (src/lib/custom-reports.ts) */
   customReports: "[]",
   customBookReports: "[]",
+  /** Draft customer words waiting for Abraham's OK, and the approved copy (src/lib/draft-words.ts). Empty to start. */
+  depositWordsDraft: "",
+  depositWords: "",
+  orderPrefixWordsDraft: "",
+  orderPrefixWords: "",
   booksAgingDays: "",
   booksBankMatchDays: "5",
   books1099Cents: "",
