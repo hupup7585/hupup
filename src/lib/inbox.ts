@@ -470,7 +470,10 @@ export function fullEmailTexts(e: { id: number; fromName: string | null; fromAdd
  * the newest email. Any other number is ignored here (handled as a normal incoming text).
  */
 export async function handleMoreRequest(from: string, text: string): Promise<boolean> {
-  if (from !== INFO_ALERT_PHONE) return false;
+  // New plan item 37 (Dec 2, 2026): the number set on Messages and triggers > Owner alerts ((845) 777-7585 to start)
+  const { infoTextPhone } = await import("@/lib/owner-alert-routes");
+  const INFO_PHONE = await infoTextPhone();
+  if (from !== INFO_PHONE) return false;
   const m = /^\s*more\s*(\d+)?\s*[.!]?\s*$/i.exec(text);
   if (!m) return false;
   const { sendSms } = await import("@/lib/notify");
@@ -478,16 +481,19 @@ export async function handleMoreRequest(from: string, text: string): Promise<boo
     ? await db.select().from(schema.inboxEmails).where(eq(schema.inboxEmails.id, Number(m[1]))).limit(1)
     : await db.select().from(schema.inboxEmails).orderBy(desc(schema.inboxEmails.receivedAt)).limit(1);
   if (!e) {
-    await sendSms(INFO_ALERT_PHONE, `No email ${m[1] ?? ""} was found in the Admin inbox.`.replace("  ", " "), { kind: "system", event: "info_email_alert" });
+    await sendSms(INFO_PHONE, `No email ${m[1] ?? ""} was found in the Admin inbox.`.replace("  ", " "), { kind: "system", event: "info_email_alert" });
     return true;
   }
-  for (const part of fullEmailTexts(e)) await sendSms(INFO_ALERT_PHONE, part, { kind: "system", event: "info_email_alert" });
+  for (const part of fullEmailTexts(e)) await sendSms(INFO_PHONE, part, { kind: "system", event: "info_email_alert" });
   return true;
 }
 
 async function textOwnerAboutEmail(e: { id?: number; fromName: string | null; fromAddress: string; subject: string | null; textBody: string | null }) {
   const { sendSms } = await import("@/lib/notify");
-  await sendSms(INFO_ALERT_PHONE, infoEmailText(e), { kind: "system", event: "info_email_alert" });
+  // New plan item 37 (Dec 2, 2026): on or off, and the number, on Messages and triggers > Owner alerts
+  const { infoTextPhone, loadAlerts, routeOf } = await import("@/lib/owner-alert-routes");
+  if (!routeOf(await loadAlerts(), "info_email_text").on) return;
+  await sendSms(await infoTextPhone(), infoEmailText(e), { kind: "system", event: "info_email_alert" });
 }
 
 /** A sent email (booking, payment, catalog, alerts...) kept under Sent in the Admin inbox, with its files. */

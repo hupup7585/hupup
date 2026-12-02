@@ -75,3 +75,19 @@ describe("item 61: card by phone safety", () => {
     expect(actions).toContain('pageSaveTag("Card by phone safety")');
   });
 });
+
+describe("payments audit: the minutes with no result from Sola are editable (3 as before)", () => {
+  it("the watcher uses the Admin minutes", async () => {
+    const { solaNoResultMs, watchDecision, SOLA_NO_RESULT_MS } = await import("@/lib/phonepay-watch");
+    expect(solaNoResultMs({})).toBe(SOLA_NO_RESULT_MS);
+    expect(solaNoResultMs({ phonePaySolaNoResultMinutes: "3" })).toBe(180_000);
+    expect(solaNoResultMs({ phonePaySolaNoResultMinutes: "5" })).toBe(300_000);
+    expect(solaNoResultMs({ phonePaySolaNoResultMinutes: "0" })).toBe(SOLA_NO_RESULT_MS);
+    const a = { startedAt: new Date(now.getTime() - 4 * 60_000), endedAt: null, amountCents: 100, result: null };
+    expect(watchDecision(a, [], now)).toBe("silence");
+    expect(watchDecision(a, [], now, new Set(), false, 300_000)).toBe("wait");
+    const src = readFileSync("src/lib/phonepay-watch.ts", "utf8");
+    expect(src).toContain("const silenceMs = solaNoResultMs(settings as never);");
+    expect(src).toContain("await sameAmountElsewhere(a), silenceMs); // HS1");
+  });
+});

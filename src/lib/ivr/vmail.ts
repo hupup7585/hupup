@@ -148,7 +148,7 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
     await logAction({ boxId: box.id, userId: box.ownerUserId, action: NO_PIN_ACTION, detail: callerNumber(ctx), callSid: ctx.callSid });
     const { config } = await import("@/lib/config");
     if (config.adminEmail() && !recent)
-      await sendEmail(config.adminEmail(), `${BUSINESS_NAME}: voicemail sign-in refused, no password set`, `Someone tried to sign in to voicemail box ${box.boxNumber ?? box.id} (${box.name}) by phone from ${callerNumber(ctx) ?? "a withheld number"}. There is no default password any more: the box opens by phone only once a password is set in Admin > Voicemail.`).catch(() => null);
+      await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("locked", config.adminEmail(), `${BUSINESS_NAME}: voicemail sign-in refused, no password set`, `Someone tried to sign in to voicemail box ${box.boxNumber ?? box.id} (${box.name}) by phone from ${callerNumber(ctx) ?? "a withheld number"}. There is no default password any more: the box opens by phone only once a password is set in Admin > Voicemail.`).catch(() => null);
     h.sp(vr, ctx, "vma_locked");
     vr.hangup();
     return vr;

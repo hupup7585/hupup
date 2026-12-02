@@ -124,7 +124,7 @@ export async function flagIfPaidAfterCutoff(dayIds: number[], cents: number, fie
       await db.insert(schema.auditLog).values({ action: "order.paid_after_cutoff_email", entityType: "order", entityId: String(flag[0].id), after: { held: true, sendAt: eastern(sendAt), at: eastern(now) } });
     } else {
       const { sendEmail } = await import("@/lib/notify");
-      await sendEmail(to, subject, body).catch(() => null);
+      await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("late_payment", to, subject, body).catch(() => null);
       await db.insert(schema.auditLog).values({ action: "order.paid_after_cutoff_email", entityType: "order", entityId: String(flag[0].id), after: { held: false, at: eastern(now) } });
     }
   }

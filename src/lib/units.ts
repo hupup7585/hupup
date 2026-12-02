@@ -129,7 +129,7 @@ export async function setUnitStatus(unitId: number, status: UnitStatus, reason: 
 async function alertConflict(lead: string, conflicts: string[]) {
   const to = config.adminEmail();
   if (!to) return;
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("equipment_conflict", 
     to,
     "Hup Up Attractions: equipment conflict",
     `${lead} No unit is free for: ${conflicts.join(", ")}.\n\nPlease call these customers about another item or date, or put a unit back in service.\n\n${config.baseUrl()}/admin/units`,

@@ -59,6 +59,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         .where(inArray(schema.orderItems.orderId, ids))
     : [];
   const stages = await stagesFor(ids);
+  const driverList = await (await import("@/lib/message-templates")).driverChoices(); // new plan item 33 (Dec 2, 2026)
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
   const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
@@ -239,7 +240,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
-                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} />
+                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} />
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
                     return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} /> : null;

@@ -56,6 +56,13 @@ export const SETTING_DEFAULTS = {
    *  value). While the setting still equals it, the whole recording plays; filled in automatically */
   recordingValues: "{}",
   deliveryFeeAreaCents: "1500",
+  /** New plan item 57 (Dec 2, 2026), Delivery settings: zones on or off, their order and prices (JSON,
+   *  src/lib/delivery-zone-list.ts); the map link (empty = today's map); how close to a zone line counts as on it
+   *  (meters); the counties served outside every zone (Census codes, empty = Orange County, NY only). Empty = today. */
+  deliveryZoneList: "",
+  deliveryMapUrl: "",
+  zoneLineMeters: "10",
+  deliveryCounties: "",
   /** Anywhere else in Orange County (outside every colored area on the map), Owner-editable (Abraham, Nov 17, 2026). */
   deliveryFeeOutsideCents: "2000",
   /**
@@ -84,6 +91,8 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicOn: false,
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
+  /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */
+  emailLook: "",
   // Catalog email (Abraham, Nov 17, 2026): the catalog's name (added to the subject) and attach the PDF automatically
   catalogName: "",
   // Mailing address at the bottom of promotional emails (Abraham will give it; blank until then)
@@ -182,6 +191,28 @@ export const SETTING_DEFAULTS = {
    *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
   smsRepeatDays: "30",
   smsCatalogRepeatDays: "7",
+  /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
+   *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
+  messageTemplates: "",
+  /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
+  messageTriggers: "",
+  /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
+  orderStopGapDays: "30",
+  helpReplyText: "",
+  extraStopWords: "",
+  extraHelpWords: "",
+  extraNopromoWords: "",
+  /** New plan item 36 (Dec 2, 2026), Campaigns: the JOIN invitation switch (off, as today) and the promo sending hours
+   *  (8 AM to 9 PM today; never wider: src/lib/area-code-tz.ts) */
+  joinInviteOn: false,
+  /** New plan item 37 (Dec 2, 2026): Messages and triggers > Owner alerts (JSON, src/lib/owner-alert-routes.ts). Empty
+   *  = today: every alert on, by email to the Owner; info@ texts to (845) 777-7585. */
+  ownerAlertRoutes: "",
+  /** New plan item 39 (Dec 2, 2026): per message, the English date or English and Hebrew (JSON, src/lib/message-dates.ts).
+   *  Empty = English everywhere, as today. */
+  messageDates: "",
+  promoStartHour: "8",
+  promoEndHour: "21",
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",
@@ -212,6 +243,7 @@ export const SETTING_DEFAULTS = {
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
+  phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
   phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
@@ -269,6 +301,15 @@ export const SETTING_DEFAULTS = {
   /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),
    *  the longest the call to Sola waits for that line to finish before joining (seconds), and the wait before calling
    *  Sola a second time (seconds). Admin > Phone > Sola PhonePay. Defaults are today's. */
+  /** New plan 9C item 24 (Dec 2, 2026): offers during the call (src/lib/phone-offers.ts); defaults are today's */
+  phoneOfferSecondDayOn: true,
+  phoneOfferLaserSetOn: true,
+  phoneOfferSecondOneOn: true,
+  phoneOfferOceanOn: true,
+  phoneOfferOceanRepeat: "once",
+  phoneOfferLaserMaxSets: "3",
+  phoneOfferNearestBefore: "60",
+  phoneOfferNearestAfter: "90",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",
@@ -446,6 +487,8 @@ export const SETTING_DEFAULTS = {
   ringExtraLines: "",
   /** 9C item 22 (Dec 2, 2026): the order of the 12 recorded jumping balloons on the phone and which are read; blank = box 153 as recorded */
   phoneBalloonList: "",
+  /** 9C item 26 (Dec 2, 2026): the most streets read after a keypad street search (1 to 9, keys 1 to 9); default 9 as today */
+  phoneStreetMatchesMax: "9",
   ringName0: "",
   ringName2: "",
   ringName4: "",
