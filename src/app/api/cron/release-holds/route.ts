@@ -9,10 +9,13 @@ import { sendEmail } from "@/lib/notify";
 
 /** Sundays (New York time): a full backup to the Owner by email; too big to attach means a download link instead. */
 async function weeklyBackupEmail(now = new Date()) {
-  const day = now.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
-  // item 70: the backup day is the Owner's (System status > Jobs; Sunday to start)
-  const want = (await import("@/lib/job-settings")).backupDay(await (await import("@/lib/job-settings")).jobSettings());
-  if (day !== want) return { skipped: `not ${want}` };
+  // item 70: the backup day is the Owner's (System status > Jobs; Sunday to start); audit Dec 2: never on Shabbos or
+  // Yom Tov, it waits for the next open day
+  const js = await import("@/lib/job-settings");
+  const want = js.backupDay(await js.jobSettings());
+  const sms = await import("@/lib/sms");
+  await sms.refreshSmsCalendar();
+  if (!js.backupDue(now, want, (d) => sms.restNow(d))) return { skipped: `not ${want} or Shabbos/Yom Tov` };
   const to = config.adminEmail();
   if (!to) return { skipped: "no Owner email" };
   const b = await buildBackup(now);
