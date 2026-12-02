@@ -79,12 +79,21 @@ export const calendarRules: Record<string, Rule> = {
   closeTishaBav: rules.oneOf(["yes", "no"]),
   closeMinorFasts: rules.oneOf(["yes", "no"]),
   closeLagBaomer: rules.oneOf(["yes", "no"]),
+  closeMutzeShabbos: rules.oneOf(["yes", "no"]),
   calendarOverrides: (v) => {
     const bad = v
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l && !/^\d{4}-\d{2}-\d{2}\s+(open|closed)\b/i.test(l));
     return bad.length ? `Override lines must look like "2027-01-01 closed" or "2027-04-25 open". Check: ${bad[0]}` : null;
+  },
+  calendarDayExtras: (v) => {
+    try {
+      const o = JSON.parse(v || "{}");
+      return o && typeof o === "object" && !Array.isArray(o) ? null : "The days' names and lines must be a list by date.";
+    } catch {
+      return "The days' names and lines must be a list by date.";
+    }
   },
   hoursMonThu: rules.span,
   hoursSunday: rules.span,

@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import type { HolidayRow } from "./data";
-import { dayRowAction, saveHolidayRowsAction } from "./actions";
+import { dayRowAction, saveHolidayRowsAction, undoHolidaysAction } from "./actions";
 import { ampm24 } from "./hours";
 import DualDate from "@/components/DualDate";
 
 /** Holidays & hours: the calendar's default for each day, and the Owner's Open/Closed, Hours and Notes. */
-export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
+export default function HolidayTable({ initial, lines }: { initial: HolidayRow[]; lines: { id: string; label: string }[] }) {
   const [rows, setRows] = useState(initial.map((r) => ({ ...r, hours: r.hours ? ampm24(r.hours) : "" })));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [add, setAdd] = useState("");
@@ -18,7 +18,7 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
   return (
     <div className="space-y-4">
       <div className="card overflow-x-auto p-4">
-        <table className="w-full min-w-[960px] text-sm" data-holiday-table>
+        <table className="w-full min-w-[1280px] text-sm" data-holiday-table>
           <thead>
             <tr className="text-left text-muted">
               <th className="py-2">Date</th>
@@ -27,6 +27,8 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
               <th className="w-44">Open or Closed</th>
               <th className="w-48">Hours</th>
               <th>Notes</th>
+              <th>Your Name for the Day</th>
+              <th className="w-56">Lines</th>
             </tr>
           </thead>
           <tbody>
@@ -48,8 +50,28 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
                 <td className="py-2 pr-2">
                   <input aria-label={`Hours on ${r.date}`} className="input" placeholder={r.choice === "open" ? "10:30 AM - 10:30 PM" : ""} disabled={r.choice !== "open"} value={r.choice === "open" ? r.hours : ""} onChange={(e) => set(i, { hours: e.target.value })} />
                 </td>
-                <td className="py-2">
+                <td className="py-2 pr-2">
                   <input aria-label={`Notes for ${r.date}`} className="input" maxLength={120} value={r.note} onChange={(e) => set(i, { note: e.target.value })} />
+                </td>
+                {/* Books item 54: the business's own name (Admin only) and which lines the entry is for */}
+                <td className="py-2 pr-2">
+                  <input aria-label={`Your name for ${r.date}`} className="input" maxLength={80} value={r.name} onChange={(e) => set(i, { name: e.target.value })} data-day-name />
+                </td>
+                <td className="py-2 text-xs" data-day-lines>
+                  <label className="flex items-center gap-1 font-semibold">
+                    <input type="checkbox" checked={r.lines.length === 0} onChange={(e) => e.target.checked && set(i, { lines: [] })} /> Every line and bookings
+                  </label>
+                  {lines.map((l) => (
+                    <label key={l.id} className="flex items-start gap-1">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={r.lines.includes(l.id)}
+                        onChange={(e) => set(i, { lines: e.target.checked ? [...r.lines, l.id] : r.lines.filter((x) => x !== l.id) })}
+                      />{" "}
+                      {l.label}
+                    </label>
+                  ))}
                 </td>
               </tr>
             ))}
@@ -62,13 +84,28 @@ export default function HolidayTable({ initial }: { initial: HolidayRow[] }) {
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await saveHolidayRowsAction(rows.map(({ date, choice, hours, note }) => ({ date, choice, hours, note })));
+              const r = await saveHolidayRowsAction(rows.map(({ date, choice, hours, note, name, lines }) => ({ date, choice, hours, note, name, lines })));
               setMsg({ ok: r.ok, text: r.message });
             })
           }
         >
           {pending ? "Saving..." : "Save Changes"}
         </button>
+        <button
+          type="button"
+          className="text-sm font-bold underline"
+          disabled={pending}
+          data-undo-holidays
+          onClick={() =>
+            start(async () => {
+              const r = await undoHolidaysAction();
+              setMsg({ ok: r.ok, text: r.message });
+            })
+          }
+        >
+          Undo the Last Change
+        </button>
+        <span className="text-xs text-muted">Lines: leave &ldquo;Every line and bookings&rdquo; to close or open the whole business that day; tick lines to change only those lines&rsquo; ringing (bookings then follow the calendar). The list is always in date order.</span>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{msg.text}</span>}
       </div>
       <div className="card flex flex-wrap items-end gap-3 p-4">

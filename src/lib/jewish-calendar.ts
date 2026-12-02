@@ -32,10 +32,13 @@ export type CalendarSettings = Pick<
   | "closeTishaBav"
   | "closeMinorFasts"
   | "closeLagBaomer"
+  | "closeMutzeShabbos"
   | "calendarOverrides"
+  | "calendarDayExtras"
 >;
 
 import { TZ } from "@/lib/dates";
+import { placeFrom } from "@/lib/business-location";
 export const TIME_ZONE = TZ; // one business time zone for dates and zmanim (B28)
 const yes = (v: string) => v.trim().toLowerCase() === "yes";
 
@@ -62,7 +65,7 @@ function weekday(iso: string) {
 }
 
 function place(s: CalendarSettings) {
-  return { latitude: Number(s.calendarLatitude) || 41.3407, longitude: Number(s.calendarLongitude) || -74.1679 };
+  return placeFrom(s); // Books item 55: the one location (business-location.ts)
 }
 /** Sunrise, sunset, chatzos and tzeis for a date at the business's location. */
 function zmanim(iso: string, s: CalendarSettings) {
@@ -133,8 +136,39 @@ export function formatOverrides(m: Map<string, DayOverride>): string {
     .join("\n");
 }
 
+/** Books item 54: a day's name and the phone lines its entry is for (none = every line and bookings). */
+export type DayExtra = { name?: string; lines?: string[] };
+export function parseDayExtras(text: string | undefined): Record<string, DayExtra> {
+  try {
+    const o = JSON.parse(text || "{}");
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    const out: Record<string, DayExtra> = {};
+    for (const [d, v] of Object.entries(o as Record<string, unknown>)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !v || typeof v !== "object") continue;
+      const x = v as { name?: unknown; lines?: unknown };
+      const name = typeof x.name === "string" ? x.name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+      const lines = Array.isArray(x.lines) ? x.lines.filter((l): l is string => typeof l === "string" && /^[a-z]+$/.test(l)) : [];
+      out[d] = { ...(name ? { name } : {}), ...(lines.length ? { lines } : {}) };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The Owner's entry for a day that is for some lines only (null when the day has none, or it is for every line). */
+export function lineOverrideFor(iso: string, s: CalendarSettings): (DayOverride & { lines: string[] }) | null {
+  const lines = parseDayExtras(s.calendarDayExtras)[iso]?.lines;
+  const o = parseOverrides(s.calendarOverrides).get(iso);
+  return o && lines?.length ? { ...o, lines } : null;
+}
+
+/** The Owner's entries for every line and bookings (an entry for some lines only is left out: see lineOverrideFor). */
 function overrides(s: CalendarSettings): Map<string, DayOverride> {
-  return parseOverrides(s.calendarOverrides);
+  const m = parseOverrides(s.calendarOverrides);
+  const extras = parseDayExtras(s.calendarDayExtras);
+  for (const [d, x] of Object.entries(extras)) if (x.lines?.length) m.delete(d);
+  return m;
 }
 
 /** The Owner's entry for a day, if any. */
@@ -227,10 +261,14 @@ export function shabbesEndsAt(iso: string, s: CalendarSettings = calendarDefault
   return shabbosOrYomTov(iso) ? reopenTime(zmanim(iso, s), s.reopenAfter) : null;
 }
 
-/** Candle lighting, minutes before sunset: 10 to 60 from Admin; anything else uses 18 (the earlier, safer close). */
+/**
+ * Candle lighting, minutes before sunset: 10 to 60 from Admin. Books item 56 (Abraham, Dec 2, 2026: "one value only"):
+ * a blank or unusable value uses the setting's own starting value (15, Abraham Nov 14), never a second number (it was 18).
+ */
 export function candleMinutes(v: string | number | undefined): number {
   const n = Number(v);
-  return Number.isInteger(n) && n >= 10 && n <= 60 ? n : 18;
+  if (v !== "" && v != null && Number.isInteger(n) && n >= 10 && n <= 60) return n;
+  return Number(SETTING_DEFAULTS.candleLightingMinutes);
 }
 
 /** Everything about one calendar day. */

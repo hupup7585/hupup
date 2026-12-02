@@ -134,6 +134,7 @@ const EXACT: Record<string, Spec> = {
   hoursSchedules: page("/admin/hours", "Hours and calendar", { label: "Every line's hours", type: "json" }),
   menuOrders: page("/admin/phone/menu-order", "Phone: menus", { label: "Menu order", type: "json" }),
   calendarOverrides: page("/admin/holidays", "Hours and calendar", { label: "Dates opened or closed by hand", type: "list" }),
+  calendarDayExtras: page("/admin/holidays", "Hours and calendar", { label: "Your own days: names and which lines", type: "list" }), // Books item 54
   hoursWebsiteNote: page("/admin/settings", "Hours and calendar", { label: "Website note under the hours", wording: true }),
   ownerUsername: page("/admin/staff", "Sign-in", { label: "Owner sign-in username" }),
   // Abraham, Nov 29, 2026: "Keep this device signed in" per role and the new-device alert (Staff > Sign-ins and devices)

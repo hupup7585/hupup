@@ -814,6 +814,12 @@ const OTHER: Record<string, Explanation> = {
   closeTishaBav: { what: "Closes on Tisha B'Av.", where: "Callers and customers on Tisha B'Av.", ifChanged: "No: open on Tisha B'Av." },
   closeMinorFasts: { what: "Closes on the minor fast days.", where: "Callers and customers on fast days.", ifChanged: "Yes: closed on those days." },
   closeLagBaomer: { what: "Closes on Lag Ba'omer.", where: "Callers and customers on Lag Ba'omer.", ifChanged: "Yes: closed that day." },
+  closeMutzeShabbos: { what: "Closes every phone line on Mutze Shabbos and the evening after Yom Tov.", where: "Every ringing line (Hours page).", ifChanged: "Yes: those evenings go to the after-hours message; No: each line's own Mutze Shabbos hours." },
+  calendarDayExtras: {
+    what: "A name for each of your own days, and which phone lines its Open, Closed or hours entry is for.",
+    where: "Business hours & holidays; the phone lines on those days.",
+    ifChanged: "Every line (the starting value): the day closes or opens every line and bookings. Some lines: only those lines; bookings follow the calendar.",
+  },
   calendarOverrides: {
     what: "Dates the Owner opens or closes by hand, one per line, for example \"2027-01-01 closed\".",
     where: "Callers and customers on those dates.",
