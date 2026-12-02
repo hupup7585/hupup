@@ -219,7 +219,8 @@ const EXACT: Record<string, Spec> = {
   voicemailKeepDays: page("/admin/status", "System", { label: "Days deleted voicemails are kept" }),
   jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
   businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
-  infoAlertPhone: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: info@ email alerts by text" }),
+  // item 65 + item 37 (Dec 2, 2026): the info@ texts number moved to Owner Alerts (ownerAlertRoutes); nothing reads this one
+  infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
   orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45
@@ -313,6 +314,10 @@ const EXACT: Record<string, Spec> = {
   hotlineVoice: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice (lines with no recording)", type: "text" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
+  phoneStarNowHouseUnit: page("/admin/phone/settings", "Phone: address", { label: "Star at once on house number and unit", type: "bool" }),
+  phoneStreetLetters: page("/admin/phone/settings", "Phone: address", { label: "Letters compared in the keypad street search", type: "text" }),
+  phoneCatsMore: page("/admin/phone/settings", "Phone: bookings", { label: "More categories on key 9", type: "bool" }),
+  phoneQtyAsk: page("/admin/phone/settings", "Phone: bookings", { label: "Categories that ask the quantity", type: "json" }),
   phoneZipMenu: page("/admin/phone/settings", "Phone: address", { label: "Zip menu towns on the phone", type: "list" }),
   phoneEmailEndings: page("/admin/phone/settings", "Phone: catalog", { label: "Email endings on the keypad", type: "list" }),
   phoneWithheldList: page("/admin/phone/settings", "Phone: ringing", { label: "Withheld caller IDs", type: "list" }),

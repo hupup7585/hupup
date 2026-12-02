@@ -92,6 +92,7 @@ export default function TypeListEditor({ initial, kinds, clips }: { initial: Typ
                   </span>
                 ))}
               </div>
+              <span className="mt-1 block text-xs text-muted">Required: New Booking reminds staff when the add-on is missing. The website and the phone do not check it yet (Needs Claude to Connect).</span>
             </fieldset>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4">

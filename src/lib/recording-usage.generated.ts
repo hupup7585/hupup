@@ -442,6 +442,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "category_item": [
   "lib/ivr/flow.ts"
  ],
+ "cats_more": [
+  "lib/ivr/flow.ts"
+ ],
+ "cats_more_item": [
+  "lib/ivr/flow.ts"
+ ],
  "checkout_includes": [
   "lib/ivr/flow.ts"
  ],
@@ -1122,6 +1128,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "promo_which": [
+  "lib/ivr/flow.ts"
+ ],
+ "qty_ask": [
+  "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/flow.ts"
  ],
  "receipt_email_failed": [

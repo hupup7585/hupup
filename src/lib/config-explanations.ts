@@ -411,9 +411,9 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing changes for customers until it is connected.",
   },
   infoAlertPhone: {
-    what: "The cell phone that gets a text for each info@ email, and the only number whose MORE text gets the full email back. Blank uses (845) 777-7585.",
-    where: "Texts about new info@ emails.",
-    ifChanged: "The texts go to the new number, and only that number can ask for MORE.",
+    what: "The old field for the cell phone that gets a text for each info@ email. It moved to Messages and Triggers, Owner Alerts, and this field is no longer used.",
+    where: "Nowhere now (Owner Alerts has the number).",
+    ifChanged: "Nothing. Change the number on Messages and Triggers, Owner Alerts.",
   },
   callbackCallerId: {
     what: "The number customers see when they are called back from the voicemail menu. Blank uses (845) 777-7585.",
@@ -1831,6 +1831,26 @@ const OTHER: Record<string, Explanation> = {
     what: "Older setting for the staff accept words. The announcement now comes from each line's settings.",
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
+  },
+  phoneStarNowHouseUnit: {
+    what: "On the house number and unit steps, star (go back) ends the entry at once. The phone can end a typed entry on one key only, so pound then counts like a digit: after a short house number and pound, the caller waits the typing time. Off (default, today): pound ends the entry at once and star waits the typing time.",
+    where: "Checkout on the phone: the house number and unit steps.",
+    ifChanged: "On: star goes back at once there, and pound waits a few seconds. Off: as today.",
+  },
+  phoneStreetLetters: {
+    what: "How many letters of the street name the keypad street search compares, 2 to 8 (default 4, today). When the line asking for the letters plays and says a number (\"the first four letters\"), that number is used, so what callers hear and the search always agree.",
+    where: "Checkout on the phone: the street search with the keypad.",
+    ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
+  },
+  phoneCatsMore: {
+    what: "Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live line does not offer key 9.",
+    where: "Bookings on the phone, the categories menu.",
+    ifChanged: "Callers can reach categories that have no phone key of their own.",
+  },
+  phoneQtyAsk: {
+    what: "Which categories ask how many on the phone, each with its highest number (2 to 9). Off for every category by default: each item goes in as one, as today. Never more than are free that day. The question is a new line waiting for Abraham's words; until he approves it the live line does not ask.",
+    where: "Bookings on the phone, after an item and its date are chosen.",
+    ifChanged: "Callers in that category are asked how many and can book several at once.",
   },
   phoneZipMenu: {
     what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",

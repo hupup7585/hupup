@@ -67,6 +67,14 @@ describe("the driver list: reorder, on/off, add", () => {
     s = apply(s, { op: "remove", id: "c1" });
     expect(s.custom).toEqual([]);
   });
+  it("a driver text is approved only if it names Hup Up Attractions (Dec 2 audit); other templates are not held to it", () => {
+    const s = apply(EMPTY_STATE, { op: "add", id: "c3", label: "Late", use: "driver", words: "We are running late." });
+    expect(applyTemplateOp(s, { op: "approve", id: "c3" })).toMatchObject({ ok: false, error: expect.stringContaining("Hup Up Attractions") });
+    const fixed = apply(s, { op: "draft", id: "c3", words: "Hup Up Attractions: we are running late." });
+    expect(apply(fixed, { op: "approve", id: "c3" }).custom[0].text).toContain("Hup Up Attractions");
+    const other = apply(EMPTY_STATE, { op: "add", id: "c4", label: "Note", use: "other", words: "Thank you." });
+    expect(applyTemplateOp(other, { op: "approve", id: "c4" })).toMatchObject({ ok: true });
+  });
   it("refuses blanks it cannot fill, tags, empty and too-long words", () => {
     for (const words of ["Hi {name}", "<b>hi</b>", "  ", "x".repeat(321)]) expect(applyTemplateOp(EMPTY_STATE, { op: "add", id: "c2", label: "X", use: "driver", words })).toMatchObject({ ok: false });
     expect(parseTemplates('{"order":["deliverytext.nope"],"off":[],"custom":[]}')).toMatchObject({ ok: false });
