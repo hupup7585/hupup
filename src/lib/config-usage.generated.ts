@@ -1808,6 +1808,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/checkout-steps.ts"
  ],
+ "phoneCheckoutSmsFirst": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",

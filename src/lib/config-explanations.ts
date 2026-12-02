@@ -176,6 +176,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
+  phoneCheckoutSmsFirst: {
+    what: "Off (default, today): the delivery instructions question (Box 34) comes first, then the order texts question (Box 49). On: the order texts question comes first. The words do not change; star and silence follow the order in use. Which other steps may move is a question for Abraham.",
+    where: "Checkout on the phone, after the address is saved.",
+    ifChanged: "Callers are asked about order texts before the delivery instructions.",
+  },
   phoneUnitRequiredOn: {
     what: "On (default, today): an address that the directory lists with units must type a unit number. Off: it gets the approved question instead (if this address has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified.",
     where: "Checkout on the phone, the address steps.",
