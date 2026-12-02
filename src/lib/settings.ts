@@ -213,7 +213,8 @@ export const SETTING_DEFAULTS = {
   phonePayCallsPerDay: "5",
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
   phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
-  phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
+  phonePayEmailsOff: "",
+  phoneSaysDiscount: true, // payments audit, question 50 parked for Abraham: box 156 tells the caller the discount (as today, Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,
@@ -239,6 +240,7 @@ export const SETTING_DEFAULTS = {
   thuSunTimes: "1.5",
   fourthSundayAfter: "3",
   customOffers: "",
+  offerWordsDraft: "", // question 49 parked for Abraham: draft words for the Thursday to Sunday note and the free Sunday name (not used until approved)
   // Item 50 (Abraham, Dec 2, 2026): Admin > Discounts, discounts for everyone, a category, a date range, first
   // bookings, schools and organizations (JSON list; empty = none)
   discountRules: "",

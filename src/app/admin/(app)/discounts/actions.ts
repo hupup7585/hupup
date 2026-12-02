@@ -85,3 +85,34 @@ export async function turnOnDiscountAction(form: FormData) {
   revalidatePath("/admin/discounts");
   return back("Turned back on.");
 }
+
+/**
+ * Payments audit (Dec 2, 2026; question 50 parked for Abraham): whether the phone says the discount (box 156). On, as
+ * today, unless changed. Owner only; logged in Activity; Undo steps back.
+ */
+export async function savePhoneSaysDiscountAction(form: FormData) {
+  const owner = await requireOwner();
+  const { getSettings, saveSetting } = await import("@/lib/settings");
+  const { pageSaveTag } = await import("@/lib/page-undo");
+  const on = form.get("phoneSaysDiscount") === "on";
+  const before = (await getSettings()).phoneSaysDiscount;
+  await saveSetting("phoneSaysDiscount" as never, on as never, owner.userId, pageSaveTag("Phone says the discount"));
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.phone_says_discount", entityType: "settings", entityId: "phone_says_discount", before: { phoneSaysDiscount: before }, after: { phoneSaysDiscount: on } });
+  revalidatePath("/admin/discounts");
+  redirect(`/admin/discounts?${msgQuery(on ? "Saved. The phone tells callers their discount (box 156)." : "Saved. The phone says only the total with the discount.")}#phone-says`);
+}
+
+export async function undoPhoneSaysDiscountAction() {
+  const owner = await requireOwner();
+  const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
+  let keys: string[] = [];
+  try {
+    keys = await undoLastPageChange(["phoneSaysDiscount"], owner.userId);
+  } catch (e) {
+    if (e instanceof UndoError) redirect(`/admin/discounts?${msgQuery(e.message)}#phone-says`);
+    throw e;
+  }
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.phone_says_discount_undo", entityType: "settings", entityId: "phone_says_discount", before: null, after: { undone: keys } });
+  revalidatePath("/admin/discounts");
+  redirect(`/admin/discounts?${msgQuery("The last change was undone. Press again to step back one more.")}#phone-says`);
+}

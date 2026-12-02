@@ -4,7 +4,8 @@ import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
 import { discountNote } from "@/lib/customer-discounts";
-import { addDiscountAction, discountRuleCommandAction, saveDiscountRuleAction, turnOffDiscountAction, turnOnDiscountAction, undoDiscountRulesAction } from "./actions";
+import { addDiscountAction, discountRuleCommandAction, saveDiscountRuleAction, savePhoneSaysDiscountAction, turnOffDiscountAction, turnOnDiscountAction, undoDiscountRulesAction, undoPhoneSaysDiscountAction } from "./actions";
+import Segmented from "@/components/Segmented";
 import { asc } from "drizzle-orm";
 import Link from "next/link";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -36,9 +37,18 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
       <h1 className="text-2xl font-black sm:text-3xl">Discounts</h1>
       <p className="mb-5 mt-1 text-muted">
         A discount for one customer, by phone number. It comes off the rentals before sales tax, on every booking until you turn it off (or until the end date). It is never
-        combined with an offer: the one that saves the customer more applies. The phone reads the total with the discount and never mentions it.
+        combined with an offer: the one that saves the customer more applies. On the phone, box 156 tells the caller the total, the discount and the new total (the switch below).
       </p>
       {m && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" role="status">{m}</p>}
+      <section id="phone-says" className="card mb-6 p-5" data-phone-says-discount>
+        <h2 className="mb-1 text-lg font-bold">Say the Discount on the Phone (Box 156)</h2>
+        <form action={savePhoneSaysDiscountAction} className="flex flex-wrap items-center gap-3">
+          <Segmented name="phoneSaysDiscount" defaultOn={(await getSettings()).phoneSaysDiscount !== false} ariaLabel="Say the discount on the phone" />
+          <span className="text-sm text-muted">On (as today): a caller with a discount hears box 156 before paying. Off: the phone says only the total with the discount.</span>
+          <button className="btn-dark">Save</button>
+        </form>
+        <form action={undoPhoneSaysDiscountAction} className="mt-3"><ConfirmSubmit message="Undo the last change here? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
+      </section>
       <form action={addDiscountAction} className="card mb-6 grid gap-3 p-5 sm:grid-cols-2">
         <h2 className="text-xl font-black sm:col-span-2">Add a Discount</h2>
         <label className="block"><span className="label">Customer Phone</span><input name="phone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" required /></label>
