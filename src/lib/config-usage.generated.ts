@@ -353,6 +353,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-zone-list.ts"
  ],
@@ -1183,6 +1184,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts"
  ],
  "achirdWholeLine": [

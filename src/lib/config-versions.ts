@@ -102,6 +102,13 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const end = key === "promoEndHour" ? v : Number(await rawSetting("promoEndHour"));
     if (Number.isFinite(start) && Number.isFinite(end) && start >= end) throw new ConfigError("The earliest hour must be before the stop hour. Nothing changed.");
   }
+  // audit (Dec 2, 2026): every delivery zone off would leave no delivery price for any address (any page, Undo included)
+  if (waiting && key === "deliveryZoneList" && waiting.status === "draft") {
+    const { applyZoneList } = await import("@/lib/delivery-zone-list");
+    const { savedAreas } = await import("@/lib/delivery-areas");
+    const areas = savedAreas(String((await rawSetting("deliveryAreas")) ?? ""));
+    if (areas.length && !applyZoneList(areas, String(unwrap(waiting.value) ?? "")).length) throw new ConfigError("At least one delivery zone must stay on, or no address gets a delivery price. Nothing changed.");
+  }
   if (waiting && key === "deliveryMapUrl" && waiting.status === "draft") {
     const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
     if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
