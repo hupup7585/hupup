@@ -373,6 +373,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/message-triggers/actions.ts",
   "lib/text-rules.ts"
  ],
+ "joinInviteOn": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/feature-switches.ts",
+  "lib/join-invite.ts"
+ ],
+ "promoStartHour": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/sms.ts"
+ ],
+ "promoEndHour": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/sms.ts"
+ ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx"
@@ -1223,6 +1239,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/staff-mutze.ts"
  ],
  "promosPerYear": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
   "lib/campaigns.ts",
   "lib/promo-limit.ts",
   "lib/sms.ts"

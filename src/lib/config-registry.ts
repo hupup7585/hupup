@@ -9,6 +9,7 @@ import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-wo
 import { checkTemplatesSetting } from "@/lib/message-templates";
 import { checkTriggersSetting } from "@/lib/message-triggers";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
+import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
 import { HELP_EMAIL } from "@/lib/help-email";
 
 /**
@@ -116,7 +117,11 @@ const EXACT: Record<string, Spec> = {
   // Locked
   calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbos and Yom Tov closing" }),
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
-  promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
+  // New plan item 36 (Dec 2, 2026): never above what the SMS Terms say (PROMOS_PER_YEAR)
+  promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: PROMOS_PER_YEAR },
+  joinInviteOn: page("/admin/campaigns", "Texts and emails", { label: "JOIN invitation by text (on or off)", type: "bool" }),
+  promoStartHour: { mode: "edit", label: "Promo texts: earliest hour (8 = 8 AM; never earlier)", group: "Texts and emails", type: "int", min: 8, max: 20 },
+  promoEndHour: { mode: "edit", label: "Promo texts: stop at this hour (21 = 9 PM; never later)", group: "Texts and emails", type: "int", min: 9, max: 21 },
   recordingFlags: lock(SYSTEM, "Phone: voice", { label: "Recordings that need a new recording (automatic)" }),
   recordingValues: lock(SYSTEM, "Phone: voice", { label: "The value each recording was made with (automatic)" }),
   recordingLinks: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Settings spoken inside recordings", type: "json" }),

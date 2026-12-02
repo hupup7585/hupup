@@ -5,7 +5,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { getTwilio } from "@/lib/twilio-client";
-import { inRecipientPromoHours } from "@/lib/area-code-tz";
+import { inRecipientPromoHours, setPromoHours } from "@/lib/area-code-tz";
 import { promoTextV2 } from "@/lib/promo-text";
 import { PROMOS_PER_YEAR, PROMO_ENDING_V2, PROMO_OPENING, PROMO_PREFIX_V2 } from "@/lib/sms-consent-copy";
 import { smsTermsV2Active } from "@/lib/sms-terms-v2";
@@ -99,6 +99,9 @@ export async function refreshSmsCalendar(force = false) {
   try {
     const { getSettings } = await import("@/lib/settings");
     calendarCache = { s: (await getSettings()) as unknown as Parameters<typeof bookingLock>[1], at: Date.now() };
+    // New plan item 36 (Dec 2, 2026): the Owner's promo sending hours, inside 8 AM - 9 PM only
+    const h = calendarCache.s as unknown as { promoStartHour?: string; promoEndHour?: string };
+    setPromoHours(h.promoStartHour, h.promoEndHour);
   } catch {
     // no database (some tests): the defaults
   }
@@ -148,7 +151,8 @@ function yearStart(now = new Date()): Date {
 async function yearlyLimit(exec: Pick<typeof db, "select"> = db): Promise<number> {
   const [r] = await exec.select({ v: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "promosPerYear")).limit(1);
   const n = Math.round(Number(r?.v ?? PROMOS_PER_YEAR));
-  return Number.isFinite(n) && n >= 1 && n <= 12 ? n : PROMOS_PER_YEAR;
+  // New plan item 36 (Dec 2, 2026): never above what the SMS Terms say
+  return Number.isFinite(n) && n >= 1 && n <= PROMOS_PER_YEAR ? n : PROMOS_PER_YEAR;
 }
 
 export async function promosThisYear(phone: string, now = new Date(), exec: Pick<typeof db, "select"> = db): Promise<number> {

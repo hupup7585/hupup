@@ -163,6 +163,11 @@ export const SETTING_DEFAULTS = {
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
+  /** New plan item 36 (Dec 2, 2026), Campaigns: the JOIN invitation switch (off, as today) and the promo sending hours
+   *  (8 AM to 9 PM today; never wider: src/lib/area-code-tz.ts) */
+  joinInviteOn: false,
+  promoStartHour: "8",
+  promoEndHour: "21",
   adminLinkHoldMinutes: "25",
   catalogTextPicture2: "",
   deliveryPromoStart: "",

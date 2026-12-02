@@ -28,7 +28,7 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
   const yes = (k: string) => onOff(Boolean(settings[k]));
   const on = (v: unknown) => onOff(v !== false && v !== "false"); // a setting that is on unless turned off
   return [
-    { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON), waitsFor: "Abraham's OK (stays off)" },
+    { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON || settings.joinInviteOn === true), waitsFor: "The Owner's switch on Campaigns", settingKey: "joinInviteOn" },
     { id: "phone_promo_old", label: "Old three-step promo sign-up on the phone", state: mode(PHONE_PROMO_MODE), waitsFor: "Replaced by the paid-order question" },
     { id: "stripe_phone_pay", label: "Stripe card payment on the phone", state: mode(stripePhonePayMode(process.env, { phoneCardProvider: String(settings.phoneCardProvider ?? "sola") })), waitsFor: "Provider setup, a real test call and Abraham's OK for live" },
     { id: "live_refunds", label: "Live refunds", state: yes("liveRefundsOn"), waitsFor: "Provider setup, test results and Abraham's OK", settingKey: "liveRefundsOn" },
