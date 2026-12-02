@@ -2044,6 +2044,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "sitePages": [
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",
+  "lib/config-versions.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/website-preview.ts"
