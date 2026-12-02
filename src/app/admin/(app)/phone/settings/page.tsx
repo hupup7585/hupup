@@ -22,6 +22,8 @@ import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attracti
 import { saveWelcomeBackAction, undoWelcomeBackAction } from "./welcome-actions";
 import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-actions";
 import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
+import { saveErrorStepsAction, undoErrorStepsAction } from "./error-actions";
+import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-steps";
 import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
@@ -33,11 +35,12 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
   const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);
+  const errorMsg = trustedMsg((await searchParams)?.em, (await searchParams)?.ems);
   const checkoutMsg = trustedMsg((await searchParams)?.cm, (await searchParams)?.cms);
   const welcomeMsg = trustedMsg((await searchParams)?.wm, (await searchParams)?.wms);
   const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
@@ -185,6 +188,47 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           <ConfirmSubmit message="Undo the last change to the hotline voice?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
         </form>
       </section>
+      {/* New plan 9C item 31 (Abraham, Dec 2, 2026): what the phone does on a system error */}
+      {(() => {
+        const e = errorSteps(settings as Record<string, unknown>);
+        const rows = [
+          ["phoneErrorLine", "phoneErrorAction", e.line, e.action, "A Step Fails (Server or Database Problem)", "tech_error", "Hang Up", "Default: tech_error, the goodbye lines, then hang up."],
+          ["phoneUnknownStepLine", "phoneUnknownStepAction", e.unknownLine, e.unknownAction, "An Unknown Step (an Old Link)", "went_wrong", "Main Menu", "Default: went_wrong, then the main menu."],
+        ] as const;
+        return (
+          <section className="card mb-6 p-5" id="errors" data-error-steps>
+            <h2 className="mb-1 text-lg font-extrabold">Errors</h2>
+            <p className="mb-3 text-sm text-muted">
+              What a caller hears and where the call goes when something fails on our side. The line is a recording slot from{" "}
+              <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where its words are drafted and approved; pick one whose words fit
+              the place it goes (tech_error asks the caller to call back later). If the place it goes fails again in the same call, the call ends with the line and the goodbye.
+            </p>
+            {errorMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{errorMsg}</p>}
+            <form action={saveErrorStepsAction} className="grid gap-3 text-sm">
+              {rows.map(([lk, ak, line, action, label, dLine, dAction, help]) => (
+                <fieldset key={lk} className="grid gap-2 sm:grid-cols-2">
+                  <legend className="font-extrabold">{label}</legend>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Line</span>
+                    <input name={lk} defaultValue={line} placeholder={dLine} className="input font-mono" />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="font-semibold">Then</span>
+                    <select name={ak} defaultValue={action} className="input">
+                      {ERROR_ACTIONS.map((a) => <option key={a} value={a}>{ERROR_ACTION_LABELS[a]}{ERROR_ACTION_LABELS[a] === dAction ? " (Default)" : ""}</option>)}
+                    </select>
+                  </label>
+                  <span className="text-xs text-muted sm:col-span-2">{help}</span>
+                </fieldset>
+              ))}
+              <button className="btn-dark w-fit">Save</button>
+            </form>
+            <form action={undoErrorStepsAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to errors?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       {/* New plan 9C item 25 (Abraham, Dec 2, 2026): checkout steps on the phone */}
       {(() => {
         const c = checkoutSteps(settings as Record<string, unknown>);

@@ -1475,6 +1475,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/voice-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneErrorLine": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneErrorAction": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneUnknownStepLine": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
+ "phoneUnknownStepAction": [
+  "app/admin/(app)/phone/settings/error-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/error-steps.ts"
+ ],
  "phoneCheckoutDirectionsOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

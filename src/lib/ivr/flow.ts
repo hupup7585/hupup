@@ -105,6 +105,7 @@ import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib
 import { phoneOffers } from "@/lib/phone-offers";
 import { attractionLines } from "@/lib/attraction-lines";
 import { welcomeBack } from "@/lib/welcome-back";
+import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -8133,6 +8134,33 @@ function waitOutLines(settings: Record<string, unknown>): string[] {
   return raw.split(/[\s,]+/).filter((k) => (RING_KEYS as readonly string[]).includes(k));
 }
 
+/**
+ * New plan 9C item 31 (Abraham, Dec 2, 2026): a step that fails gets the line and action from Phone settings > Errors.
+ * Default (today): tech_error, the goodbye lines and a hang-up. Any other action goes there with er=1, so a second
+ * failure in the same call (the database still down) always hangs up and never loops.
+ */
+async function errorEnding(err: VR, ctx: Omit<Ctx, "session">) {
+  const e = errorSteps((await getSettings().catch(() => ({}))) as Record<string, unknown>);
+  const line = e.line in PROMPTS ? e.line : "tech_error";
+  const again = !!ctx.query?.get("er");
+  if (e.action === "hangup" || again) {
+    sp(err, ctx, line as PromptKey);
+    sp(err, ctx, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
+    sp(err, ctx, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!" recording
+    err.hangup();
+    return;
+  }
+  await errorRedirect(err, ctx, line, e.action, "System error");
+}
+async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, action: ErrorAction, why: string) {
+  sp(vr, ctx, line as PromptKey);
+  await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? "voicemail" : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);
+  if (action === "operator") vr.redirect({ method: "POST" }, url("ring", { k: "0", er: "1" }));
+  else if (action === "voicemail") vr.redirect({ method: "POST" }, url("voicemail", { er: "1" }));
+  else if (action === "menu") vr.redirect({ method: "POST" }, url("menu", { er: "1" }));
+  else vr.hangup();
+}
+
 export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
   try {
     return await handleVoiceInner(raw);
@@ -8142,10 +8170,7 @@ export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { edit
     // Deep check Nov 30 W (decision 45 rest): the recordings are used when they can still be read (they played in the
     // computer voice, the shared "Bye for now!" too); nothing read = the computer voice, as before
     const prompts = await loadPromptOverrides().catch(() => ({}) as PromptOverrides);
-    sp(err, { prompts }, "tech_error");
-    sp(err, { prompts }, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
-    sp(err, { prompts }, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!"
-    err.hangup();
+    await errorEnding(err, { ...raw, prompts });
     return err.toString();
   }
 }
@@ -8186,8 +8211,13 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const ctx = { ...input, prompts };
   const handler = handlers[ctx.action];
   if (!handler) {
-    sp(vr, ctx, "went_wrong");
-    vr.redirect({ method: "POST" }, url("menu"));
+    // New plan 9C item 31: the line and where it goes from Phone settings > Errors (default went_wrong, the main menu)
+    const e = errorSteps(allSettings);
+    const unknownLine = e.unknownLine in PROMPTS ? e.unknownLine : "went_wrong";
+    if (e.unknownAction === "menu" && !ctx.query.get("er")) {
+      sp(vr, ctx, unknownLine as PromptKey);
+      vr.redirect({ method: "POST" }, url("menu"));
+    } else await errorRedirect(vr, ctx, unknownLine, ctx.query.get("er") ? "hangup" : e.unknownAction, "Unknown step");
     return vr.toString();
   }
   // The staff member's leg (press 1 to accept) is a separate call: never log it as a caller session.
@@ -8292,10 +8322,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   } catch (e) {
     console.error("IVR handler error", ctx.action, e);
     const err = new twilio.twiml.VoiceResponse();
-    sp(err, ctx, "tech_error");
-    sp(err, ctx, "goodbye_thanks_calling"); // Abraham, Nov 27, 2026: the before-payment goodbye, then hang up
-    sp(err, ctx, BYE_FOR_NOW_KEY); // decision 45 (Abraham, Nov 29, 2026, 10:14 PM): the shared "Bye for now!" recording
-    err.hangup();
+    await errorEnding(err, ctx);
     return err.toString();
   }
   return vr.toString();

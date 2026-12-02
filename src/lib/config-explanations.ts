@@ -181,6 +181,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers are offered their address from the directory or not.",
   },
+  phoneErrorLine: {
+    what: "The recording slot said when a phone step fails on our side (a database or server problem). Default tech_error, today's line.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
+  },
+  phoneErrorAction: {
+    what: "What the phone does after that line: hang up (default, after the goodbye lines), ring the operator, voicemail or the main menu. If the next step fails again in the same call, the call ends.",
+    where: "Any call where a step fails.",
+    ifChanged: "Callers are sent to the chosen place instead of being hung up on.",
+  },
+  phoneUnknownStepLine: {
+    what: "The recording slot said when the phone is asked for a step that does not exist (for example an old link after a change). Default went_wrong, today's line.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers hear the chosen line instead.",
+  },
+  phoneUnknownStepAction: {
+    what: "Where the phone goes after an unknown step: the main menu (default), the operator, voicemail or hang up.",
+    where: "Rare: calls that reach a step that no longer exists.",
+    ifChanged: "Callers go to the chosen place instead of the main menu.",
+  },
   hotlineVoice: {
     what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
     where: "Every call: lines not yet recorded, and the parts said live.",

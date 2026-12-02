@@ -487,6 +487,11 @@ export const SETTING_DEFAULTS = {
   phoneBalloonList: "",
   /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
   hotlineVoice: "",
+  /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
+  phoneErrorLine: "tech_error",
+  phoneErrorAction: "hangup",
+  phoneUnknownStepLine: "went_wrong",
+  phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
   phoneCheckoutDirectionsOn: true,
   phoneCheckoutBreakdownOn: true,
