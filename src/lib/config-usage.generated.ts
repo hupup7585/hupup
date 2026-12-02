@@ -625,6 +625,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-safety.ts"
  ],
+ "phoneSaysDiscount": [
+  "app/admin/(app)/discounts/actions.ts",
+  "app/admin/(app)/discounts/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -719,6 +724,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/offer-list-admin.ts",
   "lib/offers.ts"
+ ],
+ "offerWordsDraft": [
+  "app/admin/(app)/offers/actions.ts",
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts"
  ],
  "discountRules": [
   "app/admin/(app)/discounts/actions.ts",
