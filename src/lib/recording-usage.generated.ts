@@ -85,10 +85,16 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "ask_email": [
   "lib/ivr/flow.ts"
  ],
+ "ask_email_keypad": [
+  "lib/ivr/flow.ts"
+ ],
  "ask_email_required": [
   "lib/ivr/flow.ts"
  ],
  "ask_name": [
+  "lib/ivr/flow.ts"
+ ],
+ "ask_name_keypad": [
   "lib/ivr/flow.ts"
  ],
  "attraction_after": [

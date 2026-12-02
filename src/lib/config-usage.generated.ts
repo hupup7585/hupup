@@ -298,6 +298,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneWrongKeyEndLine": [
   "lib/ivr/no-key.ts"
  ],
+ "phoneKeypadOnly": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts"
+ ],
  "closingLinkZman": [
   "lib/closing-line.ts"
  ],
@@ -1459,6 +1463,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerStaffAcceptAgain": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSttHoldClips": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

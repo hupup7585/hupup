@@ -100,7 +100,7 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, callOutActive, callOutNumber, vmAccessActive } from "@/lib/vm-access";
-import { STT_HOLD_FILE, STT_MAX_WAITS, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
+import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
 
@@ -448,6 +448,13 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
 
 function pause(target: VR | Gather, seconds = 1) {
   target.pause({ length: seconds });
+}
+
+/** New plan 9A item 5: a question set to keypad only in Admin (phoneKeypadOnly), once its keypad line may play here. */
+function keypadOnly(ctx: Ctx, f: "name" | "email") {
+  if (!(NO_KEY.get(ctx.prompts)?.keypadOnly ?? []).includes(f)) return false;
+  const line = f === "name" ? "ask_name_keypad" : "ask_email_keypad";
+  return !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, line));
 }
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
@@ -3427,7 +3434,7 @@ const handlers: Record<string, Handler> = {
     const w = Number(ctx.query.get("w") || 1);
     const nk = ctx.query.get("nk") ?? undefined;
     const row = await callSpokenAnswer(ctx, a);
-    if (row && row.status === "pending" && w < STT_MAX_WAITS) {
+    if (row && row.status === "pending" && w < T(vr, "timerSttHoldClips")) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
       return back(vr, "catalog-stt-check", { part, add, a, w: w + 1, nk });
     }
@@ -5042,6 +5049,9 @@ const handlers: Record<string, Handler> = {
     const f = ctx.query.get("f") as Field;
     const n = ctx.query.get("n") ?? undefined;
     const spec = FIELDS[f];
+    // New plan 9A item 5: a question set to keypad only in Admin goes straight to typing, with its keypad question (a
+    // line waiting for Abraham's words: preview only until approved; on the live line nothing changes until then)
+    if ((f === "name" || f === "email") && keypadOnly(ctx, f)) return back(vr, "type", { f, ko: 1 });
     const prompt: PromptKey = f === "email" && ctx.session?.data.emailRequired ? "ask_email_required" : spec.prompt;
     // Abraham, Nov 17, 2026: not understood = only the retry line (the step's own line, with its thanks, never
     // repeats); every spoken question is followed by the tone, then the caller speaks.
@@ -5098,6 +5108,7 @@ const handlers: Record<string, Handler> = {
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerSpelling"), action: url("typed", { f }), method: "POST" });
     // Abraham, Nov 24, 2026: after 9, the directions (type_instructions) and a short beep, then keys; a key pressed during
     // the directions stops them and is the first typed key (Twilio's Gather)
+    if (ctx.query.get("ko") && !ctx.query.get("again") && (f === "name" || f === "email")) spPreviewDraft(g, ctx, f === "name" ? "ask_name_keypad" : "ask_email_keypad");
     if (!ctx.query.get("again")) sp(g, ctx, "type_instructions");
     g.play(`${config.baseUrl()}/audio/tone.wav`);
     return back(vr, "typed", { f });
@@ -5152,7 +5163,7 @@ const handlers: Record<string, Handler> = {
     const a = Number(ctx.query.get("a"));
     const w = Number(ctx.query.get("w") || 1);
     const row = await callSpokenAnswer(ctx, a);
-    if (row && row.status === "pending" && w < STT_MAX_WAITS) {
+    if (row && row.status === "pending" && w < T(vr, "timerSttHoldClips")) {
       vr.play(`${config.baseUrl()}${STT_HOLD_FILE}`);
       return back(vr, "stt-check", { f, n, a, w: w + 1 });
     }

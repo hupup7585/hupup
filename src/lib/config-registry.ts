@@ -7,7 +7,7 @@ import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-wor
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { PROMPTS } from "@/lib/ivr/prompts";
-import { END_ACTIONS, END_BOXES, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -85,6 +85,7 @@ const EXACT: Record<string, Spec> = {
   phoneWrongKeyLine: { mode: "edit", label: "Wrong key: the line (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
   phoneWrongKeyLimit: { mode: "edit", label: "Wrong key: how many in a row before the ending (0 = no limit)", group: "Phone: timing", type: "int", min: 0, max: 10 },
   phoneWrongKeyEnd: { mode: "edit", label: "Wrong key: what happens after the limit", group: "Phone: timing", type: "choice", choices: [...END_ACTIONS] },
+  phoneKeypadOnly: { mode: "edit", label: "Spoken questions answered on the keypad only (name, email; empty = spoken as today)", group: "Phone: timing", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((f) => (KEYPAD_ONLY_FIELDS as readonly string[]).includes(f)) ? null : "List name and/or email, separated by commas, or leave it empty.") },
   phoneWrongKeyEndLine: { mode: "edit", label: "Wrong key: the line played after the limit, before the ending (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
   closingLinkOpenAfterMinutes: { mode: "edit", label: "Shabbos closing line: minutes after that zman the payment link opens", group: "Phone: timing", type: "int", min: 0, max: 60 },
   payReopenWindowMinutes: { mode: "edit", label: "Payment link: minutes it stays open after Shabbos or Yom Tov", group: "Payments", type: "int", min: 15, max: 240 },

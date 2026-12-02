@@ -8,6 +8,8 @@
  */
 export const END_ACTIONS = ["hangup", "operator", "voicemail", "menu"] as const;
 export type EndAction = (typeof END_ACTIONS)[number];
+/** Item 5: the spoken questions that can be set to keypad only. */
+export const KEYPAD_ONLY_FIELDS = ["name", "email"] as const;
 export const MENU_END_ACTIONS = ["hangup", "operator", "voicemail"] as const;
 /** Voicemail boxes a no-key or wrong-key ending can use: Main, or an extension's box (the ring keys, and 9). */
 export const END_BOXES = ["main", "2", "4", "5", "6", "8", "9"] as const;
@@ -27,6 +29,8 @@ export type NoKeyRules = {
   wrongEnding: EndAction;
   wrongEndLine: string | null;
   screens: Record<string, ScreenTiming>;
+  /** Item 5: spoken questions answered on the keypad only (name, email). */
+  keypadOnly: ("name" | "email")[];
 };
 
 type St = Record<string, unknown>;
@@ -95,5 +99,6 @@ export function noKeyRules(st: St, known: (k: string) => boolean = () => true): 
     wrongEnding: pick(st.phoneWrongKeyEnd, END_ACTIONS, "operator"),
     wrongEndLine: line(st.phoneWrongKeyEndLine, "none", known),
     screens: parseScreenTiming(str(st.phoneScreenTiming), known).screens,
+    keypadOnly: KEYPAD_ONLY_FIELDS.filter((f) => str(st.phoneKeypadOnly).split(/[\s,]+/).includes(f)),
   };
 }
