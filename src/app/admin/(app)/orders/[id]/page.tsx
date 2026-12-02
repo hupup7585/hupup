@@ -21,6 +21,8 @@ import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
 import { requireAdmin } from "@/lib/auth";
 import { canEditOrder } from "@/lib/edit-order";
+import CustomerCardEdit from "./CustomerCardEdit";
+import { canEditCustomerCard, splitName } from "@/lib/customer-card-edit";
 import { staffName } from "@/lib/placed-by";
 import { staffPromoStep2, staffPromoVisible } from "@/lib/staff-promo";
 import { staffDisclosure } from "@/lib/sms-terms-v2";
@@ -486,6 +488,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             ) : (
               <p className="text-muted">Not entered yet (caller still on the phone or abandoned cart).</p>
+            )}
+            {/* Message 82 item 3 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit on the Customer card, Owner and Secretary,
+                while Awaiting payment or Confirmed (until Delivered); each save is a Status History line */}
+            {canEditCustomerCard(staff.role, o.status) && (
+              <CustomerCardEdit orderId={o.id} initial={{ ...splitName(customer?.name), phone: customer?.phone ? formatPhone(customer.phone) : "", email: customer?.email ?? "", address: o.deliveryAddress ?? "", instructions: o.notes ?? "" }} />
             )}
           </div>
           {customer?.phone && (

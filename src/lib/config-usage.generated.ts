@@ -40,9 +40,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts"
  ],
  "signInPassTries": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "signInCodeTriesPerDay": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "orderNumberPrefix": [
@@ -142,15 +144,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-book-reports.ts"
  ],
  "depositWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "depositWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "orderPrefixWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "orderPrefixWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "booksAgingDays": [
