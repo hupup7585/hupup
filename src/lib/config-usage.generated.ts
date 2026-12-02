@@ -897,6 +897,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedDayOfferOn": [
   "lib/holiday-rentals.ts"
  ],
+ "editDeliveredOrders": [
+  "lib/edit-order.ts"
+ ],
  "closedDayHolidayTimes": [
   "lib/holiday-rentals.ts"
  ],

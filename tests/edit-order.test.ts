@@ -153,7 +153,7 @@ describe("Edit Order", () => {
 describe("Edit Order button and page", () => {
   it("the order page shows Edit Order (Title Case) to Owner and Secretary only on editable orders, opening New booking", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
-    expect(page).toContain("canEditOrder(staff.role, o.status)");
+    expect(page).toContain("canEditOrder(staff.role, o.status, ");
     expect(page).toContain(">Edit Order</Link>");
     expect(page).toContain("/admin/pos?edit=${o.id}");
     const pos = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");

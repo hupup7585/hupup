@@ -518,7 +518,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div>
             {/* Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): opens New booking's first page filled in with this order;
                 saving changes this order (same number). Owner and Secretary; not on a cancelled, delivered or picked-up order */}
-            {canEditOrder(staff.role, o.status) && (
+            {canEditOrder(staff.role, o.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && (
               <div className="card mb-5 p-5" data-edit-order>
                 <Link href={`/admin/pos?edit=${o.id}`} className="btn-dark block w-full text-center" data-edit-order-button>Edit Order</Link>
               </div>
