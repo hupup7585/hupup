@@ -66,6 +66,10 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     own: Boolean(own),
   };
   const editorOn = Boolean(allSettings.phoneScreensEditorOn);
+  // Keys a list menu (email endings, zip towns) really uses now, from the same functions as the phone line
+  const liveKeys = id === "catalog-ending" || id === "addr-zip"
+    ? (await import("@/lib/screen-live-keys")).liveListKeys(id, allSettings, await (await import("@/lib/ivr/prompts")).loadPromptOverrides().catch(() => ({})))
+    : null;
   const switches = (await import("@/lib/config-registry")).configDefs().filter((d) => d.type === "bool" && d.mode === "edit");
   // New plan 3A item 6: this screen's published changes, each with Undo this change
   const { screenHistory } = await import("@/lib/screen-history");
@@ -278,6 +282,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
               <li key={l.href + l.what}><Link className="font-semibold text-navy underline" href={l.href}>{l.label}</Link>: <span className="text-muted">{l.what}</span></li>
             ))}
           </ul>
+        </section>
+      )}
+      {liveKeys && (
+        <section className="card mt-3 p-4 text-sm" data-screen-live-keys>
+          <h2 className="font-black">Keys in Use Now</h2>
+          <ul className="mt-1 grid gap-0.5">
+            {liveKeys.rows.map((r) => <li key={r.key}><b>{r.key}</b>: {r.does}</li>)}
+          </ul>
+          {liveKeys.waiting && <p className="mt-1 text-xs font-semibold text-[#8A6A00]" data-live-keys-waiting>A changed list is saved, but callers still get the keys above until this screen&rsquo;s approved words name the new list (<Link className="text-navy underline" href={liveKeys.settingsHref}>See the List</Link>).</p>}
         </section>
       )}
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
