@@ -96,9 +96,30 @@ function ringFamily(k: string): Record<string, Explanation> {
       where: "Staff only: in the announcement when answering, in alert texts and emails, and in the Admin call log.",
       ifChanged: "The new name shows on the next call and alert. Callers do not hear it.",
     },
+    // New plan 9C item 21 (Abraham, Dec 2, 2026)
+    [`ringNumber${k}`]: {
+      what: `The extension number of ${line} that staff hear in the call announcement and see in alerts and on its voicemail box. Blank means no number. The key callers press is set on Phone screens.`,
+      where: "Staff only: the announcement when answering, alert texts and emails, the voicemail box name and Admin.",
+      ifChanged: "The next call and alert use the new number. Callers do not hear it. Two lines cannot have the same number.",
+    },
+    [`ringOn${k}`]: {
+      what: `Whether ${line} rings staff phones at all. Off means callers go straight to its voicemail.`,
+      where: `${caller}.`,
+      ifChanged: "Off: no staff phone rings for this line; callers hear the voicemail greeting and can leave a message.",
+    },
+    [`ringShowHotline${k}`]: {
+      what: `Which number staff phones show when ${line} rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always the hotline number.`,
+      where: "Staff only: the number on the staff phone's screen while it rings.",
+      ifChanged: "Staff see the hotline number (they know it is a business call) or the caller's number (they can see who is calling).",
+    },
   };
   if (k !== "0") {
     Object.assign(out, {
+      [`ringFallback${k}`]: {
+        what: `What happens when the ${line} list has no numbers: ring the Operator list (key 0, today) or go straight to the line's voicemail.`,
+        where: `${caller}, only while this line's own list is empty.`,
+        ifChanged: "Voicemail: callers never reach the operator through this line while its list is empty.",
+      },
       [`ringTargets${k}`]: {
         what: `The staff phones that ring for ${line}, one per line, written as "Name | phone number | ring seconds". Blank means it rings the Operator list (key 0) instead.`,
         where: `${caller} during ringing hours. Edited on the Phone settings page.`,
@@ -120,6 +141,11 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  ringExtraLines: {
+    what: "Extensions the Owner added on Phone settings, one per line as number | name. They need Claude to connect them (their ring list, the key callers press and their voicemail box) before they ring.",
+    where: "Phone settings > Add an Extension. Not used on calls yet.",
+    ifChanged: "The list on Phone settings changes; calls do not change until Claude connects the new extension.",
+  },
   ringName9: {
     what: "The name of the key 9 voicemail box (feedback and comments) shown in alerts. Blank uses \"Feedback and Comments\".",
     where: "Staff only: in voicemail alert texts and emails and in the Admin voicemail list.",

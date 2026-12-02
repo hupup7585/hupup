@@ -6,11 +6,13 @@ import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import FeedbackNameForm from "../../settings/FeedbackNameForm";
 import RoutingForm from "../../settings/RoutingForm";
+import { saveExtraLinesAction } from "../../settings/routing-actions";
+import { trustedMsg } from "@/lib/url-message";
 import BlockingForm from "../../settings/BlockingForm";
 import RecordingForm from "../../settings/RecordingForm";
 import TextingForm from "../../settings/TextingForm";
 import { PROMPTS } from "@/lib/ivr/prompts";
-import { RING_KEYS, afterHoursWindow, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
+import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
@@ -19,9 +21,10 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
+  const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
   const base = config.baseUrl();
   const settings = await getSettings();
   return (
@@ -70,15 +73,30 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
             const own = k === "0" ? { targets: settings.operatorTargets, mode: settings.operatorMode, accept: settings.operatorAcceptPrompt } : { targets: settings[`ringTargets${k}`], mode: settings[`ringMode${k}`], accept: settings[`ringAccept${k}`] };
             return (
               <div key={k}>
-                <h3 className="mb-2 font-extrabold">{RING_KEY_LABELS[k]}</h3>
+                <h3 className="mb-2 font-extrabold">{lineLabel(settings, k)}</h3>
                 <RoutingForm
                   ringKey={k}
-                  initial={{ ...own, name: settings[`ringName${k}`], attempts: settings[`ringAttempts${k}`], afterHours: settings[`ringAfterHours${k}`], announce: settings[`ringAnnounce${k}`], ...(() => { const w = afterHoursWindow(k, settings); return { afterFrom: w.from, afterTo: w.to, erevTo: w.erevTo, erevToSummer: w.erevToSummer, erevBefore: w.erevBefore }; })() }}
+                  initial={{ ...own, name: settings[`ringName${k}`], attempts: settings[`ringAttempts${k}`], afterHours: settings[`ringAfterHours${k}`], announce: settings[`ringAnnounce${k}`], number: extensionNumber(settings, k), lineOn: settings[`ringOn${k}`] !== false, fallback: k === "0" ? undefined : settings[`ringFallback${k}`], showHotline: settings[`ringShowHotline${k}`] === true, ...(() => { const w = afterHoursWindow(k, settings); return { afterFrom: w.from, afterTo: w.to, erevTo: w.erevTo, erevToSummer: w.erevToSummer, erevBefore: w.erevBefore }; })() }}
                   summary={`${list.usesOperatorList ? "No numbers yet, so it uses the operator list: " : ""}${routeSummary(list.targets, list.mode)}`}
                 />
               </div>
             );
           })}
+          {/* New plan 9C item 21 (Abraham, Dec 2, 2026): extensions the Owner adds; they need Claude to connect them to a key */}
+          <div data-extra-lines id="extra-lines">
+            {extraMsg && <p role="status" className="mb-2 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{extraMsg}</p>}
+            <h3 className="mb-2 font-extrabold">Add an Extension</h3>
+            <form action={saveExtraLinesAction} className="grid gap-2">
+              <label className="block">
+                <span className="label">New Extensions, One per Line: Number | Name</span>
+                <textarea name="lines" rows={2} defaultValue={String(settings.ringExtraLines ?? "")} className="input font-mono text-sm" placeholder="6 | Party Planning" />
+              </label>
+              {parseExtraLines(settings.ringExtraLines).lines.map((l) => (
+                <p key={l.number} className="text-sm"><b>Extension {l.number}: {l.name}</b> <span className="font-semibold text-coral">Needs Claude to Connect</span> (its ring list, key and voicemail box are set up when Claude connects it)</p>
+              ))}
+              <button className="btn-ghost w-fit px-3 py-1 text-sm">Save Extensions</button>
+            </form>
+          </div>
           <div>
             <h3 className="mb-2 font-extrabold">Key 9: Feedback and Comments (Voicemail Only)</h3>
             <FeedbackNameForm initial={settings.ringName9} />

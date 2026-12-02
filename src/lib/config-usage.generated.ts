@@ -1114,6 +1114,119 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/routing-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "ringNumber0": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringNumber2": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringNumber4": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringNumber5": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringNumber6": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringNumber8": [
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn0": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn2": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn4": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn5": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn6": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringOn8": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringFallback2": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringFallback4": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringFallback5": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringFallback6": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringFallback8": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline0": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline2": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline4": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline5": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline6": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringShowHotline8": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringExtraLines": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/settings/routing-actions.ts"
+ ],
  "ringName0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",

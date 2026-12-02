@@ -93,7 +93,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { RING_KEYS, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
@@ -2320,9 +2320,12 @@ function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
-  const ring = simultaneous ? targets : [targets[i % targets.length]];
+  // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
+  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
   const dial = vr.dial({
-    callerId: staffCallerId(from), // Abraham: staff phones show the customer's own number (hotline if blocked or unknown)
+    // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
+    // hotline number, per line (Phone settings)
+    callerId: list.showHotline ? (process.env.TWILIO_PHONE_NUMBER ?? staffCallerId(from)) : staffCallerId(from),
     timeout: Math.max(...ring.map((t) => t.ringSeconds)),
     action: url("operator-done", { i, k }),
     method: "POST",
@@ -7317,7 +7320,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
     const plays = T(vr, "timerStaffAcceptPlays");
     for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
@@ -7433,7 +7436,7 @@ const handlers: Record<string, Handler> = {
     const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
-    });
+    }, extensionNumber(settings, k));
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAccept"), action: url("whisper-accept"), method: "POST" });
     say(g, text);
     const again = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerStaffAcceptAgain"), action: url("whisper-accept"), method: "POST" });

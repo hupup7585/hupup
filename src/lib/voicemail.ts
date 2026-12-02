@@ -40,10 +40,10 @@ export async function boxById(id: number | null | undefined): Promise<VoicemailB
 /** The voicemail box for a main-menu key (2, 4, 5, 6, 8, and 9 for feedback), made on first use with the Main box's alert recipients. Key 0 uses the Main box. */
 export async function boxForKey(key: string | null | undefined, name?: string): Promise<VoicemailBox> {
   if (!key || !["2", "4", "5", "6", "8", "9"].includes(key)) return mainBox();
-  const { EXTENSION_NUMBER } = await import("@/lib/ivr/routing");
+  const { extensionNumber } = await import("@/lib/ivr/routing");
   // Deep check Nov 28 S17: line 8 (schools and corporate) has no extension number, so its box is just its name, the same
-  // rule as extensionLabel (it was "Extension , Schools and Corporate Orders")
-  const num = EXTENSION_NUMBER[key as "4"] ?? key;
+  // rule as extensionLabel (it was "Extension , Schools and Corporate Orders"); item 21: the number from Phone settings
+  const num = extensionNumber((await getSettings()) as never, key as "4");
   const label = num ? `Extension ${num}${name ? `, ${name}` : ""}` : name || `Extension ${key}`;
   const [found] = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.extensionKey, key)).limit(1);
   if (found) {
