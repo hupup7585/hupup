@@ -1434,6 +1434,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerTwoDigit": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
