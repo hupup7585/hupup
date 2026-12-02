@@ -2250,25 +2250,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "legalPrivacyText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalPrivacyDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalTermsText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalTermsDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalSmsTermsText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalSmsTermsDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "termsLiveOn": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",
