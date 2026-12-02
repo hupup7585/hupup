@@ -61,3 +61,40 @@ describe("item 52: laser tag add-on prices and the maze rule", () => {
     expect(block).toContain("laserAddonsMazeOnly");
   });
 });
+
+describe("item 52 audit: odd saved values never break pricing", () => {
+  it("parseAddonRules drops bad keys and values and keeps good ones", () => {
+    expect(parseAddonRules(undefined)).toEqual({});
+    expect(parseAddonRules("")).toEqual({});
+    expect(parseAddonRules("   ")).toEqual({});
+    expect(parseAddonRules("{not json")).toEqual({});
+    expect(parseAddonRules("[1,2]")).toEqual({});
+    expect(parseAddonRules([{ withMaze: 100 }])).toEqual({});
+    expect(parseAddonRules(42)).toEqual({});
+    expect(
+      parseAddonRules({
+        abc: { withMaze: 100 },
+        "-1": { withMaze: 100 },
+        "7": { withMaze: -5, noMaze: 1_000_001 },
+        "8": { withMaze: 12.5 },
+        "9": { withMaze: "3000" },
+        "10": null,
+        "11": { noMaze: 0 },
+        "12": { withMaze: 1_000_000, noMaze: 2500 },
+      }),
+    ).toEqual({ "11": { noMaze: 0 }, "12": { withMaze: 1_000_000, noMaze: 2500 } });
+    expect(parseAddonRules(JSON.stringify({ 5: { withMaze: 3000 } }))).toEqual({ "5": { withMaze: 3000 } });
+  });
+
+  it("addonsNeedMaze: On unless saved as false or \"false\"", async () => {
+    expect(await addonsNeedMaze(db)).toBe(true);
+    await saveSetting("laserAddonsMazeOnly" as never, "false" as never);
+    expect(await addonsNeedMaze(db)).toBe(false);
+    await saveSetting("laserAddonsMazeOnly" as never, false as never);
+    expect(await addonsNeedMaze(db)).toBe(false);
+    await saveSetting("laserAddonsMazeOnly" as never, true as never);
+    expect(await addonsNeedMaze(db)).toBe(true);
+    await saveSetting("laserAddonsMazeOnly" as never, "" as never);
+    expect(await addonsNeedMaze(db)).toBe(true);
+  });
+});

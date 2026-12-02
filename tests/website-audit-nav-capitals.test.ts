@@ -35,3 +35,12 @@ describe("the sitemap refreshes with Admin", () => {
     expect((await import("@/app/sitemap")).revalidate).toBe(3600);
   });
 });
+
+describe("legal page headings typed in Admin", () => {
+  it("show in Title Case; paragraphs stay as typed", async () => {
+    const LegalText = (await import("@/components/site/LegalText")).default;
+    const html = renderToStaticMarkup(createElement(LegalText, { blocks: [{ heading: "how we use your information" }, { paragraph: "we keep it safe." }] }));
+    expect(html).toContain("<h2>How We Use Your Information</h2>");
+    expect(html).toContain("<p>we keep it safe.</p>");
+  });
+});
