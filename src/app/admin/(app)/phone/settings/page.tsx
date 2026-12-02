@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatPhone } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import NotActive from "@/components/NotActive";
@@ -26,7 +27,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
-      <p className="mb-5 text-muted">Who rings for each main-menu key, how long each phone rings, call recording and caller blocking.</p>
+      <p className="mb-5 text-muted">Who rings for each main-menu key, how long each phone rings, call recording and caller blocking. Voicemail boxes (keys, greetings, alerts): <Link className="font-semibold text-navy underline" href="/admin/phone/settings/voicemail-boxes">Voicemail Boxes</Link>.</p>
       {(() => {
         const fwd = toE164(config.forwardPhone());
         return fwd && isLoopNumber(fwd) && !routeTargets(settings).length ? (

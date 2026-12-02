@@ -6,9 +6,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-inbound.ts"
  ],
  "voicemailMms": [
+  "app/admin/(app)/phone/settings/voicemail-boxes/page.tsx",
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
   "lib/voicemail.ts"
+ ],
+ "vmBoxRules": [
+  "app/admin/(app)/phone/settings/voicemail-boxes/actions.ts",
+  "app/admin/(app)/phone/settings/voicemail-boxes/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/vm-box-rules.ts"
  ],
  "missedCallAlerts": [
   "app/admin/(app)/voicemail/actions.ts",
@@ -1558,10 +1565,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerVoicemailSilence": [
+  "app/admin/(app)/phone/settings/voicemail-boxes/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
  "timerVmGreetingRestarts": [
+  "app/admin/(app)/phone/settings/voicemail-boxes/page.tsx",
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

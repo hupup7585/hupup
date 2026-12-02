@@ -65,7 +65,6 @@ export default async function PhoneTimingPage() {
         <h2 className="font-bold">Not Built yet (Needs Claude to Connect)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
           <li>The quiet that ends a spoken answer, set for each question.</li>
-          <li>The quiet that ends a message, the longest message and the greeting restarts, set for each voicemail box.</li>
           <li>A pause line of any length on Phone screens (in the Phone screens editor).</li>
         </ul>
       </section>

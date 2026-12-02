@@ -11,6 +11,8 @@ export const SETTING_DEFAULTS = {
   smsForwardEnabled: true,
   /** Voicemail text alerts also carry the MP3 as an MMS (Abraham turned it on, Nov 10, 2026; sends once Twilio texting works). */
   voicemailMms: true,
+  /** New plan 9C item 20 (Abraham, Dec 2, 2026): voicemail box choices (JSON, src/lib/vm-box-rules.ts); blank = today */
+  vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
