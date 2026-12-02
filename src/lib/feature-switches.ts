@@ -16,6 +16,7 @@ import { PHONE_WINDOW_CONNECTED } from "@/lib/phone-booking-window";
 import { RENTAL_RULES_CONNECTED } from "@/lib/rental-days";
 import { ORDER_PREFIX_CONNECTED } from "@/lib/order-number-settings";
 import { DEPOSIT_CONNECTED } from "@/lib/deposit-rules";
+import { PRONUNCIATION_CONNECTED } from "@/lib/pronunciation";
 
 /**
  * Feature switch registry (Admin handoff item 74, Nov 26, 2026; completed after Hark's review M10): every held,
@@ -70,6 +71,10 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
     { id: "rental_rules", label: "Rental days: same-day reuse, weekday pickup rules and item type times", state: onOff(RENTAL_RULES_CONNECTED), waitsFor: "Needs Claude to connect", settingKey: "rentalSameDayReuse" },
     { id: "order_prefix", label: "Order number prefix", state: onOff(ORDER_PREFIX_CONNECTED && Boolean(settings.orderNumberPrefix)), waitsFor: "Needs Claude to connect and Abraham's OK on how customers see it", settingKey: "orderNumberPrefix" },
     { id: "deposit", label: "A deposit confirms the order", state: onOff(DEPOSIT_CONNECTED && settings.depositOn === "yes"), waitsFor: "Needs Claude to connect (Payments) and Abraham's OK on the customer wording", settingKey: "depositOn" },
+    // items 41, 45, 46 and 73 (Dec 2, 2026): parts added later, listed so nothing waits unseen
+    { id: "pronunciation", label: "Phone pronunciation list", state: onOff(PRONUNCIATION_CONNECTED), waitsFor: "Needs Claude to connect (Phone Line)", settingKey: "pronunciations" },
+    { id: "required_addons_web_phone", label: "Required add-ons checked on the website and the phone (New Booking already reminds staff)", state: "Off", waitsFor: "Needs Claude to connect (Phone Line and website)", settingKey: "itemTypes" },
+    { id: "draft_words", label: "Deposit and order number words for customers", state: onOff((DEPOSIT_CONNECTED && Boolean(settings.depositWords)) || (ORDER_PREFIX_CONNECTED && Boolean(settings.orderPrefixWords))), waitsFor: "Abraham's OK on the draft words, then Needs Claude to connect", settingKey: "depositWordsDraft" },
     { id: "sms_test_only", label: "Texts to test numbers only", state: yes("smsTestOnly"), waitsFor: "", settingKey: "smsTestOnly" },
   ];
 }

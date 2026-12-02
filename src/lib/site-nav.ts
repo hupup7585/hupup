@@ -53,3 +53,17 @@ export function navLinks(v: unknown): [string, string][] {
   if (typeof v !== "string" || checkNav(v) !== null) return NAV_DEFAULT.map(([l, h]) => [l, h]);
   return parse(v).map((l) => [l.label, l.href]);
 }
+
+/**
+ * The menu with the Owner's menu pages added after the published links (website plan item 67; audit Dec 2, 2026):
+ * a page already linked is not added twice, and the menu stays at 8 links so it fits on one line (pages past that keep
+ * working at their own address and in Google; they are only left out of the menu, as Admin > Website says).
+ */
+export function withOwnerPages(nav: readonly (readonly [string, string])[], pages: readonly [string, string][]): [string, string][] {
+  const out: [string, string][] = nav.map(([l, h]) => [l, h]);
+  for (const [l, h] of pages) {
+    if (out.length >= NAV_MAX_LINKS) break;
+    if (!out.some(([, x]) => x === h)) out.push([l, h]);
+  }
+  return out;
+}

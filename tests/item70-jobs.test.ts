@@ -50,3 +50,16 @@ describe("Item 70: jobs", () => {
     expect(mails).toEqual(["a@example.com", "b@example.com"]);
   });
 });
+
+describe("Item 70: every job that runs is on the Jobs list", () => {
+  it("each runJob name is listed, so the Owner can see it and turn off the ones that are not locked", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { JOB_LIST, jobBase } = await import("@/lib/job-settings");
+    const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx?$/.test(f) ? [join(d, f)] : []));
+    const used = new Set<string>();
+    for (const f of files("src")) for (const m of readFileSync(f, "utf8").matchAll(/runJob\(\s*"([^"]+)"/g)) used.add(jobBase(m[1]));
+    const listed = new Set<string>(JOB_LIST.map((j) => j.name));
+    expect([...used].filter((n) => !listed.has(n))).toEqual([]);
+  });
+});

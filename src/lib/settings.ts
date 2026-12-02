@@ -61,6 +61,8 @@ export const SETTING_DEFAULTS = {
   orderPrefixWords: "",
   booksAgingDays: "",
   booksBankMatchDays: "5",
+  /** Books audit Dec 2, 2026: towns added to the sales tax county list, one county per line ("Rockland: Hillcrest"). Empty = the built-in list. */
+  booksCountyTowns: "",
   books1099Cents: "",
   books1099AccountantOk: "",
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
@@ -177,7 +179,8 @@ export const SETTING_DEFAULTS = {
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
-  payDeclineMinutes: "5",
+  payDeclineMinutes: "10",
+  cardApprovedKeepMinutes: "60",
   /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
@@ -319,6 +322,8 @@ export const SETTING_DEFAULTS = {
   closedDayPriceTimes: "1.5",
   // Item 47 (Abraham, Dec 2, 2026): the closed-day offer On/Off, and its price on Chanukah and Chol Hamoed (2 day prices)
   closedDayOfferOn: "yes",
+  /** Edit Order (add items only) on Delivered and Picked-up orders: "yes" as today, "no" hides it (src/lib/edit-order.ts) */
+  editDeliveredOrders: "yes",
   closedDayHolidayTimes: "2",
   // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
   laserPackEvery: "3",

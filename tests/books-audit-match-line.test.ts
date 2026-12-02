@@ -130,3 +130,16 @@ describe("amounts and dates typed in", () => {
     expect(await call(addEntryAction, { kind: "income", amount: "100", tax: "8.13", date: "2027-02-10", tab: "income" })).toMatch(/Saved entry number \d+\./);
   });
 });
+
+describe("automatic bank matching", () => {
+  it("skips an entry that was corrected and its correction; matches the real one", async () => {
+    const { autoMatch, reverseEntry } = await import("@/lib/books");
+    const wrong = await addEntry({ entryDate: "2027-06-10", kind: "expense", category: "Fuel", amountCents: 7_123, method: "card" } as never, null);
+    await reverseEntry(wrong.id, "Booked twice", null, "2027-06-10");
+    const real = await addEntry({ entryDate: "2027-06-10", kind: "expense", category: "Fuel", amountCents: 7_123, method: "card" } as never, null);
+    const l = await line("Gas station");
+    await db.update(schema.bookBankLines).set({ amountCents: -7_123, lineDate: "2027-06-11" }).where(eq(schema.bookBankLines.id, l.id));
+    await autoMatch("0", "0", 5);
+    expect((await status(l.id)).matchedEntryIds).toEqual([real.id]);
+  });
+});

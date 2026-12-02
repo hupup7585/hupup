@@ -427,8 +427,21 @@ export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPRO
   return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
 }
 
-export async function statement(customerName: string) {
+export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED) {
   const docs = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.customerName, customerName))).filter((d) => d.status === "open" && d.kind !== "quote");
+  // Books audit Dec 2, 2026 (parked with the invoice page): once Abraham approves "nothing more owed" for a cancelled
+  // booking's invoice, the statement follows the invoice page (it would still show the whole total due). Until then,
+  // and with the Owner's choice on "as today", nothing changes. No new words.
+  const owedNow = new Map<number, number>();
+  if (cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved)) {
+    const ords = await ordersForInvoices(docs.map((d) => (d.kind === "invoice" ? d.orderId : null)));
+    const gone = docs.filter((d) => d.kind === "invoice" && d.orderId != null && ords.get(d.orderId)?.status === "CANCELLED");
+    if (gone.length) {
+      const paid = await invoicePaidCents(gone.map((d) => d.id));
+      const cred = await creditsFor(gone.map((d) => d.id));
+      for (const d of gone) owedNow.set(d.id, invoiceOwed(d.amountCents, paid.get(d.id) ?? 0, cred.get(d.id) ?? 0, ords.get(d.orderId!)));
+    }
+  }
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);
   // Deep check Nov 29 08:58 D4 (S48 / U1 rule): an invoice made from a booking also counts that booking's own payments
   // and refunds (booked by the order, with no invoice of their own), as the invoice page and the invoice list do
@@ -451,7 +464,7 @@ export async function statement(customerName: string) {
         )
     : [];
   const rows = [
-    ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? d.amountCents : -d.amountCents })),
+    ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? (owedNow.get(d.id) ?? d.amountCents) : -d.amountCents })),
     ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
   let bal = 0;

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
  * The payment-link timer (Abraham, Nov 30, 2026, 10:34 PM ET, his words): "Once they start the payment process, the
@@ -37,8 +37,13 @@ async function order(holdMin = 10) {
 }
 
 describe("payment-link timer (10:34, 10:38, 10:39 PM ET)", () => {
-  it("the Admin settings start at 5 / 3 / 2 uses / 1 minute warning / 5, button on (Abraham approved its words, 12:19 AM ET)", async () => {
-    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 5, buttonOn: true, eachTime: false }); // item 60: once per link (as before) // on: words approved Nov 30, 12:19 AM ET
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
+  it("the Admin settings start at 5 / 3 / 2 uses / 1 minute warning / 10 (Dec 2, 2026), button on (Abraham approved its words, 12:19 AM ET)", async () => {
+    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, "payDeclineMinutes")); // nothing set: the default
+    expect(await payTimer()).toEqual({ start: 5, add: 3, maxUses: 2, warn: 1, decline: 10, buttonOn: true, eachTime: false }); // item 60: once per link (as before) // on: words approved Nov 30, 12:19 AM ET
   });
 
   it("start paying resets to 5 minutes (never shorter), logged on the order", async () => {

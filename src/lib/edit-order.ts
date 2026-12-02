@@ -16,8 +16,13 @@ import { formatPhone } from "@/lib/phone";
 // booked"); editing it from Admin while the caller is on the line would fight the call
 export const EDIT_BLOCKED_STATUSES = ["CANCELLED", "HOLD"] as const;
 export const ADD_ONLY_STATUSES = ["DELIVERED", "PICKED_UP"] as const;
-export const canEditOrder = (role: string, status: string) => (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status);
 export const addOnly = (status: string) => (ADD_ONLY_STATUSES as readonly string[]).includes(status);
+/** Open question for Abraham (Message 82, Dec 2, 2026: "not Delivered"; Nov 30: Delivered can still get items added).
+ *  The Owner's switch editDeliveredOrders: "yes" (today) keeps Edit Order (add items only) on Delivered and Picked-up
+ *  orders; "no" hides it there. */
+export const editDeliveredOn = (st?: Record<string, unknown> | null) => String(st?.editDeliveredOrders ?? "yes") !== "no";
+export const canEditOrder = (role: string, status: string, st?: Record<string, unknown> | null) =>
+  (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status) && (!addOnly(status) || editDeliveredOn(st));
 
 export type EditPrefill = {
   orderId: number;

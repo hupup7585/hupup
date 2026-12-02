@@ -85,6 +85,20 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
+  // audit (Dec 2, 2026): the delivery zones come from the map, so a new map link (from any page, Undo included) is
+  // read first and its zones are used at once; a map that cannot be read leaves the link as it was
+  // audit (Dec 2, 2026): an extra STOP, HELP or NOPROMO word can mean only one thing (it is not in the other two lists)
+  const EXTRA = ["extraStopWords", "extraHelpWords", "extraNopromoWords"];
+  if (waiting && EXTRA.includes(key) && waiting.status === "draft") {
+    const { checkExtraWords, splitWords } = await import("@/lib/text-rules");
+    const others = (await Promise.all(EXTRA.filter((k) => k !== key).map((k) => rawSetting(k)))).flatMap((v) => splitWords(String(v ?? "")));
+    const bad = checkExtraWords(String(unwrap(waiting.value) ?? ""), others);
+    if (bad) throw new ConfigError(bad);
+  }
+  if (waiting && key === "deliveryMapUrl" && waiting.status === "draft") {
+    const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
+    if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
+  }
   return inTx(async (tx) => {
     const [draft] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key))).for("update");
     if (!draft || draft.status !== "draft") throw new ConfigError("This draft is no longer waiting (it was published, discarded or replaced). Nothing changed. Review the page again.");
