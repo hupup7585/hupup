@@ -66,6 +66,8 @@ export const SHORT_STEP: Record<string, string> = {
   "taken-size-choice": "Other size offered",
   "second-choice": "Second item offer",
   qty: "How many",
+  "qty-ask": "Asked how many",
+  "qty-choice": "Chose how many",
   add: "Added to cart",
   "added-menu": "After adding to cart",
   "added-rest": "Rest of the cart added",

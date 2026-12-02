@@ -57,6 +57,8 @@ export const STEP_LABELS: Record<string, string> = {
   idle: "No key pressed (waiting)",
   "date-confirm": "Confirmed the date",
   qty: "Asked how many",
+  "qty-ask": "Asked how many (quantity question)",
+  "qty-choice": "Chose how many",
   "soldout-choice": "Sold out menu: key pressed",
   add: "Added to cart",
   "after-add": "After adding: key pressed",

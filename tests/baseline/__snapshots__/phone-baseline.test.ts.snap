@@ -348,6 +348,10 @@ exports[`baseline: every phone step as it plays today > promo-which-answer 1`] =
 
 exports[`baseline: every phone step as it plays today > qty 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > qty-ask 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/qty-choice?p=null&amp;d=null&amp;m=1" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">How many would you like? Please enter a number from 1 to 1.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=qty-ask&amp;q=m%3D1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > qty-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=qty-ask&amp;q=m%3D1</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > readback 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ask?f=null</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > receipt-email 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/promo-consent</Redirect></Response>"`;
@@ -588,6 +592,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "promo-which",
   "promo-which-answer",
   "qty",
+  "qty-ask",
+  "qty-choice",
   "readback",
   "receipt-email",
   "receipt-email-choice",
