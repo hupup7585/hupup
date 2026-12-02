@@ -195,6 +195,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/page.tsx",
   "lib/notify.ts"
  ],
+ "emailLook": [
+  "app/admin/(app)/settings/page.tsx",
+  "lib/email-look.ts",
+  "lib/notify.ts"
+ ],
  "catalogName": [
   "app/admin/(app)/catalog-send/actions.ts",
   "app/admin/(app)/catalog-send/page.tsx",

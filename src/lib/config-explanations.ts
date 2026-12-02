@@ -496,6 +496,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card on the phone.",
     ifChanged: "Edited on the Music page. Blank means no music there.",
   },
+  emailLook: { what: "The look of every email: the main color (business name, links, bottom line), the button color, the line under the logo, the background around the email, the logo on or off and its size, and the text size.", where: "General Settings > Email Look.", ifChanged: "The next email that goes out has the new look. The words, the signature and the unsubscribe footer do not change." },
   emailSignature: {
     what: "The signature at the bottom of emails to customers. Blank uses the approved signature.",
     where: "Customers: every email from the business.",

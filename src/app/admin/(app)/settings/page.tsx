@@ -8,6 +8,7 @@ import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
 import EmailSignatureForm from "./EmailSignatureForm";
+import EmailLookSection from "./EmailLookSection";
 import { EMAIL_SIGNATURE_DEFAULT } from "@/lib/email-brand";
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -52,6 +53,7 @@ export default async function SettingsPage() {
         <h2 className="mb-3 text-lg font-extrabold">Email Signature</h2>
         <EmailSignatureForm initial={settings.emailSignature} fallback={EMAIL_SIGNATURE_DEFAULT} />
       </section>
+      <EmailLookSection raw={String(settings.emailLook ?? "")} />
       <section className="card mb-6 p-5" id="name-speed">
         <h2 className="mb-3 text-lg font-extrabold">Speed for Spoken Names</h2>
         <NameSpeedForm rate={String(settings.nameSpeakingRate)} />

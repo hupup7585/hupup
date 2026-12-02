@@ -81,6 +81,8 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicOn: false,
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
+  /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */
+  emailLook: "",
   // Catalog email (Abraham, Nov 17, 2026): the catalog's name (added to the subject) and attach the PDF automatically
   catalogName: "",
   // Mailing address at the bottom of promotional emails (Abraham will give it; blank until then)

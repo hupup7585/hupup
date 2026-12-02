@@ -9,6 +9,7 @@ import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-wo
 import { checkTemplatesSetting } from "@/lib/message-templates";
 import { checkTriggersSetting } from "@/lib/message-triggers";
 import { checkAlertsSetting } from "@/lib/owner-alert-routes";
+import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { HELP_EMAIL } from "@/lib/help-email";
 
@@ -164,6 +165,7 @@ const EXACT: Record<string, Spec> = {
   addressRecheckEarlyMinutes: page("/admin/delivery-settings", "Delivery", { label: "Address re-check every (minutes) at first", type: "number" }),
   addressRecheckEarlyForMinutes: page("/admin/delivery-settings", "Delivery", { label: "Address re-check: first period (minutes)", type: "number" }),
   addressRecheckLaterMinutes: page("/admin/delivery-settings", "Delivery", { label: "Address re-check every (minutes) after that", type: "number" }),
+  emailLook: { mode: "edit", label: "Email look (colors, logo and text size of every email)", group: "Texts and emails", type: "json", rule: (v) => checkEmailLookSetting(v) },
   emailSignature: page("/admin/settings", "Texts and emails", { label: "Email signature", wording: true }),
   emailMailingAddress: page("/admin/settings", "Texts and emails", { label: "Mailing address in promotional emails", wording: true }),
   catalogName: page("/admin/catalog-send", "Texts and emails", { label: "Catalog name (in the email subject)", wording: true }),
