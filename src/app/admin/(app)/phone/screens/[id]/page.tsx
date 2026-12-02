@@ -45,7 +45,22 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   // Keys whose target no longer works (Hark's review item 4): an archived item, a removed recording ...
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const broken = brokenKeys({ ...e, keys: { [id]: e.keys[id] ?? [] } }, await loadKeyTargets());
-  const editorOn = Boolean(((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>).phoneScreensEditorOn);
+  // New plan 3A item 3d / 3G: this screen's waits and what no key or a wrong key does (Phone Line's settings, Phone: timing)
+  const allSettings = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const { noKeyRules } = await import("@/lib/ivr/no-key");
+  const { timerValues } = await import("@/lib/ivr/timers");
+  const rules = noKeyRules(allSettings as never);
+  const tv = timerValues(allSettings);
+  const own = rules.screens[id] ?? (s.choice ? rules.screens[s.choice] : undefined);
+  const endingWords: Record<string, string> = { hangup: "the goodbye line and the call ends", operator: "the call goes to the operator", voicemail: "the call goes to voicemail", menu: "the caller goes to the main menu" };
+  const timing = {
+    wait: own?.wait ?? (id === "menu" ? tv.timerMenuWait : tv.timerNoKey),
+    end: own?.end ?? (id === "menu" ? tv.timerMenuMinSeconds : tv.timerNoKeyEnd),
+    noKeyLine: own?.line ?? rules.noKeyLine,
+    ending: own?.ending ?? (id === "menu" ? rules.menuEnding : rules.ending),
+    own: Boolean(own),
+  };
+  const editorOn = Boolean(allSettings.phoneScreensEditorOn);
   // New plan 3A item 6: this screen's published changes, each with Undo this change
   const { screenHistory } = await import("@/lib/screen-history");
   const history = await screenHistory(id).catch(() => []);
@@ -194,6 +209,15 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{SCREEN_EXPLANATIONS[id].ifChanged}</dd></div>
         </dl>
       )}
+      <section className="card mt-3 p-4 text-sm" data-screen-timing>
+        <h2 className="font-black">Waits and Timers</h2>
+        <ul className="mt-1 grid gap-0.5">
+          <li>Waits for a key: <b>{timing.wait} seconds</b> after the last line{timing.own ? " (this screen's own value)" : ""}.</li>
+          <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          <li>Wrong key: {rules.wrongLine && rules.wrongLine !== "none" ? <>plays <b>{info(rules.wrongLine).name}</b> and the screen again</> : "the screen plays again"}{rules.wrongLimit ? `; after ${rules.wrongLimit} in a row, ${endingWords[rules.wrongEnding] ?? rules.wrongEnding}` : " (no limit)"}.</li>
+        </ul>
+        <p className="mt-1 text-xs text-muted">Change these on <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: timing; one screen&rsquo;s own values go in Phone screen timing, for example &ldquo;{id}: wait=8&rdquo;).</p>
+      </section>
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
         {(["from", "next"] as const).map((dir) => {
