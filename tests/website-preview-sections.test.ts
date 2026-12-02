@@ -9,7 +9,7 @@ import { websiteSections } from "@/lib/website-preview-sections";
 describe("website preview: every website word in its section", () => {
   it("each Admin website word appears in the section view, and a draft shows as changed beside the live words", () => {
     // give every word its own marker, as if each had a draft
-    const marked = Object.fromEntries(SITE_WORD_KEYS.map((k) => [k, k === "siteWhyList" ? `MARK-${k}` : k === "sitePayReviewTitle" ? `MARK-${k} {number}` : k === "sitePaidBeingConfirmed" ? `MARK-${k} {order}` : k === "sitePaidFailedLine" ? `MARK-${k} {phone}` : `MARK-${k}`]));
+    const marked = Object.fromEntries(SITE_WORD_KEYS.map((k) => [k, k === "siteWhyList" ? `MARK-${k}` : k === "sitePayReviewTitle" ? `MARK-${k} {number}` : k === "sitePaidBeingConfirmed" ? `MARK-${k} {order}` : k === "sitePaidFailedLine" ? `MARK-${k} {phone}` : k === "siteNavLinks" ? `MARK-${k} | /#top` : `MARK-${k}`]));
     const live = siteWordsFrom({});
     const draft = siteWordsFrom(marked);
     const sections = websiteSections(live, draft);
@@ -33,6 +33,7 @@ describe("website preview: every website word in its section", () => {
       "Stay Informed (bottom of the home page)",
       "Get Text Updates page",
       "Pay page and after paying",
+      "Menu links (every page and the footer)",
       "Footer (every page)",
     ]);
     expect(SITE_WORD_DEFAULTS.siteSlogan).toBe("Bringing Something Special to Every Occasion");

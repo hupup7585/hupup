@@ -79,7 +79,14 @@ export async function getSiteContent(): Promise<SiteContent> {
     phoneDisplay: config.hotlineDisplay,
     phoneE164: config.hotlineE164,
     categories: cats,
-    words: siteWordsFrom(await getSettings()),
+    words: await (async () => {
+      const s = await getSettings();
+      const w = siteWordsFrom(s);
+      // the Owner's pages that are on and in the menu (website plan item 67), after the published links
+      const { sitePages } = await import("@/lib/site-pages");
+      const extra = sitePages((s as Record<string, unknown>).sitePages).filter((p) => p.on && p.inMenu).map((p) => [p.title, `/p/${p.slug}`] as [string, string]);
+      return extra.length ? { ...w, nav: [...w.nav, ...extra] } : w;
+    })(),
     deliveryCharges: await (async () => {
       try {
         const { flatPrices } = await import("@/lib/delivery-flat");

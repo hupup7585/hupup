@@ -1381,6 +1381,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers on the page they come back to after the secure card page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
   },
+  siteNavLinks: {
+    what: "The website's menu links, one per line as name | address, in the order shown (now: Home | /#top, Our Rentals | /#rentals, How It Works | /#how-it-works, Service Area | /#service-area, Hours | /#hours, Contact Us | /#contact). Add a line to add a link, delete a line to remove it, move lines to reorder. Addresses: a page or section of this website (starting with /) or a secure link (https://). Up to 8. Locked, with the reason: the footer's Privacy Policy, text message terms and Text Updates links always stay (the texting approval needs them on every page).",
+    where: "Website visitors, in the menu at the top of every page (and the phone menu) and the footer's first column. A link to a home page section you turned off simply scrolls nowhere.",
+    ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
+  },
   siteHeroCallButton: {
     what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
     where: "Website visitors, at the top of the home page.",
@@ -1445,6 +1450,11 @@ const OTHER: Record<string, Explanation> = {
     what: "The short description of the Text updates sign-up page (/text-alerts) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  sitePages: {
+    what: "Your own website pages, for example party tips or a holiday notice. Each page is a block; put a line with only --- between pages. The first line of a block is: name | Title | on or off | menu or no menu (for example: party-tips | Party Tips | on | menu); the lines under it are the page's text, a blank line between paragraphs. The name is the page's address (hupupattractions.com/p/name). The order of the blocks is the order in the menu. Up to 10 pages; each title must be different from every other page's (Google needs it). Now: no pages. Pictures on these pages: not yet (Needs Claude to connect a picture upload).",
+    where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
   },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",

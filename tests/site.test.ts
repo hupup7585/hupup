@@ -85,7 +85,7 @@ describe("service area", () => {
     const header = readFileSync("src/components/site/SiteHeader.tsx", "utf8");
     expect(page).toContain("<ServiceAreaC c={c} />");
     expect(readFileSync("src/components/site/ServiceAreaC.tsx", "utf8")).toContain('"service-area"');
-    expect(header).toContain('["Service Area", "/#service-area"]');
+    expect(readFileSync("src/lib/site-nav.ts", "utf8")).toContain('["Service Area", "/#service-area"]'); // the menu links moved to src/lib/site-nav.ts (website plan item 67)
     const saComp = readFileSync("src/components/site/ServiceArea.tsx", "utf8");
     expect(saComp.indexOf("serviceArea.mainLabel")).toBeLessThan(saComp.indexOf("serviceArea.alsoTitle"));
     expect(page).toContain("areaServed");
