@@ -50,7 +50,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "addr_unit_skip": [],
  "addr_zip": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/zip-menu.ts"
  ],
  "addr_zip_bad": [
   "lib/ivr/flow.ts"
@@ -397,6 +398,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_ending": [
+  "lib/email-endings.ts",
   "lib/ivr/flow.ts"
  ],
  "catalog_final": [

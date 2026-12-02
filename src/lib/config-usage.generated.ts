@@ -1718,6 +1718,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/voice-actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "hotlineVoiceRate": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/voice-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "phoneErrorLine": [
   "app/admin/(app)/phone/settings/error-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
@@ -1907,6 +1912,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/withheld-actions.ts",
   "lib/ivr/caller-filter.ts"
+ ],
+ "phoneEmailEndings": [
+  "app/admin/(app)/phone/settings/endings-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/email-endings.ts"
+ ],
+ "phoneZipMenu": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/street-actions.ts",
+  "lib/zip-menu.ts"
  ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",

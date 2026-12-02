@@ -201,6 +201,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Rare: calls that reach a step that no longer exists.",
     ifChanged: "Callers go to the chosen place instead of the main menu.",
   },
+  hotlineVoiceRate: {
+    what: "How fast the computer voice says lines that have no recording: 1 is normal (today), 0.75 is a quarter slower, 1.5 is half again as fast. Recorded lines and household names (their own speed) are not changed.",
+    where: "Every call: lines not yet recorded, and the parts said live.",
+    ifChanged: "Callers hear those lines faster or slower.",
+  },
   hotlineVoice: {
     what: "The computer voice that says every line with no recording on the hotline (one of the Chirp3 HD voices Twilio accepts, the same kind as Puck). Blank means today's voice, Puck. Recorded lines keep their recordings.",
     where: "Every call: lines not yet recorded, and the parts said live.",
@@ -1723,6 +1728,16 @@ const OTHER: Record<string, Explanation> = {
     what: "Older setting for the staff accept words. The announcement now comes from each line's settings.",
     where: "Not used for callers now.",
     ifChanged: "No effect on callers or staff; each line's announcement setting is the one in use.",
+  },
+  phoneZipMenu: {
+    what: "The towns on the phone's zip menu, by zip code, in key order: the first is key 1 and so on, and the next key types another zip. Today: Monroe, Highland Mills, Chester, Washingtonville, Central Valley and Harriman. The menu is one line that says each town, its zip and its key, so a changed list is used only once that line's approved words name exactly this list. Only zip codes that have a street list can be on it.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Once the zip menu says the new list, callers press the new keys for the towns.",
+  },
+  phoneEmailEndings: {
+    what: "The email endings a caller picks by key when the catalog is sent by email: the first ending is key 1 and so on, and the next key types another ending. Up to 8. Today: gmail.com, outlook.com, yahoo.com and icloud.com. The ending menu is one line that says each ending and its key, so a changed list is used only once that line's approved words name exactly these endings and keys.",
+    where: "Main-menu key 8, catalog by email, on the keypad.",
+    ifChanged: "Once the ending menu says the new list, callers press the new keys for the endings.",
   },
   phoneWithheldList: {
     what: "What a hidden number shows as, one per line: words Twilio sends for a hidden number (anonymous, private and so on) and numbers that stand for one. A blank caller number always counts. A withheld line in the block list blocks all of these.",

@@ -92,7 +92,7 @@ import { silencePath } from "./silence";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
-import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
+import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
@@ -106,6 +106,8 @@ import { phoneOffers } from "@/lib/phone-offers";
 import { attractionLines } from "@/lib/attraction-lines";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
+import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
+import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
@@ -133,6 +135,13 @@ const MAX_NO_INPUT = 3;
 /** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
  *  value for every call (a setting), so two calls at once always agree. */
 let VOICE_NOW: string | null = null;
+/** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
+let RATE_NOW = 1;
+/** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
+export function voiceRate(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0.75 && n <= 1.5 ? Math.round(n * 20) / 20 : 1;
+}
 function voice() {
   return { voice: (VOICE_NOW ?? config.voice()) as never, language: "en-US" as never };
 }
@@ -149,7 +158,9 @@ export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanuk
 
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
-  if (t) target.say(voice(), spokenSpelling(t));
+  if (!t) return;
+  if (RATE_NOW === 1) target.say(voice(), spokenSpelling(t));
+  else target.say(voice(), "").prosody({ rate: `${Math.round(RATE_NOW * 100)}%` }, spokenSpelling(t));
 }
 
 /**
@@ -3749,11 +3760,13 @@ const handlers: Record<string, Handler> = {
 
   async "catalog-ending-choice"(ctx, vr) {
     const d = ctx.body.Digits ?? "";
-    if (CATALOG_ENDINGS[d]) {
-      await updateSession(ctx.callSid, { data: { catDomain: CATALOG_ENDINGS[d] } }, ctx.session);
+    // New plan 9C item 27: the Owner's endings once the ending menu's words name them (else today's 1 to 4, 5 another)
+    const endings = endingKeys((await getSettings()) as Record<string, unknown>, endingMenuHeard(ctx.prompts));
+    if (endings.keys[d]) {
+      await updateSession(ctx.callSid, { data: { catDomain: endings.keys[d] } }, ctx.session);
       return back(vr, "catalog-final");
     }
-    if (d === "5") return back(vr, "catalog-part", { part: "domain" });
+    if (d === endings.other) return back(vr, "catalog-part", { part: "domain" });
     if (d === "*") return back(vr, "catalog-got", { part: "local" }); // one step back, the first part kept
     sp(vr, ctx, "not_valid");
     return back(vr, "catalog-ending");
@@ -5827,12 +5840,14 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "*") return back(vr, "addr-house"); // star: one step back (Nov 25, 2026: the zip comes after the house number)
     // The zip menu, keys 1 to 7 (Abraham, Nov 24, 2026, matching the approved recording); Blooming Grove uses Monroe 10950
-    const zip = ZIP_MENU_KEYS[d ?? ""];
+    // New plan 9C item 26: the Owner's towns once the zip menu's words name them (else today's 1 to 6, 7 another zip)
+    const zips = zipMenuKeys((await getSettings()) as Record<string, unknown>, zipMenuHeard(ctx.prompts));
+    const zip = zips.keys[d ?? ""];
     if (zip) {
       await updateSession(ctx.callSid, { data: { zip } }, ctx.session);
       return back(vr, "addr-street");
     }
-    if (d === "7") return back(vr, "addr-zip-enter");
+    if (d === zips.other) return back(vr, "addr-zip-enter");
     sp(vr, ctx, "not_valid");
     return back(vr, "addr-zip");
   },
@@ -8205,6 +8220,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
+  RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

@@ -552,6 +552,8 @@ export const SETTING_DEFAULTS = {
   phoneBalloonList: "",
   /** 9C item 30 (Dec 2, 2026): the computer voice for lines with no recording (a Twilio Chirp3 HD voice); blank = IVR_VOICE, today Puck */
   hotlineVoice: "",
+  /** 9C item 30: the speaking speed for lines with no recording, 0.75 to 1.5; "1" = normal (today) */
+  hotlineVoiceRate: "1",
   /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",
@@ -602,6 +604,10 @@ export const SETTING_DEFAULTS = {
   /** 9C item 32: what blocked callers get: busy (today), line (a recording slot, then hang up) or voicemail */
   phoneBlockedAction: "busy",
   phoneBlockedLine: "",
+  /** 9C item 27 (Dec 2, 2026): the keypad email endings, one per line (src/lib/email-endings.ts); used once the ending menu's words name them */
+  phoneEmailEndings: "gmail.com\noutlook.com\nyahoo.com\nicloud.com",
+  /** 9C item 26 (Dec 2, 2026): the zip menu's zips in key order (src/lib/zip-menu.ts); used once the menu's words name them */
+  phoneZipMenu: "10950\n10930\n10918\n10992\n10917\n10926",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

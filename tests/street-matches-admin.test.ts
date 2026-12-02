@@ -82,7 +82,7 @@ describe("9C item 26: the most streets read", () => {
   it("Owner only", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/street-actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
-    expect(fns).toHaveLength(2);
+    expect(fns).toHaveLength(4); // the most streets read, and the zip menu (item 26)
     for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
   });
 });
