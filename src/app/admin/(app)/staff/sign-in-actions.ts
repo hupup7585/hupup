@@ -20,14 +20,14 @@ const LIMITS = {
   codeTriesDay: ["signInCodeTriesPerDay", 5, 100, "Wrong codes in 24 hours before a 24-hour lock"],
 } as const;
 /** Fields older forms may not send: today's value (R5). */
-const TODAY: Partial<Record<keyof typeof LIMITS, string>> = { codeSends: "5", passTries: "5", codeTriesDay: "20" };
+const TODAY: Record<keyof typeof LIMITS, string> = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHours: "12", codeSends: "5", passTries: "5", codeTriesDay: "20" };
 
 /** Item 64 (new plan, Abraham, Dec 2, 2026): the sign-in numbers and ways for each role. Owner only, checked, logged. */
 export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult> {
   const me = await requireOwner();
   const next: Record<string, string> = {};
   for (const [field, [key, lo, hi, label]] of Object.entries(LIMITS)) {
-    const t = String(v[field as keyof typeof LIMITS] ?? TODAY[field as keyof typeof LIMITS] ?? "").trim();
+    const t = String(v[field as keyof typeof LIMITS] ?? "").trim() || TODAY[field as keyof typeof LIMITS]; // blank = today's number
     if (!/^\d{1,3}$/.test(t) || Number(t) < lo || Number(t) > hi) return { ok: false, message: `${label}: a whole number from ${lo} to ${hi}.` };
     next[key] = String(Number(t));
   }

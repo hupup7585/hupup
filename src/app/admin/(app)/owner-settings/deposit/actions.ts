@@ -21,7 +21,7 @@ export async function saveDepositAction(v: { on: boolean; kind: string; value: s
     if (!/^\d{1,6}(\.\d{1,2})?$/.test(t) || Number(t) <= 0 || Number(t) > 100_000) return { ok: false, message: "The deposit amount is dollars and cents up to $100,000, like 50 or 49.99." };
     value = String(Math.round(Number(t) * 100));
   }
-  const days = String(v.days ?? "").trim();
+  const days = String(v.days ?? "").trim() || "0"; // blank = on the delivery day, as to start
   if (!/^\d{1,2}$/.test(days) || Number(days) > 60) return { ok: false, message: "Days before delivery: a whole number from 0 to 60." };
   const next: Record<(typeof KEYS)[number], string> = { depositOn: v.on ? "yes" : "no", depositKind: kind, depositValue: value, depositBalanceDaysBefore: String(Number(days)) };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
