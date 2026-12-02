@@ -37,7 +37,7 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
-import { agingBuckets, agingDays, bankMatchDays, law1099Cents, threshold1099For } from "@/lib/books-settings";
+import { agingBuckets, agingDays, bankMatchDays, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
 import CustomReportsEditor from "../reports/CustomReportsEditor";
 import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
@@ -591,7 +591,7 @@ async function Bank({ cats }: { cats: string[] }) {
 }
 
 async function Tax({ year }: { year: number }) {
-  const periods = salesTaxPeriods(year);
+  const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
   return (
     <>
@@ -943,10 +943,10 @@ async function BooksNumbersCard() {
   return (
     <Card title="Bookkeeping Numbers" note="With nothing changed everything works as today.">
       <BooksNumbersForm
-        initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes" }}
+        initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes", salesTaxFrequency: salesTaxFrequency(st), taxAccountantOk: String(st.booksTaxAccountantOk ?? "") === "yes" }}
         law1099={(law1099Cents(year) / 100).toLocaleString()}
       />
-      <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax periods (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov, due the 20th) are set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
+      <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax due day (the 20th) is set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
     </Card>
   );
 }

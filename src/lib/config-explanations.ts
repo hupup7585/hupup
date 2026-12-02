@@ -485,6 +485,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Reports page and the Excel or CSV downloads.",
     ifChanged: "The Reports page lists the reports at once; a report turned off cannot be downloaded.",
   },
+  depositWordsDraft: {
+    what: "The Owner's draft of the words customers read about a deposit and the balance due. Customers never see a draft.",
+    where: "Staff only: Settings, Deposit.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the deposit is connected.",
+  },
+  depositWords: {
+    what: "The approved deposit words (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: the payment page and the receipt, once the deposit is connected. Set in Settings, Deposit.",
+    ifChanged: "Once the deposit is connected, customers read the new words.",
+  },
+  orderPrefixWordsDraft: {
+    what: "The Owner's draft of how customers see the order number with its prefix. Customers never see a draft.",
+    where: "Staff only: Settings, Order Number.",
+    ifChanged: "Nothing changes for customers until Abraham approves the words and the prefix is connected.",
+  },
+  orderPrefixWords: {
+    what: "The approved words for how customers see the order number (the draft after Abraham's OK). Empty to start.",
+    where: "Customers: texts, emails, the payment page and receipts, once the prefix is connected. Set in Settings, Order Number.",
+    ifChanged: "Once the prefix is connected, customers see the order number this way.",
+  },
   customBookReports: {
     what: "Bookkeeping reports the Owner made on Bookkeeping, Reports: each starts from a built-in bookkeeping report, with chosen columns in a chosen order.",
     where: "Staff only: Bookkeeping, Reports, and the Excel or CSV downloads. Whoever may use Bookkeeping may download them.",
@@ -510,6 +530,18 @@ const OTHER: Record<string, Explanation> = {
     what: "Shows the accountant said OK to the Owner's 1099 amount. Without it the law's amount is used.",
     where: "Staff only: Bookkeeping, Settings.",
     ifChanged: "Off: the law's 1099 amount is used again.",
+    askAccountant: true,
+  },
+  booksSalesTaxFrequency: {
+    what: "How often sales tax is filed: every quarter (New York's periods, today) or once a year (only when New York State assigned it). Once a year needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, Sales Tax tab, the reports and the reminders. Set in Bookkeeping, Settings.",
+    ifChanged: "The Sales Tax tab, the reports and the reminders show one period from March to February, due March 20.",
+    askAccountant: true,
+  },
+  booksTaxAccountantOk: {
+    what: "Shows the accountant said OK to filing sales tax once a year. Without it the quarterly periods are used.",
+    where: "Staff only: Bookkeeping, Settings.",
+    ifChanged: "Off: the quarterly periods are used again.",
     askAccountant: true,
   },
   pronunciations: {

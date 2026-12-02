@@ -1,0 +1,20 @@
+/**
+ * New customer words Abraham has not approved yet (rule R3, and Abraham, Dec 2, 2026: "It should work even they have
+ * questions"): a draft the Owner writes, and the approved copy. Customers never see a draft; the approved copy is
+ * used only once the part it belongs to is connected (each DRAFT_WORDS entry says which). Every save is kept in the
+ * settings history (configVersions) and Activity, and can be undone.
+ */
+export const DRAFT_WORDS = {
+  deposit: { draftKey: "depositWordsDraft", approvedKey: "depositWords", title: "Deposit Words for Customers", help: "What the customer reads about the deposit and the balance due (payment page, receipt). {deposit}, {balance} and {date} fill in by themselves.", page: "/admin/owner-settings/deposit" },
+  orderPrefix: { draftKey: "orderPrefixWordsDraft", approvedKey: "orderPrefixWords", title: "How Customers See the Order Number", help: "How the order number with its prefix shows to customers, for example \"Order {number}\". {number} fills in by itself.", page: "/admin/owner-settings/order-number" },
+} as const;
+export type DraftWordsId = keyof typeof DRAFT_WORDS;
+
+export const cleanWords = (s: unknown) => String(s ?? "").replace(/\r\n/g, "\n").trim().slice(0, 500);
+
+export function draftWordsState(id: DraftWordsId, st: Record<string, unknown> | null | undefined): { draft: string; approved: string; waiting: boolean } {
+  const d = DRAFT_WORDS[id];
+  const draft = cleanWords(st?.[d.draftKey]);
+  const approved = cleanWords(st?.[d.approvedKey]);
+  return { draft, approved, waiting: Boolean(draft) && draft !== approved };
+}

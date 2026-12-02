@@ -6,9 +6,9 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { DEFAULT_WAYS, SIGN_IN_WAYS, type SignInWay } from "@/lib/sign-in-rules";
 
-const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInCodeSends", "signInWays"] as const;
+const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInCodeSends", "signInPassTries", "signInCodeTriesPerDay", "signInWays"] as const;
 export type SignInResult = { ok: boolean; message: string };
-export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; codeSends?: string; ways: Record<string, SignInWay[]> };
+export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; codeSends?: string; passTries?: string; codeTriesDay?: string; ways: Record<string, SignInWay[]> };
 
 const LIMITS = {
   lockMinutes: ["signInLockMinutes", 5, 120, "Minutes a sign-in stays locked after too many wrong passwords"],
@@ -16,14 +16,18 @@ const LIMITS = {
   codeTries: ["signInCodeTries", 3, 10, "Wrong tries for one code"],
   sessionHours: ["signInSessionHours", 1, 24, "Hours a normal sign-in lasts"],
   codeSends: ["signInCodeSends", 3, 10, "Codes one person can ask for in 10 minutes"],
+  passTries: ["signInPassTries", 3, 20, "Wrong passwords in a row before the lock"],
+  codeTriesDay: ["signInCodeTriesPerDay", 5, 100, "Wrong codes in 24 hours before a 24-hour lock"],
 } as const;
+/** Fields older forms may not send: today's value (R5). */
+const TODAY: Partial<Record<keyof typeof LIMITS, string>> = { codeSends: "5", passTries: "5", codeTriesDay: "20" };
 
 /** Item 64 (new plan, Abraham, Dec 2, 2026): the sign-in numbers and ways for each role. Owner only, checked, logged. */
 export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult> {
   const me = await requireOwner();
   const next: Record<string, string> = {};
   for (const [field, [key, lo, hi, label]] of Object.entries(LIMITS)) {
-    const t = String(v[field as keyof typeof LIMITS] ?? (field === "codeSends" ? "5" : "")).trim();
+    const t = String(v[field as keyof typeof LIMITS] ?? TODAY[field as keyof typeof LIMITS] ?? "").trim();
     if (!/^\d{1,3}$/.test(t) || Number(t) < lo || Number(t) > hi) return { ok: false, message: `${label}: a whole number from ${lo} to ${hi}.` };
     next[key] = String(Number(t));
   }

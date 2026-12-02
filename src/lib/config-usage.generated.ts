@@ -40,9 +40,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts"
  ],
  "signInPassTries": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "signInCodeTriesPerDay": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/auth.ts"
  ],
  "orderNumberPrefix": [
@@ -141,6 +143,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/books/export/route.ts",
   "lib/custom-book-reports.ts"
  ],
+ "depositWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "depositWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "orderPrefixWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
  "booksAgingDays": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "lib/books-settings.ts"
@@ -155,6 +173,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/books-settings.ts"
  ],
  "books1099AccountantOk": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts"
+ ],
+ "booksSalesTaxFrequency": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "lib/books-settings.ts"
+ ],
+ "booksTaxAccountantOk": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"

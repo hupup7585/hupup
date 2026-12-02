@@ -4,6 +4,7 @@ import { paymentResultLabel } from "@/lib/payment-result";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { canEditOrder } from "@/lib/edit-order";
 import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
@@ -109,6 +110,7 @@ export default async function OrdersPage({
             <tr>
               {/* the column names in the Owner's words (Settings > Wording, Orders list column names) */}
               {["number", "customer", "dates", "items", "channel", "placedBy", "total", "paid", "status"].map((c) => <th key={c} className="th" data-orders-col={c}>{word(`orderscols.${c}`)}</th>)}
+              <th className="th"><span className="sr-only">Edit Order</span></th>
             </tr>
           </thead>
           <tbody>
@@ -152,10 +154,14 @@ export default async function OrdersPage({
                     </div>
                   )}
                 </td>
+                {/* Message 82 item 1 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit Order on every row it is allowed on */}
+                <td className="td whitespace-nowrap">
+                  {canEditOrder(staff.role, o.status) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
+                </td>
               </tr>
             ))}
             {list.length === 0 && (
-              <tr><td colSpan={9} className="py-10 text-center text-muted">No orders match.</td></tr>
+              <tr><td colSpan={10} className="py-10 text-center text-muted">No orders match.</td></tr>
             )}
           </tbody>
         </table>

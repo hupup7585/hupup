@@ -7,10 +7,12 @@ export default function OrderNumberForm({ next, lowest, prefix, connected }: { n
   const [v, setV] = useState({ next: String(next), prefix });
   const [msg, setMsg] = useState<OrderNumberResult | null>(null);
   const [pending, start] = useTransition();
+  const [confirmFor, setConfirmFor] = useState<string | null>(null); // the number a big jump was confirmed for
   const run = (f: () => Promise<OrderNumberResult>) =>
     start(async () => {
       const r = await f();
       setMsg(r);
+      setConfirmFor(r.needsConfirm ? v.next : null);
       if (r.ok) location.reload();
     });
   return (
@@ -27,7 +29,7 @@ export default function OrderNumberForm({ next, lowest, prefix, connected }: { n
         {!connected && <span className="mt-1 inline-block rounded-full bg-[#FFF4D6] px-2 py-0.5 text-xs font-bold text-[#8A5A00]" data-needs-connect>Needs Claude to Connect</span>}
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => saveOrderNumberAction(v))} data-save-order-number>{pending ? "Saving..." : "Save"}</button>
+        <button type="button" className="btn-dark" disabled={pending} onClick={() => run(() => saveOrderNumberAction({ ...v, confirmed: confirmFor === v.next }))} data-save-order-number>{pending ? "Saving..." : "Save"}</button>
         <button type="button" className="text-sm font-bold underline" disabled={pending} onClick={() => run(() => undoOrderNumberAction())} data-undo-order-number>Undo the Last Change</button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-[#13895C]" : "text-coral"}`}>{msg.message}</span>}
       </div>
