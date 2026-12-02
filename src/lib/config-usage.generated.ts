@@ -125,6 +125,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/pronunciation/actions.ts",
   "lib/pronunciation.ts"
  ],
+ "customReports": [
+  "app/admin/(app)/reports/actions.ts",
+  "app/admin/(app)/reports/page.tsx",
+  "lib/custom-reports.ts"
+ ],
  "booksAgingDays": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "lib/books-settings.ts"

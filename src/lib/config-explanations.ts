@@ -410,6 +410,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  customReports: {
+    what: "Reports the Owner made on the Reports page: each starts from a built-in report, with chosen columns in a chosen order, a status filter, and who may download it. The Owner may always download every report.",
+    where: "Staff only: the Reports page and the Excel or CSV downloads.",
+    ifChanged: "The Reports page lists the reports at once; a report turned off cannot be downloaded.",
+  },
   booksAgingDays: {
     what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
     where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
