@@ -18,6 +18,8 @@ import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
 import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
 import { saveStreetMatchesAction, undoStreetMatchesAction } from "./street-actions";
+import { saveAttractionLinesAction, undoAttractionLinesAction } from "./attraction-actions";
+import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
 import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
@@ -25,10 +27,11 @@ import Segmented from "@/components/Segmented";
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const attractionMsg = trustedMsg((await searchParams)?.am, (await searchParams)?.ams);
   const streetMsg = trustedMsg((await searchParams)?.sm, (await searchParams)?.sms);
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
@@ -146,6 +149,41 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
         );
       })()}
       {/* New plan 9C item 26 (Abraham, Dec 2, 2026): the address steps on the phone */}
+      {/* New plan 9C item 23 (Abraham, Dec 2, 2026): key 2 and key 6 recordings per attraction type */}
+      <section className="card mb-6 p-5" id="attractions" data-attraction-lines>
+        <h2 className="mb-1 text-lg font-extrabold">Key 2 and Key 6: Recordings per Attraction</h2>
+        <p className="mb-3 text-sm text-muted">
+          Which recordings play for each attraction: the instructions on main-menu key 2 (one or more slots, played in order) and the line about it on key 6.
+          Use recording slot names from <Link className="font-semibold text-navy underline" href="/admin/phone/prompts">Hotline Prompts</Link>, where their words are drafted and approved. Blank keeps today&apos;s line.
+          The attractions and their keys (1 jumping balloons, 2 laser tag, 3 paddle boats) are said by the recorded key 2 and key 6 menus, so they change only with a new recording approved by Abraham.
+          Which category each one is: <Link className="font-semibold text-navy underline" href="/admin/catalog/types">Catalog, Item Types</Link>.
+        </p>
+        {attractionMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{attractionMsg}</p>}
+        <form action={saveAttractionLinesAction} className="grid gap-3 text-sm">
+          {ATTRACTION_TYPES.map((t) => {
+            const now = attractionLines(settings as Record<string, unknown>, t.key);
+            return (
+              <fieldset key={t.key} className="grid gap-2 sm:grid-cols-2">
+                <legend className="font-extrabold">Key {t.key}: {t.label}</legend>
+                <label className="grid gap-1">
+                  <span className="font-semibold">Instructions (Key 2)</span>
+                  <input name={`instr-${t.key}`} defaultValue={now.instr.join(", ")} placeholder={t.instr.join(", ")} className="input font-mono" />
+                  <span className="text-xs text-muted">Today: {t.instr.join(", ")}</span>
+                </label>
+                <label className="grid gap-1">
+                  <span className="font-semibold">About It (Key 6)</span>
+                  <input name={`learn-${t.key}`} defaultValue={now.learn} placeholder={t.learn} className="input font-mono" />
+                  <span className="text-xs text-muted">Today: {t.learn}</span>
+                </label>
+              </fieldset>
+            );
+          })}
+          <button className="btn-dark w-fit">Save Recordings</button>
+        </form>
+        <form action={undoAttractionLinesAction} className="mt-2">
+          <ConfirmSubmit message="Undo the last change to these recordings?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+        </form>
+      </section>
       <section className="card mb-6 p-5" id="address-steps" data-address-steps>
         <h2 className="mb-1 text-lg font-extrabold">Address Steps on the Phone</h2>
         <p className="mb-3 text-sm text-muted">

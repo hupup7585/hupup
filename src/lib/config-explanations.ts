@@ -146,6 +146,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers giving a delivery address by phone, keypad street search.",
     ifChanged: "Fewer or more streets are read to choose from.",
   },
+  phoneAttractionLines: {
+    what: "Which recordings play for each attraction (jumping balloons, laser tag, paddle boats): the instruction lines on main-menu key 2 and the line about it on key 6. Blank means today's lines. Only recording slots can be chosen, so the words keep the draft, approve and version history in Hotline prompts.",
+    where: "Callers on main-menu key 2 (instructions) and key 6 (learn about our rentals).",
+    ifChanged: "Callers hear the chosen recordings for that attraction.",
+  },
   phoneBalloonList: {
     what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
     where: "Callers on the jumping balloons list (bookings).",

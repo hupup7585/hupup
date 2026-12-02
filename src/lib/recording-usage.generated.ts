@@ -591,6 +591,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "idle_warning": [],
  "instr_balloons": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
  ],
@@ -599,18 +600,22 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/prompt-recordings.ts"
  ],
  "instr_laser_1": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "instr_laser_2": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "instr_laser_3": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "instr_menu": [
   "lib/ivr/flow.ts"
  ],
  "instr_paddle": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
  ],
@@ -652,6 +657,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "laser_second_set": [],
  "laser_third_set": [],
  "learn_balloons": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "learn_deliver": [
@@ -664,12 +670,14 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "learn_laser": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "learn_none": [
   "lib/ivr/flow.ts"
  ],
  "learn_paddle": [
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "link_call_back": [],

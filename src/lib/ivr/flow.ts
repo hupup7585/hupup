@@ -104,6 +104,7 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { phoneOffers } from "@/lib/phone-offers";
+import { attractionLines } from "@/lib/attraction-lines";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -3878,10 +3879,12 @@ const handlers: Record<string, Handler> = {
     const t = (["1", "2", "3"].includes(ctx.query.get("t") ?? "") ? ctx.query.get("t") : "1") as "1" | "2" | "3";
     const g = keypad(vr, url("attraction-after", { m, t }));
     const type = ATTRACTIONS[t];
+    // 9C item 23: the Owner's recordings for this type (Phone settings); blank = today's lines
+    const lines = attractionLines((await getSettings()) as Record<string, unknown>, t);
     if (m === "i") {
       // Abraham, Nov 25, 2026, 1:08 PM: an entry whose script still waits for approval rings customer service, the
       // same line as main menu key 3 (ring list, hold music, voicemail and after-hours); each entry on its own
-      const parts = (typeof type.instr === "string" ? [type.instr] : type.instr) as readonly PromptKey[];
+      const parts = lines.instr as readonly PromptKey[];
       if (parts.some((k) => promptWaiting(ctx.prompts, k))) {
         await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; customer service`);
         return back(vr, "ring", { k: "4" });
@@ -3889,7 +3892,7 @@ const handlers: Record<string, Handler> = {
       for (const k of parts) sp(g, ctx, k);
       await track(ctx.callSid, "category_heard", `Heard the instructions for ${type.label}`, { category: type.label, kind: "instructions" });
     } else {
-      sp(g, ctx, type.learn);
+      sp(g, ctx, lines.learn as PromptKey);
       const cat = await attractionCategory(t);
       const items = cat ? await phoneProducts(cat.id) : [];
       if (cat && items.length) sp(g, ctx, "learn_items", { category: cat.spokenName || cat.name, items: listPhrase(items.map((p) => p.name)) });
