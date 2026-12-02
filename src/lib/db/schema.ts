@@ -502,6 +502,20 @@ export const adminUsers = pgTable("admin_users", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The role the Owner chose for this person (Admin > Staff > Roles); empty = the preset of their kind. */
+  roleId: integer("role_id"),
+  /** The person's PIN (kept as a hash), set by the Owner. */
+  pinHash: text("pin_hash"),
+});
+
+/** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
+export const staffRoles = pgTable("staff_roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  perms: text("perms").array().notNull().default(sql`'{}'::text[]`),
+  preset: text("preset").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const userPermissionOverrides = pgTable(

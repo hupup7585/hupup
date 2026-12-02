@@ -135,6 +135,7 @@ const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
@@ -349,6 +350,7 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
 export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(session, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can charge a card." };
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
     const { bookingLock } = await import("@/lib/jewish-calendar");
@@ -474,7 +476,7 @@ export async function saveDeliveryInfoAction(orderId: number, text: string): Pro
  */
 export async function correctPaymentAction(orderId: number, amount: string, reason: string): Promise<ActionResult> {
   const staff = await requireAdmin();
-  if (staff.role !== "owner") return { ok: false, message: "Only the Owner can correct a payment amount." };
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment"))) return { ok: false, message: "Only the Owner can correct a payment amount." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
   const t = String(amount ?? "").replace(/[$,\s]/g, "");
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };

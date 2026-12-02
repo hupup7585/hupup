@@ -9,7 +9,7 @@ import { createStaffAction, liftLockoutAction, saveStaffAction, setActiveAction,
  * form with every field and one Save button. Deactivate is separate, with an "Are you sure?" step. No button is ever
  * greyed out without a reason: a missing value is said in plain words instead.
  */
-export type StaffRow = { id: number; name: string; role: Role; phone: string; phoneShown: string; username: string | null; googleEmail: string | null; active: boolean; hasPassword: boolean; isSelf: boolean; /** deep audit (Dec 1, 2026): the same Lift Sign-In Lock and Can Refund as the full page */ locked?: boolean; canRefund?: boolean };
+export type StaffRow = { id: number; name: string; role: Role; phone: string; phoneShown: string; username: string | null; googleEmail: string | null; active: boolean; hasPassword: boolean; isSelf: boolean; /** deep audit (Dec 1, 2026): the same Lift Sign-In Lock and Can Refund as the full page */ locked?: boolean; canRefund?: boolean; /** Q55: who lifted the sign-in lock last, and when */ liftedNote?: string | null };
 
 /** The role names in the Owner's words (Settings > Wording, Staff role names), from the server page. */
 export type RoleNames = Record<Role, string>;
@@ -142,6 +142,7 @@ export function SimpleStaff({ rows, ownerUsername, ownerHasRow, roleNames }: { r
                 <b>{u.name}</b>{u.isSelf ? " (you)" : ""} · {roleNames[u.role]} · {u.phoneShown}
                 {!u.active && <span className="ml-2 rounded-full bg-line px-2 py-0.5 text-sm">Deactivated</span>}
                 {u.locked && <span className="ml-2 rounded-full bg-[#FFE6E4] px-2 py-0.5 text-sm font-bold text-[#C83A2F]">Locked</span>}
+                {u.liftedNote && <div className="text-sm text-muted" data-last-lift>{u.liftedNote}</div>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {u.locked && (

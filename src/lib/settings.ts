@@ -16,6 +16,10 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
+  signInPassTries: "5",
+  /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
+  signInCodeTriesPerDay: "20",
   // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
   newDeviceAlertOn: true,
   incomingTextEmail: true,
@@ -380,6 +384,8 @@ export const SETTING_DEFAULTS = {
   /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
   mutzeNightCutoff: "06:00",
   /** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the one-time JOIN invite, exact approved wording; editable in Admin > Campaigns */
+  /** Q54 (Abraham, Dec 1, 2026): the Owner's names for the phone menus in the call log ({ menu ID: name }); Admin only */
+  phoneMenuNames: "{}",
   joinInviteText: "Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",

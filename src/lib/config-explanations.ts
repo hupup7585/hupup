@@ -254,6 +254,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
     ifChanged: "Off: the box does nothing for the Secretary; each sign-in lasts the normal 12 hours.",
   },
+  signInPassTries: {
+    what: "How many wrong passwords in a row lock a staff member's password sign-in for 15 minutes. 5 to start. A lower number locks out real staff sooner; a higher one makes guessing easier.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
+  },
+  signInCodeTriesPerDay: {
+    what: "How many wrong sign-in codes (texted or emailed) in 24 hours lock a staff member's code sign-in for 24 hours. 20 to start. Drivers sign in by code only.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
+  },
   keepSignedInDriver: {
     what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",
     where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
@@ -1194,6 +1204,11 @@ const OTHER: Record<string, Explanation> = {
     what: "Mutze Shabbos deliveries start this many minutes after zman Rabbeinu Tam in Monroe (72 minutes after sunset), rounded to the nearest 5 minutes. 150 is two and a half hours, as Abraham set: about 8:10 PM on Saturday, December 5, 2026.",
     where: "Every Mutze Shabbos delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbos bookings show the new delivery time. Bookings already made keep theirs.",
+  },
+  phoneMenuNames: {
+    what: "The plain name of each phone menu as the call log shows it (for example Bookings menu). The Owner can rename any of them. Names are for Admin only: callers never hear them and no recording changes.",
+    where: "Admin only: the call log's Journey lines and each call's Menus line, on past and new calls alike.",
+    ifChanged: "Every call in the log, past and new, shows the new name at once (each call keeps which menu it was, not the name).",
   },
   joinInviteText: {
     what: "The one-time text that invites a number to reply JOIN for special offers and new rentals. Approved wording (Abraham, Dec 1, 2026): \"Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.\"",
