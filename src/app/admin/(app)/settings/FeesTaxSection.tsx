@@ -3,6 +3,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 import { savedAreas } from "@/lib/delivery-areas";
+import { applyZoneList } from "@/lib/delivery-zone-list";
 import { FEES_PAGE_KEYS, FEE_PENDING, FEE_WHEN, FEE_WHEN_LABEL, describeFee, parseFees, parseTaxRates, promoCents, type AddedFee, BUILT_IN_ZONES, orphanTaxZones } from "@/lib/fees-tax";
 import { canUndoPage } from "@/lib/page-undo";
 import { feeCommandAction, saveFeeAction, savePromoPricesAction, saveZoneTaxAction, undoFeesAction } from "./fees-actions";
@@ -14,7 +15,7 @@ export default async function FeesTaxSection({ message }: { message: string | nu
   const s = await getSettings();
   const promo = s as never;
   const rates = parseTaxRates(s.taxRatesByZone);
-  const zones = savedAreas(String(s.deliveryAreas ?? "")).map((a) => a.name);
+  const zones = applyZoneList(savedAreas(String(s.deliveryAreas ?? "")), (s as { deliveryZoneList?: unknown }).deliveryZoneList).map((a) => a.name); // payments audit: the zone list too, as quotes use it
   const zoneNames = [...new Set([...zones, ...BUILT_IN_ZONES, ...rates.map((r) => r.zone)])]; // payments audit: the built-in zones too
   const orphans = orphanTaxZones(rates, zones);
   const fees = parseFees(s.addedFees);
