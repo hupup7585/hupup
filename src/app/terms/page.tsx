@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import LegalPage from "@/components/site/LegalPage";
 import { termsActive } from "@/lib/rental-terms";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
-import { publicEmail } from "@/lib/config";
 
 /** Title and description from Admin (website Phase W3, search listing), starting as today's; the rest as before. */
 export async function generateMetadata() {
@@ -13,7 +12,8 @@ export async function generateMetadata() {
 }
 export const revalidate = 3600;
 
-export default function Terms() {
+export default async function Terms() {
+  const contact = await (await import("@/lib/site-content")).websiteContact(); // the website's phone and email (Admin, item 68)
   // Preview only until Abraham fills in the blanks: the live site has no /terms page yet.
   if (!termsActive()) notFound();
   // Capitals guide rule 7 (Nov 30, 2026): these ALL-CAPS headings are part of the stored, accepted Terms versions (a
@@ -70,7 +70,7 @@ export default function Terms() {
         frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for help. See our <a className="underline" href="/sms-terms">SMS Terms</a>.
       </p>
       <h2>Contact</h2>
-      <p>Call (845) 777-7585 or email {publicEmail()}.</p>
+      <p>Call {contact.phoneDisplay} or email {contact.email}.</p>
     </LegalPage>
   );
 }

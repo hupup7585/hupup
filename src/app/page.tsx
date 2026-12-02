@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     openGraph: {
       title: "Hup Up Attractions | Bounce House, Laser Tag & Paddle Boat Rentals",
-      description: "Friendly party rentals for birthdays, schools and celebrations in Kiryas Joel and Orange County, NY. Call (845) 777-7585 to book.",
+      description: `Friendly party rentals for birthdays, schools and celebrations in Kiryas Joel and Orange County, NY. Call ${(await (await import("@/lib/site-content")).websiteContact()).phoneDisplay} to book.`, // the website's phone (Admin, item 68)
       type: "website",
       siteName: "Hup Up Attractions",
     },

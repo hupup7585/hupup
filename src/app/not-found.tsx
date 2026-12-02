@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Page Unavailable | Hup Up Attraction
  * A page that can't be shown (Abraham, Nov 27, 2026, item 7): the same branded error page as error.tsx, with the site
  * header and footer, the approved words and one button back to the homepage. No database needed.
  */
-export default function NotFound() {
-  return <ErrorScreen />;
+export default async function NotFound() {
+  const { websiteContact } = await import("@/lib/site-content");
+  return <ErrorScreen contact={await websiteContact()} />; // the website's phone and email (Admin, item 68; hotline if unreadable)
 }

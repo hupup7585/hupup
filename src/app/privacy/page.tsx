@@ -2,7 +2,6 @@ import { seoMetadata } from "@/lib/site-seo";
 import LegalPage from "@/components/site/LegalPage";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 import { PROVIDER_DISCLOSURE, RECORD_RETENTION_MONTHS } from "@/lib/sms-consent-copy";
-import { publicEmail } from "@/lib/config";
 import { PRIVACY_V2, smsTermsV2Active } from "@/lib/sms-terms-v2";
 
 /** Title and description from Admin (website Phase W3, search listing), starting as today's; the rest as before. */
@@ -13,7 +12,8 @@ export async function generateMetadata() {
 }
 export const revalidate = 3600;
 
-export default function Privacy() {
+export default async function Privacy() {
+  const contact = await (await import("@/lib/site-content")).websiteContact(); // the website's phone and email (Admin, item 68)
   return (
     <LegalPage title="Privacy Policy" updated="November 2026">
       <p>{BUSINESS_NAME_NB} respects your privacy. This policy explains what information we collect when you call, text, or book with us, and how we use it.</p>
@@ -41,7 +41,7 @@ export default function Privacy() {
       <h2>Sharing</h2>
       <p>We share information only with service providers that help us run our business, such as our phone, text messaging, and payment providers, and only as needed to provide our services.</p>
       <h2>Contact</h2>
-      <p>Questions about this policy? Call us at (845) 777-7585 or email {publicEmail()}.</p>
+      <p>Questions about this policy? Call us at {contact.phoneDisplay} or email {contact.email}.</p>
     </LegalPage>
   );
 }

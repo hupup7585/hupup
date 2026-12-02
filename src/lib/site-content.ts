@@ -122,3 +122,17 @@ export async function getSiteContent(): Promise<SiteContent> {
     })(),
   };
 }
+
+/**
+ * The phone and email the website shows (Admin > Website: business details, website plan item 68), for the pages and
+ * page details that are not built from getSiteContent. The hotline number and public email when the database cannot be
+ * read. Not used by SMS Terms or the pay pages: those keep the hotline number (texting registration and pay line).
+ */
+export async function websiteContact(): Promise<{ phoneDisplay: string; phoneE164: string; email: string }> {
+  try {
+    const b = siteWordsFrom(await getSettings()).business;
+    return { phoneDisplay: b.phone, phoneE164: b.phoneE164, email: b.email };
+  } catch {
+    return { phoneDisplay: config.hotlineDisplay, phoneE164: config.hotlineE164, email: publicEmail() };
+  }
+}

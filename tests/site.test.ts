@@ -167,6 +167,7 @@ describe("Jumping Balloons and no slashes", () => {
       t
         .replace(/export const metadata[\s\S]*?\n};\n/g, "")
         .replace(/export async function generateMetadata[\s\S]*?\n}\n/g, "") // website W3: the same hints, built from Admin
+        .replace(/const BASE_METADATA: Metadata = \{[\s\S]*?\n};\n/g, "") // the site's description (item 68: its phone from Admin)
         .replace(/const jsonLd = \{[\s\S]*?\n  \};\n/g, "");
     const all = visible
       .map((f) => stripHints(readFileSync(f, "utf8")))

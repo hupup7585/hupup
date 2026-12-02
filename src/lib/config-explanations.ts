@@ -1361,12 +1361,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
   },
   siteBusinessPhone: {
-    what: "The phone number the website shows and dials when tapped (now (845) 777-7585). Write it like (845) 777-7585. This changes the website only: the phone line itself, texts and emails keep the hotline number.",
+    what: "The phone number the website shows and dials when tapped (now (845) 777-7585). Write it like (845) 777-7585. This changes the website only: every website page and its Google and share details (including the Privacy and Terms contact lines and the page-not-found screen). Kept on the hotline number, with the reason: the text message terms page (it must match the texting registration), the pay page and the page after paying (the pay line), and the error screen shown when the site itself breaks (it cannot read Admin then). The phone line itself, texts and emails keep the hotline number.",
     where: "Website visitors: the top of every page, Call to Book, Contact Us and the footer.",
     ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
   },
   siteBusinessEmail: {
-    what: "The email address the website shows and opens when tapped (now info@hupupattractions.com). The website only: texts, emails and invoices keep their own.",
+    what: "The email address the website shows and opens when tapped (now info@hupupattractions.com). The website only (including the Privacy and Terms contact lines and the page-not-found screen): the text message terms page, the pay pages, texts, emails and invoices keep their own.",
     where: "Website visitors: Contact Us and the footer.",
     ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
   },
