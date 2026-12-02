@@ -49,3 +49,32 @@ describe("Pause after a line, behind the Owner's switch", () => {
     expect(await call("cats")).toBe(before);
   });
 });
+
+describe("New key actions (3D item 4): open an item list, hang up after a goodbye line", () => {
+  const keyCall = (digit: string) => handleVoice({ action: "cats-choice", query: new URLSearchParams(), body: { CallSid: SID, Digits: digit }, callSid: SID, from: "+18455550199" });
+  it("act only with the switch on; off, the key does what it does today", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Paddle Boats", ivrDigit: 3, sortOrder: 3, active: true }).returning();
+    await set("phoneScreensEditorOn", false);
+    await set("screenEditor", {});
+    const today = await keyCall("3");
+    await set("screenEditor", { keys: { cats: [{ key: "3", on: true, action: { type: "hangup", line: "book_back" } }, { key: "2", on: true, action: { type: "category", categoryId: c.id } }] } });
+    expect(await keyCall("3")).toBe(today); // switch off: as today
+    await set("phoneScreensEditorOn", true);
+    const hung = await keyCall("3");
+    expect(hung).toContain("<Hangup/>");
+    expect(hung).toContain("To go back, press star.");
+    expect(await keyCall("2")).toContain(`/api/voice/category?c=${c.id}`);
+    await set("phoneScreensEditorOn", false);
+    await set("screenEditor", {});
+  });
+
+  it("targets are checked: a missing list or goodbye line is refused", async () => {
+    const { keyTargetProblem } = await import("@/lib/screen-keys");
+    const t = { products: new Map(), lines: new Set(["book_back"]), hotline: null, categories: new Map([[5, { name: "Laser Tag", active: true }], [6, { name: "Old", active: false }]]) };
+    expect(keyTargetProblem({ type: "category", categoryId: 5 }, t)).toBeNull();
+    expect(keyTargetProblem({ type: "category", categoryId: 6 }, t)).toMatch(/switched off/);
+    expect(keyTargetProblem({ type: "category", categoryId: 9 }, t)).toMatch(/no longer exists/);
+    expect(keyTargetProblem({ type: "hangup" }, t)).toBeNull();
+    expect(keyTargetProblem({ type: "hangup", line: "nope" }, t)).toMatch(/does not exist/);
+  });
+});

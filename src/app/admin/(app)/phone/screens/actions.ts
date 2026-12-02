@@ -80,6 +80,8 @@ export async function setKeyAction(fd: FormData) {
     : type === "text" ? { type, text: v("text"), ...(v("picture") ? { picture: v("picture") } : {}) }
     : type === "forward" ? { type, phone: v("phone") }
     : type === "item" ? { type, productId: Number(v("productId")) }
+    : type === "category" ? { type, categoryId: Number(v("categoryId")) }
+    : type === "hangup" ? { type, ...(v("byeLine") ? { line: v("byeLine") } : {}) }
     : { type: "back" };
   // Every target must be real (Hark's review item 4): screen, extension, box, item, number and recordings
   const { keyTargetProblem, loadKeyTargets } = await import("@/lib/screen-keys");

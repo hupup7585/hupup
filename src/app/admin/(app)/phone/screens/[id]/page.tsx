@@ -168,9 +168,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       : a.type === "text" ? `Text the caller: "${a.text}"${a.picture ? " with a picture" : ""}`
       : a.type === "forward" ? `Forward the call to ${a.phone}`
       : a.type === "item" ? `Add item number ${a.productId}`
+      : a.type === "category" ? `Open the item list ${cats.find((c) => c.id === a.categoryId)?.name ?? `number ${a.categoryId}`} (only with the editor switch on)`
+      : a.type === "hangup" ? `Hang up${a.line ? ` after ${info(a.line).name}` : ""} (only with the editor switch on)`
       : "Go back (the same as star)";
   };
   const products = await catalogItems();
+  const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.active, true));
   return (
     <div className="w-full" data-screen-editor={id}>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link> · {screenArea(id)}</p>
@@ -368,6 +371,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             <label className="block md:col-span-2"><span className="label">Text to Send</span><input name="text" className="input" /></label>
             <label className="block"><span className="label">Picture Link for a Picture Text (Optional)</span><input name="picture" className="input" placeholder="https://..." /></label>
             <label className="block"><span className="label">Forward to Phone Number</span><input name="phone" className="input" placeholder="845-555-0123" /></label>
+            <label className="block"><span className="label">Open This Item List</span><select name="categoryId" className="input">{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="block md:col-span-2"><span className="label">Goodbye Line Before Hanging Up (Optional)</span>{pickList("byeLine")}</label>
             <div className="flex items-center gap-2 font-semibold"><Segmented name="on" ariaLabel="Key on" /></div>
             <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2" data-key-confirm>
               <input type="checkbox" name="confirmChange" /> Yes, change this key (needed for a key that works today: callers who press it will get the new action)

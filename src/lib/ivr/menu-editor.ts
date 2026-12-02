@@ -26,7 +26,10 @@ export type KeyAction =
   | { type: "text"; text: string; picture?: string }
   | { type: "forward"; phone: string }
   | { type: "item"; productId: number }
-  | { type: "back" };
+  | { type: "back" }
+  // New plan 3D item 4 (Dec 2, 2026), only with the Owner's "Use the Phone screens editor" switch on:
+  | { type: "category"; categoryId: number }
+  | { type: "hangup"; line?: string };
 export type KeyDef = { key: string; on: boolean; line?: string; action: KeyAction };
 export type Editor = { layouts: Record<string, Line[]>; extra: Record<string, Line[]>; keys: Record<string, KeyDef[]> };
 
@@ -39,6 +42,8 @@ export const KEY_ACTIONS: Record<KeyAction["type"], string> = {
   text: "Send a text or picture text",
   forward: "Forward the call to a phone number",
   item: "Add an item to the cart",
+  category: "Open an item list (a category)",
+  hangup: "Hang up after a goodbye line",
   back: "Go back (the same as star)",
 };
 
@@ -118,10 +123,17 @@ export function applyLayout(layout: Line[] | undefined, parts: readonly string[]
   return out;
 }
 
-/** The editor without the new-plan pauses (the Phone screens editor switch is off): exactly today's phone line. */
+/** Key actions added by the new plan: they act only with the Owner's switch on. */
+export const NEW_PLAN_KEY_TYPES: readonly KeyAction["type"][] = ["category", "hangup"];
+
+/**
+ * The editor without the new-plan choices (the Phone screens editor switch is off): no pauses after lines and no keys
+ * with a new-plan action, so the phone line is exactly today's.
+ */
 export function stripPauses(e: Editor): Editor {
   const strip = (o: Record<string, Line[]>) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.map(({ ref, on }) => ({ ref, on }))]));
-  return { ...e, layouts: strip(e.layouts), extra: strip(e.extra) };
+  const keys = Object.fromEntries(Object.entries(e.keys).map(([k, list]) => [k, list.filter((d) => !NEW_PLAN_KEY_TYPES.includes(d.action.type))]));
+  return { layouts: strip(e.layouts), extra: strip(e.extra), keys };
 }
 
 /** Set (or clear, with null) the pause after one line. */

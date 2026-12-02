@@ -7716,6 +7716,14 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     }
     case "back":
       return handlers[ctx.action]({ ...ctx, body: { ...ctx.body, Digits: "*" } }, vr);
+    // New plan 3D item 4 (only with the Owner's switch on; see loadEditor)
+    case "category":
+      return back(vr, "category", { c: a.categoryId });
+    case "hangup":
+      if (a.line) playRef(vr, ctx, a.line);
+      await track(ctx.callSid, "step", `Hung up (key ${k.key} on ${screen})`, {});
+      vr.hangup();
+      return vr;
   }
 }
 
