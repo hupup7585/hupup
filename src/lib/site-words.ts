@@ -1,5 +1,6 @@
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON } from "@/lib/catalog-request-copy";
 import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
+import { SERVICE_AREA } from "@/lib/site-copy";
 import { FINAL_CTA_TEXT, FINAL_CTA_TITLE, HOW_IT_WORKS_DELIVERY, INTRO, SERVICE_AREA_DELIVERY_NOTE, SLOGAN, STEPS, WEBSITE_HOURS_NOTE, WHY } from "@/lib/site-copy";
 
 /**
@@ -74,6 +75,15 @@ export const SITE_WORD_DEFAULTS = {
   siteFooterExplore: "Explore",
   siteFooterRentals: "Rentals",
   siteFooterContact: "Contact",
+  // Website plan item 66 (Abraham, Dec 2, 2026): the Service Area box and the footer's short description, starting as
+  // today's words exactly
+  siteAreaMainLabel: SERVICE_AREA.mainLabel,
+  siteAreaMain: SERVICE_AREA.main,
+  siteAreaMainSub: SERVICE_AREA.mainSub,
+  siteAreaAlsoTitle: SERVICE_AREA.alsoTitle,
+  siteAreaTowns: SERVICE_AREA.also.join("\n"),
+  siteAreaRegion: SERVICE_AREA.region,
+  siteFooterBlurb: "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.",
 } as const;
 export type SiteWordKey = keyof typeof SITE_WORD_DEFAULTS;
 export const SITE_WORD_KEYS = Object.keys(SITE_WORD_DEFAULTS) as SiteWordKey[];
@@ -136,6 +146,13 @@ export const SITE_WORD_MAX: Record<SiteWordKey, number> = {
   siteFooterExplore: 40,
   siteFooterRentals: 40,
   siteFooterContact: 40,
+  siteAreaMainLabel: 40,
+  siteAreaMain: 40,
+  siteAreaMainSub: 80,
+  siteAreaAlsoTitle: 80,
+  siteAreaTowns: 400,
+  siteAreaRegion: 40,
+  siteFooterBlurb: 240,
 };
 
 /** The check for one website text, in plain English (null = fine). */
@@ -144,6 +161,14 @@ export function checkSiteWords(key: SiteWordKey, v: string): string | null {
   if (!t) return "The website needs words here; it cannot be empty.";
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
   if (t.length > SITE_WORD_MAX[key]) return `Keep it to ${SITE_WORD_MAX[key]} characters or fewer, so it fits the page on phones (now ${t.length}).`;
+  // CLAUDE.md: Middletown is served but never shown on the public website
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
+  if (key === "siteAreaTowns") {
+    const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 12) return "Up to 12 towns: one per line.";
+    if (lines.some((l) => l.length > 40)) return "Each town 40 characters or fewer.";
+    return null;
+  }
   if (key === "siteWhyList") {
     const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length > 6) return "Up to 6 lines: one per item (each line has its own picture).";
@@ -181,6 +206,9 @@ export type SiteWords = {
   /** Website Phase W8: the catalog card's buttons, box hints and messages. */
   /** Website Phase W9: small labels and the footer headings. */
   labels: { callCard: string; customerService: string; business: string; phone: string; email: string; area: string; hours: string; footerExplore: string; footerRentals: string; footerContact: string };
+  /** Website plan item 66: the Service Area box (the towns also go to Google's listing data) and the footer's description. */
+  area: { mainLabel: string; main: string; mainSub: string; alsoTitle: string; towns: string[]; region: string };
+  footerBlurb: string;
   catalog: { email: string; text: string; emailHint: string; phoneHint: string; sent: string; textSent: string; again: string; textAgain: string; badEmail: string; badPhone: string; failed: string };
 };
 
@@ -208,6 +236,15 @@ export function siteWordsFrom(s: Partial<Record<SiteWordKey, unknown>>): SiteWor
     signupDoneTitle: get("siteSignupDoneTitle"),
     signupDoneLine: get("siteSignupDoneLine"),
     promoJoinedLine: get("siteSignupJoinedLine"),
+    area: {
+      mainLabel: get("siteAreaMainLabel"),
+      main: get("siteAreaMain"),
+      mainSub: get("siteAreaMainSub"),
+      alsoTitle: get("siteAreaAlsoTitle"),
+      towns: get("siteAreaTowns").split("\n").map((l) => l.trim()).filter(Boolean),
+      region: get("siteAreaRegion"),
+    },
+    footerBlurb: get("siteFooterBlurb"),
     textUpdatesHeading: get("siteTextUpdatesHeading"),
     textUpdatesIntro: get("siteTextUpdatesIntro"),
     stayKicker: get("siteStayKicker"),

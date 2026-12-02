@@ -1208,6 +1208,41 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
+  siteAreaMainLabel: {
+    what: "The small label at the top of the first Service Area card (now \"Main service area:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMain: {
+    what: "The big name in the first Service Area card, which opens Google Maps when tapped (now \"Kiryas Joel\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaMainSub: {
+    what: "The line under the main area (now \"Town of Palm Tree, Orange County, NY\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaAlsoTitle: {
+    what: "The small label at the top of the second Service Area card (now \"We also deliver to these nearby towns:\"). Shown in Title Case.",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteAreaTowns: {
+    what: "The nearby towns in the second Service Area card, one per line, each in its own box (now Monroe, Blooming Grove, Woodbury and Highland Mills, Chester, Harriman, Washingtonville). Up to 12. Middletown is never shown on the website (refused here).",
+    where: "Website visitors, in the Service Area section of the home page; also the places Google reads in the page's business details.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Where the house is checked for delivery does not change: that is the delivery map in Delivery settings.",
+  },
+  siteAreaRegion: {
+    what: "The county in the line under the towns (now \"Orange County, NY\", shown as \"All in Orange County, NY. Delivery fee applies, call for pricing.\").",
+    where: "Website visitors, in the Service Area section of the home page.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
+  siteFooterBlurb: {
+    what: "The short description under the business name at the bottom of every page (now \"Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.\").",
+    where: "Website visitors, at the bottom of every website page (the footer); the error page always shows the starting words.",
+    ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before.",
+  },
   seoHomeTitle: {
     what: "The title of the Home page (/): the blue line Google shows for it in search results, and the name on the browser tab. It must keep \"Hup Up Attractions\" and differ from every other page's title (10 to 75 characters).",
     where: "People searching on Google and other search engines, and visitors' browser tabs and bookmarks.",

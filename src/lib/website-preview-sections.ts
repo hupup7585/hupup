@@ -44,7 +44,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
     },
     {
       section: "Service Area",
-      items: [p("Small label", (w) => w.sections.areaKicker), p("Title", (w) => w.sections.areaTitle), p("Delivery note in the Kiryas Joel box", (w) => w.serviceAreaDeliveryNote)],
+      items: [p("Small label", (w) => w.sections.areaKicker), p("Title", (w) => w.sections.areaTitle), p("Delivery note in the Kiryas Joel box", (w) => w.serviceAreaDeliveryNote), p("First card label", (w) => w.area.mainLabel), p("Main area", (w) => w.area.main), p("Line under the main area", (w) => w.area.mainSub), p("Second card label", (w) => w.area.alsoTitle), p("Nearby towns", (w) => w.area.towns.join(", ")), p("County", (w) => w.area.region)],
     },
     { section: "Yellow call band", items: [p("Heading", (w) => w.finalCtaTitle), p("Sentence", (w) => w.finalCtaText)] },
     {
@@ -68,7 +68,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
       section: "Get Text Updates page",
       items: [p("Heading", (w) => w.textUpdatesHeading), p("Line under the heading", (w) => w.textUpdatesIntro), p("After signing up: first line (also in Stay Informed)", (w) => w.signupDoneTitle), p("After signing up: second line", (w) => w.signupDoneLine), p("After the right sign-up code: promotions joined (also in Stay Informed)", (w) => w.promoJoinedLine)],
     },
-    { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact)] },
+    { section: "Footer (every page)", items: [p("First column heading", (w) => w.labels.footerExplore), p("Second column heading", (w) => w.labels.footerRentals), p("Third column heading", (w) => w.labels.footerContact), p("Short description", (w) => w.footerBlurb)] },
   ];
 }
 

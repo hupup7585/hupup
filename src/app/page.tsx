@@ -64,7 +64,7 @@ export default async function Home() {
     address: { "@type": "PostalAddress", addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },
-      ...serviceAreaPlaces()
+      ...serviceAreaPlaces(c.serviceArea) // the towns from Admin (website plan item 66)
         .slice(1)
         .map((name) => ({ "@type": "Place", name: `${name}, NY` })),
       { "@type": "AdministrativeArea", name: c.serviceArea.region.replace(", NY", ", New York") },

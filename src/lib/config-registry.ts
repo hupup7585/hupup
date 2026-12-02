@@ -284,9 +284,16 @@ const SITE_WORD_LABELS: Record<SiteWordKey, string> = {
   siteFooterExplore: "Footer: first column heading",
   siteFooterRentals: "Footer: second column heading",
   siteFooterContact: "Footer: third column heading",
+  siteAreaMainLabel: "Service Area: small label in the first card",
+  siteAreaMain: "Service Area: main area (big name in the first card)",
+  siteAreaMainSub: "Service Area: line under the main area",
+  siteAreaAlsoTitle: "Service Area: small label in the second card",
+  siteAreaTowns: "Service Area: nearby towns (one per line)",
+  siteAreaRegion: "Service Area: the county line under the towns",
+  siteFooterBlurb: "Footer: short description under the name",
 };
 for (const k of SITE_WORD_KEYS)
-  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : "Website: home page", type: k === "siteWhyList" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
+  EXACT[k] = { mode: "edit", label: SITE_WORD_LABELS[k], group: k.startsWith("siteSignup") || k.startsWith("siteTextUpdates") ? "Website: text updates page" : k.startsWith("siteCatalog") ? "Website: catalog card" : k.startsWith("siteFooter") ? "Website: footer" : "Website: home page", type: k === "siteWhyList" || k === "siteAreaTowns" ? "list" : "text", wording: true, rule: (v) => checkSiteWords(k, v) };
 
 /** Website switches (website Phase W4) */
 EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email me / Text me the catalog)", group: "Website: switches", type: "bool" };
