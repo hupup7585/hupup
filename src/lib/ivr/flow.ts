@@ -85,7 +85,7 @@ import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-li
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { CATALOG_ENDINGS, spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
@@ -392,6 +392,27 @@ function playRef(target: VR | Gather, ctx: { prompts: PromptOverrides }, ref: st
   else say(target, text);
 }
 
+/** The answers to the Owner's "when it plays" choices for this call step (new plan 3B item 1g). */
+const WHEN = new WeakMap<PromptOverrides, WhenFacts>();
+const whenOf = (ctx: { prompts: PromptOverrides }) => WHEN.get(ctx.prompts);
+async function loadWhenFacts(ctx: Ctx) {
+  const e = editorOf(ctx).e;
+  const asked = new Set(Object.values(e.layouts).flatMap((l) => l.flatMap((x) => (x.when ? [x.when] : []))));
+  if (!asked.size) return;
+  const facts: WhenFacts = {};
+  if (asked.has("cartItems") || asked.has("cartEmpty")) {
+    const items = (await cartLines(ctx).catch(() => [])).length > 0;
+    facts.cartItems = items;
+    facts.cartEmpty = !items;
+  }
+  if (asked.has("officeOpen") || asked.has("officeClosed")) {
+    const open = officeOpenNow(new Date(), await getSettings());
+    facts.officeOpen = open;
+    facts.officeClosed = !open;
+  }
+  WHEN.set(ctx.prompts, facts);
+}
+
 /** The last key wait each step made, so lines added in Admin can play at the end of that screen. */
 const LAST_GATHER = new WeakMap<VR, Gather>();
 
@@ -404,7 +425,7 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
-  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts);
+  const run = applyLayout(editorOf(ctx).e.layouts[layoutIdFor(id)], parts, whenOf(ctx));
   // Hark's review 2, item 1: the combined recording only when what would play is exactly its lines (every line on,
   // none moved or added) and those lines still have the words and recordings it was made for
   if (combo && wholeFits(id, parts, editorOf(ctx).e.layouts[layoutIdFor(id)], ctx.prompts) && wholeByeReady(ctx, whole)) return void sp(g, ctx, whole);
@@ -442,7 +463,7 @@ async function playMenu(g: Gather, ctx: Ctx, menu: MenuId, items?: (g: Gather) =
   }
   // The bookings menu's order, on/off and added lines from Admin > Phone > Screens (nothing saved: as built)
   const lay = menu === "book" ? editorOf(ctx).e.layouts.book : undefined;
-  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x))).map((x) => (x === "star" ? "book_back" : x)) : order;
+  const run = lay ? applyLayout(lay, order.map((x) => (x === "book_back" ? "star" : x)), whenOf(ctx)).map((x) => (x === "star" ? "book_back" : x)) : order;
   for (const part of run) {
     if (part.startsWith("pause:")) linePause(g, part);
     else if (part === "balloon_items") await items?.(g);
@@ -7259,7 +7280,7 @@ const handlers: Record<string, Handler> = {
     // exactly these lines (none off, moved or added); else the separate lines, as before
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
-      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts)) {
+      for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx))) {
         if (part.startsWith("pause:")) linePause(vr, part);
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
@@ -7957,6 +7978,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   }
   try {
     const full = { ...ctx, session: current ?? session ?? (await getSession(ctx.callSid)) };
+    // New plan 3B item 1g: the facts a line's "when it plays" needs, worked out only when a live line asks (switch on)
+    await loadWhenFacts(full);
     // A key the Owner set for this screen in Admin (Nov 26, 2026); star and pound always stay as built
     const screen = screenForChoice(ctx.action, ctx.query);
     const own = screen ? activeKey(editorOf(ctx).e, screen, ctx.body.Digits) : null;

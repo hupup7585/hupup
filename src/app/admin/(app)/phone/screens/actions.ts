@@ -157,3 +157,14 @@ export async function setLinePauseAction(fd: FormData) {
   await edit(screen, o.userId, "phone.screen_line_pause", (d) => setLinePause(d, where(fd), Number(fd.get("index")), pause));
   back(screen, "ok=1");
 }
+
+/** New plan 3B item 1g: when a line plays (every time, or only in one case); a draft change. */
+export async function setLineWhenAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  const { LINE_WHENS, setLineWhen } = await import("@/lib/ivr/menu-editor");
+  const v = String(fd.get("when") ?? "");
+  const when = (LINE_WHENS as readonly string[]).includes(v) ? (v as (typeof LINE_WHENS)[number]) : null;
+  await edit(screen, o.userId, "phone.screen_line_when", (d) => setLineWhen(d, where(fd), Number(fd.get("index")), when));
+  back(screen, "ok=1");
+}
