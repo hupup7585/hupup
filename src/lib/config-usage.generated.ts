@@ -2204,6 +2204,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "glFiscalYearStartMonth": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-reports.ts",
+  "lib/books-settings.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [

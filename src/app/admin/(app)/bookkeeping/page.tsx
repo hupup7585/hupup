@@ -14,6 +14,7 @@ import {
   balanceSheet,
   cashFlow,
   datePresets,
+  periodKey,
   depreciation,
   entriesBetween,
   expensesByCategory,
@@ -37,7 +38,7 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
-import { agingBuckets, agingDays, bankMatchDays, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
+import { agingBuckets, agingDays, bankMatchDays, fiscalStart, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
 import CustomReportsEditor from "../reports/CustomReportsEditor";
 import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
@@ -108,12 +109,13 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
   );
 }
 
-function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string; to: string; extra?: React.ReactNode; group?: string }) {
+async function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string; to: string; extra?: React.ReactNode; group?: string }) {
+  const start = await fiscalStart(); // Books audit Dec 2, 2026: quarter and year presets follow the fiscal year start
   return (
     <>
     <p className="mb-1 text-sm font-semibold text-muted">Pick a period, or choose your own dates below and press Show these dates.</p>
     <div className="mb-2 flex flex-wrap gap-2" data-date-presets>
-      {datePresets(todayISO()).map((p) => (
+      {datePresets(todayISO(), start).map((p) => (
         <Link key={p.key} href={`/admin/bookkeeping?tab=${tab}&from=${p.from}&to=${p.to}${group ? `&group=${group}` : ""}`} className={`pill rounded-full text-sm font-semibold ring-1 ring-line ${p.from === from && p.to === to ? "bg-navy text-white" : "bg-white text-navy hover:bg-bg"}`}>
           {p.label}
         </Link>
@@ -131,8 +133,12 @@ function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string;
 }
 
 async function Overview({ today, days }: { today: string; days: number }) {
-  const year = today.slice(0, 4);
-  const entries = await entriesBetween(`${year}-01-01`, today);
+  // Books audit Dec 2, 2026: "this year" is the fiscal year so far (January start = as before)
+  const start = await fiscalStart();
+  const yearFrom = datePresets(today, start).find((x) => x.key === "ytd")!.from;
+  const year = periodKey(today, "year", start);
+  const startName = new Date(Date.UTC(2000, start - 1, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  const entries = await entriesBetween(yearFrom, today);
   const [p] = pnl(entries, "year");
   const month = pnl(entries.filter((e) => e.entryDate.startsWith(today.slice(0, 7))), "month")[0];
   const due = await reminders(days, today);
@@ -141,7 +147,7 @@ async function Overview({ today, days }: { today: string; days: number }) {
   return (
     <>
       <Steps steps={["Check the numbers for this year at a glance.", "Look at Reminders: anything red is overdue and should be paid or followed up today.", "Use the side menu to record money in (Income, Invoices) or money out (Expenses, Bills I owe).", "At the end of each month, upload the bank statement under Bank & card so everything matches."]} />
-      <Card title={`${year} so far`} note="From January 1 until today. Income is shown before sales tax.">
+      <Card title={`${year} so far`} note={`From ${startName} 1 until today. Income is shown before sales tax.`}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
           <Stat label="Income" value={money(p?.totalIncome ?? 0)} note="before sales tax" />
           <Stat label="Expenses" value={money(p?.totalExpenses ?? 0)} />
@@ -732,7 +738,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
 
 async function Reports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
   const entries = await entriesBetween(from, to);
-  const rows = pnl(entries, group);
+  const rows = pnl(entries, group, await fiscalStart());
   const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
   const flow = cashFlow(entries);
   const byCat = expensesByCategory(entries);
