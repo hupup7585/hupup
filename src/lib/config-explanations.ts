@@ -176,6 +176,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers checking out by phone.",
     ifChanged: "Callers hear the breakdown or the total only.",
   },
+  phoneUnitRequiredOn: {
+    what: "On (default, today): an address that the directory lists with units must type a unit number. Off: it gets the approved question instead (if this address has a unit number, press 1; if not, press 2), and no unit marks the order Unit not verified.",
+    where: "Checkout on the phone, the address steps.",
+    ifChanged: "Callers at those addresses can go on without a unit; staff see Unit not verified.",
+  },
   phoneAddressLookupOn: {
     what: "On (default): where the directory lookup may run, checkout first looks up the address by the caller's phone number. Off: the address steps start with the house number.",
     where: "Callers checking out by phone.",
@@ -514,6 +519,12 @@ const OTHER: Record<string, Explanation> = {
     what: "Where each \"days late\" group ends in the aging reports. Empty = today's 30, 60, 90 (1-30, 31-60, 61-90, 90+).",
     where: "Staff only: Bookkeeping, Invoices, Bills I owe and the aging report. Set in Bookkeeping, Settings.",
     ifChanged: "The aging groups show with the new days at once. No entry changes.",
+  },
+  booksCountyTowns: {
+    what: "Towns added to the list the sales tax report uses to find the county of a delivery, one county per line (\"Rockland: Hillcrest, Pomona\"). Empty = the built-in list only; a town on no list shows as \"Orange (check)\".",
+    where: "Staff only: Bookkeeping, Sales tax report and the county on booking payments. Set in Bookkeeping, Settings.",
+    ifChanged: "New payments get the county at once, and the sales tax report puts earlier \"Orange (check)\" payments from those towns in their county.",
+    askAccountant: true,
   },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
@@ -887,6 +898,7 @@ const OTHER: Record<string, Explanation> = {
   phoneHangupBackupMinutes: { what: "One last Sola check this many minutes after the hang-up, in case Sola was down. A charge found on an order already released books the same order again if everything is still free, and the Owner is emailed (rebooked, or not available: needs care or a refund). Never refunded automatically. Then the order is not checked again.", where: "The same orders.", ifChanged: "The backup check runs earlier or later." },
   phoneCardStopMinutes: { what: "In these last minutes before the Shabbos or Yom Tov cut-off, the phone starts no new card payment: the caller keeps the order held and gets the payment link instead, which opens again after Shabbos or Yom Tov.", where: "The phone line's card payment (Sola PhonePay or Stripe).", ifChanged: "Card payments on the phone stop earlier or later before Shabbos. 0 lets them run until the cut-off." },
   payReopenWindowMinutes: { what: "A payment link sent before the Shabbos or Yom Tov cut-off and not paid stays held over Shabbos or Yom Tov, and works again for this many minutes after it ends (Rabbeinu Tam after Shabbos). Then the link expires and the items are released unless it was paid.", where: "Every payment link, and the closed notice on the payment page ({start} and {end}).", ifChanged: "The link stays open longer or shorter after Shabbos or Yom Tov, and the notice's end time changes with it." },
+  cardApprovedKeepMinutes: { what: "When Sola says a card was approved but the sale is not in Sola's records yet (Card Approved), the items stay held at least this many minutes while Sola is checked every few minutes. Nothing is counted as paid until Sola's records show it.", where: "The website, payment links and the Admin card page (back from Sola's card page).", ifChanged: "A longer or shorter wait. If the sale is still not found when the hold ends, the order is marked Needs staff attention (never released) and the Owner is emailed." },
   payDeclineMinutes: { what: "When a card is declined on the payment link, this many minutes are added to the hold right away, so the customer does not run out of time while trying again.", where: "Every payment link (Sola's declined notice).", ifChanged: "More or fewer minutes after a decline. 0 adds nothing." },
   deliveryPhotoRequired: { what: "When on, the driver (or staff) must add a photo of the stop with Add photo before pressing Delivered or Picked up.", where: "The Deliveries screen and the driver screen (staff only). Customers do not see this.", ifChanged: "Off (the default): Delivered and Picked up work without a photo, as today. On: without a photo of that stop the button says to add one first." },
   posItemPhotosOn: { what: "Shows each item's Catalog photo next to it in New booking's item list, so staff see what it is.", where: "New booking (staff only). The website and the phone do not change.", ifChanged: "On (the default): photos show, and an item without one shows \"No photo in Catalog\". Off: no photos, so the list is shorter and loads faster on a slow phone." },
@@ -1058,6 +1070,16 @@ const OTHER: Record<string, Explanation> = {
     what: "On: after a jumping balloon is added the phone offers ocean balls (key 9) while a set is free that date. Off: no offer.",
     where: "Callers booking jumping balloons by phone.",
     ifChanged: "Callers hear the ocean balls offer or not.",
+  },
+  phoneOfferTakenOrder: {
+    what: "The order of the two choices when an item is taken: closest sizes on key 1 and nearest days on key 2 (default, today), or nearest days first. The keys are said by one recorded line, so nearest days first is used only once that line's approved words or recording say it.",
+    where: "Bookings on the phone, when the item asked for is taken on that date.",
+    ifChanged: "Once the line says it, callers press 1 for the nearest days and 2 for the closest sizes.",
+  },
+  phoneOfferOceanItems: {
+    what: "Which jumping balloons lead to the ocean balls offer on the phone. All checked (default) is today: every jumping balloon. An unchecked one is added without the offer.",
+    where: "Bookings on the phone, after a jumping balloon is added.",
+    ifChanged: "Only the checked balloons are followed by the ocean balls offer.",
   },
   phoneOfferOceanRepeat: {
     what: "How often the ocean balls offer is made: once, after the first jumping balloon of the call (default), or after every jumping balloon.",
@@ -1835,6 +1857,11 @@ const OTHER: Record<string, Explanation> = {
     what: "How many letters of the street name the keypad street search compares, 2 to 8 (default 4, today). When the line asking for the letters plays and says a number (\"the first four letters\"), that number is used, so what callers hear and the search always agree.",
     where: "Checkout on the phone: the street search with the keypad.",
     ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
+  },
+  phoneAttractionTypes: {
+    what: "The attractions on main-menu key 2 (instructions) and key 6 (learn about our rentals), in key order: add one from a category, remove one or change the order. Each menu is one recorded line that says every attraction and its key, so a menu uses this list only once its approved words or recording say exactly this list; until then today's three keys stay.",
+    where: "Main-menu keys 2 and 6 on the phone.",
+    ifChanged: "Once the menu words say it, callers hear and press the attractions in this order.",
   },
   phoneCatsMore: {
     what: "Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live line does not offer key 9.",

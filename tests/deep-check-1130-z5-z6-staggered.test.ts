@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Deep check Nov 30 03:00, Z5 and Z6 (Y5 not fixed): the races on the payment-link timer when the two presses (or two
  * copies of a declined notice) are a little apart instead of at the same moment.
@@ -41,6 +41,10 @@ async function order() {
 }
 
 describe("Z5 / Z6: a little apart, still once", () => {
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
   it("Z5: press B checked before press A finished: the last use is added once, never a 3rd use", async () => {
     const id = await order();
     await keepHoldWhileActive([id], at(0));

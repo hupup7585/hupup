@@ -1,3 +1,4 @@
+import { menuSaysInOrder } from "@/lib/menu-words";
 /**
  * New plan 9C item 24 (Abraham, Dec 2, 2026): the offers the phone makes during a call, set on Admin > Phone > Offers
  * During the Call (Owner only; saved in the settings history; Undo on the page). Every default is today's behavior.
@@ -33,6 +34,12 @@ export type PhoneOffers = {
   laserMaxSets: number;
   nearestBefore: number;
   nearestAfter: number;
+  /** Deep audit (item 24, "which items trigger which add-on"): the jumping balloons that lead to the ocean balls
+      offer; null = every jumping balloon (today) */
+  oceanItems: number[] | null;
+  /** Deep audit (item 24, "the order of the item-taken options"): "sizes" = 1 closest sizes, 2 nearest days (today);
+      "dates" = the other way round, used only once the item taken line's words say that order */
+  takenOrder: "sizes" | "dates";
 };
 
 export function phoneOffers(s: Record<string, unknown> | undefined): PhoneOffers {
@@ -46,5 +53,21 @@ export function phoneOffers(s: Record<string, unknown> | undefined): PhoneOffers
     laserMaxSets: int(x.phoneOfferLaserMaxSets, 3, LASER_SETS_MIN, LASER_SETS_MAX),
     nearestBefore: int(x.phoneOfferNearestBefore, 60, NEAREST_MIN, NEAREST_MAX),
     nearestAfter: int(x.phoneOfferNearestAfter, 90, NEAREST_MIN, NEAREST_MAX),
+    oceanItems: parseOceanItems(x.phoneOfferOceanItems),
+    takenOrder: x.phoneOfferTakenOrder === "dates" ? "dates" : "sizes",
   };
+}
+
+/** The Owner's list of balloons (item numbers) that lead to the ocean balls offer; blank = every one (today). */
+export function parseOceanItems(raw: unknown): number[] | null {
+  const ids = String(raw ?? "").split(/[\s,]+/).filter(Boolean).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  return ids.length ? [...new Set(ids)] : null;
+}
+
+/** The item taken line's words for the dates-first order (today's pattern), for Abraham to approve. */
+export const TAKEN_DATES_FIRST_WORDS = "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. To hear the closest sizes, press 2.";
+/** Which key goes where on the item taken menu: dates first only when chosen and the heard words say it. */
+export function takenKeys(o: PhoneOffers, heard: string | null): { sizes: string; dates: string; live: boolean } {
+  const live = o.takenOrder === "dates" && heard != null && menuSaysInOrder(heard, ["nearest days for this item, press 1"], "closest sizes, press 2", 2);
+  return live ? { sizes: "2", dates: "1", live } : { sizes: "1", dates: "2", live: o.takenOrder === "sizes" };
 }

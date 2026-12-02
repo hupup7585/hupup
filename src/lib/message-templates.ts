@@ -78,7 +78,10 @@ export function parseTemplates(raw: string): { ok: true; value: TemplateState } 
 /** For the settings check (All settings and this page): null = fine. */
 export const checkTemplatesSetting = (raw: string) => {
   const r = parseTemplates(raw);
-  return r.ok ? null : r.error;
+  if (!r.ok) return r.error;
+  // audit (Dec 2, 2026): the same rule as Approve on the Templates page, so All Settings cannot skip it
+  const unnamed = r.value.custom.find((c) => c.use === "driver" && c.text && !/hup up attractions/i.test(c.text));
+  return unnamed ? `${unnamed.label}: a driver text goes to customers, so it must name Hup Up Attractions.` : null;
 };
 
 /** The driver list keys in their order: the Owner's order first, then any not placed yet (new ones at the end). */

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Races on the payment-link timer: two tabs pressing "add 3 minutes" at once, and Sola's declined notice arriving twice at once. */
 vi.mock("@/lib/db", async () => {
@@ -22,6 +22,10 @@ async function order() {
 }
 
 describe("Deep check Nov 30 (06:15 merge, item 25): timer races", () => {
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the default is now 10 minutes; this file checks the mechanism with 5
+  beforeEach(async () => {
+    await (await import("@/lib/settings")).saveSetting("payDeclineMinutes" as never, "5" as never, null, "test");
+  });
   it("two tabs press the last 'add 3 minutes' at once: added once (max 2 uses per link)", async () => {
     const id = await order();
     await keepHoldWhileActive([id], at(0));

@@ -40,7 +40,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
     const worth = before && !before.paid ? (await Promise.all(before.orders.map((d) => worthSolaCheck(d.order).catch(() => false)))).some(Boolean) : false;
     if (worth) await (await import("@/lib/sola-confirm")).confirmFromSolaQuick(orderId, "customer back from the card page").catch(() => null);
   }
-  const group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
+  let group = orderId ? await getPaymentGroup(orderId).catch(() => null) : null;
   // W19 (00:00 deep check), fixed Nov 30 06:00 list: whether the order is paid counts only on a signed return (Sola's return
   // address carries the pay link's token, or Sola's reference matches); a typed /paid?invoice=HU-n&xResult=D for anyone
   // else's order number no longer tells paid from not paid
@@ -50,6 +50,14 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // with this order's number) or when Sola's reference matches a payment on it; a typed or changed address shows nothing
   const { verifyPayToken } = await import("@/lib/rental-terms");
   const signed = Boolean(orderId && group && (verifyPayToken(orderId, sp.t) || (ref !== "" && group.orders.some((d) => d.order.solaRefNum === ref))));
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): Sola returned approved on a signed return, but the sale is not in
+  // Sola's records yet: the order is marked Card Approved (held, nothing counted as paid) until Sola's notice or report
+  // confirms it. What the customer sees here is unchanged.
+  if (signed && orderId && group && !group.paid && sp.xResult === "A" && ref) {
+    const { parseMoneyToCents } = await import("@/lib/money");
+    const marked = await (await import("@/lib/card-status")).markCardApproved(orderId, { ref, cents: parseMoneyToCents(sp.xAuthAmount || sp.xAmount || ""), source: "back from Sola's card page" }).catch(() => []);
+    if (marked.length) group = await getPaymentGroup(orderId).catch(() => group);
+  }
   // "Confirmed" only when the Sola approval is recorded on the order (Sola's notice or Sola's own report): paid, with
   // Sola's reference saved; never for an unrecorded payment
   const live = group ? group.orders.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0)) : [];

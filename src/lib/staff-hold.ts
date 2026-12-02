@@ -145,7 +145,8 @@ export async function expireStaffHolds(now = new Date()): Promise<number> {
     );
   // Order 1094 (Nov 29, 2026): a staff hold with a payment link or card page out is checked in Sola's own report first;
   // an approved sale is recorded instead of ending the hold (src/lib/sola-confirm.ts)
-  const linked = (await db.select({ id: schema.orders.id, status: schema.orders.status }).from(schema.orders).where(ended())).filter((o) => o.status === "PENDING_PAYMENT").map((o) => o.id);
+  // Card statuses (Dec 2, 2026): a staff hold marked Card Approved (Sola returned approved) is checked too, never just ended
+  const linked = (await db.select({ id: schema.orders.id, status: schema.orders.status, result: schema.orders.paymentResult }).from(schema.orders).where(ended())).filter((o) => o.status === "PENDING_PAYMENT" || o.result === "card_approved").map((o) => o.id);
   const { settleBeforeRelease } = await import("@/lib/sola-confirm");
   const settled = await settleBeforeRelease(linked, "before the staff hold ended");
   const skip = [...settled.recorded, ...settled.kept];

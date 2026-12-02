@@ -248,11 +248,12 @@ export async function saveZoneMapAction(form: FormData) {
   const s = await getSettings();
   const { publishNow } = await import("@/lib/setting-publish");
   if (url !== String(s.deliveryMapUrl ?? "")) {
-    // audit (Dec 2, 2026): the zones come from the map, so a new link is read first; if it cannot be read, nothing is saved
-    const r = await reloadDeliveryMap(fetch, url);
-    if (!r.ok) return back(`Not saved: ${r.message} The map link was not changed.`);
-    await publishNow("deliveryMapUrl", url, owner.userId, "Delivery map link changed");
-    await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_map_reloaded", entityType: "settings", entityId: "delivery_areas", after: { areas: r.areas?.map((a) => a.name), mapUrl: url || "the usual map" } });
+    // audit (Dec 2, 2026): the new link's map is read first (in the publish step, for every page); if it cannot be read, nothing is saved
+    try {
+      await publishNow("deliveryMapUrl", url, owner.userId, "Delivery map link changed");
+    } catch (e) {
+      return back(`Not saved: ${e instanceof Error ? e.message : "something went wrong."}`);
+    }
   }
   if (String(meters) !== String(s.zoneLineMeters ?? "10")) await publishNow("zoneLineMeters", String(meters), owner.userId, "Zone line distance changed");
   if (counties !== String(s.deliveryCounties ?? "")) await publishNow("deliveryCounties", counties, owner.userId, "Delivery counties changed");
@@ -276,10 +277,6 @@ export async function undoZoneAction() {
     return back(`Not undone: ${e instanceof Error ? e.message : "something went wrong"}.`);
   }
   revalidatePath("/admin", "layout");
-  // audit (Dec 2, 2026): the map link went back, so the zones are read again from that map
-  if (newest.k === "deliveryMapUrl") {
-    const r = await reloadDeliveryMap();
-    return back(r.ok ? "The last change is undone. The zones were read again from that map." : `The last change is undone, but ${r.message.charAt(0).toLowerCase()}${r.message.slice(1)} Then press Reload the Map.`);
-  }
-  return back("The last change is undone.");
+  // audit (Dec 2, 2026): a map link that went back was read again in the publish step
+  return back(newest.k === "deliveryMapUrl" ? "The last change is undone. The zones were read again from that map." : "The last change is undone.");
 }

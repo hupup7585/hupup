@@ -171,6 +171,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "lib/books-settings.ts"
  ],
+ "booksCountyTowns": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-settings.ts",
+  "lib/books.ts"
+ ],
  "books1099Cents": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
@@ -363,6 +369,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryMapUrl": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts"
  ],
  "zoneLineMeters": [
@@ -518,7 +525,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "payDeclineMinutes": [
+  "lib/card-status.ts",
   "lib/late-payment.ts"
+ ],
+ "cardApprovedKeepMinutes": [
+  "lib/card-status.ts"
  ],
  "payReopenWindowMinutes": [
   "lib/closing-line.ts",
@@ -686,16 +697,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "extraHelpWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "extraNopromoWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "lib/config-versions.ts",
   "lib/text-rules.ts"
  ],
  "joinInviteOn": [
@@ -1095,6 +1109,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-offers.ts"
  ],
  "phoneOfferNearestAfter": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferOceanItems": [
+  "app/admin/(app)/phone/offers/actions.ts",
+  "app/admin/(app)/phone/offers/page.tsx",
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferTakenOrder": [
   "app/admin/(app)/phone/offers/actions.ts",
   "app/admin/(app)/phone/offers/page.tsx",
   "lib/phone-offers.ts"
@@ -1795,6 +1819,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/checkout-steps.ts"
  ],
+ "phoneUnitRequiredOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",
@@ -1978,6 +2007,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCatsMore": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/qty-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneAttractionTypes": [
+  "app/admin/(app)/phone/settings/attraction-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
  "callRecording": [
@@ -2410,6 +2445,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerSpokenSilence": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSpokenSilenceName": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSpokenSilenceStreet": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

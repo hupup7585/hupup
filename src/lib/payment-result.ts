@@ -30,7 +30,9 @@ export async function recordPaymentResult(orderIds: number[], result: "approved"
 export function paymentResultLabel(o: { paymentResult: string | null; paymentResultAt: Date | string | null; cardLast4: string | null }): string {
   if (!o.paymentResult || !o.paymentResultAt) return "";
   const at = new Date(o.paymentResultAt).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-  return `${o.paymentResult === "approved" ? "Paid" : "Declined"} ${at}${o.cardLast4 ? `, card ending ${o.cardLast4}` : ""}`;
+  // Card statuses (Dec 2, 2026): Sola returned approved, not found in Sola's records yet
+  const what = o.paymentResult === "approved" ? "Paid" : o.paymentResult === "card_approved" ? "Card Approved, waiting for Sola's records," : "Declined";
+  return `${what} ${at}${o.cardLast4 ? `, card ending ${o.cardLast4}` : ""}`;
 }
 
 /**

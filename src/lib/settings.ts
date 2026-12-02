@@ -61,6 +61,8 @@ export const SETTING_DEFAULTS = {
   orderPrefixWords: "",
   booksAgingDays: "",
   booksBankMatchDays: "5",
+  /** Books audit Dec 2, 2026: towns added to the sales tax county list, one county per line ("Rockland: Hillcrest"). Empty = the built-in list. */
+  booksCountyTowns: "",
   books1099Cents: "",
   books1099AccountantOk: "",
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
@@ -177,7 +179,8 @@ export const SETTING_DEFAULTS = {
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
-  payDeclineMinutes: "5",
+  payDeclineMinutes: "10",
+  cardApprovedKeepMinutes: "60",
   /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
@@ -383,6 +386,10 @@ export const SETTING_DEFAULTS = {
   phoneOfferLaserMaxSets: "3",
   phoneOfferNearestBefore: "60",
   phoneOfferNearestAfter: "90",
+  /** Deep audit (item 24): the jumping balloons (item numbers) that lead to the ocean balls offer; blank = every one */
+  phoneOfferOceanItems: "",
+  /** Deep audit (item 24): item taken keys, "sizes" (1 sizes, 2 days; today) or "dates" (used once the line says it) */
+  phoneOfferTakenOrder: "sizes",
   phonePayHoldLineOn: true,
   phonePayHoldLine: "pay_hold_secure",
   phonePayHoldMaxWait: "60",
@@ -575,6 +582,8 @@ export const SETTING_DEFAULTS = {
   phoneCheckoutDirectionsOn: true,
   phoneCheckoutBreakdownOn: true,
   phoneAddressLookupOn: true,
+  /** Deep audit (item 25): an address with units in the directory must type a unit (today); off = asks 1 unit, 2 none */
+  phoneUnitRequiredOn: true,
   /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
   phoneWelcomeBackOn: true,
   phoneWelcomeBackCalls: "1",
@@ -628,6 +637,8 @@ export const SETTING_DEFAULTS = {
   phoneQtyAsk: "",
   /** 9C item 22 (Dec 2, 2026): key 9 on the categories menu lists categories without a key 1 to 7; off = today */
   phoneCatsMore: false,
+  /** 9C item 23 (Dec 2, 2026): the attractions on keys 2 and 6, one per line (1, 2, 3 or c<category id>); blank = 1, 2, 3 (today) */
+  phoneAttractionTypes: "",
   /**
    * Call recording (Abraham O): OFF until he approves the notice wording and turns it on himself (Owner-only switch
    * in Settings). When on, every call hears the recording notice first; recording starts only after it.

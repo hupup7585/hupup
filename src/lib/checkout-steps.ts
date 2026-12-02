@@ -13,5 +13,8 @@ export function checkoutSteps(s: Record<string, unknown> | undefined) {
     breakdown: on(x.phoneCheckoutBreakdownOn),
     /** the address lookup by phone number (only where the directory lookup may run) */
     lookup: on(x.phoneAddressLookupOn),
+    /** Deep audit (item 25, "the unit question required or not"): on (today) = an address with units in the directory
+        must type a unit; off = it gets the approved "has a unit number, press 1; if not, press 2" question */
+    unitRequired: on(x.phoneUnitRequiredOn),
   };
 }

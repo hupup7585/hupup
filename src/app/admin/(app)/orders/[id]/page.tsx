@@ -73,7 +73,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} paidCents={o.paidCents} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
+        <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {await (async () => {
@@ -224,6 +224,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   {paymentResultLabel(o)}
                 </div>
               )}
+              {(await (async () => {
+                // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the amount Sola approved, not counted until Sola's records show it
+                const { cardStatusOf } = await import("@/lib/card-status-of");
+                if (cardStatusOf(o) !== "CARD_APPROVED") return null;
+                const info = await (await import("@/lib/card-status")).cardApprovedInfo(o.id);
+                if (!info) return null;
+                return (
+                  <div className="text-sm font-semibold text-[#13895C]" data-card-approved>
+                    {`Card Approved${info.cents ? `: paid ${formatMoney(info.cents)}` : ""} (Sola ref ${info.ref}). Not in Sola's records yet: the items stay held and nothing is booked until Sola confirms it (checked every few minutes).`}
+                  </div>
+                );
+              })())}
               {(await (async () => {
                 // Hark for Abraham, Nov 30, 2026, 10:23 PM: every payment on the order, saved by itself for a card payment
                 // (Ref #, way, card, time, where from), the same as one staff recorded by hand

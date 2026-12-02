@@ -64,7 +64,6 @@ export default async function PhoneTimingPage() {
       <section className="card mt-5 p-4" data-timers-not-built>
         <h2 className="font-bold">Not Built yet (Needs Claude to Connect)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
-          <li>The quiet that ends a spoken answer, set for each question.</li>
           <li>A pause line of any length on Phone screens (in the Phone screens editor).</li>
         </ul>
       </section>
