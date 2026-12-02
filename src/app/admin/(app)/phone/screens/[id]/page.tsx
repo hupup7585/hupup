@@ -149,7 +149,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       <input type="hidden" name="layout" value={layout ?? ""} />
       <label className="block md:col-span-2"><span className="label">Add a Recording From the List</span>{pickList("ref")}</label>
       <label className="block"><span className="label">Or a New Line: Its Name</span><input name="name" className="input" placeholder="e.g. Holiday note" /></label>
-      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /></label>
+      <label className="block"><span className="label">Its exact words (the Google voice reads them until it is recorded)</span><input name="text" className="input" /><span className="text-xs text-muted">No contractions (say &ldquo;do not&rdquo;, not &ldquo;don&rsquo;t&rdquo;): a contraction is refused.</span></label>
+      <label className="flex items-center gap-2 text-xs font-semibold md:col-span-2" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved exception: keep the contraction (only for words Abraham approved exactly)</label>
       <label className="block"><span className="label">Where</span>
         <select name="at" className="input" defaultValue="">
           <option value="0">At the Start</option>

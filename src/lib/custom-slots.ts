@@ -81,7 +81,8 @@ export async function customSlots(): Promise<Slot[]> {
   return (await readList()).map((x) => ({ key: x.key, kind: "line" as const, group: x.group, label: x.label, text: x.text }));
 }
 
-export type NewSlot = { name: string; group: string; text: string; lookup: string; plays?: string };
+/** allowContraction (new plan 3B item 2): the Owner's override for an approved exception (for example the approved cart-empty line). */
+export type NewSlot = { name: string; group: string; text: string; lookup: string; plays?: string; allowContraction?: boolean };
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -94,7 +95,7 @@ function check(input: NewSlot, existing: { key: string; group: string }[]): { ok
   const plays = clean(input.plays ?? "");
   if (!name || !group || !text || !lookup) return { ok: false, message: "Fill in the slot name, the group, the exact text and the lookup key." };
   if (name.length > 120 || group.length > 60 || text.length > 1200 || lookup.length > 120 || plays.length > 200) return { ok: false, message: "Something is too long. Keep the name under 120 letters and the text under 1,200." };
-  if (hasContraction(text)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  if (hasContraction(text) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
   const key = slotKeyFor(group, lookup);
   if (!key) return { ok: false, message: `The lookup key "${lookup}" does not fit the group ${group} (for example: a street's spoken name, zip 10930, unit 301, number 25, letter A).` };
   const dup = existing.find((e) => e.key === key);
