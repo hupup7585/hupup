@@ -271,6 +271,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
  ],
+ "phoneHangupCheck1Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupCheck2Minutes": [
+  "lib/hangup-checks.ts"
+ ],
+ "phoneHangupBackupMinutes": [
+  "lib/hangup-checks.ts"
+ ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
  ],
@@ -457,6 +466,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "holidayFridayMutzeDays": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/holiday-rentals.ts",
+  "lib/offers.ts"
+ ],
+ "closedDayPriceTimes": [
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],

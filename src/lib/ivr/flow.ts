@@ -7930,7 +7930,10 @@ export async function handleCallStatus(callSid: string, status: string) {
   if (!s) return;
   // Hotline deep check B item 9 (Dec 1, 2026): a card try of this call still open (the caller hung up on Sola's line) is
   // checked in Sola now, so an approved charge is recorded and its order is never released unpaid
+  // Q24 (Abraham, Dec 2, 2026): the tries still unfinished when the caller hung up get their checks (5, 10 and 60 minutes)
+  const unfinished = await (await import("@/lib/hangup-checks")).unfinishedTries(callSid).catch(() => [] as number[]);
   await (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ callSid }).catch(() => []);
+  if (unfinished.length) await (await import("@/lib/hangup-checks")).startHangupChecks(unfinished).catch((e) => console.error("[hang-up checks]", (e as Error).message));
   // Every day's held order on this call (cancelHold only affects orders still in HOLD)
   const dayIds = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
   // Welcome back (Abraham, Nov 23, 2026): remember which carts this call ended with, still holding at least one item

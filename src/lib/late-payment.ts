@@ -537,12 +537,15 @@ export async function claimIfStillFree(orderId: number, now = new Date()): Promi
   });
 }
 
+/** Q24: orders whose late payment the 1-hour hang-up check reports to the Owner itself (one email, not two). */
+export const ownLateEmail = new Set<number>();
+
 /** After a late payment was recorded: the Owner's email, and the customer's when the items were taken. */
 export async function handleLatePayment(orderId: number, cents: number, method: string, stillFree: boolean, env: Record<string, string | undefined> = process.env) {
   const { orderNumber, getOrderWithItems } = await import("@/lib/orders");
   const num = orderNumber(orderId);
   const to = config.adminEmail();
-  if (to)
+  if (to && !ownLateEmail.has(orderId))
     await sendEmail(
       to,
       stillFree ? `Hup Up Attractions: late payment on order #${num} (confirmed)` : `Hup Up Attractions: late payment on order #${num} needs staff attention`,

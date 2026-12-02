@@ -118,6 +118,10 @@ export const SETTING_DEFAULTS = {
   /** ...minutes after that zman the link opens (1); it stays open for payReopenWindowMinutes (two hours), and the hold and
    *  the spoken {end time} are the end of that window (zman + 2 hours 1 minute) */
   closingLinkOpenAfterMinutes: "1",
+  /** Q24 (Abraham, Dec 2, 2026): Sola checks after a caller hung up during a phone card payment (minutes after the hang-up) */
+  phoneHangupCheck1Minutes: "5",
+  phoneHangupCheck2Minutes: "10",
+  phoneHangupBackupMinutes: "60",
   /** On: Abraham approved the button's words (Nov 30, 2026, 12:19 AM ET: "Need more time? Add 3 minutes") */
   payAddButtonOn: true,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
@@ -186,6 +190,8 @@ export const SETTING_DEFAULTS = {
   holidayMutzeDeliveryAfterMin: "120", // Abraham, Nov 22, 2026: about two hours after Shabbes, everywhere
   holidaySundayPickup: "09:00",
   holidayFridayMutzeDays: "1.5",
+  // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
+  closedDayPriceTimes: "1.5",
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.
