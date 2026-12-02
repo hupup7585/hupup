@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
-import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoicePaidCents, isoDate } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoiceOwed, invoicePaidCents, isoDate, ordersForInvoices } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
 import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
@@ -253,6 +253,8 @@ export async function docDetail(id: number) {
   const credits = doc.kind === "invoice" ? await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open"))) : [];
   const paidCents = payments.reduce((s, p) => s + (p.kind === "refund" ? -p.amountCents : p.amountCents), 0);
   const creditCents = credits.reduce((s, c) => s + c.amountCents, 0);
+  // A cancelled booking's invoice keeps showing its own balance here (the customer's invoice and its Paid / Unpaid
+  // badge): what it should say is Abraham's open question (Books audit Dec 2, 2026); the Invoices list follows B43
   const balanceCents = doc.kind === "invoice" ? doc.amountCents - paidCents - creditCents : 0;
   return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, status: displayStatus(doc, paidCents, creditCents) };
 }
@@ -288,10 +290,12 @@ export async function listDocs(kind?: DocKind) {
   const ids = list.map((d) => d.id);
   const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
+  const orders = await ordersForInvoices(list.filter((d) => d.kind === "invoice").map((d) => d.orderId));
   return list.map((d) => {
     const p = paid.get(d.id) ?? 0;
     const c = credits.get(d.id) ?? 0;
-    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? d.amountCents - p - c : 0, display: displayStatus(d, p, c) };
+    const owed = invoiceOwed(d.amountCents, p, c, d.orderId != null ? orders.get(d.orderId) : undefined); // B43, as money owed to you
+    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? owed - p - c : 0, display: displayStatus(d, p, c) };
   });
 }
 
