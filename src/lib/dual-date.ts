@@ -1,6 +1,7 @@
 import { ADAR, ADAR2, hebrewFromISO, isLeapYear } from "@/lib/hup-calendar/hebrew-date";
 import { gematriya } from "@/lib/hup-calendar/names";
 import { zmanim } from "@/lib/hup-calendar/zmanim";
+import { businessLocation } from "@/lib/business-location"; // Books item 55: the one location
 
 /**
  * Every date shown in both calendars, side by side (Abraham): "Sunday, Nov 8, 2026 / כ״ח חשון תשפ״ז".
@@ -9,8 +10,7 @@ import { zmanim } from "@/lib/hup-calendar/zmanim";
  */
 
 const TZ = "America/New_York";
-/** Kiryas Joel: used only to tell when nightfall starts the next Hebrew day for a time of day. */
-const KJ = { latitude: 41.3407, longitude: -74.1679 };
+/* Nightfall (which starts the next Hebrew day) uses the one business location (Books item 55, business-location.ts). */
 
 /** Yiddish month names (unpointed). Index = engine month number (1 = Nisan ... 13 = Adar II). */
 export const YI_MONTHS: Record<number, string> = {
@@ -79,7 +79,7 @@ export function localISO(at: Date): string {
 export function hebrewDayISO(at: Date): string {
   const iso = localISO(at);
   try {
-    if (at.getTime() >= zmanim(iso, KJ).tzeis(8.5).getTime()) {
+    if (at.getTime() >= zmanim(iso, businessLocation()).tzeis(8.5).getTime()) {
       const d = asUTC(iso);
       d.setUTCDate(d.getUTCDate() + 1);
       return d.toISOString().slice(0, 10);

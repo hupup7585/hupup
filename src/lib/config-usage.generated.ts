@@ -269,6 +269,55 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/closing-line.ts",
   "lib/ivr/flow.ts"
  ],
+ "phoneMenuNoKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneMenuNoKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneNoKeyVoicemailBox": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneScreenTiming": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyLimit": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyEnd": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneWrongKeyEndLine": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneKeypadOnly": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneTermsTries": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneSmsConsentNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phoneCardOptionNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
+ "phonePayChoiceNoKey": [
+  "lib/ivr/no-key.ts"
+ ],
  "closingLinkZman": [
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
@@ -287,6 +336,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payAddButtonOn": [
   "lib/late-payment.ts"
+ ],
+ "phoneScreensEditorOn": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/ivr/flow.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -704,16 +757,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/jewish-calendar.ts"
  ],
- "calendarLatitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
- "calendarLongitude": [
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/jewish-calendar.ts",
-  "lib/staff-mutze.ts"
- ],
  "erevShabbosClose": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
@@ -757,7 +800,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "shabbesSaveMinutes": [
-  "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts"
  ],
  "candleLightingMinutes": [
@@ -783,13 +825,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/jewish-calendar.ts"
  ],
  "closePurim": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeTishaBav": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeMinorFasts": [
@@ -802,6 +850,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/jewish-calendar.ts"
  ],
+ "closeMutzeShabbos": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
  "calendarOverrides": [
   "app/admin/(app)/holidays/actions.ts",
   "app/admin/(app)/holidays/data.ts",
@@ -809,6 +863,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/business-hours.ts",
+  "lib/jewish-calendar.ts"
+ ],
+ "calendarDayExtras": [
+  "app/admin/(app)/holidays/actions.ts",
+  "app/admin/(app)/holidays/data.ts",
   "lib/jewish-calendar.ts"
  ],
  "hoursSchedules": [
@@ -1478,6 +1537,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerHouseDigitsMax": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerUnitDigitsMax": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerSpelling": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
@@ -1487,6 +1554,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerCheckoutAnswer": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerTermsWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSmsConsentWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerPayConsentWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerPayChoiceWait": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerCardRetryWait": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
@@ -1527,6 +1614,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerStaffAcceptAgain": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerSttHoldClips": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

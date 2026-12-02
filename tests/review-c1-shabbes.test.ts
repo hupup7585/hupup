@@ -26,10 +26,11 @@ describe("reopen after Shabbes", () => {
     expect(bookingLock(at("2027-01-16T23:00:00Z"), S({})).locked).toBe(true);
     expect(bookingLock(at("2027-01-16T23:15:00Z"), S({})).locked).toBe(false);
   });
-  it("candle lighting: 10 to 60 minutes; 0 or nonsense falls back to the earlier, safer 18", () => {
+  // Books item 56 (Abraham, Dec 2, 2026: one value only): the fallback is the setting's own starting value, 15 (was 18)
+  it("candle lighting: 10 to 60 minutes; 0 or nonsense falls back to the setting's starting value, 15", () => {
     expect(candleMinutes("15")).toBe(15);
-    expect(candleMinutes("0")).toBe(18);
-    expect(candleMinutes("abc")).toBe(18);
+    expect(candleMinutes("0")).toBe(15);
+    expect(candleMinutes("abc")).toBe(15);
     expect(calendarRules.candleLightingMinutes("5")).toBeTruthy();
   });
   it("the protected switch and the zmanim location", () => {

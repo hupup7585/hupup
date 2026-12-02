@@ -81,3 +81,21 @@ export function libraryReconciliation() {
   const byKind = Object.fromEntries((Object.keys(KIND_LABEL) as LibraryKind[]).map((k) => [k, lib.filter((e) => e.kind === k).length])) as Record<LibraryKind, number>;
   return { lines: lib.length, byKind, adminSlots: slots.length, lineSlots: lineSlots.length, otherSlots, notInLibrary, unused: lib.filter((e) => e.unused).map((e) => e.key) };
 }
+
+/**
+ * New plan 3F item 3 (Dec 2, 2026): each line's status in the plan's words.
+ *  - "live": a recording is chosen on the line (or on every one of its pieces) and something plays the line;
+ *  - "uploaded": a recording was uploaded but is not chosen ("Use this one" not pressed);
+ *  - "waiting": no recording yet (the computer voice reads it);
+ *  - "unused": nothing plays the line now (retired lines included); its recordings are kept.
+ */
+export type LibraryStatus = "waiting" | "uploaded" | "live" | "unused";
+export const STATUS_LABEL: Record<LibraryStatus, string> = { waiting: "Waiting for a Recording", uploaded: "Uploaded, Not in Use", live: "Live and Playing", unused: "Not Used" };
+
+export function libraryStatus(e: LibraryEntry, chosen: ReadonlySet<string>, uploaded: ReadonlySet<string>): LibraryStatus {
+  if (e.unused || e.kind === "legacy") return "unused";
+  if (!e.slotKeys.length) return "waiting";
+  if (e.slotKeys.every((k) => chosen.has(k))) return "live";
+  if (e.slotKeys.some((k) => uploaded.has(k) || chosen.has(k))) return "uploaded";
+  return "waiting";
+}

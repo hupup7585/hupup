@@ -16,7 +16,7 @@ export default async function DraftBanner({ screen = "" }: { screen?: string }) 
         <>
           <p className="font-bold">Draft changes, not live yet: {changed.length} screen{changed.length === 1 ? "" : "s"}</p>
           <p className="text-sm text-muted">
-            Callers still hear the live screens. Changed: {changed.map((id) => screenLabel(id)).join("; ")}. Publish to make every change live at once, or discard the draft.
+            Callers still hear the live screens. Changed: {changed.map((id) => screenLabel(id)).join("; ")}. Press Make Live to put every change on the phone line at once, or Discard Draft to throw it away.
           </p>
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <form action={publishScreensAction} className="flex flex-wrap items-end gap-2">
@@ -29,11 +29,11 @@ export default async function DraftBanner({ screen = "" }: { screen?: string }) 
                   <label className="mt-2 flex items-center gap-2 font-semibold"><input type="checkbox" name="approveWords" /> I approve these exact words</label>
                 </div>
               )}
-              <SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>
+              <SubmitButton pendingLabel="Saving...">Make Live</SubmitButton>
             </form>
             <form action={discardScreensAction}>
               <input type="hidden" name="screen" value={screen} />
-              <button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard the Draft</button>
+              <button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard Draft</button>
             </form>
           </div>
         </>

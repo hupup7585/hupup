@@ -41,7 +41,7 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         });
       }}
     >
-      <p className="text-sm text-muted">Always closed: every Shabbos and every Yom Tov day (two-day Yom Tov). Zmanim for Monroe / Kiryas Joel.</p>
+      <p className="text-sm text-muted">Always closed: every Shabbos and every Yom Tov day (two-day Yom Tov). Zmanim for the location below (Monroe / Kiryas Joel to start).</p>
       <div className="flex items-center gap-2 font-semibold">
         <Segmented on={v.calendarEnabled === "yes"} onChange={(x) => set("calendarEnabled", x ? "yes" : "no")} ariaLabel="Use the Jewish calendar for open and closed days" /> Use the Jewish calendar for open and closed days
       </div>
@@ -63,6 +63,18 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
         <label className="block">
           <span className="label">Candle Lighting (Minutes Before Shkiah)</span>
           <input className="input" inputMode="numeric" value={v.candleLightingMinutes} onChange={(e) => set("candleLightingMinutes", e.target.value)} />
+          <span className="mt-1 block text-xs text-muted">Whole minutes from 10 to 60 (15 to start). Used for every candle lighting close; there is no other candle lighting number.</span>
+        </label>
+        {/* Books item 55 (Abraham, Dec 2, 2026): one location for every zmanim time */}
+        <label className="block">
+          <span className="label">Zmanim Location: Latitude</span>
+          <input className="input" inputMode="decimal" value={v.calendarLatitude} onChange={(e) => set("calendarLatitude", e.target.value)} data-zmanim-latitude />
+          <span className="mt-1 block text-xs text-muted">Monroe / Kiryas Joel is 41.3407. Every zmanim time (closing, reopening, Mutze Shabbos delivery, Hebrew dates) uses this one place. Must stay in Orange County, New York.</span>
+        </label>
+        <label className="block">
+          <span className="label">Zmanim Location: Longitude</span>
+          <input className="input" inputMode="decimal" value={v.calendarLongitude} onChange={(e) => set("calendarLongitude", e.target.value)} data-zmanim-longitude />
+          <span className="mt-1 block text-xs text-muted">Monroe / Kiryas Joel is -74.1679 (west is a minus number).</span>
         </label>
         <label className="block">
           <span className="label">Same-Day Bookings Until (Regular Days)</span>
@@ -90,15 +102,12 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           <span className="mt-1 block text-xs text-muted">One delivery map area name per line. Empty = only the Kiryas Joel zone is close by. Not used now: since Nov 27, 2026 the same-day notice is one of the two approved versions by customer service hours, the same for every area.</span>
         </label>
         <label className="block">
-          <span className="label">Phone Stops Bookings (Minutes Before Candle Lighting)</span>
+          <span className="label">Payments and Promo Texts Stop (Minutes Before Candle Lighting)</span>
           <input className="input" inputMode="numeric" value={v.phoneCutoffMinutes} onChange={(e) => set("phoneCutoffMinutes", e.target.value)} />
-          <span className="mt-1 block text-xs text-muted">From this time no one can finish a booking or pay on the phone, even in the middle of a call.</span>
+          <span className="mt-1 block text-xs text-muted">From this time payment links and card payments by phone are closed and promo texts stop. Phone bookings now close by the closing line in Phone Timing (minutes before shkiah).</span>
         </label>
-        <label className="block">
-          <span className="label">Saved Cart After Shabbos / Yom Tov (Minutes)</span>
-          <input className="input" inputMode="numeric" value={v.shabbesSaveMinutes} onChange={(e) => set("shabbesSaveMinutes", e.target.value)} />
-          <span className="mt-1 block text-xs text-muted">A caller stopped by the cut-off keeps their items until this long after the phone opens again.</span>
-        </label>
+        {/* "Saved Cart After Shabbos / Yom Tov" is hidden (Dec 2, 2026): the phone's closing line keeps a caller's items
+            until its own end time now, so the saved setting is no longer read. The value stays saved. */}
         <label className="block">
           <span className="label">Reopen After Shabbos / Yom Tov</span>
           <input className="input" value={v.reopenAfter} onChange={(e) => set("reopenAfter", e.target.value)} />
