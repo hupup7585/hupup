@@ -245,3 +245,24 @@ describe("card statuses: the payment line in Admin", () => {
     expect(payState({ totalCents: 15000, subtotalCents: 15000, paidCents: 15000, paymentResult: "approved" }).state).toBe("Paid in full");
   });
 });
+
+describe("card statuses: the orders list filter", () => {
+  it("Card Approved, Card Declined and Order Confirmed can be chosen; each finds only its orders", async () => {
+    const { listOrders } = await import("@/lib/admin-queries");
+    const a = await pendingOrder(nextDate(), "F-A");
+    await markCardApproved(a, { ref: "900090", cents: 15000, source: "test" });
+    const d = await pendingOrder(nextDate(), "F-D");
+    await processSolaNotice({ xResult: "D", xStatus: "Declined", xCommand: "cc:sale", xInvoice: `HU-${orderNumber(d)}`, xRefNum: "800090" });
+    const c = await pendingOrder(nextDate(), "F-C");
+    await approvedNotice(c, "900091");
+    const ids = async (status: string) => (await listOrders({ status, limit: 500 })).map((o) => o.id);
+    expect(await ids("CARD_APPROVED")).toContain(a);
+    expect(await ids("CARD_APPROVED")).not.toContain(d);
+    expect(await ids("CARD_DECLINED")).toContain(d);
+    expect(await ids("CARD_DECLINED")).not.toContain(c);
+    expect(await ids("ORDER_CONFIRMED")).toContain(c);
+    expect(await ids("ORDER_CONFIRMED")).not.toContain(a);
+    for (const s of ["CARD_APPROVED", "CARD_DECLINED", "ORDER_CONFIRMED"]) for (const r of await listOrders({ status: s, limit: 500 })) expect(cardStatusOf({ status: r.status, paymentResult: r.payment_result, paidCents: r.paid_cents, solaRefNum: r.sola_ref_num })).toBe(s);
+    expect(readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8")).toContain("data-card-filter={s}");
+  });
+});
