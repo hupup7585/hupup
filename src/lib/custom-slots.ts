@@ -152,3 +152,21 @@ export async function deleteCustomSlot(key: string, userId: number | null): Prom
     .onConflictDoUpdate({ target: schema.appSettings.key, set: { value: all, updatedAt: new Date(), updatedBy: userId } });
   return { ok: true, message: "Retired (kept as Not used, with its recordings)" };
 }
+
+/**
+ * Change a slot's exact words (new plan 3F item 4, Dec 2, 2026). Its confirmation was for the old words, so it goes
+ * back to Waiting for Abraham by itself (the confirmed text no longer matches). Owner only (checked by the caller); the
+ * caller also refuses a slot that a phone screen uses, so callers never hear new words before they are approved.
+ */
+export async function setCustomSlotText(key: string, text: string, userId: number | null): Promise<{ ok: boolean; message: string }> {
+  const t = clean(text);
+  if (!t || t.length > 1200) return { ok: false, message: "Type the exact words, under 1,200 letters." };
+  if (hasContraction(t)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  const list = await readList();
+  const s = list.find((x) => x.key === key);
+  if (!s) return { ok: false, message: "Only slots added in Admin can have their words changed here." };
+  if (s.text === t) return { ok: true, message: "Saved" };
+  s.text = t;
+  await writeList(list, userId);
+  return { ok: true, message: "Saved. The new words wait for Abraham's confirm before Hark records them." };
+}
