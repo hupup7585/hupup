@@ -676,6 +676,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card.",
     ifChanged: "After this many, the caller is only offered a payment link. Protects against card testing.",
   },
+  phonePayBlockHours: {
+    what: "How many hours back the calls with card tries from one phone number are counted for the card block (24 as before).",
+    where: "Callers paying by card on the phone.",
+    ifChanged: "A longer window blocks repeat callers sooner; a shorter one lets them try again sooner. Numbers already blocked stay blocked until unlocked.",
+  },
+  phonePayEmailsOff: {
+    what: "Which failed card tries on the phone email the Owner. Empty means every email goes, as before. Emails where a charge may have gone through always go.",
+    where: "Owner emails about card payments by phone.",
+    ifChanged: "The emails turned off are no longer sent; nothing changes for callers.",
+  },
   phonePayDeclineHangupSeconds: {
     what: "After Sola says a card was declined, how many seconds to wait before hanging up the Sola call.",
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
@@ -1364,6 +1374,7 @@ const OTHER: Record<string, Explanation> = {
   taxRatesByZone: { what: "A sales tax rate for a delivery zone on the map. A zone not on this list uses the business-wide sales tax.", where: "Every booking's tax, by where it is delivered.", ifChanged: "New prices use the new rate; orders already priced keep theirs until they are priced again.", askAccountant: true },
   laserAddonsMazeOnly: { what: "On: an additional laser gun pack can only be booked together with an inflatable maze (as before). Off: it can be booked without one, at its price without a maze.", where: "Website and staff bookings; the phone keeps its own menu rule until it is connected.", ifChanged: "New bookings follow it." },
   laserAddonPriceRules: { what: "Each laser tag add-on pack's own price with a maze and without one. Blank: with a maze, the item's catalog price; without one, the price of the guns-only set of the same size (as before).", where: "Every booking with an add-on pack: website, phone and staff.", ifChanged: "New bookings and carts are priced with it." },
+  payStartEachTime: { what: "Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than the time left.", where: "Customers paying on a payment link.", ifChanged: "Links opened from now on follow it." },
   paymentMethodList: { what: "Every way to pay, in one list: on or off, its order, and where it shows (phone line, New booking, payment link page, Bookkeeping). A new method is paid outside the system and marked paid by hand on the order (recorded as Other with its name).", where: "The order page's Record a payment now; the other screens once they are connected.", ifChanged: "Record a payment shows the new list at once." },
   addedFees: { what: "Fees such as late pickup, setup, cancellation or holiday: amount, when it applies, taxed or not, said on the phone or not. Each waits as Needs Claude to connect before it is charged by itself; staff add such a charge to an order as a service.", where: "Admin only for now.", ifChanged: "Nothing is charged until a fee is connected." },
   discountRules: { what: "Discounts that are not for one phone number: for everyone (on chosen items, days or dates), a customer's first booking, or a school or organization (its phone numbers). A coupon code is saved but waits until a box to type it in is connected. Each has a minimum order, On/Off, a place in the list and whether it combines.", where: "Every booking's price: website, phone and staff.", ifChanged: "New prices follow the list; orders already made keep theirs." },

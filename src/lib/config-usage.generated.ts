@@ -255,6 +255,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts"
  ],
  "payStartMinutes": [
+  "app/admin/(app)/settings/hold-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
+  "lib/late-payment.ts"
+ ],
+ "payStartEachTime": [
+  "app/admin/(app)/settings/hold-actions.ts",
+  "app/admin/(app)/settings/page.tsx",
   "lib/late-payment.ts"
  ],
  "payAddMinutes": [
@@ -505,6 +512,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-watch.ts"
+ ],
+ "phonePayBlockHours": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-safety.ts"
+ ],
+ "phonePayEmailsOff": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-safety.ts"
  ],
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",

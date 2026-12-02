@@ -104,6 +104,8 @@ export const SETTING_DEFAULTS = {
   phoneLinkHoldMinutes: "10",
   /** The payment-link timer (Abraham, Nov 30, 2026, 10:34 / 10:38 / 10:39 PM ET; src/lib/late-payment.ts payTimer) */
   payStartMinutes: "5",
+  // Item 60 (Abraham, Dec 2, 2026): the start-paying minutes once per link (false, Q17 as before) or each time
+  payStartEachTime: false,
   payAddMinutes: "3",
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
@@ -207,6 +209,8 @@ export const SETTING_DEFAULTS = {
   phonePayDeclinesPerDay: "5",
   // Abraham, Nov 18, 2026: up to 5 calls with card tries per caller number in 24 hours (replaces 5 declines)
   phonePayCallsPerDay: "5",
+  phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
+  phonePayEmailsOff: "", // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,

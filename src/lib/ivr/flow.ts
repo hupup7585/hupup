@@ -64,6 +64,7 @@ import {
 import { orderPath } from "@/lib/order-path";
 import { ensureSession, getSession, updateSession, type CallSession } from "./session";
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
+import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
 import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
@@ -6954,7 +6955,8 @@ const handlers: Record<string, Handler> = {
       // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
       // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
       const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
-      if (!asked)
+      // item 61: the plain "every try failed" email can be turned off in Admin; "could not be confirmed" always goes
+      if (!asked && (maybeCharged || (await failEmailOnNow("allTriesFailed"))))
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
@@ -6966,7 +6968,7 @@ const handlers: Record<string, Handler> = {
       return vr;
     }
     const nc = ctx.query.get("nc") === "1"; // a try that never reached Sola: not counted, no Owner email
-    if (n === max - 1 && max > 1 && !asked && !nc)
+    if (n === max - 1 && max > 1 && !asked && !nc && (await failEmailOnNow("oneTryLeft")))
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
       // No key after the menu twice: the call ends with the same line as the sixth try
