@@ -2011,7 +2011,8 @@ async function attractionNames(): Promise<Record<string, string>> {
   const ids = parseAttractionTypes((await getSettings()).phoneAttractionTypes).filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
   if (!ids.length) return {};
   const rows = await db.select().from(categories).where(eq(categories.active, true));
-  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, (c.spokenName || c.name).toLowerCase()]));
+  // the same name Admin suggests the menu words with (the category name), so the check and the suggestion agree
+  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, c.name.toLowerCase()]));
 }
 /** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
 async function attractionKeys(ctx: Ctx, m: "i" | "l") {
