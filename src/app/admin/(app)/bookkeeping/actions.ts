@@ -307,8 +307,11 @@ export async function payBillAction(f: FormData) {
     if (!b) throw new BooksError("Bill not found.");
     if (b.status === "void") throw new BooksError("This bill was voided. A payment can't be recorded on it."); // deep check A11
     const paid = money(f, "amount");
+    // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
+    // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
+    const how = await chosenMethod(f, "");
     const row = await claimOnce(`bill-pay:${b.id}`, { cents: String(paid), method: s(f, "method") || "" }, userId, () => addEntry( // A4: pressed twice
-      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: s(f, "method") || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: s(f, "notes") || null },
+      { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: how.method || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: paidByNote(s(f, "notes") || null, how.name) },
       userId,
     ));
     return `Payment number ${row.id} recorded on bill number ${b.id}.`;
@@ -333,9 +336,12 @@ export async function addRecurringAction(f: FormData) {
     if (!vendor) throw new BooksError("Enter the vendor or subscription.");
     const freq = s(f, "frequency");
     if (!["weekly", "monthly", "quarterly", "yearly"].includes(freq)) throw new BooksError("Choose how often.");
+    // Books audit Dec 2, 2026: an Owner's own method (item 59) was saved as its key and every "Record" then failed
+    // ("Choose a payment method"); now booked as other with its name, carried to each recorded expense
+    const how = await chosenMethod(f, "");
     const [r] = await db
       .insert(schema.bookRecurring)
-      .values({ vendor, category: s(f, "category") || null, amountCents: money(f, "amount"), method: s(f, "method") || null, frequency: freq, nextDate: date(f, "nextDate", "next date"), notes: s(f, "notes") || null })
+      .values({ vendor, category: s(f, "category") || null, amountCents: money(f, "amount"), method: how.method || null, frequency: freq, nextDate: date(f, "nextDate", "next date"), notes: paidByNote(s(f, "notes") || null, how.name) })
       .returning();
     await bookAudit(userId, "recurring_added", "book_recurring", r.id, { ...r });
     return `Recurring expense "${vendor}" saved.`;
@@ -365,7 +371,7 @@ export async function recordRecurringAction(f: FormData) {
         const [b] = await tx.insert(schema.bookBills).values({ vendor: r.vendor, category: r.category, billDate: r.nextDate, dueDate: r.nextDate, amountCents: r.amountCents, recurringId: r.id, createdBy: userId }).returning();
         await bookAudit(userId, "bill_added", "book_bill", b.id, { fromRecurring: r.id }, tx);
       } else {
-        await addEntry({ entryDate: r.nextDate <= todayISO() ? r.nextDate : todayISO(), kind: "expense", category: r.category, amountCents: r.amountCents, method: r.method, party: r.vendor, notes: `Recurring (${r.frequency})` }, userId, tx);
+        await addEntry({ entryDate: r.nextDate <= todayISO() ? r.nextDate : todayISO(), kind: "expense", category: r.category, amountCents: r.amountCents, method: r.method, party: r.vendor, notes: ((by) => (by ? `Recurring (${r.frequency}). ${by}` : `Recurring (${r.frequency})`))(r.notes?.match(/Paid by [^.]+\./)?.[0]) }, userId, tx);
       }
     });
     await bookAudit(userId, "recurring_recorded", "book_recurring", r.id, { next });
