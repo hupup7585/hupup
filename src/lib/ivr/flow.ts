@@ -103,7 +103,8 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { phoneOffers } from "@/lib/phone-offers";
-import { attractionLines } from "@/lib/attraction-lines";
+import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
+import { heardWords } from "@/lib/menu-words";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
@@ -2005,14 +2006,32 @@ function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
   return repeatMenu(vr, ctx, "learn", { again: 1 });
 }
 
+/** 9C item 23: the names of added attraction types (c<category id>), from their categories. */
+async function attractionNames(): Promise<Record<string, string>> {
+  const ids = parseAttractionTypes((await getSettings()).phoneAttractionTypes).filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
+  if (!ids.length) return {};
+  const rows = await db.select().from(categories).where(eq(categories.active, true));
+  return Object.fromEntries(rows.filter((c) => ids.includes(c.id)).map((c) => [`c${c.id}`, (c.spokenName || c.name).toLowerCase()]));
+}
+/** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
+async function attractionKeys(ctx: Ctx, m: "i" | "l") {
+  const line = m === "i" ? "instr_menu" : "attraction_choice";
+  return attractionMenuKeys((await getSettings()) as Record<string, unknown>, m, heardWords(ctx.prompts[line], promptText(ctx.prompts, line)), await attractionNames()).keys;
+}
+
 /** The Admin category for a type (by name, so a rename in Admin still works; else the one on that booking key). */
-async function attractionCategory(t: "1" | "2" | "3") {
+async function attractionCategory(t: string) {
+  if (t.startsWith("c")) {
+    // 9C item 23: an added type is its category
+    const [c] = await db.select().from(categories).where(and(eq(categories.id, Number(t.slice(1))), eq(categories.active, true)));
+    return c ?? null;
+  }
   const cats = await phoneCategories();
   // Phase 4: a category the Owner set as this kind first; a category set as another kind never matches by its name
   const types = await phoneItemTypes();
-  const want = ({ "1": "jumping_balloon", "2": "laser_tag", "3": "paddle_boat" } as const)[t];
+  const want = ({ "1": "jumping_balloon", "2": "laser_tag", "3": "paddle_boat" } as const)[t as "1" | "2" | "3"];
   const set = (c: { id: number }) => types.categories[String(c.id)];
-  return cats.find((c) => set(c) === want) ?? cats.find((c) => !set(c) && ATTRACTIONS[t].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
+  return cats.find((c) => set(c) === want) ?? cats.find((c) => !set(c) && ATTRACTIONS[t as "1"].match.test(c.name)) ?? cats.find((c) => String(c.ivrDigit) === t) ?? null;
 }
 
 /** Is this item in the bounce house (jumping balloons) category? */
@@ -3966,30 +3985,35 @@ const handlers: Record<string, Handler> = {
     const menu = m === "l" ? "learn" : "instructions";
     if (!d) return repeatMenu(vr, ctx, menu, { again: 1 });
     if (d === "*") return back(vr, "menu");
-    if (["1", "2", "3"].includes(d)) return back(vr, "attraction", { m, t: d });
+    // 9C item 23: the Owner's list once the menu's words name it, else today's 1, 2, 3
+    const t = (await attractionKeys(ctx, m))[d];
+    if (t) return back(vr, "attraction", { m, t });
     sp(vr, ctx, "not_valid"); // # or any other key
     return back(vr, menu, { again: 1 });
   },
 
   async attraction(ctx, vr) {
     const m = ctx.query.get("m") === "l" ? "l" : "i";
-    const t = (["1", "2", "3"].includes(ctx.query.get("t") ?? "") ? ctx.query.get("t") : "1") as "1" | "2" | "3";
+    const q = ctx.query.get("t") ?? "";
+    // 9C item 23: an added type (c<category id>) only while it is on the Owner's list and its category is active
+    const added = /^c\d+$/.test(q) && parseAttractionTypes((await getSettings()).phoneAttractionTypes).includes(q) ? await attractionCategory(q) : null;
+    const t = added ? q : ((["1", "2", "3"].includes(q) ? q : "1") as "1" | "2" | "3");
     const g = keypad(vr, url("attraction-after", { m, t }));
-    const type = ATTRACTIONS[t];
+    const type = added ? { label: (added.spokenName || added.name).toLowerCase() } : ATTRACTIONS[t as "1" | "2" | "3"];
     // 9C item 23: the Owner's recordings for this type (Phone settings); blank = today's lines
     const lines = attractionLines((await getSettings()) as Record<string, unknown>, t);
     if (m === "i") {
       // Abraham, Nov 25, 2026, 1:08 PM: an entry whose script still waits for approval rings customer service, the
       // same line as main menu key 3 (ring list, hold music, voicemail and after-hours); each entry on its own
       const parts = lines.instr as readonly PromptKey[];
-      if (parts.some((k) => promptWaiting(ctx.prompts, k))) {
+      if (!parts.length || parts.some((k) => promptWaiting(ctx.prompts, k))) {
         await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; customer service`);
         return back(vr, "ring", { k: "4" });
       }
       for (const k of parts) sp(g, ctx, k);
       await track(ctx.callSid, "category_heard", `Heard the instructions for ${type.label}`, { category: type.label, kind: "instructions" });
     } else {
-      sp(g, ctx, lines.learn as PromptKey);
+      if (lines.learn) sp(g, ctx, lines.learn as PromptKey); // an added type with no line chosen: its items only
       const cat = await attractionCategory(t);
       const items = cat ? await phoneProducts(cat.id) : [];
       if (cat && items.length) sp(g, ctx, "learn_items", { category: cat.spokenName || cat.name, items: listPhrase(items.map((p) => p.name)) });

@@ -1836,6 +1836,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Checkout on the phone: the street search with the keypad.",
     ifChanged: "Fewer letters find more streets to choose from; more letters find fewer.",
   },
+  phoneAttractionTypes: {
+    what: "The attractions on main-menu key 2 (instructions) and key 6 (learn about our rentals), in key order: add one from a category, remove one or change the order. Each menu is one recorded line that says every attraction and its key, so a menu uses this list only once its approved words or recording say exactly this list; until then today's three keys stay.",
+    where: "Main-menu keys 2 and 6 on the phone.",
+    ifChanged: "Once the menu words say it, callers hear and press the attractions in this order.",
+  },
   phoneCatsMore: {
     what: "Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live line does not offer key 9.",
     where: "Bookings on the phone, the categories menu.",

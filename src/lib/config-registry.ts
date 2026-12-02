@@ -316,6 +316,7 @@ const EXACT: Record<string, Spec> = {
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
   phoneStarNowHouseUnit: page("/admin/phone/settings", "Phone: address", { label: "Star at once on house number and unit", type: "bool" }),
   phoneStreetLetters: page("/admin/phone/settings", "Phone: address", { label: "Letters compared in the keypad street search", type: "text" }),
+  phoneAttractionTypes: page("/admin/phone/settings", "Phone: bookings", { label: "Attractions on keys 2 and 6", type: "list" }),
   phoneCatsMore: page("/admin/phone/settings", "Phone: bookings", { label: "More categories on key 9", type: "bool" }),
   phoneQtyAsk: page("/admin/phone/settings", "Phone: bookings", { label: "Categories that ask the quantity", type: "json" }),
   phoneZipMenu: page("/admin/phone/settings", "Phone: address", { label: "Zip menu towns on the phone", type: "list" }),

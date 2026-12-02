@@ -105,6 +105,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "attraction_choice": [
+  "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/flow.ts"
  ],
  "attraction_menu_back": [],
@@ -621,6 +622,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "instr_menu": [
+  "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/flow.ts"
  ],
  "instr_paddle": [
