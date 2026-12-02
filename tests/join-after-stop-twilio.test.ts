@@ -63,6 +63,19 @@ describe("JOIN after STOP while Twilio still blocks the number", () => {
     expect(await carrierOuts(phone)).toHaveLength(2);
   });
 
+  it("a website catalog request after the JOIN does not hide it (the catalog consent is not a program record)", async () => {
+    const phone = "+18455550704";
+    const [c] = await db.insert(schema.customers).values({ phone, name: "Esty" }).returning();
+    await text(phone, "STOP", "SMv3f");
+    h.blocked.add(phone);
+    await text(phone, "JOIN", "SMv3g");
+    await db.insert(schema.smsConsents).values({ customerId: c.id, phone, scope: "catalog", action: "opt_in", source: "web", method: "checkbox", wording: "catalog text" });
+    expect(await joinAfterStopBlockedByTwilio(phone)).toBe(true);
+    await sendMessage({ to: phone, body: "Our catalog", kind: "system", event: "owner_alert", customerId: c.id });
+    expect((await db.select().from(schema.customers).where(eq(schema.customers.id, c.id)))[0].marketingOptIn).toBe(true);
+    expect(await carrierOuts(phone)).toHaveLength(0);
+  });
+
   it("a STOP after the JOIN wins again", async () => {
     const phone = "+18455550703";
     await db.insert(schema.customers).values({ phone, name: "Sury" });

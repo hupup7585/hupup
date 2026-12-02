@@ -9,7 +9,7 @@ vi.mock("@/lib/db", async () => {
 
 import { readFileSync } from "node:fs";
 import { db, schema } from "@/lib/db";
-import { INBOUND_REFUSED_ACTION, inboundEmailHealth, inboundSecretProblem, inboundSecretSource, recordInboundRefusal } from "@/lib/inbound-email-health";
+import { INBOUND_REFUSED_ACTION, inboundEmailHealth, resetInboundRefusalMemory, inboundSecretProblem, inboundSecretSource, recordInboundRefusal } from "@/lib/inbound-email-health";
 import { inboundEmailSecret } from "@/lib/signed-link";
 import { POST as inboundRaw } from "@/app/api/email/inbound-raw/route";
 import { POST as inboundCatalog } from "@/app/api/email/inbound/route";
@@ -20,6 +20,7 @@ const restore = (k: "INBOUND_EMAIL_SECRET" | "AUTH_SECRET", v: string | undefine
 let errors: string[] = [];
 beforeEach(async () => {
   errors = [];
+  resetInboundRefusalMemory();
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void errors.push(a.join(" ")));
   await db.delete(schema.auditLog).where(eq(schema.auditLog.action, INBOUND_REFUSED_ACTION));
 });
@@ -76,6 +77,20 @@ describe("a refused inbound request fails loudly", () => {
   });
 });
 
+describe("a flood of refused requests does not wake the database each time", () => {
+  it("within 10 minutes a repeat refusal is logged but never reads or writes the database", async () => {
+    const t = new Date("2026-12-01T16:00:00Z");
+    await recordInboundRefusal("/api/email/inbound-raw", "mismatch", true, t);
+    const select = vi.spyOn(db, "select");
+    const insert = vi.spyOn(db, "insert");
+    for (let i = 1; i <= 50; i++) await recordInboundRefusal("/api/email/inbound-raw", "mismatch", true, new Date(t.getTime() + i * 1000));
+    expect(select).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(errors.filter((e) => e.includes("REFUSED"))).toHaveLength(51); // still logged loudly every time
+    expect(await refusals()).toHaveLength(1);
+  });
+});
+
 describe("Admin > Inbox shows it", () => {
   it("warns when the secret is missing", async () => {
     const h = await inboundEmailHealth({});
@@ -97,5 +112,21 @@ describe("Admin > Inbox shows it", () => {
     const src = readFileSync("src/app/admin/(app)/inbox/page.tsx", "utf8");
     expect(src).toContain("inboundEmailHealth()");
     expect(src).toContain("health.warning &&");
+  });
+});
+
+describe("Admin > System status shows the real info@ state", () => {
+  it("not active with the reason until an email gets through; active once one did", async () => {
+    const { blockers } = await import("@/lib/system-status");
+    await db.delete(schema.inboxEmails);
+    const env = { AUTH_SECRET: "a" };
+    const before = (await blockers(env)).find((b) => b.key === "info-catalog")!;
+    expect(before.active).toBe(false);
+    expect(before.reason).toContain("Send to a Worker");
+    expect(before.reason).toContain("INBOUND_EMAIL_SECRET is not set in Vercel");
+    expect(before.reason).not.toContain("approve the reply wording");
+    expect((await blockers({})).find((b) => b.key === "info-catalog")!.reason).toContain("inbound email secret is missing");
+    await db.insert(schema.inboxEmails).values({ fromAddress: "a@example.com" });
+    expect((await blockers(env)).find((b) => b.key === "info-catalog")!.active).toBe(true);
   });
 });
