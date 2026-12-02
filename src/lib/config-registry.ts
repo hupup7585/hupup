@@ -216,7 +216,8 @@ const EXACT: Record<string, Spec> = {
   voicemailKeepDays: page("/admin/status", "System", { label: "Days deleted voicemails are kept" }),
   jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
   businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
-  infoAlertPhone: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: info@ email alerts by text" }),
+  // item 65 + item 37 (Dec 2, 2026): the info@ texts number moved to Owner Alerts (ownerAlertRoutes); nothing reads this one
+  infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
   orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45
