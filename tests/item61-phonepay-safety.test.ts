@@ -71,7 +71,7 @@ describe("item 61: card by phone safety", () => {
     const page = readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8");
     for (const x of ["data-phonepay-safety", "data-phonepay-locked", "undoPhonePaySafetyAction", "LOCKED_LOOKUP_RULES"]) expect(page).toContain(x);
     const actions = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
-    expect(actions.match(/requireOwner\(\)/g)?.length).toBe(3);
+    expect(actions.match(/requireOwner\(\)/g)?.length).toBe(actions.match(/export async function/g)?.length);
     expect(actions).toContain('pageSaveTag("Card by phone safety")');
   });
 });

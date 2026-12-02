@@ -8,7 +8,7 @@ import { orderNumber } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { dualDateTime } from "@/lib/dual-date";
-import { savePhonePayAction, savePhonePaySafetyAction, undoPhonePaySafetyAction } from "./actions";
+import { savePayHoldAction, savePhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
 import { FAIL_EMAILS, LOCKED_EMAILS, LOCKED_LOOKUP_RULES, blockHoursOf, failEmailOn } from "@/lib/phonepay-safety";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
@@ -158,6 +158,36 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           <ul className="mt-1 list-disc pl-5">{LOCKED_LOOKUP_RULES.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       </section>
+
+      {/* New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line, and its two waits */}
+      <form action={savePayHoldAction} className="card mb-5 grid gap-4 p-5" id="pay-hold" data-pay-hold-form>
+        <h2 className="text-lg font-bold">Hold Line Before the Payment Line</h2>
+        <div className="flex items-start gap-3">
+          <Segmented name="holdLineOn" defaultOn={s.phonePayHoldLineOn !== false} ariaLabel="Hold line before the payment line" />
+          <span className="text-sm text-muted">On (default): the caller hears the hold line below while the payment line is called. Off: no line; the music, or the payment line, starts at once.</span>
+        </div>
+        <label className="block">
+          <span className="label">Which Recording</span>
+          <input name="holdLine" defaultValue={String(s.phonePayHoldLine || "pay_hold_secure")} className="input font-mono" />
+          <span className="mt-1 block text-xs text-muted">A recording slot name from Hotline prompts. Default: pay_hold_secure.</span>
+        </label>
+        <label className="block">
+          <span className="label">Longest Wait for the Hold Line, in Seconds</span>
+          <input name="holdMaxWait" type="number" min={10} max={120} defaultValue={String(s.phonePayHoldMaxWait)} className="input" />
+          <span className="mt-1 block text-xs text-muted">With music for the payment line: when Sola is ready first, it waits for the hold line to finish, at most this long. Default 60.</span>
+        </label>
+        <label className="block">
+          <span className="label">Wait Before Calling Sola Again, in Seconds</span>
+          <input name="retryWait" type="number" min={1} max={15} defaultValue={String(s.phonePayRetryWaitSeconds)} className="input" />
+          <span className="mt-1 block text-xs text-muted">Before a second call to the payment line (another try, or Sola dropped the call). Sola can drop a call made right after the last one. Default 3.</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-dark w-fit">Save</button>
+        </div>
+      </form>
+      <form action={undoPayHoldAction} className="-mt-3 mb-5">
+        <ConfirmSubmit message="Undo the last change to the hold line settings?" className="btn-ghost px-3 py-1 text-sm" data-pay-hold-undo>Undo Last Change (Hold Line)</ConfirmSubmit>
+      </form>
 
       <section className="card p-5" data-phonepay-attempts>
         <h2 className="mb-2 text-lg font-bold">Last 20 Attempts</h2>

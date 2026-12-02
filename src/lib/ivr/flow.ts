@@ -14,7 +14,7 @@ import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import {
   PAYMENT_HOLD_MINUTES,
-  PHONE_HOLD_MINUTES,
+  phoneHoldMinutes,
   cancelHold,
   getOrderWithItems,
   orderTextPhone,
@@ -36,7 +36,8 @@ import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
 
 /** Zip menu (Abraham, Nov 24, 2026): 1 Monroe, 2 Highland Mills, 3 Chester, 4 Washingtonville, 5 Central Valley, 6 Harriman; 7 = type another zip. */
 export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930", "3": "10918", "4": "10992", "5": "10917", "6": "10926" };
-import { nextPiece, placeTracks } from "@/lib/music";
+import { placeTracks } from "@/lib/music";
+import { placeRule } from "@/lib/music-places";
 import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
@@ -86,6 +87,7 @@ import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-li
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
+import { silencePath } from "./silence";
 import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
@@ -100,7 +102,7 @@ import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { CALLBACK_CALLER_ID, VM_ACCESS_KEYS, VM_ACCESS_KEY_GAP, callOutActive, callOutNumber, vmAccessActive } from "@/lib/vm-access";
+import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
@@ -267,7 +269,7 @@ function byeSplit(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: s
       liveLine(ctx.prompts, byeLeadKey(key));
       say(target, lead);
     }
-    target.play(`${config.baseUrl()}${BYE_GAP_FILE}`);
+    target.play(`${config.baseUrl()}${pauseFile(target, "timerByeGapMs", BYE_GAP_FILE)}`);
   }
   sp(target, ctx, BYE_FOR_NOW_KEY);
 }
@@ -466,6 +468,11 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 
 /** Phone timing (Admin handoff Phase 3): the waits for this request, from Admin; defaults equal the old constants. */
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
+/** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
+const ACCESS_CODE = new WeakMap<object, string>();
+const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
+/** Item 8: the response each key wait belongs to (so a pause inside a menu reads this request's Admin lengths). */
+const GATHER_OF = new WeakMap<object, VR>();
 /** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
 const NO_KEY = new WeakMap<object, NoKeyRules>();
 /** This request played the wrong-key line (counted after the step, item 3). */
@@ -684,9 +691,10 @@ function callCartIds(ctx: Ctx): number[] {
  * Only this call's orders whose hold simply ran out (still HOLD, or released by the hourly tidy-up) are held again.
  */
 async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
-  const { PHONE_HOLD_MINUTES, refreshOrderTotals } = await import("@/lib/orders");
+  const { phoneHoldMinutes, refreshOrderTotals } = await import("@/lib/orders");
   const ids = callCartIds(ctx);
   if (!ids.length) return null;
+  const holdMinutes = await phoneHoldMinutes(); // read before the transaction (item 11)
   // Deep check 06:00 M53 (Nov 27, 2026): the whole cart is checked as ONE, in one locked step (items, groups and laser
   // pools locked in id order, like checkout), so two items sharing a unit (the maze group, a laser pool, the same item
   // on two days) can never both be held again when only one is free, and another caller can't take it in between.
@@ -706,7 +714,7 @@ async function reholdCart(ctx: Ctx): Promise<{ p: number; d: string } | null> {
     let taken: { p: number; d: string } | null = null;
     const kept: number[] = [];
     for (const o of ords) {
-      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + PHONE_HOLD_MINUTES * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
+      await tx.update(orders).set({ holdExpiresAt: new Date(Date.now() + holdMinutes * 60_000), updatedAt: new Date() }).where(eq(orders.id, o.id));
       const gone = await recheckOrderLines(tx as never, o);
       if (gone.length) taken ??= { p: gone[0].productId, d: o.eventDate };
       const [left] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
@@ -1335,12 +1343,12 @@ async function sameDayRecheck(ctx: Ctx, vr: VR): Promise<VR | null> {
   // paid on this call. An ended hold comes back only if its items are still free (locked check, as S45); one taken
   // meanwhile stays out of the cart and ends with its hold.
   const pendingLeft = rows.filter((o) => !gone.has(o.id) && o.status === "PENDING_PAYMENT" && o.paidCents === 0).map((o) => o.id);
-  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, PHONE_HOLD_MINUTES) : []);
+  const takenLeft = new Set(pendingLeft.length ? await renewPaymentHold(pendingLeft, await phoneHoldMinutes()) : []);
   const backToCart = pendingLeft.filter((id) => !takenLeft.has(id));
   if (backToCart.length) {
     await db
       .update(orders)
-      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), updatedAt: new Date() })
+      .set({ status: "HOLD", paymentGroupId: null, holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), updatedAt: new Date() })
       .where(and(inArray(orders.id, backToCart), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)));
   }
   const left = ids.filter((id) => !gone.has(id) && !takenLeft.has(id) && rows.some((o) => o.id === id && o.status !== "CANCELLED"));
@@ -1600,7 +1608,7 @@ async function addResumeLine(ctx: Ctx, lines: ResumeLine[], i: number) {
     await refreshOrderTotals(day.order.id);
     cartOrder = day.order.id;
   }
-  await db.update(orders).set({ holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES) }).where(eq(orders.id, cartOrder));
+  await db.update(orders).set({ holdExpiresAt: minutesFromNow(await phoneHoldMinutes()) }).where(eq(orders.id, cartOrder));
   lines[i] = { ...l, state: "added" };
   const ids = [...new Set([...(session.data?.dayOrderIds ?? []), cartOrder])];
   await updateSession(ctx.callSid, { orderId: cartOrder, outcome: "carted", data: { day: l.d, dayOrderIds: ids, resumeLines: lines, lastAdded: { name: l.name, qty: l.qty, date: l.d } } }, session);
@@ -1626,7 +1634,8 @@ async function releaseSavedCart(ctx: Ctx) {
   const from = usPhone(ctx.session?.fromNumber ?? ctx.from); // item 15: hidden caller IDs never share a cart
   if (!from) return;
   const last = await cartSession(ctx, from);
-  if (!last?.data?.shabbesSaved) return;
+  // New plan 9A item 11: a cart kept held after hang-up (Admin) makes way the same way as a cart saved over Shabbes
+  if (!last?.data?.shabbesSaved && !last?.data?.keptAfterHangup) return;
   for (const id of last.data.cartLeft ?? []) await cancelHold(id);
 }
 
@@ -2186,7 +2195,7 @@ async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "enter
  */
 export const SHORT_PAUSE_FILE = "/audio/pause-750ms.wav";
 function shortPause(target: VR | Gather) {
-  target.play(`${config.baseUrl()}${SHORT_PAUSE_FILE}`);
+  target.play(`${config.baseUrl()}${pauseFile(target, "timerShortPauseMs", SHORT_PAUSE_FILE)}`);
 }
 
 /** The Owner's pause after a line (new plan 3B item 1h, "pause:<ms>"): 500 and 750 ms are silent clips, 1000 is <Pause>. */
@@ -2200,7 +2209,17 @@ function linePause(target: VR | Gather, part: string) {
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
-  target.play(`${config.baseUrl()}${HALF_PAUSE_FILE}`);
+  target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
+}
+
+/**
+ * New plan 9A item 8 (Abraham, Dec 2, 2026): each fixed pause's length from Admin, in milliseconds. Today's length plays
+ * today's file; another length plays a silent clip of exactly that length (src/lib/ivr/silence.ts).
+ */
+function pauseFile(target: VR | Gather, key: "timerHalfPauseMs" | "timerShortPauseMs" | "timerByeGapMs", file: string): string {
+  const owner = (isGather(target) ? GATHER_OF.get(target) : target) as VR | undefined;
+  const ms = owner ? T(owner, key) : PHONE_TIMERS.find((t) => t.key === key)!.default;
+  return ms === PHONE_TIMERS.find((t) => t.key === key)!.default ? file : silencePath(ms);
 }
 
 /** The website hours lines, as spoken: "11:30 AM - 7:00 PM" -> "11:30 AM to 7:00 PM", one sentence per line. */
@@ -2501,11 +2520,27 @@ function vmRecord(vr: VR, box: { id: number; maxLengthSec: number; transcribe: b
   return back(vr, "vm-none", { b: box.id, x: x ?? undefined });
 }
 
+/** New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line before the payment line (null = off), from the Sola
+ *  PhonePay page; an unknown recording name plays the default line. */
+function payHoldLine(s: Awaited<ReturnType<typeof getSettings>>): PromptKey | null {
+  if (s.phonePayHoldLineOn === false) return null;
+  const k = String(s.phonePayHoldLine ?? "").trim();
+  return (k && k in PROMPTS ? k : "pay_hold_secure") as PromptKey;
+}
+const numIn = (v: unknown, lo: number, hi: number, def: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : def;
+};
+/** Item 17: the longest the call to Sola waits for the hold line (seconds, 10-120, default 60). */
+const payHoldMaxWait = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayHoldMaxWait, 10, 120, 60);
+/** Item 17: the wait before calling Sola a second time (seconds, 1-15, default 3), in milliseconds. */
+const payRetryWaitMs = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayRetryWaitSeconds, 1, 15, 3) * 1000;
+
 /** The longest a caller waits in the card-payment queue for the Sola line to join (deep check Nov 30 15:00 C9). */
 const PAY_QUEUE_MAX_SECONDS = 300;
 
-/** Times a voicemail greeting starts over after a key that is not pound (then the tone). */
-const VM_GREETING_REPLAYS = 3;
+/** Times a voicemail greeting starts over after a key that is not pound (then the tone): Admin, 3 (new plan 9A item 7). */
+const VM_GREETING_REPLAYS = (vr: VR) => T(vr, "timerVmGreetingRestarts");
 
 /**
  * Every voicemail greeting (Nov 19, 2026): pound skips to the tone; other keys are not choices (the greeting starts
@@ -2515,8 +2550,8 @@ function vmGreetingThenTone(vr: VR, ctx: Ctx, box: { id: number; maxLengthSec: n
   const staff = vmAccessActive() && x === "9";
   const g = vr.gather({
     input: ["dtmf"],
-    numDigits: staff ? VM_ACCESS_KEYS.length : 1,
-    timeout: staff ? VM_ACCESS_KEY_GAP : 1,
+    numDigits: staff ? accessCodeOf(ctx).length : 1,
+    timeout: staff ? T(vr, "timerVmAccessGap") : 1,
     finishOnKey: "#",
     actionOnEmptyResult: true,
     action: url("vm-greeting-key", { x: x ?? undefined, n: n || undefined, g: greeting }),
@@ -2970,6 +3005,44 @@ async function resumeFromEmailHold(orderId: number, callSid: string) {
   for (const r of done) await explainStatus(r.id, "PENDING_PAYMENT", "The caller chose to pay now by card on the call");
 }
 
+/**
+ * One turn of a caller's music wait (a queue's waitUrl). New plan 9B item 15 (Abraham, Dec 2, 2026), all per place on
+ * the Music page, each off by default (then exactly as before: the shared radio, no lines, no limit of its own):
+ * quiet for the first N seconds; "from the start" (each caller from the start song) or the radio; a line between songs
+ * at most every N minutes; staff waits: after N minutes of music a line, then the line's voicemail (the queue exit).
+ */
+async function musicTurn(ctx: Ctx, vr: VR, place: "staff" | "pay"): Promise<VR> {
+  const settings = await getSettings();
+  const rule = placeRule(settings as Record<string, unknown>, place);
+  const qt = Number(ctx.body.QueueTime ?? 0);
+  if (rule.stopAfter && qt >= rule.stopAfter * 60) {
+    await track(ctx.callSid, "step", `Music wait ended after ${rule.stopAfter} minutes (Music page)`).catch(() => undefined);
+    if (rule.stopLine && rule.stopLine in PROMPTS) sp(vr, ctx, rule.stopLine as PromptKey);
+    vr.leave();
+    return vr;
+  }
+  if (rule.startAfter && qt < rule.startAfter) {
+    vr.pause({ length: Math.max(1, Math.min(rule.startAfter - qt, T(vr, "timerNoMusicPause"))) });
+    return vr;
+  }
+  const keep = rule.style === "start" || Boolean(rule.betweenLine);
+  const prev = (ctx.session?.data as CallData | undefined)?.music;
+  const st = !prev || prev.place !== place || qt < prev.qt ? { place, n: 0, qt, lineAt: qt } : { ...prev, qt };
+  const music = await import("@/lib/music");
+  const piece = rule.style === "start" ? await music.pieceFromStart(place, st.n, ctx.callSid) : await music.nextPiece(place);
+  if (!piece) {
+    vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
+    return vr;
+  }
+  if (rule.betweenLine && rule.betweenEvery && piece.piece === 0 && st.n > 0 && qt - st.lineAt >= rule.betweenEvery * 60 && rule.betweenLine in PROMPTS) {
+    sp(vr, ctx, rule.betweenLine as PromptKey);
+    st.lineAt = qt;
+  }
+  vr.play(piece.url);
+  if (keep) await updateSession(ctx.callSid, { data: { music: { ...st, n: st.n + 1 } } }, ctx.session).catch(() => undefined);
+  return vr;
+}
+
 const handlers: Record<string, Handler> = {
   // Full voicemail by phone (Abraham, Nov 23, 2026): star 7 4 from the general voicemail
   ...makeVmHandlers({ sp, say, back, url, backLine, when: vmaWhen, update: (sid, patch, s) => updateSession(sid, patch, s), timer: (vr, key) => T(vr, key) }),
@@ -2985,9 +3058,15 @@ const handlers: Record<string, Handler> = {
     if (a) {
       const [att] = await db.select({ s: schema.phonepayAttempts.holdStartedAt, d: schema.phonepayAttempts.holdDoneAt }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       if (att && !att.s) {
-        await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
-        sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
-        return vr;
+        // New plan 9B item 17 (Abraham, Dec 2, 2026): the hold line on or off, and which recording (Sola PhonePay page)
+        const hl = payHoldLine(await getSettings());
+        if (hl) {
+          await db.update(schema.phonepayAttempts).set({ holdStartedAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+          sp(vr, ctx, hl, undefined, { draftOk: hl === "pay_hold_secure" });
+          return vr;
+        }
+        const now = new Date();
+        await db.update(schema.phonepayAttempts).set({ holdStartedAt: now, holdDoneAt: now }).where(eq(schema.phonepayAttempts.id, a)); // no line: Sola joins as soon as it is ready
       }
       if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
       // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
@@ -2999,10 +3078,7 @@ const handlers: Record<string, Handler> = {
         return vr;
       }
     }
-    const piece = await nextPiece(place);
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen for this place: quiet
-    return vr;
+    return musicTurn(ctx, vr, place);
   },
 
   async incoming(ctx, vr) {
@@ -3858,7 +3934,7 @@ const handlers: Record<string, Handler> = {
     for (const l of old) {
       // each item its own hold, outside the cart, until the caller adds it
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
-      const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: l.pickup });
+      const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: l.pickup });
       if (r.ok && l.span) {
         await db.update(orders).set({ spanDays: l.span }).where(eq(orders.id, r.orderId));
         await refreshOrderTotals(r.orderId);
@@ -3872,7 +3948,7 @@ const handlers: Record<string, Handler> = {
       const l = lines[i];
       for (const m of lines) {
         if (m === l || m.state !== "free" || !m.holdId || m.d !== l.d || m.pk !== l.pk) continue;
-        const r = await reserveItem({ orderId: m.holdId, productId: l.p, qty: l.qty, eventDate: l.d, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid });
+        const r = await reserveItem({ orderId: m.holdId, productId: l.p, qty: l.qty, eventDate: l.d, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid });
         if (r.ok) {
           lines[i] = { ...l, holdId: m.holdId, state: "free" };
           break;
@@ -4006,7 +4082,7 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 22: pound skips to the tone, as on every voicemail greeting (it said "not a valid selection" and
     // played the message again); wrong keys replay it at most VM_GREETING_REPLAYS times, then the tone
     const wrong = Number(ctx.query.get("n") || 0) + 1;
-    if (d === "#" || wrong > VM_GREETING_REPLAYS) {
+    if (d === "#" || wrong > VM_GREETING_REPLAYS(vr)) {
       const live = await vmBoxLive("4");
       if (!live.box.enabled) return vmOffLine(ctx, vr);
       return vmRecord(vr, live.box, live.x);
@@ -4683,7 +4759,7 @@ const handlers: Record<string, Handler> = {
       qty: q,
       eventDate: date,
       channel: "PHONE",
-      holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES),
+      holdExpiresAt: minutesFromNow(await phoneHoldMinutes()),
       callSid: ctx.callSid,
       pickupDate: keptPickup(ctx, date),
     });
@@ -4861,7 +4937,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "packs", { d: date });
     }
     const day = await dayOrder(ctx, date); // the same rental as the item it goes with (audit H1)
-    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: keptPickup(ctx, date) });
+    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: keptPickup(ctx, date) });
     if (r.ok) {
       await track(ctx.callSid, "item_added", `Added ${pick.name} for ${spokenDate(date)}`, { item: pick.name, productId: pick.id, qty: 1, date, orderId: r.orderId });
       const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), r.orderId])];
@@ -4924,7 +5000,7 @@ const handlers: Record<string, Handler> = {
     }
     // On the same day's order as the balloon, so it is on the order and in the payment total
     const day = await oceanDay(ctx, date); // the balloon's own booking (D8), else the same rental (audit H1)
-    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(PHONE_HOLD_MINUTES), callSid: ctx.callSid, pickupDate: day?.order.pickupDate ?? keptPickup(ctx, date) });
+    const r = await reserveItem({ orderId: day?.order.id ?? null, productId: pick.id, qty: 1, eventDate: date, channel: "PHONE", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: day?.order.pickupDate ?? keptPickup(ctx, date) });
     if (r.ok) {
       await track(ctx.callSid, "item_added", `Added ${pick.name} for ${spokenDate(date)}`, { item: pick.name, productId: pick.id, qty: 1, date, orderId: r.orderId });
       const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), r.orderId])];
@@ -6469,7 +6545,7 @@ const handlers: Record<string, Handler> = {
       const callerSid = ctx.callSid;
       const done = url("phonepay-done", { o, a: attempt.id, nr: 1 });
       runLater(async () => {
-        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : 3000 });
+        const ok = await startPayLegWithMusic({ ...legInput, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
         if (ok) return;
         // Sola could not be called: the waiting caller goes on (the backup number), never left in the queue
         const { getTwilio } = await import("@/lib/twilio-client");
@@ -6478,8 +6554,9 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", `Card payment try ${n}: call to Sola starts after the 3-second wait, during the hold line`, { attempt: attempt.id });
       return enqueue();
     }
-    // The direct way (no songs for the payment line): the hold line, then the dial
-    sp(vr, ctx, "pay_hold_secure", undefined, { draftOk: true });
+    // The direct way (no songs for the payment line): the hold line (item 17: on or off, which recording), then the dial
+    const holdLine = payHoldLine(s);
+    if (holdLine) sp(vr, ctx, holdLine, undefined, { draftOk: holdLine === "pay_hold_secure" });
     // Sola hang-up helper (option a, once the Owner turns it on after the real test call): Sola's voice is what we send
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
@@ -6513,8 +6590,9 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
-    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting)
-    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < 60) {
+    // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting,
+    // the Sola PhonePay page, new plan 9B item 17)
+    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < payHoldMaxWait(await getSettings())) {
       vr.pause({ length: 1 });
       return back(vr, "pay-leg-wait", { a, n: n + 1 });
     }
@@ -6575,7 +6653,7 @@ const handlers: Record<string, Handler> = {
     }
     if (!redialed) {
       const s = await getSettings();
-      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : 3000 });
+      const ok = await startPayLegWithMusic({ callerSid: attempt.callSid, number: s.solaPhonePayNumber, attemptId: a, baseUrl: config.baseUrl(), redial: true, waitMs: process.env.VITEST ? 0 : payRetryWaitMs(s) });
       if (ok) {
         await track(attempt.callSid, "step", "Payment line: calling Sola again once", { attempt: a });
         return vr;
@@ -7179,15 +7257,14 @@ const handlers: Record<string, Handler> = {
       vr.leave();
       return vr;
     }
-    if (ctx.query.get("rb") === "1") {
+    // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
+    const ringFirst = Number(settings.timerStaffRingBeforeMusic ?? 0);
+    if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
     }
-    const piece = await (await import("@/lib/music")).nextPiece("staff");
-    if (piece) vr.play(piece.url);
-    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no song chosen yet: the same quiet wait as elsewhere
-    return vr;
+    return musicTurn(ctx, vr, "staff");
   },
 
   /** The caller left the staff queue: after a conversation the call ends; no answer at all (safety leave): voicemail. */
@@ -7219,7 +7296,9 @@ const handlers: Record<string, Handler> = {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
     });
-    for (const t of [T(vr, "timerStaffAccept"), T(vr, "timerStaffAcceptAgain")]) {
+    // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
+    const plays = T(vr, "timerStaffAcceptPlays");
+    for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {
       const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: t, action: url("staff-leg-accept", { c, k }), method: "POST" });
       say(g, text);
     }
@@ -7284,7 +7363,7 @@ const handlers: Record<string, Handler> = {
     // Deep check M18: a staff member who pressed 1 took the call; the conversation is what ended. Board item 5 (Nov 29,
     // 2026): in either order (another phone's "press 2" can arrive after the "press 1"); both marks are cleared below
     // at the end of every ring round, so a press 1 from an earlier round never counts
-    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < 10 * 60_000) && !acceptedAt;
+    const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < T(vr, "timerStaffPassMinutes") * 60_000) && !acceptedAt; // item 9: Admin, 10
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     const settings = await getSettings();
     const list = ringListFor(settings, k);
@@ -7301,7 +7380,8 @@ const handlers: Record<string, Handler> = {
     const steps = ringSteps(settings, k, ctx.from);
     // Customer service (Abraham, Nov 25, 2026, 4:14 PM): every call lasts its full ring time; a call that ends early
     // (rejected, key 2, busy, failed) is waited out with the same ringing, then a new call
-    if (k === "4" && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
+    // New plan 9A item 9: the lines that wait out a short call are chosen in Admin (customer service, ring key 4, today)
+    if (waitOutLines(settings).includes(k) && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
       const can = ringableTargets(list, ctx.from);
       const ring = list.mode === "simultaneous" ? can : [can[i % can.length]];
       const perCall = Math.max(...ring.map((t) => t.ringSeconds));
@@ -7406,7 +7486,7 @@ const handlers: Record<string, Handler> = {
   async "closed-key"(ctx, vr) {
     const d = ctx.body.Digits ?? "";
     const n = Number(ctx.query.get("n") || 0);
-    if (d && n < VM_GREETING_REPLAYS) {
+    if (d && n < VM_GREETING_REPLAYS(vr)) {
       // Deep check Nov 30 15:00 C12: in the 15 minutes before candle lighting the message was played by the cut-off (not
       // yet the lock), so it plays again from the same cut-off, never straight to the tone
       const { cut } = await phoneCutoff();
@@ -7426,11 +7506,11 @@ const handlers: Record<string, Handler> = {
   async "vm-greeting-key"(ctx, vr) {
     const x = ctx.query.get("x");
     const d = ctx.body.Digits ?? "";
-    if (d === VM_ACCESS_KEYS && x === "9" && vmAccessActive()) return back(vr, "vm-start"); // the full voicemail (Nov 23, 2026)
+    if (d === accessCodeOf(ctx) && x === "9" && vmAccessActive()) return back(vr, "vm-start"); // the full voicemail (Nov 23, 2026)
     const box = await vmBox(x);
     const n = Number(ctx.query.get("n") || 0);
     // pound (no other key) or the greeting ended: the tone. Another key: the greeting again (at most 3 times).
-    if (!d || n >= VM_GREETING_REPLAYS) return vmRecord(vr, box, x);
+    if (!d || n >= VM_GREETING_REPLAYS(vr)) return vmRecord(vr, box, x);
     const gq = ctx.query.get("g");
     const greet = gq && gq in PROMPTS ? (gq as PromptKey) : await vmGreeting(x, ctx.prompts);
     return vmGreetingThenTone(vr, ctx, box, x, greet, n + 1);
@@ -7854,6 +7934,12 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
   return null;
 }
 
+/** Item 9: the ring lines (by key) that wait out a call ended early with ringing, from Admin (phoneWaitOutLines). */
+function waitOutLines(settings: Record<string, unknown>): string[] {
+  const raw = String(settings.phoneWaitOutLines ?? "4");
+  return raw.split(/[\s,]+/).filter((k) => (RING_KEYS as readonly string[]).includes(k));
+}
+
 export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
   try {
     return await handleVoiceInner(raw);
@@ -7881,6 +7967,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   vr.gather = ((attrs?: Parameters<typeof gather0>[0]) => {
     const g = gather0(attrs);
     LAST_GATHER.set(vr, g);
+    GATHER_OF.set(g, vr);
     return g;
   }) as typeof vr.gather;
   const allSettings = (await getSettings()) as Record<string, unknown>;
@@ -7889,6 +7976,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
+  ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
     // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself
     // and on its no-key step
@@ -8006,6 +8094,15 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   return vr.toString();
 }
 
+/** Item 11: an unpaid cart's holds (HOLD only) run until `minutes` from now instead of being released at hang-up. */
+async function keepAfterHangup(ids: number[], minutes: number, callSid: string) {
+  await updateSession(callSid, { data: { keptAfterHangup: true } }).catch(() => null);
+  await db
+    .update(orders)
+    .set({ holdExpiresAt: new Date(Date.now() + minutes * 60_000), updatedAt: new Date() })
+    .where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), eq(orders.paidCents, 0)));
+}
+
 /** Twilio call status callback: release held stock when the call ends. */
 /**
  * Deep check Nov 28 S9: the caller hung up while staff were being rung. Without hold music the last step is the ring;
@@ -8038,6 +8135,12 @@ async function messageRecordingOnCall(callSid: string): Promise<boolean> {
 async function releaseIfCallEnded(callSid: string) {
   const s = await getSession(callSid);
   if (!s || s.status !== "completed" || s.data?.shabbesSaved) return;
+  // item 11: a hung-up cart kept held by the Owner's setting is not released here either
+  if (timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
+    const ids = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
+    if (ids.length) await keepAfterHangup(ids, timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup, callSid);
+    return;
+  }
   for (const id of new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])) await cancelHold(id);
   for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await cancelHold(l.holdId);
 }
@@ -8066,7 +8169,12 @@ export async function handleCallStatus(callSid: string, status: string) {
   const release = (id: number) => cancelHold(id).catch((e) => console.error(`[call ended] hold release failed for order ${id}`, e));
   // The closing line / call-back line (Abraham, Dec 1, 2026): a held order stays held until the line's end time, also
   // when the caller pressed 1 and then hung up before paying
-  if (!s.data?.shabbesSaved && !s.data?.closingLine) for (const id of dayIds) await release(id);
+  // New plan 9A item 11: the Owner can keep a hung-up cart held for some minutes (a call back gets it); 0 = release now
+  const keep = timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
+  if (!s.data?.shabbesSaved && !s.data?.closingLine) {
+    if (keep > 0 && dayIds.length) await keepAfterHangup(dayIds, keep, callSid).catch((e) => console.error("[call ended] keep cart held", e));
+    else for (const id of dayIds) await release(id);
+  }
   // Items from the last call that were held while the caller decided (not added to the cart)
   for (const l of s.data?.resumeLines ?? []) if (l.state === "free" && l.holdId) await release(l.holdId);
   // Where the caller hung up (the last menu or question they reached) and whether a booking was finished

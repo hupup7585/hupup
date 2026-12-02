@@ -491,6 +491,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers waiting to be connected to staff.",
     ifChanged: "Edited on the Music page. The next waiting caller hears the new songs; blank means the song \"2 Phone Holding Music\" when it is uploaded (with the hold music switch on).",
   },
+  musicPlaceRules: {
+    what: "The rules for each music place, set on the Music page: whether the chosen songs play in the order shown or shuffled, each song's volume there (percent, 100 = as uploaded), and how it plays: like a radio or from the start, the start song, seconds of quiet first, a line between songs every few minutes, and (waiting for staff only) minutes of music before a line and the voicemail. It also keeps each place's name, whether it is on, and the places the Owner added (these need Claude to connect them to the phone). Blank means today's: the radio, in order, full volume, no lines and no limit of its own.",
+    where: "Callers waiting with music (waiting for staff, connecting to the payment line).",
+    ifChanged: "Edited on the Music page. The next song a waiting caller hears follows the new rules.",
+  },
   musicPayConnect: {
     what: "The songs callers hear while the card payment line is being connected.",
     where: "Callers paying by card on the phone.",
@@ -535,6 +540,8 @@ const OTHER: Record<string, Explanation> = {
   phoneSmsConsentNoKey: { what: "What no key means on the order texts question: no (today: no texts, checkout goes on) or repeat (the no-choice line and the question once more, then no). It can never mean yes: texting needs the caller's own key press (the law), so that choice is locked.", where: "Callers checking out on the phone.", ifChanged: "Silent callers are asked once more before it counts as no." },
   phoneCardOptionNoKey: { what: "What no key means on the card payment offer (box 140: stay on the line to pay by card, or press 0 for a payment link): card (today: on to the card payment line) or link (the payment link steps).", where: "Callers at payment when a card payment on the phone is offered.", ifChanged: "Silent callers get the payment link instead of the card line." },
   phonePayChoiceNoKey: { what: "What no key means on the choice \"press 1 to pay now by card, press 2 for a payment link\": link (today) or card.", where: "Callers at payment, when that choice is offered.", ifChanged: "Silent callers go to the card payment instead of the link." },
+  phoneWaitOutLines: { what: "On these lines, a staff call that ends early (rejected, key 2, busy) is waited out with ringing until its full ring time, before the next call; the others move on at once. Ring keys: 2, 4, 5, 6, 8 and 0 (4 is customer service, today the only one). Empty: no line waits.", where: "Callers being rung through to staff.", ifChanged: "On the lines listed, callers hear ringing for the full ring time even when a staff phone declines quickly." },
+  phoneVmAccessCode: { what: "The keys staff press while the general voicemail greeting (main menu key 9) plays, to reach voicemail by phone: star 7 4 today. Star and 1 to 4 digits; it is never announced to callers.", where: "Staff only, on the general voicemail.", ifChanged: "Staff press the new code; the old one no longer works." },
   phoneWrongKeyEndLine: { what: "A recording slot played after the wrong-key line when the limit is reached, before the ending: none today.", where: "Only when the limit above is more than 0.", ifChanged: "An extra line before the ending." },
   closingLinkOpenAfterMinutes: { what: "How many minutes after the zman above the closing line's payment link opens. It then stays open for the payment link's minutes after Shabbos or Yom Tov (two hours); the end of that time is the end time callers hear and the end of the hold.", where: "The closing line before Shabbos and Yom Tov.", ifChanged: "The end time callers hear moves by the same minutes." },
   phoneHangupCheck1Minutes: { what: "When a caller hangs up in the middle of a phone card payment, Sola is checked for that payment this many minutes later. Found = the order is paid as usual.", where: "Phone card payments (Sola PhonePay) that ended with the caller hanging up.", ifChanged: "The first check runs earlier or later (the free 5-minute timer runs it within about 5 minutes of this time)." },
@@ -684,6 +691,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers whose card is declined: so they do not hear Sola cut off mid-sentence.",
     ifChanged: "Too short cuts Sola off; too long adds silence.",
   },
+  phonePayHoldLineOn: {
+    what: "On: before a card payment by phone, the caller hears the hold line chosen below (today: pay_hold_secure) while the payment line is called. Off: no line, the caller goes straight to the music or the payment line.",
+    where: "Every card payment by phone (Sola PhonePay page).",
+    ifChanged: "Callers hear the hold line or not before the payment line.",
+  },
+  phonePayHoldLine: {
+    what: "Which recording plays as the hold line before the payment line (a recording slot name; default pay_hold_secure).",
+    where: "Every card payment by phone, when the hold line is on.",
+    ifChanged: "Callers hear a different recording before the payment line. Its wording keeps the draft, approve and version history in Hotline prompts.",
+  },
+  phonePayHoldMaxWait: {
+    what: "The longest the call to Sola waits for the hold line to finish before it joins the caller, in seconds (default 60).",
+    where: "Card payments by phone with music for the payment line.",
+    ifChanged: "A long hold line is cut off sooner or later when Sola is ready first.",
+  },
+  phonePayRetryWaitSeconds: {
+    what: "Seconds to wait before calling the payment line a second time (another try, or Sola dropped the first call). Default 3: Sola can drop a call made right after the last one.",
+    where: "Card payment tries by phone after the first.",
+    ifChanged: "The second call to Sola starts sooner or later.",
+  },
   phonePaySilenceSeconds: {
     what: "Seconds of silence on the Sola call before the system checks the payment and moves the caller on.",
     where: "Callers paying by card.",
@@ -805,7 +832,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing to change by hand.",
   },
   staffHoldMusicOn: {
-    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number.",
+    what: "On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the \"Waiting for staff to answer\" songs from the Music page (default: 2 Phone Holding Music) until someone presses 1, instead of ringing. Note: with it on, staff phones show the hotline number instead of the customer's own number (the announcement still says the caller's number). Off: the ringing as before, and staff see the customer's number. To ring first and then play music, set the seconds of ringing on the Music page (While Callers Wait for Staff).",
     where: "Every transfer to a person on the phone.",
     ifChanged: "Callers hear music or ringing while staff are called; no answer still goes to the line's voicemail.",
   },
