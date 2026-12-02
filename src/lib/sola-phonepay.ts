@@ -350,7 +350,7 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
   const to = config.adminEmail();
   if (to) {
     const { sendEmail } = await import("@/lib/notify");
-    await sendEmail(to, `Hup Up Attractions: phone payment not confirmed, order #${num}`, `A caller paid by phone through Sola PhonePay for order #${num} ($${(dueCents / 100).toFixed(2)}), but ${why}.\n\nThe order is Payment pending and the customer was sent the secure payment link. A callback task is in Admin > Tasks.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, `Hup Up Attractions: phone payment not confirmed, order #${num}`, `A caller paid by phone through Sola PhonePay for order #${num} ($${(dueCents / 100).toFixed(2)}), but ${why}.\n\nThe order is Payment pending and the customer was sent the secure payment link. A callback task is in Admin > Tasks.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
   }
   return { paid: false, reason };
 }
@@ -519,7 +519,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     const to = config.adminEmail();
     if (!to) return;
     const { sendEmail } = await import("@/lib/notify");
-    await sendEmail(to, subject, `${text}\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, subject, `${text}\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
   };
   // Deep check Nov 29 08:58 D31: the pay page's re-check of an old try (every time the link is opened, link-preview
   // bots too) does not email the same "could not be confirmed / checked" news again when the try's result is unchanged

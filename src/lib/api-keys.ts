@@ -141,7 +141,7 @@ async function lockOut(who: Who) {
   await logKeys(who, "locked_out", { ok: false });
   const to = config.adminEmail();
   if (to)
-    await sendEmail(
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("locked", 
       to,
       "Hup Up Attractions: API Keys page locked",
       `Someone entered a wrong API Keys password or code ${MAX_TRIES} times. The page is locked for ${LOCKOUT_MINUTES} minutes.\n\nIP: ${who.ip ?? "unknown"}\nDevice: ${who.userAgent ?? "unknown"}\n\nEvery attempt is listed on the API Keys page log.`,

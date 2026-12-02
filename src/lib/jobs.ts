@@ -51,7 +51,7 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
     .catch(() => []);
   const to = config.adminEmail();
   if (to && !earlier.length)
-    await sendEmail(to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("job_failed", to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
   return null;
 }
 

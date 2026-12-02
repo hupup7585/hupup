@@ -797,7 +797,7 @@ async function cancelledPaidAlert(orderId: number, cents: number, method: string
   if (!to) return;
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
     to,
     `${BUSINESS_NAME}: payment received on cancelled order #${n}`,
     [`Order #${n} was cancelled by staff, and then a payment of $${(cents / 100).toFixed(2)} arrived.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", "The order was NOT brought back. It is marked Needs attention: refund the payment, or re-book the customer.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
@@ -825,7 +825,7 @@ async function shrunkPaidAlert(orderId: number, paidCents: number, owedCents: nu
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
   const extra = paidCents - owedCents;
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
     to,
     `${BUSINESS_NAME}: order #${n} was paid $${(extra / 100).toFixed(2)} too much`,
     (why === "other"
@@ -841,7 +841,7 @@ export async function overpaidAlert(orderId: number, cents: number, method: stri
   if (!to) return;
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
     to,
     `${BUSINESS_NAME}: second payment on order #${n}, which was already paid`,
     [`Order #${n} was already paid in full, and another payment of $${(cents / 100).toFixed(2)} came in.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", "Please refund the extra payment. The booking was not changed, and the customer was not sent another notice.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
@@ -854,7 +854,7 @@ async function underpaidAlert(orderId: number, paidCents: number, owedCents: num
   if (!to) return;
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
-  await sendEmail(
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
     to,
     `${BUSINESS_NAME}: order #${n} paid less than the total`,
     [`Order #${n} received a payment, but the total paid is $${(paidCents / 100).toFixed(2)} of $${(owedCents / 100).toFixed(2)}.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", "The order was NOT confirmed. It is marked Needs attention.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),

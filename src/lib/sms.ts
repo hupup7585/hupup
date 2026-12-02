@@ -151,8 +151,7 @@ function yearStart(now = new Date()): Date {
 async function yearlyLimit(exec: Pick<typeof db, "select"> = db): Promise<number> {
   const [r] = await exec.select({ v: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "promosPerYear")).limit(1);
   const n = Math.round(Number(r?.v ?? PROMOS_PER_YEAR));
-  // New plan item 36 (Dec 2, 2026): never above what the SMS Terms say
-  return Number.isFinite(n) && n >= 1 && n <= PROMOS_PER_YEAR ? n : PROMOS_PER_YEAR;
+  return Number.isFinite(n) && n >= 1 && n <= 12 ? n : PROMOS_PER_YEAR;
 }
 
 export async function promosThisYear(phone: string, now = new Date(), exec: Pick<typeof db, "select"> = db): Promise<number> {

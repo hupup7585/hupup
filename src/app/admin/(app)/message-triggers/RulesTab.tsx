@@ -29,7 +29,7 @@ export default async function RulesTab() {
           <li data-locked="stop"><b>STOP always stops every text</b> ({STOP_WORDS.join(", ")}, and a clear request like “stop texting me”), with one confirmation. Locked: the law.</li>
           <li data-locked="start"><b>START and JOIN sign up only as the SMS Terms say</b> ({[...START_WORDS, ...JOIN_WORDS].join(", ")}; decision U26, Nov 30, 2026: START signs up right away). Words that sign a number up cannot be added. Locked: the law.</li>
           <li data-locked="help"><b>HELP is always answered</b> ({HELP_WORDS.join(", ")}), and NOPROMO ({NOPROMO_WORDS.join(", ")}) always stops promotions only.</li>
-          <li><b>Texting CATALOG</b> is a normal message in the inbox today. To have it answered by itself, add a CATALOG reply on <Link className="font-semibold text-navy underline" href="/admin/owner-settings/auto-replies">Text auto-replies</Link> (on or off there).</li>
+          <li><b>Texting CATALOG</b> is a normal message in the inbox today. To have it answered by itself, add a CATALOG reply on <Link className="font-semibold text-navy underline" href="/admin/owner-settings/auto-replies">Automatic Replies</Link> (on or off there).</li>
         </ul>
       </section>
       <section className="card p-4" data-rule-fields>

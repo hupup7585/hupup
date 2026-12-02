@@ -379,6 +379,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
  ],
+ "ownerAlertRoutes": [
+  "lib/owner-alert-routes.ts"
+ ],
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",

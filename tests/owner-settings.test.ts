@@ -47,20 +47,19 @@ describe("Undo last change and Reset to original", () => {
     await publishDraft("promosPerYear", d.id, null);
   };
   it("undo steps back one change at a time, twice", async () => {
-    // New plan item 36 (Dec 2, 2026): the limit can never be above the SMS Terms' 5, so the steps go down
-    await set("3");
-    await set("4");
-    // undo 1: back to 3
+    await set("7");
+    await set("9");
+    // undo 1: back to 7
     let d = await undoLast("promosPerYear", null);
     await publishDraft("promosPerYear", d.id, null);
-    expect(String((await getSettings()).promosPerYear)).toBe("3");
-    // undo 2: back to the original 5 (not forward to 4 again)
+    expect(String((await getSettings()).promosPerYear)).toBe("7");
+    // undo 2: back to the original 5 (not forward to 9 again)
     d = await undoLast("promosPerYear", null);
     await publishDraft("promosPerYear", d.id, null);
     expect(String((await getSettings()).promosPerYear)).toBe("5");
   });
   it("reset to original: from any value, as a draft to publish; refused when it already is", async () => {
-    await set("2"); // new plan item 36: at most the SMS Terms' 5
+    await set("11");
     const d = await resetToOriginal("promosPerYear", null);
     await publishDraft("promosPerYear", d.id, null);
     expect(String((await getSettings()).promosPerYear)).toBe("5");

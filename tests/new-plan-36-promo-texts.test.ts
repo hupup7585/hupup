@@ -35,15 +35,16 @@ describe("today's values by default (R5)", () => {
   });
 });
 
-describe("the yearly limit is never above what the SMS Terms say", () => {
-  it("the check refuses more than the Terms' number", () => {
+describe("the yearly limit keeps the Nov 26 range (1 to 12, decided; deep check V32 Nov 29)", () => {
+  it("the check allows 1 to 12, and the page says the Terms say 5", () => {
     const d = configDef("promosPerYear")!;
-    expect(d.max).toBe(PROMOS_PER_YEAR);
-    expect(validateConfig(d, String(PROMOS_PER_YEAR + 1))).toMatchObject({ ok: false });
+    expect(d.max).toBe(12);
+    expect(validateConfig(d, "13")).toMatchObject({ ok: false });
     expect(validateConfig(d, "3")).toMatchObject({ ok: true });
+    expect(readFileSync("src/app/admin/(app)/campaigns/page.tsx", "utf8")).toContain("a higher limit also needs the Terms changed first");
   });
-  it("a higher number saved some other way is not used", async () => {
-    await db.insert(schema.appSettings).values({ key: "promosPerYear", value: "9" as never });
+  it("a number above 12 saved some other way is not used", async () => {
+    await db.insert(schema.appSettings).values({ key: "promosPerYear", value: "20" as never });
     clearSettingsCache();
     expect(await (await import("@/lib/promo-limit")).promosPerYear()).toBe(PROMOS_PER_YEAR);
   });

@@ -82,10 +82,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       {owner && (
         <div className="card p-5" data-promo-rules>
           <h2 className="mb-1 text-lg font-extrabold">Promo Text Limits</h2>
-          <p className="mb-2 text-sm text-muted">Each is checked: the yearly limit can never be above what the SMS Terms say ({PROMOS_PER_YEAR}), and the sending hours can never be wider than 8 AM to 9 PM in the customer&rsquo;s own time. Every change is in the history.</p>
+          <p className="mb-2 text-sm text-muted">Each is checked. The SMS Terms tell customers at most {PROMOS_PER_YEAR} a year: a higher limit also needs the Terms changed first (Abraham&rsquo;s approval). The sending hours can never be wider than 8 AM to 9 PM in the customer&rsquo;s own time. Every change is in the history.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {([
-              ["promosPerYear", "Promo Texts per Year (Most)", 1, PROMOS_PER_YEAR, "How many promotional texts one customer can get in a calendar year, all campaigns together."],
+              ["promosPerYear", "Promo Texts per Year (Most)", 1, 12, "How many promotional texts one customer can get in a calendar year, all campaigns together."],
               ["promoStartHour", "Earliest Hour", 8, 20, "Promotional texts start at this hour (8 = 8 AM)."],
               ["promoEndHour", "Stop Hour", 9, 21, "Promotional texts stop at this hour (21 = 9 PM); later ones wait for the morning."],
             ] as const).map(([key, label, min, max, help]) => (
