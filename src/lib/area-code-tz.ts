@@ -114,6 +114,20 @@ export function timeZonesForPhone(phone: string | null | undefined): { zones: st
 
 export const PROMO_HOURS = { start: 8, end: 21 } as const;
 
+/**
+ * New plan item 36 (Dec 2, 2026): the Owner's sending hours (Admin, Campaigns), only ever inside 8 AM - 9 PM: a later
+ * start or an earlier end, never wider. Anything else (or nothing set) = 8 AM - 9 PM.
+ */
+let promoHours: { start: number; end: number } = { start: PROMO_HOURS.start, end: PROMO_HOURS.end };
+export function setPromoHours(start: unknown, end: unknown) {
+  const s = Number(start);
+  const e = Number(end);
+  const okS = Number.isInteger(s) && s >= PROMO_HOURS.start && s < PROMO_HOURS.end;
+  const okE = Number.isInteger(e) && e > PROMO_HOURS.start && e <= PROMO_HOURS.end;
+  promoHours = okS && okE && s < e ? { start: s, end: e } : { start: PROMO_HOURS.start, end: PROMO_HOURS.end };
+}
+export const currentPromoHours = () => ({ ...promoHours });
+
 function hourIn(zone: string, now: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(now));
 }
@@ -150,7 +164,7 @@ export function promoTimeZones(_phone?: string | null, _recordedZone?: string | 
 export function inRecipientPromoHours(phone: string | null | undefined, now = new Date(), recordedZone?: string | null): boolean {
   return promoTimeZones(phone, recordedZone).zones.every((z) => {
     const h = hourIn(z, now);
-    return h >= PROMO_HOURS.start && h < PROMO_HOURS.end;
+    return h >= promoHours.start && h < promoHours.end;
   });
 }
 

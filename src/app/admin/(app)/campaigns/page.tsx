@@ -13,7 +13,9 @@ import CampaignComposer from "./CampaignComposer";
 import { formatPhone } from "@/lib/phone";
 import { loadWords, word } from "@/lib/customer-words";
 import { alertDateTime } from "@/lib/voicemail";
-import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, sendCampaignAction } from "./actions";
+import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, saveJoinInviteOnAction, savePromoRuleAction, sendCampaignAction, undoPromoRuleAction } from "./actions";
+import Segmented from "@/components/Segmented";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   await loadWords(); // the page's words in the Owner's words (Settings > Wording, Campaigns page words)
   const staff = await requireStaff(["owner", "secretary"]);
   const owner = staff.role === "owner";
+  // New plan item 36 (Dec 2, 2026): the JOIN invitation switch and the promo limits, as saved
+  const liveSettings = await getSettings();
+  const joinOn = JOIN_INVITE_ON || liveSettings.joinInviteOn === true;
   const sp = await searchParams;
   const [signups, campaigns] = await Promise.all([promoSignups(), listCampaigns()]);
   const eligible = eligibleOf(signups);
@@ -55,10 +60,13 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         <div className="card p-5" data-join-invite>
           <h2 className="mb-1 text-lg font-extrabold">{word("campaigns.join")}</h2>
           <p className="mb-2 text-sm">
-            <b>{JOIN_INVITE_ON ? "On" : "Off"}</b>
-            {JOIN_INVITE_ON ? "" : ": waiting for Abraham to choose the exact wording."} One separate text per customer (never inside an order text), to customers with order-text consent who aren&rsquo;t on promos. A JOIN reply only sends the confirmation text; YES within 24 hours signs up.
+            <b>{joinOn ? "On" : "Off"}</b>. One separate text per customer (never inside an order text), to customers with order-text consent who aren&rsquo;t on promos. A JOIN reply only sends the confirmation text; YES within 24 hours signs up.
           </p>
-          <p className="text-sm text-muted">Draft for the regular invitations (not sent): &ldquo;{joinInviteText()}&rdquo;</p>
+          {/* New plan item 36 (Dec 2, 2026): the switch, off as today; on sends the invite text saved below */}
+          <form action={saveJoinInviteOnAction} className="my-2 flex flex-wrap items-center gap-2" data-join-invite-switch>
+            <Segmented name="joinInviteOn" defaultOn={joinOn} ariaLabel="JOIN invitation on or off" confirmOn="Turn the JOIN invitation on? Customers who get order texts and are not on promotions start getting the invite text below, once each." />
+            <button className="btn-ghost" type="submit">Save</button>
+          </form>
           {/* Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the approved one-time JOIN invite, editable here */}
           <form action={saveJoinInviteAction} className="mt-3" data-join-invite-form>
             <label className="block">
@@ -68,6 +76,31 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
             <p className="mt-1 text-xs text-muted">Sent once to a number that gets order texts. It joins promos only after its owner replies JOIN. JOIN number: (845) 415-7585.</p>
             <button className="btn mt-2" type="submit">Save Invite Text</button>
           </form>
+        </div>
+      )}
+
+      {owner && (
+        <div className="card p-5" data-promo-rules>
+          <h2 className="mb-1 text-lg font-extrabold">Promo Text Limits</h2>
+          <p className="mb-2 text-sm text-muted">Each is checked. The SMS Terms tell customers at most {PROMOS_PER_YEAR} a year: a higher limit also needs the Terms changed first (Abraham&rsquo;s approval). The sending hours can never be wider than 8 AM to 9 PM in the customer&rsquo;s own time. Every change is in the history.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              ["promosPerYear", "Promo Texts per Year (Most)", 1, 12, "How many promotional texts one customer can get in a calendar year, all campaigns together."],
+              ["promoStartHour", "Earliest Hour", 8, 20, "Promotional texts start at this hour (8 = 8 AM)."],
+              ["promoEndHour", "Stop Hour", 9, 21, "Promotional texts stop at this hour (21 = 9 PM); later ones wait for the morning."],
+            ] as const).map(([key, label, min, max, help]) => (
+              <div key={key} data-promo-rule={key}>
+                <form action={savePromoRuleAction} className="grid gap-1">
+                  <input type="hidden" name="key" value={key} />
+                  <label className="label" htmlFor={`pr-${key}`}>{label}</label>
+                  <input id={`pr-${key}`} name="value" type="number" min={min} max={max} defaultValue={String((liveSettings as Record<string, unknown>)[key] ?? "")} className="input w-28" />
+                  <p className="text-xs text-muted">{help}</p>
+                  <div><button className="btn-ghost" type="submit">Save</button></div>
+                </form>
+                <form action={undoPromoRuleAction}><input type="hidden" name="key" value={key} /><button className="text-xs font-semibold text-navy underline" type="submit">Undo the Last Change</button></form>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

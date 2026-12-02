@@ -29,7 +29,7 @@ export async function saveDeliveryPhoto(orderId: number, stop: "delivery" | "pic
     .returning();
   // A warning before anything could cost money: once, when the total first passes 8 GB
   if (used < R2_WARN_BYTES && used + data.length >= R2_WARN_BYTES && config.adminEmail())
-    await sendEmail(config.adminEmail(), "Hup Up Attractions: photo storage at 8 GB", `Delivery photos now use 8 GB of the free 10 GB in Cloudflare R2. New photos stop at 9 GB, so nothing is ever charged. Please tell Claude what to do with older photos.\n\n${config.baseUrl()}/admin/deliveries`).catch(() => null);
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("photo_storage", config.adminEmail(), "Hup Up Attractions: photo storage at 8 GB", `Delivery photos now use 8 GB of the free 10 GB in Cloudflare R2. New photos stop at 9 GB, so nothing is ever charged. Please tell Claude what to do with older photos.\n\n${config.baseUrl()}/admin/deliveries`).catch(() => null);
   return row;
 }
 

@@ -225,3 +225,26 @@ export async function setOwnScreenAction(fd: FormData) {
   if (r.error) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.error}`)}`);
   back(screen, "ok=1");
 }
+
+/**
+ * New plan 3G items 1 and 2: the Owner sets this screen's own wait and no-key end (or every key screen of its kind).
+ * Saved to Phone Line's per-screen timing list with a history row, so All Settings shows it and Undo works there.
+ */
+export async function setScreenTimingAction(fd: FormData) {
+  const o = await requireOwner();
+  const screen = String(fd.get("screen") ?? "");
+  if (!SCREENS[screen] || !SCREENS[screen].keys.length) return back(screen, `err=${encodeURIComponent("Not saved. This screen does not wait for a key.")}`);
+  const num = (k: string) => {
+    const v = String(fd.get(k) ?? "").trim();
+    return v === "" ? null : Number(v);
+  };
+  const { getSettings, saveSetting } = await import("@/lib/settings");
+  const { screensOfKind, withScreenTiming } = await import("@/lib/screen-timing-edit");
+  const ids = fd.get("all") === "1" ? screensOfKind(screen) : [screen];
+  const cur = String(((await getSettings()) as Record<string, unknown>).phoneScreenTiming ?? "");
+  const r = withScreenTiming(cur, ids, { wait: num("wait"), end: num("end") });
+  if (r.problem) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.problem}`)}`);
+  await saveSetting("phoneScreenTiming", r.text as never, o.userId, ids.length > 1 ? `Phone screens: ${screen} and ${ids.length - 1} more of its kind` : `Phone screens: ${screen}`);
+  revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
+  back(screen, `ok=${encodeURIComponent(ids.length > 1 ? `Saved on ${ids.length} screens. Undo it on All Settings (Phone screen timing).` : "Saved. Undo it on All Settings (Phone screen timing).")}`);
+}

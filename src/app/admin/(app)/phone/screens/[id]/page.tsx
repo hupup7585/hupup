@@ -1,3 +1,5 @@
+import { NO_KEY_MOVES_ON } from "@/lib/screen-no-key-moves";
+import { SCREEN_SETTINGS_LINKS } from "@/lib/screen-settings-links";
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +19,7 @@ import { draftChanges, editingEditor } from "@/lib/screen-drafts";
 import { screenHasDraft } from "@/lib/ivr/screen-order";
 import { SCREEN_GRAPH } from "@/lib/ivr/screen-graph.generated";
 import DraftBanner from "../DraftBanner";
-import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction, setLineWhenAction, setOwnScreenAction } from "../actions";
+import { addLineAction, moveLineAction, removeKeyAction, removeLineAction, setKeyAction, toggleLineAction, undoScreenChangeAction, setLinePauseAction, setLineWhenAction, setOwnScreenAction, setScreenTimingAction } from "../actions";
 import Segmented from "@/components/Segmented";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
@@ -249,11 +251,35 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
         <h2 className="font-black">Waits and Timers</h2>
         <ul className="mt-1 grid gap-0.5">
           <li>Waits for a key: <b>{timing.wait} seconds</b> after the last line{timing.own ? " (this screen's own value)" : ""}.</li>
-          <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          {NO_KEY_MOVES_ON[id] ? (
+            <li data-no-key-moves-on>No key: {NO_KEY_MOVES_ON[id].words}{NO_KEY_MOVES_ON[id].setting ? " (set on Phone settings)" : ""}.</li>
+          ) : (
+            <li>No key: {timing.noKeyLine && timing.noKeyLine !== "none" ? <>plays <b>{info(timing.noKeyLine).name}</b> and the screen again</> : "the screen plays again"}{id === "menu" ? `; after ${tv.timerMenuPlays} plays and at least ${timing.end} seconds` : `; after ${timing.end} seconds with no key`}, {endingWords[timing.ending] ?? timing.ending}.</li>
+          )}
           <li>Wrong key: {rules.wrongLine && rules.wrongLine !== "none" ? <>plays <b>{info(rules.wrongLine).name}</b> and the screen again</> : "the screen plays again"}{rules.wrongLimit ? `; after ${rules.wrongLimit} in a row, ${endingWords[rules.wrongEnding] ?? rules.wrongEnding}` : " (no limit)"}.</li>
         </ul>
+        {s.keys.length > 0 && (
+          <form action={setScreenTimingAction} className="mt-2 flex flex-wrap items-end gap-2" data-screen-timing-form>
+            <input type="hidden" name="screen" value={id} />
+            <label><span className="label">Wait for a Key (Seconds)</span><input name="wait" type="number" min={2} max={30} step={1} className="input w-24" defaultValue={own?.wait ?? ""} placeholder={String(timing.wait)} /></label>
+            {id !== "menu" && <label><span className="label">End After No Key (Seconds)</span><input name="end" type="number" min={20} max={600} step={1} className="input w-24" defaultValue={own?.end ?? ""} placeholder={String(timing.end)} /></label>}
+            <label className="flex items-center gap-1 pb-2"><input type="checkbox" name="all" value="1" /> Apply to All Screens of This Kind</label>
+            <SubmitButton className="btn-dark">Save Timing</SubmitButton>
+          </form>
+        )}
+        {s.keys.length > 0 && <p className="mt-1 text-xs text-muted">Saved timing is on the phone line at once (not a draft). Leave a box empty to use the value for all screens. &ldquo;Of this kind&rdquo; means every screen with keys in the same group on the Phone screens list.</p>}
         <p className="mt-1 text-xs text-muted">Change these on <Link className="text-navy underline" href="/admin/config">All Settings</Link> (Phone: timing; one screen&rsquo;s own values go in Phone screen timing, for example &ldquo;{id}: wait=8&rdquo;).</p>
       </section>
+      {SCREEN_SETTINGS_LINKS[id] && (
+        <section className="card mt-3 p-4 text-sm" data-screen-settings-links>
+          <h2 className="font-black">Settings for This Screen</h2>
+          <ul className="mt-1 grid gap-0.5">
+            {SCREEN_SETTINGS_LINKS[id].map((l) => (
+              <li key={l.href + l.what}><Link className="font-semibold text-navy underline" href={l.href}>{l.label}</Link>: <span className="text-muted">{l.what}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}
       <div className="mt-3 grid gap-3 text-sm md:grid-cols-2" data-screen-links>
         {(["from", "next"] as const).map((dir) => {

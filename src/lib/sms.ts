@@ -6,7 +6,7 @@ import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { getTwilio } from "@/lib/twilio-client";
-import { inRecipientPromoHours } from "@/lib/area-code-tz";
+import { inRecipientPromoHours, setPromoHours } from "@/lib/area-code-tz";
 import { promoTextV2 } from "@/lib/promo-text";
 import { PROMOS_PER_YEAR, PROMO_ENDING_V2, PROMO_OPENING, PROMO_PREFIX_V2 } from "@/lib/sms-consent-copy";
 import { smsTermsV2Active } from "@/lib/sms-terms-v2";
@@ -102,6 +102,9 @@ export async function refreshSmsCalendar(force = false) {
   try {
     const { getSettings } = await import("@/lib/settings");
     calendarCache = { s: (await getSettings()) as unknown as Parameters<typeof bookingLock>[1], at: Date.now() };
+    // New plan item 36 (Dec 2, 2026): the Owner's promo sending hours, inside 8 AM - 9 PM only
+    const h = calendarCache.s as unknown as { promoStartHour?: string; promoEndHour?: string };
+    setPromoHours(h.promoStartHour, h.promoEndHour);
   } catch {
     // no database (some tests): the defaults
   }
@@ -182,7 +185,9 @@ export const ORDER_STOP_GAP_DAYS = 30;
 
 /** True when this number hasn't been sent an order text (that went out) in the last 30 days, including never. */
 export async function needsOrderStopLine(phone: string, now = new Date()): Promise<boolean> {
-  const since = new Date(now.getTime() - ORDER_STOP_GAP_DAYS * 86_400_000);
+  // New plan item 35 (Dec 2, 2026): the gap is the Owner's (Messages and triggers > Text rules), 30 days to start
+  const days = await (await import("@/lib/text-rules")).orderStopGapDays().catch(() => ORDER_STOP_GAP_DAYS);
+  const since = new Date(now.getTime() - days * 86_400_000);
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.messages)
