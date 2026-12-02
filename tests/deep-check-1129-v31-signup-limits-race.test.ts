@@ -15,10 +15,11 @@ vi.mock("@/lib/db", async () => {
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": h.ip, "user-agent": "UA" }) }));
 vi.mock("@/lib/sms", async (orig) => ({
   ...(await orig<typeof import("@/lib/sms")>()),
-  sendMessage: async (m: { to: string }) => (await h.tick(), h.texts.push(m.to), { ok: true, status: "sent" }),
+  // the phone check's code texts are not counted here (tests/signup-phone-check.test.ts counts them)
+  sendMessage: async (m: { to: string; body?: string }) => (await h.tick(), /Your code is/.test(m.body ?? "") || h.texts.push(m.to), { ok: true, status: "sent" }),
 }));
 
-import { signUpForTexts } from "@/app/text-alerts/actions";
+import { signUpWithCode } from "./helpers/signup-with-code"; // phone check (Nov 30, 2026): both steps, code texts left out
 
 process.env.PUBLIC_BASE_URL = "https://hupup.example";
 const form = (o: Record<string, string>) => {
@@ -27,6 +28,7 @@ const form = (o: Record<string, string>) => {
   return f;
 };
 const TOO_MANY = "Too many sign-ups right now. Please try again tomorrow or call us.";
+const TOO_MANY_CODES = "Too many codes were sent to this number. Please try again in an hour.";
 
 describe("V31 /text-alerts sign-up limits under sign-ups at once", () => {
   beforeAll(async () => {
@@ -36,33 +38,59 @@ describe("V31 /text-alerts sign-up limits under sign-ups at once", () => {
     await import("@/lib/sms-consent");
   });
 
-  it("40 promotions sign-ups at once from one internet address: at most 20 pass and at most 20 texts go out", async () => {
-    const rs = await Promise.all(Array.from({ length: 40 }, (_, i) => signUpForTexts({}, form({ phone: `84555531${String(i).padStart(2, "0")}`, marketing: "on" }))));
-    const ok = rs.filter((r) => r.ok);
-    expect(ok).toHaveLength(20);
-    expect(rs.filter((r) => !r.ok).every((r) => r.error === TOO_MANY)).toBe(true);
-    expect(h.texts.length).toBeLessThanOrEqual(20);
-    expect(h.texts.length).toBe(20);
-    // later the same day: still refused
-    expect((await signUpForTexts({}, form({ phone: "8455553199", marketing: "on" }))).error).toBe(TOO_MANY);
+  // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): codes are limited first (10 an hour per address, 3 an hour per
+  // number), under the same kind of lock; the day limits (20 per address, 6 boxes per number) still hold over the day.
+  it("40 promotions sign-ups at once from one internet address: 10 codes an hour, at most 20 sign-ups a day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T15:00:00Z"));
+    try {
+      const batch = (n: number, from: number) => Promise.all(Array.from({ length: n }, (_, i) => signUpWithCode(form({ phone: `84555${String(31000 + from + i)}`, marketing: "on" }), h.texts)));
+      const rs = await batch(40, 0);
+      expect(rs.filter((r) => r.ok)).toHaveLength(10);
+      expect(rs.filter((r) => !r.ok).every((r) => r.error === TOO_MANY_CODES)).toBe(true);
+      expect(h.texts.length).toBe(10);
+      vi.setSystemTime(new Date("2026-12-01T16:01:00Z"));
+      const second = await batch(15, 40);
+      expect(second.filter((r) => r.ok)).toHaveLength(10);
+      vi.setSystemTime(new Date("2026-12-01T17:02:00Z"));
+      const third = await batch(15, 60);
+      expect(third.filter((r) => r.ok)).toHaveLength(0); // the day's 20 are used
+      expect(third.some((r) => r.error === TOO_MANY)).toBe(true);
+      expect(h.texts.length).toBe(20);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("10 order-text sign-ups at once for one phone number (from different addresses): at most 6 boxes pass", async () => {
-    h.texts.length = 0;
-    const rs = await Promise.all(
-      Array.from({ length: 10 }, (_, i) => {
-        h.ip = `198.51.100.${40 + i}`;
-        return signUpForTexts({}, form({ phone: "8455553200", transactional: "on" }));
-      }),
-    );
-    expect(rs.filter((r) => r.ok)).toHaveLength(6);
-    expect(h.texts.length).toBe(6);
+  it("10 order-text sign-ups at once for one phone number (from different addresses): one code at a time, at most 6 boxes a day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T15:00:00Z"));
+    try {
+      const batch = () =>
+        Promise.all(
+          Array.from({ length: 10 }, (_, i) => {
+            h.ip = `198.51.100.${40 + i}`;
+            return signUpWithCode(form({ phone: "8455553200", transactional: "on" }), h.texts);
+          }),
+        );
+      let ok = 0;
+      // only the newest code for a number works, so sign-ups at once for one number pass one at a time
+      for (let hour = 0; hour < 8; hour++) {
+        vi.setSystemTime(new Date(Date.UTC(2026, 11, 1, 8 + hour, hour)));
+        const rs = await batch();
+        expect(rs.filter((r) => r.ok).length).toBeLessThanOrEqual(1);
+        ok += rs.filter((r) => r.ok).length;
+      }
+      expect(ok).toBe(6);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("one ordinary sign-up from a new address and number still goes through", async () => {
     h.ip = "192.0.2.31";
     h.texts.length = 0;
-    const r = await signUpForTexts({}, form({ phone: "8455553300", transactional: "on" }));
+    const r = await signUpWithCode(form({ phone: "8455553300", transactional: "on" }), h.texts);
     expect(r).toMatchObject({ ok: true, orders: true });
     expect(h.texts).toEqual(["+18455553300"]);
   });

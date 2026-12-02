@@ -51,3 +51,37 @@ export async function turnOffDiscountAction(form: FormData) {
   revalidatePath("/admin/discounts");
   return back("Turned off.");
 }
+
+const RULES = async () => ({ key: "discountRules" as const, path: "/admin/discounts", page: "Discounts page", keys: (await import("@/lib/custom-offers")).DISCOUNTS_PAGE_KEYS });
+
+/** Item 50 (Abraham, Dec 2, 2026): add or edit a discount rule (everyone, first booking, a school or organization, a coupon). Owner only, logged. */
+export async function saveDiscountRuleAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { saveListEntry } = await import("@/lib/offer-list-admin");
+  await saveListEntry(await RULES(), fd, owner.userId);
+}
+
+/** Item 50: On/Off, combine, move up or down, remove. Owner only, logged. */
+export async function discountRuleCommandAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { listCommand } = await import("@/lib/offer-list-admin");
+  await listCommand(await RULES(), fd, owner.userId);
+}
+
+/** Item 50: undo the last change to the discount rules (rule R6). Owner only, logged. */
+export async function undoDiscountRulesAction() {
+  const owner = await requireOwner();
+  const { undoList } = await import("@/lib/offer-list-admin");
+  await undoList(await RULES(), owner.userId);
+}
+
+/** Item 50 (R1, turn off and keep): turn a per-phone discount back on. Owner only, logged. */
+export async function turnOnDiscountAction(form: FormData) {
+  const owner = await requireOwner();
+  const id = Number(form.get("id"));
+  if (!isDbId(id)) return back("Not found.");
+  await db.update(schema.customerDiscounts).set({ active: true, turnedOffAt: null }).where(and(eq(schema.customerDiscounts.id, id), eq(schema.customerDiscounts.active, false)));
+  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "discount.turned_on", entityType: "customer_discount", entityId: String(id) });
+  revalidatePath("/admin/discounts");
+  return back("Turned back on.");
+}

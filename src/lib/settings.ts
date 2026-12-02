@@ -130,6 +130,8 @@ export const SETTING_DEFAULTS = {
   phoneSmsConsentNoKey: "no",
   phoneCardOptionNoKey: "card",
   phonePayChoiceNoKey: "link",
+  phoneWaitOutLines: "4",
+  phoneVmAccessCode: "*74",
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
@@ -223,6 +225,25 @@ export const SETTING_DEFAULTS = {
   laserPackPercent: "50",
   // One discount per order and which may combine (Abraham, Dec 2, 2026, 12:04-12:11 AM): Admin > Discount Combining
   discountCombine: "",
+  // New plan item 49 (Abraham, Dec 2, 2026, 1:34 AM ET): Admin > Offers. The numbers of the current offers, and the
+  // Owner's own offers built from blocks (empty list = prices exactly as before)
+  thuSunTimes: "1.5",
+  fourthSundayAfter: "3",
+  customOffers: "",
+  // Item 50 (Abraham, Dec 2, 2026): Admin > Discounts, discounts for everyone, a category, a date range, first
+  // bookings, schools and organizations (JSON list; empty = none)
+  discountRules: "",
+  // Item 51 (Abraham, Dec 2, 2026): General settings > Fees and Tax. The promo price per zone (empty "anywhere else" =
+  // no promo there, as before), sales tax per delivery zone and the added fees list (JSON lists; empty = none)
+  deliveryPromoKjCents: "0",
+  deliveryPromoAreaCents: "1000",
+  deliveryPromoOutsideCents: "",
+  taxRatesByZone: "",
+  addedFees: "",
+  // Item 52 (Abraham, Dec 2, 2026): Catalog, laser tag add-ons. "Only with a maze" (on = as before) and each add-on's
+  // own price with a maze and without one (JSON by item id; empty = as before)
+  laserAddonsMazeOnly: true,
+  laserAddonPriceRules: "", // JSON list; empty = no offers of the Owner's own
   holidayMutzeAloneDays: "1",
   // After Sola shows a DECLINED charge: seconds to wait (Sola is saying the result) before hanging up the call to Sola,
   // so the caller never hears Sola cut off mid-sentence or its new-amount question (Abraham, Nov 18, 2026). Set from a test call.

@@ -381,6 +381,8 @@ export type CallData = {
   closingLink?: number;
   /** New plan 9A item 3: wrong keys pressed in a row (the Admin limit ends them). */
   wrongKeys?: number;
+  /** New plan 9A item 11: this call's cart was kept held after the hang-up (Admin minutes). */
+  keptAfterHangup?: boolean;
   /** Deep check 09:00 P38: the Terms link was already texted on this call (key 1 at the Terms step texts it once) */
   termsTexted?: number;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */

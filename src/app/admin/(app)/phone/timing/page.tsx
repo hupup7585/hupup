@@ -1,4 +1,3 @@
-import { VM_LOCK_MINUTES, VM_PIN_TRIES } from "@/lib/vm-access";
 import { PIECE_SECONDS } from "@/lib/vm-audio";
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
@@ -40,22 +39,34 @@ export default async function PhoneTimingPage() {
           </div>
         ))}
       </div>
+      <section className="card mt-5 p-4" data-timers-choices>
+        <h2 className="font-bold">No Key, Wrong Key and Other Choices</h2>
+        <p className="mt-1 text-sm text-muted">
+          These are on <Link className="font-semibold text-navy underline" href={{ pathname: "/admin/config", query: { q: "Phone: timing" } }}>All Settings, Phone: Timing</Link>, each with what it does:
+        </p>
+        <ul className="mt-1 list-disc pl-5 text-sm text-muted">
+          <li>What happens after the main menu plays its last time with no key (hang up, the operator or voicemail), and the line before it.</li>
+          <li>Every other screen with no key: the no-key line, the ending (hang up, operator, voicemail, main menu), and one screen&apos;s own values.</li>
+          <li>How many wrong keys in a row, what happens then, and the wrong-key line.</li>
+          <li>Speech or keypad only for the name and the email (the keypad questions wait for the Owner&apos;s words).</li>
+          <li>What no key means at the rental terms, order texts, the card payment offer and the card-or-link choice.</li>
+          <li>The lines that wait out a staff call that ended early, and the staff voicemail access code.</li>
+        </ul>
+      </section>
       <section className="card mt-5 p-4" data-timers-locked>
         <h2 className="font-bold">Fixed for Safety (Not Changed Here)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
-          <li>Voicemail password by phone: {VM_PIN_TRIES} wrong tries, then the box locks for {VM_LOCK_MINUTES} minutes. This stops someone guessing a password; a lower number would lock out real staff, a higher one would make guessing easier.</li>
-          <li>Voicemail playback is sent in pieces of {PIECE_SECONDS} seconds, so long messages start playing quickly. This is a technical setting of the phone service, not a wait the caller notices.</li>
+          <li>Voicemail password by phone: at most 5 wrong tries, and the lock at least 5 minutes. A higher number would make guessing a password easier. Three lockouts within a day lock it for 24 hours.</li>
+          <li>Voicemail playback is sent in pieces of {PIECE_SECONDS} seconds. The spoken keys line (vm_during) says &quot;go back 5 seconds&quot;, so the length changes only together with new words the Owner approves.</li>
+          <li>Order texts: no key never counts as yes. Texting needs the caller&apos;s own key press (the law).</li>
         </ul>
       </section>
       <section className="card mt-5 p-4" data-timers-not-built>
         <h2 className="font-bold">Not Built yet (Needs Claude to Connect)</h2>
         <ul className="mt-1 list-disc pl-5 text-sm text-muted">
-          <li>What happens after the main menu plays its last time with no key (hang up, the operator, voicemail or a line).</li>
-          <li>A different no-key wait for one screen only.</li>
-          <li>How many wrong keys in a row, and what happens then.</li>
-          <li>Speech: the quiet that ends an answer for each question, speech or keypad per question, and a keypad fallback.</li>
-          <li>The quiet that ends a message, set for each voicemail box.</li>
-          <li>Pause lengths between lines, and a pause line on Phone screens.</li>
+          <li>The quiet that ends a spoken answer, set for each question.</li>
+          <li>The quiet that ends a message, the longest message and the greeting restarts, set for each voicemail box.</li>
+          <li>A pause line of any length on Phone screens (in the Phone screens editor).</li>
         </ul>
       </section>
     </div>
