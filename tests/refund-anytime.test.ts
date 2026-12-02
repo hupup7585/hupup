@@ -135,13 +135,14 @@ describe("refund anytime, any amount", () => {
     }
   });
 
-  it("who may refund: the Owner; a Secretary only when the Owner allowed it; Delivery never", async () => {
+  it("who may refund: the Owner; anyone else only when the Owner allowed it (roles and permissions, Dec 1, 2026)", async () => {
     const [sec] = await db.insert(schema.adminUsers).values({ name: "Sec", phone: "+18455550199", role: "secretary", active: true }).returning();
     expect(await canRefund({ role: "owner", userId: 1 })).toBe(true);
     expect(await canRefund({ role: "secretary", userId: sec.id })).toBe(false);
     await db.insert(schema.userPermissionOverrides).values({ userId: sec.id, permission: "refunds", allowed: true });
     expect(await canRefund({ role: "secretary", userId: sec.id })).toBe(true);
-    expect(await canRefund({ role: "delivery", userId: sec.id })).toBe(false);
+    expect(await canRefund({ role: "delivery", userId: null })).toBe(false);
+    expect(await canRefund(null)).toBe(false);
   });
 
   it("the Refund box: on every order with money, amount never filled in, a confirm screen before anything is sent", () => {

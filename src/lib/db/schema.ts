@@ -373,6 +373,10 @@ export type CallData = {
   endedLegs?: string[];
   /** The Shabbes / Yom Tov cut-off saved this call's cart until this time (ISO; Abraham, Nov 26, 2026, 11:51 PM) */
   shabbesSaved?: string;
+  /** Closing line (Abraham, Dec 1, 2026, 11:35 PM ET): the days it reserved, until when, and Shabbes or Yom Tov */
+  closingLine?: { reason: "Shabbes" | "Yom Tov"; until: string; ids: number[] };
+  /** the caller pressed 1 on the closing line: the payment-link steps go on past the cut-off (never a card) */
+  closingLink?: number;
   /** Deep check 09:00 P38: the Terms link was already texted on this call (key 1 at the Terms step texts it once) */
   termsTexted?: number;
   /** Box 25 (Nov 22, 2026): the item just added, for "Successfully added to your cart: {Qnt} {item} for {date}." */
@@ -502,6 +506,20 @@ export const adminUsers = pgTable("admin_users", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The role the Owner chose for this person (Admin > Staff > Roles); empty = the preset of their kind. */
+  roleId: integer("role_id"),
+  /** The person's PIN (kept as a hash), set by the Owner. */
+  pinHash: text("pin_hash"),
+});
+
+/** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
+export const staffRoles = pgTable("staff_roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  perms: text("perms").array().notNull().default(sql`'{}'::text[]`),
+  preset: text("preset").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const userPermissionOverrides = pgTable(

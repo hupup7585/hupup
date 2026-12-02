@@ -16,6 +16,10 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
+  signInPassTries: "5",
+  /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
+  signInCodeTriesPerDay: "20",
   // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
   newDeviceAlertOn: true,
   incomingTextEmail: true,
@@ -105,6 +109,15 @@ export const SETTING_DEFAULTS = {
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
   phoneCardStopMinutes: "10",
+  /** Shabbos / Yom Tov closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's closing mode starts this many
+   *  minutes before shkiah on Erev Shabbos and Erev Yom Tov (16 = 1 minute before candle lighting in Monroe) */
+  phoneClosingMinutes: "16",
+  /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
+   *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
+  closingLinkZman: "rabbeinu_tam",
+  /** ...minutes after that zman the link opens (1); it stays open for payReopenWindowMinutes (two hours), and the hold and
+   *  the spoken {end time} are the end of that window (zman + 2 hours 1 minute) */
+  closingLinkOpenAfterMinutes: "1",
   /** Q24 (Abraham, Dec 2, 2026): Sola checks after a caller hung up during a phone card payment (minutes after the hang-up) */
   phoneHangupCheck1Minutes: "5",
   phoneHangupCheck2Minutes: "10",
@@ -369,7 +382,7 @@ export const SETTING_DEFAULTS = {
   callRecording: false,
   /** Hark's review item 9 (Nov 26, 2026): a fresh code and typed words before turning on call recording, the Google
    *  voice, PhonePay or Stripe. Off until Abraham approves the screenshots. */
-  sensitiveSwitchGuard: false,
+  sensitiveSwitchGuard: true, // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): locked on, it cannot be switched off
   /** Admin handoff Phase 2 (Nov 27, 2026): switches that were set in code, now Owner settings, each at today's value. */
   liveRefundsOn: false,
   invoiceEmailOn: true,
@@ -398,6 +411,10 @@ export const SETTING_DEFAULTS = {
   staffMutzeDeliveryAfterMin: "150",
   /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
   mutzeNightCutoff: "06:00",
+  /** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the one-time JOIN invite, exact approved wording; editable in Admin > Campaigns */
+  /** Q54 (Abraham, Dec 1, 2026): the Owner's names for the phone menus in the call log ({ menu ID: name }); Admin only */
+  phoneMenuNames: "{}",
+  joinInviteText: "Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.",
   /** Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): "percent:<1-200>" or "minus:<cents>" per week kind; 100 percent = as before */
   mutzePriceChanukah: "percent:100",
   mutzePriceCholHamoed: "percent:100",
@@ -477,6 +494,9 @@ export async function getSettings(): Promise<Settings> {
   } catch (e) {
     console.error("settings load failed, using defaults", e);
   }
+  // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): the safety check on sensitive switches (live refunds, live payments) is
+  // locked on: a value saved earlier (off) is never used
+  out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   return out;

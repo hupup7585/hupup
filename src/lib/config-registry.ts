@@ -68,6 +68,9 @@ const EXACT: Record<string, Spec> = {
   phoneHangupCheck2Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: second Sola check, then the hold is released if not paid (minutes)", group: "Payments", type: "int", min: 1, max: 120 },
   phoneHangupBackupMinutes: { mode: "edit", label: "Caller hung up during a phone card payment: last backup Sola check (minutes)", group: "Payments", type: "int", min: 5, max: 1440 },
   phoneCardStopMinutes: { mode: "edit", label: "Phone card payments: minutes before the Shabbos cut-off with no new card payment", group: "Payments", type: "int", min: 0, max: 60 },
+  phoneClosingMinutes: { mode: "edit", label: "Shabbos closing line: minutes before shkiah the phone closes orders and payments", group: "Phone: timing", type: "int", min: 0, max: 120 },
+  closingLinkZman: { mode: "edit", label: "Shabbos closing line: the zman the payment link opens after (rabbeinu_tam or tzeis)", group: "Phone: timing", type: "choice", choices: ["rabbeinu_tam", "tzeis"] },
+  closingLinkOpenAfterMinutes: { mode: "edit", label: "Shabbos closing line: minutes after that zman the payment link opens", group: "Phone: timing", type: "int", min: 0, max: 60 },
   payReopenWindowMinutes: { mode: "edit", label: "Payment link: minutes it stays open after Shabbos or Yom Tov", group: "Payments", type: "int", min: 15, max: 240 },
   payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },
   // Abraham, Dec 1, 2026, 4:51 PM ET: the lowest is 2 minutes (at 1 the phone would say "one minutes")
@@ -114,7 +117,8 @@ const EXACT: Record<string, Spec> = {
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
   staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbos bookings by staff every week", group: "Bookings", type: "bool" },
   staffMutzeDeliveryAfterMin: { mode: "edit", label: "Mutze Shabbos delivery: minutes after Rabbeinu Tam", group: "Bookings", type: "int", min: 0, max: 360 },
-  sensitiveSwitchGuard: { mode: "edit", label: "Safety check before turning on recording, Google voice, card payments or Stripe", group: "Sign-in", type: "bool" },
+  // Q62 (Abraham, Dec 1, 2026, 10:32 PM ET): locked on
+  sensitiveSwitchGuard: lock("Locked on (Abraham, Dec 1, 2026): it cannot be switched off.", "Sign-in", { label: "Safety check before turning on recording, Google voice, card payments, Stripe or live refunds" }),
   callRecording: lock("Waits for the Owner's approval of the recording notice; switched only on Phone settings, never from this list.", "Phone: ringing", { label: "Call recording", page: "/admin/phone/settings" }),
   smsHelpText: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply words (not in use)", wording: true }),
   smsHelpReplyEnabled: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply switch (not in use)" }),
@@ -134,6 +138,8 @@ const EXACT: Record<string, Spec> = {
   // Abraham, Nov 29, 2026: "Keep this device signed in" per role and the new-device alert (Staff > Sign-ins and devices)
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
+  signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  signInCodeTriesPerDay: { mode: "edit", label: "Sign-in: wrong codes in 24 hours before the lock", group: "Sign-in", type: "int", min: 5, max: 100 },
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),
@@ -157,6 +163,8 @@ const EXACT: Record<string, Spec> = {
   catalogTextPicture2: page("/admin/catalog", "Texts and emails", { label: "Catalog text picture 2" }),
   achirdWholeLine: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Whole lines from recorded pieces", type: "bool" }),
   offersIntro: page("/admin/offers", "Offers and discounts", { label: "Offers page: line at the top" }),
+  phoneMenuNames: page("/admin/phone/menu-names", "Phone", { label: "Phone menu names in the call log" }),
+  joinInviteText: page("/admin/campaigns", "Texts", { label: "JOIN invite text" }),
   mutzeNightCutoff: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos after midnight: belongs to Saturday until" }),
   mutzePriceChanukah: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chanukah" }),
   mutzePriceCholHamoed: page("/admin/offers", "Offers and discounts", { label: "Mutze Shabbos price: Chol Hamoed" }),

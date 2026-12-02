@@ -215,16 +215,17 @@ describe("Shabbes, Motzei Shabbes and the same-day cut-off (New York times, Janu
     process.env.HUP_CALENDAR_NOW = iso; // the business calendar follows the call's clock (tests/setup.ts pins it otherwise)
   };
   afterAll(() => at("2027-01-12T17:00:00Z"));
-  it("Friday 4:17 PM: a booking crossing the cut-off (4:22 PM, 15 minutes before candle lighting) is saved, the call ends", async () => {
-    at("2027-01-15T21:17:00Z");
-    const r = await run("shabbes-cutoff", [...SOFT_HOP.slice(0, 5), "0119", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#", null, null], { sid: "CAshabbesSave", from: "+18455550777" });
+  it("Friday 4:31 PM: a booking crossing the cut-off (4:36 PM, 16 minutes before shkiah since Dec 1) is saved, the call ends", async () => {
+    at("2027-01-15T21:31:00Z");
+    const r = await run("shabbes-cutoff", [...SOFT_HOP.slice(0, 5), "0119", "1", "0", "1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", null], { sid: "CAshabbesSave", from: "+18455550777" });
     ok(r);
-    expect(r.ended).toBe("hangup");
-    expect(heard(r)).toContain("We will save your items until one hour after Shabbes, on Mutze Shabbes, at 7:05 PM");
+    expect(r.ended, transcript(r)).toBe("hangup");
+    expect(visited(r).at(-1)).toBe("addr-unit-ask-choice"); // the closing line, no key: A good Shabbes! and the call ends
+    expect(heard(r)).toContain("Your order is reserved for you until two hours after the zman of Mutze Shabbes, Mutze Shabbes, January sixteenth at 8:06 PM.");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.callSid, "CAshabbesSave"));
     expect(o.status).toBe("HOLD");
-    // saved until one hour after the phone opens again (Shabbes ends 6:07 PM; the phone opens 2 minutes later)
-    expect(Math.abs(o.holdExpiresAt!.getTime() - (new Date("2027-01-16T23:07:12Z").getTime() - 2 * 60_000 + 60 * 60_000))).toBeLessThan(1000);
+    // saved until Rabbeinu Tam (6:05 PM; the phone opens 2 minutes later, 6:07 PM) + 2 hours 1 minute (the closing line, Dec 1)
+    expect(Math.abs(o.holdExpiresAt!.getTime() - (new Date("2027-01-16T23:07:12Z").getTime() - 2 * 60_000 + 121 * 60_000))).toBeLessThan(1000);
   });
   it("Shabbes noon: the closed greeting; nothing to book", async () => {
     at("2027-01-16T17:00:00Z");
@@ -236,11 +237,13 @@ describe("Shabbes, Motzei Shabbes and the same-day cut-off (New York times, Janu
     at("2027-01-16T23:05:00Z");
     ok(await run("motzei-early", [null, "1", null, null]));
   });
-  it("Motzei Shabbes 6:30 PM: the caller with the saved cart presses 1 and is welcomed back; 1 continues with it", async () => {
+  it("Motzei Shabbes 6:30 PM: the caller with the saved order hears the call-back line and presses 1 to finish it", async () => {
     at("2027-01-16T23:30:00Z");
-    const r = await run("motzei-welcome", ["1", "1", null, null, null], { sid: "CAmotzeiBack", from: "+18455550777" });
+    const r = await run("motzei-welcome", ["1", null, null, null], { sid: "CAmotzeiBack", from: "+18455550777" });
     ok(r);
-    expect(visited(r)).toContain("resume"); // "Welcome back! On your last call you had ..." after bookings (key 1)
+    // the call-back line (Abraham, Dec 1, 2026, 11:46 PM ET), then key 1 goes on with the held order
+    expect(visited(r).slice(0, 3)).toEqual(["incoming", "callback", "callback-choice"]);
+    expect(heard(r)).toContain("We kept your order from before Shabbes reserved, and it is still waiting for you.");
   });
   it("same-day cut-off: Tuesday 4:00 PM, booking for today is refused with the approved line", async () => {
     at("2027-01-12T21:00:00Z");

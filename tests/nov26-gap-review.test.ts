@@ -229,7 +229,8 @@ describe("server-side guards", () => {
     }
     const auth = readFileSync("src/lib/auth.ts", "utf8");
     expect(auth).toMatch(/if \(s\.role === "delivery"\) redirect\("\/admin\/deliveries"\)/); // Delivery never reaches booking or money pages
-    expect(auth).toMatch(/if \(s\.role !== "owner"\) redirect\(homeFor\(s\.role\)\)/); // Owner-only
+    // Owner-only, unless the Owner ticked that Owner-only screen for the person (roles and permissions, Dec 1, 2026)
+    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true\)\) === true\) return s;\n  redirect\(homeFor\(s\.role\)\)/);
   });
 });
 

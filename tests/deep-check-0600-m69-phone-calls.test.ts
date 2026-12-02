@@ -55,7 +55,8 @@ async function insideCutoff() {
   const st = await getSettings();
   for (let m = 15 * 60; m < 18 * 60; m += 1) {
     const at = new Date(Date.UTC(2026, 11, 4, 5 + Math.floor(m / 60), m % 60)); // 5 h = EST offset
-    if (bookingCutoff(at, st as never, Number(st.phoneCutoffMinutes ?? 15)).cut) return at;
+    // the phone's own cut-off (since the closing line, Dec 1, 2026: 16 minutes before shkiah, src/lib/closing-line.ts)
+    if (bookingCutoff(at, st as never, (await import("@/lib/closing-line")).cutoffMinutesBeforeCandles(st as never)).cut) return at;
   }
   throw new Error("no cut-off moment found on Friday Dec 4, 2026");
 }

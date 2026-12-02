@@ -316,6 +316,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "box35_receipt": [
   "lib/ivr/flow.ts"
  ],
+ "callback_shabbes": [
+  "lib/ivr/flow.ts"
+ ],
+ "callback_yomtov": [
+  "lib/ivr/flow.ts"
+ ],
  "card_cutoff_soon": [
   "lib/ivr/flow.ts"
  ],
@@ -454,6 +460,16 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "closed_yomtov_greeting": [
+  "lib/ivr/flow.ts"
+ ],
+ "closing_line": [
+  "lib/ivr/flow.ts"
+ ],
+ "closing_p1": [],
+ "closing_p2_at": [],
+ "closing_p3": [],
+ "closing_p4": [],
+ "closing_p5": [
   "lib/ivr/flow.ts"
  ],
  "confirm_ending": [
@@ -1132,9 +1148,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "shabbes_cutoff_part1": [],
  "shabbes_cutoff_part2": [],
- "shabbes_cutoff_saved": [
-  "lib/ivr/flow.ts"
- ],
+ "shabbes_cutoff_saved": [],
  "skip_pound": [
   "lib/ivr/flow.ts"
  ],
@@ -1649,7 +1663,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/menu-editor.ts",
   "lib/recording-library.ts"
  ],
- "yomtov_cutoff_saved": [
+ "yomtov_cutoff_saved": [],
+ "yt_closing_line": [
+  "lib/ivr/flow.ts"
+ ],
+ "yt_closing_p1": [],
+ "yt_closing_p2_at": [],
+ "yt_closing_p3": [],
+ "yt_closing_p4": [],
+ "yt_closing_p5": [
   "lib/ivr/flow.ts"
  ]
 };

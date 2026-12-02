@@ -2,7 +2,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGNS_NOT_ACTIVE, campaignMessage, campaignRecipients, campaignsCanSend, eligibleOf, listCampaigns, promoSignups, segments } from "@/lib/campaigns";
 import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
-import { JOIN_INVITE_ON, joinInviteText } from "@/lib/join-invite";
+import { JOIN_INVITE_MAX, JOIN_INVITE_ON, joinInviteTemplate, joinInviteText } from "@/lib/join-invite";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
@@ -13,7 +13,7 @@ import CampaignComposer from "./CampaignComposer";
 import { formatPhone } from "@/lib/phone";
 import { loadWords, word } from "@/lib/customer-words";
 import { alertDateTime } from "@/lib/voicemail";
-import { approveCampaignAction, cancelCampaignAction, sendCampaignAction } from "./actions";
+import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, sendCampaignAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +58,16 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
             <b>{JOIN_INVITE_ON ? "On" : "Off"}</b>
             {JOIN_INVITE_ON ? "" : ": waiting for Abraham to choose the exact wording."} One separate text per customer (never inside an order text), to customers with order-text consent who aren&rsquo;t on promos. A JOIN reply only sends the confirmation text; YES within 24 hours signs up.
           </p>
-          <p className="text-sm text-muted">Draft (not sent): &ldquo;{joinInviteText()}&rdquo;</p>
+          <p className="text-sm text-muted">Draft for the regular invitations (not sent): &ldquo;{joinInviteText()}&rdquo;</p>
+          {/* Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the approved one-time JOIN invite, editable here */}
+          <form action={saveJoinInviteAction} className="mt-3" data-join-invite-form>
+            <label className="block">
+              <span className="label">JOIN Invite Text</span>
+              <textarea name="joinInviteText" className="input" rows={3} maxLength={JOIN_INVITE_MAX} defaultValue={await joinInviteTemplate()} />
+            </label>
+            <p className="mt-1 text-xs text-muted">Sent once to a number that gets order texts. It joins promos only after its owner replies JOIN. JOIN number: (845) 415-7585.</p>
+            <button className="btn mt-2" type="submit">Save Invite Text</button>
+          </form>
         </div>
       )}
 

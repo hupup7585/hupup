@@ -30,6 +30,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts"
  ],
+ "signInPassTries": [
+  "lib/auth.ts"
+ ],
+ "signInCodeTriesPerDay": [
+  "lib/auth.ts"
+ ],
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -249,10 +255,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "payReopenWindowMinutes": [
+  "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
  "phoneCardStopMinutes": [
   "lib/payments-closed.ts"
+ ],
+ "phoneClosingMinutes": [
+  "lib/closing-line.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "closingLinkZman": [
+  "lib/closing-line.ts"
+ ],
+ "closingLinkOpenAfterMinutes": [
+  "lib/closing-line.ts"
  ],
  "phoneHangupCheck1Minutes": [
   "lib/hangup-checks.ts"
@@ -654,7 +671,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCutoffMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/ivr/flow.ts",
   "lib/paid-after-cutoff.ts",
   "lib/payments-closed.ts",
   "lib/sms.ts",
@@ -662,17 +678,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "shabbesSaveMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
-  "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/ivr/flow.ts"
+  "app/admin/(app)/settings/calendar-keys.ts"
  ],
  "candleLightingMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
   "lib/jewish-calendar.ts"
  ],
  "reopenAfter": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
   "lib/jewish-calendar.ts"
  ],
  "closeCholHamoed": [
@@ -1182,6 +1199,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "staffMutzeEveryWeek": [
+  "lib/data-fixes.ts",
   "lib/ivr/flow.ts",
   "lib/paid-summary.ts",
   "lib/staff-mutze.ts"
@@ -1207,6 +1225,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/mutze-night.ts"
+ ],
+ "phoneMenuNames": [
+  "app/admin/(app)/phone/menu-names/actions.ts",
+  "lib/menu-names.ts"
+ ],
+ "joinInviteText": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
   "app/admin/(app)/offers/page.tsx",
@@ -1337,6 +1364,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/timers.ts"
  ],
  "timerNoKeyEnd": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerClosingPause": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

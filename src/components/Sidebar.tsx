@@ -8,6 +8,7 @@ import { CalendarSearch, BookUser, Boxes, CreditCard, Search, ArrowDownToLine, B
 import { titleCase } from "@/lib/title-case";
 import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
+import { sectionFor } from "@/lib/permissions";
 
 const O: Role[] = ["owner"];
 const OS: Role[] = ["owner", "secretary"];
@@ -89,6 +90,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/phone/screens", Mic, "Phone screens", O], // every screen's lines and keys, set in Admin (Nov 26, 2026)
       ["/admin/phone/library", BookOpen, "Recording library", O], // every line, how it is recorded, where it plays (Phase 3)
       ["/admin/phone/menu-order", ListOrdered, "Menu order", O], // Nov 19, 2026: the order of each menu's recordings
+      ["/admin/phone/menu-names", FileText, "Menu names", O], // Q54 (Dec 1, 2026): the menu names the call log shows
       ["/admin/compliance", ShieldCheck, "Compliance", OS],
       ["/admin/phone/settings", PhoneForwarded, "Phone settings", O],
       ["/admin/phone/timing", Gauge, "Phone timing", O], // every wait on the phone line (Phase 3, Nov 26, 2026)
@@ -112,8 +114,14 @@ export const NAV_GROUPS: Group[] = [
 export const NAV_BOTTOM: Item[] = [["/admin/owner-settings", Settings, "Settings", O], ["/admin/account", CircleUser, "My account", OS]];
 
 /** The groups (and items) this role may see; empty groups are dropped. */
-export function navFor(role: Role): Group[] {
-  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(([, , , roles]) => roles.includes(role)) })).filter((g) => g.items.length > 0);
+export function navFor(role: Role, sections: string[] | null = null): Group[] {
+  // roles and permissions (Abraham, Dec 1, 2026): someone other than the Owner sees exactly the screens ticked for them
+  const shown = ([href, , , roles]: Item) => {
+    if (role === "owner" || !sections) return roles.includes(role);
+    const sec = sectionFor(href);
+    return sec ? sections.includes(sec) : roles.includes(role);
+  };
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(shown) })).filter((g) => g.items.length > 0);
 }
 
 /** Group a section's items into folders by their small group name (items without one stay as plain links). */
@@ -143,12 +151,12 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
 /** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
-export default function Sidebar({ logout, role = "owner", name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
+export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
   const active = (href: string) => isActive(path, href, tab);
-  const groups = navFor(role);
+  const groups = navFor(role, sections);
   // Which groups are open: the group of the current page starts open; a click opens or closes any group.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Bookkeeping folders: the one the Owner clicked open ("" = all closed); otherwise the one holding the open page.

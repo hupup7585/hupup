@@ -89,7 +89,8 @@ describe("holiday weeks: whole calls", () => {
   });
   it("Shabbes into Yom Tov (Shavuos, Sat May 19, 2029): a Friday booking crossing the cut-off is saved; Saturday night is still closed; the pay link stays closed until Yom Tov ends", async () => {
     const candles = erevCandleLighting("2029-05-18")!;
-    at(new Date(candles.getTime() - 19 * 60_000).toISOString());
+    // the closing line (Abraham, Dec 1, 2026): the cut-off is 1 minute before candle lighting; the call crosses it
+    at(new Date(candles.getTime() - 4 * 60_000).toISOString()); // the item is added before it, checkout crosses it
     const r = await run("h-shabbes-yt", ["1", "1", "1", null, "1", "0522", "1", ...CHECK, null, null], { sid: "CAshabbesYT", from: "+18455551529" });
     ok(r);
     expect(r.ended).toBe("hangup");

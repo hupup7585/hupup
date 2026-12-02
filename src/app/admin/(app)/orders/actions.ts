@@ -135,6 +135,7 @@ const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
@@ -349,6 +350,7 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
 export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(session, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can charge a card." };
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
     const { bookingLock } = await import("@/lib/jewish-calendar");
@@ -465,5 +467,22 @@ export async function saveDeliveryInfoAction(orderId: number, text: string): Pro
   const { saveDeliveryInfo } = await import("@/lib/delivery-info");
   const r = await saveDeliveryInfo(Number(orderId), String(text ?? ""), { userId: staff.userId ?? null, name: (staff as { name?: string | null }).name ?? null });
   revalidatePath("/admin", "layout");
+  return r;
+}
+
+/**
+ * Correct (Q57, Abraham, Dec 1, 2026, 10:32 PM ET): Owner only. Fixes the amount recorded as paid on the order, with a
+ * required reason; the old amount, who, when and why are kept. Never charges or refunds a card.
+ */
+export async function correctPaymentAction(orderId: number, amount: string, reason: string): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment"))) return { ok: false, message: "Only the Owner can correct a payment amount." };
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
+  const t = String(amount ?? "").replace(/[$,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };
+  const cents = Math.round(Number(t) * 100);
+  const { correctPaidAmount } = await import("@/lib/payment-correct");
+  const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" });
+  if (r.ok) revalidatePath("/admin", "layout");
   return r;
 }
