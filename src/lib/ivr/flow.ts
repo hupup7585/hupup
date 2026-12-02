@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config, safeVoice } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonSlots, balloonSizes, balloonKeyWords, digitWords, slotForKey, slotRecorded } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -527,9 +527,6 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
 /** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
 const VM_RULES = new WeakMap<object, VmBoxRules>();
-/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
-const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
-const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -563,7 +560,15 @@ function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayCon
   return T(vr, key) || T(vr, "timerCheckoutAnswer");
 }
 
-function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean } = {}) {
+/**
+ * Hotline item 44 (Abraham, Dec 2, 2026): on the fixed-length typing screens (zip, phone numbers) star ends the entry at
+ * once. Twilio ends a key wait on one key only, so these screens end on star; pound is still the last of the counted
+ * keys (10 digits and pound = 11), so pound still ends the entry at once too. ks=1 marks them: the step always answers,
+ * star reaches the screen's own star rule, and no key at all follows the screen's own no-key step (nk, see starKeys).
+ */
+const STAR_NOW = { finishOnKey: "*", actionOnEmptyResult: true, starNow: true } as const;
+function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean; starNow?: boolean } = {}) {
+  if (opts.starNow) action = `${action}${action.includes("?") ? "&" : "?"}ks=1`;
   const g = vr.gather({
     input: ["dtmf"],
     numDigits: opts.numDigits ?? 1,
@@ -2706,6 +2711,8 @@ function vmGreetingThenTone(vr: VR, ctx: Ctx, box: { id: number; maxLengthSec: n
   return vmRecord(vr, box, x);
 }
 
+/** Back to the full voicemail from the Owner charge and call-out steps: the caller's own box menu, else its sign-in. */
+const vmHome = (vr: VR, ctx: Ctx) => (ctx.session?.data.vmMine ? back(vr, "vm-main", { s: 1 }) : back(vr, "vm-start"));
 /** Staff voicemail access: signed in with the PIN on THIS call. */
 const vmaSignedIn = (ctx: Ctx) => vmAccessActive() && ctx.session?.data.vmaOk === 1;
 
@@ -3043,10 +3050,6 @@ type Handler = (ctx: Ctx, vr: VR) => Promise<VR> | VR;
 
 /** The date screens' keys (Hotline A item 44): 4 digits; star ends the entry at once; the step always answers. */
 const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits"), finishOnKey: "*", actionOnEmptyResult: true });
-
-/** Hotline A item 47: the Admin-added balloons (keys 13 and on) are offered once their line may play: on preview, or on
- *  live once Abraham approves balloon_extra. */
-const balloonExtrasOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "balloon_extra"));
 
 /**
  * Setup on the phone (Abraham, Dec 1, 2026, 4:38-4:44 PM ET): the same Setup service and price as the pay page
@@ -3540,7 +3543,7 @@ const handlers: Record<string, Handler> = {
     const p = txPurpose(ctx);
     const o = ctx.query.get("o") ?? undefined;
     const t = ctx.query.get("t") ?? undefined; // item 57: wrong numbers so far
-    const g = keypad(vr, url("tx-heard", { p, o, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("tx-heard", { p, o, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW }); // item 44: star at once
     sp(g, ctx, "text_enter");
     return repeatMenu(vr, ctx, "tx-enter", { p, o, t });
   },
@@ -4343,17 +4346,18 @@ const handlers: Record<string, Handler> = {
     const f = ctx.query.get("f") ?? undefined;
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
+    // Hotline item 47: the list from Admin (Catalog, in the Phone settings order); today's list by default
+    const slots = balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(Number(c)));
     await playMenu(g, ctx, "balloons", (g) => {
-      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
-      for (const b of menu) {
-        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
-        // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
-        sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
-        sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
-        sp(g, ctx, `balloon_key_${b.key}` as PromptKey);
+      for (const x of slots) {
+        if (x.off || !items.some((p) => p.id === x.productId)) continue; // off, not in Catalog, or not free that date: not read
+        if (slotRecorded(x)) {
+          // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
+          sp(g, ctx, `balloon_name_${x.number}` as PromptKey);
+          sp(g, ctx, `balloon_num_${x.number}` as PromptKey);
+          sp(g, ctx, `balloon_key_${x.key}` as PromptKey);
+        } else sp(g, ctx, "balloon_extra", { item: x.name, key: x.key }); // no recording: the hotline voice, the same words
       }
-      // Hotline A item 47: balloons added in Admin, keys 13 and on (preview only until Abraham approves balloon_extra)
-      if (balloonExtrasOn(ctx)) for (const x of extraBalloons(items)) spPreviewDraft(g, ctx, "balloon_extra", { item: x.product.name, key: x.key });
     });
     return bookNoInput(vr, ctx, "balloons", { c, f });
   },
@@ -4365,9 +4369,10 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "balloons", { c, f });
     if (d === "*") return back(vr, "cats"); // star: the categories menu (box 12a, Nov 22, 2026)
     if (d === "0") return back(vr, "cart", { c, f }); // "To go to your shopping cart, press 0."
-    // Hotline A item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
-    if (d !== "1" && /^[2-9]$/.test(d) && balloonExtrasOn(ctx)) {
-      const last = BALLOON_MENU.length + extraBalloons(await listItems(Number(c), f ?? null)).length;
+    // Hotline item 47: with Admin-added balloons past key 19, 2 (and on) waits for a second digit too
+    if (d !== "1" && /^[2-9]$/.test(d)) {
+      const slots = balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(Number(c)));
+      const last = Math.max(0, ...slots.filter((x) => !x.off).map((x) => Number(x.key)));
       if (Number(d) * 10 <= last) {
         vr.gather({ input: ["dtmf"], numDigits: 1, timeout: T(vr, "timerBalloonDigit"), finishOnKey: "#", action: url("balloon-key2", { c, f, k: d }), method: "POST", actionOnEmptyResult: true });
         return back(vr, "balloon-pick", { c, f, k: d });
@@ -4395,7 +4400,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
+    const p = slotForKey(k, balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(c)), await listItems(c, f ?? null)); // item 47
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -5658,7 +5663,7 @@ const handlers: Record<string, Handler> = {
 
   /** A different phone number: 10 digits, starting with the area code; pound when done. */
   "addr-phone"(ctx, vr) {
-    const g = keypad(vr, url("addr-phone-heard"), { numDigits: 11, timeout: T(vr, "timerNoKey"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-phone-heard"), { numDigits: 11, timeout: T(vr, "timerNoKey"), ...STAR_NOW }); // item 44: star at once
     menuRun(g, ctx, "lookup_phone_enter", ["lookup_phone_enter", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-phone");
   },
@@ -5853,7 +5858,7 @@ const handlers: Record<string, Handler> = {
   },
 
   "addr-zip-enter"(ctx, vr) {
-    const g = keypad(vr, url("addr-zip-heard"), { numDigits: 6, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    const g = keypad(vr, url("addr-zip-heard"), { numDigits: 6, timeout: T(vr, "timerAddressDigits"), ...STAR_NOW }); // item 44: star at once
     if (ctx.query.get("bad")) sp(g, ctx, "addr_zip_bad"); // Nov 23, 2026: the invalid line, then the entry prompt again
     sp(g, ctx, "addr_zip_enter");
     return repeatMenu(vr, ctx, "addr-zip-enter", { bad: ctx.query.get("bad") ?? undefined });
@@ -6266,7 +6271,7 @@ const handlers: Record<string, Handler> = {
   },
 
   "phone-enter"(ctx, vr) {
-    const g = keypad(vr, url("phone-heard"), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), finishOnKey: "#" }); // 10 digits + pound (audit M2)
+    const g = keypad(vr, url("phone-heard"), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW }); // 10 digits + pound (audit M2); item 44: star at once
     sp(g, ctx, "phone_enter");
     spPreviewDraft(g, ctx, "press_pound_done");
     return noInput(vr, ctx, "phone-enter");
@@ -7735,45 +7740,28 @@ const handlers: Record<string, Handler> = {
 
   /* ---- Staff voicemail access by phone (Abraham, Nov 13, 2026; preview only; every line a draft) ---- */
 
-  /* Hotline A item 27 (Dec 1, 2026): the old staff-access steps (one shared password, its own box menu, message
-     playing and password change) were replaced by the full voicemail on Nov 23, 2026 and no call reached them; they are
-     removed. These two names stay only as hand-offs: the Owner charge and call-out steps come back through them. */
-  "vma-pin"(ctx, vr) {
-    if (!vmAccessActive()) return back(vr, "menu");
-    return back(vr, "vm-start"); // the full voicemail's own sign-in (a box password set in Admin, item 13)
-  },
-
-  "vma-box"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    return ctx.session?.data.vmMine ? back(vr, "vm-main", { s: 1 }) : back(vr, "vm-start");
-  },
+  /* Hotline A item 27 (Dec 1, 2026; cleanup Dec 2): the old staff-access steps (one shared password, its own box menu,
+     message playing, password change) were replaced by the full voicemail on Nov 23, 2026 and are removed, with their
+     last hand-offs (vma-pin, vma-box): the Owner charge and call-out steps go straight back to the full voicemail. */
 
   /*
    * Owner custom charge (Abraham, Nov 24, 2026): no amount on our line (Sola PhonePay asks for it itself) and no hold
    * line. The optional order number, then Sola; the charge made during this call to Sola is matched by its time.
    */
   async "vma-charge"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     const settings = await getSettings();
     if (!phonePayOffered(ctx.session?.fromNumber ?? ctx.from, { ...settings, solaPhonePayOwnerOnly: false })) {
       sp(vr, ctx, "not_valid"); // PhonePay is switched off (or not set up): this key does nothing
-      return back(vr, "vma-box");
+      return vmHome(vr, ctx);
     }
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-charge-go"), method: "POST", actionOnEmptyResult: true });
     sp(g, ctx, "vma_charge_note", undefined, { draftOk: true });
     return back(vr, "vma-charge-go");
   },
 
-  /** Older links to the removed amount steps: the charge from the start. */
-  "vma-charge-amount"(ctx, vr) {
-    return back(vr, "vma-charge");
-  },
-  "vma-charge-confirm"(ctx, vr) {
-    return back(vr, "vma-charge");
-  },
-
   async "vma-charge-go"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     // An order number is attached only if it is a real order
     const typed = (ctx.body.Digits || "").replace(/\D/g, "");
     const id = typed ? Number(typed) - 1000 : 0;
@@ -7783,7 +7771,7 @@ const handlers: Record<string, Handler> = {
         await pauseRecording(ctx.callSid);
       } catch {
         sp(vr, ctx, "vma_charge_back", undefined, { draftOk: true });
-        return back(vr, "vma-box");
+        return vmHome(vr, ctx);
       }
     }
     const attempt = await startAttempt(order?.id ?? null, ctx.callSid, 0, "custom");
@@ -7800,24 +7788,24 @@ const handlers: Record<string, Handler> = {
     const o = Number(ctx.query.get("o")) || null;
     if (a) await matchCustomCharge(a, null, o, { madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from) });
     sp(vr, ctx, "vma_charge_back", undefined, { draftOk: true });
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    return vmHome(vr, ctx);
   },
 
   /** Call a customer out (Abraham, Nov 15, 2026): the number, then pound; the customer sees (845) 777-7585. */
   "vma-out"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (!callOutActive()) return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    if (!callOutActive()) return vmHome(vr, ctx);
     const n = Number(ctx.query.get("n") || 0);
-    if (n >= 3) return back(vr, "vma-box");
+    if (n >= 3) return vmHome(vr, ctx);
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerStaffDigits"), action: url("vma-out-dial"), method: "POST" });
     sp(g, ctx, "vma_out_enter");
     return back(vr, "vma-out", { n: n + 1 });
   },
 
   async "vma-out-dial"(ctx, vr) {
-    if (!vmaSignedIn(ctx)) return back(vr, "vma-pin");
-    if (!callOutActive()) return back(vr, "vma-box");
+    if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
+    if (!callOutActive()) return vmHome(vr, ctx);
     const to = callOutNumber(ctx.body.Digits);
     if (!to) {
       sp(vr, ctx, "vma_out_bad");
@@ -7825,7 +7813,7 @@ const handlers: Record<string, Handler> = {
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
     // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: url("vma-box"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
@@ -8187,9 +8175,37 @@ async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, ac
   else vr.hangup();
 }
 
-export async function handleVoice(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+/**
+ * Item 44: a star screen's answer (ks=1). Star (Twilio's FinishedOnKey) reaches the step as a star key, so its own star
+ * rule goes back at once. No key at all: the screen's own no-key step, exactly what Twilio ran before (nk).
+ */
+function starKeys(raw: Omit<Ctx, "session" | "prompts">): Omit<Ctx, "session" | "prompts"> | string {
+  if (raw.query.get("ks") !== "1") return raw;
+  const query = new URLSearchParams(raw.query);
+  const nk = query.get("nk");
+  query.delete("ks");
+  query.delete("nk");
+  const digits = raw.body.Digits ?? "";
+  const star = raw.body.FinishedOnKey === "*";
+  if (!digits && !star) {
+    const out = new twilio.twiml.VoiceResponse();
+    out.redirect({ method: "POST" }, nk && nk.startsWith(`${config.baseUrl()}/api/voice/`) ? nk : url("menu"));
+    return out.toString();
+  }
+  return { ...raw, query, body: star && !digits.includes("*") ? { ...raw.body, Digits: `${digits}*` } : raw.body };
+}
+/** Item 44: each star screen's no-key step (the Redirect after its key wait) goes on its action as nk. */
+function starFallthrough(xml: string): string {
+  if (!xml.includes("ks=1")) return xml;
+  return xml.replace(/(<Gather [^>]*action="[^"]*?ks=1)("[^>]*>[\s\S]*?<\/Gather>)(<Redirect method="POST">([^<]+)<\/Redirect><\/Response>)$/, (_m, a: string, b: string, red: string, u: string) => `${a}&amp;nk=${encodeURIComponent(u.replace(/&amp;/g, "&"))}${b}${red}`);
+}
+
+export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+  const keyed = starKeys(input);
+  if (typeof keyed === "string") return keyed;
+  const raw = { ...input, ...keyed };
   try {
-    return await handleVoiceInner(raw);
+    return starFallthrough(await handleVoiceInner(raw));
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
     const err = new twilio.twiml.VoiceResponse();
@@ -8218,7 +8234,6 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
-  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();

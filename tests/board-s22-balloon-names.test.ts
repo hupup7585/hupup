@@ -64,8 +64,8 @@ const form = (id: number, name: string, tick = false) => {
 
 describe("S22: balloons on the phone menu", () => {
   it("simulated call: the 12 menu balloons are read, a balloon outside the 12 names is not (Catalog marks it 'Not on the phone')", async () => {
-    // Hotline A item 47: on the live line a balloon outside the 12 names is still not read until Abraham approves its
-    // line (balloon_extra); on preview it is read as key 13
+    // Hotline item 47 (Abraham, Dec 2, 2026): a balloon outside the 12 names is read on the live line too, as key 13, by
+    // the hotline voice in the same words ("For the Rainbow, press 13."); the 12 keep their recordings and keys
     const was = process.env.VERCEL_ENV;
     process.env.VERCEL_ENV = "production";
     let lines: string[];
@@ -75,9 +75,8 @@ describe("S22: balloons on the phone menu", () => {
       if (was === undefined) delete process.env.VERCEL_ENV;
       else process.env.VERCEL_ENV = was;
     }
-    expect(lines.join(" ")).not.toMatch(/Rainbow/);
-    expect(lines).toHaveLength(1 + 12 * 3 + 2);
-    expect(said(await call("balloons", {}, `c=${cat}`)).join(" ")).toMatch(/Rainbow.*press 13\./);
+    expect(lines.join(" ")).toMatch(/Rainbow.*press 13\./);
+    expect(lines).toHaveLength(1 + 12 * 3 + 1 + 2);
     const page = readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8");
     expect(page).toContain("data-balloon-not-on-phone");
     expect(page).toContain("data-balloon-key");
