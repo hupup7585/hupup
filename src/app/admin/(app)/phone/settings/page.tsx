@@ -34,7 +34,8 @@ import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
 import { checkoutSteps } from "@/lib/checkout-steps";
 import { WELCOME_CALLS_MAX, WELCOME_DAYS_MAX, welcomeBack } from "@/lib/welcome-back";
 import { ATTRACTION_TYPES, attractionLines } from "@/lib/attraction-lines";
-import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
+import { balloonSlots, parseBalloonList, slotRecorded } from "@/lib/ivr/balloon-menu";
+import { balloonCategoryProducts } from "@/lib/balloon-admin";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
@@ -56,6 +57,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
+  const balloonProducts = await balloonCategoryProducts().catch(() => []);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   return (
@@ -134,31 +136,33 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           </div>
         </div>
       </section>
-      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): the recorded jumping balloons, their order on the phone and which are read */}
+      {/* New plan 9C item 22 and Hotline item 47 (Abraham, Dec 2, 2026): the jumping balloons on the phone, from Catalog */}
       {(() => {
         const list = parseBalloonList(settings.phoneBalloonList);
-        const menu = balloonMenu(settings as Record<string, unknown>);
-        const place = (n: string) => [...list.order, ...BALLOON_MENU.map((b) => b.number).filter((x) => !list.order.includes(x))].indexOf(n) + 1;
-        const rows = [...BALLOON_MENU].sort((a, b) => place(a.number) - place(b.number));
+        const slots = balloonSlots(settings as Record<string, unknown>, balloonProducts);
         return (
           <section className="card mb-6 p-5" id="balloons" data-balloon-list>
             <h2 className="mb-1 text-lg font-extrabold">Jumping Balloons on the Phone</h2>
             <p className="mb-3 text-sm text-muted">
-              The order of the 12 recorded balloons on the phone list and which of them are read. Each balloon keeps its own recorded name and item number; its key
-              is its place in the order. A balloon that is off is not read and its key does nothing. Default: the list as recorded (Soft Hop is key 1). Balloons added
-              in Catalog come after these (keys 13 and on). A balloon switched off in Catalog is not read either.
+              Every jumping balloon in <Link className="font-semibold text-navy underline" href="/admin/catalog">Catalog</Link> is on the phone list: add, remove or switch one
+              off there. Here: their order and which of them are read. The key is the place in the order. A balloon that is off here or no longer in Catalog is
+              not read, and the keys after it stay. The 12 recorded balloons at keys 1 to 12 play their recorded name, item number and key; any other balloon is
+              said by the hotline voice in the same words (&ldquo;For the Castle, press 13.&rdquo;). Default: today&apos;s list (Soft Hop is key 1 to Bounce Blast key 12,
+              then balloons added in Catalog in Catalog order).
             </p>
             {balloonMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{balloonMsg}</p>}
             <form action={saveBalloonListAction} className="grid gap-2 text-sm">
-              {rows.map((b) => (
-                <div key={b.number} className="flex flex-wrap items-center gap-3">
+              {slots.map((x) => (
+                <div key={x.id} className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2">
                     <span className="font-semibold">Place</span>
-                    <input name={`pos-${b.number}`} type="number" min={1} max={BALLOON_MENU.length} defaultValue={place(b.number)} className="input w-20" aria-label={`Place of ${b.name}`} />
+                    <input name={`pos-${x.id}`} type="number" min={1} max={slots.length} defaultValue={x.key} className="input w-20" aria-label={`Place of ${x.name}`} />
                   </label>
-                  <Segmented name={`on-${b.number}`} defaultOn={!list.off.includes(b.number)} ariaLabel={`${b.name} on the phone`} />
+                  <Segmented name={`on-${x.id}`} defaultOn={!list.off.includes(x.id)} ariaLabel={`${x.name} on the phone`} />
                   <span>
-                    {b.name} (item {b.number}){menu.find((m) => m.number === b.number) ? `: key ${menu.find((m) => m.number === b.number)!.key}` : ": off"}
+                    {x.name}
+                    {x.number ? ` (item ${x.number})` : " (added in Catalog)"}
+                    {x.productId === null ? ": not in Catalog" : x.off ? ": off" : `: key ${x.key}${slotRecorded(x) ? ", recorded" : ", hotline voice"}`}
                   </span>
                 </div>
               ))}
