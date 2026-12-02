@@ -5,6 +5,7 @@ import { websiteSections as parts } from "@/lib/website-preview-sections";
 import { COLOR_LABELS, COLOR_NAMES, readability } from "@/lib/site-colors";
 import { homeSectionName, homeSections } from "@/lib/home-sections";
 import { MenuLinksControl, SectionsControl } from "./ListControls";
+import { WEBSITE_LOCKS } from "@/lib/website-locks";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -132,6 +133,19 @@ export default async function WebsitePreviewPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Website plan rule R7 (Abraham, Dec 2, 2026): what Admin cannot change, with the reason */}
+      <h2 className="mb-2 mt-8 text-xl font-bold">What Stays Fixed, and Why</h2>
+      <section className="card p-4" data-website-locks>
+        <ul className="space-y-3 text-sm">
+          {WEBSITE_LOCKS.map((l) => (
+            <li key={l.what}>
+              <div className="font-semibold">{l.what}</div>
+              <div className="text-muted">{l.why}</div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <h2 className="mb-2 mt-8 text-xl font-bold">Every Website Setting</h2>
