@@ -640,6 +640,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
  ],
+ "closedDayOfferOn": [
+  "lib/holiday-rentals.ts"
+ ],
+ "closedDayHolidayTimes": [
+  "lib/holiday-rentals.ts"
+ ],
  "laserPackEvery": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",

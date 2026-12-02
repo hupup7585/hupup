@@ -102,6 +102,13 @@ export function isFriMutze(o: { eventDate: string; pickupDate: string }, s: Holi
 }
 
 /** Q26 (Abraham, Dec 2, 2026, 12:07 AM): the closed-day price, times each item's day price (Admin, 1.5 to start). */
+/** Item 47 (Abraham, Dec 2, 2026): the closed-day offer is On (as today) unless the Owner turned it off. */
+export const closedDayOfferOn = (s: object) => String((s as { closedDayOfferOn?: unknown }).closedDayOfferOn ?? "yes") !== "no";
+/** Item 47: on Chanukah and Chol Hamoed a closed day kept from the day before costs this many day prices (2 to start, 1 to 3). */
+export function closedDayHolidayTimes(s: object): number {
+  const x = Number((s as { closedDayHolidayTimes?: unknown }).closedDayHolidayTimes ?? 2);
+  return Number.isFinite(x) && x >= 1 && x <= 3 ? x : 2;
+}
 export function closedDayTimes(s: object): number {
   const x = Number((s as { closedDayPriceTimes?: unknown }).closedDayPriceTimes ?? 1.5);
   return Number.isFinite(x) && x >= 1 && x <= 3 ? x : 1.5;
@@ -119,12 +126,13 @@ export function closedDayOffer(
   s: HolidaySettings & Record<string, unknown>,
   isClosed: (iso: string) => boolean,
 ): { before: string; after: string; days: number; spanDays: number | null } | null {
+  if (!closedDayOfferOn(s)) return null; // item 47: the Owner turned the closed-day offer off
   const before = addDays(closed, -1);
   const after = addDays(closed, 1);
   if (before < today || isClosed(before) || isClosed(after)) return null;
   // Decision 38: never offered for a Shabbes in Chanukah (the Friday to Sunday the customer picks is two full days)
   if (chanukahFriSun({ eventDate: before, pickupDate: after }, s)) return null;
   if (friMutzeOffered(before, s) && after === friMutzePickup(before)) return { before, after, days: friMutzeDays(s), spanDays: null };
-  const days = perDayRules(before, s) || perDayRules(after, s) ? 2 : closedDayTimes(s);
+  const days = perDayRules(before, s) || perDayRules(after, s) ? closedDayHolidayTimes(s) : closedDayTimes(s);
   return { before, after, days, spanDays: days };
 }

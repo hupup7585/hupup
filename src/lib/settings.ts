@@ -242,6 +242,9 @@ export const SETTING_DEFAULTS = {
   holidayFridayMutzeDays: "1.5",
   // Q26 (Abraham, Dec 2, 2026, 12:07 AM): an item kept over a closed day costs this many times its own day price
   closedDayPriceTimes: "1.5",
+  // Item 47 (Abraham, Dec 2, 2026): the closed-day offer On/Off, and its price on Chanukah and Chol Hamoed (2 day prices)
+  closedDayOfferOn: "yes",
+  closedDayHolidayTimes: "2",
   // Q30 (Abraham, Dec 2, 2026, 12:10 AM): laser tag, every Nth pack this percent off (on/off: laserThirdSetHalfOn)
   laserPackEvery: "3",
   // Q29 (Abraham, Dec 2, 2026): paddle boats per order, boats 1-2 at $60, boat 3 and after at $45 (item pricing)
