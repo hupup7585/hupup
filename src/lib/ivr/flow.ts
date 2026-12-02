@@ -94,7 +94,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { extraRoute, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -7547,6 +7547,16 @@ const handlers: Record<string, Handler> = {
       return vr;
     }
     return dialTargets(vr, list, k, 0, ctx.session?.fromNumber ?? ctx.from);
+  },
+
+  /**
+   * Parked question for Abraham (Dec 2, 2026): an added extension (n = its number). It rings the line the Owner chose
+   * for it (Phone settings); not connected: the general voicemail (key 9). No menu leads here until Abraham chooses
+   * how callers reach added extensions.
+   */
+  async ext(ctx, vr) {
+    const k = extraRoute((await getSettings()) as Record<string, unknown>, ctx.query.get("n") ?? "");
+    return k ? back(vr, "ring", { k }) : back(vr, "voicemail", { x: "9" });
   },
 
   /** The waiting caller's music (Enqueue waitUrl): the next piece of the staff-wait songs; Twilio asks again after it. */

@@ -274,3 +274,27 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
   if (from > end) return now >= from || now < end;
   return now >= from && now < end;
 }
+
+/**
+ * Parked question for Abraham (Dec 2, 2026): how callers reach an added extension (a main-menu key, or typing its
+ * number). Built around it: each added extension can ring the same phones as one of the lines above (setting
+ * ringExtraRoutes, JSON {"<extension number>": "<line key>"}); not set = not connected (today). No caller can reach an
+ * added extension until the way in is chosen.
+ */
+export function parseExtraRoutes(raw: unknown): Record<string, RingKey> {
+  let v: unknown;
+  try {
+    v = JSON.parse(String(raw ?? "").trim() || "{}");
+  } catch {
+    v = {};
+  }
+  const out: Record<string, RingKey> = {};
+  if (v && typeof v === "object" && !Array.isArray(v))
+    for (const [n, k] of Object.entries(v as Record<string, unknown>)) if (/^\d{1,4}$/.test(n) && (RING_KEYS as readonly string[]).includes(String(k))) out[n] = String(k) as RingKey;
+  return out;
+}
+/** The line an added extension rings like, or null (not connected, or no longer on the added list). */
+export function extraRoute(s: { ringExtraLines?: unknown; ringExtraRoutes?: unknown }, num: string): RingKey | null {
+  if (!parseExtraLines(s.ringExtraLines).lines.some((l) => l.number === num)) return null;
+  return parseExtraRoutes(s.ringExtraRoutes)[num] ?? null;
+}

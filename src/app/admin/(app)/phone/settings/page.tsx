@@ -16,7 +16,7 @@ import { ENDINGS_MAX, endingKeys, endingMenuHeard, endingMenuWords } from "@/lib
 import { saveEmailEndingsAction, undoEmailEndingsAction } from "./endings-actions";
 import { zipMenuHeard, zipMenuKeys, zipMenuWords, zipTown } from "@/lib/zip-menu";
 import { ZIP_CODES } from "@/lib/streets";
-import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
+import { RING_KEYS, parseExtraRoutes, afterHoursWindow, extensionNumber, lineLabel, parseExtraLines, RING_KEY_LABELS, isLoopNumber, last4, ringListFor, routeSummary, routeTargets } from "@/lib/ivr/routing";
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
@@ -28,6 +28,7 @@ import { saveCheckoutStepsAction, undoCheckoutStepsAction } from "./checkout-act
 import { saveHotlineVoiceAction, undoHotlineVoiceAction } from "./voice-actions";
 import { saveErrorStepsAction, undoErrorStepsAction } from "./error-actions";
 import { saveBlockedCallersAction, undoBlockedCallersAction } from "./withheld-actions";
+import { saveExtraRoutesAction, undoExtraRoutesAction } from "./extension-actions";
 import { blockedCallerRule, withheldWords } from "@/lib/ivr/caller-filter";
 import { ERROR_ACTIONS, ERROR_ACTION_LABELS, errorSteps } from "@/lib/error-steps";
 import { TWILIO_CHIRP3_HD, safeVoice } from "@/lib/config";
@@ -141,6 +142,32 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
               ))}
               <button className="btn-ghost w-fit px-3 py-1 text-sm">Save Extensions</button>
             </form>
+            {parseExtraLines(settings.ringExtraLines).lines.length > 0 && (
+              <>
+                <h3 className="mb-1 mt-4 font-extrabold">Which Phones Each Added Extension Rings</h3>
+                <p className="mb-2 text-sm text-muted">
+                  The same ring list, ring times and voicemail box as the line chosen. <span className="font-semibold text-coral">Waiting for Abraham:</span> how callers reach an
+                  added extension (a main-menu key, or typing its number). Until then no caller reaches one.
+                </p>
+                <form action={saveExtraRoutesAction} className="grid gap-2 text-sm">
+                  {parseExtraLines(settings.ringExtraLines).lines.map((l) => (
+                    <label key={l.number} className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">Extension {l.number}: {l.name}</span>
+                      <select name={`route_${l.number}`} defaultValue={parseExtraRoutes(settings.ringExtraRoutes)[l.number] ?? ""} className="input w-72 max-w-full">
+                        <option value="">Not Connected (Default)</option>
+                        {RING_KEYS.map((k) => (
+                          <option key={k} value={k}>Rings Like {lineLabel(settings as never, k)}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  <button className="btn-dark w-fit">Save</button>
+                </form>
+                <form action={undoExtraRoutesAction} className="mt-2">
+                  <ConfirmSubmit message="Undo the last change to the added extensions?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+                </form>
+              </>
+            )}
           </div>
           <div>
             <h3 className="mb-2 font-extrabold">Key 9: Feedback and Comments (Voicemail Only)</h3>

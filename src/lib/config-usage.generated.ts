@@ -1743,8 +1743,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/routing.ts"
  ],
  "ringExtraLines": [
+  "app/admin/(app)/phone/settings/extension-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "app/admin/(app)/settings/routing-actions.ts"
+  "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ringExtraRoutes": [
+  "app/admin/(app)/phone/settings/extension-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/ivr/routing.ts"
  ],
  "phoneBalloonList": [
   "app/admin/(app)/phone/settings/balloon-actions.ts",
