@@ -15,7 +15,7 @@ export default async function OgImage() {
           Hup Up <span style={{ background: theme.yellow, padding: "0 12px", marginLeft: 12, borderRadius: 10 }}>Attractions</span>
         </div>
         <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, marginTop: 36, maxWidth: 1000 }}>Bringing Something Special to Every Occasion</div>
-        <div style={{ fontSize: 36, marginTop: 36, fontWeight: 700 }}>Call to Book {phone}</div>
+        <div style={{ fontSize: 36, marginTop: 36, fontWeight: 700 }}>{`Call to Book ${phone}`}</div>
       </div>
     ),
     size,
