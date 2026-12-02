@@ -43,6 +43,7 @@ describe("Item 72: bookkeeping numbers", () => {
 
   it("is saved by the Owner with checks, logged, and undone", async () => {
     expect((await saveBooksNumbersAction({ ...today, agingDays: "90, 30" })).ok).toBe(false);
+    expect((await saveBooksNumbersAction({ ...today, agingDays: "  " })).message).toBe("No changes."); // blank = today's 30, 60, 90
     expect((await saveBooksNumbersAction({ ...today, matchDays: "40" })).ok).toBe(false);
     expect((await saveBooksNumbersAction({ ...today, amount1099: "1000" })).ok).toBe(false);
     expect((await saveBooksNumbersAction(today)).message).toBe("No changes.");
