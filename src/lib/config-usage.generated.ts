@@ -43,6 +43,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signInCodeTriesPerDay": [
   "lib/auth.ts"
  ],
+ "rentalDeliveryWindow": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/rental-days.ts"
+ ],
+ "rentalPickupBy": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/rental-days.ts"
+ ],
+ "rentalSameDayReuse": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "lib/rental-days.ts"
+ ],
+ "rentalPickupRules": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx"
+ ],
+ "rentalTypeTimes": [
+  "app/admin/(app)/delivery-settings/area-actions.ts",
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/rental-days.ts"
+ ],
  "phoneBookAheadMonths": [
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
@@ -1539,6 +1562,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/page.tsx",
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
+  "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
   "lib/availability.ts",

@@ -177,6 +177,12 @@ const EXACT: Record<string, Spec> = {
   keepSignedInOwner: page("/admin/staff", "Sign-in", { label: "Owner may keep a device signed in", type: "bool" }),
   keepSignedInOffice: page("/admin/staff", "Sign-in", { label: "Secretary may keep a device signed in", type: "bool" }),
   signInPassTries: { mode: "edit", label: "Sign-in: wrong passwords before the lock", group: "Sign-in", type: "int", min: 3, max: 20 },
+  // Item 42 (Dec 2, 2026): Delivery settings > Rental days
+  rentalDeliveryWindow: page("/admin/delivery-settings", "Bookings", { label: "Rental days: delivery window" }),
+  rentalPickupBy: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup time" }),
+  rentalSameDayReuse: page("/admin/delivery-settings", "Bookings", { label: "Rental days: same-day reuse", type: "bool" }),
+  rentalPickupRules: page("/admin/delivery-settings", "Bookings", { label: "Rental days: pickup rule for each weekday" }),
+  rentalTypeTimes: page("/admin/delivery-settings", "Bookings", { label: "Rental days: each item type's own times" }),
   // Item 43 (Dec 2, 2026): the phone booking window, on Catalog > Item types
   phoneBookAheadMonths: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: months ahead" }),
   phoneBookAheadDays: page("/admin/catalog/types", "Bookings", { label: "Phone booking window: days ahead instead of months" }),

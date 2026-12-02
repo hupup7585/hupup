@@ -61,6 +61,8 @@ export default function PosForm(props: {
   /** Catalog "Only with a maze" for laser tag add-on packs (Payments item 52): On (true, the default) = as today */
   addonsMazeOnly?: boolean;
   products: P[];
+  /** Item 42: Delivery settings > Rental days (default today's 9:00 AM – 12:00 PM and 9:00 AM) */
+  rentalTimes?: { window: string; pickupBy: string };
   /** Ask how the customer accepted the Terms (off on the live site until the final Terms are in) */
   askTerms?: boolean;
   consent?: { transactionalText: string; marketingText: string; smsNumber: string };
@@ -439,7 +441,7 @@ export default function PosForm(props: {
           {suggestions("address")}
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
-        <p data-rental-window className="text-sm text-muted">Delivery {DELIVERY_WINDOW} · pickup by {PICKUP_BY} on the pickup day</p>
+        <p data-rental-window className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} on the pickup day</p>
         <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
         {props.askTerms !== false && !edit && (
         <label className="block">

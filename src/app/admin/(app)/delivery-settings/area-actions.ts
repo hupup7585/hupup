@@ -142,3 +142,49 @@ export async function saveFlatDeliveryAction(form: FormData) {
   revalidatePath("/admin", "layout");
   redirect(`/admin/delivery-settings?${msgQuery("Saved. New orders use these delivery prices; orders already placed keep theirs.")}#flat`);
 }
+
+const RENTAL_KEYS = ["rentalDeliveryWindow", "rentalPickupBy", "rentalSameDayReuse", "rentalPickupRules", "rentalTypeTimes"] as const;
+
+/**
+ * Item 42 (new plan, Abraham, Dec 2, 2026): Delivery settings > Rental days. Owner only; checked, logged in Activity,
+ * and "Undo the Last Change" puts the last change back.
+ */
+export async function saveRentalDaysAction(v: { window: string; pickupBy: string; reuse: boolean; pickupRules: Record<string, string>; typeTimes: Record<string, { window?: string; pickupBy?: string }> }): Promise<{ ok: boolean; message: string }> {
+  const me = await requireOwner();
+  const r = await import("@/lib/rental-days");
+  const window = String(v.window ?? "").trim();
+  const pickupBy = String(v.pickupBy ?? "").trim();
+  if (window && !r.validWindow(window)) return { ok: false, message: "Delivery window: two times like 9:00 AM – 12:00 PM, or blank." };
+  if (pickupBy && !r.validTime(pickupBy)) return { ok: false, message: "Pickup time: a time like 9:00 AM, or blank." };
+  for (const [t, x] of Object.entries(v.typeTimes ?? {})) {
+    const w = String(x?.window ?? "").trim();
+    const p = String(x?.pickupBy ?? "").trim();
+    if ((w && !r.validWindow(w)) || (p && !r.validTime(p))) return { ok: false, message: `${t}: times like 9:00 AM – 12:00 PM and 9:00 AM, or blank.` };
+  }
+  const next: Record<(typeof RENTAL_KEYS)[number], string> = {
+    rentalDeliveryWindow: window,
+    rentalPickupBy: pickupBy,
+    rentalSameDayReuse: v.reuse === false ? "no" : "yes",
+    rentalPickupRules: JSON.stringify(r.parsePickupRules(v.pickupRules ?? {})),
+    rentalTypeTimes: JSON.stringify(r.parseTypeTimes(v.typeTimes ?? {})),
+  };
+  const before = (await getSettings()) as unknown as Record<string, unknown>;
+  const changed: Record<string, [string, string]> = {};
+  for (const k of RENTAL_KEYS) {
+    if (String(before[k] ?? "") === next[k]) continue;
+    await saveSetting(k, next[k] as never, me.userId ?? null, "Delivery settings: Rental days");
+    changed[k] = [String(before[k] ?? ""), next[k]];
+  }
+  if (Object.keys(changed).length) await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "delivery.rental_days_saved", entityType: "settings", entityId: "rentalDays", after: changed });
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: Object.keys(changed).length ? "Saved the rental days." : "No changes." };
+}
+
+export async function undoRentalDaysAction(): Promise<{ ok: boolean; message: string }> {
+  const me = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(RENTAL_KEYS as never, me.userId ?? null, "Delivery settings: Rental days");
+  revalidatePath("/admin", "layout");
+  if (!r.restored.length) return { ok: false, message: "Nothing has been changed here yet." };
+  return { ok: true, message: "The last change was undone." };
+}

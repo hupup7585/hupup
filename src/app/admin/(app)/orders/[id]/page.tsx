@@ -555,6 +555,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           return <DeliveryInfoPanel orderId={o.id} text={o.deliveryInfo ?? ""} lastEdit={last ? `Last changed${last.by ? ` by ${last.by}` : ""}${last.at ? ` on ${last.at}` : ""}.` : null} />;
         })()}
         <OrderActions
+          rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}
           orderId={o.id}
           status={o.status}
           due={due}

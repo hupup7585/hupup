@@ -17,7 +17,7 @@ import { orderNumber } from "@/lib/orders";
 import { StatusBadge } from "@/components/StatusBadge";
 import DualDate, { HebrewDay } from "@/components/DualDate";
 import { dualDate } from "@/lib/dual-date";
-import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
+import { rentalTimes } from "@/lib/rental-days";
 import { dayHolidays } from "@/lib/hup-calendar/day-names";
 import { orderPath } from "@/lib/order-path";
 import { PAST_DAY_CLASS, monthsTitle, shiftMonthWeeks, shiftWeeks, weekStart } from "@/lib/week-rows";
@@ -40,6 +40,7 @@ export default async function CalendarPage({
   // 35 = 5 weeks, like a month (Nov 28, 2026); only the lengths the Owner left on (settings plan, step 4)
   const spansOn = calendarSpansOn((await getSettings()).calendarSpansOff);
   const cutoff = (await getSettings()).mutzeNightCutoff;
+  const { pickupBy: PICKUP_BY } = rentalTimes((await getSettings()) as unknown as Record<string, unknown>); // item 42
   const span: number = pickSpan(sp.span ?? 7, spansOn);
   const dayParam = sp.day && isValidISO(sp.day) ? sp.day : null;
   // Sunday-Shabbes weeks (Abraham); week rows (Nov 28, 2026, 7:43 PM): it always starts on a Sunday, this week first

@@ -79,6 +79,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         photos={Object.fromEntries(shownProds.map((p) => [p.id, itemPhoto(p, cats.find((c) => c.id === p.categoryId))]))}
         holdExplain={(await import("@/lib/staff-hold")).STAFF_HOLD_EXPLAIN}
         addonsMazeOnly={addonsMazeOnly}
+        rentalTimes={(await import("@/lib/rental-days")).rentalTimes(settings as unknown as Record<string, unknown>)}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={termsActive()}

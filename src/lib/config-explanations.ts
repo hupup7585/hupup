@@ -295,6 +295,31 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  rentalDeliveryWindow: {
+    what: "The delivery window for whole rental days, like 9:00 AM – 12:00 PM. Blank uses 9:00 AM – 12:00 PM.",
+    where: "Delivery and pickup lists, New booking, the order page and the paid order summary.",
+    ifChanged: "Those places show the new window. Wording around it does not change.",
+  },
+  rentalPickupBy: {
+    what: "The time the rental must be ready outside on the pickup day, like 9:00 AM. Blank uses 9:00 AM.",
+    where: "Delivery and pickup lists, New booking, the order page and the paid order summary.",
+    ifChanged: "Those places show the new time. Mutze Shabbos pickups keep their own time.",
+  },
+  rentalSameDayReuse: {
+    what: "Whether a unit picked up in the morning can go out again the same day (Yes, as today).",
+    where: "Stock for every booking. Waits for Claude to connect it.",
+    ifChanged: "No: a unit is held through its pickup day too, so fewer are free that day.",
+  },
+  rentalPickupRules: {
+    what: "For each weekday of delivery, when pickup is: the next open day (as today), the same day, or two open days later.",
+    where: "Pickup dates on new bookings. Waits for Claude to connect it.",
+    ifChanged: "New bookings delivered on that weekday get the chosen pickup day.",
+  },
+  rentalTypeTimes: {
+    what: "An item type's own delivery window and pickup time. Blank uses the general times.",
+    where: "Bookings of that item type. Waits for Claude to connect it.",
+    ifChanged: "Bookings of that type show its own times.",
+  },
   phoneBookAheadMonths: {
     what: "How many months ahead a caller can book by phone. 3 to start (1 to 24). Staff in Admin have no limit.",
     where: "Callers choosing a date on the phone (Catalog > Item types).",

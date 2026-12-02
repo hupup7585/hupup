@@ -24,6 +24,12 @@ export const SETTING_DEFAULTS = {
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
   signInCodeTriesPerDay: "20",
   /** Item 43 (Abraham, Dec 2, 2026): the phone booking window (src/lib/phone-booking-window.ts). Today: 3 months, from today. */
+  /** Item 42 (Abraham, Dec 2, 2026): Delivery settings > Rental days (src/lib/rental-days.ts). Blank = today's times. */
+  rentalDeliveryWindow: "",
+  rentalPickupBy: "",
+  rentalSameDayReuse: "yes",
+  rentalPickupRules: "{}",
+  rentalTypeTimes: "{}",
   phoneBookAheadMonths: "3",
   phoneBookAheadDays: "",
   phoneBookEarliestDays: "0",

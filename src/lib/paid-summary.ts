@@ -6,7 +6,7 @@
  * "Pickup", "Paid", "Total due"); the address sits under the delivery row and the items need no heading, so no new
  * customer words are added. Written text says Shabbos (writtenShabbos).
  */
-import { DELIVERY_WINDOW, PICKUP_BY } from "@/lib/rental-days";
+import { rentalTimes } from "@/lib/rental-days";
 import { messageDate } from "@/lib/dual-date";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { DELIVERY_SOMEONE_HOME } from "@/lib/delivery-someone-home";
@@ -34,6 +34,7 @@ const isSaturday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() ===
  * booking save (deep check Nov 30 15:00 C2).
  */
 export function paidSummary(number: string, days: Day[], s?: Record<string, unknown>): PaidSummary {
+  const { window: DELIVERY_WINDOW, pickupBy: PICKUP_BY } = rentalTimes(s); // item 42: Delivery settings > Rental days
   const live = days.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0));
   const mutzeDelivery = (iso: string) => {
     if (!s || !isSaturday(iso)) return null;
