@@ -9,6 +9,7 @@ import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-wo
 import { checkTemplatesSetting } from "@/lib/message-templates";
 import { checkTriggersSetting } from "@/lib/message-triggers";
 import { checkAlertsSetting } from "@/lib/owner-alert-routes";
+import { checkMessageDatesSetting } from "@/lib/message-dates";
 import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { HELP_EMAIL } from "@/lib/help-email";
@@ -65,6 +66,7 @@ const EXACT: Record<string, Spec> = {
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   // New plan item 33 (Dec 2, 2026): edited on Messages and triggers > Templates (checked there and here the same way)
   messageTemplates: { mode: "edit", label: "Messages and triggers: template list (driver texts and your own templates)", group: "Texts and emails", type: "json", wording: true, rule: (v) => checkTemplatesSetting(v) },
+  messageDates: { mode: "edit", label: "Messages and triggers: dates in texts and emails (English, or English and Hebrew, per message)", group: "Texts and emails", type: "json", rule: (v) => checkMessageDatesSetting(v) },
   ownerAlertRoutes: { mode: "edit", label: "Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number)", group: "Texts and emails", type: "json", rule: (v) => checkAlertsSetting(v) },
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules

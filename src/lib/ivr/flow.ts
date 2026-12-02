@@ -94,7 +94,6 @@ import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { matchBlock, parseBlockList } from "./caller-filter";
 import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
-import { messageDate } from "@/lib/dual-date";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
@@ -2585,7 +2584,9 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   const link = payPageLink(orderId); // review-and-pay page for the whole reservation, then Sola
   // Custom-amount services (Nov 26, 2026) by name and amount, after the rentals
   const { customerServiceText } = await import("@/lib/order-services");
-  const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${messageDate(o.order.eventDate)} (pickup ${messageDate(o.order.pickupDate)})`;
+  // New plan item 39 (Dec 2, 2026): English, or English and Hebrew, as set on Messages and triggers > Dates
+  const dateOf = await (await import("@/lib/message-dates")).dateFor("phone_pay_link");
+  const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${dateOf(o.order.eventDate)} (pickup ${dateOf(o.order.pickupDate)})`;
   const details = promptText(ctx.prompts, "msg_payment_link", {
     number: num,
     items: days.map(dayText).join("; "),

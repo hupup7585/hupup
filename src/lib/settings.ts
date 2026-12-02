@@ -171,6 +171,9 @@ export const SETTING_DEFAULTS = {
   /** New plan item 37 (Dec 2, 2026): Messages and triggers > Owner alerts (JSON, src/lib/owner-alert-routes.ts). Empty
    *  = today: every alert on, by email to the Owner; info@ texts to (845) 777-7585. */
   ownerAlertRoutes: "",
+  /** New plan item 39 (Dec 2, 2026): per message, the English date or English and Hebrew (JSON, src/lib/message-dates.ts).
+   *  Empty = English everywhere, as today. */
+  messageDates: "",
   promoStartHour: "8",
   promoEndHour: "21",
   adminLinkHoldMinutes: "25",

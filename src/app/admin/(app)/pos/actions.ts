@@ -25,7 +25,7 @@ import { TERMS_TEXT } from "@/lib/terms-content";
 const TERMS_VIA = ["phone", "text", "email", "in_person"] as const;
 import { sendOrderText } from "@/lib/notify";
 import { BUSINESS_NAME } from "@/lib/config";
-import { dualDate, messageDate } from "@/lib/dual-date";
+import { dualDate } from "@/lib/dual-date";
 import { linkHoldMinutes } from "@/lib/settings";
 
 /**
@@ -357,7 +357,8 @@ export async function createBookingAction(input: {
       body: await (async () => {
         const { loadWords, word } = await import("@/lib/customer-words");
         await loadWords();
-        return word("paylinktext.newBooking", { number: orderNumber(r.orderId), date: messageDate(input.date), amount: ((full!.order.totalCents ?? full!.order.subtotalCents) / 100).toFixed(2), minutes: holdMin, link });
+        const dateOf = await (await import("@/lib/message-dates")).dateFor("staff_pay_link");
+        return word("paylinktext.newBooking", { number: orderNumber(r.orderId), date: dateOf(input.date), amount: ((full!.order.totalCents ?? full!.order.subtotalCents) / 100).toFixed(2), minutes: holdMin, link });
       })(),
       orderId: r.orderId,
       customerId: full?.customer?.id ?? null,

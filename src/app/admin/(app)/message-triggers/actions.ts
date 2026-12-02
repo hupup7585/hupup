@@ -7,6 +7,7 @@ import { ConfigError } from "@/lib/config-versions";
 import { publishNow, undoNow } from "@/lib/setting-publish";
 import { msgQuery } from "@/lib/url-message";
 import { TEMPLATES_KEY, applyTemplateOp, loadTemplates, type TemplateOp } from "@/lib/message-templates";
+import { MESSAGE_DATES_KEY, MESSAGE_DATE_LIST, parseMessageDates } from "@/lib/message-dates";
 import { ALERTS_KEY, applyAlertOp, loadAlerts, type Via } from "@/lib/owner-alert-routes";
 import { NEW_EVENTS, TRIGGERS_KEY, applyTriggerOp, loadTriggers, type Channel, type CustomTrigger, type TriggerOp } from "@/lib/message-triggers";
 
@@ -159,4 +160,18 @@ export async function saveInfoPhoneAction(f: FormData) {
 }
 export async function undoAlertsAction() {
   await run("alerts", "", (u) => undoNow(ALERTS_KEY, u), "The alerts from before the last change are back.");
+}
+
+/* Dates in texts and emails (new plan item 39) */
+export async function saveMessageDatesAction(f: FormData) {
+  const v: Record<string, string> = {};
+  for (const m of MESSAGE_DATE_LIST) if (f.get(m.id) === "both") v[m.id] = "both";
+  await run("dates", "", async (u) => {
+    const r = parseMessageDates(JSON.stringify(v));
+    if (!r.ok) throw new ConfigError(r.error);
+    await publishNow(MESSAGE_DATES_KEY, Object.keys(r.value).length ? JSON.stringify(r.value) : "", u, "Dates in messages changed");
+  }, "Saved. The next messages show the dates this way.");
+}
+export async function undoMessageDatesAction() {
+  await run("dates", "", (u) => undoNow(MESSAGE_DATES_KEY, u), "The dates from before the last change are back.");
 }

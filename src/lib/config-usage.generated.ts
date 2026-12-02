@@ -387,6 +387,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ownerAlertRoutes": [
   "lib/owner-alert-routes.ts"
  ],
+ "messageDates": [
+  "app/admin/(app)/message-triggers/DatesTab.tsx",
+  "lib/feature-switches.ts",
+  "lib/message-dates.ts",
+  "lib/paid-summary.ts"
+ ],
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",

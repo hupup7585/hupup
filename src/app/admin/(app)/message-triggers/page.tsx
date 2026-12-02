@@ -11,6 +11,7 @@ import { MAX_LABEL_CHARS, MAX_TEMPLATE_CHARS, TEMPLATES_KEY, driverOrder, loadTe
 import TriggersTab from "./TriggersTab";
 import RulesTab from "./RulesTab";
 import AlertsTab from "./AlertsTab";
+import DatesTab from "./DatesTab";
 import { addTemplateAction, approveTemplateAction, discardTemplateAction, draftTemplateAction, moveTemplateAction, removeTemplateAction, renameTemplateAction, toggleTemplateAction, undoTemplatesAction } from "./actions";
 
 export const metadata = { title: "Messages and Triggers | Hup Up Attractions" };
@@ -22,6 +23,7 @@ const MESSAGE_TABS: { id: string; label: string }[] = [
   { id: "triggers", label: "Triggers" },
   { id: "rules", label: "Text Rules" },
   { id: "alerts", label: "Owner Alerts" },
+  { id: "dates", label: "Dates" },
 ];
 
 const eastern = (d: Date | string | null) => (d ? new Date(d).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
@@ -49,6 +51,7 @@ export default async function MessageTriggersPage({ searchParams }: { searchPara
       {tab === "triggers" && <TriggersTab />}
       {tab === "rules" && <RulesTab />}
       {tab === "alerts" && <AlertsTab />}
+      {tab === "dates" && <DatesTab />}
     </div>
   );
 }
