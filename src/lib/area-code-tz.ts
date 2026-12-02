@@ -161,10 +161,10 @@ export function promoTimeZones(_phone?: string | null, _recordedZone?: string | 
 }
 
 /** True when it is 8:00 AM - 8:59 PM in every zone that applies to this customer. */
-export function inRecipientPromoHours(phone: string | null | undefined, now = new Date(), recordedZone?: string | null): boolean {
+export function inRecipientPromoHours(phone: string | null | undefined, now = new Date(), recordedZone?: string | null, hours: { start: number; end: number } = promoHours): boolean {
   return promoTimeZones(phone, recordedZone).zones.every((z) => {
     const h = hourIn(z, now);
-    return h >= promoHours.start && h < promoHours.end;
+    return h >= hours.start && h < hours.end;
   });
 }
 
