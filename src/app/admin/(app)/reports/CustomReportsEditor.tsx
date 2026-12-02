@@ -2,7 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { saveCustomReportsAction, undoCustomReportsAction, type ReportsResult } from "./actions";
-import { newReportId, type CustomReport } from "@/lib/custom-reports";
+import type { CustomReport } from "@/lib/custom-reports"; // type only: that file uses server code
+
+// the same id rule as newReportId in src/lib/custom-reports.ts (kept here so this screen loads no server code)
+const newReportId = (name: string, taken: string[]) => {
+  const base = `r_${name.replace(/\s+/g, " ").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30) || "report"}`;
+  let id = base;
+  for (let i = 2; taken.includes(id); i++) id = `${base}_${i}`;
+  return id;
+};
 
 type Base = { id: string; title: string; columns: string[] };
 

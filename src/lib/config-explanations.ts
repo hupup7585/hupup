@@ -429,11 +429,13 @@ const OTHER: Record<string, Explanation> = {
     what: "The yearly amount paid to a person from which a 1099 is needed. Empty = the law's amount ($600 through 2025, $2,000 from 2026). Used only when the accountant's OK is ticked.",
     where: "Staff only: Bookkeeping, Staff and 1099, and the 1099 report. Set in Bookkeeping, Settings.",
     ifChanged: "The 1099 list marks people by the new amount.",
+    askAccountant: true,
   },
   books1099AccountantOk: {
     what: "Shows the accountant said OK to the Owner's 1099 amount. Without it the law's amount is used.",
     where: "Staff only: Bookkeeping, Settings.",
     ifChanged: "Off: the law's 1099 amount is used again.",
+    askAccountant: true,
   },
   pronunciations: {
     what: "Words the live voice says differently from how they are written, for example Chanukah said \"Hanukkah\" and Chol Hamoed said \"Hola moed\" (today's two).",
