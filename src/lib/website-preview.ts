@@ -18,6 +18,8 @@ export type WebsitePreview = {
   seo: { page: SeoPage; path: string; name: string; live: { title: string; description: string }; draft: { title: string; description: string } }[];
   switches: { live: { cardOn: boolean; perDay: string }; draft: { cardOn: boolean; perDay: string } };
   draftCount: number;
+  /** The saved values as they are (for the list buttons on the Website page) */
+  raw: Record<string, unknown>;
   /** Website plan item 68: the brand colors and the logo, live now and after the drafts are published */
   look: { live: { colors: Record<string, string>; logo: string }; draft: { colors: Record<string, string>; logo: string } };
 };
@@ -41,6 +43,7 @@ export async function websitePreview(): Promise<WebsitePreview> {
     draft: { colors: siteColors(withDrafts.siteColors), logo: String(withDrafts.siteLogoUrl ?? "") },
   };
   return {
+    raw: live,
     look,
     rows,
     words: { live: siteWordsFrom(live), draft: siteWordsFrom(withDrafts) },

@@ -48,11 +48,12 @@ export function cleanPronunciations(list: Pronunciation[]): { list: Pronunciatio
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The text as the voice should say it: each word that is on, whole words only, longest first. */
+/** The text as the voice should say it: each word that is on, whole words only, capitals ignored, longest first, in one
+ *  pass (a word already changed is never changed again, and the spoken text is used exactly as typed). */
 export function applyPronunciation(text: string, list: Pronunciation[]): string {
-  let out = text;
-  for (const p of [...list].filter((x) => x.on).sort((a, b) => b.written.length - a.written.length)) {
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc(p.written)}(?![\\p{L}\\p{N}])`, "gu"), p.spoken);
-  }
-  return out;
+  const on = [...list].filter((x) => x.on && x.written).sort((a, b) => b.written.length - a.written.length);
+  if (!on.length) return text;
+  const say = new Map(on.map((p) => [p.written.toLowerCase(), p.spoken]));
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${on.map((p) => esc(p.written)).join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  return text.replace(re, (m) => say.get(m.toLowerCase()) ?? m);
 }

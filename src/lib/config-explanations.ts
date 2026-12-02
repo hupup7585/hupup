@@ -416,9 +416,9 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Nothing changes for customers until it is connected.",
   },
   infoAlertPhone: {
-    what: "The cell phone that gets a text for each info@ email, and the only number whose MORE text gets the full email back. Blank uses (845) 777-7585.",
-    where: "Texts about new info@ emails.",
-    ifChanged: "The texts go to the new number, and only that number can ask for MORE.",
+    what: "The old field for the cell phone that gets a text for each info@ email. It moved to Messages and Triggers, Owner Alerts, and this field is no longer used.",
+    where: "Nowhere now (Owner Alerts has the number).",
+    ifChanged: "Nothing. Change the number on Messages and Triggers, Owner Alerts.",
   },
   callbackCallerId: {
     what: "The number customers see when they are called back from the voicemail menu. Blank uses (845) 777-7585.",
