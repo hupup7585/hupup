@@ -129,7 +129,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                       )}
                       <p className={`mt-1 text-[11px] ${m.direction === "out" ? "text-white/70" : "text-muted"}`}>
                         {when(m.createdAt)}
-                        {m.direction === "out" && ` · ${m.status}`}
+                        {m.direction === "out" && ` · ${m.status === "held" && m.event === "staff_reply" ? "Held until after Shabbos/Yom Tov" : m.status}`}
                         {m.event && m.direction === "out" ? ` · ${m.event.replace(/_/g, " ")}` : ""}
                         {m.errorMessage ? ` · ${m.errorMessage}` : ""}
                       </p>
