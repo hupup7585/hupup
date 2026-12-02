@@ -4,7 +4,7 @@ import { todayISO } from "@/lib/dates";
 import { KIND_LABEL, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
 import { getSettings } from "@/lib/settings";
-import { agingDays, booksSettings, law1099Cents, threshold1099For } from "@/lib/books-settings";
+import { agingDays, booksSettings, fiscalStart, law1099Cents, threshold1099For } from "@/lib/books-settings";
 
 /** Bookkeeping reports (Abraham T). All amounts in cents; cash basis (money counted on the day it moves). */
 
@@ -21,10 +21,20 @@ export async function entriesBetween(from: string, to: string): Promise<Entry[]>
 /** Revenue part of a money-in row: the amount less the sales tax collected in it (tax is owed to the state). */
 const revenue = (e: Entry) => e.amountCents - e.taxCents;
 
-export function periodKey(date: string, group: "month" | "quarter" | "year") {
-  if (group === "year") return date.slice(0, 4);
-  if (group === "quarter") return `${date.slice(0, 4)} Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`;
-  return date.slice(0, 7);
+/**
+ * Books audit Dec 2, 2026: years and quarters follow the Owner's fiscal year start (Bookkeeping, Ledger setup,
+ * glFiscalYearStartMonth), which its explanation says yearly reports use; they ran January to December whatever it
+ * said. January (or nothing set) = exactly as before: "2027", "2027 Q1". Another month: "2027-28", "2027-28 Q1".
+ */
+export function periodKey(date: string, group: "month" | "quarter" | "year", start = 1) {
+  if (group === "month") return date.slice(0, 7);
+  const y = Number(date.slice(0, 4));
+  const m = Number(date.slice(5, 7));
+  const s = start >= 1 && start <= 12 ? Math.trunc(start) : 1;
+  const fy = m >= s ? y : y - 1;
+  const year = s === 1 ? String(fy) : `${fy}-${String(fy + 1).slice(2)}`;
+  if (group === "year") return year;
+  return `${year} Q${Math.floor(((m - s + 12) % 12) / 3) + 1}`;
 }
 
 export type PnlRow = {
@@ -47,10 +57,10 @@ export type PnlRow = {
   taxCollected: number;
 };
 
-export function pnl(entries: Entry[], group: "month" | "quarter" | "year"): PnlRow[] {
+export function pnl(entries: Entry[], group: "month" | "quarter" | "year", start = 1): PnlRow[] {
   const by = new Map<string, PnlRow>();
   for (const e of entries) {
-    const k = periodKey(e.entryDate, group);
+    const k = periodKey(e.entryDate, group, start);
     const r =
       by.get(k) ??
       ({ period: k, rental: 0, delivery: 0, services: 0, tips: 0, otherIncome: 0, deposits: 0, cancellationFees: 0, refunds: 0, totalIncome: 0, expenses: {}, processorFees: 0, contractors: 0, totalExpenses: 0, net: 0, taxCollected: 0 } as PnlRow);
@@ -322,20 +332,28 @@ export async function balanceSheet(asOf: string) {
 }
 
 /** Date presets for every report: this month, last month, this quarter, year to date, last year. */
-export function datePresets(today: string): { key: string; label: string; from: string; to: string }[] {
+export function datePresets(today: string, start = 1): { key: string; label: string; from: string; to: string }[] {
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7));
   const pad = (n: number) => String(n).padStart(2, "0");
   const lastDay = (yy: number, mm: number) => new Date(Date.UTC(yy, mm, 0)).getUTCDate();
   const pm = m === 1 ? 12 : m - 1;
   const py = m === 1 ? y - 1 : y;
-  const qStart = Math.floor((m - 1) / 3) * 3 + 1;
+  // Books audit Dec 2, 2026: quarters and years from the fiscal year start (January = as before)
+  const s = start >= 1 && start <= 12 ? Math.trunc(start) : 1;
+  const fy = m >= s ? y : y - 1;
+  const at = (n: number) => ({ y: fy + Math.floor((s - 1 + n) / 12), m: ((s - 1 + n) % 12) + 1 }); // n months after the year starts
+  const iso = (p: { y: number; m: number }, last = false) => `${p.y}-${pad(p.m)}-${last ? pad(lastDay(p.y, p.m)) : "01"}`;
+  const q = Math.floor(((m - s + 12) % 12) / 3);
+  const yearEnd = at(11);
+  const lastYearStart = { y: fy - 1, m: s };
+  const lastYearEnd = { y: yearEnd.y - 1, m: yearEnd.m };
   return [
     { key: "this-month", label: "This month", from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${pad(lastDay(y, m))}` },
     { key: "last-month", label: "Last month", from: `${py}-${pad(pm)}-01`, to: `${py}-${pad(pm)}-${pad(lastDay(py, pm))}` },
-    { key: "quarter", label: "This quarter", from: `${y}-${pad(qStart)}-01`, to: `${y}-${pad(qStart + 2)}-${pad(lastDay(y, qStart + 2))}` },
-    { key: "ytd", label: "Year to date", from: `${y}-01-01`, to: today },
-    { key: "last-year", label: "Last year", from: `${y - 1}-01-01`, to: `${y - 1}-12-31` },
+    { key: "quarter", label: "This quarter", from: iso(at(q * 3)), to: iso(at(q * 3 + 2), true) },
+    { key: "ytd", label: "Year to date", from: iso(at(0)), to: today },
+    { key: "last-year", label: "Last year", from: iso(lastYearStart), to: iso(lastYearEnd, true) },
   ];
 }
 
@@ -372,7 +390,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         },
       ];
     case "pnl": {
-      const rows = pnl(entries, group);
+      const rows = pnl(entries, group, await fiscalStart());
       const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
       return [
         {
