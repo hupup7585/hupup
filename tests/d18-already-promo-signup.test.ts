@@ -49,7 +49,7 @@ describe("D18: already signed up for promotional texts", () => {
     await signedUp("+18455550181");
     h.texts.length = 0;
     const r = await signUpWithCode(form({ phone: "8455550181", marketing: "on" }), h.texts);
-    expect(r).toEqual({ ok: true, alreadyPromo: true });
+    expect(r).toEqual({ ok: true, alreadyPromo: true, verified: true }); // after the code (phone check)
     expect(h.texts).toEqual([]);
     expect(await db.select().from(schema.smsReenrollRequests).where(eq(schema.smsReenrollRequests.phone, "+18455550181"))).toEqual([]);
     const html = page(r);

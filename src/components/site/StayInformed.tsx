@@ -26,7 +26,7 @@ export default function StayInformed(props: Props) {
   return <StayInformedRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
 }
 
-function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, onStartOver }: Props & { onStartOver: () => void }) {
+function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   const stoppedLine = (
     <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -42,8 +42,14 @@ function StayInformedRound({ marketingText, smsNumber, notActive, disabledReason
       <div data-stay-informed-done className="mt-6 rounded-2xl border-2 border-hu-deep bg-white p-5">
         {s.alreadyPromo ? (
           <p data-already-promo className="text-lg font-bold">{ALREADY_PROMO_LINE}</p>
-        ) : (
+        ) : s.verified ? (
           <p className="text-lg font-bold" data-promo-joined>{joinedLine}</p>
+        ) : (
+          // today's done lines (the live site's one-step sign-up, until the code box words are approved)
+          <>
+            <p className="text-lg font-bold" data-signup-done-title>{done.title}</p>
+            <p className="mt-2" data-signup-done-line>{done.line}</p>
+          </>
         )}
       </div>
     );

@@ -19,3 +19,10 @@ export const SIGNUP_CODE_WORDS = {
   tooManyCodes: "Too many codes were sent to this number. Please try again in an hour.",
   notSent: "We could not text a code to this number. Please check the number or call us.",
 } as const;
+
+/**
+ * Abraham's OK for the code box words above (Hark, Dec 2, 2026: new customer wording goes live only after his yes). Until
+ * true, the live site keeps today's one-step sign-up (no code); the preview runs the code check so he can review it.
+ * Set to true when he approves the words (or edited words) above.
+ */
+export const SIGNUP_CODE_WORDS_APPROVED = false;

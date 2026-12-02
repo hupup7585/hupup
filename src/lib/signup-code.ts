@@ -23,6 +23,12 @@ export const VERIFIED_BY_CODE = "verified by code";
 export const signupCodeSms = (code: string) => `Hup Up Attractions: Your code is ${code}. It expires in ${CODE_MINUTES} minutes.`;
 
 export { PROMO_JOINED_LINE, SIGNUP_CODE_WORDS } from "@/lib/signup-code-copy";
+import { SIGNUP_CODE_WORDS_APPROVED } from "@/lib/signup-code-copy";
+
+/** The code check runs: always on preview and in tests; on the live site once Abraham approved the code box words. */
+export function signupCodeActive(env: Record<string, string | undefined> = process.env): boolean {
+  return SIGNUP_CODE_WORDS_APPROVED || env.VERCEL_ENV !== "production";
+}
 
 export type PendingSignUp = {
   status: "pending" | "verified" | "ended";

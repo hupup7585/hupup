@@ -356,7 +356,10 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   if (kind === "transactional") return (await hasTransactionalConsent(to)) ? null : "no_transactional_consent";
   if (!customer?.marketingOptIn) return "no_marketing_consent";
   // Abraham, Nov 30, 2026, 10:14 PM ET: a website promotions sign-up saved without the phone code gets no promotions
-  if (await (await import("@/lib/signup-code")).unprovenWebPromo(to, input.exec)) return "no_marketing_consent";
+  {
+    const sc = await import("@/lib/signup-code");
+    if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec))) return "no_marketing_consent";
+  }
   if (!input.heldRecheck && (await promosThisYear(to, input.now, input.exec)) >= (await yearlyLimit(input.exec))) return "yearly_limit";
   if (!inMarketingHours(to, input.now, customer.timeZone)) return "quiet_hours";
   return null;

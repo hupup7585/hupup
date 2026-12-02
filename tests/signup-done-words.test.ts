@@ -41,7 +41,7 @@ describe("text updates page after signing up (Abraham, Nov 30, 12:29 AM)", () =>
       for (const old of ["you’re signed up", "We just texted you", "Almost done", "Check your phone"]) expect(html).not.toContain(old);
     }
     expect(page({ ok: true, orders: true })).toContain(TITLE); // the form's own fallback is the same words
-    expect(page({ ok: true, promo: true }, { title: TITLE, line: LINE })).toContain("Your phone number has successfully joined our promos.");
+    expect(page({ ok: true, promo: true, verified: true }, { title: TITLE, line: LINE })).toContain("Your phone number has successfully joined our promos.");
   });
 
   it("the page uses the words published in Admin", () => {

@@ -34,7 +34,7 @@ const stoppedLine = (smsNumber: string) => (
 function DoneView({ state, done, smsNumber, joinedLine = PROMO_JOINED_LINE }: { state: SignUpState; done: { title: string; line: string }; smsNumber: string; joinedLine?: string }) {
   if (state.stopped) return stoppedLine(smsNumber);
   // Abraham, Nov 30, 2026, 10:16 PM ET (approved, as written): promotions joined after the right code
-  if (state.promo) {
+  if (state.promo && state.verified) {
     return (
       <div data-signup-done data-promo-joined className="rounded-2xl border-2 border-hu-deep bg-hu-tint p-6">
         <p className="text-xl font-bold">{joinedLine}</p>
