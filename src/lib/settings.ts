@@ -23,6 +23,11 @@ export const SETTING_DEFAULTS = {
   signInPassTries: "5",
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
   signInCodeTriesPerDay: "20",
+  /** Item 43 (Abraham, Dec 2, 2026): the phone booking window (src/lib/phone-booking-window.ts). Today: 3 months, from today. */
+  phoneBookAheadMonths: "3",
+  phoneBookAheadDays: "",
+  phoneBookEarliestDays: "0",
+  phoneBookWindowByCategory: "{}",
   // An alert to the Owner when a device signs in for the first time (held over Shabbes and Yom Tov)
   newDeviceAlertOn: true,
   incomingTextEmail: true,

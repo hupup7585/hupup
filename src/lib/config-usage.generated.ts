@@ -43,6 +43,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signInCodeTriesPerDay": [
   "lib/auth.ts"
  ],
+ "phoneBookAheadMonths": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx",
+  "lib/phone-booking-window.ts"
+ ],
+ "phoneBookAheadDays": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx",
+  "lib/phone-booking-window.ts"
+ ],
+ "phoneBookEarliestDays": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx",
+  "lib/phone-booking-window.ts"
+ ],
+ "phoneBookWindowByCategory": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx",
+  "lib/phone-booking-window.ts"
+ ],
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",

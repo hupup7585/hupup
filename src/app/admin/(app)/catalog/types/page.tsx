@@ -6,6 +6,8 @@ import { getSettings } from "@/lib/settings";
 import { BOX56_CLIPS, CATEGORY_KINDS, CATEGORY_KIND_LABEL, LASER_ROLES, LASER_ROLE_LABEL, categoryKind, categoryTypeId, guessCategoryKind, guessLaserRole, parseItemTypes, typeDefs } from "@/lib/item-types";
 import TypesForm from "./TypesForm";
 import TypeListEditor from "./TypeListEditor";
+import BookingWindowForm from "./BookingWindowForm";
+import { PHONE_WINDOW_CONNECTED, parseWindowByCategory } from "@/lib/phone-booking-window";
 
 const CLIP_LABEL: Record<(typeof BOX56_CLIPS)[number], string> = { jumping_balloon: "Jumping Balloon", laser_tag_set: "Laser Tag Set", paddle_boat: "Paddle Boat", paddle_boat_package: "Paddle Boat Package" };
 
@@ -24,6 +26,14 @@ export default async function ItemTypesPage() {
   ]);
   const types = parseItemTypes((s as { itemTypes?: unknown }).itemTypes);
   const defs = typeDefs(types);
+  const st = s as unknown as Record<string, unknown>;
+  const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+  const windowInitial = {
+    months: str(st.phoneBookAheadMonths) || "3",
+    days: str(st.phoneBookAheadDays),
+    earliest: str(st.phoneBookEarliestDays) || "0",
+    byCategory: Object.fromEntries(Object.entries(parseWindowByCategory(st.phoneBookWindowByCategory)).map(([id, r]) => [id, { months: str(r.months), days: str(r.days), earliest: str(r.earliest) }])),
+  };
   return (
     <div className="w-full space-y-5">
       <div>
@@ -84,6 +94,10 @@ export default async function ItemTypesPage() {
           );
         })}
       </TypesForm>
+      <section className="space-y-3">
+        <h2 className="text-xl font-black">Phone Booking Window</h2>
+        <BookingWindowForm initial={windowInitial} categories={cats.map((c) => ({ id: c.id, name: c.name }))} connected={PHONE_WINDOW_CONNECTED} />
+      </section>
     </div>
   );
 }

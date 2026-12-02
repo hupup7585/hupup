@@ -292,12 +292,32 @@ const OTHER: Record<string, Explanation> = {
   },
   signInPassTries: {
     what: "How many wrong passwords in a row lock a staff member's password sign-in for 15 minutes. 5 to start. A lower number locks out real staff sooner; a higher one makes guessing easier.",
-    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong password counts against the new number. Locks already running stay until they end or are lifted.",
+  },
+  phoneBookAheadMonths: {
+    what: "How many months ahead a caller can book by phone. 3 to start (1 to 24). Staff in Admin have no limit.",
+    where: "Callers choosing a date on the phone (Catalog > Item types).",
+    ifChanged: "Callers can pick dates further ahead or not as far. Waits for the phone line to be connected to it.",
+  },
+  phoneBookAheadDays: {
+    what: "A number of days ahead to use instead of the months (blank uses the months; 1 to 730).",
+    where: "Callers choosing a date on the phone (Catalog > Item types).",
+    ifChanged: "The last day callers can book is that many days from today. Waits for the phone line to be connected to it.",
+  },
+  phoneBookEarliestDays: {
+    what: "The earliest day a caller can book by phone, in days from today. 0 to start (today, as now; 0 to 60).",
+    where: "Callers choosing a date on the phone (Catalog > Item types).",
+    ifChanged: "Callers can't book closer than that many days. Waits for the phone line to be connected to it.",
+  },
+  phoneBookWindowByCategory: {
+    what: "Each category's own booking window on the phone: months or days ahead and the earliest day. Blank uses the general numbers.",
+    where: "Callers choosing a date for that category (Catalog > Item types).",
+    ifChanged: "That category's dates on the phone follow its own numbers. Waits for the phone line to be connected to it.",
   },
   signInCodeTriesPerDay: {
     what: "How many wrong sign-in codes (texted or emailed) in 24 hours lock a staff member's code sign-in for 24 hours. 20 to start. Drivers sign in by code only.",
-    where: "Staff only: the Admin sign-in screen. The Owner (or someone he allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
+    where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
   },
   keepSignedInDriver: {

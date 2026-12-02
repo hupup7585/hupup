@@ -63,3 +63,52 @@ export async function undoItemTypesAction(): Promise<TypesResult> {
   if (!r.restored.length) return { ok: false, message: "Nothing has been changed here yet." };
   return { ok: true, message: "The last change was undone." };
 }
+
+const WINDOW_KEYS = ["phoneBookAheadMonths", "phoneBookAheadDays", "phoneBookEarliestDays", "phoneBookWindowByCategory"] as const;
+
+/**
+ * Item 43 (new plan, Abraham, Dec 2, 2026): the phone booking window (general and per category). Owner only; every
+ * change is logged; blank per-category numbers use the general ones. The phone reads it once the Phone Line connects it.
+ */
+export async function saveBookingWindowAction(values: { months: string; days: string; earliest: string; byCategory: Record<string, { months?: string; days?: string; earliest?: string }> }): Promise<TypesResult> {
+  const me = await requireOwner();
+  const { cleanRule, parseWindowByCategory } = await import("@/lib/phone-booking-window");
+  const t = (v: unknown) => String(v ?? "").trim();
+  const months = t(values.months);
+  const days = t(values.days);
+  const earliest = t(values.earliest);
+  if (!/^\d{1,2}$/.test(months) || Number(months) < 1 || Number(months) > 24) return { ok: false, message: "Months ahead: a whole number from 1 to 24." };
+  if (days && (!/^\d{1,3}$/.test(days) || Number(days) < 1 || Number(days) > 730)) return { ok: false, message: "Days ahead: blank, or a whole number from 1 to 730." };
+  if (!/^\d{1,2}$/.test(earliest) || Number(earliest) > 60) return { ok: false, message: "Earliest day: a whole number of days from 0 to 60." };
+  const by: Record<string, unknown> = {};
+  for (const [id, r] of Object.entries(values.byCategory ?? {})) {
+    const raw = { months: t(r?.months), days: t(r?.days), earliest: t(r?.earliest) };
+    const c = cleanRule(raw);
+    const typed = Object.values(raw).filter(Boolean).length;
+    if (typed !== Object.keys(c).length) return { ok: false, message: "A category's numbers: months 1 to 24, days 1 to 730, earliest 0 to 60, or blank." };
+    if (Object.keys(c).length) by[id] = c;
+  }
+  const next: Record<(typeof WINDOW_KEYS)[number], string> = { phoneBookAheadMonths: months, phoneBookAheadDays: days, phoneBookEarliestDays: earliest, phoneBookWindowByCategory: JSON.stringify(parseWindowByCategory(by)) };
+  const before = (await getSettings()) as unknown as Record<string, unknown>;
+  const changed: Record<string, [string, string]> = {};
+  for (const k of WINDOW_KEYS) {
+    if (String(before[k] ?? "") === next[k]) continue;
+    await saveSetting(k, next[k] as never, me.userId ?? null, "Catalog > Item types: phone booking window");
+    changed[k] = [String(before[k] ?? ""), next[k]];
+  }
+  if (Object.keys(changed).length) await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.phone_booking_window_saved", entityType: "settings", entityId: "phoneBookWindow", after: changed });
+  const { revalidatePath } = await import("next/cache");
+  revalidatePath("/admin/catalog/types");
+  return { ok: true, message: Object.keys(changed).length ? "Saved the phone booking window." : "No changes." };
+}
+
+/** Undo the last change to the phone booking window (rule R6). */
+export async function undoBookingWindowAction(): Promise<TypesResult> {
+  const me = await requireOwner();
+  const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+  const r = await undoLastSettingsChange(WINDOW_KEYS as never, me.userId ?? null, "Catalog > Item types: phone booking window");
+  const { revalidatePath } = await import("next/cache");
+  revalidatePath("/admin/catalog/types");
+  if (!r.restored.length) return { ok: false, message: "Nothing has been changed here yet." };
+  return { ok: true, message: "The last change was undone." };
+}
