@@ -2142,6 +2142,38 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "sitePages": [
+  "app/p/[slug]/page.tsx",
+  "app/sitemap.ts",
+  "lib/site-content.ts",
+  "lib/site-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoUrl": [
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
+ "legalPrivacyText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalPrivacyDate": [
+  "lib/legal-pages.ts"
+ ],
+ "legalTermsText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalTermsDate": [
+  "lib/legal-pages.ts"
+ ],
+ "legalSmsTermsText": [
+  "lib/legal-pages.ts"
+ ],
+ "legalSmsTermsDate": [
+  "lib/legal-pages.ts"
+ ],
+ "termsLiveOn": [
+  "lib/legal-pages.ts"
+ ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

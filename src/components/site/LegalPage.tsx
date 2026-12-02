@@ -6,7 +6,7 @@ export default async function LegalPage({ title, updated, children }: { title: s
   const c = await getSiteContent();
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} />
+      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <h1 className="text-4xl font-extrabold">{title}</h1>
         <p className="mt-2 text-sm opacity-70">Last updated {updated}</p>

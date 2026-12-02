@@ -1,9 +1,9 @@
 import { seoMetadata } from "@/lib/site-seo";
 import { notFound } from "next/navigation";
 import LegalPage from "@/components/site/LegalPage";
+import LegalText from "@/components/site/LegalText";
 import { termsActive } from "@/lib/rental-terms";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
-import { publicEmail } from "@/lib/config";
 
 /** Title and description from Admin (website Phase W3, search listing), starting as today's; the rest as before. */
 export async function generateMetadata() {
@@ -13,13 +13,23 @@ export async function generateMetadata() {
 }
 export const revalidate = 3600;
 
-export default function Terms() {
+export default async function Terms() {
+  // Website plan item 69: the Owner's published text and date (Admin > Website: legal pages); none = today's page
+  const own = await (await import("@/lib/legal-pages")).legalOverride("terms");
+  const contact = await (await import("@/lib/site-content")).websiteContact(); // the website's phone and email (Admin, item 68)
   // Preview only until Abraham fills in the blanks: the live site has no /terms page yet.
-  if (!termsActive()) notFound();
+  if (!(await (await import("@/lib/legal-pages")).termsLiveNow())) notFound(); // today's rule or the Owner's switch (item 69)
   // Capitals guide rule 7 (Nov 30, 2026): these ALL-CAPS headings are part of the stored, accepted Terms versions (a
   // legal record that must match this page), so they stay until Abraham decides (decision list)
+  if (own.blocks) {
+    return (
+      <LegalPage title="TERMS AND CONDITIONS" updated={own.date ?? "November 2026"}>
+        <LegalText blocks={own.blocks} />
+      </LegalPage>
+    );
+  }
   return (
-    <LegalPage title="TERMS AND CONDITIONS" updated="November 2026">
+    <LegalPage title="TERMS AND CONDITIONS" updated={own.date ?? "November 2026"}>
       {/* Approved wording (Abraham, sections A-E), verbatim. The full business terms (sections 1-34) follow once the blanks are filled in. */}
       <p data-terms-entity className="text-xl font-bold">HUP UP ATTRACTIONS INC. (&ldquo;Hup Up Attractions&rdquo;)</p>
 
@@ -70,7 +80,7 @@ export default function Terms() {
         frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for help. See our <a className="underline" href="/sms-terms">SMS Terms</a>.
       </p>
       <h2>Contact</h2>
-      <p>Call (845) 777-7585 or email {publicEmail()}.</p>
+      <p>Call {contact.phoneDisplay} or email {contact.email}.</p>
     </LegalPage>
   );
 }

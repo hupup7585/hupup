@@ -1,5 +1,6 @@
 import { seoMetadata } from "@/lib/site-seo";
 import LegalPage from "@/components/site/LegalPage";
+import LegalText from "@/components/site/LegalText";
 import SmsTermsV3 from "./SmsTermsV3";
 import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 import { OPT_OUT_KEYWORDS, PROMO_OPENING, PROVIDER_DISCLOSURE, RECORD_RETENTION_MONTHS } from "@/lib/sms-consent-copy";
@@ -17,7 +18,16 @@ export async function generateMetadata() {
 export const revalidate = 3600;
 
 /** SMS program terms (A2P 10DLC): SMS messages only. Business and rental terms are on /terms. */
-export default function SmsTerms() {
+export default async function SmsTerms() {
+  // Website plan item 69: the Owner's published text and date (Admin > Website: legal pages); none = today's page
+  const own = await (await import("@/lib/legal-pages")).legalOverride("smsTerms");
+  if (own.blocks) {
+    return (
+      <LegalPage title="SMS Terms" updated={own.date ?? "November 2026"}>
+        <LegalText blocks={own.blocks} />
+      </LegalPage>
+    );
+  }
   // SMS Terms v3 (Abraham's final text) replaces the whole page wherever it is switched on
   if (smsTermsV2Active()) return <SmsTermsV3 />;
   const sms = smsNumberDisplay();

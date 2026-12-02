@@ -5,6 +5,8 @@ import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
+import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
+import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -687,6 +689,20 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
+   *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
+   *  effective date (empty = today's) and Terms on the live website (off, as today). */
+  siteHomeSections: HOME_SECTIONS_DEFAULT,
+  sitePages: "",
+  siteLogoUrl: "",
+  siteColors: COLORS_DEFAULT_TEXT,
+  legalPrivacyText: "",
+  legalPrivacyDate: "",
+  legalTermsText: "",
+  legalTermsDate: "",
+  legalSmsTermsText: "",
+  legalSmsTermsDate: "",
+  termsLiveOn: false,
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",

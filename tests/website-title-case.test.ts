@@ -45,12 +45,12 @@ describe("titleCase (Abraham's rule)", () => {
 
 describe("error page (Abraham, 4:22 PM ET)", () => {
   const EXACT_LINE = "Please try again in a few minutes. For reservations or any questions, please call us at (845) 777-7585. Our friendly customer service representatives will assist you with all your needs.";
-  it("the heading, his exact line with the tap-to-call number (yellow underline), and the button, on all three pages", () => {
+  it("the heading, his exact line with the tap-to-call number (yellow underline), and the button, on all three pages", async () => {
     expect(ERROR_PAGE_HEADING).toBe("We Apologize, This Page Is Temporarily Unavailable.");
     expect(ERROR_PAGE_BUTTON).toBe("Back to Homepage");
     expect(ERROR_PAGE_TEXT).toBe(`${ERROR_PAGE_HEADING} ${EXACT_LINE}`);
     const err = Object.assign(new Error("boom"), { digest: "1" });
-    for (const html of [renderToStaticMarkup(createElement(ErrorPage as never, { error: err, reset: () => {} })), renderToStaticMarkup(createElement(GlobalError as never, { error: err, reset: () => {} })), renderToStaticMarkup(createElement(NotFound))]) {
+    for (const html of [renderToStaticMarkup(createElement(ErrorPage as never, { error: err, reset: () => {} })), renderToStaticMarkup(createElement(GlobalError as never, { error: err, reset: () => {} })), renderToStaticMarkup(await NotFound())] /* not-found reads the website phone from Admin (item 68) */) {
       expect(visible(html)).toContain(`${ERROR_PAGE_HEADING} ${EXACT_LINE}`);
       expect(html).toMatch(/<a href="tel:\+18457777585"[^>]*decoration-hu-yellow[^>]*data-error-phone[^>]*>\(845\) 777-7585<\/a>/);
       expect(html).toContain(">Back to Homepage</a>");

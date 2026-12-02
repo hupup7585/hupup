@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import { isLiveSite } from "@/lib/seo";
-import { termsActive } from "@/lib/rental-terms";
 import { config } from "@/lib/config";
 
 /** Public pages, on the live site only (previews have no sitemap). */
@@ -16,5 +15,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {
     own = [];
   }
-  return ["", "/privacy", ...(termsActive() ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own].map((p) => ({ url: `${base}${p}`, changeFrequency: "monthly", priority: p ? 0.3 : 1 }));
+  return ["", "/privacy", ...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own].map((p) => ({ url: `${base}${p}`, changeFrequency: "monthly", priority: p ? 0.3 : 1 }));
 }

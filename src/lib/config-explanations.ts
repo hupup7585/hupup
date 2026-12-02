@@ -1618,6 +1618,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, in the menu at the top of every page (and the phone menu) and the footer's first column. A link to a home page section you turned off simply scrolls nowhere.",
     ifChanged: "Visitors see the new menu within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting links are today's; Undo puts back the version before.",
   },
+  siteBusinessPhone: {
+    what: "The phone number the website shows and dials when tapped (now (845) 777-7585). Write it like (845) 777-7585. This changes the website only: every website page and its Google and share details (including the Privacy and Terms contact lines and the page-not-found screen). Kept on the hotline number, with the reason: the text message terms page (it must match the texting registration), the pay page and the page after paying (the pay line), and the error screen shown when the site itself breaks (it cannot read Admin then). The phone line itself, texts and emails keep the hotline number.",
+    where: "Website visitors: the top of every page, Call to Book, Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessEmail: {
+    what: "The email address the website shows and opens when tapped (now info@hupupattractions.com). The website only (including the Privacy and Terms contact lines and the page-not-found screen): the text message terms page, the pay pages, texts, emails and invoices keep their own.",
+    where: "Website visitors: Contact Us and the footer.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteBusinessAddress: {
+    what: "A business address to show on the website, in Contact Us and in the page's business details for Google. Empty (now): no address is shown, as today.",
+    where: "Website visitors, in Contact Us on the home page, once you add one.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
+  siteContactAddressLabel: {
+    what: "The small label above the address in Contact Us (\"Address\"); shown only when an address is set. Always shown in Title Case.",
+    where: "Website visitors, in Contact Us on the home page, once an address is set.",
+    ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
+  },
   siteHeroCallButton: {
     what: "The yellow button at the top of the home page that dials the hotline (now \"Call Now to Book\").",
     where: "Website visitors, at the top of the home page.",
@@ -1682,6 +1702,51 @@ const OTHER: Record<string, Explanation> = {
     what: "The short description of the Text updates sign-up page (/text-alerts) that Google may show under the title in search results (50 to 300 characters). Natural words that say what the page offers; no keyword stuffing.",
     where: "People searching on Google and other search engines (not shown on the page itself).",
     ifChanged: "The page carries the new description within about an hour; Google updates its results when it next visits the page. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting description is today's; Undo puts back the version before.",
+  },
+  legalPrivacyText: {
+    what: "The whole Privacy Policy page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Privacy Policy page, exactly.",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalPrivacyDate: {
+    what: "The date shown at the top of the Privacy Policy page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Privacy Policy page (/privacy).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsText: {
+    what: "The whole Terms and Conditions page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's Terms and Conditions page, exactly. Customers who accept the Terms accept this text; until Payments, New booking and the phone are connected to it, they keep recording today's Terms text.",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalTermsDate: {
+    what: "The date shown at the top of the Terms and Conditions page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the Terms and Conditions page (/terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsText: {
+    what: "The whole text message terms page's text, in plain words: a line starting with ## is a heading, a blank line starts a new paragraph. Empty (now): today's text message terms page, exactly. The texting approval (A2P registration) lists this page: a change here may also need to be sent to the texting provider.",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  legalSmsTermsDate: {
+    what: "The date shown at the top of the text message terms page as Last updated, like December 2, 2026. Empty (now): today's date line (November 2026).",
+    where: "Website visitors, on the text message terms page (/sms-terms).",
+    ifChanged: "Visitors see the change within about an hour of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Every published version is kept in the history; Undo puts back the version before.",
+  },
+  termsLiveOn: {
+    what: "Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: until then they keep today's Terms setting, so turn this on together with them.",
+    where: "Website visitors: the Terms and Conditions page (/terms), the footer link and Google's list of pages.",
+    ifChanged: "The website changes within about an hour. Not customer words; every change is in the history and Undo puts back the setting before.",
+  },
+  siteLogoUrl: {
+    what: "The logo at the top of every website page. Empty (now): today's Hup Up Attractions logo. To change it: a secure link (https://) to the picture, ending in .png, .jpg, .webp or .svg. Uploading a picture here: not yet (Needs Claude to connect); a link works now.",
+    where: "Website visitors, at the top of every page, and the logo Google shows with the business.",
+    ifChanged: "Look at it on the Website preview first. The website shows the new logo within about a minute of publishing; Undo puts back the logo before.",
+  },
+  siteColors: {
+    what: "The website's four brand colors, one per line as name and code: yellow #FFD84D (buttons, the call band), sky #8CCBFF (the top of the page, Service Area), deep #123D73 (the navy words and borders), tint #EEF7FF (light section backgrounds). Now: today's colors. Locked, with the reason: a change is refused when words would be hard to read (it needs 4.5 to 1: navy words on white, the tint, sky blue and yellow; white words on navy; and the softer section labels).",
+    where: "Website visitors, on every website page (the pay page and the page after paying keep their own colors).",
+    ifChanged: "Look at the colors on the Website preview first (Abraham's rule for anything visual). The website changes within about a minute of publishing; Undo puts back the colors before.",
   },
   sitePages: {
     what: "Your own website pages, for example party tips or a holiday notice. Each page is a block; put a line with only --- between pages. The first line of a block is: name | Title | on or off | menu or no menu (for example: party-tips | Party Tips | on | menu); the lines under it are the page's text, a blank line between paragraphs. The name is the page's address (hupupattractions.com/p/name). The order of the blocks is the order in the menu. Up to 10 pages; each title must be different from every other page's (Google needs it). Now: no pages. Pictures on these pages: not yet (Needs Claude to connect a picture upload).",
