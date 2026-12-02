@@ -602,6 +602,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayTriesPerCall": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phonePayDeclinesPerDay": [
@@ -610,6 +611,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayCallsPerDay": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phonePayBlockHours": [
@@ -803,6 +805,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayDeclineHangupSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "solaListenOn": [
@@ -815,6 +818,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePaySilenceSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts",
   "lib/phonepay-watch.ts"
  ],
  "phoneOfferSecondDayOn": [
@@ -889,6 +893,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -896,6 +901,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -903,6 +909,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts"
  ],
@@ -910,16 +917,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayCustomCapCents": [
   "app/admin/(app)/phone/phonepay/actions.ts",
-  "app/admin/(app)/phone/phonepay/page.tsx"
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-safety.ts"
  ],
  "paymentTestNumbers": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts"
  ],
  "phoneCardProvider": [
