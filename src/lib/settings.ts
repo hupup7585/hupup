@@ -45,6 +45,8 @@ export const SETTING_DEFAULTS = {
   signInWays: "{}",
   /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
   statusLists: "{}",
+  /** Item 73 (Abraham, Dec 2, 2026): pronunciations for the live voice; empty = today's two (src/lib/pronunciation.ts) */
+  pronunciations: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",

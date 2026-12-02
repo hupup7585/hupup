@@ -410,6 +410,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. The Owner (or someone the Owner allowed) can lift a lock at once with Lift Sign-In Lock in Staff.",
     ifChanged: "The next wrong code counts against the new number. Locks already running stay until they end or are lifted.",
   },
+  pronunciations: {
+    what: "Words the live voice says differently from how they are written, for example Chanukah said \"Hanukkah\" and Chol Hamoed said \"Hola moed\" (today's two).",
+    where: "Callers: the live voice on the phone line, once Claude connects the list. Set in Phone, Pronunciation.",
+    ifChanged: "Once connected, the live voice says each word that is on the new way. Recordings do not change.",
+  },
   statusLists: {
     what: "The order of the order statuses, delivery stages, unit statuses and unit conditions, which are turned off, and entries added by the Owner. Statuses the system sets stay on.",
     where: "Staff only: the Orders filter, the driver's buttons on Deliveries, and Equipment units. Set in Settings, Statuses.",

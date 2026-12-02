@@ -120,6 +120,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/statuses/actions.ts",
   "lib/status-lists.ts"
  ],
+ "pronunciations": [
+  "app/admin/(app)/phone/pronunciation/PronunciationForm.tsx",
+  "app/admin/(app)/phone/pronunciation/actions.ts",
+  "lib/pronunciation.ts"
+ ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
   "lib/deposit-rules.ts",
