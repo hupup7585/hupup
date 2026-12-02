@@ -1195,6 +1195,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Every Mutze Shabbos delivery time: the phone, New booking, the order page, the delivery list and texts.",
     ifChanged: "New Mutze Shabbos bookings show the new delivery time. Bookings already made keep theirs.",
   },
+  joinInviteText: {
+    what: "The one-time text that invites a number to reply JOIN for special offers and new rentals. Approved wording (Abraham, Dec 1, 2026): \"Hup Up Attractions: You will receive text notifications and updates about your order. To also receive our special offers and new rentals, reply JOIN.\"",
+    where: "The JOIN invite text, sent once to a number that gets order texts. It joins promos only after its owner replies JOIN (texting consent). JOIN number: (845) 415-7585.",
+    ifChanged: "The next invite uses the new words. Invites already sent stay as they were.",
+  },
   mutzeNightCutoff: {
     what: "In the summer the Mutze Shabbos delivery time can be after midnight (about June 19 to July 3, 2027, for example 12:15 AM). A delivery time from midnight until this time belongs to the Mutze Shabbos of the Saturday before. 6:00 AM to start.",
     where: "Every staff screen: the Calendar, Bookings by Date, the order page and the Deliveries screen show it under that Saturday as \"Mutze Shabbos, 12:15 AM\", not as Sunday; until this time on a Sunday night the Deliveries screen still opens on the Saturday.",
@@ -1223,7 +1228,7 @@ const OTHER: Record<string, Explanation> = {
   sensitiveSwitchGuard: {
     what: "When on, turning on call recording, the paid Google voice, phone card payments or Stripe asks for a fresh code sent to the Owner's own phone and typed words, so none of them can be turned on by a stray click or on a device left signed in.",
     where: "Owner only: the Phone settings, Hotline prompts slots and phone card payment pages, at the moment one of those is turned on. Turning them off is never blocked.",
-    ifChanged: "On: those four need the code and the typed words to turn on. Off: they turn on with their own checks only, as before.",
+    ifChanged: "Locked on (Abraham, Dec 1, 2026): those switches always need the code and the typed words to turn on. It cannot be switched off.",
   },
   callRecording: {
     what: "Records calls. Every caller would hear the recording notice first.",

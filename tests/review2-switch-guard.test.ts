@@ -27,9 +27,9 @@ async function guard(on: boolean) {
 describe("sensitive switch safety check", () => {
   beforeEach(() => { sent.length = 0; });
 
-  it("with the safety check off (the default), nothing changes", async () => {
+  it("the safety check is locked on (Q62, Dec 1, 2026): saving it off changes nothing", async () => {
     await guard(false);
-    expect(await sensitiveRefusal(1, "callRecording", true, form("", ""))).toBeNull();
+    expect(await sensitiveRefusal(1, "callRecording", true, form("", ""))).not.toBeNull();
   });
 
   it("turning off is never blocked, even with the check on", async () => {
@@ -70,7 +70,7 @@ describe("sensitive switch safety check", () => {
     const pp = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
     expect(pp).toContain('"solaPhonePayOn", payOn');
     expect(pp).toContain('"stripeProvider", stripeOn');
-    expect(readFileSync("src/lib/settings.ts", "utf8")).toContain("sensitiveSwitchGuard: false");
+    expect(readFileSync("src/lib/settings.ts", "utf8")).toContain("sensitiveSwitchGuard: true"); // Q62: locked on
     expect(readFileSync("src/lib/config-explanations.ts", "utf8")).toContain("sensitiveSwitchGuard");
   });
 });

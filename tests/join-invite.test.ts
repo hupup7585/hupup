@@ -13,7 +13,7 @@ vi.mock("@/lib/twilio-client", () => ({
 }));
 
 import { db, schema } from "@/lib/db";
-import { JOIN_INVITE_DRAFT, JOIN_INVITE_ON, joinInviteText, sendJoinInvites } from "@/lib/join-invite";
+import { JOIN_INVITE_APPROVED, JOIN_INVITE_DRAFT, JOIN_INVITE_ON, joinInviteText, sendJoinInvites } from "@/lib/join-invite";
 import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
 import { promoConfirmRequestSms } from "@/lib/sms-terms-v2";
 import { PROMPTS } from "@/lib/ivr/prompts";
@@ -63,7 +63,7 @@ describe("JOIN invitation", () => {
     const r = await sendJoinInvites(NOON, true);
     expect(r.sent).toBe(1);
     expect(h.sent.map((m) => m.to)).toEqual([P.ok]);
-    expect(h.sent[0].body).toBe(`${joinInviteText()} Reply STOP to stop, or HELP for help.`); // first text to this number (Nov 27, 2026, item 5)
+    expect(h.sent[0].body).toBe(`${JOIN_INVITE_APPROVED} Reply STOP to stop, or HELP for help.`); // Q60: the approved wording saved in Admin // first text to this number (Nov 27, 2026, item 5)
     const again = await sendJoinInvites(NOON, true);
     expect(again.sent).toBe(0);
     expect(h.sent).toHaveLength(1);
