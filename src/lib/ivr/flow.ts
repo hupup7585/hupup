@@ -6602,6 +6602,11 @@ const handlers: Record<string, Handler> = {
       await db.update(schema.phonepayAttempts).set({ endedAt: new Date(), matched: false, result: NOT_CONNECTED, note: `Payment line and backup did not answer (${status})` }).where(eq(schema.phonepayAttempts.id, a));
       // Abraham, Dec 1, 2026, 12:17 PM ET: the card did not go through = back to the payment line, every time. The payment
       // line never answered, so no card was typed and this does not count as a try (the retry line, then Sola again)
+      // Q22 (Abraham, Dec 1, 2026, 11:38 PM ET): Sola's payment line is down: with the Stripe backup On, the card is taken
+      // on the keypad through Twilio Pay with the Stripe connector (the keypad lines approved Nov 13, 2026); Off, as before
+      // and the Owner is emailed
+      const viaStripe = await stripeBackupRoute(ctx, o, status);
+      if (viaStripe) return back(vr, "pay-keypad", { o });
       await track(ctx.callSid, "step", `Payment line and backup did not answer (${status}): not counted as a try; back to the payment line`, { attempt: a });
       return back(vr, "phonepay-retry", { o, n: await connectedTries(ctx.callSid, o), nc: 1 });
     }
@@ -7612,6 +7617,30 @@ export const handlerNames = () => Object.keys(handlers);
 async function cardCutoffLine(ctx: Ctx, vr: VR) {
   if (promptWaiting(ctx.prompts, "card_cutoff_soon")) return;
   if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) sp(vr, ctx, "card_cutoff_soon");
+}
+
+/**
+ * Q22: Sola PhonePay could not be reached on either number. Stripe backup On (keys saved, the failure switched on in
+ * Admin), the payment subaccount set up, the Stripe keypad tries not used up and Sola has nothing paid or going for the
+ * order: true = the Stripe keypad. Every Sola failure is logged and the Owner emailed (at most every 30 minutes).
+ */
+async function stripeBackupRoute(ctx: Ctx, o: number, status: string): Promise<boolean> {
+  const sb = await import("@/lib/stripe-backup");
+  const failure = status === "no-answer" ? "timeout" : "down";
+  const b = await sb.getBackup();
+  const { phonePayConfigured } = await import("@/lib/phone-pay");
+  const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
+  const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
+  const use =
+    b.on &&
+    sb.backupReadyFrom(b).ready &&
+    sb.switchesFor(b, failure) &&
+    phonePayConfigured() &&
+    handoffs * perHandoff < phonePayLimits(await getSettings()).triesPerCall &&
+    !(await sb.solaPaidOrPending(o));
+  await sb.solaFailed("phone", failure, { orderId: o, backupUsed: use });
+  if (use) await track(ctx.callSid, "step", `Sola's payment line did not answer (${status}): Stripe backup, card by keypad (order #${orderNumber(o)})`).catch(() => undefined);
+  return use;
 }
 
 async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promise<"pay-keypad" | "phonepay-go" | null> {

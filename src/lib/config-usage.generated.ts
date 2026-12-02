@@ -526,7 +526,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/phone-pay.ts"
+  "lib/phone-pay.ts",
+  "lib/stripe-pay-voice.ts"
  ],
  "deliveryAreas": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
