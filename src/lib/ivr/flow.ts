@@ -410,6 +410,11 @@ async function loadWhenFacts(ctx: Ctx) {
     facts.officeOpen = open;
     facts.officeClosed = !open;
   }
+  if (asked.has("switchOn")) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const keys = Object.values(e.layouts).flatMap((l) => l.flatMap((x) => (x.when === "switchOn" && x.switchKey ? [x.switchKey] : [])));
+    facts.switches = Object.fromEntries(keys.map((k) => [k, st[k] === true || st[k] === "true"]));
+  }
   WHEN.set(ctx.prompts, facts);
 }
 

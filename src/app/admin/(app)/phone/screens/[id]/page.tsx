@@ -61,6 +61,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
     own: Boolean(own),
   };
   const editorOn = Boolean(allSettings.phoneScreensEditorOn);
+  const switches = (await import("@/lib/config-registry")).configDefs().filter((d) => d.type === "bool" && d.mode === "edit");
   // New plan 3A item 6: this screen's published changes, each with Undo this change
   const { screenHistory } = await import("@/lib/screen-history");
   const history = await screenHistory(id).catch(() => []);
@@ -144,6 +145,12 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
                   <select name="when" defaultValue={l.when ?? ""} className="input ml-1 w-auto !py-1 text-sm">
                     <option value="">Every Time</option>
                     {LINE_WHENS.map((w) => <option key={w} value={w}>{WHEN_LABEL[w]}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Which Switch
+                  <select name="switchKey" defaultValue={l.switchKey ?? ""} className="input ml-1 w-auto !py-1 text-sm">
+                    <option value="">None</option>
+                    {switches.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
                   </select>
                 </label>
                 <SubmitButton className="btn-ghost !py-1 text-xs">Save</SubmitButton>

@@ -108,3 +108,18 @@ describe("When a line plays (3B item 1g)", () => {
     await set("screenEditor", {});
   });
 });
+
+describe("When a line plays: only when a switch is on (3B item 1g)", () => {
+  it("keeps the switch it names; off when that switch is off", async () => {
+    const { applyLayout, setLineWhen } = await import("@/lib/ivr/menu-editor");
+    const e = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "switchOn", "phoneExtraBalloonsOn");
+    expect(e.layouts.book_r2[0]).toMatchObject({ when: "switchOn", switchKey: "phoneExtraBalloonsOn" });
+    expect(parseEditor(e).layouts.book_r2[0].switchKey).toBe("phoneExtraBalloonsOn");
+    expect(parseEditor({ layouts: { x: [{ ref: "a", on: true, when: "switchOn" }] } }).layouts.x[0].when).toBeUndefined(); // no switch named: every time
+    const parts = defaultLayout("book_r2").map((l) => l.ref);
+    expect(applyLayout(e.layouts.book_r2, parts, { switches: { phoneExtraBalloonsOn: false } })).not.toContain(parts[0]);
+    expect(applyLayout(e.layouts.book_r2, parts, { switches: { phoneExtraBalloonsOn: true } })).toContain(parts[0]);
+    // clearing it returns the line to every time
+    expect(setLineWhen(e, { layout: "book_r2" }, 0, null).layouts.book_r2[0].when).toBeUndefined();
+  });
+});

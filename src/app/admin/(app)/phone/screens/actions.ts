@@ -165,6 +165,11 @@ export async function setLineWhenAction(fd: FormData) {
   const { LINE_WHENS, setLineWhen } = await import("@/lib/ivr/menu-editor");
   const v = String(fd.get("when") ?? "");
   const when = (LINE_WHENS as readonly string[]).includes(v) ? (v as (typeof LINE_WHENS)[number]) : null;
-  await edit(screen, o.userId, "phone.screen_line_when", (d) => setLineWhen(d, where(fd), Number(fd.get("index")), when));
+  // "Only when a switch is on": the switch must be one of the Owner's on/off settings
+  const { configDefs } = await import("@/lib/config-registry");
+  const sw = String(fd.get("switchKey") ?? "");
+  const isSwitch = configDefs().some((d) => d.key === sw && d.type === "bool");
+  if (when === "switchOn" && !isSwitch) return back(screen, `err=${encodeURIComponent("Not saved. Choose which switch.")}`);
+  await edit(screen, o.userId, "phone.screen_line_when", (d) => setLineWhen(d, where(fd), Number(fd.get("index")), when, isSwitch ? sw : undefined));
   back(screen, "ok=1");
 }
