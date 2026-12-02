@@ -58,7 +58,11 @@ export function orphanTaxZones(rates: { zone: string }[], mapZones: string[]): s
 /** The sales tax percent for an order in this delivery zone: the zone's own rate, else the business-wide rate. */
 export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown }): string {
   if (!zone || s.taxRatesByZone === undefined) return s.salesTaxPercent;
-  const hit = parseTaxRates(s.taxRatesByZone).find((r) => r.zone.toLowerCase() === zone.trim().toLowerCase());
+  // payments audit: with no delivery map, orders carry the plain codes; they use the built-in zones' rates
+  const rates = parseTaxRates(s.taxRatesByZone);
+  const find = (z: string) => rates.find((r) => r.zone.toLowerCase() === z.trim().toLowerCase());
+  const alias = ({ kj: "Kiryas Joel", area: "Nearby towns" } as Record<string, string>)[zone.trim()];
+  const hit = find(zone) ?? (alias ? find(alias) : undefined);
   return hit ? hit.percent : s.salesTaxPercent;
 }
 

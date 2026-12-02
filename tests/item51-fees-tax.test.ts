@@ -79,3 +79,13 @@ describe("payments audit: zone tax rates for the built-in zones, and rates whose
     expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("data-zone-tax-orphan");
   });
 });
+
+describe("payments audit: plain zone codes use the built-in zones' rates", () => {
+  it("kj and area (no delivery map) follow Kiryas Joel and Nearby towns", async () => {
+    const { taxPercentFor } = await import("@/lib/fees-tax");
+    const s = { salesTaxPercent: "8.125", taxRatesByZone: JSON.stringify([{ zone: "Kiryas Joel", percent: "7" }, { zone: "Nearby towns", percent: "7.5" }]) };
+    expect(taxPercentFor("kj", s)).toBe("7");
+    expect(taxPercentFor("area", s)).toBe("7.5");
+    expect(taxPercentFor("kj", { salesTaxPercent: "8.125", taxRatesByZone: "" })).toBe("8.125");
+  });
+});

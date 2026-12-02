@@ -352,6 +352,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryZoneList": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
   "lib/delivery-areas.ts",
   "lib/delivery-zone-list.ts"
  ],
