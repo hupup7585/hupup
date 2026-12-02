@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
  * Decision 14 (Nov 30, 2026, 10:47 PM ET, final), the payment side: a customer opened the Sola card page before the
@@ -29,6 +29,8 @@ import { latestAttentionReason } from "@/lib/status-history";
 import { bookingLock, erevCandleLighting } from "@/lib/jewish-calendar";
 import { holdForCardPage } from "@/lib/late-payment";
 import { sendScheduledEmails } from "@/lib/inbox";
+import { oldClosingTimes } from "./helpers/old-closing-times";
+beforeAll(oldClosingTimes);
 
 afterEach(() => vi.useRealTimers());
 const etString = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(",", "");

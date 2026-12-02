@@ -266,7 +266,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "closingLinkZman": [
-  "lib/closing-line.ts"
+  "lib/closing-line.ts",
+  "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
@@ -671,10 +672,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCutoffMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/paid-after-cutoff.ts",
-  "lib/payments-closed.ts",
-  "lib/sms.ts",
-  "lib/stripe-pay-voice.ts"
+  "lib/payments-closed.ts"
  ],
  "shabbesSaveMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
