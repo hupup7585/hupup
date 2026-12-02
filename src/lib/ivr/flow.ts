@@ -1727,7 +1727,8 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   if (!from) return [];
   // 9C item 28: the calls counted (default: the last call, as before); each is checked on its own
   const left: number[] = [];
-  for (const last of await welcomeBackCalls(ctx, from)) {
+  const callOf = new Map<number, number>(); // order id -> which earlier call (0 = the last)
+  for (const [ci, last] of (await welcomeBackCalls(ctx, from)).entries()) {
     const ids = (last.data?.cartLeft ?? []).filter((n) => Number.isInteger(n));
     if (!ids.length) continue;
     // that call placed an order (paid or waiting for payment): no welcome back
@@ -1737,11 +1738,12 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
     // Q18 (Abraham, Dec 1, 2026, 10:58 PM ET): a payment link held over Shabbos that then expired: no welcome back for it
     const shabbosLink = await db.execute(sql`SELECT 1 FROM audit_log a JOIN orders o ON a.entity_id = o.id::text WHERE a.action = 'pay.link_refused_shabbes' AND a.entity_type = 'order' AND o.call_sid = ${last.callSid} LIMIT 1`);
     if (shabbosLink.rows.length) continue;
+    for (const id of ids) if (!callOf.has(id)) callOf.set(id, ci);
     left.push(...ids);
   }
   if (!left.length) return [];
   const rows = await db
-    .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents })
+    .select({ productId: orderItems.productId, qty: orderItems.qty, date: orders.eventDate, pickup: orders.pickupDate, span: orders.spanDays, name: products.name, paid: orders.paidCents, orderId: orders.id })
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .innerJoin(products, eq(products.id, orderItems.productId))
@@ -1756,11 +1758,18 @@ async function unfinishedCart(ctx: Ctx): Promise<{ productId: number; name: stri
   // at night, so its cart comes back like any open day (it was always left out)
   const { phoneMutzeSaturday } = await import("@/lib/mutze-price");
   const bookable = (d: string) => checkEventDate(d, cal).ok || phoneMutzeSaturday(d, cal as never, (iso) => dayInfo(iso, cal).closed);
-  const seen = new Set<string>(); // 9C item 28: the same item for the same date from two earlier calls is offered once
+  // 9C item 28: the same item for the same date left on two different earlier calls is offered once (the newer call's);
+  // several of it left on one call stay as they are
+  const firstCall = new Map<string, number>();
+  for (const r of rows) {
+    const k = `${r.productId}:${r.date}`;
+    const c = callOf.get(r.orderId) ?? 0;
+    if (!firstCall.has(k) || c < firstCall.get(k)!) firstCall.set(k, c);
+  }
   return rows
     .filter((r) => !r.paid && r.date >= today && bookable(r.date) && sameDayOpen(r.date, calendarNow(), cal as never))
-    .filter((r) => (seen.has(`${r.productId}:${r.date}`) ? false : (seen.add(`${r.productId}:${r.date}`), true)))
-    .map(({ paid: _p, ...r }) => r)
+    .filter((r) => (callOf.get(r.orderId) ?? 0) === firstCall.get(`${r.productId}:${r.date}`))
+    .map(({ paid: _p, orderId: _o, ...r }) => r)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

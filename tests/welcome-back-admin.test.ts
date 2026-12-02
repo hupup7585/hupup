@@ -98,6 +98,12 @@ describe("9C item 28: welcome back", () => {
     const next = await callFrom("+18455550404");
     expect(redirect(await next.step("book"))).toBe("resume");
     expect(said(await next.step("resume")).join(" ")).toMatch(/^Welcome back!/);
+    // the same item and date left on two earlier calls: offered once
+    await leftCart("+18455550406");
+    await leftCart("+18455550406");
+    const twice = await callFrom("+18455550406");
+    expect(redirect(await twice.step("book"))).toBe("resume");
+    expect(said(await twice.step("resume")).join(" ").match(/paddle boat/gi)?.length).toBe(1);
     await expect(save({})).rejects.toThrow(/Saved/);
   });
   it("days back: a call older than the limit is not offered", async () => {
