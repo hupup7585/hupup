@@ -141,6 +141,11 @@ function ringFamily(k: string): Record<string, Explanation> {
 }
 
 const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "5", "6", "8"].map(ringFamily), {
+  phoneBalloonList: {
+    what: "The order of the 12 recorded jumping balloons on the phone list and which of them are read. Each balloon keeps its own name and item number; its key follows its place in the order. Blank means the list as recorded (Soft Hop is 1 and so on to Bounce Blast 12).",
+    where: "Callers on the jumping balloons list (bookings).",
+    ifChanged: "Callers hear the balloons in the new order and press the new keys; a balloon that is off is not read.",
+  },
   ringExtraLines: {
     what: "Extensions the Owner added on Phone settings, one per line as number | name. They need Claude to connect them (their ring list, the key callers press and their voicemail box) before they ring.",
     where: "Phone settings > Add an Extension. Not used on calls yet.",

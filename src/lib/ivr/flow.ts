@@ -6,7 +6,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
-import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
+import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonForKey, balloonMenu, type BalloonMenuEntry, balloonSizes, balloonKeyWords, digitWords, extraBalloons } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
@@ -470,6 +470,9 @@ function keypadOnly(ctx: Ctx, f: "name" | "email") {
 const TIMING = new WeakMap<object, Record<TimerKey, number>>();
 /** New plan 9C item 20: this request's voicemail box choices (Admin > Phone > Voicemail Boxes). */
 const VM_RULES = new WeakMap<object, VmBoxRules>();
+/** 9C item 22: the jumping balloons in the Owner's order (Phone settings); default box 153 as recorded */
+const BALLOONS = new WeakMap<object, BalloonMenuEntry[]>();
+const balloonsOf = (vr: object) => BALLOONS.get(vr) ?? [...BALLOON_MENU];
 /** New plan 9A item 10: the staff voicemail access code for this request (Admin, star 7 4). */
 const ACCESS_CODE = new WeakMap<object, string>();
 const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.prompts) ?? "*74";
@@ -4209,8 +4212,9 @@ const handlers: Record<string, Handler> = {
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
     await playMenu(g, ctx, "balloons", (g) => {
-      for (const b of BALLOON_MENU) {
-        if (!items.some((p) => balloonEntry(p.name)?.key === b.key)) continue; // not active in Admin: not read
+      const menu = balloonsOf(vr); // 9C item 22: the Owner's order; a balloon switched off there is not read
+      for (const b of menu) {
+        if (!items.some((p) => balloonEntry(p.name)?.number === b.number)) continue; // not active in Admin: not read
         // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
         sp(g, ctx, `balloon_name_${b.number}` as PromptKey);
         sp(g, ctx, `balloon_num_${b.number}` as PromptKey);
@@ -4259,7 +4263,7 @@ const handlers: Record<string, Handler> = {
     const c = Number(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx));
+    const p = balloonForKey(k, await listItems(c, f ?? null), balloonExtrasOn(ctx), balloonsOf(vr));
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
@@ -7999,6 +8003,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
+  BALLOONS.set(vr, balloonMenu(allSettings as Record<string, unknown>));
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

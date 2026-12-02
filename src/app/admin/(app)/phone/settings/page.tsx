@@ -16,15 +16,19 @@ import { RING_KEYS, afterHoursWindow, extensionNumber, lineLabel, parseExtraLine
 import { toE164 } from "@/lib/phone";
 import { phonePayStatus } from "@/lib/phone-pay";
 import { saveAfterPayAction } from "./after-pay-actions";
+import { saveBalloonListAction, undoBalloonListAction } from "./balloon-actions";
+import { BALLOON_MENU, balloonMenu, parseBalloonList } from "@/lib/ivr/balloon-menu";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Phone settings · Hup Up Attractions", robots: { index: false } };
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
-export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string }> }) {
+export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string }> }) {
   await requireOwner();
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
+  const balloonMsg = trustedMsg((await searchParams)?.bm, (await searchParams)?.bms);
   const base = config.baseUrl();
   const settings = await getSettings();
   return (
@@ -103,6 +107,42 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           </div>
         </div>
       </section>
+      {/* New plan 9C item 22 (Abraham, Dec 2, 2026): the recorded jumping balloons, their order on the phone and which are read */}
+      {(() => {
+        const list = parseBalloonList(settings.phoneBalloonList);
+        const menu = balloonMenu(settings as Record<string, unknown>);
+        const place = (n: string) => [...list.order, ...BALLOON_MENU.map((b) => b.number).filter((x) => !list.order.includes(x))].indexOf(n) + 1;
+        const rows = [...BALLOON_MENU].sort((a, b) => place(a.number) - place(b.number));
+        return (
+          <section className="card mb-6 p-5" id="balloons" data-balloon-list>
+            <h2 className="mb-1 text-lg font-extrabold">Jumping Balloons on the Phone</h2>
+            <p className="mb-3 text-sm text-muted">
+              The order of the 12 recorded balloons on the phone list and which of them are read. Each balloon keeps its own recorded name and item number; its key
+              is its place in the order. A balloon that is off is not read and its key does nothing. Default: the list as recorded (Soft Hop is key 1). Balloons added
+              in Catalog come after these (keys 13 and on). A balloon switched off in Catalog is not read either.
+            </p>
+            {balloonMsg && <p role="status" className="mb-3 rounded-lg bg-mint/15 p-2 text-sm font-semibold text-[#13895C]">{balloonMsg}</p>}
+            <form action={saveBalloonListAction} className="grid gap-2 text-sm">
+              {rows.map((b) => (
+                <div key={b.number} className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2">
+                    <span className="font-semibold">Place</span>
+                    <input name={`pos-${b.number}`} type="number" min={1} max={BALLOON_MENU.length} defaultValue={place(b.number)} className="input w-20" aria-label={`Place of ${b.name}`} />
+                  </label>
+                  <Segmented name={`on-${b.number}`} defaultOn={!list.off.includes(b.number)} ariaLabel={`${b.name} on the phone`} />
+                  <span>
+                    {b.name} (item {b.number}){menu.find((m) => m.number === b.number) ? `: key ${menu.find((m) => m.number === b.number)!.key}` : ": off"}
+                  </span>
+                </div>
+              ))}
+              <button className="btn-dark w-fit">Save Balloon List</button>
+            </form>
+            <form action={undoBalloonListAction} className="mt-2">
+              <ConfirmSubmit message="Undo the last change to the balloon list?" className="btn-ghost px-3 py-1 text-sm">Undo Last Change</ConfirmSubmit>
+            </form>
+          </section>
+        );
+      })()}
       <section className="card mb-6 p-5" id="texting">
         <h2 className="mb-3 text-lg font-extrabold">Customer Texts</h2>
         <TextingForm everyone={!settings.smsTestOnly} testNumbers={String(settings.smsTestNumbers ?? "").split(/[\n,;]+/).filter(Boolean).map((n) => formatPhone(n)).join("\n")} forwardOn={Boolean(settings.smsForwardEnabled)} forwardPhone={settings.smsForwardPhone ? formatPhone(settings.smsForwardPhone) : ""} />

@@ -1227,6 +1227,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts"
  ],
+ "phoneBalloonList": [
+  "app/admin/(app)/phone/settings/balloon-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/ivr/balloon-menu.ts"
+ ],
  "ringName0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
