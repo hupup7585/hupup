@@ -3,6 +3,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "smsForwardEnabled": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
+  "lib/message-triggers.ts",
   "lib/sms-inbound.ts"
  ],
  "voicemailMms": [
@@ -13,6 +14,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "missedCallAlerts": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
  "keepSignedInOwner": [
@@ -44,6 +46,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "incomingTextEmail": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
  "smsForwardPhone": [
@@ -333,6 +336,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "smsCatalogRepeatDays": [
   "lib/sms-auto-replies.ts"
+ ],
+ "messageTemplates": [
+  "lib/message-templates.ts"
+ ],
+ "messageTriggers": [
+  "lib/message-triggers.ts"
  ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
@@ -1309,6 +1318,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/page.tsx",
   "lib/catalog-request.ts",
   "lib/feature-switches.ts",
+  "lib/message-triggers.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogSendsPerAddressPerDay": [

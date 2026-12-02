@@ -237,7 +237,12 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     phone,
     email: full.customer?.email,
     subject: `${BUSINESS_NAME} order #${orderNumber(orderId)} payment link`,
-    body: `${BUSINESS_NAME} order #${orderNumber(orderId)} for ${messageDate(full.order.eventDate)}: $${(dueAll / 100).toFixed(2)} due. Pay securely here: ${link}`,
+    // New plan item 33 (Dec 2, 2026): the Owner's words (Settings > Wording, Payment link texts), today's words to start
+    body: await (async () => {
+      const { loadWords, word } = await import("@/lib/customer-words");
+      await loadWords();
+      return word("paylinktext.orderPage", { number: orderNumber(orderId), date: messageDate(full.order.eventDate), amount: (dueAll / 100).toFixed(2), link });
+    })(),
     orderId,
     customerId: full.customer?.id,
     userId: session.userId ?? null,
