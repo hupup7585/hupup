@@ -131,8 +131,8 @@ export function closestStreet(heard: string, list: readonly string[]): string | 
 }
 
 /** Keypad: the streets that start with the first four letters typed (spaces and short words ignored). */
-export function streetsByPrefix(typed: string, list: readonly string[]): string[] {
-  const p = letters(typed).slice(0, 4);
+export function streetsByPrefix(typed: string, list: readonly string[], count = 4): string[] {
+  const p = letters(typed).slice(0, count); // Hotline item 26: how many letters are compared (Phone settings, default 4)
   if (!p) return [];
   return list.filter((s) => letters(s).startsWith(p));
 }
@@ -141,4 +141,17 @@ export function streetsByPrefix(typed: string, list: readonly string[]): string[
 export function exactStreet(typed: string, list: readonly string[]): string | null {
   const t = letters(typed);
   return list.find((s) => letters(s) === t || core(s) === t) ?? null;
+}
+
+/**
+ * New plan 9C item 26 (Abraham, Dec 2, 2026): how many letters the keypad street search compares. The Owner's number
+ * (Phone settings, 2 to 8, default 4), except when the intro line plays and says a number ("the first four letters"):
+ * then the number the caller heard, so the words and the search always agree.
+ */
+const COUNT_WORDS = ["", "", "two", "three", "four", "five", "six", "seven", "eight"];
+export function streetLetterCount(setting: unknown, heardIntro: string | null): number {
+  const said = heardIntro?.toLowerCase().match(/first (two|three|four|five|six|seven|eight|\d) letters/)?.[1];
+  if (said) return /\d/.test(said) ? Number(said) : COUNT_WORDS.indexOf(said);
+  const n = Number(setting);
+  return Number.isInteger(n) && n >= 2 && n <= 8 ? n : 4;
 }

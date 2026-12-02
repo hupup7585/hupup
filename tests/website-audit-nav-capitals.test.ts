@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { checkNav, NAV_DEFAULT, NAV_DEFAULT_TEXT } from "@/lib/site-nav";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooterView from "@/components/site/SiteFooterView";
+
+/*
+ * Website deep audit (Dec 2, 2026): menu link names typed in Admin show in Title Case (the capitals style guide:
+ * only the capitals change, never the words), and the same address twice is refused in plain words.
+ */
+describe("menu links: capitals and repeats", () => {
+  it("today's menu is unchanged and still passes the check", () => {
+    expect(checkNav(NAV_DEFAULT_TEXT)).toBeNull();
+    const html = renderToStaticMarkup(createElement(SiteHeader, { logoUrl: null, phoneDisplay: "(845) 777-7585", phoneE164: "+18457777585" }));
+    for (const [label] of NAV_DEFAULT) expect(html).toContain(`>${label}<`);
+  });
+
+  it("a name typed in small letters shows in Title Case in the header and footer", () => {
+    const nav = [["our party tips", "/p/tips"]] as const;
+    const head = renderToStaticMarkup(createElement(SiteHeader, { logoUrl: null, phoneDisplay: "(845) 777-7585", phoneE164: "+18457777585", nav }));
+    expect(head).toContain(">Our Party Tips<");
+    const c = { logoUrl: null, categories: [], phoneDisplay: "(845) 777-7585", phoneE164: "+18457777585", email: "x@example.com" };
+    const foot = renderToStaticMarkup(createElement(SiteFooterView, { c: c as never, termsLink: false, nav }));
+    expect(foot).toContain(">Our Party Tips<");
+  });
+
+  it("the same address twice is refused", () => {
+    expect(checkNav("Home | /#top\nStart | /#top")).toMatch(/used twice/);
+  });
+});
+
+describe("the sitemap refreshes with Admin", () => {
+  it("is rebuilt at least hourly (Owner pages and the Terms switch)", async () => {
+    expect((await import("@/app/sitemap")).revalidate).toBe(3600);
+  });
+});

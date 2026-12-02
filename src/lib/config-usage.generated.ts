@@ -352,6 +352,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryZoneList": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
   "lib/delivery-areas.ts",
   "lib/delivery-zone-list.ts"
  ],
@@ -1956,6 +1957,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/street-actions.ts",
   "lib/zip-menu.ts"
  ],
+ "phoneStarNowHouseUnit": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/street-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneStreetLetters": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/street-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneQtyAsk": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/qty-actions.ts",
+  "lib/qty-ask.ts"
+ ],
+ "phoneCatsMore": [
+  "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/settings/qty-actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "callRecording": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
@@ -2178,6 +2199,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "sitePages": [
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",
+  "lib/config-versions.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/website-preview.ts"

@@ -1,8 +1,8 @@
 /**
  * Item 65 (new plan, Abraham, Dec 2, 2026): the business's phone numbers, each from a field in Admin, and a list of
  * shared numbers the Owner can add to and remove from. Blank = today's number.
- *  - infoAlertPhone: where info@ email alerts are texted, and the only number whose "MORE" text gets an email back.
- *    Used now (src/lib/inbox.ts).
+ *  - infoAlertPhone: the old info@ texts number. It moved to Owner Alerts (item 37, src/lib/owner-alert-routes.ts),
+ *    and nothing reads this one now.
  *  - callbackCallerId: the number customers see when called back from the voicemail menu. The phone reads it once
  *    Claude connects it (CALLBACK_ID_CONNECTED); the call-back itself is off until Abraham approves it.
  *  - hotline: the number printed on the website, texts and emails. Kept here; changing where customers see it waits
@@ -47,12 +47,3 @@ export function parseSharedNumbers(raw: unknown): SharedNumber[] {
   return out;
 }
 
-/** The info@ alert phone from Admin (today's number when blank or unreadable). */
-export async function infoAlertPhone(): Promise<string> {
-  try {
-    const { getSettings } = await import("@/lib/settings");
-    return businessNumber((await getSettings()) as unknown as Record<string, unknown>, "infoAlertPhone");
-  } catch {
-    return BUSINESS_NUMBER_DEFAULTS.infoAlertPhone;
-  }
-}

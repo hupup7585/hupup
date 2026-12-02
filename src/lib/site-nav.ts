@@ -42,6 +42,7 @@ export function checkNav(v: string): string | null {
     if (!l.href) return `"${l.raw}": write the name, then | and the address (for example: Our Rentals | /#rentals).`;
     if (!l.label) return `"${l.raw}": the link needs a name before the |.`;
     if (l.label.length > 24) return `"${l.label}": keep each name to 24 characters or fewer.`;
+    if (ls.filter((x) => x.href === l.href).length > 1) return `"${l.href}" is used twice: each link needs its own address.`;
     if (!okHref(l.href)) return `"${l.href}": use a page of this website (starting with /, for example /#hours or /privacy) or a secure link starting with https://.`;
   }
   return null;

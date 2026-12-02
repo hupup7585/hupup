@@ -29,11 +29,30 @@ export async function configHistory(key: string, limit = 10) {
 
 /** D19: a website title or description another page already uses is refused (each page its own). */
 async function refuseSeoClash(key: string, value: string) {
-  const { SEO_KEYS, seoClash } = await import("@/lib/site-seo");
+  const { SEO_KEYS, SEO_PAGES, seoClash, seoFor, seoPageOf } = await import("@/lib/site-seo");
+  // Website audit (Dec 2, 2026): the Owner's own pages (item 67) and the search listing's titles never share a title,
+  // checked against the titles as published now (not only the starting ones)
+  if (key === "sitePages") {
+    const { getSettings } = await import("@/lib/settings");
+    const s = (await getSettings()) as unknown as Record<string, unknown>;
+    const { sitePages } = await import("@/lib/site-pages");
+    const taken = new Map(Object.keys(SEO_PAGES).map((p) => [seoFor(p as never, s).title.toLowerCase(), SEO_PAGES[p as keyof typeof SEO_PAGES].name]));
+    for (const pg of sitePages(value)) {
+      const other = taken.get(`${pg.title} | Hup Up Attractions`.toLowerCase());
+      if (other) throw new ConfigError(`"${pg.title}": each page needs its own title: this is the title of the ${other}.`);
+    }
+    return;
+  }
   if (!SEO_KEYS.includes(key)) return;
   const { getSettings } = await import("@/lib/settings");
-  const clash = seoClash(key, value, (await getSettings()) as unknown as Record<string, unknown>);
+  const s = (await getSettings()) as unknown as Record<string, unknown>;
+  const clash = seoClash(key, value, s);
   if (clash) throw new ConfigError(clash);
+  if (key.endsWith("Title") && seoPageOf(key)) {
+    const { sitePages } = await import("@/lib/site-pages");
+    const own = sitePages(s.sitePages).find((pg) => `${pg.title} | Hup Up Attractions`.toLowerCase() === value.replace(/\r/g, "").trim().toLowerCase());
+    if (own) throw new ConfigError(`Each page needs its own title: this is the title of your page /p/${own.slug}.`);
+  }
 }
 
 /** Save a draft (an earlier draft of the same setting is kept as discarded). A reason is required (it is recorded). */
