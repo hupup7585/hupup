@@ -402,7 +402,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const st = await (await import("@/lib/setting-options")).settingsForOrder(o.id, "admin"); // AD-01 (and the Owner's option rules for this order)
               return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor(m.withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, st as never), items, inKj), taxable: c.taxable }));
             })()}
-            fees={((fl: import("@/lib/fees-tax").AddedFee[], auto: string) => [...fl.filter((f) => f.on && f.when === "manual"), ...(auto === "off" ? fl.filter((f) => f.on && f.when !== "manual") : [])])((await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees), String((await getSettings()).addedFeesAutomatic)).map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
+            fees={((fl: import("@/lib/fees-tax").AddedFee[], auto: string) => [...fl.filter((f) => f.on && f.when === "manual"), ...(auto === "off" ? fl.filter((f) => f.on && f.when !== "manual") : [])])((await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees), String((await getSettings()).addedFeesAutomatic)).map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed })).concat(await (async () => { const w = await (await import("@/lib/rule-types/damage-waiver")).waiverOfferFor(o.id); return w ? [w] : []; })())}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}

@@ -34,7 +34,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   if (!f) notFound();
   const { s, cat } = f;
   const c = await getSiteContent();
-  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
+  // Main proof 3 (extraCategoriesOn, Off = today): an item also listed under its extra categories (src/lib/extra-categories.ts)
+  const { listedUnder } = await import("@/lib/extra-categories");
+  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name) || listedUnder(s as unknown as Record<string, unknown>, { id: i.id, name: i.name }, cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
   return (
     <div className="font-display text-hu-deep">

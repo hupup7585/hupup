@@ -201,8 +201,12 @@ export async function createBookingAction(input: {
     const noReadBack = (await import("@/lib/read-back")).readBackRefusal(((await getSettings()) as unknown as Record<string, unknown>).posReadBackOn, input.readBackConfirmed);
     if (noReadBack) return { ok: false, message: noReadBack };
     // New plan WF-6-8: the Owner's minimum order (switch, Off = as today)
-    const { minOrderProblem, rentalsCents } = await import("@/lib/order-thresholds");
-    const under = minOrderProblem((await getSettings()) as unknown as Record<string, unknown>, await rentalsCents(items));
+    const { minOrderProblem, rentalsCents, minOrderOnTotal } = await import("@/lib/order-thresholds");
+    const stMin = (await getSettings()) as unknown as Record<string, unknown>;
+    // Main proof 3: the minimum for the event's town or ZIP (minOrderByArea) and, with minOrderMeasure "total", the
+    // booking's total (Off / empty = today: the rentals against one minimum)
+    const totalCents = minOrderOnTotal(stMin) ? ((await quoteCore({ date: input.date, items: input.items, phone: input.phone, address: input.address, thuSun: Boolean((input as { thuSun?: boolean }).thuSun), taxExempt: Boolean((input as { taxExempt?: boolean }).taxExempt) }).catch(() => null))?.totalCents ?? null) : null;
+    const under = minOrderProblem(stMin, await rentalsCents(items), { address: input.address, totalCents });
     if (under) return { ok: false, message: under };
   }
   const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
@@ -456,6 +460,14 @@ export async function createBookingAction(input: {
       const sent = await sendFormIfNeeded(r.orderId, session.userId ?? null);
       message += ` Tax exempt: ${CERTIFICATE_MISSING.toLowerCase()} (no delivery until it is attached).${sent?.ok ? ` ${sent.message}` : sent ? ` Form not sent: ${sent.message}` : ""}`;
     }
+  }
+  // Main proof 3 (packageExtrasOn, Off = nothing): staff reminders for a package's optional add-ons and its service
+  {
+    const ids = items.map((i) => i.productId);
+    const { inArray } = await import("drizzle-orm");
+    const names = ids.length ? (await db.select({ name: schema.products.name }).from(schema.products).where(inArray(schema.products.id, ids))).map((p) => p.name) : [];
+    const tips = (await import("@/lib/package-options")).packageReminders((await getSettings()) as unknown as Record<string, unknown>, names);
+    if (tips.length) message += ` Reminder: ${tips.join(" ")}`;
   }
   return { ok: true, message, orderId: r.orderId, ...(cardUrl ? { cardUrl, cardCents } : {}) };
 }

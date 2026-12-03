@@ -38,14 +38,68 @@ export function waiverLine(s: WaiverSettings, itemsCents: number): { name: strin
 
 type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] }> };
 
+const WAIVER_KEYS = ["damageWaiverOn", "damageWaiverPercent", "damageWaiverLineName", "damageWaiverTaxed", "damageWaiverOptional", "damageWaiverExcludedItems", "waiverRefundByDiscountOn"];
+
+async function waiverSettings(tx: Exec): Promise<WaiverSettings> {
+  const rows = (await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN (${sql.join(WAIVER_KEYS.map((k) => sql`${k}`), sql`, `)})`)).rows as { key: string; value: unknown }[];
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+
+/** Main proof 3 (checklist A159): the items the Owner left out of the waiver, one a line (Catalog name or # and number). */
+export function waiverExcluded(raw: unknown): string[] {
+  return String(raw ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim().toLowerCase()).filter(Boolean);
+}
+
+/**
+ * The item prices the waiver counts: the item lines only (never delivery or services: checklist A160), less the items
+ * the Owner left out (damageWaiverExcludedItems, empty = none, as today).
+ */
+export async function waiverItemsCents(tx: Exec, orderId: number, s: WaiverSettings): Promise<number> {
+  const ex = waiverExcluded(s.damageWaiverExcludedItems);
+  const rows = (await tx.execute(sql`SELECT oi.product_id, p.name, oi.qty * oi.unit_price_cents AS c FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`)).rows as { product_id: number; name: string; c: number | string }[];
+  return rows.filter((r) => !ex.includes(String(r.name).trim().toLowerCase()) && !ex.includes(`#${r.product_id}`)).reduce((n, r) => n + Number(r.c), 0);
+}
+
+export const WAIVER_FEE_ID = "damage-waiver";
+
+/** Main proof 3 (A158): with the waiver optional, the line staff can add on the order page (null = not offered). */
+export async function waiverOfferFor(orderId: number, exec?: Exec): Promise<{ id: string; name: string; amountCents: number; taxed: boolean } | null> {
+  const tx = exec ?? ((await import("@/lib/db")).db as unknown as Exec);
+  const s = await waiverSettings(tx);
+  if (!on(s.damageWaiverOn) || !on(s.damageWaiverOptional)) return null;
+  const line = waiverLine(s, await waiverItemsCents(tx, orderId, s));
+  return line ? { id: WAIVER_FEE_ID, name: line.name, amountCents: line.amountCents, taxed: line.taxable } : null;
+}
+
+/**
+ * Main proof 3 (checklist A108; switch waiverRefundByDiscountOn, Off = refused): gives the damage waiver back by adding a
+ * discount of the same amount through the usual Add Discount step (its log, history and $0 floor). Nothing is refunded
+ * or charged: on a paid order it leaves a credit owed, and any refund stays the Owner's own step, as today.
+ */
+export async function waiverBackByDiscount(orderId: number, userId: number | null, reason: string): Promise<{ ok: true; cents: number } | { ok: false; message: string }> {
+  const { db } = await import("@/lib/db");
+  const s = await waiverSettings(db as unknown as Exec);
+  if (!on(s.waiverRefundByDiscountOn)) return { ok: false, message: "Giving the damage waiver back as a discount is off. The Owner turns it on in Settings." };
+  const name = String(s.damageWaiverLineName ?? "").replace(/\s+/g, " ").trim();
+  if (!name) return { ok: false, message: "There is no damage waiver line name, so no waiver is on any order." };
+  const rows = (await db.execute(sql`SELECT amount_cents FROM order_services WHERE order_id = ${orderId} AND lower(name) = lower(${name}) AND amount_cents > 0`)).rows as { amount_cents: number }[];
+  const cents = rows.reduce((n, r) => n + Number(r.amount_cents), 0);
+  if (!cents) return { ok: false, message: "This order has no damage waiver line." };
+  const { addDiscount } = await import("@/lib/order-discounts");
+  const r = await addDiscount(orderId, { type: "amount", value: (cents / 100).toFixed(2), reason: reason.trim() || name }, userId);
+  return { ok: true, cents: r.cents };
+}
+
 /** Adds the waiver line to a new booking inside its own transaction; returns the amount added (0 = none, as today). */
 export async function addWaiverInTx(tx: Exec, orderId: number): Promise<number> {
-  const rows = (await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('damageWaiverOn', 'damageWaiverPercent', 'damageWaiverLineName', 'damageWaiverTaxed')`)).rows as { key: string; value: unknown }[];
-  const s: WaiverSettings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const s = await waiverSettings(tx);
   if (!on(s.damageWaiverOn)) return 0;
+  // Main proof 3 (damageWaiverOptional, Off = today): the customer chooses, so it is not added by itself; staff add it
+  // from the order page's Add Service list (Added Fees) when the customer says yes (checklist A158)
+  if (on(s.damageWaiverOptional)) return 0;
   // the item prices with the customer now on the order (a customer price list counts), only while the waiver is on
   await (await import("@/lib/orders")).recalcSubtotal(tx as never, orderId);
-  const items = Number(((await tx.execute(sql`SELECT COALESCE(SUM(qty * unit_price_cents), 0) AS c FROM order_items WHERE order_id = ${orderId}`)).rows[0] as { c: number | string }).c);
+  const items = await waiverItemsCents(tx, orderId, s);
   const line = waiverLine(s, items);
   if (!line) return 0;
   await tx.execute(sql`INSERT INTO order_services (order_id, name, amount_cents, taxable) VALUES (${orderId}, ${line.name}, ${line.amountCents}, ${line.taxable})`);

@@ -252,6 +252,23 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu." },
     operator: { label: "Ring the Operator", note: "Rings key 0's ring list." },
   },
+  // Main proof 3 (Dec 3, 2026)
+  minOrderMeasure: {
+    rentals: { label: "The Rentals", note: "The item prices are measured (today)." },
+    total: { label: "The Whole Total", note: "With delivery and sales tax." },
+  },
+  deliveryRuleOrder: {
+    written: { label: "As Written", note: "The first rule that fits wins (today)." },
+    "zip-distance-state-mile": { label: "ZIP, Distance, State, Mile Rate", note: "The checklist's order." },
+  },
+  taxBasis: {
+    destination: { label: "Event Address", note: "The zone or county rate of the event (today)." },
+    origin: { label: "Business Address", note: "The main sales tax rate on every booking." },
+  },
+  priceTaxDisplay: {
+    added: { label: "Tax Added", note: "Prices before tax, the tax on its own line (today)." },
+    included: { label: "Tax Included", note: "Staff price checks show the price with the tax in it." },
+  },
   taxRounding: {
     perDay: { label: "Each Day Rounded", note: "Tax is rounded for each day (today)." },
     perBooking: { label: "Rounded Once per Booking", note: "Rounded once; the last day takes the cent." },

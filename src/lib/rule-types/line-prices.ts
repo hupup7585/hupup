@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { toE164 } from "@/lib/phone";
+import { rateRulesOn, rateRuleTargets, type RateContext } from "@/lib/rule-types/rate-rules";
 
 /**
  * Main plan row 24 (WF-28 duration pricing, WF-29 customer price lists; Abraham approved Dec 3, 2026, 1:39 PM ET):
@@ -18,7 +19,17 @@ import { toE164 } from "@/lib/phone";
  *     845-555-1234: #12 = 90%
  *
  * Which wins: a customer's own price, else the first matching item line, else the first matching general line. Rules
- * never stack. Laser tag and paddle boat lines keep their own rules (set pools, tiers) and are never changed here.
+ * never stack.
+ *
+ * One price step (Main proof consolidation, Dec 3, 2026): this is the only place item price rules are applied, once a
+ * line, in this order, and the first that applies sets the line's price (never two):
+ *   1. a customer's own price (customerPriceListsOn);
+ *   2. a day and season price (durationPricingOn), including runs of weekdays like "Friday to Sunday" (Main proof 1);
+ *   3. a rate rule (rateRulesOn, rate-rules.ts, Main proof 3): item, then category, then template, then general:
+ *      hourly, minimum hours, weekly and monthly, fixed, overnight, time of day, ZIP or town, customer type, package.
+ * Customer-type prices are rate rules only ("Castle Bounce House: type School = 90%"); Main proof 1's "Type School:"
+ * lines in the customer price list were folded into them. Then the hand price, the one offer or discount, delivery
+ * and tax follow as today. Laser tag and paddle boat lines keep their own rules (set pools, tiers) and are never changed here.
  * The new price is the line's item price; the one offer or discount, delivery and tax then follow as today.
  *
  * One place each: saved orders (recalcSubtotal in orders.ts, every channel) and New Booking's / the website's live
@@ -29,8 +40,8 @@ export type LineRuleSettings = Record<string, unknown>;
 type Price = { kind: "percent"; value: number } | { kind: "dollars"; cents: number };
 type When = { kind: "weekday"; day: number } | { kind: "days"; days: number[] } | { kind: "holiday"; week: "chanukah" | "cholHamoed" } | { kind: "dates"; from: string; to: string };
 export type DurationRule = { item: string | null; when: When; price: Price; text: string };
-/** phone = one customer; type = every customer of that type (customers.customer_type, Main proof WF-121); one of the two */
-export type CustomerPrice = { phone: string; type?: string; item: string; price: Price; text: string };
+/** One customer (by phone). Customer-type prices are rate rules ("Castle Bounce House: type School = 90%", rate-rules.ts). */
+export type CustomerPrice = { phone: string; item: string; price: Price; text: string };
 
 const on = (v: unknown) => v === true || v === "true" || v === "on";
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -100,17 +111,6 @@ export function parseDurationRules(raw: unknown): { rules: DurationRule[]; probl
 export function parseCustomerPrices(raw: unknown): { prices: CustomerPrice[]; problem: string | null } {
   const prices: CustomerPrice[] = [];
   for (const [i, l] of lines(raw).entries()) {
-    // Main proof part 1 (WF-121 customer-type pricing): "Type School: Castle Bounce House = 90%"
-    const t = /^type\s+([^:]{1,40}):\s*(.+?)\s*=\s*(.+)$/i.exec(l);
-    if (t) {
-      const price = parsePrice(t[3]);
-      if (typeof price === "string") return { prices, problem: `Line ${i + 1}: ${price}.` };
-      const type = t[1].trim();
-      const item = t[2].trim();
-      if (prices.some((p) => p.type?.toLowerCase() === type.toLowerCase() && p.item.toLowerCase() === item.toLowerCase())) return { prices, problem: `Line ${i + 1}: this customer type and item are listed twice.` };
-      prices.push({ phone: "", type, item, price, text: l });
-      continue;
-    }
     const m = /^([+()\d\s.-]{10,20}):\s*(.+?)\s*=\s*(.+)$/.exec(l);
     const phone = m ? toE164(m[1]) : null;
     if (!m || !phone) return { prices, problem: `Line ${i + 1}: write the customer's phone, a colon, the item and = its price, for example (845) 555-1234: Castle Bounce House = $150.` };
@@ -127,7 +127,7 @@ export const checkDurationRules = (v: string): string | null => parseDurationRul
 export const checkCustomerPrices = (v: string): string | null => parseCustomerPrices(v).problem;
 
 export type RuleLine = { key: number; productId: number; name: string; category: string; qty: number; unitPriceCents: number };
-export type RuleContext = { eventDate: string; phone: string | null; customerType?: string | null };
+export type RuleContext = { eventDate: string; phone: string | null } & Omit<RateContext, "eventDate">;
 
 /** Laser tag and paddle boats keep their own rules (the same category words as orders.ts categoryRuleKind). */
 export const ruleTypesApply = (category: string) => !/laser/i.test(category) && !/paddle/i.test(category);
@@ -152,13 +152,13 @@ export function lineRuleTargets(ls: RuleLine[], ctx: RuleContext, s: LineRuleSet
   const out = new Map<number, { cents: number; why: string }>();
   const customerOn = on(s.customerPriceListsOn);
   const durationOn = on(s.durationPricingOn);
-  if (!customerOn && !durationOn) return out;
+  // Main proof 3 (rateRulesOn, Off by default): hourly, weekly, fixed, minimum hours, overnight, time, area, customer
+  // type, category and template prices (rate-rules.ts), after a customer's own price and the day and season prices
+  const rated = rateRuleTargets(ls, { ...ctx, eventDate: String(ctx.eventDate ?? "").slice(0, 10) }, s);
+  if (!customerOn && !durationOn) return rated;
   const iso = String(ctx.eventDate ?? "").slice(0, 10);
   const phone = toE164(ctx.phone);
-  const type = String(ctx.customerType ?? "").trim().toLowerCase();
-  const all = customerOn ? parseCustomerPrices(s.customerPriceList).prices : [];
-  // the customer's own price first, then their type's price
-  const prices = [...all.filter((p) => !p.type && phone && p.phone === phone), ...all.filter((p) => p.type && type && p.type.toLowerCase() === type)];
+  const prices = customerOn && phone ? parseCustomerPrices(s.customerPriceList).prices.filter((p) => p.phone === phone) : [];
   const rules = durationOn && ISO.test(iso) ? parseDurationRules(s.durationPriceRules).rules : [];
   let wk: string | null | undefined;
   const week = () => (wk === undefined ? (wk = holidayWeek(iso)) : wk);
@@ -171,6 +171,7 @@ export function lineRuleTargets(ls: RuleLine[], ctx: RuleContext, s: LineRuleSet
     }
     const hit = rules.find((r) => r.item !== null && itemMatches(r.item, l) && whenMatches(r.when, iso, week)) ?? rules.find((r) => r.item === null && whenMatches(r.when, iso, week));
     if (hit) out.set(l.key, { cents: apply(hit.price, l.unitPriceCents), why: `Day and season price: ${hit.text}` });
+    else if (rated.has(l.key)) out.set(l.key, rated.get(l.key)!);
   }
   return out;
 }
@@ -181,22 +182,17 @@ async function holidayWeekOf(iso: string): Promise<string | null> {
 
 /** The booking screen's and website's live total (quoteBooking): the same prices a saved order gets. */
 export async function quoteLineRules<T extends { id: number; productId: number; qty: number; unitPriceCents: number; category: string }>(ls: T[], name: (productId: number) => string, ctx: RuleContext, s: LineRuleSettings): Promise<T[]> {
-  if (!on(s.customerPriceListsOn) && !on(s.durationPricingOn)) return ls; // Off (default): today's lines, untouched
+  if (!on(s.customerPriceListsOn) && !on(s.durationPricingOn) && !rateRulesOn(s)) return ls; // Off (default): today's lines, untouched
   const wk = await holidayWeekOf(String(ctx.eventDate).slice(0, 10)).catch(() => null);
-  // Main proof part 1 (WF-121): a customer-type line needs the customer's type, read by phone as the saved order does
-  if (ctx.customerType === undefined && on(s.customerPriceListsOn) && /^\s*type\s/im.test(String(s.customerPriceList ?? "")) && toE164(ctx.phone)) {
-    const { db, schema } = await import("@/lib/db");
-    const { eq } = await import("drizzle-orm");
-    const [c] = await db.select({ t: schema.customers.customerType }).from(schema.customers).where(eq(schema.customers.phone, toE164(ctx.phone)!)).limit(1);
-    ctx = { ...ctx, customerType: c?.t ?? null };
-  }
+  if (rateRulesOn(s) && ctx.customerType === undefined) ctx = { ...ctx, customerType: await (await import("@/lib/rule-types/rate-rules")).customerTypeByPhone(ctx.phone).catch(() => null) };
+  if (rateRulesOn(s)) ctx = { ...ctx, contentsCents: await (await import("@/lib/rule-types/rate-rules")).contentsPricer((await import("@/lib/db")).db as never, s) };
   const t = lineRuleTargets(ls.map((l) => ({ key: l.id, productId: l.productId, name: name(l.productId), category: l.category, qty: l.qty, unitPriceCents: l.unitPriceCents })), ctx, s, () => wk);
   return ls.map((l) => (t.has(l.id) ? { ...l, unitPriceCents: t.get(l.id)!.cents } : l));
 }
 
 type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] }> };
 type Kept = Record<string, { base: number; set: number; why: string }>;
-const KEYS = ["durationPricingOn", "durationPriceRules", "customerPriceListsOn", "customerPriceList"];
+const KEYS = ["durationPricingOn", "durationPriceRules", "customerPriceListsOn", "customerPriceList", "rateRulesOn", "rateRules", "extraCategoriesOn", "extraCategories"];
 export const ruleRecordKey = (orderId: number) => `rule_prices:order:${orderId}`;
 
 /**
@@ -214,13 +210,14 @@ export async function applyLineRulesInTx(tx: Exec, orderId: number): Promise<voi
   const s: LineRuleSettings = Object.fromEntries(rows.filter((r) => r.key !== key).map((r) => [r.key, r.value]));
   const keptRaw = rows.find((r) => r.key === key)?.value;
   const kept: Kept = keptRaw && typeof keptRaw === "object" ? (keptRaw as Kept) : {};
-  if (!on(s.durationPricingOn) && !on(s.customerPriceListsOn) && !Object.keys(kept).length) return;
+  if (!on(s.durationPricingOn) && !on(s.customerPriceListsOn) && !rateRulesOn(s) && !Object.keys(kept).length) return;
   const r = await tx.execute(sql`
-    SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, p.name, COALESCE(c.name, '') AS cat, o.event_date::text AS d, cu.phone, cu.customer_type
+    SELECT oi.id, oi.product_id, oi.qty, oi.unit_price_cents, p.name, COALESCE(c.name, '') AS cat, o.event_date::text AS d, cu.phone,
+      o.pickup_date::text AS pd, o.span_days AS span, o.event_details AS ev, o.delivery_address AS addr, cu.customer_type AS ctype
     FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
     LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN customers cu ON cu.id = o.customer_id
     WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
-  const found = r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; name: string; cat: string; d: string; phone: string | null; customer_type?: string | null }[];
+  const found = r.rows as { id: number; product_id: number; qty: number; unit_price_cents: number; name: string; cat: string; d: string; phone: string | null; pd: string | null; span: number | null; ev: Record<string, string> | null; addr: string | null; ctype: string | null }[];
   const ls: RuleLine[] = found.map((x) => {
     const k = kept[String(x.product_id)];
     const now = Number(x.unit_price_cents);
@@ -228,7 +225,11 @@ export async function applyLineRulesInTx(tx: Exec, orderId: number): Promise<voi
   });
   const day = String(found[0]?.d ?? "").slice(0, 10);
   const wk = ISO.test(day) ? await holidayWeekOf(day).catch(() => null) : null;
-  const targets = lineRuleTargets(ls, { eventDate: day, phone: found[0]?.phone ?? null, customerType: found[0]?.customer_type ?? null }, s, () => wk);
+  const f0 = found[0];
+  const { extraCategoriesOf } = await import("@/lib/extra-categories");
+  const xcat = new Map(found.map((x) => [Number(x.product_id), extraCategoriesOf(s, { id: Number(x.product_id), name: String(x.name ?? "") })]));
+  const ctx: RuleContext = { eventDate: day, phone: f0?.phone ?? null, pickupDate: f0?.pd ? String(f0.pd).slice(0, 10) : null, spanDays: f0?.span === null || f0?.span === undefined ? null : Number(f0.span), startTime: f0?.ev?.startTime ?? null, endTime: f0?.ev?.endTime ?? null, address: f0?.addr ?? null, customerType: f0?.ctype ?? null, extraCategories: (pid) => xcat.get(pid) ?? [], contentsCents: await (await import("@/lib/rule-types/rate-rules")).contentsPricer(tx as never, s) };
+  const targets = lineRuleTargets(ls, ctx, s, () => wk);
   const next: Kept = {};
   for (const [i, l] of ls.entries()) {
     const t = targets.get(l.key);

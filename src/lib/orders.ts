@@ -691,6 +691,8 @@ export async function createOrderWithItems(opts: {
         const sr = await (await import("@/lib/surface-accessories")).applySurfaceInTx(tx as never, orderId!, opts.surface);
         if (!sr.ok) throw new RollbackSignal({ ok: false, reason: "unavailable", free: 0, message: sr.message });
       }
+      // Main proof 3 (feeRulesOn, Off = none, as today): surface, sandbag, guest count, item and category fees
+      await (await import("@/lib/rule-types/fee-rules")).addFeeRulesInTx(tx, orderId!);
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {

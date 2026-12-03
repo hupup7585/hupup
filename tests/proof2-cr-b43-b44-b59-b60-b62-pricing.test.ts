@@ -140,14 +140,15 @@ describe("CR-B59: delivery methods (deliveryMethodsOn, Off = today)", () => {
 });
 
 describe("CR-B60: coupon conditions (couponRulesOn, Off = today)", () => {
-  const ctx = (o: Partial<{ subtotalCents: number; lines: { productId: number; qty: number }[]; customerPhone: string | null; usedCount: number }> = {}) => ({ subtotalCents: 30000, lines: [{ productId: 12, qty: 3 }], customerPhone: "+18455550101", usedCount: 0, ...o });
+  // Consolidated with Main proof 3 (A170-A174) into one coupon-conditions module (src/lib/coupons.ts, one switch)
+  const ctx = (o: Partial<{ rentalsCents: number; lines: { productId: number; qty: number }[]; customerPhone: string | null; usedInAll: number }> = {}) => ({ rentalsCents: 30000, lines: [{ productId: 12, qty: 3 }], customerPhone: "+18455550101", usedInAll: 0, usedByCustomer: 0, ...o });
   it("today's lines read as before; conditions are read after the amount", () => {
     expect(parseCoupons("SUMMER10 = 10%\nWELCOME = $25 until 2027-08-31").coupons).toEqual([
       { code: "SUMMER10", type: "percent", value: "10", until: null },
       { code: "WELCOME", type: "amount", value: "25", until: "2027-08-31" },
     ]);
     const c = parseCoupons("SPRING = $10 per unit items 12 from 2027-04-01 until 2027-05-31 min $100 uses 20 only 8455550101").coupons[0];
-    expect(c).toMatchObject({ code: "SPRING", until: "2027-05-31", rules: { perUnit: true, items: [12], from: "2027-04-01", minCents: 10000, uses: 20, only: ["8455550101"] } });
+    expect(c).toMatchObject({ code: "SPRING", until: "2027-05-31", rules: { perUnit: true, items: ["#12"], from: "2027-04-01", minCents: 10000, uses: 20, only: ["8455550101"] } });
     expect(checkCoupons("BAD = 10% per unit")).toMatch(/dollar amount/);
     expect(checkCoupons("BAD = $5 sometimes")).not.toBeNull();
   });
@@ -160,8 +161,8 @@ describe("CR-B60: coupon conditions (couponRulesOn, Off = today)", () => {
     const s = { couponsOn: true, couponRulesOn: true, couponCodes: "SPRING = $10 per unit items 12 from 2027-04-01 min $100 uses 2 only 8455550101" };
     expect(findCoupon(s, "SPRING", "2027-05-01", ctx())).toMatchObject({ ok: true, coupon: { value: "30.00" } });
     expect(findCoupon(s, "SPRING", "2027-03-01", ctx())).toMatchObject({ ok: false, message: expect.stringMatching(/starts on/) });
-    expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ subtotalCents: 5000 }))).toMatchObject({ ok: false, message: expect.stringMatching(/at least \$100/) });
-    expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ usedCount: 2 }))).toMatchObject({ ok: false, message: expect.stringMatching(/its limit/) });
+    expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ rentalsCents: 5000 }))).toMatchObject({ ok: false, message: expect.stringMatching(/at least \$100/) });
+    expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ usedInAll: 2 }))).toMatchObject({ ok: false, message: expect.stringMatching(/its limit/) });
     expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ customerPhone: "+18455559999" }))).toMatchObject({ ok: false, message: expect.stringMatching(/certain customers/) });
     expect(findCoupon(s, "SPRING", "2027-05-01", ctx({ lines: [{ productId: 99, qty: 1 }] }))).toMatchObject({ ok: false, message: expect.stringMatching(/certain items/) });
   });

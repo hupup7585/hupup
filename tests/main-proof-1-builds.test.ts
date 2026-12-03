@@ -129,7 +129,7 @@ describe("WF-109: the document's stock statuses", () => {
   });
 });
 
-describe("WF-121: more price rule types (inside durationPricingOn and customerPriceListsOn, both Off)", () => {
+describe("WF-121: more price rule types (weekday runs in durationPricingOn, customer type in rateRulesOn, all Off)", () => {
   const line: RuleLine = { key: 1, productId: 5, name: "Castle Bounce House", category: "Bounce Houses", qty: 1, unitPriceCents: 10000 };
   it("weekend and weekday prices as a run of weekdays", () => {
     const { rules, problem } = parseDurationRules("Friday to Sunday = 110%\nMonday to Thursday = 90%");
@@ -142,22 +142,24 @@ describe("WF-121: more price rule types (inside durationPricingOn and customerPr
     expect(parseDurationRules("Funday to Sunday = 110%").problem).toMatch(/Line 1/);
   });
 
+  // Consolidation (Dec 3, 2026): customer-type prices are Main proof 3's rate rules ("Item: type School = 90%",
+  // rateRulesOn), read by the same one price step; the customer price list keeps phones only.
   it("customer-type prices; a customer's own price wins over the type's", () => {
-    const list = "Type School: Castle Bounce House = 90%\n(845) 555-0199: Castle Bounce House = $120";
+    const list = "(845) 555-0199: Castle Bounce House = $120";
     expect(parseCustomerPrices(list).problem).toBeNull();
-    expect(parseCustomerPrices("Type School: Castle Bounce House = 90%\nType school: Castle Bounce House = 80%").problem).toMatch(/twice/);
-    const s = { customerPriceListsOn: true, customerPriceList: list };
+    expect(parseCustomerPrices("Type School: Castle Bounce House = 90%").problem).toMatch(/Line 1/); // one way to write it: a rate rule
+    const s = { customerPriceListsOn: true, customerPriceList: list, rateRulesOn: true, rateRules: "Castle Bounce House: type School = 90%" };
     expect(lineRuleTargets([line], { eventDate: "2027-09-07", phone: "+18455550100", customerType: "School" }, s, () => null).get(1)?.cents).toBe(9000);
     expect(lineRuleTargets([line], { eventDate: "2027-09-07", phone: "+18455550199", customerType: "School" }, s, () => null).get(1)?.cents).toBe(12000);
     expect(lineRuleTargets([line], { eventDate: "2027-09-07", phone: "+18455550100", customerType: "Family" }, s, () => null).size).toBe(0);
-    expect(lineRuleTargets([line], { eventDate: "2027-09-07", phone: "+18455550100", customerType: "School" }, { ...s, customerPriceListsOn: false }, () => null).size).toBe(0);
+    expect(lineRuleTargets([line], { eventDate: "2027-09-07", phone: "+18455550100", customerType: "School" }, { ...s, rateRulesOn: false }, () => null).size).toBe(0);
   });
 
   it("the live total and the saved order both read the customer's type", () => {
     const src = readFileSync("src/lib/rule-types/line-prices.ts", "utf8");
     expect(src).toMatch(/cu\.customer_type/);
-    expect(src).toMatch(/customerType: found\[0\]\?\.customer_type/);
-    expect(src).toMatch(/schema\.customers\.customerType/);
+    expect(src).toMatch(/customerType: f0\?\.ctype/);
+    expect(readFileSync("src/lib/rule-types/rate-rules.ts", "utf8")).toMatch(/schema\.customers\.customerType/);
   });
 });
 
@@ -238,20 +240,24 @@ describe("CR-B31: each order line keeps its tax category, rate, taxable amount a
   });
 });
 
-describe("WF-119: required accessories in the pick and pack list (packingListAccessoriesOn) and in availability (WF-16)", () => {
+// Consolidation (Dec 3, 2026): WF-119 is served by Main proof 3's packingListPartsOn (accessories and package
+// contents, one switch); Main proof 1's packingListAccessoriesOn was the same feature and was removed.
+describe("WF-119: required accessories in the pick and pack list (packingListPartsOn) and in availability (WF-16)", () => {
   it("Off: today's list; On with needs: each house adds its blower", async () => {
     const pl = await import("@/lib/packing-list");
-    expect(D.packingListAccessoriesOn).toBe(false);
-    expect(pl.packingListAccessoriesOn(D)).toBe(false);
+    expect(D.packingListPartsOn).toBe(false);
+    expect("packingListAccessoriesOn" in D).toBe(false);
+    const blower = (await db.insert(schema.products).values({ categoryId: (await db.select().from(schema.categories).limit(1))[0].id, name: "Blower", priceCents: 0, quantity: 10, active: true }).returning())[0].id;
+    await saveSetting("accessoryNeeds" as never, JSON.stringify({ [castle]: [{ accessoryProductId: blower, qtyPerUnit: 1 }] }) as never);
     const stops = [{ o: { id: 1 }, stop: "delivery" as const }, { o: { id: 2 }, stop: "delivery" as const }];
-    const items = [{ orderId: 1, qty: 2, name: "Castle", productId: 10 }, { orderId: 2, qty: 1, name: "Castle", productId: 10 }, { orderId: 2, qty: 1, name: "Blower", productId: 20 }];
-    expect(pl.packingTotals(stops, pl.withRequiredAccessories(items, null, () => undefined)).out).toEqual([{ name: "Blower", qty: 1 }, { name: "Castle", qty: 3 }]);
-    const { parseAccessoryNeeds } = await import("@/lib/accessory-needs");
-    const needs = parseAccessoryNeeds(JSON.stringify({ 10: [{ accessoryProductId: 20, qtyPerUnit: 1 }] }));
-    expect(pl.packingTotals(stops, pl.withRequiredAccessories(items, needs, (id) => (id === 20 ? "Blower" : undefined))).out).toEqual([{ name: "Blower", qty: 4 }, { name: "Castle", qty: 3 }]);
+    const items = [{ orderId: 1, qty: 2, name: "Castle", productId: castle }, { orderId: 2, qty: 1, name: "Castle", productId: castle }, { orderId: 2, qty: 1, name: "Blower", productId: blower }];
+    expect(pl.packingTotals(stops, await pl.withHiddenParts(items)).out).toEqual([{ name: "Blower", qty: 1 }, { name: "Castle", qty: 3 }]);
+    await saveSetting("packingListPartsOn" as never, true as never);
+    expect(pl.packingTotals(stops, await pl.withHiddenParts(items)).out).toEqual([{ name: "Blower", qty: 1 }, { name: "Blower (with Castle)", qty: 3 }, { name: "Castle", qty: 3 }]);
+    await saveSetting("packingListPartsOn" as never, false as never);
+    await saveSetting("accessoryNeeds" as never, "" as never);
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toMatch(/packingOn && pl\.packingListAccessoriesOn\(/);
-    expect(page).toContain('(await import("@/lib/services/inventory")).accessoryNeedsInEffect(');
+    expect(page).toContain("pl.packingTotals(stops, [...(await pl.withHiddenParts(items)), ...pullExtras])");
   });
 });
 
