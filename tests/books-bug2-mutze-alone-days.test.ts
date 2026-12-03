@@ -67,3 +67,10 @@ describe("in Admin", () => {
     expect(readFileSync("src/lib/offers.ts", "utf8")).toContain("mutzeAloneAdjustment(ls.filter(isRental), rule, s as never)");
   });
 });
+
+describe("BK-01 (Dec 3, 2026): the days box retired", () => {
+  it("retired prices exactly as today, even once approved", () => {
+    expect(parseMutzeDaysUse("retired")).toBe("retired");
+    expect(mutzeAloneAdjustment(lines, p75, { mutzeAloneDaysUse: "retired", holidayMutzeAloneDays: "2" }, true)).toEqual(mutzeAdjustment(lines, p75));
+  });
+});

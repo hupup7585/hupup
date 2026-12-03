@@ -63,7 +63,7 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),
     // Books bug 2 (parked): a draft choice; prices follow it only once approved (MUTZE_DAYS_APPROVED)
-    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
+    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly", "retired"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
   };
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, (s as Record<string, unknown>)[k]]));

@@ -84,7 +84,7 @@ export const calendarRules: Record<string, Rule> = {
   closeMutzeShabbos: rules.oneOf(["yes", "no"]),
   invoiceTermsDays: rules.wholeBetween(0, 365, "a number of days"),
   invoiceCancelledBooking: rules.oneOf(["asToday", "nothingOwed"]),
-  mutzeAloneDaysUse: rules.oneOf(["off", "daysTimesRule", "daysOnly"]),
+  mutzeAloneDaysUse: rules.oneOf(["off", "daysTimesRule", "daysOnly", "retired"]),
   calendarOverrides: (v) => {
     const bad = v
       .split(/\r?\n/)
