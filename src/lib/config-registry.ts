@@ -30,6 +30,8 @@ import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { accessoryNeedsRule } from "@/lib/accessory-needs";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
 import { packageContentsRule } from "@/lib/package-contents";
+import { stopOrderRule } from "@/lib/stop-order";
+import { detailFieldsRule } from "@/lib/equipment-details";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
@@ -205,6 +207,13 @@ const EXACT: Record<string, Spec> = {
   dashboardFiltersOn: { mode: "edit", label: "Dashboard: filters for item category, placed by, how it came in, status and area", group: "Orders", type: "bool" }, // new plan WF-4.1-7
   catalogHistoryOn: { mode: "edit", label: "Catalog: change history with Put Back", group: "Catalog", type: "bool" }, // new plan WF-3.3-4
   catalogDraftsOn: { mode: "edit", label: "Catalog: Save as Draft and Publish Draft for items", group: "Catalog", type: "bool" }, // new plan WF-3.3-2
+  editPresenceOn: { mode: "edit", label: "Edit Order: warn when someone else opened the same order in the last 15 minutes", group: "Orders", type: "bool" }, // new plan WF-4.4-11
+  stopOrderOn: { mode: "edit", label: "Deliveries: set the stop order by hand (Up and Down)", group: "Delivery", type: "bool" }, // new plan WF-8-5
+  deliveryStopOrder: { mode: "edit", label: "Deliveries: the stop order set by hand, per day (set on Deliveries)", group: "Delivery", type: "text", rule: (v) => stopOrderRule(v) }, // new plan WF-8-5
+  equipmentDetailsOn: { mode: "edit", label: "Catalog: equipment details on items (shown to staff and on the driver's stop)", group: "Catalog", type: "bool" }, // new plan WF-5-13..16 / WF-12-2
+  equipmentDetailFields: { mode: "edit", label: "Catalog: equipment detail names per category (Category: Field, Field)", group: "Catalog", type: "text", rule: (v) => detailFieldsRule(v) }, // new plan WF-5-13..16
+  eventDetailsOn: { mode: "edit", label: "Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests)", group: "Orders", type: "bool" }, // new plan WF-4.4-3
+  customerTimelineOn: { mode: "edit", label: "Customers: one timeline with orders, invoices and quotes, emails and website inquiries", group: "Customers", type: "bool" }, // new plan WF-4.2-5
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
   vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
@@ -295,7 +304,8 @@ const EXACT: Record<string, Spec> = {
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
-  weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day (next 3 days)", group: "System", type: "bool" },
+  weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day", group: "System", type: "bool" },
+  weatherAlertDays: { mode: "edit", label: "Weather alerts: how many days ahead to look for booked days", group: "System", type: "int", min: 1, max: 7 },
   adminIpAllowList: { mode: "edit", label: "Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere)", group: "System", type: "list", rule: (v) => checkIpList(v) },
   consentEvidenceExport: { mode: "edit", label: "Texting consent: the Owner can download one number's consent records as a file", group: "Texts and emails", type: "bool" },
   connectionsPanelOn: { mode: "edit", label: "System Status: show which outside services are connected", group: "System", type: "bool" },
@@ -327,6 +337,7 @@ const EXACT: Record<string, Spec> = {
   packagesOn: { mode: "edit", label: "Packages Count the Items in Them (a Package Needs Every Item in It Free)", group: "Bookings", type: "bool" }, // CR-2
   packageContents: { mode: "edit", label: "What Each Package Contains (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => packageContentsRule(v) }, // CR-2
   orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
+  priceTraceOn: { mode: "edit", label: "Show Why This Price on the Order Page", group: "Bookings", type: "bool" }, // WF-36
   orderStatusRulesOn: { mode: "edit", label: "Refuse Order Status Changes That Skip a Step", group: "Bookings", type: "bool" }, // WF-17
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
@@ -412,11 +423,13 @@ const EXACT: Record<string, Spec> = {
   paymentExceptionsOn: { mode: "edit", label: "Payment Exceptions List", group: "Payments", type: "bool" },
   paymentExceptionsDays: { mode: "edit", label: "Payment Exceptions List: Days to Look Back", group: "Payments", type: "text", rule: (v) => (/^\d{1,3}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 365 ? null : "Enter a whole number of days from 1 to 365.") },
   paymentExceptionsStuckMinutes: { mode: "edit", label: "Payment Exceptions List: Minutes Before a Refund Counts as Stuck", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 1440 ? null : "Enter a whole number of minutes from 1 to 1440.") },
+  bridgeVoidUnderGuard: { mode: "edit", label: "Money Guard Also Covers the Admin-Key Sola Void Tool", group: "Payments", type: "bool" },
   depositBalanceByLink: { mode: "edit", label: "Balance After a Deposit Paid by the Payment Link", group: "Payments", type: "bool" },
   depositSplitRule: { mode: "edit", label: "Set-Dollar Deposit Over Several Days: Leftover Cent", group: "Payments", type: "choice", choices: ["firstDay", "largestRemainder"] },
   receiptRefLineOn: { mode: "edit", label: "Receipt Shows the Transaction Number and Balance", group: "Payments", type: "bool" },
   phoneDepositOn: { mode: "edit", label: "Phone Card Payment Takes the Deposit", group: "Payments", type: "bool" },
   paymentPlanOn: { mode: "edit", label: "Payment Plans in Parts (Owner Only)", group: "Payments", type: "bool" },
+  paymentPlanLinkPart: { mode: "edit", label: "Payment Plan: Payment Link Takes the Next Part", group: "Payments", type: "bool" },
   offlineBankTransferOn: { mode: "edit", label: "Bank Transfer as a Way to Record a Payment", group: "Payments", type: "bool" },
   offlineReferenceRequired: { mode: "edit", label: "Reference Number for Offline Payments", group: "Payments", type: "choice", choices: ["never", "checkAndBank", "allOffline"] },
   offlineAwaitingReview: { mode: "edit", label: "Offline Payments Wait for Owner Review", group: "Payments", type: "bool" },
@@ -424,6 +437,7 @@ const EXACT: Record<string, Spec> = {
   paymentRemindersOn: { mode: "edit", label: "Payment Reminder Emails", group: "Payments", type: "bool" },
   paymentReminderDays: { mode: "edit", label: "Payment Reminder Emails: Days Before the Due Day", group: "Payments", type: "text", rule: (v) => reminderDaysProblem(v) },
   paymentReminderMax: { mode: "edit", label: "Payment Reminder Emails: Most Sends per Order", group: "Payments", type: "text", rule: (v) => (/^[1-5]$/.test(v.trim()) ? null : "Enter a whole number from 1 to 5.") },
+  paymentReminderBeforeDeposit: { mode: "edit", label: "Payment Reminder Emails: Amount Before the Deposit Is Paid", group: "Payments", type: "choice", choices: ["balance", "deposit"] },
   paymentReminderSubjectDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (draft)" }),
   paymentReminderSubject: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (approved)" }),
   paymentReminderWordsDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email words (draft)" }),

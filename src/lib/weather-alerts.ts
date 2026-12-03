@@ -26,12 +26,12 @@ export async function fetchAlerts(lat: number, lon: number, fetcher: typeof fetc
 
 const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-/** Days (YYYY-MM-DD, Eastern) an alert covers, limited to the next 3 days. */
-export function alertDays(a: WeatherAlert, now = new Date()): string[] {
+/** Days (YYYY-MM-DD, Eastern) an alert covers, limited to the next N days (weatherAlertDays, 3 by default). */
+export function alertDays(a: WeatherAlert, now = new Date(), ahead = 3): string[] {
   const start = a.onset ? new Date(a.onset) : now;
   const end = a.ends ? new Date(a.ends) : new Date(now.getTime() + 24 * 3600_000);
   const out: string[] = [];
-  for (let k = 0; k <= 3; k++) {
+  for (let k = 0; k <= ahead; k++) {
     const d = new Date(now.getTime() + k * 86_400_000);
     const dk = day(d);
     if (dk >= day(start) && dk <= day(end)) out.push(dk);
@@ -49,7 +49,7 @@ export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Dat
   const alerts = (await fetchAlerts(lat, lon, deps.fetcher)).filter((a) => a.id && SERIOUS.has(a.severity));
   let emailed = 0;
   for (const a of alerts) {
-    const days = alertDays(a, now);
+    const days = alertDays(a, now, Math.min(7, Math.max(1, Math.floor(Number(s.weatherAlertDays)) || 3)));
     if (!days.length) continue;
     const booked = await db
       .select({ d: schema.orders.eventDate, n: sql<number>`count(*)::int` })
@@ -58,13 +58,16 @@ export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Dat
       .groupBy(schema.orders.eventDate);
     if (!booked.length) continue;
     // once per alert
-    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`weatherAlert:${a.id.slice(-120)}`}, to_jsonb(${now.toISOString()}::text), now()) ON CONFLICT (key) DO NOTHING RETURNING key`);
+    // audit Dec 3, 2026: an alert whose email failed is marked "failed" and claimed again by the next run
+    const key = `weatherAlert:${a.id.slice(-120)}`;
+    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${key}, to_jsonb(${now.toISOString()}::text), now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now() WHERE app_settings.value = to_jsonb('failed'::text) RETURNING key`);
     if (!claimed.rows.length) continue;
     const { sendEmail } = await import("@/lib/notify");
     const { config } = await import("@/lib/config");
     const list = booked.map((b) => `${b.d}: ${b.n} booking${b.n === 1 ? "" : "s"}`).join("\n");
-    const r = await sendEmail(process.env.ADMIN_EMAIL || "", `Hup Up Attractions: weather alert (${a.event}) on booked days`, `${a.headline}\n\nBooked days it covers:\n${list}\n\nThis is the National Weather Service alert for the business area. Nothing was sent to customers.\n${config.baseUrl()}/admin/orders`, [], { kind: "auto" });
+    const r = await sendEmail(config.adminEmail(), `Hup Up Attractions: weather alert (${a.event}) on booked days`, `${a.headline}\n\nBooked days it covers:\n${list}\n\nThis is the National Weather Service alert for the business area. Nothing was sent to customers.\n${config.baseUrl()}/admin/orders`, [], { kind: "auto" });
     if (r.sent) emailed++;
+    else await db.execute(sql`UPDATE app_settings SET value = to_jsonb('failed'::text), updated_at = now() WHERE key = ${key}`);
   }
   return { checked: alerts.length, emailed };
 }

@@ -65,3 +65,21 @@ describe("Stock Rules: the page saves the settings", () => {
   });
   it("Catalog links to it", () => expect(readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8")).toContain('href="/admin/catalog/stock-rules"'));
 });
+
+describe("Catalog > Stock Rules: packages (CR-2 follow-up)", () => {
+  it("adds, changes and takes off an item in a package; refuses itself and a package in a package", async () => {
+    const { withPackageItem } = await import("@/lib/stock-rules-edit");
+    const a = withPackageItem("", 40, 12, "1");
+    expect(JSON.parse(a)).toEqual({ "40": { "12": 1 } });
+    const b = withPackageItem(a, 40, 13, "2");
+    expect(JSON.parse(b)).toEqual({ "40": { "12": 1, "13": 2 } });
+    expect(withPackageItem(withPackageItem(b, 40, 13, "0"), 40, 12, "0")).toBe("");
+    expect(() => withPackageItem(b, 40, 40, "1")).toThrow(/itself/);
+    expect(() => withPackageItem(b, 41, 40, "1")).toThrow(/another package/);
+    expect(() => withPackageItem(b, 40, 12, "x")).toThrow(/whole number/);
+  });
+  it("the Stock Rules page has the packages box", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/catalog/stock-rules/page.tsx", "utf8")).toContain("data-stock-rules-packages");
+  });
+});

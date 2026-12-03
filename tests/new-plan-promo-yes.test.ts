@@ -88,8 +88,18 @@ describe("phonePromoJoinMode", () => {
   it("yes_text: a second key 1 while waiting sends no second request", async () => {
     await saveSetting("phonePromoJoinMode" as never, "yes_text" as never);
     await call("promo-consent-answer", { Digits: "1" });
-    await call("promo-consent-answer", { Digits: "1" });
+    // audit: the second key 1 still hears "We just sent a text" (the text went out the first time)
+    expect(said(await call("promo-consent-answer", { Digits: "1" }))).toEqual([PROMPTS.promo_final.text]);
     expect(await pending()).toHaveLength(1);
+  });
+  it("audit yes_text: no 'We just sent a text' when nothing was sent (an order-text YES request is waiting)", async () => {
+    await saveSetting("phonePromoJoinMode" as never, "yes_text" as never);
+    const [c] = await db.insert(schema.customers).values({ phone: PHONE, name: null } as never).returning();
+    await db.insert(schema.smsReenrollRequests).values({ phone: PHONE, customerId: c.id, scope: "transactional", status: "pending", promptText: "test", requestedAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000), startMessage: "test" } as never);
+    const xml = await call("promo-consent-answer", { Digits: "1" });
+    expect(said(xml)).not.toContain(PROMPTS.promo_final.text);
+    expect(redirect(xml)).toBe("goodbye");
+    expect(h.sent).toHaveLength(0);
   });
   it("the setting is in Admin with its choices and saves", async () => {
     const { SETTING_DEFAULTS } = await import("@/lib/settings");

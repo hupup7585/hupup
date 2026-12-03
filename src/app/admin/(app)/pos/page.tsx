@@ -63,11 +63,19 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const quoteId = quotesOn && sp.quote && /^\d{1,9}$/.test(sp.quote) ? Number(sp.quote) : null;
   const quotePrefill = quoteId ? await pq.quotePrefill(quoteId) : null;
   const savedQuotes = quotesOn ? await pq.recentQuotes(20) : [];
+  // New plan WF-4.4-11: someone else opened this order to edit in the last 15 minutes (only while editPresenceOn is on)
+  const { editPresenceOn, noteEditOpened, EDIT_PRESENCE_MINUTES } = await import("@/lib/edit-order");
+  const otherEditor = editing && editPresenceOn(editSt) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
       <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order Number ${orderNumber(editing.orderId)}` : "New Booking"}</h1>
+      {otherEditor && (
+        <p className="card mb-5 border-2 border-[#E8C76A] bg-[#FFF8E1] p-4 font-semibold" role="alert" data-edit-presence>
+          {otherEditor.name} opened this order to edit at {otherEditor.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} (in the last {EDIT_PRESENCE_MINUTES} minutes). Check with them first. If they save before you, your save is stopped so nothing is lost.
+        </p>
+      )}
       {lock.locked && (
         <p className="card mb-5 border-2 border-[#C83A2F] p-4 font-semibold text-[#5C1A14]" data-booking-locked>
           {/* Admin bug 5 (Z15): written "Shabbos" */}

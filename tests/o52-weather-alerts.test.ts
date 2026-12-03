@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 /* O52 (Phase 1): serious weather alerts on booked days, one email per alert to the Owner. Off = today. */
-const h = vi.hoisted(() => ({ emails: [] as string[] }));
+const h = vi.hoisted(() => ({ emails: [] as string[], fail: false }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/notify", () => ({ sendEmail: async (_to: string, subject: string) => (h.emails.push(subject), { sent: true }), sendSms: async () => ({ sent: true }) }));
+vi.mock("@/lib/notify", () => ({ sendEmail: async (_to: string, subject: string) => (h.fail ? { sent: false } : (h.emails.push(subject), { sent: true })), sendSms: async () => ({ sent: true }) }));
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
@@ -35,5 +35,19 @@ describe("O52 weather alerts", () => {
     expect(await runWeatherAlerts({ fetcher: feed("Severe"), now })).toEqual({ checked: 1, emailed: 1 });
     expect(h.emails[0]).toContain("Winter Storm Warning");
     expect(await runWeatherAlerts({ fetcher: feed("Severe"), now })).toEqual({ checked: 1, emailed: 0 });
+  });
+  it("audit Dec 3, 2026: an alert whose email failed is tried again on the next run, then only once", async () => {
+    const other = (async () => new Response(JSON.stringify({ features: [{ properties: { id: "urn:nws:2", event: "Ice Storm Warning", severity: "Extreme", headline: "Ice Storm Warning", onset: "2026-12-04T05:00:00Z", ends: "2026-12-04T20:00:00Z" } }] }), { status: 200 })) as unknown as typeof fetch;
+    h.fail = true;
+    expect(await runWeatherAlerts({ fetcher: other, now })).toEqual({ checked: 1, emailed: 0 });
+    h.fail = false;
+    expect(await runWeatherAlerts({ fetcher: other, now })).toEqual({ checked: 1, emailed: 1 });
+    expect(await runWeatherAlerts({ fetcher: other, now })).toEqual({ checked: 1, emailed: 0 });
+  });
+  it("audit Dec 3, 2026: how many days ahead is a setting (3 by default)", () => {
+    expect(SETTING_DEFAULTS.weatherAlertDays).toBe("3");
+    const far = { id: "a", event: "", severity: "Severe", headline: "", onset: "2026-12-08T05:00:00Z", ends: "2026-12-08T20:00:00Z" };
+    expect(alertDays(far, now)).toEqual([]);
+    expect(alertDays(far, now, 5)).toEqual(["2026-12-08"]);
   });
 });
