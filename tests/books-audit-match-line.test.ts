@@ -178,3 +178,22 @@ describe("correcting an entry matched to a statement line", () => {
     expect(await status(lb.id)).toMatchObject({ status: "matched", matchedEntryIds: [b.id] });
   });
 });
+
+describe("voiding an invoice with payments on it", () => {
+  async function inv(name: string) {
+    const { createDoc, issueDoc } = await import("@/lib/invoices");
+    const d = await createDoc({ kind: "invoice", customerName: name, issueDate: "2027-08-01", lines: [{ description: "Bounce house", qty: 1, unitCents: 10_000 }], taxCents: 0 } as never, null);
+    await issueDoc(d.id, null);
+    return d.id;
+  }
+  it("is refused while money is paid on it; once refunded in full, or with none paid, it is voided", async () => {
+    const { voidInvoiceAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const paid = await inv("Void Paid");
+    await addEntry({ entryDate: "2027-08-02", kind: "income", category: "Invoices", amountCents: 4_000, method: "cash", invoiceId: paid } as never, null);
+    expect(await call(voidInvoiceAction, { id: String(paid), reason: "Typo" })).toContain("This invoice has payments on it ($40).");
+    await addEntry({ entryDate: "2027-08-03", kind: "refund", category: "Invoices", amountCents: 4_000, method: "cash", invoiceId: paid } as never, null);
+    expect(await call(voidInvoiceAction, { id: String(paid), reason: "Typo" })).toContain(`Invoice number ${paid} voided`);
+    const unpaid = await inv("Void Unpaid");
+    expect(await call(voidInvoiceAction, { id: String(unpaid), reason: "Typo" })).toContain(`Invoice number ${unpaid} voided`);
+  });
+});
