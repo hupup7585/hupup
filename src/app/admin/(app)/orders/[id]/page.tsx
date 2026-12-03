@@ -475,6 +475,41 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   {pick("delivery", o.deliveryDriverId)}
                   {pick("pickup", o.pickupDriverId)}
                 </div>
+                {/* New plan WF-8-2 / WF-8-6: vehicle and helper for each stop (the Owner's switch, Off = not shown) */}
+                {(await getSettings()).vehiclesOn === true && (await (async () => {
+                  const { listVehicles, crewWarnings } = await import("@/lib/vehicles");
+                  const all = await listVehicles();
+                  const staffList = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name, active: schema.adminUsers.active }).from(schema.adminUsers);
+                  const crewWarn = [...(await crewWarnings(o.id, "delivery")), ...(await crewWarnings(o.id, "pickup"))];
+                  const sel = (name: string, label: string, current: number | null, opts: { id: number; name: string; on: boolean }[]) => (
+                    <label className="block">
+                      <span className="label">{label}</span>
+                      <select name={name} defaultValue={current ?? ""} className="input">
+                        <option value="">None</option>
+                        {opts.filter((x) => x.on || x.id === current).map((x) => <option key={x.id} value={x.id}>{x.name}{x.on ? "" : " (not in use)"}</option>)}
+                      </select>
+                    </label>
+                  );
+                  const vOpts = all.map((v) => ({ id: v.id, name: v.capacity ? `${v.name} (${v.capacity} items)` : v.name, on: v.active }));
+                  const hOpts = staffList.map((u) => ({ id: u.id, name: u.name, on: u.active }));
+                  return (
+                    <div className="mt-3" data-crew>
+                      <input type="hidden" name="crew" value="1" />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {sel("vehicle:delivery", "Delivery Vehicle", o.deliveryVehicleId, vOpts)}
+                        {sel("vehicle:pickup", "Pickup Vehicle", o.pickupVehicleId, vOpts)}
+                        {sel("helper:delivery", "Delivery Helper", o.deliveryHelperId, hOpts)}
+                        {sel("helper:pickup", "Pickup Helper", o.pickupHelperId, hOpts)}
+                      </div>
+                      {!all.length && <p className="mt-2 text-sm text-muted">No vehicles yet. <a className="font-semibold underline" href="/admin/delivery-settings#vehicles">Add them in Delivery Settings</a>.</p>}
+                      {crewWarn.length > 0 && (
+                        <ul className="mt-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]" data-crew-warnings>
+                          {crewWarn.map((w) => <li key={w}>{w}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })())}
                 {warn.length > 0 && (
                   <ul className="mt-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]" data-driver-overlap>
                     {warn.map((w) => <li key={w}>Overlap: {w}</li>)}

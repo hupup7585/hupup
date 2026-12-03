@@ -128,6 +128,7 @@ const EXACT: Record<string, Spec> = {
   taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
+  vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
   amendmentPdfOn: { mode: "edit", label: "Order page: Changes After Booking with a PDF of every Edit Order change", group: "Payments", type: "bool" }, // new plan WF-10-4
   signedCopyPdfOn: { mode: "edit", label: "Order page: Signed Terms with a PDF copy of each acceptance", group: "Payments", type: "bool" }, // new plan WF-10-3
   paidNeedsApprovalOn: { mode: "edit", label: "Paid features need an approval date before they are turned on", group: "Sign-in", type: "bool" }, // new plan WF-12-7

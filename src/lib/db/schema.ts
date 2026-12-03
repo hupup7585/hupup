@@ -138,6 +138,11 @@ export const orders = pgTable(
     linkRemoved: jsonb("link_removed").$type<{ productId: number; qty: number; eventDate: string; name: string }[]>().notNull().default([]),
     deliveryDriverId: integer("delivery_driver_id"),
     pickupDriverId: integer("pickup_driver_id"),
+    /** New plan WF-8-2 / WF-8-6 (migration 0150): the vehicle and the helper for each stop (vehiclesOn) */
+    deliveryVehicleId: integer("delivery_vehicle_id"),
+    pickupVehicleId: integer("pickup_vehicle_id"),
+    deliveryHelperId: integer("delivery_helper_id"),
+    pickupHelperId: integer("pickup_helper_id"),
     deliveryTime: text("delivery_time"),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
     deliveryInfo: text("delivery_info"),
@@ -2201,3 +2206,15 @@ export const bookChargebacks = pgTable(
   },
   (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
 );
+
+/** New plan WF-8-2 / WF-8-6 (migration 0150): the Owner's vehicles. Turned off, never deleted. */
+export const vehicles = pgTable("vehicles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  /** how many items it can carry in a day; null = not checked */
+  capacity: integer("capacity"),
+  active: boolean("active").notNull().default(true),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
