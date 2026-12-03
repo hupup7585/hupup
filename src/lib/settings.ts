@@ -623,6 +623,7 @@ export const SETTING_DEFAULTS = {
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
   dirSameAddress: "none", // PH-29: two households at the same address and unit: "none" (today: no match), "ask" or "newest"
   dirUnitAsk: "today", // PH-29: the unit question for a house in the Directory: "today", "never" (no unit there) or "multi" (only 2+ units)
+  errorAfterPaid: "today", // PH-30: a technical error after the card was approved: "today" (error line, before-payment goodbye), "approved" or "own_words"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

@@ -1390,6 +1390,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/settings.ts"
  ],
+ "tech_error_paid": [
+  "lib/ivr/flow.ts"
+ ],
  "terms_link_no_text": [
   "lib/ivr/flow.ts"
  ],

@@ -389,6 +389,7 @@ export const PROMPTS = {
   no_choice: { group: "Errors & retries", label: "No key pressed (every key menu, after 5 seconds; then the same screen)", text: "We did not get your choice. Please try again." },
   no_input_final: { group: "Errors & retries", label: "Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking)", text: "It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!" },
   tech_error: { group: "Errors & retries", label: "Technical problem", text: "Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that!" },
+  tech_error_paid: { group: "Errors & retries", pending: true, label: "Technical problem after the payment was approved (draft, waiting for Abraham)", text: "Oops, something went wrong on our end, but your payment was approved and your booking is confirmed. Your order number is {number}.", vars: ["number"] }, // PH-30 (c)
   // Hotline A item 40 (Dec 1, 2026): a booking step that failed and stays in booking (cart, categories, box 25):
   // went_wrong says "back to the main menu", which was untrue there. Waits for Abraham's words (silent until approved).
   went_wrong_try: { group: "Errors & retries", pending: true, label: "Something went wrong, staying in booking (not the main menu)", text: "Sorry, something went wrong. Please try again." },

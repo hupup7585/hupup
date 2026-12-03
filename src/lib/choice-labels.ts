@@ -194,6 +194,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     never: { label: "Not Where an Entry Has No Unit", note: "Only houses where every entry has a unit ask for one." },
     multi: { label: "Only Buildings with Two or More Units", note: "A house with some entries without a unit is asked only with two or more units listed." },
   },
+  errorAfterPaid: {
+    today: { label: "As Today", note: "The technical problem line and the before-payment goodbye." },
+    approved: { label: "Payment Approved Line", note: "The approved payment line with the order number, then Bye for now." },
+    own_words: { label: "Its Own Line", note: "A separate line for this case, once it is approved." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

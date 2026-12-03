@@ -9047,11 +9047,37 @@ function waitOutLines(settings: Record<string, unknown>): string[] {
  * Default (today): tech_error, the goodbye lines and a hang-up. Any other action goes there with er=1, so a second
  * failure in the same call (the database still down) always hangs up and never loops.
  */
+/** PH-30: this call's paid order number, spoken (null when nothing was paid, or it cannot be read in the error path). */
+async function paidOrderNumberOf(callSid: string): Promise<string | null> {
+  try {
+    const s = await getSession(callSid);
+    const o = s?.orderId;
+    if (!o) return null;
+    const group = await getPaymentGroup(o);
+    if (!group?.paid || group.orders.some((x) => x.order.status === "NEEDS_ATTENTION")) return null;
+    return spokenDigits(orderNumber(o));
+  } catch {
+    return null;
+  }
+}
+
 async function errorEnding(err: VR, ctx: Omit<Ctx, "session">) {
   const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
   if (!VOICE_OF.has(err)) VOICE_OF.set(err, { voice: typeof st.hotlineVoice === "string" && st.hotlineVoice.trim() ? safeVoice(st.hotlineVoice) : null, rate: voiceRate(st.hotlineVoiceRate) });
   const e = errorSteps(st);
   const line = e.line in PROMPTS ? e.line : "tech_error";
+  // PH-30: the card was already approved on this call: the Owner's choice (today: the lines below, as before payment)
+  const paidNumber = String(st.errorAfterPaid ?? "today") === "today" ? null : await paidOrderNumberOf(ctx.callSid);
+  if (paidNumber) {
+    const own = String(st.errorAfterPaid) === "own_words" && !promptWaiting(ctx.prompts, "tech_error_paid");
+    if (own || String(st.errorAfterPaid) === "approved") {
+      sp(err, ctx, own ? "tech_error_paid" : "phonepay_approved", { number: paidNumber });
+      sp(err, ctx, BYE_FOR_NOW_KEY);
+      err.hangup(); // never back to a payment step: the card is not charged again
+      await track(ctx.callSid, "step", "System error after the payment was approved: the approved line, call ended").catch(() => undefined);
+      return;
+    }
+  }
   const again = !!ctx.query?.get("er");
   if (e.action === "hangup" || again) {
     sp(err, ctx, line as PromptKey);
