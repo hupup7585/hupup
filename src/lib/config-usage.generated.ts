@@ -190,6 +190,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/deposit-balance-link.ts",
   "lib/draft-words.ts"
  ],
+ "receiptRefWordsDraft": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "receiptRefWords": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts",
+  "lib/phone-receipt.ts"
+ ],
  "orderPrefixWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
@@ -1103,6 +1112,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/pay/[orderId]/page.tsx",
   "lib/deposit-balance-link.ts",
   "lib/orders.ts"
+ ],
+ "receiptRefLineOn": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/phone-receipt.ts"
  ],
  "paymentPlanOn": [
   "app/admin/(app)/orders/[id]/page.tsx",

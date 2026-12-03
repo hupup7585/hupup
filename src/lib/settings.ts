@@ -73,6 +73,8 @@ export const SETTING_DEFAULTS = {
   depositWords: "",
   depositBalanceWordsDraft: "",
   depositBalanceWords: "",
+  receiptRefWordsDraft: "", // Books P2-13: draft line for the receipt (transaction number and balance)
+  receiptRefWords: "", // Books P2-13: approved line (empty = no line)
   orderPrefixWordsDraft: "",
   orderPrefixWords: "",
   booksAgingDays: "",
@@ -354,6 +356,7 @@ export const SETTING_DEFAULTS = {
   previewNoMoney: false,
   paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
   depositBalanceByLink: false, // B-20 gap: the balance after a deposit paid by the payment link (Off = today: not payable by link)
+  receiptRefLineOn: false, // Books P2-13: the receipt shows the transaction number and the balance left (Off = today)
   paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
   /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
   paymentRemindersOn: false,

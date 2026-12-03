@@ -10,6 +10,7 @@ export const DRAFT_WORDS = {
   orderPrefix: { draftKey: "orderPrefixWordsDraft", approvedKey: "orderPrefixWords", title: "How Customers See the Order Number", help: "How the order number with its prefix shows to customers, for example \"Order {number}\". {number} fills in by itself.", page: "/admin/owner-settings/order-number" },
   paymentReminderSubject: { draftKey: "paymentReminderSubjectDraft", approvedKey: "paymentReminderSubject", title: "Payment Reminder Email: Subject", help: "The subject line of the payment reminder email. {order}, {balance} and {date} fill in by themselves.", page: "/admin/owner-settings/payment-reminders" },
   paymentReminder: { draftKey: "paymentReminderWordsDraft", approvedKey: "paymentReminderWords", title: "Payment Reminder Email: Words", help: "The payment reminder email. {order} (the order number), {balance} (the amount still due), {date} (the due day) and {link} (the order's payment link) fill in by themselves.", page: "/admin/owner-settings/payment-reminders" },
+  receiptRef: { draftKey: "receiptRefWordsDraft", approvedKey: "receiptRefWords", title: "Receipt: Transaction Number and Balance Line", help: "A line at the end of the receipt email after a phone payment (only while Receipt Shows the Transaction Number and Balance is On). {ref} (the card payment's transaction number) and {balance} (what is still due) fill in by themselves.", page: "/admin/owner-settings/receipt-line" },
 } as const;
 export type DraftWordsId = keyof typeof DRAFT_WORDS;
 
