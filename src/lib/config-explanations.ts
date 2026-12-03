@@ -1478,6 +1478,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Reports, Equipment Value and Repairs. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; values already entered do not change.",
   },
+  booksSupplierCredits: {
+    what: "Empty (today): a supplier credit is recorded by hand the way the accountant says. On (with the accountant's tick): each open bill has an Add Credit box that lowers what is still owed on it.",
+    where: "Staff only: Bookkeeping, Bills, and every place bills are counted. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; credits already added keep counting.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

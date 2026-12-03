@@ -518,6 +518,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const unpaidBills = (await db.select().from(schema.bookBills).where(and(ne(schema.bookBills.status, "void"), sql`${schema.bookBills.amountCents} > COALESCE((SELECT SUM(e.amount_cents) FROM book_entries e WHERE e.bill_id = ${schema.bookBills.id}), 0)`)).orderBy(desc(schema.bookBills.id))).filter((b) => !seenBills.has(b.id));
   const bills = [...latestBills, ...unpaidBills].sort((a, b) => b.id - a.id);
   const open = new Map((await openBills()).map((b) => [b.id, b]));
+  const creditsOn = await (await import("@/lib/books-bill-credits")).billCreditsOn(); // Q15
   const aging = await payablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
   const BC = await import("@/lib/books-bill-checks"); // Books Spec P2-38 to P2-40
@@ -597,7 +598,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
       </Card>
       <Card title="Bills">
         <Table
-          head={["Bill Number", "Vendor", "Due Date", "Amount", "Paid so Far", "Still Owed", "Pay It", "Void (Entered by Mistake)"]}
+          head={["Bill Number", "Vendor", "Due Date", "Amount", "Paid so Far", "Still Owed", "Pay It", ...(creditsOn ? ["Supplier Credit"] : []), "Void (Entered by Mistake)"]}
           empty="No bills yet."
           minWidth={1000}
           rows={bills.map((b) => {
@@ -621,6 +622,19 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
                   <button className="text-xs font-bold text-navy">Pay</button>
                 </form>
               ) : "—",
+              ...(creditsOn
+                ? [
+                    b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
+                      <form key="cr" action={A.addBillCreditAction} className="flex flex-wrap gap-1" data-bill-credit>
+                        <input type="hidden" name="billId" value={b.id} />
+                        <input type="date" name="date" defaultValue={today} aria-label="Credit date" className="input w-36 py-1 text-xs" />
+                        <input name="amount" placeholder="Credit $" aria-label="Credit amount" className="input w-24 py-1 text-xs" />
+                        <input name="note" placeholder="Note" aria-label="Credit note" className="input w-28 py-1 text-xs" />
+                        <button className="text-xs font-bold text-navy">Add Credit</button>
+                      </form>
+                    ) : o?.creditCents ? money(o.creditCents) : "—",
+                  ]
+                : []),
               b.status === "open" ? (
                 <form action={A.voidBillAction} className="flex gap-1"><input type="hidden" name="id" value={b.id} /><input name="reason" placeholder="Reason" aria-label="Reason to void" className="input w-28 py-1 text-xs" /><ConfirmSubmit message="Void this bill? It stays on record as voided." className="text-xs font-bold text-[#C83A2F]">Void</ConfirmSubmit></form>
               ) : "—",

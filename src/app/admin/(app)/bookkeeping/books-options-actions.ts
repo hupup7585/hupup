@@ -98,6 +98,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksQbDiscountLines: true,
   booksAlertsEmail: true,
   booksUnitValuesWho: true,
+  booksSupplierCredits: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

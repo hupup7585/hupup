@@ -389,6 +389,15 @@ export async function payBillAction(f: FormData) {
   });
 }
 
+/** Q15 (built, Abraham's choice): a supplier credit taken off its bill (Books Options, Off to start). */
+export async function addBillCreditAction(f: FormData) {
+  return run("bills", async (userId) => {
+    const cents = money(f, "amount");
+    const r = await (await import("@/lib/books-bill-credits")).addBillCredit({ billId: Number(s(f, "billId")), cents, date: date(f, "date"), note: s(f, "note"), userId });
+    return `Credit of ${formatMoney(cents)} taken off bill number ${String(r.details.billId)}.`;
+  });
+}
+
 /** Books Spec P2-22, P2-45, P2-57 to P2-60: Books Records (Books Options, off to start). */
 export async function addRecordAction(f: FormData) {
   return run("settings", async (userId) => {

@@ -746,7 +746,9 @@ export async function creditsFor(ids: number[], asOf?: string) {
 export async function openBills(asOf?: string) {
   const bills = (await db.select().from(schema.bookBills).where(eq(schema.bookBills.status, "open"))).filter((b) => !asOf || b.billDate <= asOf); // D5
   const paid = await paidBy("bill_id", bills.map((b) => b.id), asOf);
-  return bills.map((b) => ({ ...b, paidCents: paid.get(b.id) ?? 0, balanceCents: b.amountCents - (paid.get(b.id) ?? 0) }));
+  // Q15 (built, Off to start): supplier credits taken off their bill (none unless the Owner turned them on)
+  const credits = await (await import("@/lib/books-bill-credits")).creditsByBill(bills.map((b) => b.id), asOf);
+  return bills.map((b) => ({ ...b, paidCents: paid.get(b.id) ?? 0, creditCents: credits.get(b.id) ?? 0, balanceCents: b.amountCents - (paid.get(b.id) ?? 0) - (credits.get(b.id) ?? 0) }));
 }
 
 async function paidBy(col: "invoice_id" | "bill_id", ids: number[], asOf?: string) {
