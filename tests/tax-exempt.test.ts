@@ -143,7 +143,9 @@ describe("tax exempt: no delivery until the certificate file is attached", () =>
   it("a government agency's purchase order can be attached instead (same spot); a wrong file type is refused", async () => {
     const id = await order({ taxExempt: true });
     expect((await attachExemptFile(id, { name: "purchase-order.docx", type: "application/msword", bytes: Buffer.from("x") }, null)).ok).toBe(false);
-    expect((await attachExemptFile(id, { name: "school-district-PO.jpg", type: "image/jpeg", bytes: Buffer.from("jpgdata") }, null)).ok).toBe(true);
+    expect((await attachExemptFile(id, { name: "school-district-PO.jpg", type: "image/jpeg", bytes: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) }, null)).ok).toBe(true);
+    // new plan WF-3.3-6: the name and type say PDF but the bytes are not one
+    expect((await attachExemptFile(id, { name: "fake.pdf", type: "application/pdf", bytes: Buffer.from("<html>not a pdf</html>") }, null)).message).toMatch(/not a real PDF or photo/);
     expect((await get(id)).exemptFileId).toBeTruthy();
   });
 });
