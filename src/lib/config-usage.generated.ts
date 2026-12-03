@@ -2569,6 +2569,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts",
   "lib/surface-accessories.ts"
  ],
+ "salesItemsOn": [
+  "lib/order-services.ts",
+  "lib/sales-items.ts"
+ ],
+ "salesItemSupplies": [
+  "lib/order-services.ts",
+  "lib/sales-items.ts"
+ ],
+ "readOnlyUsersOn": [
+  "lib/auth.ts",
+  "lib/read-only-users.ts"
+ ],
  "surfaceAccessoryRules": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/surface-accessories.ts",

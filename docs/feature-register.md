@@ -153,9 +153,9 @@ Status words:
 | A127 | Admin | Exclude pickup and return days from the charge (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main proof 3: Pickup day and Shabbos are not charged. |
 | A128 | Admin | Charged period different from reserved period (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main proof 3 |
 | A129 | Admin | Manual price override on an order (BQ, GS, ERS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` | `tests/new-plan-58-hand-price.test.ts` | Main proof 3: Order rentals amount by hand (not per line: question Q4). |
-| A130 | Admin | Discount per unit (GS) | Needs section check |  |  | Owner: Main |
+| A130 | Admin | Discount per unit (GS) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts`; `tests/main-proof-all-consolidation.test.ts` | Main register 9: a coupon with "per unit" takes its dollar amount off once for each unit (perUnitValue). |
 | A131 | Admin | Discount before or after tax (GS) | Behind switch | `discountAfterTaxOn`; `src/lib/order-discounts.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
-| A132 | Admin | Custom discount as a negative line (GS) | Needs section check |  |  | Owner: Main |
+| A132 | Admin | Custom discount as a negative line (GS) | Included | `src/lib/order-discounts.ts` | `tests/order-discounts.test.ts` | Main register 9: every staff discount is its own order line with a negative amount, on every page, text, invoice and in Books. |
 | A133 | Admin | Mark up an item on one order (GS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` | `tests/new-plan-58-hand-price.test.ts` | Main proof 3: A higher hand price marks the order up. |
 | A134 | Admin | Exclude delivery and services from discounts and percent fees (GS) | Included | `src/lib/order-pricing.ts` | `tests/cr12-pricing-pipeline.test.ts` | Main proof 3 |
 | A135 | Admin | In-line price calculation on order (GS) | Behind switch | `priceFormulaOn`; `src/lib/price-formula.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: In the Owner's Price by Hand box. |
@@ -201,7 +201,7 @@ Status words:
 | A175 | Admin | Coupon by phone keypad (IO, ERS) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
 | A176 | Admin | Default tax rate (ERS, BQ, GS, IO) | Included | `src/lib/pricing.ts` | `tests/pricing.test.ts` | Main proof 3 |
 | A177 | Admin | Tax rates by city /zip/county (ERS, GS, BQ) | Included | `salesTaxByCounty`; `salesTaxCountyRates`; `taxRatesByZone` |  | county and zone rates (Main WF-34 evidence) |
-| A178 | Admin | Automatic sales tax by address (IO, GS) | Needs section check |  |  | Owner: Main |
+| A178 | Admin | Automatic sales tax by address (IO, GS) | Behind switch | `salesTaxByCounty`; `src/lib/fees-tax.ts` | `tests/books-deep-b09-tax-by-county.test.ts` | Main register 9: free, no paid tax service: the delivery address's county from the Owner's own county rate list (Books Options); needs the accountant's OK tick. |
 | A179 | Admin | Origin vs destination based tax (GS) | Behind switch | `taxBasis`; `src/lib/fees-tax.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Choice: destination (today) or origin. |
 | A180 | Admin | Tax-exempt customers and orders (IO, GS) | Included | `src/lib/tax-exempt.ts` |  | tax-exempt orders; certificate rule behind taxExemptRulesOn |
 | A181 | Admin | Tax resale vs tax exempt status (GS) | Behind switch | `taxExemptReasonsOn`; `src/lib/tax-exempt-reasons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Server function and Why This Price; no picker on the order page yet (FOR Admin). |
@@ -229,14 +229,14 @@ Status words:
 | A203 | Admin | Art / mod panels (IO) | Behind switch | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: A panel is its own Catalog item (with units if wanted); test written today. |
 | A204 | Admin | Parent/child items (IO, GS) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A205 | Admin | Cousin items (IO) | Included | `src/lib/availability.ts` | `tests/item41-addons-shared-stock.test.ts` | Main proof 3: Cousin items = a stock group. |
-| A206 | Admin | Accessories the customer chooses (options) (IO) | Needs section check |  |  | Owner: Main |
+| A206 | Admin | Accessories the customer chooses (options) (IO) | Behind switch | `optionalQuoteLinesOn`; `src/lib/quote-optional-lines.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts`; `tests/item41-required-addons.test.ts` | Main register 9: optional add-ons the customer may accept (staff add them when the customer says yes); a type's add-ons are optional unless marked required (src/lib/item-types.ts). |
 | A207 | Admin | Required accessories (GS, ERS) | Behind switch | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/wf16-accessory-stock.test.ts` | Main proof 3: Required add-ons also: item41 (type add-ons can be marked required). |
 | A208 | Admin | Auto-hide accessories (staff-only on documents) (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts`; `tests/main-proof-all-consolidation.test.ts` | Main proof 3: Accessories are never order lines, so never on customer papers. |
 | A209 | Admin | Nested accessories (GS) | Behind switch | `nestedAccessoriesOn`; `src/lib/accessory-needs.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
-| A210 | Admin | Add-on items (blower, generator, extension cord) (ERS, IO) | Needs section check |  |  | Owner: Main |
+| A210 | Admin | Add-on items (blower, generator, extension cord) (ERS, IO) | Included | `src/lib/item-types.ts` | `tests/item41-required-addons.test.ts`; `tests/item41-addons-shared-stock.test.ts` | Main register 9: a blower, generator or extension cord is a Catalog item whose type is listed as an add-on of another type (optional or required); free accessories by surface: A458. |
 | A211 | Admin | Service items (setup, labor, insurance) (BQ, GS) | Included | `src/lib/service-catalog.ts` |  | services such as setup |
-| A212 | Admin | Sales items / consumables (sell, not rent) (IO, BQ) | Needs section check |  |  | Owner: Main |
-| A213 | Admin | Track consumable stock (IO, GS) | Needs section check |  |  | Owner: Main |
+| A212 | Admin | Sales items / consumables (sell, not rent) (IO, BQ) | Behind switch | `salesItemsOn`; `src/lib/sales-items.ts` | `tests/register-a212-a599-sales-items-read-only.test.ts` | Main register 9: a Services line on the Sales Items list is sold, not rented: it takes one from its supply and gives it back if removed. |
+| A213 | Admin | Track consumable stock (IO, GS) | Behind switch | `booksSupplies`; `src/lib/books-supplies.ts` | `tests/books-spec-p4-16-supplies.test.ts` | Main register 9: Supplies Stock: on hand, reserved, available, damaged, reorder point and low-stock reminder. |
 | A214 | Admin | Staff as a service item (GS) | Needs section check |  |  | Owner: Admin |
 | A215 | Admin | Gift card items (ERS) | Needs section check |  |  | Owner: Admin |
 | A216 | Admin | Sales-only items with no date (ERS) | Needs section check |  |  | Owner: Admin |
@@ -619,10 +619,10 @@ Status words:
 | A593 | Admin | Wind threshold setting (IO) | Behind switch | `weatherWindMph` |  | used while weatherAlertsOn is on |
 | A594 | Admin | Users with individual logins (BQ, GS, IO, ERS) | Included | `src/app/admin/(app)/staff` | `tests/roles-permissions.test.ts` | individual sign-ins and roles |
 | A595 | Admin | Permission groups (Owner, Office, Driver) (ERS, IO, GS, BQ) | Included | `src/app/admin/(app)/staff` | `tests/roles-permissions.test.ts` | individual sign-ins and roles |
-| A596 | Admin | Custom permission groups (ERS) | Needs section check |  |  | Owner: Main |
+| A596 | Admin | Custom permission groups (ERS) | Included | `src/lib/permissions.ts`; `src/app/admin/(app)/staff` | `tests/roles-permissions.test.ts` | Main register 9: the Owner adds roles with any name and ticks each screen and action; per-person changes on top. |
 | A597 | Admin | Restrict reports, payments, prices per user (BQ) | Included | `src/lib/staff-perms.ts` | `tests/wf38-delivery-redaction.test.ts` | Main WF-38 |
 | A598 | Admin | Limited users (crew) without contract/price info (GS) | Included | `src/lib/staff-perms.ts` | `tests/wf38-delivery-redaction.test.ts` | Main proof 4: WF-38 |
-| A599 | Admin | Read-only users (GS) | Needs section check |  |  | Owner: Main |
+| A599 | Admin | Read-only users (GS) | Behind switch | `readOnlyUsersOn`; `src/lib/read-only-users.ts` | `tests/register-a212-a599-sales-items-read-only.test.ts` | Main register 9: the Look Only tick (Staff > Roles) refuses every button press on the server. |
 | A600 | Admin | Access by location (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23: locations are a later phase |
 | A601 | Admin | Two-factor sign-in, enforced for all (BQ, GS, IO) | Behind switch | `mfaRequiredOn` |  | two-step sign-in for the Owner and ticked roles |
 | A602 | Admin | Authenticator app option (GS) | Behind switch | `authAppOn` |  | authenticator app |
@@ -878,13 +878,13 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 148 |
-| Behind switch | 255 |
+| Included | 151 |
+| Behind switch | 261 |
 | NA | 1 |
 | Deferred (future phase) | 63 |
 | Owner decision | 22 |
 | Rejected | 49 |
-| Needs section check | 311 |
+| Needs section check | 302 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 18 | 22 | 0 | 1 | 0 | 0 | 13 | 54 |
 | Payments | 5 | 13 | 0 | 0 | 1 | 0 | 36 | 55 |
-| Admin | 90 | 154 | 0 | 35 | 5 | 1 | 241 | 526 |
+| Admin | 93 | 160 | 0 | 35 | 5 | 1 | 232 | 526 |
 | Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
 | Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
 | Other | 5 | 4 | 1 | 26 | 6 | 1 | 21 | 64 |

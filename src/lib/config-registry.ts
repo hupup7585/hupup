@@ -458,6 +458,9 @@ const EXACT: Record<string, Spec> = {
   equipmentDetailsPublicOn: { mode: "edit", label: "Catalog: Equipment Details Marked Public Show on the Website", group: "Catalog", type: "bool" }, // WF-26, migration 0176
   featureRegisterPageOn: { mode: "edit", label: "Feature Register Page (Owner Only, Read Only)", group: "System", type: "bool" }, // WF-215 / CR-B112 / CR-B157
   surfaceAccessoriesOn: { mode: "edit", label: "Setup Surface Adds Free Stakes, Sandbags and Other Accessories (Staff Pick the Surface)", group: "Bookings", type: "bool" }, // A458
+  salesItemsOn: { mode: "edit", label: "Sales Items Take From Supplies Stock", group: "Bookings", type: "bool" }, // A212
+  salesItemSupplies: { mode: "edit", label: "Sales Items and Their Supply (One per Line)", group: "Bookings", type: "text", rule: (v) => (v.split(/\r?\n/).every((l) => !l.trim() || /^[^:]{1,80}:\s*[^:]{1,120}$/.test(l.trim())) ? null : "One per line: the service name, a colon, then the supply name, like Popcorn Kit: Popcorn Packs.") }, // A212
+  readOnlyUsersOn: { mode: "edit", label: "Look-Only Sign-Ins (Read-Only Staff)", group: "System", type: "bool" }, // A599
   surfaceAccessoryRules: { mode: "edit", label: "Accessories for Each Setup Surface (One Rule per Line)", group: "Bookings", type: "text", rule: (v) => surfaceRulesRule(v) }, // A458
   surfaceQuestionWordsDraft: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Draft)" }), // A458
   surfaceQuestionWords: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Approved)" }), // A458

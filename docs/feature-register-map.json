@@ -774,10 +774,10 @@
   "note": "Main proof 3: Order rentals amount by hand (not per line: question Q4)."
  },
  "A130": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "couponRulesOn; src/lib/coupons.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts, tests/main-proof-all-consolidation.test.ts",
+  "note": "Main register 9: a coupon with \"per unit\" takes its dollar amount off once for each unit (perUnitValue)."
  },
  "A131": {
   "status": "Behind switch",
@@ -786,10 +786,10 @@
   "note": "Main proof 3"
  },
  "A132": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Included",
+  "where": "src/lib/order-discounts.ts",
+  "test": "tests/order-discounts.test.ts",
+  "note": "Main register 9: every staff discount is its own order line with a negative amount, on every page, text, invoice and in Books."
  },
  "A133": {
   "status": "Behind switch",
@@ -1062,10 +1062,10 @@
   "note": "county and zone rates (Main WF-34 evidence)"
  },
  "A178": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "salesTaxByCounty; src/lib/fees-tax.ts",
+  "test": "tests/books-deep-b09-tax-by-county.test.ts",
+  "note": "Main register 9: free, no paid tax service: the delivery address's county from the Owner's own county rate list (Books Options); needs the accountant's OK tick."
  },
  "A179": {
   "status": "Behind switch",
@@ -1230,10 +1230,10 @@
   "note": "Main proof 3: Cousin items = a stock group."
  },
  "A206": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "optionalQuoteLinesOn; src/lib/quote-optional-lines.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts, tests/item41-required-addons.test.ts",
+  "note": "Main register 9: optional add-ons the customer may accept (staff add them when the customer says yes); a type's add-ons are optional unless marked required (src/lib/item-types.ts)."
  },
  "A207": {
   "status": "Behind switch",
@@ -1254,10 +1254,10 @@
   "note": "Main proof 3"
  },
  "A210": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Included",
+  "where": "src/lib/item-types.ts",
+  "test": "tests/item41-required-addons.test.ts, tests/item41-addons-shared-stock.test.ts",
+  "note": "Main register 9: a blower, generator or extension cord is a Catalog item whose type is listed as an add-on of another type (optional or required); free accessories by surface: A458."
  },
  "A211": {
   "status": "Included",
@@ -1266,16 +1266,16 @@
   "note": "services such as setup"
  },
  "A212": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "salesItemsOn; src/lib/sales-items.ts",
+  "test": "tests/register-a212-a599-sales-items-read-only.test.ts",
+  "note": "Main register 9: a Services line on the Sales Items list is sold, not rented: it takes one from its supply and gives it back if removed."
  },
  "A213": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "booksSupplies; src/lib/books-supplies.ts",
+  "test": "tests/books-spec-p4-16-supplies.test.ts",
+  "note": "Main register 9: Supplies Stock: on hand, reserved, available, damaged, reorder point and low-stock reminder."
  },
  "A214": {
   "status": "Needs section check",
@@ -3570,10 +3570,10 @@
   "note": "individual sign-ins and roles"
  },
  "A596": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Included",
+  "where": "src/lib/permissions.ts; src/app/admin/(app)/staff",
+  "test": "tests/roles-permissions.test.ts",
+  "note": "Main register 9: the Owner adds roles with any name and ticks each screen and action; per-person changes on top."
  },
  "A597": {
   "status": "Included",
@@ -3588,10 +3588,10 @@
   "note": "Main proof 4: WF-38"
  },
  "A599": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "readOnlyUsersOn; src/lib/read-only-users.ts",
+  "test": "tests/register-a212-a599-sales-items-read-only.test.ts",
+  "note": "Main register 9: the Look Only tick (Staff > Roles) refuses every button press on the server."
  },
  "A600": {
   "status": "Deferred (future phase)",

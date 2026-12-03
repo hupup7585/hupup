@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1579 keys.
+1582 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -917,6 +917,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | quoteWordsDraft | Quote email words above the items (draft words) | Customer words | All Settings |
 | rateRules | More Item Price Rules, One a Line (Castle Bounce House: hour = $40) | Payments | All Settings |
 | rateRulesOn | More Item Price Rules (Hourly, Weekly, Fixed, Area, Customer Type, Package) | Payments | All Settings |
+| readOnlyUsersOn | Look-Only Sign-Ins (Read-Only Staff) | System | All Settings |
 | reauthMinutes | Sign-In: Ask Again After This Many Minutes | System | All Settings |
 | reauthOn | Sign-In: Ask for the Password Again Before Refunds, Role Changes and Downloads | System | All Settings |
 | recalcTotalsOn | Recalculate Totals Button on Unpaid Orders (Owner Only) | Payments | All Settings |
@@ -1053,6 +1054,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ringTargets6 | Ring Targets6 | Phone: ringing | its own page |
 | ringTargets8 | Ring Targets8 | Phone: ringing | its own page |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
+| salesItemsOn | Sales Items Take From Supplies Stock | Bookings | All Settings |
+| salesItemSupplies | Sales Items and Their Supply (One per Line) | Bookings | All Settings |
 | salesTaxByCounty | Sales tax by the delivery county (on or off) | Bookkeeping | its own page |
 | salesTaxCountyRates | Sales tax rate of each county | Bookkeeping | its own page |
 | salesTaxNewFrom | New Sales Tax Rate: From Date | Payments | All Settings |

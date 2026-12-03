@@ -756,6 +756,12 @@ export const SETTING_DEFAULTS = {
   featureRegisterPageOn: false,
   /** New plan A458 (Dec 3, 2026): staff pick the setup surface on New Booking and Edit Order, and the free accessories for that surface (stakes, sandbags) are added to the order (src/lib/surface-accessories.ts). Off = today (nothing picked, nothing added). */
   surfaceAccessoriesOn: false,
+  /** Feature register A212 (Dec 3, 2026): a Services line on the list below is a sales item: adding it to an order takes one unit from its supply (Supplies Stock), removing it puts the unit back (src/lib/sales-items.ts). Off = today. */
+  salesItemsOn: false,
+  /** A212: one sales item per line, "Service name: Supply name" (e.g. "Popcorn Kit: Popcorn Packs"). Empty = none. */
+  salesItemSupplies: "",
+  /** Feature register A599 (Dec 3, 2026): a sign-in with the "Look Only" tick (Staff > Roles) can open its screens but every change is refused (src/lib/read-only-users.ts). Off = today (the tick does nothing). */
+  readOnlyUsersOn: false,
   /** A458: one rule per line, "surface: Accessory xN per item kind" (e.g. "grass: Stakes x4 per bounce house"), or "surface: no stakes". Surfaces: grass, concrete (or asphalt), indoor, sand, other. Numbers proposed, waiting for Abraham. */
   surfaceAccessoryRules: "grass: Stakes x4 per bounce house\nconcrete: Sandbags x4 per bounce house\nindoor: no stakes",
   /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */

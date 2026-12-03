@@ -70,6 +70,8 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
   surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
+  salesItemsOn: "A212 sales items take from supplies stock",
+  readOnlyUsersOn: "A599 look-only sign-ins",
   rentalLifecycleOn: "Main proof CR-B46 the rental lifecycle step",
   orderLostReopenOn: "Main proof CR-B53 mark lost or declined, and reopen",
   itemSearchOn: "Main proof CR-B49 staff item search",
