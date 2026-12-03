@@ -622,6 +622,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Every period is counted again the new way at once; no entry is changed.",
     askAccountant: true,
   },
+  taxRoundPerBooking: {
+    what: "Off (today): each day of a booking of several days has its sales tax rounded on its own. On: the tax is rounded once on the whole booking, the leftover cent on the first day.",
+    where: "Customers: the sales tax and total of each day of a booking of several days (payment link, invoice). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New prices only, before anything is paid; prices already paid stay.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

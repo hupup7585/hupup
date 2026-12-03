@@ -28,6 +28,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksQuickbooksAccounts: true,
   booksCorrectionDate: true,
   booksTaxBasis: true,
+  taxRoundPerBooking: true,
 } satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
 void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 

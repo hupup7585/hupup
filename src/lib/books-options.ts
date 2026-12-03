@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -172,6 +172,15 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "rental", label: "Rental date" },
     ],
     accountant: true,
+  },
+  {
+    key: "taxRoundPerBooking",
+    label: "Round Sales Tax Once per Booking (All Days Together)",
+    help: "Off: each day of a booking of several days has its sales tax rounded on its own, so the booking can be a cent or two off the rate times its total (today). On: the tax is rounded once on the whole booking and the leftover cent goes on the first day. New prices only, before anything is paid.",
+    choices: [
+      { value: "", label: "Off: each day rounded (today)" },
+      { value: "on", label: "On: once for the whole booking" },
+    ],
   },
 ];
 
