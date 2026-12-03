@@ -4,8 +4,15 @@
  * Format: a JSON object. A key is an item's product id ("12") or a whole category ("c:3" = category id 3); the value is
  * the number of cleaning or turnaround days after pickup (0 to 30). An item's own entry wins over its category's.
  * Example: {"12": 1, "c:3": 2}. Empty = no buffers.
+ *
+ * Main proof 4 (Dec 3, 2026), checklist A256 and A258, same switch (rentalBuffersOn) and same list, nothing changes
+ * unless these keys are written:
+ *  - "*" = every item (A258, one buffer window on every order); an item's or its category's own entry wins over it.
+ *  - "b:" in front of any key = days held BEFORE the delivery day (A256, preparation or transport), for example
+ *    {"b:12": 1, "b:c:3": 1, "b:*": 1}. The same order of precedence: item, then category, then "b:*".
  */
-export type RentalBufferDays = { products: Map<number, number>; categories: Map<number, number> };
+export type BufferSide = { products: Map<number, number>; categories: Map<number, number>; all?: number };
+export type RentalBufferDays = BufferSide & { before: BufferSide };
 
 export const MAX_BUFFER_DAYS = 30;
 
@@ -13,16 +20,20 @@ const dayCount = (v: unknown) => {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
   return typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= MAX_BUFFER_DAYS ? n : null;
 };
-const parseKey = (k: string): { kind: "products" | "categories"; id: number } | null => {
-  const m = /^\s*(c:)?(\d+)\s*$/i.exec(k);
+type Key = { before: boolean } & ({ kind: "products" | "categories"; id: number } | { kind: "all" });
+const parseKey = (k: string): Key | null => {
+  const m = /^\s*(b:)?(?:(\*)|(c:)?(\d+))\s*$/i.exec(k);
   if (!m) return null;
-  const id = Number(m[2]);
-  return id > 0 ? { kind: m[1] ? "categories" : "products", id } : null;
+  const before = Boolean(m[1]);
+  if (m[2]) return { before, kind: "all" };
+  const id = Number(m[4]);
+  return id > 0 ? { before, kind: m[3] ? "categories" : "products", id } : null;
 };
+const emptySide = (): BufferSide => ({ products: new Map(), categories: new Map() });
 
 /** Read the rentalBufferDays setting (a JSON string or an object). Bad entries are left out; never throws. */
 export function parseRentalBufferDays(raw: unknown): RentalBufferDays {
-  const out: RentalBufferDays = { products: new Map(), categories: new Map() };
+  const out: RentalBufferDays = { ...emptySide(), before: emptySide() };
   let obj: unknown = raw;
   if (typeof raw === "string") {
     if (!raw.trim()) return out;
@@ -36,7 +47,10 @@ export function parseRentalBufferDays(raw: unknown): RentalBufferDays {
   for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
     const key = parseKey(k);
     const n = dayCount(v);
-    if (key && n !== null) out[key.kind].set(key.id, n); // 0 kept: an item's own 0 overrides its category
+    if (!key || n === null) continue;
+    const side = key.before ? out.before : out;
+    if (key.kind === "all") side.all = n;
+    else side[key.kind].set(key.id, n); // 0 kept: an item's own 0 overrides its category
   }
   return out;
 }
@@ -44,7 +58,7 @@ export function parseRentalBufferDays(raw: unknown): RentalBufferDays {
 /** Admin check for the rentalBufferDays setting: null when fine, else what is wrong. */
 export function rentalBufferDaysRule(v: string): string | null {
   if (!v.trim()) return null;
-  const msg = `Empty, or a list like {"12": 1, "c:3": 2} (item number, or c: and a category number, then the days after pickup, 0 to ${MAX_BUFFER_DAYS}).`;
+  const msg = `Empty, or a list like {"12": 1, "c:3": 2} (item number, or c: and a category number, or * for every item, then the days after pickup, 0 to ${MAX_BUFFER_DAYS}; b: in front for days before delivery).`;
   try {
     const o = JSON.parse(v);
     if (!o || typeof o !== "object" || Array.isArray(o)) return msg;
@@ -55,63 +69,28 @@ export function rentalBufferDaysRule(v: string): string | null {
   }
 }
 
-/** The buffer days of one item: its own entry, else its category's, else 0. */
+const sideDays = (s: BufferSide, productId: number, categoryId: number | null | undefined): number =>
+  s.products.get(productId) ?? (categoryId ? s.categories.get(categoryId) : undefined) ?? s.all ?? 0;
+
+/** The buffer days after pickup of one item: its own entry, else its category's, else "*", else 0. */
 export function bufferDaysOf(b: RentalBufferDays, productId: number, categoryId: number | null | undefined): number {
-  return b.products.get(productId) ?? (categoryId ? b.categories.get(categoryId) : undefined) ?? 0;
+  return sideDays(b, productId, categoryId);
 }
 
-/** Whether any item or category has at least one buffer day. */
+/** A256: the buffer days before delivery of one item: "b:" entries, in the same order (item, category, "b:*"). */
+export function beforeDaysOf(b: RentalBufferDays, productId: number, categoryId: number | null | undefined): number {
+  return b.before ? sideDays(b.before, productId, categoryId) : 0;
+}
+
+const anySide = (s: BufferSide | undefined) => !!s && ([...s.products.values(), ...s.categories.values()].some((n) => n > 0) || (s.all ?? 0) > 0);
+
+/** Whether any item or category has at least one buffer day (after pickup or before delivery). */
 export function anyBufferDays(b: RentalBufferDays): boolean {
-  return [...b.products.values(), ...b.categories.values()].some((n) => n > 0);
+  return anySide(b) || anySide(b.before);
 }
 
-/*
- * Main proof CR-B41 (Complete Rental p6 §5.1: "pre-event setup/travel buffers and post-event cleaning/recovery buffers,
- * globally and per order"). Setting rentalBufferBeforeDays: the days before the event a unit is held for setup or
- * travel. The same format as rentalBufferDays, plus "all" for every item: {"all": 1, "12": 0, "c:3": 2}. An item's own
- * entry wins over its category's, and its category's over "all". Read only while orderBuffersOn is on.
- */
-export type BeforeBufferDays = RentalBufferDays & { all: number };
-
-const noBefore = (): BeforeBufferDays => ({ products: new Map(), categories: new Map(), all: 0 });
-
-/** Read the rentalBufferBeforeDays setting. Bad entries are left out; never throws. */
-export function parseBeforeBufferDays(raw: unknown): BeforeBufferDays {
-  let obj: unknown = raw;
-  if (typeof raw === "string") {
-    if (!raw.trim()) return noBefore();
-    try {
-      obj = JSON.parse(raw);
-    } catch {
-      return noBefore();
-    }
-  }
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return noBefore();
-  const { all, ...rest } = obj as Record<string, unknown>;
-  return { ...parseRentalBufferDays(rest), all: dayCount(all) ?? 0 };
-}
-
-/** Admin check for rentalBufferBeforeDays: null when fine, else what is wrong. */
-export function beforeBufferDaysRule(v: string): string | null {
-  if (!v.trim()) return null;
-  const msg = `Empty, or a list like {"all": 1, "12": 0, "c:3": 2} (all for every item, an item number, or c: and a category number, then the days before the event, 0 to ${MAX_BUFFER_DAYS}).`;
-  try {
-    const o = JSON.parse(v);
-    if (!o || typeof o !== "object" || Array.isArray(o)) return msg;
-    for (const [k, n] of Object.entries(o as Record<string, unknown>)) if ((k !== "all" && !parseKey(k)) || dayCount(n) === null) return msg;
-    return null;
-  } catch {
-    return msg;
-  }
-}
-
-/** The days before the event for one item: its own entry, else its category's, else "all", else 0. */
-export function beforeDaysOf(b: BeforeBufferDays, productId: number, categoryId: number | null | undefined): number {
-  return b.products.get(productId) ?? (categoryId ? b.categories.get(categoryId) : undefined) ?? b.all;
-}
-
-/** One order's own buffer days, saved in its event details (null = not set for this order). */
-export function orderBufferDays(eventDetails: unknown): { before: number | null; after: number | null } {
+/** A257 (orderBufferDaysOn): an order's own buffer days from its event details (0 when unset or not a whole number). */
+export function orderBufferDays(eventDetails: unknown): { before: number; after: number } {
   const d = eventDetails && typeof eventDetails === "object" ? (eventDetails as Record<string, unknown>) : {};
-  return { before: dayCount(d.bufferBeforeDays), after: dayCount(d.bufferAfterDays) };
+  return { before: dayCount(d.bufferBeforeDays) ?? 0, after: dayCount(d.bufferAfterDays) ?? 0 };
 }

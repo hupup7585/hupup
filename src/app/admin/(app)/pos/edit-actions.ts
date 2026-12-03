@@ -94,12 +94,12 @@ export async function editOrderAction(
     const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
     if (conflict) return { ok: false, message: conflict };
   }
+  // Main proof 4, A325 (editLockOn, Off = no lock, as today): someone else holds this order; nothing is saved
   {
-    // Difference D-6 (Main proof part 1): the lock option, Off by default (today: no lock)
-    const eo = await import("@/lib/edit-order");
-    if (eo.orderEditLockOn(editSt)) {
-      const holder = await eo.editLockedBy(orderId, session.userId ?? null);
-      if (holder) return { ok: false, message: `Not saved. ${holder.name} opened this order to edit first, at ${holder.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}. It stays theirs until they save or ${eo.EDIT_PRESENCE_MINUTES} minutes have passed. Nothing was changed.` };
+    const EO = await import("@/lib/edit-order");
+    if (EO.editLockOn(editSt)) {
+      const locked = await EO.editLockRefusal(orderId, session.userId ?? null);
+      if (locked) return { ok: false, message: locked };
     }
   }
   const s = await getSettings();

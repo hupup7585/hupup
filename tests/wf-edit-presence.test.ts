@@ -40,9 +40,9 @@ describe("WF-4.4-11 someone else is editing this order", () => {
   });
   it("the Edit Order page warns only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
-    // Main proof part 1 (D-6): the opens are also recorded for the lock option; the warning still needs editPresenceOn
-    expect(page).toContain("editing && (editPresenceOn(editSt) || orderEditLockOn(editSt)) ? await noteEditOpened(");
-    expect(page).toContain("const otherEditor = editPresenceOn(editSt) ? opened : null;");
+    // Main proof 4, A325: the open is also recorded while editLockOn is on (the lock); the warning still needs editPresenceOn
+    expect(page).toContain("editing && (editPresenceOn(editSt) || lockOn) ? await noteEditOpened(");
+    expect(page).toContain("!lockedBy && otherEditor && editPresenceOn(editSt) && (");
     expect(page).toContain("data-edit-presence");
   });
 });

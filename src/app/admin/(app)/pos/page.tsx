@@ -64,16 +64,22 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const quotePrefill = quoteId ? await pq.quotePrefill(quoteId) : null;
   const savedQuotes = quotesOn ? await pq.recentQuotes(20) : [];
   // New plan WF-4.4-11: someone else opened this order to edit in the last 15 minutes (only while editPresenceOn is on)
-  const { editPresenceOn, orderEditLockOn, noteEditOpened, EDIT_PRESENCE_MINUTES } = await import("@/lib/edit-order");
-  // D-6 (Main proof part 1): the lock option records the opens too; the warning shows only with the presence switch
-  const opened = editing && (editPresenceOn(editSt) || orderEditLockOn(editSt)) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
-  const otherEditor = editPresenceOn(editSt) ? opened : null;
+  const { editPresenceOn, noteEditOpened, EDIT_PRESENCE_MINUTES, editLockOn, editLockRefusal } = await import("@/lib/edit-order");
+  // Main proof 4, A325: with editLockOn the open is recorded too (it is how the lock is held); Off = as before
+  const lockOn = Boolean(editing) && editLockOn(editSt);
+  const otherEditor = editing && (editPresenceOn(editSt) || lockOn) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
+  const lockedBy = editing && lockOn ? await editLockRefusal(editing.orderId, staff.userId ?? null).catch(() => null) : null;
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
     <div className="w-full">
       <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order Number ${orderNumber(editing.orderId)}` : "New Booking"}</h1>
-      {otherEditor && (
+      {lockedBy && (
+        <p className="card mb-5 border-2 border-[#C83A2F] p-4 font-semibold text-[#5C1A14]" role="alert" data-edit-locked>
+          {lockedBy.replace(/^Not saved\. /, "").replace(/ Nothing was changed\.$/, "")} Your save will be refused until then.
+        </p>
+      )}
+      {!lockedBy && otherEditor && editPresenceOn(editSt) && (
         <p className="card mb-5 border-2 border-[#E8C76A] bg-[#FFF8E1] p-4 font-semibold" role="alert" data-edit-presence>
           {otherEditor.name} opened this order to edit at {otherEditor.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} (in the last {EDIT_PRESENCE_MINUTES} minutes). Check with them first. If they save before you, your save is stopped so nothing is lost.
         </p>
@@ -88,6 +94,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
         showPhotos={settings.posItemPhotosOn !== false && String(settings.posItemPhotosOn) !== "false"}
+        subRent={editing ? undefined : await (async () => { const ex = (await import("@/lib/overbooking")).overbookExtras(settings as unknown as Record<string, unknown>, staff.role); return ex.size ? Object.fromEntries(ex) : undefined; })() /* Main proof 4, A259: "never" = none, as today */}
         pickerStyle={(["full", "nameOnly", "list"] as const).find((v) => v === String((settings as { posPickerStyle?: unknown }).posPickerStyle)) ?? "full"}
         availableSize={(["large", "medium", "small"] as const).find((v) => v === String((settings as { posAvailableSize?: unknown }).posAvailableSize)) ?? "large"}
         today={todayISO()}

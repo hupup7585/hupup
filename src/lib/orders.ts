@@ -125,6 +125,8 @@ async function reserveInTx(
     /** Edit order (deep audit, Dec 1, 2026): an item already on the order, kept at the same quantity or less, even if
      *  it was turned off in Catalog since (a turned-off item is never added) */
     allowInactive?: boolean;
+    /** Main proof 4, A259 (overbookingMode, "never" = ignored): the Admin staff role booking, for the sub-rent extra units */
+    overbookRole?: string | null;
   },
 ): Promise<ReserveResult> {
   const pickupDate = opts.pickupDate ?? addDays(opts.eventDate, 1);
@@ -167,7 +169,14 @@ async function reserveInTx(
   if (pkg && pkg.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(pkg.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(pkg.message ? { message: pkg.message } : {}) };
 
   const free = await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil);
-  if (free < opts.qty) return { ok: false, reason: "unavailable", free };
+  // Main proof 4, A259 (overbookingMode "never" = today: nothing here runs): Admin only, the Owner's listed items, up to
+  // their extra units, counted under the same locks; the activity log says what to sub-rent
+  let overbooked = 0;
+  if (free < opts.qty && opts.overbookRole && opts.channel === "POS") {
+    const extra = await (await import("@/lib/overbooking")).overbookExtraFor(tx, p.id, opts.overbookRole);
+    if (extra > 0 && (await checkBookable(p.id, p.quantity + extra, opts.eventDate, tx, heldUntil)) >= opts.qty) overbooked = opts.qty - Math.max(0, free);
+  }
+  if (free < opts.qty && !overbooked) return { ok: false, reason: "unavailable", free };
 
   if (!orderId) {
     const [o] = await tx
@@ -204,6 +213,7 @@ async function reserveInTx(
     await tx.insert(orderItems).values({ orderId, productId: p.id, qty: opts.qty, unitPriceCents: p.price_cents });
   }
   await recalcSubtotal(tx, orderId);
+  if (overbooked) await tx.insert(schema.auditLog).values({ action: "order.overbooked", entityType: "order", entityId: String(orderId), after: { productId: p.id, qty: opts.qty, short: overbooked, eventDate: opts.eventDate, role: opts.overbookRole } });
   return { ok: true, orderId };
 }
 
@@ -619,6 +629,8 @@ export async function createOrderWithItems(opts: {
   pickupDate?: string;
   /** New plan A458 (surfaceAccessoriesOn, Off = ignored): the setup surface staff picked; its free accessories are added in the same transaction */
   surface?: string | null;
+  /** Main proof 4, A259 (overbookingMode, "never" = ignored): the Admin staff role booking (New Booking passes it) */
+  overbookRole?: string | null;
 }): Promise<ReserveResult> {
   const refused = await previewRefused("createOrderWithItems"); // WF-4
   if (refused) return refused;
@@ -655,6 +667,7 @@ export async function createOrderWithItems(opts: {
           channel: opts.channel,
           status: opts.status,
           holdExpiresAt: opts.holdExpiresAt ?? null,
+          overbookRole: opts.overbookRole ?? null,
         });
         if (!r.ok) {
           // Abort the whole order.

@@ -703,10 +703,6 @@ export const SETTING_DEFAULTS = {
   /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
   surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
   surfaceQuestionWords: "",
-  /** Main proof CR-B41 (Complete Rental p6 §5.1, checklist A257): days before each event a unit is held (setup or travel), and one order's own buffer days (src/lib/rental-buffers.ts, src/lib/order-buffer-set.ts). Off = today (no days before; no buffer days for one order). */
-  orderBuffersOn: false,
-  /** CR-B41: the days before the event, the same list as rentalBufferDays plus "all" for every item: {"all": 1, "12": 0, "c:3": 2}. Empty = none. */
-  rentalBufferBeforeDays: "",
   /** Main proof CR-B46 (Complete Rental p7 §5.3): each lead, quote and order is shown on the document's lifecycle (src/lib/rental-lifecycle.ts). Off = today (nothing worked out). */
   rentalLifecycleOn: false,
   /** Main proof CR-B53 (Complete Rental p8 §6.1, checklist A331): staff mark an unbooked order lost or declined, or reopen it as a staff hold, with a reason. Off = today (no such actions). */
@@ -737,6 +733,24 @@ export const SETTING_DEFAULTS = {
   driverAppInstallOn: false,
   /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A295): staff repeat an order every week or month, each repeat its own staff hold, checked like a booking (src/lib/recurring-orders.ts). Off = today. */
   recurringOrdersOn: false,
+  /** Main proof 4, A253-A255 (Dec 3, 2026): the Dashboard's Stock Conflicts card lists every upcoming day booked beyond stock with the orders that cause it, and close turnarounds (picked up and delivered the same day) (src/lib/stock-conflicts.ts). Off = today (no card). */
+  stockConflictListOn: false,
+  /** Main proof 4, A335: the Dashboard lists orders still marked Delivered after their pickup day (late returns). Off = today (nothing listed). */
+  lateReturnsOn: false,
+  /** Main proof 4, A257: the Owner or Secretary sets buffer days on one order (days held before delivery and after pickup), counted on every channel (src/lib/order-buffers.ts). Off = today (no box, nothing counted). */
+  orderBufferDaysOn: false,
+  /** Main proof 4, A325 (the lock side of D-6): the first staff member who opens Edit Order holds the order for 15 minutes or until they save; others' saves are refused (src/lib/edit-order.ts editLockHolder). Off = today (no lock). */
+  editLockOn: false,
+  /** Main proof 4, A328: Recalculate Totals on the order page (Owner only, unpaid open orders): prices, delivery and tax worked out again from today's rules (src/lib/order-recalc.ts). Off = today (no button). */
+  recalcTotalsOn: false,
+  /** Main proof 4, A333: the paper order import also takes past dates, recorded as finished (Picked Up) orders for history (src/lib/outage-import.ts). Off = today (a past date is refused). */
+  pastOrderImportOn: false,
+  /** Main proof 4, A836: Settings > Data Import (Owner only): customers and Catalog items from another system, with a dry run first; existing ones are never changed, new items are saved turned off (src/lib/data-import.ts). Off = today (no page). */
+  dataImportOn: false,
+  /** Main proof 4, A259 (question Q-3 / D-3), every option built: "never" = a booking never goes beyond stock (today); "owner" = the Owner on New Booking may book the listed items beyond stock up to their extra units, to sub-rent; "staff" = the Owner or the Secretary may (src/lib/overbooking.ts). */
+  overbookingMode: "never",
+  /** Main proof 4, A259: the items that may be booked beyond stock and how many extra units, one "item number: extra units" per line. Empty = none. Read only when overbookingMode is not "never". */
+  overbookItems: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -913,7 +927,6 @@ export const SETTING_DEFAULTS = {
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   // Main proof part 1 (Dec 3, 2026): every one Off = today
-  orderEditLockOn: false, // D-6 lock option (src/lib/edit-order.ts editLockedBy): On = the first person to open an order to edit holds it 15 minutes
   extraUnitStatusesOn: false, // WF-109 (src/lib/stock-statuses.ts): On = Cleaning and Retired are unit statuses too
   customerProfileExtrasOn: false, // CR-B25 (src/lib/record-profiles.ts): On = tags, referral source, blocked status and billing address on the customer page
   referralSourceList: "", // CR-B25: the referral sources to choose from, one a line (blank = typed)

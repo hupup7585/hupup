@@ -51,7 +51,6 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   outageImportOn: "CR-17 paper order import after an outage",
   savedVenuesOn: "CR-3 an order links to one of its customer's saved venues",
   // Main proof part 1 (Dec 3, 2026)
-  orderEditLockOn: "D-6 lock option: the first person to open an order to edit holds it",
   extraUnitStatusesOn: "WF-109 Cleaning and Retired unit statuses",
   customerProfileExtrasOn: "CR-B25 customer tags, referral source, blocked status and billing address",
   orgBillingDetailsOn: "CR-B26 purchase order details and consolidated billing",
@@ -71,7 +70,6 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
   surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
-  orderBuffersOn: "Main proof CR-B41 days before the event and one order's own buffer days",
   rentalLifecycleOn: "Main proof CR-B46 the rental lifecycle step",
   orderLostReopenOn: "Main proof CR-B53 mark lost or declined, and reopen",
   itemSearchOn: "Main proof CR-B49 staff item search",
@@ -103,6 +101,13 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   variationsOn: "A199 versions of one product",
   priceFormulaOn: "A135 a short sum in the Price by Hand box",
   textSecondNumberOn: "A43 texts also go to a customer's other phones",
+  stockConflictListOn: "Main proof 4, A253-A255 stock conflicts with their orders, and close turnarounds",
+  lateReturnsOn: "Main proof 4, A335 late returns on the Dashboard",
+  orderBufferDaysOn: "Main proof 4, A257 buffer days on one order",
+  editLockOn: "Main proof 4, A325 Edit Order lock (D-6 lock side)",
+  recalcTotalsOn: "Main proof 4, A328 Recalculate Totals (Owner, unpaid orders)",
+  pastOrderImportOn: "Main proof 4, A333 past orders from before the system",
+  dataImportOn: "Main proof 4, A836 customers and items from another system",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
@@ -110,6 +115,11 @@ describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>)[key], key).toBe(false);
     expect(configDef(key), key).toBeTruthy();
     expect((CONFIG_EXPLANATIONS as Record<string, { what?: string }>)[key]?.what, key).toBeTruthy();
+  });
+  it("Main proof 4, A259: booking beyond stock starts at never (today) with no items listed", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookingMode).toBe("never");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookItems).toBe("");
+    expect(configDef("overbookingMode")).toBeTruthy();
   });
   it("the opt-in Dashboard cards start with none switched on", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).dashboardCardsOptIn).toBe("");

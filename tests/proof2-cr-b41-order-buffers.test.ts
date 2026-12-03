@@ -2,7 +2,12 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /*
  * Main proof CR-B41 (Complete Rental p6 §5.1: "pre-event setup/travel buffers and post-event cleaning/recovery buffers,
- * globally and per order"; checklist A256-A258). Switch orderBuffersOn, Off = today. Test data only, in memory.
+ * globally and per order"; checklist A256-A258). Test data only, in memory.
+ *
+ * Consolidated Dec 3, 2026 with Main proof 4 (A256-A258), the design kept: days before the event are "b:" entries in
+ * the same buffer list (rentalBuffersOn, rentalBufferDays: {"b:*": 1}), every item is "*", and one order's own days
+ * are orderBufferDaysOn with setOrderBufferDays (src/lib/order-buffers.ts). Main proof 2's orderBuffersOn,
+ * rentalBufferBeforeDays and setOrderBuffers were the same features and were removed; these tests now prove the kept one.
  */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
@@ -14,11 +19,12 @@ vi.mock("@/lib/delivery-areas", async (orig) => ({ ...(await orig<typeof import(
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { checkBookable } from "@/lib/services/availability";
-import { createOrderWithItems, setOrderBuffers } from "@/lib/services/orders";
+import { createOrderWithItems, setOrderBufferDays } from "@/lib/services/orders";
 import { saveSetting, SETTING_DEFAULTS, clearSettingsCache } from "@/lib/settings";
 import { configDef } from "@/lib/config-registry";
 import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
-import { parseBeforeBufferDays, beforeBufferDaysRule, beforeDaysOf, orderBufferDays } from "@/lib/rental-buffer-days";
+import { parseRentalBufferDays, rentalBufferDaysRule, beforeDaysOf, orderBufferDays } from "@/lib/rental-buffer-days";
+import { OrderBufferError } from "@/lib/order-buffers";
 import { saveEventDetails } from "@/lib/event-details";
 
 let house = 0;
@@ -44,67 +50,78 @@ const set = async (k: string, v: unknown) => {
 const book = (productId: number, date: string) => createOrderWithItems({ items: [{ productId, qty: 1 }], eventDate: date, pickupDate: next(date), channel: "POS", status: "CONFIRMED" });
 const free = (id: number, day: string) => checkBookable(id, 1, day, db, next(day));
 
+const owner = (reason?: string) => ({ userId: null, role: "owner", reason });
+const setDays = async (orderId: number, before: unknown, after: unknown, reason?: string) => {
+  try {
+    await setOrderBufferDays(orderId, before, after, owner(reason));
+    return { ok: true, message: "" };
+  } catch (e) {
+    if (!(e instanceof OrderBufferError)) throw e;
+    return { ok: false, message: e.message };
+  }
+};
+
 describe("CR-B41: the switch and the list", () => {
-  it("orderBuffersOn is Off and the days-before list empty by default, both in All Settings with explanations", () => {
-    expect((SETTING_DEFAULTS as Record<string, unknown>).orderBuffersOn).toBe(false);
-    expect((SETTING_DEFAULTS as Record<string, unknown>).rentalBufferBeforeDays).toBe("");
-    for (const k of ["orderBuffersOn", "rentalBufferBeforeDays"]) {
-      expect(configDef(k)?.mode, k).toBe("edit");
-      expect(CONFIG_EXPLANATIONS[k]?.what, k).toBeTruthy();
-    }
+  it("orderBufferDaysOn is Off and the buffer list empty by default, in All Settings with explanations; the removed duplicates are gone", () => {
+    const D = SETTING_DEFAULTS as Record<string, unknown>;
+    expect(D.orderBufferDaysOn).toBe(false);
+    expect(D.rentalBuffersOn).toBe(false);
+    expect("orderBuffersOn" in D).toBe(false);
+    expect("rentalBufferBeforeDays" in D).toBe(false);
+    expect(configDef("orderBufferDaysOn")?.mode).toBe("edit");
+    expect(CONFIG_EXPLANATIONS["orderBufferDaysOn" as keyof typeof CONFIG_EXPLANATIONS]?.what).toBeTruthy();
   });
-  it("the list: all, a category and an item; the item wins over its category, the category over all", () => {
-    expect(beforeBufferDaysRule("")).toBeNull();
-    expect(beforeBufferDaysRule('{"all": 1, "12": 0, "c:3": 2}')).toBeNull();
-    expect(beforeBufferDaysRule('{"everything": 1}')).not.toBeNull();
-    expect(beforeBufferDaysRule('{"all": 31}')).not.toBeNull();
-    const b = parseBeforeBufferDays('{"all": 1, "12": 0, "c:3": 2}');
+  it("the list: every item, a category and an item; the item wins over its category, the category over every item", () => {
+    expect(rentalBufferDaysRule("")).toBeNull();
+    expect(rentalBufferDaysRule('{"b:*": 1, "b:12": 0, "b:c:3": 2}')).toBeNull();
+    expect(rentalBufferDaysRule('{"everything": 1}')).not.toBeNull();
+    expect(rentalBufferDaysRule('{"b:*": 31}')).not.toBeNull();
+    const b = parseRentalBufferDays('{"b:*": 1, "b:12": 0, "b:c:3": 2}');
     expect(beforeDaysOf(b, 12, 3)).toBe(0);
     expect(beforeDaysOf(b, 99, 3)).toBe(2);
     expect(beforeDaysOf(b, 99, 4)).toBe(1);
-    expect(orderBufferDays({ bufferBeforeDays: "2", bufferAfterDays: "x" })).toEqual({ before: 2, after: null });
+    expect(orderBufferDays({ bufferBeforeDays: "2", bufferAfterDays: "x" })).toEqual({ before: 2, after: 0 });
   });
 });
 
 describe("CR-B41: days before the event (globally)", () => {
   it("Off: a house booked Tuesday leaves Monday free, as today, even with the list filled in", async () => {
-    await set("rentalBufferBeforeDays", JSON.stringify({ all: 1 }));
-    await set("orderBuffersOn", false);
+    await set("rentalBufferDays", JSON.stringify({ "b:*": 1 }));
+    await set("rentalBuffersOn", false);
     const r = await book(house, "2027-03-09");
     expect(r.ok).toBe(true);
     expect(await free(house, "2027-03-08")).toBe(1);
   });
   it("On: the Monday before is held too; Sunday is free; a new booking's own day before must be free", async () => {
-    await set("orderBuffersOn", true);
+    await set("rentalBuffersOn", true);
     expect(await free(house, "2027-03-08")).toBe(0); // the day before the Tuesday event
     expect(await free(house, "2027-03-07")).toBe(1);
     // a booking on Wednesday needs Tuesday as its day before: Tuesday is taken, so Wednesday is refused
     expect(await free(house, "2027-03-10")).toBe(0);
     const r = await book(house, "2027-03-10");
     expect(r.ok).toBe(false);
-    await set("orderBuffersOn", false);
+    await set("rentalBuffersOn", false);
+    await set("rentalBufferDays", "");
   });
 });
 
-describe("CR-B41: one order's own buffer days (per order, with a reason)", () => {
+describe("CR-B41: one order's own buffer days (per order)", () => {
   it("Off: refused, nothing saved", async () => {
-    await set("rentalBufferBeforeDays", "");
     const r = await book(boat, "2027-04-13");
     if (!r.ok) throw new Error("not booked");
-    const res = await setOrderBuffers(r.orderId, { before: 1, after: 2, reason: "long drive" }, null);
+    const res = await setDays(r.orderId, 1, 2, "long drive");
     expect(res.ok).toBe(false);
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId));
     expect((o.eventDetails as Record<string, string>).bufferBeforeDays).toBeUndefined();
   });
-  it("On: a reason is needed; then the order holds the day before and two days after pickup; other days are free", async () => {
-    await set("orderBuffersOn", true);
+  it("On: the order holds the day before and two days after pickup; other days are free; the reason is logged", async () => {
+    await set("orderBufferDaysOn", true);
     const r = await book(boat, "2027-05-11");
     if (!r.ok) throw new Error("not booked");
-    expect((await setOrderBuffers(r.orderId, { before: 1, after: 2 }, null)).ok).toBe(false);
-    expect((await setOrderBuffers(r.orderId, { before: 1, after: 2, reason: "Long drive and extra cleaning" }, null)).ok).toBe(true);
+    expect((await setDays(r.orderId, 1, 2, "Long drive and extra cleaning")).ok).toBe(true);
     expect(await free(boat, "2027-05-10")).toBe(0); // the day before
     expect(await free(boat, "2027-05-09")).toBe(1);
-    // event Tuesday, pickup Wednesday (free today), plus 2 days after pickup: Wednesday to Friday held
+    // event Tuesday, pickup Wednesday, plus 2 days after pickup: Wednesday to Friday held
     expect(await free(boat, "2027-05-12")).toBe(0);
     expect(await free(boat, "2027-05-14")).toBe(0);
     expect(await free(boat, "2027-05-15")).toBe(1);
@@ -121,12 +138,12 @@ describe("CR-B41: one order's own buffer days (per order, with a reason)", () =>
     const a = await book(boat, "2027-06-08");
     const b = await book(boat, "2027-06-10");
     if (!a.ok || !b.ok) throw new Error("not booked");
-    const res = await setOrderBuffers(a.orderId, { after: 2, reason: "Extra cleaning" }, null);
+    const res = await setDays(a.orderId, 0, 2, "Extra cleaning");
     expect(res.ok).toBe(false);
     expect(res.message).toContain("Nothing was changed");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, a.orderId));
     expect((o.eventDetails as Record<string, string>).bufferAfterDays).toBeUndefined();
-    await set("orderBuffersOn", false);
+    await set("orderBufferDaysOn", false);
   });
   it("Off again: the saved days are kept but nothing is counted (today)", async () => {
     expect(await free(boat, "2027-05-10")).toBe(1);

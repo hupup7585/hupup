@@ -34,6 +34,6 @@ export { pricesFrozen, orderUntaxedCents } from "@/lib/orders";
 // order's own buffer days (CR-B41); the event list for staff apps (CR-B138, ED-26); pull sheet extras (CR-B51)
 export { lifecycleOf, orderStep, markOrderLost, reopenOrder } from "@/lib/rental-lifecycle";
 export { holdForQuote, activeQuoteHold } from "@/lib/quote-hold";
-export { setOrderBuffers } from "@/lib/order-buffer-set";
+export { setOrderBufferDays } from "@/lib/order-buffers";
 export { eventFeed, eventFeedOn } from "@/lib/event-feed";
 export { repeatOrder, repeatDates } from "@/lib/recurring-orders";

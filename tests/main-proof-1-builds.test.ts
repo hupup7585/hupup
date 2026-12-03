@@ -18,7 +18,7 @@ import { reserveItem } from "@/lib/services/orders";
 import { SETTING_DEFAULTS, saveSetting } from "@/lib/settings";
 import { configDef } from "@/lib/config-registry";
 import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
-import { editLockedBy, orderEditLockOn, noteEditOpened } from "@/lib/edit-order";
+import { editLockHolder, editLockOn, noteEditOpened } from "@/lib/edit-order";
 import { allowedUnitStatuses, extraUnitStatusesOn, stockStatus, STOCK_STATUSES } from "@/lib/stock-statuses";
 import { setUnitStatus } from "@/lib/units";
 import { lineRuleTargets, parseCustomerPrices, parseDurationRules, type RuleLine } from "@/lib/rule-types/line-prices";
@@ -42,7 +42,7 @@ beforeAll(async () => {
   district = (await db.insert(schema.customers).values({ name: "School District", phone: "+18455550198" }).returning())[0].id;
 });
 
-const NEW = ["orderEditLockOn", "extraUnitStatusesOn", "customerProfileExtrasOn", "orgBillingDetailsOn", "venueDetailsOn", "lineTaxSnapshotOn"];
+const NEW = ["editLockOn", "extraUnitStatusesOn", "customerProfileExtrasOn", "orgBillingDetailsOn", "venueDetailsOn", "lineTaxSnapshotOn"];
 
 describe("Main proof part 1: the new switches", () => {
   it("each starts Off, is in All Settings with a Title Case label and an explanation", () => {
@@ -55,10 +55,13 @@ describe("Main proof part 1: the new switches", () => {
   });
 });
 
-describe("WF-105 / CR-B36 / D-6: the lock option (orderEditLockOn) beside today's warning", () => {
+// Consolidation (Dec 3, 2026): the lock option is Main proof 4's editLockOn (A325, with the Locked notice on Edit
+// Order); Main proof 1's orderEditLockOn was the same feature and was removed. These rows now prove that one.
+describe("WF-105 / CR-B36 / D-6: the lock option (editLockOn) beside today's warning", () => {
   it("Off by default; On: the first to open holds it, the second is refused until the first saves or 15 minutes pass", async () => {
-    expect(orderEditLockOn(D)).toBe(false);
-    expect(orderEditLockOn({ orderEditLockOn: true })).toBe(true);
+    expect(editLockOn(D)).toBe(false);
+    expect(editLockOn({ editLockOn: true })).toBe(true);
+    expect("orderEditLockOn" in D).toBe(false);
     const r = await reserveItem({ orderId: null, productId: castle, qty: 1, eventDate: "2027-09-06", channel: "POS", status: "CONFIRMED" });
     if (!r.ok) throw new Error("not booked");
     const id = r.orderId;
@@ -66,11 +69,11 @@ describe("WF-105 / CR-B36 / D-6: the lock option (orderEditLockOn) beside today'
     const t0 = new Date(Date.now() - 60_000);
     await noteEditOpened(id, leah, t0);
     await noteEditOpened(id, sara, new Date(t0.getTime() + 10_000));
-    expect((await editLockedBy(id, sara))?.name).toBe("Leah");
-    expect(await editLockedBy(id, leah)).toBeNull();
+    expect((await editLockHolder(id, sara))?.name).toBe("Leah");
+    expect(await editLockHolder(id, leah)).toBeNull();
     // Leah saves: the lock is gone
     await db.update(schema.orders).set({ updatedAt: new Date() }).where(eq(schema.orders.id, id));
-    expect(await editLockedBy(id, sara)).toBeNull();
+    expect(await editLockHolder(id, sara)).toBeNull();
     // 15 minutes later nobody holds it
     const r2 = await reserveItem({ orderId: null, productId: castle, qty: 1, eventDate: "2027-09-07", channel: "POS", status: "CONFIRMED" });
     if (!r2.ok) throw new Error("not booked");
@@ -78,15 +81,14 @@ describe("WF-105 / CR-B36 / D-6: the lock option (orderEditLockOn) beside today'
     const old = new Date(Date.now() - 20 * 60_000);
     await noteEditOpened(r2.orderId, leah, old);
     await noteEditOpened(r2.orderId, sara, new Date(old.getTime() + 1000));
-    expect(await editLockedBy(r2.orderId, sara)).toBeNull();
+    expect(await editLockHolder(r2.orderId, sara)).toBeNull();
   });
 
   it("Edit Order checks the lock only while the switch is on, and the page records the opens for it", () => {
     const act = readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8");
-    expect(act).toMatch(/if \(eo\.orderEditLockOn\(editSt\)\) \{\s*const holder = await eo\.editLockedBy\(/);
+    expect(act).toMatch(/if \(EO\.editLockOn\(editSt\)\) \{\s*const locked = await EO\.editLockRefusal\(/);
     const page = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
-    expect(page).toMatch(/editPresenceOn\(editSt\) \|\| orderEditLockOn\(editSt\)/);
-    expect(page).toMatch(/const otherEditor = editPresenceOn\(editSt\) \? opened : null;/);
+    expect(page).toContain("editing && (editPresenceOn(editSt) || lockOn) ? await noteEditOpened(");
   });
 });
 
