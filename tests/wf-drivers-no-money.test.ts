@@ -31,7 +31,9 @@ describe("Website-First test 10 (Payments part): drivers see no money", () => {
   });
 
   it("the Delivery preset opens only Deliveries and Tasks (no orders, payments, Books or reports)", () => {
-    expect([...PRESET_PERMS.delivery].sort()).toEqual(["/admin/deliveries", "/admin/tasks"]);
+    // screens only ("action:driver" is the driver buttons on the deliveries screen, not a screen)
+    expect([...PRESET_PERMS.delivery].filter((p) => p.startsWith("/")).sort()).toEqual(["/admin/deliveries", "/admin/tasks"]);
+    expect([...PRESET_PERMS.delivery].filter((p) => !p.startsWith("/"))).toEqual(["action:driver"]);
   });
 
   it("the drivers' day screen shows no amount and passes notes through driverNotes", () => {
