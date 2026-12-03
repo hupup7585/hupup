@@ -143,4 +143,13 @@ describe("9C item 21: ring lines", () => {
     const page = (await import("node:fs")).readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
     expect(page).toContain("Needs Claude to Connect");
   });
+  it("Phone Line audit Dec 3: a line cannot take an added extension's number (that save already checked the other way)", async () => {
+    await saveSetting("ringExtraLines" as never, "16 | Party Planning" as never);
+    const r = await saveRoutingAction(null, lineForm("6", { number: "16" }));
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/already the added extension Party Planning/);
+    expect(((await getSettings()) as unknown as Record<string, unknown>).ringNumber6).not.toBe("16");
+    expect((await saveRoutingAction(null, lineForm("6", { number: "17" }))).ok).toBe(true);
+    expect((await saveRoutingAction(null, lineForm("6", { number: "" }))).ok).toBe(true); // blank: no number, no clash
+  });
 });

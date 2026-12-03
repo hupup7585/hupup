@@ -12,7 +12,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "simulate-call": "tsx scripts/simulate-call.ts",
-    "vercel-build": "node scripts/check-migrations.mjs && tsx scripts/migrate.ts && tsx scripts/seed.ts && (tsx scripts/data-fixes.ts || true) && (tsx scripts/deploy-setup.ts || true) && next build"
+    "vercel-build": "node scripts/check-migrations.mjs && node scripts/vercel-build.mjs"
   },
   "dependencies": {
     "aws4fetch": "1.0.20",
@@ -22,6 +22,7 @@
     "next": "^15.5.28",
     "pg": "^8.23.1",
     "postal-mime": "^2.7.6",
+    "qrcode": "1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "twilio": "^6.2.0",
@@ -35,6 +36,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "dotenv": "^18.0.9",

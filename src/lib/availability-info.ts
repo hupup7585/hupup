@@ -68,7 +68,7 @@ export async function availabilityFor(productId: number, date: string): Promise<
     const { eq } = await import("drizzle-orm");
     const [p] = await db.select({ quantity: schema.products.quantity }).from(schema.products).where(eq(schema.products.id, productId)).limit(1);
     if (!p) return "booked";
-    const { checkBookable } = await import("@/lib/availability");
+    const { checkBookable } = await import("@/lib/services/availability"); // via the service layer (Main WF-1)
     return (await checkBookable(productId, p.quantity, date)) >= 1 ? "free" : "booked";
   } catch {
     return "booked";

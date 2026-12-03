@@ -23,6 +23,19 @@ export const SENSITIVE_SWITCHES = {
 } as const;
 export type SensitiveSwitch = keyof typeof SENSITIVE_SWITCHES;
 
+/**
+ * Decided item A10 (Q62, Dec 1, 2026): the safety check cannot be switched off and asks for the code and the typed
+ * words (the decision, "both"). The listed alternative, a selector (guardConfirmMode, Owner): "code" (the code only) or
+ * "typed" (the typed words only). Switches that move real money (PhonePay, Stripe, live refunds) always ask for both.
+ */
+export type ConfirmMode = "both" | "code" | "typed";
+export const MONEY_SWITCHES: ReadonlySet<string> = new Set(["solaPhonePayOn", "stripeProvider", "liveRefundsOn"]);
+export function confirmMode(st: Record<string, unknown> | null | undefined, sw: string): ConfirmMode {
+  if (MONEY_SWITCHES.has(sw)) return "both";
+  const m = String(st?.guardConfirmMode ?? "both");
+  return m === "code" || m === "typed" ? m : "both";
+}
+
 const KEY = "sensitiveSwitchCode";
 const TTL_MIN = 10;
 const MAX_TRIES = 5;
@@ -63,14 +76,19 @@ export async function requestSwitchCode(userId: number | null, sw: SensitiveSwit
 }
 
 /** Check the code and the typed words for this switch. The code works once. */
-export async function checkSwitchCode(userId: number | null, sw: SensitiveSwitch, code: string, typed: string): Promise<string | null> {
+export async function checkSwitchCode(userId: number | null, sw: SensitiveSwitch, code: string, typed: string, mode: ConfirmMode = "both"): Promise<string | null> {
   if (!Object.hasOwn(SENSITIVE_SWITCHES, sw)) return "Unknown switch.";
+  if (MONEY_SWITCHES.has(sw)) mode = "both"; // A10: money switches always ask for both
   const want = SENSITIVE_SWITCHES[sw].phrase;
-  if ((typed ?? "").trim().toUpperCase() !== want) {
+  if (mode !== "code" && (typed ?? "").trim().toUpperCase() !== want) {
     // WB-42: the words as Admin shows them (capitals today); any case is accepted
     const { getSettings } = await import("@/lib/settings");
     const style = ((await getSettings().catch(() => ({}))) as Record<string, unknown>).guardPhraseStyle;
     return `Type ${(await import("@/lib/switch-phrase")).shownPhrase(want, style)} in the box to confirm.`;
+  }
+  if (mode === "typed") {
+    await db.insert(schema.auditLog).values({ userId, action: "settings.switch_confirmed_typed", entityType: "settings", entityId: sw, after: { mode } });
+    return null;
   }
   const s = await read();
   if (!s || s.sw !== sw || s.exp < Date.now()) return "Ask for a new code first (Send me a code). Codes work for 10 minutes.";
@@ -101,5 +119,6 @@ export async function sensitiveRefusal(userId: number | null, sw: SensitiveSwitc
     if (no) return no;
   }
   if (!(await guardOn())) return null;
-  return checkSwitchCode(userId, sw, String(form.get("switchCode") ?? ""), String(form.get("switchTyped") ?? ""));
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  return checkSwitchCode(userId, sw, String(form.get("switchCode") ?? ""), String(form.get("switchTyped") ?? ""), confirmMode(st, sw));
 }

@@ -90,5 +90,6 @@ Ignored Build Step as a backup):
 ## Note on the build
 
 `vercel-build` runs database migrations and the seed **before** `next build`. A build that fails at the Next.js step
-has already applied its migrations to the database. Keep migrations additive (new tables or columns, never drops or
+has already applied its migrations to the database. (WF-6, Dec 3, 2026: the Vercel variable `MIGRATE_AFTER_BUILD` =
+`on` reverses this order; it is not set. See `docs/handover/deploy-order.md`.) Keep migrations additive (new tables or columns, never drops or
 renames) so the live site, still on the older code, keeps working.

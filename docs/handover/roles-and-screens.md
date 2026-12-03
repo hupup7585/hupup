@@ -22,6 +22,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/compliance | yes | yes |  |
 | /admin/config/options | yes |  |  |
 | /admin/config | yes |  |  |
+| /admin/confirm | yes | yes | yes |
 | /admin/customers/[id] | yes | yes |  |
 | /admin/customers/directory | yes |  |  |
 | /admin/customers/duplicates | yes |  |  |
@@ -30,6 +31,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/delivery-settings | yes |  |  |
 | /admin/design | yes | yes |  |
 | /admin/discounts | yes |  |  |
+| /admin/guides | yes | yes |  |
 | /admin/holidays | yes |  |  |
 | /admin/holidays/times | yes |  |  |
 | /admin/hours | yes |  |  |
@@ -49,14 +51,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/business-numbers | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
+| /admin/owner-settings/feature-register | yes |  |  |
 | /admin/owner-settings/order-number | yes |  |  |
+| /admin/owner-settings/outage-import | yes |  |  |
 | /admin/owner-settings | yes |  |  |
 | /admin/owner-settings/payment-link | yes |  |  |
 | /admin/owner-settings/payment-reminders | yes |  |  |
 | /admin/owner-settings/receipt-line | yes |  |  |
 | /admin/owner-settings/saved-card | yes |  |  |
+| /admin/owner-settings/staff-app-keys | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
+| /admin/owner-settings/surface-accessories | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |

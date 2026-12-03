@@ -18,6 +18,7 @@ import { logoutAction } from "../login/actions";
 import { moveStopAction } from "./actions";
 import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
+import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
@@ -33,12 +34,17 @@ export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { i
  * Delivery stops are paid orders out that day; pickup stops are orders coming back that day.
  */
 import { word } from "@/lib/customer-words";
+import { surfaceStopLine } from "@/lib/surface-rules";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
 export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  // decided item A42 (Off): drivers' own messages, sent after the Owner's OK
+  const ftLib = await import("@/lib/delivery-free-text");
+  const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
   // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): from midnight until the cut-off on a Sunday the
@@ -145,6 +151,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const start = places.routeStart(placeSt, sp.from);
   const placeList = places.placesOn(placeSt) ? places.parsePlaces(placeSt.storagePlaces) : [];
   const stockAddress = start.address;
+  const startsAt = places.routeStartLabel(placeSt); // decided item A43 (empty = not shown)
   // Deep check A-31: staff schedules (off by default): "Off This Day" beside a driver who is off
   const sched = await import("@/lib/staff-schedules");
   const schedList = sched.schedulesOn(placeSt) ? sched.parseSchedules(placeSt.staffSchedules) : null;
@@ -196,7 +203,27 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
             </>
           }
         />
+        {startsAt && <p className="mb-3 text-base font-bold text-navy" data-route-start>Route Starts at {startsAt}</p>}
         <MyTasksCard staff={staff} />
+        {/* decided item A42 (Off): drivers' own messages waiting for the Owner's OK */}
+        {staff.role === "owner" && freeWaiting.length > 0 && (
+          <section className="card mb-5 p-4" data-free-text-waiting aria-label="Messages waiting for your OK">
+            <h2 className="text-lg font-extrabold">Messages Waiting for Your OK ({freeWaiting.length})</h2>
+            <ul className="mt-2 space-y-3 text-sm">
+              {freeWaiting.map((r) => (
+                <li key={r.id} className="rounded-lg border border-line p-3" data-free-text-request={r.id}>
+                  <p className="text-muted">{r.by} · Order number <Link className="font-semibold underline" href={`/admin/orders/${r.orderId}`}>{orderNumber(r.orderId)}</Link></p>
+                  <p className="mt-1 whitespace-pre-wrap font-semibold">{r.text}</p>
+                  <form action={decideFreeTextAction} className="mt-2 flex gap-2">
+                    <input type="hidden" name="id" value={r.id} />
+                    <button className="btn-dark" name="decision" value="send">Approve and Send</button>
+                    <button className="btn-ghost" name="decision" value="decline">Decline</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
         {packingOn && packing.out.length + packing.back.length > 0 && (
           <section className="card mb-5 p-4" data-packing-list aria-label="Packing list">
@@ -313,6 +340,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   <div className="mt-0.5 text-sm text-muted">{its.map((i) => `${i.qty} × ${i.name}`).join(", ")}</div>
                   {/* New plan WF-4.4-3: the event details for the crew (only while eventDetailsOn is on) */}
                   {eventOn && ((line) => line && <div className="text-xs text-muted" data-stop-event-details>{line}</div>)(evm.eventLine(o.eventDetails, formatPhone))}
+                  {/* New plan A458: the free accessories for the setup surface (stakes, sandbags), names and counts only, never a price */}
+                  {((line) => line && <div className="text-sm font-semibold" data-stop-surface-accessories>{line}</div>)(surfaceStopLine(o.eventDetails))}
                   {/* New plan WF-5-13..16: the items' equipment details for the crew (only while equipmentDetailsOn is on) */}
                   {detailsOn && its.map((i, n) => ((line) => line && <div key={n} className="text-xs text-muted" data-stop-equipment-details>{i.name}: {line}</div>)(idm.detailsLine(i.details, idm.fieldsFor(catNames.get(i.categoryId) ?? "", soSt.equipmentDetailFields))))}
                   {(() => {
@@ -344,7 +373,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} />
                     </>
                   )}
                   {(() => {

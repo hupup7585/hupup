@@ -45,8 +45,15 @@ Column keys:
 | WF-36 | Built, Off (`priceTraceOn`) | `src/lib/price-trace.ts`, Admin order page "Why This Price"; 14:46 batch |
 | CR-2 | Built, Off (`packagesOn`) | `src/lib/packages.ts`; live |
 | CR-7 | Built, Off (`rentalBuffersOn`) | `src/lib/rental-buffers.ts`; live |
+| WF-28, WF-29, WF-33, CR-14 (row 24) | Built, each Off: day and season prices (`durationPricingOn`), customer price lists (`customerPriceListsOn`), damage waiver (`damageWaiverOn`, Owner only, no line until its name is approved). Already existed (acceptance tests added): coupons (`couponsOn`), minimum order (`minOrderOn`), automatic fees (`autoFeesOn`) | `src/lib/rule-types/line-prices.ts` (hooked in `recalcSubtotal` and `quoteBooking`), `src/lib/rule-types/damage-waiver.ts` (hooked in `createOrderWithItems`); `tests/rule-types-*.test.ts` |
 | CR-15 | Already existed | `phoneLinkHoldMinutes` 10, `adminLinkHoldMinutes` 25 (Nov 25), `timerCartHoldMinutes` 15 (Dec 2); the +4 on first open was replaced Nov 30 by the start-paying timer (`late-payment.ts`) |
+| WF-34 | Built, Off (`taxCategoriesOn`, list `taxCategoryList`) | `src/lib/tax-categories.ts`; the item's category in `products.details` (no migration); untaxed part through Books B4's `untaxedCents` / `orderUntaxedCents`; Catalog "Tax Category"; order page "Taxable Amount · Non-Taxable Amount". Test `tests/wf34-tax-categories.test.ts` |
+| WF-30 | Built, Off (`deliveryRulesOn`, `deliveryRulesOnly`, rules `deliveryRules`) | `src/lib/delivery-rules.ts`, read first in `deliveryQuote`; a rule is the whole charge (`bookingDeliveryCents`). Distance bands: locked placeholder `deliveryDistanceBandsOn` (Google Maps distance: free monthly allowance, then about $5 per 1,000 requests). Test `tests/wf30-delivery-rules.test.ts` |
 | WF-6 (part) | Built | The deploy stops before migrating when a pending migration is dated too early (`scripts/migration-order-guard.ts`, Dec 3) |
+| WF-6 (second half) | Built, not set (env `MIGRATE_AFTER_BUILD`, only `on` switches it) | `scripts/vercel-build.mjs`; trade-off in `docs/handover/deploy-order.md` |
+| CR-4 | Built, Off (`orderArchiveOn`); delete lock already existed, Off (`ordersNoDeleteOn`, 0136) | `src/lib/order-archive.ts`, migration 0174; RESTRICT plan (not built) in `docs/cr4-restrict-plan.md` |
+| CR-5 | Built, Off (`fractionalSpanOn`) | `src/lib/span-days.ts`, migration 0175 (`span_days_exact` beside `span_days`); fractional spans exist today (closed day 1.5) |
+| WF-26 | Built, Off (`equipmentDetailsPublicOn`) | `src/lib/equipment-details-public.ts`, migration 0176 (`products.details_public`); details had no internal/public flag |
 
 ## 1. Counts
 

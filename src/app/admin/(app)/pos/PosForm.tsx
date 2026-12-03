@@ -52,6 +52,8 @@ export default function PosForm(props: {
   payChoicesOff?: string[];
   /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
   showPhotos?: boolean;
+  /** Decided item A18: "full" (photo, Category - Item, price; the decision), "nameOnly" (the item's own name) or "list" (one short line per item, no photo). */
+  pickerStyle?: "full" | "nameOnly" | "list";
   /** The size of the "N available" number (the Owner's setting posAvailableSize; large as before). */
   availableSize?: "large" | "medium" | "small";
   today: string;
@@ -75,6 +77,9 @@ export default function PosForm(props: {
   offerThuSun?: boolean;
   /** Month calendar date picker (preview only until Abraham approves the screenshot) */
   monthCalendar?: boolean;
+  /** decided item A17 (both Off): whole months in the calendar; the Owner may pick a past day (logged) */
+  monthView?: boolean;
+  pastOk?: boolean;
   /**
    * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with this order; Save changes this
    * order (same number). The Terms, text consent, tax exempt and payment parts belong to the order page and are hidden.
@@ -86,6 +91,8 @@ export default function PosForm(props: {
   alternatives?: boolean;
   /** New plan WF-4.4-7 / WF-4.4-8: Save as Quote (switch posQuotesOn); a saved quote opened again fills the form */
   quotes?: { prefill: { quoteId: number; version: number; form: QuoteForm } | null };
+  /** New plan A458: the Setup Surface list (switch surfaceAccessoriesOn; absent = no list, as today) and the order's saved surface */
+  surfaces?: { options: { value: string; label: string }[]; initial: string };
 }) {
   const edit = props.edit;
   const qp = !edit ? (props.quotes?.prefill ?? null) : null;
@@ -137,6 +144,8 @@ export default function PosForm(props: {
   // WF-4.4-9: the read-back summary (open, and whether staff ticked Confirmed)
   const [readBackOpen, setReadBackOpen] = useState(false);
   const [readBackTick, setReadBackTick] = useState(false);
+  // A458: the setup surface (staff only; sent only while the list is shown)
+  const [surface, setSurface] = useState(props.surfaces?.initial ?? "");
   // WF-4.4-5: the nearest options found for an item with none free (per item, for the chosen date)
   const [alts, setAlts] = useState<Record<number, Awaited<ReturnType<typeof alternativesFor>> | "loading">>({});
   useEffect(() => setAlts({}), [date]);
@@ -293,7 +302,7 @@ export default function PosForm(props: {
     start(async () => {
       if (edit) {
         setEditResult(null);
-        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday, ...(choiceRef.current ? { customerChoice: choiceRef.current } : {}), loadedAt: loadedAtRef.current });
+        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday, ...(choiceRef.current ? { customerChoice: choiceRef.current } : {}), loadedAt: loadedAtRef.current, ...(props.surfaces ? { surface } : {}) });
         if (r.ok && r.loadedAt) loadedAtRef.current = r.loadedAt;
         choiceRef.current = null;
         setEditResult(r);
@@ -308,13 +317,14 @@ export default function PosForm(props: {
         if (v !== null && q?.totalCents != null) amountPaid = v;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput, readBackConfirmed: readBackConfirmed === true });
+      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput, readBackConfirmed: readBackConfirmed === true, ...(props.surfaces ? { surface } : {}) });
       setResult(r);
       if (r.ok) {
         setReadBackOpen(false);
         setReadBackTick(false);
         setQty({});
         setForm({ name: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "", termsVia: "" });
+        setSurface("");
         setAmountTyped(false);
         setSms({ transactional: false, marketing: false });
         setExempt({ on: false, number: "" });
@@ -332,7 +342,7 @@ export default function PosForm(props: {
         <label className="label">{w("dateLabel", "Event (delivery) date — pickup is the next open day")}</label>
         {/* Coming days with Hebrew dates; closed days (Shabbes, Yom Tov, other closed days) can't be chosen. */}
         {props.monthCalendar ? (
-          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} />
+          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} monthView={props.monthView} pastOk={props.pastOk && !edit} />
         ) : (
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" data-pos-calendar>
           {days.map((d) => (
@@ -395,15 +405,15 @@ export default function PosForm(props: {
                     <Fragment key={p.id}>
                     <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
                       {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
-                      {props.showPhotos === false ? null : props.photos?.[p.id] ? (
+                      {props.showPhotos === false || props.pickerStyle === "list" ? null : props.photos?.[p.id] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
                       ) : (
                         <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-line text-center text-[10px] text-muted sm:h-20 sm:w-20" data-pos-no-photo>No photo in Catalog</div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
-                        <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
+                        <div className="font-bold" data-pos-name>{props.pickerStyle === "nameOnly" || props.pickerStyle === "list" ? p.name : itemDisplayName(c.name, p.name)}</div>
+                        {props.pickerStyle !== "list" && <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>}
                         {/* How many are still free for this day, in big letters, red at 0 */}
                         <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
@@ -517,6 +527,19 @@ export default function PosForm(props: {
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
         <p data-rental-window className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} on the pickup day</p>
         <textarea aria-label="Notes" className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
+        {props.surfaces && (
+          // New plan A458 (surfaceAccessoriesOn): staff only; the free stakes or sandbags for the surface are added to the order
+          <label className="block" data-pos-surface>
+            <span className="label">Setup Surface (Staff Only)</span>
+            <select className="input" value={surface} onChange={(e) => setSurface(e.target.value)}>
+              <option value="">Not Picked</option>
+              {props.surfaces.options.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            <span className="text-xs text-muted">The free accessories for this surface (for example stakes on grass) are added to the order for the crew. No charge.</span>
+          </label>
+        )}
         {props.askTerms !== false && !edit && (
         <label className="block">
           <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>

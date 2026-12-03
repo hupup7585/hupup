@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { nameLastFirst } from "@/lib/name-last-first";
+import { nameForAlerts } from "@/lib/name-last-first";
 import { householdName } from "@/lib/household-name";
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -244,10 +244,10 @@ export async function callerName(number: string | null | undefined): Promise<str
   if (!e) return null;
   const [c] = await db.select({ name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, e)).limit(1);
   // Abraham, Dec 1, 2026, 4:51 PM ET: last name first, like every other screen ("Gluck, Mordche")
-  if (c?.name?.trim()) return nameLastFirst(c.name);
+  if (c?.name?.trim()) return nameForAlerts(c.name); // A47: first name first when the Owner turns it on
   try {
     const [d] = await db.select({ last: schema.directoryEntries.lastName, first: schema.directoryEntries.firstName }).from(schema.directoryEntries).where(eq(schema.directoryEntries.phone, e)).limit(2);
-    return d ? householdName({ lastName: d.last ?? "", firstName: d.first ?? "" }) || null : null;
+    return d ? (await nameForAlerts(householdName({ lastName: d.last ?? "", firstName: d.first ?? "" }))) || null : null;
   } catch {
     return null;
   }

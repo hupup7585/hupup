@@ -9,6 +9,8 @@ export type QuoteCatalog = {
   items: { id: number; name: string; priceCents: number }[];
   services: { id: number; name: string; priceCents: number; taxable: boolean }[];
   taxPercent: string;
+  /** decided item A19 (Off): the Send by Email box shows */
+  sendOn?: boolean;
 };
 
 /**
@@ -28,5 +30,6 @@ export async function quoteCatalogAction(): Promise<QuoteCatalog | null> {
     .filter((r) => r.priceCents > 0)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name) || a.id - b.id)
     .map((r) => ({ id: r.id, name: r.name.trim(), priceCents: r.priceCents, taxable: r.taxable }));
-  return { items, services, taxPercent: String((await getSettings()).salesTaxPercent ?? "0") };
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  return { items, services, taxPercent: String(st.salesTaxPercent ?? "0"), sendOn: (await import("@/lib/quote-send")).quoteSendOn(st) };
 }

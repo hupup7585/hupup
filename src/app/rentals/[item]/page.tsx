@@ -48,6 +48,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const asked = avail ? ((await searchParams) ?? {}).date : undefined;
   const day = avail && asked !== undefined ? av.availDate(asked) : null;
   const answer = avail && day ? await av.availabilityFor(item.id, day) : null;
+  // New plan WF-26: equipment details the Owner marked public (both switches on); internal ones never reach this page
+  const equip = await (await import("@/lib/equipment-details-public")).publicEquipmentRows(item.id, item.category, s as Record<string, unknown>);
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
@@ -70,6 +72,16 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             <dl data-item-details className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">
               {details.map((d) => (
                 <div key={d.field} data-item-detail={d.field}>
+                  <dt className="text-sm font-bold opacity-70">{titleCase(d.label)}</dt>
+                  <dd className="font-semibold">{d.text}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {equip.length > 0 && (
+            <dl data-item-equipment className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">
+              {equip.map((d) => (
+                <div key={d.label} data-item-equipment-row={d.label}>
                   <dt className="text-sm font-bold opacity-70">{titleCase(d.label)}</dt>
                   <dd className="font-semibold">{d.text}</dd>
                 </div>

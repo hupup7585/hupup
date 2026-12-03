@@ -56,3 +56,11 @@ export async function logoutAction() {
   await safely("sign out", () => logout(), undefined);
   redirect("/admin/login");
 }
+
+/** Decided item A35 (Off): the code from an authenticator app the person set up under My Account. */
+export async function authAppAction(phone: string, code: string, trust: boolean) {
+  const { authAppLogin } = await import("@/lib/auth");
+  const r = await safely("authenticator app", async () => authAppLogin(await loginPhoneFor(phone), code, trust), { ok: false, error: SIGNIN_UNAVAILABLE, role: undefined });
+  if (!r.ok || !r.role) return { ok: false, error: r.error };
+  redirect(homeFor(r.role));
+}

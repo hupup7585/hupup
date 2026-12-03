@@ -13,7 +13,7 @@ import { editOrderItems, orderNumber, upsertCustomer } from "@/lib/orders";
 import { toE164 } from "@/lib/phone";
 import { dualDate } from "@/lib/dual-date";
 import { isDbId } from "@/lib/db-id";
-import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editRights } from "@/lib/edit-order";
+import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editOwnerOnly, editRights } from "@/lib/edit-order";
 import { formatPhone } from "@/lib/phone";
 const formatPhoneOrEmpty = (p: string | null) => (p ? formatPhone(p) : "");
 import { availabilityFor } from "./actions";
@@ -72,7 +72,7 @@ export async function availabilityForEdit(orderId: number, date: string, thuSun 
  */
 export async function editOrderAction(
   orderId: number,
-  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep"; loadedAt?: string },
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep"; loadedAt?: string; /** A458: the setup surface (sent only while surfaceAccessoriesOn is On; "" = none) */ surface?: string },
 ): Promise<EditResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   {
@@ -87,6 +87,8 @@ export async function editOrderAction(
   if (!o) return { ok: false, message: "Order not found." };
   const editSt = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
   const rights = await editRights(session, editSt);
+  // decided item A28: with Edit Order: Owner Only on, a Secretary cannot edit
+  if (session.role !== "owner" && editOwnerOnly(editSt)) return { ok: false, message: "Only the Owner can edit orders now (All Settings, Bookings: Edit Order: Owner Only)." };
   if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   if (editSt.orderEditConflictCheckOn === true || editSt.orderEditConflictCheckOn === "true") {
     const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
@@ -150,7 +152,17 @@ export async function editOrderAction(
   // again, so a paid order is never repriced or sent a payment link for a typo fix
   const sameQty = (a: Record<string, number>, b: Record<string, number>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
   const reprice = !(sameQty(qtyOf(beforeLines), qtyOf(items)) && input.date === o.eventDate && pickupDate === o.pickupDate && (o.deliveryAddress ?? "") === input.address.trim());
-  const r = reprice ? await editOrderItems(orderId, { items, eventDate: input.date, pickupDate }) : ({ ok: true, orderId } as const);
+  // New plan A458 (surfaceAccessoriesOn, Off = the form sends no surface and nothing changes): the surface picked here
+  const SR = await import("@/lib/surface-rules");
+  const surfaceChanged = input.surface !== undefined && SR.surfaceOf(input.surface) !== SR.surfaceOf(((o.eventDetails ?? {}) as Record<string, unknown>).surfaceKey);
+  const r = reprice
+    ? await editOrderItems(orderId, { items, eventDate: input.date, pickupDate, ...(surfaceChanged ? { surface: input.surface || null } : {}), userId: session.userId ?? null })
+    : surfaceChanged
+      ? await (async () => {
+          const sr = await (await import("@/lib/surface-accessories")).setOrderSurface(orderId, input.surface || null, session.userId ?? null);
+          return sr.ok ? ({ ok: true, orderId } as const) : ({ ok: false, reason: "unavailable", free: 0, message: sr.message } as const);
+        })()
+      : ({ ok: true, orderId } as const);
   if (!r.ok) {
     if ("previewGuard" in r) return { ok: false, message: (await import("@/lib/preview-write-guard")).PREVIEW_WRITE_MESSAGE }; // WF-4
     if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };

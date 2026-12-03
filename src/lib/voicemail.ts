@@ -1,5 +1,5 @@
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
-import { nameLastFirst } from "@/lib/name-last-first";
+import { alertName, alertNamesFirstFirst, nameForAlerts } from "@/lib/name-last-first";
 import { and, desc, eq, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
@@ -91,7 +91,7 @@ export async function saveDeliveryInstructions(input: { orderId: number | null; 
     const [o] = await db.select({ address: schema.orders.deliveryAddress, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, input.orderId)).limit(1);
     const [c] = o?.customerId ? await db.select({ name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
     const { orderNumber } = await import("@/lib/orders");
-    note = [`Order #${orderNumber(input.orderId)}`, c?.name ? nameLastFirst(c.name) : null, o?.address].filter(Boolean).join(", "); // last name first (Dec 1, 2026)
+    note = [`Order #${orderNumber(input.orderId)}`, c?.name ? await nameForAlerts(c.name) : null, o?.address].filter(Boolean).join(", "); // last name first (Dec 1, 2026)
   }
   const [row] = await db
     .insert(schema.voicemails)
@@ -284,11 +284,11 @@ export type VoicemailAlert = { subject: string; email: string; text: string };
 /** The words of one voicemail alert (email and text). */
 export function voicemailAlert(
   v: Pick<Voicemail, "fromNumber" | "durationSec" | "transcription" | "urgent" | "createdAt"> & { note?: string | null },
-  info: { callerName?: string | null; box: string; playLink: string; attached: boolean },
+  info: { callerName?: string | null; box: string; playLink: string; attached: boolean; firstFirst?: boolean },
 ): VoicemailAlert {
   const caller = v.fromNumber ? formatPhone(v.fromNumber) : "a withheld number";
   // Abraham, Dec 1, 2026, 4:51 PM ET: the caller's name last name first ("Gluck, Mordche"), like every other screen
-  const who = info.callerName ? `${nameLastFirst(info.callerName)} ${caller}` : caller;
+  const who = info.callerName ? `${alertName(info.callerName, info.firstFirst === true)} ${caller}` : caller; // A47 switch
   const when = alertWhen(v.createdAt);
   const urgent = v.urgent ? "Urgent: " : ""; // deep check Nov 30 11:58 B18: never ALL-CAPS (capitals guide rule 3)
   // Abraham: the box first, so it's seen right away.
@@ -364,7 +364,7 @@ async function sendVoicemailAlert(v: typeof schema.voicemails.$inferSelect, prog
     console.error("voicemail alert: recording download failed", e);
   }
   void session;
-  const alert = voicemailAlert(v, { callerName: cust?.name ?? null, box: await boxLabel(box), playLink, attached: Boolean(mp3?.length) });
+  const alert = voicemailAlert(v, { callerName: cust?.name ?? null, box: await boxLabel(box), playLink, attached: Boolean(mp3?.length), firstFirst: await alertNamesFirstFirst() });
   const stamp = alertDateTime(v.createdAt).replace(/[^0-9A-Za-z]+/g, "-").replace(/-+$/, "");
   // New plan 9C item 20: per box, the MP3 on alert emails (today: yes) and in alert texts (today: the switch for all)
   const { boxRule } = await import("@/lib/vm-box-rules");

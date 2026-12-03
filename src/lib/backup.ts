@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
  */
 export const SKIP_TABLES = new Set(["api_keys", "api_keys_log", "api_keys_unlocks", "admin_sessions", "login_codes", "inbox_raw", "inbox_raw_chunks", "inbox_file_chunks", "__drizzle_migrations"]);
 const SECRET_COLUMN = /(hash|token|secret|_enc$|password|pin$)/i;
-export const SECRET_SETTING = /(hash|token|secret|password|pin$|pin_|_pin)/i;
+export const SECRET_SETTING = /(hash|token|secret(?!ary)|password|pin$|pin_|_pin)/i;
 
 /** A gzip written piece by piece (O-16): only the compressed bytes are held, never the whole backup as one string. */
 async function gzipWriter() {

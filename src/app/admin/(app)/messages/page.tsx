@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { formatPhone, toE164 } from "@/lib/phone";
 import { listThreads, markThreadRead, threadCounts, threadMessages, type ThreadView } from "@/lib/messages";
 import ReplyForm from "./ReplyForm";
+import { sendHeldTextNowAction } from "./actions";
 import MessageFiles from "@/components/staff/MessageFiles";
 import { filesForMessages } from "@/lib/message-files";
 import { dualDateTime } from "@/lib/dual-date";
@@ -17,6 +18,8 @@ const when = (d: Date | string) => dualDateTime(d);
 /** Text conversations with customers (Owner and Secretary). Owner can reply free-form. */
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ p?: string; q?: string; v?: string }> }) {
   const staff = await requireStaff(["owner", "secretary"]);
+  // decided item A44 (Off): Send Now on held staff texts, for the Owner
+  const sendNowOn = staff.role === "owner" && (await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const sp = await searchParams;
   // Abraham, Nov 19, 2026: real conversations by default; numbers that only texted CATALOG on their own tab; All too
   const view: ThreadView = sp.v === "catalog" || sp.v === "all" ? sp.v : "conversations";
@@ -133,6 +136,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                         {m.event && m.direction === "out" ? ` · ${m.event.replace(/_/g, " ")}` : ""}
                         {m.errorMessage ? ` · ${m.errorMessage}` : ""}
                       </p>
+                      {/* decided item A44 (Off): the Owner sends a held staff text now (logged) */}
+                      {sendNowOn && m.status === "held" && m.event === "staff_reply" && (
+                        <form action={sendHeldTextNowAction} className="mt-1 text-right">
+                          <input type="hidden" name="id" value={m.id} />
+                          <button className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold hover:bg-white/25" data-send-now={m.id}>Send Now</button>
+                        </form>
+                      )}
                     </div>
                   </li>
                 ))}
