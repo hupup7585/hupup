@@ -78,6 +78,11 @@ export const SETTING_DEFAULTS = {
   sunsetLeadMinutes: "0", // new plan A306 minutes before sunset for the Arrive By default
   serviceToItemOn: false, // new plan A301 make a Catalog item from a custom line
   pullOnlyOn: false, // new plan A303 things to bring that are not charged
+  pullSheetOn: false, // new plan A448 pull sheet page with stages, close, categories, team member, export, report
+  pullStages: "", // new plan A449 the pull sheet stages, one a line
+  pullKits: "", // new plan A457 packing list templates, Item = things that go with it
+  pullSheetImageSize: "none", // new plan A455 item picture size on the pull sheet
+  pullSplitMultiples: false, // new plan A577 list multiples one by one on the pull sheet
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

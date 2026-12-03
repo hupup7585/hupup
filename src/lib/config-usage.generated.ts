@@ -259,7 +259,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "pullOnlyOn": [
   "app/admin/(app)/orders/[id]/line-tools-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
-  "lib/order-line-tools.ts"
+  "lib/order-line-tools.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "pullSheetOn": [
+  "app/admin/(app)/pull-sheet/actions.ts",
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "app/api/admin/pull-sheet/route.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "pullStages": [
+  "lib/pull-sheet.ts"
+ ],
+ "pullKits": [
+  "lib/pull-sheet.ts"
+ ],
+ "pullSheetImageSize": [
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "lib/pull-sheet.ts"
+ ],
+ "pullSplitMultiples": [
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "app/api/admin/pull-sheet/route.ts",
+  "lib/pull-sheet.ts"
  ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
@@ -5117,11 +5140,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
+  "app/admin/(app)/pull-sheet/page.tsx",
   "app/admin/deliveries/page.tsx",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/custom-offers.ts",
   "lib/mutze-night.ts",
+  "lib/pull-sheet.ts",
   "lib/today-card.ts"
  ],
  "phoneMenuNames": [
