@@ -2735,6 +2735,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "siteFaqOn": [
+  "lib/choice-notes.ts",
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaq": [
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaqWords": [
+  "app/faq/page.tsx",
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
  "siteAnnouncementsOn": [
   "lib/announcements.ts",
   "lib/choice-notes.ts",

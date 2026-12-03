@@ -2385,6 +2385,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteFaqOn: {
+    what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
+    where: "The website (/faq).",
+    ifChanged: "The page shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFaq: {
+    what: "The questions and answers, each written as Q: the question, then A: the answer on the next line, with a blank line between them. Only words you approve are published. Empty (now): none.",
+    where: "The questions and answers page.",
+    ifChanged: "The page shows the new list at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteFaqWords: {
+    what: "Your own words for the questions and answers page, one per line as name: words. Names: heading, intro, search, none (shown when a search finds nothing), call (the button). A name you leave out keeps the draft. Empty (now): the draft words, on the preview site only.",
+    where: "The questions and answers page.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteAnnouncementsOn: {
     what: "A short announcement at the top of the home page, such as a holiday reminder, that shows only between its start and end dates and goes away by itself. Off (now): no announcement. On: the first announcement whose dates include today shows.",
     where: "The top of the home page.",
