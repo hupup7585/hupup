@@ -5603,6 +5603,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/website-preview.ts"
  ],
+ "sitePortfolioOn": [
+  "app/past-events/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolio": [
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolioWords": [
+  "app/sitemap.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

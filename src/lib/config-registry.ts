@@ -28,6 +28,7 @@ import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
 import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkWeglotCode } from "@/lib/site-translate";
+import { checkPortfolio, checkPortfolioWords } from "@/lib/site-portfolio";
 import { checkHiddenItems } from "@/lib/website-hidden-items";
 import { checkCollections, checkSubCategories } from "@/lib/site-groups";
 import { checkItemVideos } from "@/lib/site-videos";
@@ -1193,6 +1194,9 @@ EXACT.siteCollections = { mode: "edit", label: "Collections: one per line as Col
 EXACT.catalogPhotoBgRemoveOn = { mode: "edit", label: "Catalog photos: remove the background with remove.bg (a paid service: about $9 a month for 40 photos; Off = photos kept as uploaded, today)", group: "Catalog", type: "bool" };
 EXACT.siteHiddenItems = { mode: "edit", label: "Items kept off the website (one item name per line; still in the catalog and on the phone; empty = every active item shows, today)", group: "Website: pages", type: "text", rule: (v) => checkHiddenItems(String(v)) };
 EXACT.siteHoverPreviewOn = { mode: "edit", label: "Category pages: show an item's description when the mouse is over it or it is selected (Off = names, photos and prices only, today)", group: "Website: pages", type: "bool" };
+EXACT.sitePortfolioOn = { mode: "edit", label: "Past events page: your photos of past events with captions (/past-events; Off = no page, today)", group: "Website: pages", type: "bool" };
+EXACT.sitePortfolio = { mode: "edit", label: "Past events photos: one per line as photo link | caption", group: "Website: pages", type: "text", rule: (v) => checkPortfolio(String(v)) };
+EXACT.sitePortfolioWords = { mode: "edit", label: "Past events page: your words (heading, intro), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkPortfolioWords(String(v)) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

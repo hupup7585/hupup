@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { getSettings } = await import("@/lib/settings");
     landing = await (await import("@/lib/seo-landing")).landingPaths((await getSettings()) as Record<string, unknown>);
     landing.push(...(await (await import("@/lib/category-pages")).categoryPaths((await getSettings()) as Record<string, unknown>))); // new plan P1-7
+    if ((await import("@/lib/site-portfolio")).portfolioPage((await getSettings()) as Record<string, unknown>) && String(((await getSettings()) as Record<string, unknown>).sitePortfolioWords ?? "").trim()) landing.push("/past-events"); // coverage A693 (Off)
     landing.push(...(await import("@/lib/site-groups")).collectionsShown((await getSettings()) as Record<string, unknown>).map((c) => `/collections/${c.slug}`)); // coverage A194 (Off)
   } catch {
     landing = [];

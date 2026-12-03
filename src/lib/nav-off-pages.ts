@@ -33,11 +33,17 @@ export async function pageShownFor(s: Record<string, unknown>, env: Record<strin
   const org = inquiryFormOn("organization", s, env);
   const { pageFinalMove } = await import("@/lib/page-seo");
   const blog = Boolean(await (await import("@/lib/site-blog")).blogPage(s, env));
+  const pastEvents = Boolean((await import("@/lib/site-portfolio")).portfolioPage(s, env)); // coverage A693
+  const { collectionsShown } = await import("@/lib/site-groups"); // coverage A194
+  const collections = new Set(collectionsShown(s).map((c) => c.slug));
   const own = new Set(sitePages(s.sitePages).filter((p) => p.on && pageShownNow(s, p.slug)).map((p) => p.slug));
   return (path) => {
     if (path === "/faq") return faq;
     if (path === "/accessibility") return a11y;
     if (path === "/blog") return blog;
+    if (path === "/past-events") return pastEvents;
+    const col = /^\/collections\/([^/]+)$/.exec(path);
+    if (col) return collections.has(decodeURIComponent(col[1]));
     if (path === "/contact") return contact;
     if (path === "/contact/organizations") return org;
     const m = /^\/p\/([^/]+)$/.exec(path);

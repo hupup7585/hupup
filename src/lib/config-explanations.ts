@@ -3821,6 +3821,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The category pages (only while category pages are on).",
     ifChanged: "The cards change at once. Every change is in the history and Undo puts back the setting before.",
   },
+  sitePortfolioOn: {
+    what: "Adds a Past Events page (hupupattractions.com/past-events) with your photos of past parties and events, each with your caption. Off (now): no such page, as today. On the live site it shows only once its title and intro are your words.",
+    where: "The page /past-events, and the sitemap search engines read.",
+    ifChanged: "The page appears at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePortfolio: {
+    what: "The photos, one per line as photo link | caption, for example a photo from the Catalog or the media library. The caption is your words and is also read out to screen readers. Empty (now): none.",
+    where: "The Past Events page, while it is on.",
+    ifChanged: "The new photos show at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePortfolioWords: {
+    what: "Your title and intro for the Past Events page, one per line as name: words (heading, intro). Empty (now): the draft words, shown on the preview site only.",
+    where: "The Past Events page.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

@@ -1614,6 +1614,9 @@ export const SETTING_DEFAULTS = {
   catalogPhotoBgRemoveOn: false, // coverage A219: photos kept as uploaded (today); remove.bg is paid, waiting on Abraham's yes
   siteHiddenItems: "", // coverage A238: every active item shows (today)
   siteHoverPreviewOn: false, // coverage A686: no hover preview (today)
+  sitePortfolioOn: false, // coverage A693: no past events page (today)
+  sitePortfolio: "", // photo | caption lines
+  sitePortfolioWords: "", // empty = the draft words (preview site only)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
