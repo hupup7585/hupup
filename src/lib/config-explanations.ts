@@ -1473,6 +1473,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The Owner's Admin email, from the daily job. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The next daily run sends the alerts that are new.",
   },
+  booksUnitValuesWho: {
+    what: "Empty (today): a unit's cost and replacement value are entered when the unit is added. Owner, or office staff who can add Books entries: also as a list under Equipment Value and Repairs.",
+    where: "Staff only: Bookkeeping, Reports, Equipment Value and Repairs. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; values already entered do not change.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

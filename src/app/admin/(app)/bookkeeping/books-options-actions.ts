@@ -97,6 +97,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDailyReconInvoices: true,
   booksQbDiscountLines: true,
   booksAlertsEmail: true,
+  booksUnitValuesWho: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

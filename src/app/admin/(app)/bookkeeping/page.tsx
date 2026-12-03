@@ -2207,6 +2207,15 @@ async function UnitValues() {
           rows={v.rows.map((r) => [r.item, r.code, r.purchaseDate ?? "", c(r.costCents), c(r.replacementCents), r.condition, r.repairs.length ? r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ") : "None"])}
         />
       </div>
+      {/* Q10 (built, Abraham's choice): a list of values, for whom Books Options allows */}
+      {(await U.unitValuesWho()) && (
+        <form action={A.saveUnitValuesAction} className="mt-3 space-y-2" data-unit-values-form>
+          <label className="block text-sm font-bold" htmlFor="unit-values">Enter Values (One Unit a Line)</label>
+          <textarea id="unit-values" name="values" rows={4} className="input w-full" placeholder={"BH-01: 2500.00, 1800.00\nBH-02: 2500.00"} />
+          <p className="text-sm text-muted">Unit code, then the replacement value, then the cost if you have it. Every line is checked before anything is saved.</p>
+          <Save />
+        </form>
+      )}
     </Card>
   );
 }

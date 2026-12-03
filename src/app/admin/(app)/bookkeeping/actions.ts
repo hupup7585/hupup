@@ -586,6 +586,20 @@ export async function toggleCategoryAction(f: FormData) {
   });
 }
 
+/** Q10 (built, Abraham's choice): equipment values pasted as a list, by the people Books Options allows. */
+export async function saveUnitValuesAction(f: FormData) {
+  const text = String(f.get("values") ?? "");
+  return run("reports", async (userId) => {
+    const U = await import("@/lib/books-unit-values");
+    const who = await U.unitValuesWho();
+    if (!who) throw new BooksError("Values are entered in Equipment Units when a unit is added. Books Options, Who Enters Equipment Values, can allow it here.");
+    if (who === "owner" && (await (await import("@/lib/auth")).currentStaff())?.role !== "owner") throw new BooksError("Only the Owner can enter equipment values here.");
+    assertNoCardNumber(text);
+    const n = await U.setUnitValues(text, userId);
+    return n ? `${n} unit${n === 1 ? "" : "s"} saved.` : "Nothing changed.";
+  });
+}
+
 export async function saveBookSettingsAction(f: FormData) {
   return run("settings", async (userId) => {
     // Q19 (built, Abraham's choice): Books Options "Who May Change Sola Rate and Reminders"; empty = any Books staff (today)
