@@ -25,7 +25,9 @@ describe("Books Spec P2-14: invoice tracking", () => {
   it("on: the first opening is kept, again within the hour is not, later is", async () => {
     await saveSetting("booksInvoiceTracking", "views");
     const d = await invoice();
-    const t0 = new Date(Date.now() + 60_000); // after the invoice is made, whatever the clock says
+    // Main, Dec 3, 2026: a day after now (it was fixed at 15:00 today, so after 15:00 the view sorted before "Made", which
+    // is stamped with the real time the invoice was made)
+    const t0 = new Date(Math.floor(Date.now() / 1000) * 1000 + 24 * 60 * 60_000);
     expect(await recordView(d.id, t0)).toBe(true);
     expect(await recordView(d.id, new Date(t0.getTime() + 30 * 60_000))).toBe(false);
     expect(await recordView(d.id, new Date(t0.getTime() + 2 * 60 * 60_000))).toBe(true);

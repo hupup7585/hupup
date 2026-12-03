@@ -42,4 +42,16 @@ describe("Owner page route", () => {
     expect(renderToStaticMarkup(await m.default({ params: Promise.resolve({ slug: "party-tips" }) }))).toContain("Plan the party early.");
     await saveSetting("sitePageScheduleOn" as never, false as never);
   });
+  it("moves follow to the last page, and never move permanently to a page that is off (long list A)", async () => {
+    const { pageFinalMove } = await import("@/lib/page-seo");
+    expect(pageFinalMove({ sitePageSeoOn: true, sitePageMoves: "a | b\nb | party-tips" }, "a")).toBe("party-tips");
+    await saveSetting("sitePageSeoOn" as never, true as never);
+    await saveSetting("sitePageMoves" as never, "tips | party-tips" as never);
+    await saveSetting("sitePages" as never, PAGES.replace("| on |", "| off |") as never);
+    const m = await route();
+    await expect(m.default({ params: Promise.resolve({ slug: "tips" }) })).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK|NEXT_NOT_FOUND|404/);
+    await saveSetting("sitePages" as never, PAGES as never);
+    await expect(m.default({ params: Promise.resolve({ slug: "tips" }) })).rejects.toThrow(/NEXT_REDIRECT/);
+    await saveSetting("sitePageSeoOn" as never, false as never);
+  });
 });

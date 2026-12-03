@@ -109,7 +109,11 @@ export async function repriceGroupWaiting(orderIds: number[]): Promise<void> {
   }
 }
 
-export async function ensurePriced(orderId: number): Promise<boolean> {
+/**
+ * opts.keepDeliveryCents (open question Q3, editAddKeepDeliveryOn, Off = never passed): Edit Order only added items to
+ * a paid booking, so the delivery charge it was paid with is kept (the Owner's own delivery price by hand still wins).
+ */
+export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: number | null } = {}): Promise<boolean> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
@@ -140,7 +144,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const { totalsWithFee } = await import("@/lib/pricing");
   // Payments decision Y2: the Owner's delivery price by hand on this order (switch off = never)
   const { deliveryOverrideFor } = await import("@/lib/delivery-override");
-  const hand = first ? await deliveryOverrideFor(orderId) : null;
+  const hand = first ? ((await deliveryOverrideFor(orderId)) ?? (opts.keepDeliveryCents ?? null)) : null;
   const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, o.deliveryAddress, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress, untaxed);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
