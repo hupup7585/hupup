@@ -118,7 +118,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                 <div className="mt-5 overflow-hidden rounded-2xl border border-[#8CCBFF]/60 text-left text-sm" data-paid-lines>
                   <div className="h-1 bg-[#FFD84D]" aria-hidden />
                   <div className="divide-y divide-[#123D73]/10 px-4">
-                    <p className="py-2.5 font-semibold" data-paid-order>{`Order ${summary.number}`}</p>
+                    <p className="py-2.5 font-bold" data-paid-order>{`Order ${summary.number}`}</p>
                     {lines.days.map((day) => {
                       // Deep check Nov 30 15:00 C19: each day's delivery details by its own order, never by position (a
                       // cancelled day with money on it is in the summary but not in the lines)
@@ -128,7 +128,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                           <dl>
                           <div className="flex justify-between gap-3 py-1.5" data-paid-delivery>
                             <dt className="text-[#4A6A8F]">Delivery</dt>
-                            <dd className="text-right font-semibold">
+                            <dd className="text-right font-bold">
                               <DualDate iso={day.eventDate} stack />
                               {f && <span className="block" data-paid-delivery-time>{f.deliveryTime}</span>}
                               {f?.address && <span className="block font-normal" data-paid-address>{f.address}</span>}
@@ -136,7 +136,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                           </div>
                           <div className="flex justify-between gap-3 py-1.5" data-paid-pickup>
                             <dt className="text-[#4A6A8F]">Pickup</dt>
-                            <dd className="text-right font-semibold">
+                            <dd className="text-right font-bold">
                               <DualDate iso={day.pickupDate} stack />
                               {f && <span className="block" data-paid-pickup-time>{f.pickupTime}</span>}
                             </dd>
@@ -157,8 +157,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                       <p key={n} className="flex justify-between gap-3 py-2 font-semibold" data-paid-discount><span>{writtenShabbos(l.label)}</span><span className="shrink-0">-${(-l.cents / 100).toFixed(2)}</span></p>
                     ))}
                     {oneDiscount && <p className="py-2 text-sm" data-one-discount={oneDiscount.kind}>{oneDiscount.text}</p>}
-                    <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-total><dt>Total Paid</dt><dd className="shrink-0">{money(totalPaidCents)}</dd></dl>
-                    {balanceCents > 0 && <dl className="flex justify-between gap-3 py-2.5 font-semibold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></dl>}
+                    <dl className="flex justify-between gap-3 py-2.5 font-bold" data-paid-total><dt>Total Paid</dt><dd className="shrink-0">{money(totalPaidCents)}</dd></dl>
+                    {balanceCents > 0 && <dl className="flex justify-between gap-3 py-2.5 font-bold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></dl>}
                   </div>
                   {summary.someoneHome && <p className="bg-[#F2F8FF] px-4 py-3 font-semibold" data-paid-someone-home>{summary.someoneHome}</p>}
                 </div>
