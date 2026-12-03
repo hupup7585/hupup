@@ -8413,7 +8413,8 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { missed: "closed", ringLine: k } }, ctx.session); // dashboard: missed call
       return back(vr, "voicemail", { x: k }); // the extension's own box, with the approved greeting
     }
-    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k, staffQueueDone: undefined } }, ctx.session);
+    const rangNow = list.targets.map((t) => ({ label: t.label, phone: t.phone, line: String(k), at: Date.now() })); // new plan RS #28
+    await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k, staffQueueDone: undefined, firstRingAt: ctx.session?.data.firstRingAt ?? Date.now(), rang: [...(ctx.session?.data.rang ?? []), ...rangNow].slice(-40) } }, ctx.session);
     // Abraham, Nov 27, 2026, 1:20 AM: customer service (main menu key 3, bookings key 0) has its own connecting line
     sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
@@ -8708,7 +8709,8 @@ const handlers: Record<string, Handler> = {
       const parent = ctx.body.ParentCallSid;
       if (parent) {
         const s = await getSession(parent);
-        if (s) await updateSession(parent, { data: { acceptedAt: Date.now() } }, s);
+        // new plan RS #26-28: who took the call and when, kept for the call log and statistics
+        if (s) await updateSession(parent, { data: { acceptedAt: Date.now(), answeredAt: s.data.answeredAt ?? Date.now(), answeredBy: s.data.answeredBy ?? (usPhone(ctx.body.To ?? ctx.body.Called ?? null) ?? undefined) } }, s);
       }
       return vr; // empty response = connect the caller
     }

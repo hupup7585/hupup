@@ -445,6 +445,12 @@ export type CallData = {
   acceptedAt?: number;
   /** When the current customer service ring call started (ms), to wait out its full ring time (Nov 25, 2026) */
   ringStart?: number;
+  /** New plan (RS 10.2, #26-28): when staff were first rung on this call, every phone rung (label and number), and
+   *  who took the call and when (kept for the call log and statistics; acceptedAt is cleared after the call) */
+  firstRingAt?: number;
+  rang?: { label: string; phone: string; line: string; at: number }[];
+  answeredAt?: number;
+  answeredBy?: string;
   /** Voicemail review menu: the latest recording on this call, its link, box and menu key */
   vmSid?: string;
   vmUrl?: string;

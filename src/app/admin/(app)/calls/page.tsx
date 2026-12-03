@@ -78,6 +78,8 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const staff = await requireStaff(["owner", "secretary"]);
   const { q } = await searchParams;
   const calls = await recentCalls(100, q);
+  // New plan (Rental spec 10.2, #28): which phones rang and who answered, with Admin "callStatsMore" on (off)
+  const ringLog = ((await (await import("@/lib/settings")).getSettings()) as { callStatsMore?: unknown }).callStatsMore === true;
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
@@ -148,6 +150,13 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                 </tr>,
                 <tr key={`${c.call_sid}-j`} className="border-b border-line">
                   <td colSpan={6} className="px-3 pb-3">
+                    {ringLog && c.rang && c.rang.length > 0 && (
+                      <p className="mb-1 text-xs" data-call-rang>
+                        <b>Rang:</b> {[...new Map(c.rang.map((r) => [r.phone, r])).values()].map((r) => `${r.label || formatPhone(r.phone)} (${formatPhone(r.phone)})`).join(", ")}
+                        {" · "}
+                        <b>Answered:</b> {c.answered_by ? `${c.rang.find((r) => r.phone === c.answered_by)?.label || formatPhone(c.answered_by)}${c.answered_at && c.first_ring_at ? `, after ${Math.max(0, Math.round((Number(c.answered_at) - Number(c.first_ring_at)) / 1000))} sec` : ""}` : "no one"}
+                      </p>
+                    )}
                     {mn.menusInOrder(ev, names).length > 0 && (
                       <p className="mb-1 text-xs" data-call-menus>
                         <b>Menus:</b> {mn.menusInOrder(ev, names).join(" → ")}

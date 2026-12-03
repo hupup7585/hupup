@@ -2737,6 +2737,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "callStatsMore": [
+  "app/admin/(app)/StaffCallsCard.tsx",
+  "app/admin/(app)/calls/page.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/call-analytics.ts"
+ ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/choice-labels.ts",
