@@ -26,3 +26,14 @@ export function parseDays(v: string, min: number, max: number): { days: number |
   if (!Number.isInteger(n) || n < min || n > max) return { days: null, error: `Write a whole number of days from ${min} to ${max}, or leave it empty.` };
   return { days: n, error: null };
 }
+
+/** Books deep audit (Dec 3, 2026; rule R2): the Books Check's unusual expense rule, like "3 times, 100.00".
+ * Empty: 3 times and 100.00 (today). */
+export function parseUnusualExpense(v: string): { times: number; minCents: number; error: string | null } {
+  const t = String(v ?? "").trim();
+  if (!t) return { times: 3, minCents: 10000, error: null };
+  const m = /^(\d{1,2}(?:\.\d)?)\s*times?\s*,\s*\$?(\d{1,7}(?:\.\d{1,2})?)$/i.exec(t);
+  const times = m ? Number(m[1]) : NaN;
+  if (!m || !(times >= 1.5 && times <= 20)) return { times: 3, minCents: 10000, error: "Write it like 3 times, 100.00 (1.5 to 20 times), or leave it empty." };
+  return { times, minCents: Math.round(Number(m[2]) * 100), error: null };
+}

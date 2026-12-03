@@ -8,7 +8,8 @@ import { usePathname } from "next/navigation";
  */
 export default function VisitBeacon() {
   const path = usePathname() ?? "";
-  const skip = path.startsWith("/admin");
+  // not on Admin, nor on a customer's private links (pay, paid, invoice, unsubscribe): those are not website visits (audit Dec 3)
+  const skip = /^\/(admin|pay|paid|invoice|unsubscribe)(\/|$)/.test(path);
   useEffect(() => {
     if (skip) return;
     const send = (k: string) => {

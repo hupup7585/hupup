@@ -25,6 +25,34 @@ export async function liveRefundAllowed(userId: number | null): Promise<boolean>
   return u?.role === "owner";
 }
 
+/**
+ * Phase plan item 4 (Website-First p7): above this many cents a refund is the Owner's own (Admin "Refunds Above This
+ * Amount: Owner Only", in dollars; empty = no amount limit, today). null = no limit.
+ */
+export function refundOwnerAboveCents(s: Record<string, unknown> | null | undefined): number | null {
+  const v = String(s?.refundOwnerAboveDollars ?? "").trim();
+  if (!v || !/^\d{1,6}(\.\d{1,2})?$/.test(v)) return null;
+  return Math.round(Number(v) * 100);
+}
+
+/**
+ * The refusal for a refund by someone who is not the Owner that takes the order's refunds above the Owner's amount, or
+ * null (allowed). Audit (Dec 3, 2026): counted per order (this refund plus every refund on the order that did not fail),
+ * so a large refund cannot be split into smaller ones under the amount. `excludeId`: this refund's own reserved row.
+ */
+export async function refundAboveLimitRefusal(amountCents: number, userId: number | null, orderId?: number, excludeId?: number): Promise<string | null> {
+  const { getSettings } = await import("@/lib/settings");
+  const limit = refundOwnerAboveCents((await getSettings()) as unknown as Record<string, unknown>);
+  if (limit === null || userId === null) return null;
+  const before = orderId === undefined ? 0 : Number(((await db.execute(sql`SELECT COALESCE(SUM(amount_cents), 0)::int AS c FROM order_refunds WHERE order_id = ${orderId} AND status <> 'failed' AND id <> ${excludeId ?? -1}`)).rows[0] as { c?: number } | undefined)?.c ?? 0);
+  if (amountCents + before <= limit) return null;
+  const [u] = await db.select({ role: schema.adminUsers.role }).from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+  if (u?.role === "owner") return null;
+  return before > 0
+    ? `Refunds above ${money(limit)} on one order are for the Owner only (Admin setting); ${money(before)} was already refunded on this order. Nothing was refunded.`
+    : `Refunds above ${money(limit)} are for the Owner only (Admin setting). Nothing was refunded.`;
+}
+
 export async function liveRefundsOn(): Promise<boolean> {
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as { liveRefundsOn?: unknown };
@@ -458,6 +486,12 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   });
   if ("error" in reserved) throw new RefundError(reserved.error!);
   const amount = reserved.amount;
+  // Phase plan item 4: above the Owner's amount, only the Owner refunds (empty = no limit, today)
+  const overLimit = await refundAboveLimitRefusal(amount, userId, o.id, reserved.id);
+  if (overLimit) {
+    await db.update(schema.orderRefunds).set({ status: "failed", error: overLimit.slice(0, 500) }).where(eq(schema.orderRefunds.id, reserved.id));
+    throw new RefundError(overLimit);
+  }
   // Books Spec P0-1 (Dec 3, 2026): Books' Money Guard, right before the card company is asked (Off = today: does nothing).
   // When it stops the refund, this refund's reserved row is marked failed, so it never counts as money taken.
   try {

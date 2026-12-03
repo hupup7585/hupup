@@ -32,7 +32,9 @@ export async function totalsFor(subtotalCents: number, offerNote: string | null,
  * map zone price instead, a customer's own price, the free 4th Sunday's free delivery or times, free delivery from an
  * amount. With every option at its start value the result is the flat charge exactly.
  */
-export async function bookingDeliveryCents(lines: { productId: number; qty: number; day?: string | number }[], q: { kind?: "local" | "area" | "outside"; feeCents: number }, s: Awaited<ReturnType<typeof getSettings>>, eventDate: string, o: { offerNote: string | null; phone: string | null; rentalsCents: number }): Promise<number> {
+export async function bookingDeliveryCents(lines: { productId: number; qty: number; day?: string | number }[], q: { kind?: "local" | "area" | "outside"; feeCents: number; fixed?: boolean }, s: Awaited<ReturnType<typeof getSettings>>, eventDate: string, o: { offerNote: string | null; phone: string | null; rentalsCents: number }): Promise<number> {
+  // New plan WF-30 (deliveryRulesOn, Off = never): an Owner's ZIP or town rule is the whole charge, exactly as set
+  if (q.fixed) return q.feeCents;
   const { yChoice, adjustDelivery } = await import("@/lib/y-options");
   const sx = s as unknown as Record<string, unknown>;
   const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
@@ -155,6 +157,8 @@ export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: 
     .update(schema.orders)
     .set({ deliveryZone: w.zone, deliveryFeeCents: w.deliveryFeeCents, taxPercent: w.taxPercent, taxCents: w.taxCents, totalCents: w.totalCents, servicesCents: w.servicesCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() })
     .where(eq(schema.orders.id, orderId));
+  // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order
+  await (await import("@/lib/price-pipeline")).applyPricingOrderSpec71(db, orderId);
   // Books deep check B-25 (Dec 3, 2026): "Round Sales Tax Once per Booking" (Off to start)
   if (o.paymentGroupId) {
     const { booksOption } = await import("@/lib/books-options");
@@ -180,6 +184,8 @@ export async function roundGroupTaxOnce(groupId: number): Promise<boolean> {
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
   if (days.length < 2) return false;
   if (days.some((d) => d.totalCents === null || d.paidCents > 0 || d.servicesCents !== 0 || d.taxPercent == null || d.taxPercent !== days[0].taxPercent)) return false;
+  // Books B4 / WF-34: with untaxed items in use each day keeps its own tax (as roundGroupTax)
+  if ((await import("@/lib/tax-categories")).untaxedActive((await getSettings()) as unknown as Record<string, unknown>)) return false;
   const { taxOn } = await import("@/lib/pricing");
   const rate = days[0].taxPercent!;
   const own = days.map((d) => taxOn(d.subtotalCents + d.deliveryFeeCents, rate));
@@ -216,7 +222,7 @@ async function roundGroupTax(orderIds: number[]) {
   const s = (await getSettings()) as Record<string, unknown>;
   const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
   if (taxRoundingOf(s) !== "perBooking") return;
-  if (String(s.untaxedItems ?? "").trim()) return; // Books B4: with untaxed items listed, the tax stays per day
+  if ((await import("@/lib/tax-categories")).untaxedActive(s)) return; // Books B4 / WF-34: with untaxed items, the tax stays per day
   const rows = (await db.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)))
     .filter((o) => o.status === "PENDING_PAYMENT" && o.paidCents === 0 && o.totalCents !== null && o.taxPercent && !o.taxExempt)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
@@ -285,7 +291,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const ids = items.map((i) => i.productId);
   const prods = ids.length
     ? await db
-        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, categoryId: schema.products.categoryId, cat: sql<string>`COALESCE(${schema.categories.name}, '')` })
+        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, categoryId: schema.products.categoryId, cat: sql<string>`COALESCE(${schema.categories.name}, '')`, details: schema.products.details })
         .from(schema.products)
         .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
         .where(inArray(schema.products.id, ids))
@@ -308,7 +314,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const table = paddles.length ? await paddleTableFor(db, input.eventDate) : null;
   const { paddleTableSplit } = await import("@/lib/y-options");
   const tsplit = table ? paddleTableSplit(paddles, table, (pid) => byId.get(pid)!.priceCents) : null;
-  const lines = priced.flatMap((l) => {
+  const todayLines = priced.flatMap((l) => {
     if (tsplit && isPaddleCat(l.category)) {
       const want = tsplit.get(l.productId);
       if (!want) return [];
@@ -323,6 +329,9 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
       { ...l, id: l.id + 10_000, qty: t.later, unitPriceCents: rule.later },
     ].filter((x) => x.qty > 0);
   });
+  // Main plan row 24 (WF-28 / WF-29): the same day and season prices and customer price lists a saved order gets
+  // (orders.ts recalcSubtotal). Both switches Off (default): the lines above, untouched (src/lib/rule-types/line-prices.ts)
+  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone }, s as unknown as Record<string, unknown>);
   const itemsCents = lines.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const { addDays, todayISO } = await import("@/lib/dates");
   const { pickupDateFor } = await import("@/lib/availability");
@@ -335,8 +344,18 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
     : { discountCents: 0, note: null, applied: [], leftOut: [] };
   const subtotalCents = itemsCents - offer.discountCents;
   const { untaxedCents } = await import("@/lib/y-options");
-  const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4
-  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
+  const { itemTaxCategory } = await import("@/lib/tax-categories");
+  const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents, taxCategory: itemTaxCategory(byId.get(l.productId)!.details) })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4, WF-34
+  const t0 = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
+  // New plan CR-12 (switch pricingOrderSpec71, Off = today's totals as they are): the document's pricing order. A quote
+  // has no services or staff discounts yet, so its tax and total come out the same; the steps are the document's.
+  const pipe = await import("@/lib/price-pipeline");
+  let t = t0;
+  if (t0 && (await pipe.pricingOrderSpec71On(db))) {
+    const { taxedDelivery } = await import("@/lib/y-options");
+    const r = pipe.priceSpec71({ lines: lines.map((l) => ({ label: byId.get(l.productId)!.name, qty: l.qty, unitCents: l.unitPriceCents })), offerCents: offer.discountCents, offerNote: offer.note, handPriceCents: null, services: [], deliveryCents: t0.deliveryFeeCents, deliveryTaxed: taxedDelivery(1, s as unknown as Record<string, unknown>) === 1, discounts: [], untaxedCents: untaxed, taxPercent: t0.taxPercent });
+    t = { ...t0, taxCents: r.taxCents, totalCents: r.totalCents };
+  }
   return {
     lines: lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, category: l.category, qty: l.qty, unitPriceCents: l.unitPriceCents })),
     itemsCents,

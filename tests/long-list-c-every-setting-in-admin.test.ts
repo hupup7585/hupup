@@ -13,6 +13,7 @@ const LOCKED_ON_PURPOSE = [
   "catalogTextMissingAt", "phonePayDeclinesPerDay", "googleLiveVoice", "deliveryAreasLoadedAt", "calendarEnabled",
   "operatorAcceptText", "callRecording", "sensitiveSwitchGuard", "phoneMutzeRegularWeeks", "glBaseCurrency", "holidayMutzeDeliveryAfterMin",
   "solaHealthDown", // Payments, Dec 3, 2026: filled in by the Sola health check
+  "deliveryDistanceBandsOn", // Main WF-30, Dec 3, 2026: delivery price by distance needs a paid map service; locked Off until Abraham approves the cost
 ];
 
 describe("long list C: every setting can be changed in Admin or is locked on purpose", () => {

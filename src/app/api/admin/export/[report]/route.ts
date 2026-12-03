@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 /** GET /api/admin/export/<report>?format=xlsx|csv&q=&status=&from=&to= */
 export async function GET(req: Request, ctx: { params: Promise<{ report: string }> }) {
   const staff = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): downloads ask for the password again when the last proof is too old
+  const reauth = staff ? await (await import("@/lib/reauth")).reauthRedirect(staff, req) : null;
+  if (reauth) return reauth;
   if (!staff) return new Response("Unauthorized", { status: 401 });
   const key = (await ctx.params).report;
   // item 71 (Dec 2, 2026): a report the Owner made on the Reports page ("custom-<id>")

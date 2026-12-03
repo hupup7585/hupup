@@ -7,7 +7,7 @@ import { htmlToText, inboxWhen } from "@/lib/inbox-format";
 import { FOLDERS, PAGE_SIZE, folderWhere, hasFilters, isFolder, listDrafts, listLabels, listScheduled, listSent, listThreads, safePage, type Folder, type MailFilters } from "@/lib/inbox-folders";
 import MailShell from "./MailShell";
 import RefreshMail from "./RefreshMail";
-import { discardDraftRowAction, unscheduleAction } from "./actions";
+import { discardDraftRowAction, sendHeldEmailNowAction, unscheduleAction } from "./actions";
 import { codesSent, signInLog } from "@/lib/sign-in-log";
 import { dualDateTime } from "@/lib/dual-date";
 import MailList, { type MailRow } from "./MailList";
@@ -41,6 +41,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
   const me = await requireOwner("/admin/inbox");
   const hideHidden = await (await import("@/lib/inbox-hide")).hidesFor(me.role); // A516
+  // decided item A44 (Off): Send Now on held emails, for the Owner
+  const sendNowOn = me.role === "owner" && (await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const sp = await searchParams;
   const folder: Folder = isFolder(sp.f) ? sp.f : "inbox";
   const page = safePage(sp.p); // deep check Nov 29 14:58 V19
@@ -142,6 +144,13 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               <span className="min-w-0 flex-1 truncate">{d.subject || "(no subject)"}<span className="text-muted"> - {snippet(d.body)}</span>{d.sendError && <span className="ml-2 text-xs font-bold text-coral-dark">Not sent: {d.sendError}</span>}</span>
               <span className="shrink-0 text-xs text-muted">{d.sendAt ? `Sends ${inboxWhen(d.sendAt)}` : inboxWhen(d.updatedAt)}</span>
             </Link>
+            {folder === "scheduled" && sendNowOn && d.sendAt && (
+              /* decided item A44 (Off): the Owner sends a held email now (logged) */
+              <form action={sendHeldEmailNowAction}>
+                <input type="hidden" name="id" value={d.id} />
+                <button className="rounded-full px-2 py-1 text-xs font-semibold text-navy hover:bg-white" data-send-now={d.id}>Send Now</button>
+              </form>
+            )}
             {folder === "scheduled" ? (
               <form action={unscheduleAction}>
                 <input type="hidden" name="id" value={d.id} />

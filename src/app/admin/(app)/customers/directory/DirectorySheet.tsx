@@ -60,7 +60,16 @@ type Pos = { r: number; c: number };
 type Status = { kind: "saving" | "saved" | "failed"; text: string } | null;
 type Undo = { kind: "delete"; token: string; label: string } | { kind: "edit"; id: number; cells: Partial<Record<SheetKey, string>>; label: string };
 
-export default function DirectorySheet({ streets }: { streets: string[] }) {
+/**
+ * Decided item A5 (Abraham, Nov 22, 2026): every change saves right away (the default). The listed alternative,
+ * explicitSave (All Settings, System: Save Button Instead of Saving at Once, Off): cell changes wait, marked, until
+ * Save Changes is pressed (Discard Changes puts them back). Adding or deleting a row still saves at once.
+ */
+type Held = Record<number, { base: SheetRow; cells: Partial<Record<SheetKey, string>> }>;
+
+export default function DirectorySheet({ streets, explicitSave = false }: { streets: string[]; explicitSave?: boolean }) {
+  const [held, setHeld] = useState<Held>({});
+  const heldCount = Object.values(held).reduce((n, h) => n + Object.keys(h.cells).length, 0);
   const [rows, setRows] = useState<SheetRow[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
@@ -86,6 +95,7 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
       sheetRowsAction()
         .then((r) => {
           setRows(r);
+          setHeld({}); // held changes belong to the old list
           setFresh(new Set());
           setUndo([]); // undo steps belong to the old list
           setAnchor(null);
@@ -158,12 +168,52 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
   };
   const putRow = (row: SheetRow) => setRows((rs) => rs?.map((r) => (r.id === row.id ? row : r)) ?? rs);
 
+  /** A5: keep a change on screen, marked, until Save Changes (explicit Save mode only). */
+  const hold = (before: SheetRow, changed: Partial<Record<SheetKey, string>>) => {
+    putRow({ ...before, ...changed });
+    setHeld((h) => ({ ...h, [before.id]: { base: h[before.id]?.base ?? before, cells: { ...h[before.id]?.cells, ...changed } } }));
+    say({ kind: "saving", text: "Not saved yet: press Save Changes." });
+  };
+  const saveHeld = async () => {
+    const list = Object.entries(held);
+    if (!list.length) return;
+    say({ kind: "saving", text: "Saving..." });
+    let failed = "";
+    for (const [idS, h] of list) {
+      const id = Number(idS);
+      let r = await saveCellsAction(id, h.cells).catch(() => ({ ok: false as const }));
+      if (!r.ok && "sharedWith" in r && r.sharedWith?.length) {
+        const yes = window.confirm(`This phone number is already in the directory:\n\n${r.sharedWith.join("\n")}\n\nIf you save, it becomes a shared number. Save anyway?`);
+        r = yes ? await saveCellsAction(id, h.cells, true).catch(() => ({ ok: false as const })) : { ok: false as const };
+      }
+      if (r.ok && "row" in r && r.row) {
+        putRow(r.row);
+        const old = Object.fromEntries(Object.keys(h.cells).map((k) => [k, h.base[k as SheetKey]])) as Partial<Record<SheetKey, string>>;
+        setUndo((u) => [...u.slice(-49), { kind: "edit", id, cells: old, label: "the last change" }]);
+        setHeld((x) => Object.fromEntries(Object.entries(x).filter(([k]) => Number(k) !== id)));
+      } else failed = "error" in r && r.error ? `Not saved. ${r.error}` : "Not saved. Please try again.";
+    }
+    say(failed ? { kind: "failed", text: `${failed} The marked changes are still waiting.` } : { kind: "saved", text: "Saved" });
+  };
+  const discardHeld = () => {
+    for (const h of Object.values(held)) putRow(h.base);
+    setHeld({});
+    say({ kind: "saved", text: "Changes discarded." });
+  };
+  useEffect(() => {
+    if (!heldCount) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [heldCount]);
+
   /** Save cells of one row: optimistic, the old values come back on failure. Asks first for a shared phone. */
   const saveRow = useCallback(async (id: number, cells: Partial<Record<SheetKey, string>>, opts: { recordUndo?: boolean } = {}) => {
     const before = rows?.find((r) => r.id === id);
     if (!before) return false;
     const changed = Object.fromEntries(Object.entries(cells).filter(([k, v]) => before[k as SheetKey] !== v)) as Partial<Record<SheetKey, string>>;
     if (!Object.keys(changed).length) return true;
+    if (explicitSave) return hold(before, changed), true;
     const old = Object.fromEntries(Object.keys(changed).map((k) => [k, before[k as SheetKey]])) as Partial<Record<SheetKey, string>>;
     putRow({ ...before, ...changed });
     say({ kind: "saving", text: "Saving..." });
@@ -186,7 +236,7 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
     putRow(before);
     say({ kind: "failed", text: "error" in r && r.error ? `Not saved. ${r.error}` : "Not saved. Please try again." });
     return false;
-  }, [rows]);
+  }, [rows, explicitSave]);
 
   const commitEdit = async (move: Pos | null) => {
     if (!edit) return;
@@ -331,10 +381,11 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
       });
       ok = (await saveRowFresh(row, cells)) && ok;
     }
-    if (ok) say({ kind: "saved", text: "Saved" });
+    if (ok && !explicitSave) say({ kind: "saved", text: "Saved" });
   };
   // saveRow reads `rows` from its closure; a row added during a paste is passed in directly
   const saveRowFresh = async (row: SheetRow, cells: Partial<Record<SheetKey, string>>) => {
+    if (explicitSave) return hold(row, cells), true;
     say({ kind: "saving", text: "Saving..." });
     const old = Object.fromEntries(Object.keys(cells).map((k) => [k, row[k as SheetKey]])) as Partial<Record<SheetKey, string>>;
     putRow({ ...row, ...cells });
@@ -448,6 +499,16 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
             "Opening the list..."
           )}
         </span>
+        {explicitSave && heldCount > 0 && (
+          <span className="flex items-center gap-2" data-held-changes={heldCount}>
+            <button type="button" className="btn-dark px-3 py-1 text-xs" onClick={() => void saveHeld()}>
+              Save Changes ({heldCount})
+            </button>
+            <button type="button" className="btn-ghost px-3 py-1 text-xs" onClick={discardHeld}>
+              Discard Changes
+            </button>
+          </span>
+        )}
         <span aria-live="polite" className="min-h-[26px]">
           {status && (
             <span role="status" data-save-result={status.kind === "failed" ? "failed" : status.kind === "saved" ? "saved" : "saving"} className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${status.kind === "failed" ? "bg-[#ffe6e4] text-[#b3261e]" : status.kind === "saved" ? "bg-[#E3F8EF] text-[#13895C]" : "bg-[#EEF4FB] text-[#123D73]"}`}>
@@ -584,8 +645,9 @@ export default function DirectorySheet({ streets }: { streets: string[] }) {
                         }}
                         onDoubleClick={() => startEdit({ r, c: ci })}
                         style={{ width: W[c.key] }}
-                        className={`relative flex shrink-0 items-center overflow-hidden border-b border-r border-[#EDF1F7] px-[6px] text-[13.5px] ${c.rtl ? "text-right font-[600]" : ""} ${picked ? "bg-[#E8F1FC]" : ""} ${isFocus && !editing ? "z-10 outline outline-2 -outline-offset-1 outline-[#2585D8]" : ""} text-[#1B2B41]`}
+                        className={`relative flex shrink-0 items-center overflow-hidden border-b border-r border-[#EDF1F7] px-[6px] text-[13.5px] ${c.rtl ? "text-right font-[600]" : ""} ${picked ? "bg-[#E8F1FC]" : held[row.id]?.cells[c.key] !== undefined ? "bg-[#FFF6DA]" : ""} ${isFocus && !editing ? "z-10 outline outline-2 -outline-offset-1 outline-[#2585D8]" : ""} text-[#1B2B41]`}
                         data-cell={`${row.id}:${c.key}`}
+                        data-held={held[row.id]?.cells[c.key] !== undefined ? "1" : undefined}
                       >
                         {editing ? (
                           <input

@@ -19,17 +19,17 @@ describe("A848 damage waiver", () => {
     expect(waiverCents(43750, waiverRules(ready))).toBe(3500);
     expect(waiverCents(43750, waiverRules({ ...ready, damageWaiverWordsApproved: false }))).toBe(0);
     expect(waiverCents(43750, waiverRules({ ...ready, damageWaiverCoverDollars: "" }))).toBe(0);
-    expect(waiverCents(43750, waiverRules({ ...ready, damageWaiverPercent: "45" }))).toBe(0);
+    expect(waiverCents(43750, waiverRules({ ...ready, damageWaiverPercent: "60" }))).toBe(0);
     expect(waiverCents(-5, waiverRules(ready))).toBe(0);
   });
-  it("Admin rules check the values", () => {
-    expect(validateConfig(configDef("damageWaiverPercent")!, "8%")).toMatchObject({ ok: true });
-    expect(validateConfig(configDef("damageWaiverPercent")!, "50")).toMatchObject({ ok: false });
+  it("Admin rules check the values (the percent setting is Main row 24's, shared)", () => {
+    expect(validateConfig(configDef("damageWaiverPercent")!, "8")).toMatchObject({ ok: true });
+    expect(validateConfig(configDef("damageWaiverPercent")!, "60")).toMatchObject({ ok: false });
     expect(validateConfig(configDef("damageWaiverCoverDollars")!, "$500")).toMatchObject({ ok: true });
     expect(validateConfig(configDef("damageWaiverCoverDollars")!, "lots")).toMatchObject({ ok: false });
   });
-  it("is not connected to prices, checkout, invoices or payments", () => {
-    const users = execSync("grep -rl damage-waiver src --include=*.ts --include=*.tsx || true", { encoding: "utf8" }).trim().split("\n").filter((f) => f && !f.endsWith(".generated.ts"));
+  it("this cover-and-words helper is not connected to prices, checkout, invoices or payments (the order line is Main row 24's rule-types/damage-waiver)", () => {
+    const users = execSync("grep -rlF \"@/lib/damage-waiver\" src --include=*.ts --include=*.tsx || true", { encoding: "utf8" }).trim().split("\n").filter((f) => f && !f.endsWith(".generated.ts"));
     expect(users).toEqual([]);
     expect(readFileSync("src/lib/damage-waiver.ts", "utf8")).toContain("NOT\n * connected to prices");
   });

@@ -12,7 +12,10 @@ export type CorrectResult = { ok: boolean; message: string };
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 export const CORRECT_MAX_CENTS = 100_000_000;
 
-export async function correctPaidAmount(orderId: number, newCents: number, reason: string, by: { userId: number | null; name: string }, expectOldCents?: number): Promise<CorrectResult> {
+/** Runs inside the correction's locked step (the order row held): a refusal message stops it, nothing changed. */
+export type CorrectGuard = (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<string | null>;
+
+export async function correctPaidAmount(orderId: number, newCents: number, reason: string, by: { userId: number | null; name: string }, expectOldCents?: number, guard?: CorrectGuard): Promise<CorrectResult> {
   const why = String(reason ?? "").trim().slice(0, 500);
   if (!why) return { ok: false, message: "Say why the amount is being corrected." };
   if (!Number.isInteger(newCents) || newCents < 0 || newCents > CORRECT_MAX_CENTS) return { ok: false, message: "Enter the right amount paid (0 or more)." };
@@ -26,6 +29,11 @@ export async function correctPaidAmount(orderId: number, newCents: number, reaso
     if (expectOldCents !== undefined && old !== expectOldCents)
       return { ok: false, message: `Not changed: the amount paid is now ${usd(old)}, not the ${usd(expectOldCents)} it was. Check the amount and correct it again.` } as const;
     if (old === newCents) return { ok: false, message: `The amount paid is already ${usd(newCents)}.` } as const;
+    // Payments audit (Dec 3, 2026): the Owner's decision on a Secretary's request is checked and written in this same
+    // locked step, after every other check (a refusal here writes nothing), so an Approve and a Decline at the same
+    // moment can never both happen
+    const refused = guard ? await guard(tx) : null;
+    if (refused) return { ok: false, message: refused } as const;
     const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
     const note = `Payment amount corrected from ${usd(old)} to ${usd(newCents)} by ${by.name} on ${when} ET: ${why}. No card was charged or refunded. `;
     await tx.update(schema.orders).set({ paidCents: newCents, updatedAt: new Date(), notes: sql`COALESCE(${schema.orders.notes}, '') || ${note}` }).where(eq(schema.orders.id, orderId));

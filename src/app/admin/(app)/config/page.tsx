@@ -9,6 +9,7 @@ import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
 import { featureRows } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
+import { wordDiff } from "@/lib/word-diff";
 import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -32,7 +33,7 @@ const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : String(v
  * (history and Undo). Structured values link to their own pages. Feature switches show what is still set in code.
  */
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; errs?: string; q?: string; k?: string; v?: string; r?: string }> }) {
-  await requireOwner("/admin/config");
+  const me = await requireOwner("/admin/config");
   const sp0 = await searchParams;
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
@@ -57,9 +58,16 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   const byKey = new Map<string, typeof versions>();
   for (const v of versions) byKey.set(v.key, [...(byKey.get(v.key) ?? []), v]);
   const groups = [...new Set(defs.map((d) => d.group))].sort();
+  // decided item A6 (Nov 26-29, 2026): short, simple explanations (the decision); the alternative, a detailed view
+  // (configDetailedView, Off), also shows each setting's own name and the screens and files that read it
+  const detailed = live.configDetailedView === true;
+  const compareOn = live.configCompareOn === true; // decided item A2 (Off): Compare with Now in each history
+  const usage = detailed ? (await import("@/lib/config-usage.generated")).CONFIG_USAGE : {};
   return (
     <div className="w-full" data-config-page>
       <h1 className="text-2xl font-black sm:text-3xl">All Settings</h1>
+      {/* decided item A3: the Secretary's read-only view (the Owner's switch); every button here is refused for them */}
+      {me.role !== "owner" && <p className="mt-2 rounded-xl bg-[#FFF8E1] p-3 text-sm font-semibold text-[#5C4600]" data-config-view-only>View only: you can look at every setting here, but only the Owner can change them.</p>}
       <p className="mb-4 mt-1 text-muted">Every setting in one place. A change is saved as a draft first; customers see nothing until you publish it. Every change is kept, with who changed it and when, and can be undone.</p>
       {toCopy > 0 && (
         <form action={copyWebsiteRulesAction} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF6D6] p-3" data-copy-website-rules>
@@ -105,6 +113,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         {d.explain.example && <div><dt className="inline font-semibold">Example: </dt><dd className="inline text-muted">{d.explain.example}</dd></div>}
                         <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{d.explain.ifChanged}</dd></div>
                         {d.explain.askAccountant && <div className="font-semibold text-[#5C4600]">{ACCOUNTANT_NOTE}</div>}
+                        {detailed && (
+                          <>
+                            <div data-config-detail-name><dt className="inline font-semibold">Setting Name: </dt><dd className="inline text-muted">{d.key}</dd></div>
+                            <div data-config-detail-used><dt className="inline font-semibold">Read By: </dt><dd className="inline text-muted">{(usage[d.key] ?? []).length ? (usage[d.key] ?? []).join(", ") : "Not read by any screen yet"}</dd></div>
+                          </>
+                        )}
                       </dl>
                     ) : (
                       d.help && <p className="text-sm text-muted">{d.help}</p>
@@ -227,6 +241,17 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           {hist.slice(0, 10).map((v) => (
                             <li key={v.id} className="flex flex-wrap items-center gap-2">
                               <span>{new Date(v.createdAt).toLocaleString("en-US", { timeZone: "America/New_York" })}: {v.status} · {show(unwrap(v.previous))} → {show(unwrap(v.value))}{v.reason ? ` · ${v.reason}` : ""}</span>
+                              {compareOn && d.type !== "bool" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (
+                                <details className="w-full" data-config-compare={v.id}>
+                                  <summary className="cursor-pointer font-semibold text-navy">Compare with Now</summary>
+                                  <p className="mt-1 whitespace-pre-wrap rounded-lg bg-bg p-2">
+                                    {wordDiff(show(unwrap(v.value)), show(live[d.key])).map((p, i) =>
+                                      p.kind === "same" ? <span key={i}>{p.text}</span> : p.kind === "removed" ? <del key={i} className="bg-[#FDE2E0] text-[#8A1C14]">{p.text}</del> : <ins key={i} className="bg-[#DDF5E8] text-[#0B5C3A] no-underline">{p.text}</ins>,
+                                    )}
+                                  </p>
+                                  <p className="text-muted">Red: only in this version. Green: only in the live value now.</p>
+                                </details>
+                              )}
                               {/* Hark's review item 10: put an older version back (as a draft, then publish) */}
                               {d.mode === "edit" && !draft && v.status !== "draft" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (
                                 <form action={saveDraftAction} className="inline">

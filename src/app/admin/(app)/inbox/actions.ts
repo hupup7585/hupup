@@ -269,3 +269,15 @@ export async function hideEmailAction(form: FormData) {
   }
   redirect(back);
 }
+
+/** Decided item A44 (Off): the Owner's Send Now for an info@ email held for Shabbos or Yom Tov. Logged. */
+export async function sendHeldEmailNowAction(form: FormData): Promise<void> {
+  const s = await requireOwner("/admin/inbox");
+  if (s.role !== "owner") return; // the Owner only (not someone given the section)
+  if (!(await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return;
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const sent = await (await import("@/lib/inbox")).sendScheduledNow(id);
+  await db.insert(schema.auditLog).values({ userId: s.userId ?? null, action: "inbox.send_now", entityType: "inbox_draft", entityId: String(id), after: { sent } });
+  revalidatePath("/admin/inbox");
+}

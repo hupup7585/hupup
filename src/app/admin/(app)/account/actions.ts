@@ -34,3 +34,44 @@ export async function signOutOtherDevicesAction() {
   await db.insert(schema.auditLog).values({ userId: me.userId, action: "auth.signed_out_other_devices", entityType: "admin_user", entityId: String(me.userId), after: { devices: gone.length } });
   redirect(`/admin/account?others=${gone.length}#devices`);
 }
+
+/**
+ * Decided item A35 (Off): set up, confirm or remove an authenticator app for one's own sign-in. Owner and Secretary,
+ * (Saved in the setting authAppSecrets, encrypted; this page is where it is edited.)
+ * only while the Owner's switch (All Settings, System) is on; each step is in the Activity log.
+ */
+async function appGate() {
+  const { requireStaff } = await import("@/lib/auth");
+  const me = await requireStaff(["owner", "secretary"]);
+  const aa = await import("@/lib/auth-app");
+  const on = aa.authAppOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  return { me, aa, on };
+}
+async function logApp(action: string, userId: number | null) {
+  const { db, schema } = await import("@/lib/db");
+  await db.insert(schema.auditLog).values({ userId, action, entityType: "admin_user", entityId: String(userId ?? "") });
+}
+export async function startAuthAppAction() {
+  const { redirect } = await import("next/navigation");
+  const { me, aa, on } = await appGate();
+  if (!on || !me.userId) redirect("/admin/account");
+  await aa.startAuthApp(me.userId!, me.name || me.phone);
+  await logApp("account.auth_app_setup_started", me.userId);
+  redirect("/admin/account?app=setup#auth-app");
+}
+export async function confirmAuthAppAction(f: FormData) {
+  const { redirect } = await import("next/navigation");
+  const { me, aa, on } = await appGate();
+  if (!on || !me.userId) redirect("/admin/account");
+  const ok = await aa.confirmAuthApp(me.userId!, String(f.get("code") ?? ""));
+  if (ok) await logApp("account.auth_app_added", me.userId);
+  redirect(`/admin/account?app=${ok ? "on" : "wrong"}#auth-app`);
+}
+export async function removeAuthAppAction() {
+  const { redirect } = await import("next/navigation");
+  const { me, aa } = await appGate();
+  if (!me.userId) redirect("/admin/account");
+  await aa.removeAuthApp(me.userId!, me.userId);
+  await logApp("account.auth_app_removed", me.userId);
+  redirect("/admin/account?app=removed#auth-app");
+}

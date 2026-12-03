@@ -13,7 +13,7 @@ import { editOrderItems, orderNumber, upsertCustomer } from "@/lib/orders";
 import { toE164 } from "@/lib/phone";
 import { dualDate } from "@/lib/dual-date";
 import { isDbId } from "@/lib/db-id";
-import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editRights } from "@/lib/edit-order";
+import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editOwnerOnly, editRights } from "@/lib/edit-order";
 import { formatPhone } from "@/lib/phone";
 const formatPhoneOrEmpty = (p: string | null) => (p ? formatPhone(p) : "");
 import { availabilityFor } from "./actions";
@@ -87,6 +87,8 @@ export async function editOrderAction(
   if (!o) return { ok: false, message: "Order not found." };
   const editSt = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
   const rights = await editRights(session, editSt);
+  // decided item A28: with Edit Order: Owner Only on, a Secretary cannot edit
+  if (session.role !== "owner" && editOwnerOnly(editSt)) return { ok: false, message: "Only the Owner can edit orders now (All Settings, Bookings: Edit Order: Owner Only)." };
   if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   if (editSt.orderEditConflictCheckOn === true || editSt.orderEditConflictCheckOn === "true") {
     const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);

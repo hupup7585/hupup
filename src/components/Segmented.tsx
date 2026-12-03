@@ -1,6 +1,17 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
+
+/**
+ * Decided item A4 (Abraham, Nov 29, 2026): the two-button pill is the style (the default). The listed alternative, one
+ * global setting (switchStyle, All Settings, System): "toggle", a sliding knob switch with "On" / "Off" beside it.
+ * Two-way choices with their own labels (e.g. Email | Text) always stay pills.
+ */
+export type SwitchStyle = "pill" | "toggle";
+export const SwitchStyleContext = createContext<SwitchStyle>("pill");
+export function SwitchStyleProvider({ value, children }: { value: SwitchStyle; children: React.ReactNode }) {
+  return <SwitchStyleContext.Provider value={value}>{children}</SwitchStyleContext.Provider>;
+}
 
 /**
  * The one switch for all of Admin (Abraham, Nov 29, 2026, 8:09 PM: "like the Chat / Code switch in Claude"): two options
@@ -54,6 +65,26 @@ export default function Segmented(props: SegmentedProps) {
       refs[next ? 0 : 1].current?.focus();
     }
   };
+  const style = useContext(SwitchStyleContext);
+  if (style === "toggle" && !props.labels) {
+    return (
+      <span className={`inline-flex items-center gap-2 ${props.className ?? ""}`} data-switch={props["data-switch"] ?? props.name ?? ""} data-on={on ? "1" : "0"} data-switch-style="toggle">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={props.ariaLabel}
+          disabled={props.disabled}
+          onClick={() => pick(!on)}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${on ? "bg-navy" : "bg-[#CBD0D8]"} focus:outline-none focus-visible:ring-2 focus-visible:ring-sky disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          <span aria-hidden className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition ${on ? "translate-x-5" : "translate-x-0.5"}`} />
+        </button>
+        <span aria-hidden className="text-sm font-semibold text-navy">{on ? first : second}</span>
+        {props.name && on && <input type="hidden" name={props.name} value={props.value ?? "on"} />}
+      </span>
+    );
+  }
   const side = (isOn: boolean, label: string, i: number) => {
     const chosen = on === isOn;
     return (

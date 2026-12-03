@@ -7,6 +7,7 @@
  * Helpers here are pure: callers pass the settings they already read (getSettings, offerSwitches or a raw row).
  */
 import { toE164 } from "@/lib/phone";
+import { categoryUntaxed, untaxedCategoryNames } from "@/lib/tax-categories";
 
 export const Y_CHOICES = {
   /** Y1: the delivery price base: one flat charge by item kind (today) or the zone price on the delivery map */
@@ -304,10 +305,12 @@ export function parseUntaxed(raw: unknown): { ids: Set<number>; names: Set<strin
 }
 export const untaxedProblem = (v: string): string | null => (v.length <= 5000 ? null : "Up to 5000 characters.");
 /** The untaxed part of these lines (qty times the line price), never more than `capCents` (the rentals after offers). */
-export function untaxedCents(ls: { productId: number; name: string; qty: number; unitPriceCents: number }[], s: Record<string, unknown> | null | undefined, capCents: number): number {
+// New plan WF-34 (taxCategoriesOn, Off = today): a line whose item has a "not taxed" tax category is left out too
+export function untaxedCents(ls: { productId: number; name: string; qty: number; unitPriceCents: number; taxCategory?: string | null }[], s: Record<string, unknown> | null | undefined, capCents: number): number {
   const u = parseUntaxed(s?.untaxedItems);
-  if (!u.ids.size && !u.names.size) return 0;
-  const sum = ls.filter((l) => u.ids.has(l.productId) || u.names.has(l.name.trim().toLowerCase().replace(/\s+/g, " "))).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
+  const cats = untaxedCategoryNames(s);
+  if (!u.ids.size && !u.names.size && !cats.size) return 0;
+  const sum = ls.filter((l) => u.ids.has(l.productId) || u.names.has(l.name.trim().toLowerCase().replace(/\s+/g, " ")) || categoryUntaxed(l.taxCategory, s)).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   return Math.max(0, Math.min(sum, capCents));
 }
 
