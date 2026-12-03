@@ -860,6 +860,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/job-health.ts",
   "lib/setting-scope.ts"
  ],
+ "previewNoRealSends": [
+  "lib/preview-guard.ts",
+  "lib/sms.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

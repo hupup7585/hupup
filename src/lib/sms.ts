@@ -533,8 +533,10 @@ async function twilioScheduled(messageId: number, to: string, body: string, medi
 async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult>; claimed?: boolean; kind?: string | null }): Promise<SendResult> {
   const { messageId, to } = m;
   const client = getTwilio();
-  if (!client || (!process.env.TWILIO_PHONE_NUMBER && !process.env.TWILIO_MESSAGING_SERVICE_SID)) {
-    if (config.isProd()) {
+  // O15: with "previewNoRealSends" on, a preview or development build logs the text instead of sending it
+  const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends();
+  if (previewStop || !client || (!process.env.TWILIO_PHONE_NUMBER && !process.env.TWILIO_MESSAGING_SERVICE_SID)) {
+    if (config.isProd() && !previewStop) {
       await markFailed(messageId, "config", "Twilio is not configured");
       return { sent: false, messageId, error: "Twilio is not configured" };
     }

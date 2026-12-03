@@ -326,6 +326,8 @@ export const SETTING_DEFAULTS = {
   schedulerCron: "*/5 * * * *",
   // O-03 (deep check, Dec 2, 2026): a Dashboard card with each scheduled job's last run; off by default
   dashboardJobHealth: false,
+  /** O15: a preview or development build never sends a real text or email (off = today: its keys decide). */
+  previewNoRealSends: false,
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address

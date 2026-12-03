@@ -53,8 +53,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     text = t.body;
     opts = { ...opts, bodyHtml: h ? h.body : opts.bodyHtml, button: opts.button && b ? { ...opts.button, url: b.body } : opts.button };
   }
-  if (!config.resendConfigured()) {
-    if (config.isProd()) return { sent: false, error: "Email (Resend) is not configured" };
+  const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends(); // O15
+  if (previewStop || !config.resendConfigured()) {
+    if (config.isProd() && !previewStop) return { sent: false, error: "Email (Resend) is not configured" };
     console.log(`[dev EMAIL to ${to}] ${subject}\n${text}${opts.button ? `\n[button: ${opts.button.label} ${opts.button.url}]` : ""}${attachments.length ? `\n[attachments: ${attachments.map((a) => a.filename).join(", ")}]` : ""}`);
     return { sent: true, dev: true };
   }
