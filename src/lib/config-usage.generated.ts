@@ -429,7 +429,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture1": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "musicStaffWait": [
   "app/admin/(app)/phone/music/actions.ts",
@@ -464,7 +465,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogTextItems": [
   "app/admin/(app)/catalog-send/actions.ts",
   "app/admin/(app)/catalog-send/page.tsx",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "catalogTextMissingAt": [
   "app/admin/(app)/catalog-send/page.tsx",
@@ -769,6 +771,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/backup-store.ts"
  ],
  "codeSwitchOverrides": [
+  "app/admin/(app)/config/code-switch-actions.ts",
   "lib/code-switches.ts"
  ],
  "geoGoogleOn": [
@@ -853,7 +856,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture2": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "deliveryPromoStart": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
