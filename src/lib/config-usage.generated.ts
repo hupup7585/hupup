@@ -810,6 +810,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "mfaRequiredOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/two-step.ts"
+ ],
  "supportAccessOn": [
   "app/admin/(app)/staff/page.tsx",
   "lib/auth.ts",

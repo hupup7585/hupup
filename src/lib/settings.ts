@@ -299,6 +299,7 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
   supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
   overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
   priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today

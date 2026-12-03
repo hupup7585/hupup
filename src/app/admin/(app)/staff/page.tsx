@@ -79,6 +79,23 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       </ul>
     </Section>
   ) : null;
+  // New plan WF-13-8: who has set up two-step sign-in, with a reset for a lost phone (while the switch is on)
+  const twoStepOnNow = me.role === "owner" && (settings as { mfaRequiredOn?: unknown }).mfaRequiredOn === true;
+  const { resetTwoStepAction } = await import("./access-actions");
+  const twoStepSection = twoStepOnNow ? (
+    <Section title="Two-Step Sign-in">
+      <p className="text-sm text-muted">The Owner, and anyone whose role has the tick &ldquo;Must Use Two-Step Sign-in&rdquo;, enters a code from an authenticator app after signing in. Someone who lost their phone can use a recovery code, or you can reset it here.</p>
+      {!accessOn && (await searchParams).access && <p className="mt-2 text-sm font-semibold text-navy">{(await searchParams).access}</p>}
+      <ul className="mt-3 divide-y divide-line" data-two-step-list>
+        {users.filter((u) => u.active).map((u) => (
+          <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-two-step-row={u.id}>
+            <span><b>{u.name}</b> <span className="text-sm text-muted">{u.totpEnabledAt ? `Set up ${dualDateTime(u.totpEnabledAt)}` : "Not set up yet"}</span></span>
+            {u.totpEnabledAt && <form action={resetTwoStepAction}><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost text-sm">Reset Two-Step Sign-in</button></form>}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ) : null;
   const rolesSection = (
     <Section title="Roles and Permissions">
       <RolesSection roles={roles} screens={SECTIONS.map(({ key, label, group }) => ({ key, label, group }))} actions={ACTIONS} people={people} canRoles={canRoles} canStaff={canStaff} />
@@ -126,6 +143,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </details>
         {rolesSection}
         {accessSection}
+        {twoStepSection}
         {signInSection}
         {me.role === "owner" && <DevicesSection />}
       </div>
@@ -169,6 +187,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       </p>
       {rolesSection}
       {accessSection}
+      {twoStepSection}
       {signInSection}
       {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
       {me.role === "owner" && <DevicesSection />}

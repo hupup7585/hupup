@@ -88,6 +88,7 @@ export const ACTIONS: Perm[] = [
   // new plan WF-6 (Dec 3, 2026): used only when the Owner turns on "Tax exempt: needs the Mark Orders Tax-Exempt tick"
   { key: "action:taxExempt", label: "Mark Orders Tax-Exempt", group: "Money" },
   { key: "action:dashboardMoney", label: "Dashboard: Sales and Money Figures", group: "Money" },
+  { key: "action:twoStepRequired", label: "Must Use Two-Step Sign-in", group: "Staff" },
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },

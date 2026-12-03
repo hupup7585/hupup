@@ -496,6 +496,8 @@ export const adminSessions = pgTable("admin_sessions", {
   userAgent: text("user_agent"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** New plan WF-13-8: "verify" or "setup" while the sign-in still needs its second step; null = fully signed in. */
+  twoStepState: text("two_step_state"),
 });
 
 /* ------------------------------------------------------------- staff & permissions */
