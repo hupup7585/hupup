@@ -105,7 +105,7 @@ export async function refundPayment(input: { orderId: number; key: string; cents
     }
   } else {
     // Phase plan item 4: the Owner-only amount applies to a cash or check refund too (empty = no limit, today)
-    const overLimit = await (await import("@/lib/refunds")).refundAboveLimitRefusal(input.cents, input.userId);
+    const overLimit = await (await import("@/lib/refunds")).refundAboveLimitRefusal(input.cents, input.userId, input.orderId);
     if (overLimit) throw new RefundAnytimeError(overLimit);
     // cash or check: no card company; the row is reserved inside the order's lock (never more than is left), then
     // recorded the same way as every refund (applyRefund: the order, the books with its method, the balance choice)

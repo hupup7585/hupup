@@ -58,7 +58,7 @@ Admin's own payment actions are server actions, which check the staff role and p
 - Refund Anytime;
 - Correct a Payment.
 
-A refund above "Refunds Above This Amount: Owner Only" (empty = no limit) is refused for anyone but the Owner, by card, cash or check. The order page can show the payment link as a QR code (Payment Link QR Code, Off); it opens the same `/pay/[orderId]` page as the texted link and sends nothing.
+A refund that takes the order's refunds above "Refunds Above This Amount: Owner Only" (empty = no limit; counted per order) is refused for anyone but the Owner, by card, cash or check. The order page can show the payment link as a QR code (Payment Link QR Code, Off); it opens the same `/pay/[orderId]` page as the texted link and sends nothing.
 
 Hiding a button is never the only protection.
 

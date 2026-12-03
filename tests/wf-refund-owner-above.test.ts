@@ -67,6 +67,9 @@ describe("Refunds Above This Amount: Owner Only", () => {
 
       await refundOrder(id, 25000, sec, f); // exactly the limit: allowed
       expect(sent).toHaveLength(1);
+      // audit: counted per order, so the rest cannot be split into small refunds under the amount
+      await expect(refundOrder(id, 100, sec, f)).rejects.toThrow("Refunds above $250.00 on one order are for the Owner only (Admin setting); $250.00 was already refunded on this order. Nothing was refunded.");
+      expect(sent).toHaveLength(1);
       await refundOrder(id, 30000, owner, f); // the Owner's staff login
       expect(sent).toHaveLength(2);
       const id2 = await paidOrder(40000, "BIG003");
