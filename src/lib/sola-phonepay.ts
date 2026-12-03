@@ -52,6 +52,12 @@ export function phonePayOffered(caller: string | null | undefined, s: Partial<Ph
   if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true) return false;
   // The hotline dials PhonePay itself (Abraham, Nov 17, 2026): only the PIN is needed, no payment subaccount
   if (!env.SOLA_PHONEPAY_PIN) return false;
+  // Payments open question PA-28 (Dec 2, 2026), option (c): the Owner's own number only (not the test numbers). Off by
+  // default: the "Only test calls" box decides, as today (unticked = every caller, ticked = the test numbers)
+  if ((s as Record<string, unknown>).solaPhonePayOwnerNumberOnly === true) {
+    const c = toE164(caller);
+    return Boolean(c && c === (toE164(env.ADMIN_PHONE) ?? "+18457777585"));
+  }
   if (s.solaPhonePayOwnerOnly !== false) {
     const c = toE164(caller);
     return Boolean(c && paymentTestList(s, env).includes(c));

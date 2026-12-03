@@ -532,6 +532,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "solaPhonePayOwnerNumberOnly": [
+  "lib/sola-phonepay.ts"
+ ],
  "payWindowEndRule": [
   "lib/late-payment.ts"
  ],
