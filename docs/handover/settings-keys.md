@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1412 keys.
+1420 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -361,6 +361,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | durationPricingOn | Day and Season Prices on Items | Payments | All Settings |
 | editAddKeepDeliveryOn | Edit Order: Items Added to a Paid Order Keep Its Delivery Charge | Payments | All Settings |
 | editDeliveredOrders | Edit Order on Delivered and Picked-up orders (yes = add items only, full = the Owner may also take items off and change the date and customer) | Bookings | All Settings |
+| editLockOn | Edit Order Locks the Order for the First Person Who Opens It (15 Minutes or Until They Save) | Bookings | All Settings |
 | editOrderAddedCollect | Edit Order: How Added Items Are Collected | Payments | All Settings |
 | editOrderOwnerOnly | Edit Order: Owner Only | Bookings | All Settings |
 | editPresenceOn | Edit Order: warn when someone else opened the same order in the last 15 minutes | Orders | All Settings |
@@ -508,6 +509,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | laserPackPercent | Laser tag: percent off that pack | Offers and discounts | All Settings |
 | laserThirdSetHalfOn | Laser Third Set Half On | Offers and discounts | its own page |
 | latePaymentClaimMinutes | Late payment: hold while its items are checked (minutes) | Payments | All Settings |
+| lateReturnsOn | Dashboard: Late Returns (Still Delivered After the Pickup Day) | Bookings | All Settings |
 | legalPrivacyDate | Legal pages: the Privacy Policy page's effective date (empty = today's) | Website: legal pages | All Settings |
 | legalPrivacyText | Legal pages: the Privacy Policy page's text (empty = today's) | Website: legal pages | All Settings |
 | legalSmsTermsDate | Legal pages: the text message terms page's effective date (empty = today's) | Website: legal pages | All Settings |
@@ -579,6 +581,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | optionLayers | Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page. | Owner: extra options | All Settings |
 | optionRules | Option rules: where and when another value applies (each setting's Options screen) | Bookings | its own page |
 | orderArchiveOn | Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept) | Orders | All Settings |
+| orderBufferDaysOn | Buffer Days on One Order (Days Held Before Delivery and After Pickup) | Bookings | All Settings |
 | orderEditConflictCheckOn | Edit Order: refuse a save when someone else changed the order meanwhile | Bookings | All Settings |
 | orderFieldHistoryOn | Keep a Change History for Every Order Field | Bookings | All Settings |
 | orderNumberPrefix | Order number prefix | Bookings | its own page |
@@ -591,6 +594,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | orderStopGapDays | Text rules: "Reply STOP to opt out." again after (days without an order text) | Texts and emails | All Settings |
 | orderWatchNumbers | Watch List: Alert Me on Any Order From These Numbers (one per line) | Texts and emails | All Settings |
 | outageImportOn | Paper Order Import After an Outage | Bookings | All Settings |
+| overbookingMode | Booking Beyond Stock to Sub-Rent | Bookings | All Settings |
+| overbookItems | Items That May Be Booked Beyond Stock (Item Number: Extra Units, One per Line) | Bookings | All Settings |
 | overrideReasonRequiredOn | Every discount needs a reason | Payments | All Settings |
 | ownerAlertRoutes | Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number) | Texts and emails | All Settings |
 | ownerCodeEmail | Sign-in: email for the Owner's sign-in codes (blank = today's address) | Sign-in | All Settings |
@@ -617,6 +622,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paidPromoSkipOptedIn | After payment, Line 8: skip it for callers who already get promotions | Phone: after payment | All Settings |
 | paidReceiptPdfLabel | Paid page: the receipt PDF link's words | Payments | All Settings |
 | paidReceiptPdfOn | Paid page and receipt email: receipt PDF | Payments | All Settings |
+| pastOrderImportOn | Paper Order Import Also Records Past Orders from Before the System | Bookings | All Settings |
 | payAddButtonOn | Payment link: show the "add more time" button | Payments | All Settings |
 | payAddMaxUses | Payment link: how many times the button can be used | Payments | All Settings |
 | payAddMinutes | Payment link: minutes the "add more time" button adds | Payments | All Settings |
@@ -823,6 +829,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | quoteWordsDraft | Quote email words above the items (draft words) | Customer words | All Settings |
 | reauthMinutes | Sign-In: Ask Again After This Many Minutes | System | All Settings |
 | reauthOn | Sign-In: Ask for the Password Again Before Refunds, Role Changes and Downloads | System | All Settings |
+| recalcTotalsOn | Recalculate Totals Button on Unpaid Orders (Owner Only) | Payments | All Settings |
 | receiptKnownEmail | Receipt by Email: Customer With an Email on File | Phone: after payment | All Settings |
 | receiptLastLine | Receipt email: the last line (due = Total due, paid = Total paid when paid in full, both) | Texts and emails | All Settings |
 | receiptRefLineOn | Receipt Shows the Transaction Number and Balance | Payments | All Settings |
@@ -1260,6 +1267,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stockBlocksOn | Blocked dates take units out of stock (Equipment Units, Blocked Dates) | Bookings | All Settings |
 | stockBufferOn | Keep spare units back (Equipment Units, Spare Units Kept Back) | Bookings | All Settings |
 | stockBuffers | Spare units kept back per item | Bookings | its own page |
+| stockConflictListOn | Dashboard: Stock Conflicts with the Orders That Cause Them, and Close Turnarounds | Bookings | All Settings |
 | stockViewOn | Equipment Units: Stock by Day grid (read only) | Bookings | All Settings |
 | stopFooterEvery | STOP and HELP line: on the first text to a number (first_text = today) or on every catalog, order and payment link text (every_text) | Texts and emails | All Settings |
 | stopInSentence | STOP Inside a Sentence | Texts and promotions | All Settings |

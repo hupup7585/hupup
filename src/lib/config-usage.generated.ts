@@ -2205,6 +2205,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "lockLinePricesWhenConfirmed": [
+  "lib/order-recalc.ts",
   "lib/orders.ts",
   "lib/price-pipeline.ts"
  ],
@@ -2230,6 +2231,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/stock-rules/page.tsx",
   "app/admin/(app)/pos/actions.ts",
   "lib/availability.ts",
+  "lib/order-buffers.ts",
+  "lib/rental-buffer-days.ts",
   "lib/rental-buffers.ts"
  ],
  "rentalBufferDays": [
@@ -2351,6 +2354,47 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surfaceQuestionWords": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/draft-words.ts"
+ ],
+ "stockConflictListOn": [
+  "app/admin/(app)/ProblemCards.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/stock-conflicts.ts"
+ ],
+ "lateReturnsOn": [
+  "app/admin/(app)/ProblemCards.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/stock-conflicts.ts"
+ ],
+ "orderBufferDaysOn": [
+  "app/admin/(app)/orders/[id]/buffer-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/event-details.ts",
+  "lib/order-buffers.ts",
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "editLockOn": [
+  "app/admin/(app)/pos/edit-actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/edit-order.ts"
+ ],
+ "recalcTotalsOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/recalc-actions.ts",
+  "lib/order-recalc.ts"
+ ],
+ "pastOrderImportOn": [
+  "lib/outage-import.ts"
+ ],
+ "overbookingMode": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/choice-info.ts",
+  "lib/orders.ts",
+  "lib/overbooking.ts"
+ ],
+ "overbookItems": [
+  "lib/overbooking.ts"
  ],
  "key7HoursSource": [
   "lib/choice-info.ts",
@@ -2789,7 +2833,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-archive.ts"
  ],
  "orderEditConflictCheckOn": [
-  "app/admin/(app)/pos/edit-actions.ts"
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/edit-order.ts"
  ],
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
