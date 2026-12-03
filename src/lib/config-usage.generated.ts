@@ -177,6 +177,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/driver-action-ids.ts"
  ],
+ "photoTypesOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/db/schema.ts",
+  "lib/delivery-photos.ts"
+ ],
  "unitConflictsOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/unit-conflicts.ts"
@@ -4952,7 +4959,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/custom-offers.ts",
-  "lib/mutze-night.ts"
+  "lib/mutze-night.ts",
+  "lib/today-card.ts"
  ],
  "phoneMenuNames": [
   "app/admin/(app)/phone/menu-names/actions.ts",

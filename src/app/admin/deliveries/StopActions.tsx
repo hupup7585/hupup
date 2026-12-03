@@ -24,13 +24,14 @@ async function shrink(file: File): Promise<Blob> {
 /** New plan EA-13: a fresh id for each button press, so the server does a press sent twice only once (driverActionIdsOn). */
 const pressId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
 
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean }) {
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string> }) {
   const [own, setOwn] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
   const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
   const [tpl, setTpl] = useState<string>(list.some((c) => c.key === first) ? first : (list[0]?.key ?? ""));
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [photoType, setPhotoType] = useState<string>("setup"); // new plan CR-12-9 (photoTypesOn, Off)
   const [pending, start] = useTransition();
   return (
     <div className="no-print mt-3 space-y-2">
@@ -54,6 +55,11 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
             <MessageSquareText className="h-4 w-4" aria-hidden /> {labels?.sendTemplate ?? "Send template text"}
           </button>
         </div>
+        {photoTypes && (
+          <select aria-label="Photo Type" className="input w-auto" value={photoType} onChange={(e) => setPhotoType(e.target.value)} data-photo-type>
+            {Object.entries(photoTypes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        )}
         <label className={`btn-ghost cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`} data-add-photo>
           <Camera className="h-4 w-4" aria-hidden /> {labels?.addPhoto ?? "Add photo"}
           <input
@@ -71,6 +77,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
                   form.set("orderId", String(orderId));
                   form.set("stop", stop);
                   form.set("photo", await shrink(f), "photo.jpg");
+                  if (photoTypes) form.set("photoType", photoType);
                   form.set("actionId", pressId());
                   setMsg(await uploadPhotoAction(form));
                 } catch (err) {

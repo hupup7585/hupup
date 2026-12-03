@@ -634,6 +634,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | taken_by | integer |  |  |  |
 | taken_by_name | text |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+| photo_type | text |  |  |  |
 
 ## directory_entries
 

@@ -151,9 +151,12 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   if (staff.role === "delivery" && !isCurrentStopFor(full.order, stop)) return { ok: false, message: NOT_CURRENT_STOP }; // Extra check HD3
   try {
-    const { saveDeliveryPhoto } = await import("@/lib/delivery-photos");
-    const p = await saveDeliveryPhoto(orderId, stop, new Uint8Array(await file.arrayBuffer()), { userId: staff.userId, name: staff.name });
-    await db.insert(schema.auditLog).values({ userId: staff.userId, action: "delivery.photo_added", entityType: "order", entityId: String(orderId), after: { stop, photoId: p.id, sizeBytes: p.sizeBytes } });
+    const { saveDeliveryPhoto, photoTypeOf } = await import("@/lib/delivery-photos");
+    // new plan CR-12-9 (photoTypesOn, Off): the photo's type, only while the switch is on
+    const typesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true;
+    const photoType = typesOn ? photoTypeOf(form.get("photoType")) : null;
+    const p = await saveDeliveryPhoto(orderId, stop, new Uint8Array(await file.arrayBuffer()), { userId: staff.userId, name: staff.name }, photoType);
+    await db.insert(schema.auditLog).values({ userId: staff.userId, action: "delivery.photo_added", entityType: "order", entityId: String(orderId), after: { stop, photoId: p.id, sizeBytes: p.sizeBytes, ...(photoType ? { photoType } : {}) } });
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }

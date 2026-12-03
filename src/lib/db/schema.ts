@@ -2032,6 +2032,8 @@ export const deliveryPhotos = pgTable(
     sizeBytes: integer("size_bytes").notNull(),
     takenBy: integer("taken_by"),
     takenByName: text("taken_by_name"),
+    /** CR-12-9 (migration 0173): setup | condition | damage | other; null = not asked (photoTypesOn) */
+    photoType: text("photo_type"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("delivery_photos_order_idx").on(t.orderId)],

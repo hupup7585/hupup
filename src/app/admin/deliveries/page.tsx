@@ -1,4 +1,5 @@
 import CalculatorButton from "@/components/Calculator";
+import { PHOTO_TYPES as PHOTO_TYPE_LABEL } from "@/lib/delivery-photos";
 import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
 import { isValidISO } from "@/lib/dates";
@@ -43,6 +44,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // decided item A42 (Off): drivers' own messages, sent after the Owner's OK
   const ftLib = await import("@/lib/delivery-free-text");
   const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const photoTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true; // new plan CR-12-9
   const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
@@ -74,7 +76,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const driverList = await (await import("@/lib/message-templates")).driverChoices(); // new plan item 33 (Dec 2, 2026)
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
-  const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
+  const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop, photoType: schema.deliveryPhotos.photoType }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
   // Recorded delivery notes (decision 13 part 3, Nov 30, 2026, 10:44 PM ET): the caller's words on the stop; the audio
   // for office staff (a Delivery login cannot open voicemail audio)
   const { deliveryInstructionsFor } = await import("@/lib/voicemail");
@@ -361,6 +363,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                           <a key={p.id} href={`/api/admin/photos/${p.id}`} target="_blank" rel="noreferrer">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={`/api/admin/photos/${p.id}`} alt={`${stop === "delivery" ? "Delivery" : "Pickup"} photo for order ${o.id}`} className="h-20 w-20 rounded-lg border border-line object-cover" loading="lazy" />
+                            {p.photoType && <span className="block text-center text-xs text-muted" data-photo-type-label>{PHOTO_TYPE_LABEL[p.photoType as keyof typeof PHOTO_TYPE_LABEL] ?? ""}</span>}
                           </a>
                         ))}
                     </div>
@@ -370,7 +373,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} />
                     </>
                   )}
                   {(() => {
