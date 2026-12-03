@@ -2337,6 +2337,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/event-details.ts"
  ],
+ "customerNoteOn": [
+  "app/admin/(app)/orders/[id]/customer-note-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/pay/[orderId]/page.tsx",
+  "lib/customer-note.ts",
+  "lib/db/schema.ts"
+ ],
  "customerTimelineOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-timeline.ts"

@@ -1131,6 +1131,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | delivery_helper_id | integer |  |  | admin_users.id |
 | pickup_helper_id | integer |  |  | admin_users.id |
 | event_details | jsonb | yes | '{}' |  |
+| customer_note | text |  |  |  |
 
 ## paid_services
 

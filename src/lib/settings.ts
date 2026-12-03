@@ -732,6 +732,7 @@ export const SETTING_DEFAULTS = {
   equipmentDetailsOn: false, // new plan WF-5-13..16 / WF-12-2: staff equipment details on Catalog items and driver stops; Off = none
   equipmentDetailFields: "Jumping balloons: Capacity, Blower, Outlet Distance, Anchoring, Surface, Wind Limit, Wet or Dry, Cleaning\nMaze: Modules, Footprint, Compatible Pieces, Power, Staffing\nLaser: Sets, Guns, Vests, Headsets, Chargers, Batteries\nPaddle: Boat Number, Capacity, Safety Equipment, Launch Location", // WF-5-13..16 field names per category
   eventDetailsOn: false, // new plan WF-4.4-3: venue, on-site contact and phone, event type, surface, power, guests; Off = none
+  customerNoteOn: false, // new plan CR-A-315: a Note for the Customer on the order, shown on the pay page as typed; Off = none
   customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line

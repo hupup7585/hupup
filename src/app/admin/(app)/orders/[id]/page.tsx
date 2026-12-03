@@ -853,6 +853,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </form>
           );
         })())}
+        {await (async () => {
+          // New plan CR-A-315 (Dec 3, 2026): a note the customer sees on the pay page, apart from the staff notes; customerNoteOn
+          const cn = await import("@/lib/customer-note");
+          if (!cn.customerNoteOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { saveCustomerNoteAction } = await import("./customer-note-actions");
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="customer-note" action={saveCustomerNoteAction} className="card mb-5 grid gap-2 p-5" data-customer-note>
+              <h2 className="font-bold">Note for the Customer</h2>
+              <p className="text-xs text-muted">Shown to the customer on the pay page exactly as typed. The order notes above stay staff only.</p>
+              <input type="hidden" name="orderId" value={o.id} />
+              <textarea name="customerNote" aria-label="Note for the Customer" defaultValue={o.customerNote ?? ""} maxLength={cn.CUSTOMER_NOTE_MAX} rows={3} disabled={!canSave} className="input" />
+              {canSave && <button className="btn-ghost w-fit">Save Note for the Customer</button>}
+            </form>
+          );
+        })()}
         {staff.role === "owner" && (await (async () => {
           // Payments decision Y2: delivery price by hand, Owner only, while the switch in All settings is on (off to start)
           const DO = await import("@/lib/delivery-override");

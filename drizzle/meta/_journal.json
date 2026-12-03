@@ -1065,6 +1065,13 @@
       "when": 1796271462460,
       "tag": "0162_order_event_details",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1796271471460,
+      "tag": "0171_order_customer_note",
+      "breakpoints": true
     }
   ]
 }
