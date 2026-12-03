@@ -96,3 +96,18 @@ export async function endStockBlockAction(fd: FormData) {
   revalidatePath("/admin/units");
   redirect(`/admin/units?${msgQuery(ok ? "Block ended. Those units count as in stock again." : "That block was already ended.")}`);
 }
+
+/** New plan WF-5-4: spare units kept back per item (Owner only). Saved as "item ID: units" lines; 0 or blank = none. */
+export async function saveStockBuffersAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const lines: string[] = [];
+  for (const [k, v] of fd.entries()) {
+    const id = /^buffer_(\d+)$/.exec(k)?.[1];
+    const n = Math.floor(Number(String(v).trim() || "0"));
+    if (id && Number.isFinite(n) && n > 0) lines.push(`${id}: ${Math.min(1000, n)}`);
+  }
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("stockBuffers", lines.join("\n"), owner.userId ?? null, "Equipment Units, spare units kept back");
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery("Spare units saved.")}`);
+}

@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { UNIT_STATUS_LABEL, listUnits, unitHistory } from "@/lib/units";
 import { dualDateTime } from "@/lib/dual-date";
-import { addStockBlockAction, addUnitAction, endStockBlockAction, recordCareAction, unitStatusAction } from "./actions";
+import { addStockBlockAction, addUnitAction, endStockBlockAction, recordCareAction, saveStockBuffersAction, unitStatusAction } from "./actions";
+import { parseStockBuffers } from "@/lib/availability";
 import { currentStockBlocks } from "@/lib/stock-blocks";
 import { todayISO } from "@/lib/dates";
 import { dualDate } from "@/lib/dual-date";
@@ -34,6 +35,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
     db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).orderBy(asc(schema.products.name)),
   ]);
   const blocks = owner ? await currentStockBlocks(todayISO()) : [];
+  const buffers = parseStockBuffers(stl.stockBuffers);
   const open = unit ? rows.find((r) => r.unit.id === Number(unit)) : undefined;
   const hist = open ? await unitHistory(open.unit.id) : null;
   // Deep check A-17: the care log, shown only when the Owner turned Care reminders on
@@ -160,6 +162,28 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
             <button className="btn-dark self-end sm:w-fit">Block Dates</button>
           </form>
         </section>
+      )}
+
+      {owner && (
+        // New plan WF-5-4 (Website-First p.6, Dec 3, 2026): spare units kept back on every channel, while the switch is on
+        <details className="card mt-5 p-5" data-stock-buffers>
+          <summary className="cursor-pointer text-lg font-black">Spare Units Kept Back{buffers.size ? ` (${buffers.size})` : ""}</summary>
+          <p className="mt-1 text-sm text-muted">
+            Keep some units of an item back so they are never booked (a spare in case one breaks). An item with 3 units and 1 kept back shows 2 available everywhere. For items that share units, set it on one of them only.{" "}
+            {stl.stockBufferOn === true ? <b className="text-navy">The switch is on.</b> : <b className="text-[#8A1C14]">The switch &ldquo;Keep spare units back&rdquo; is off (Settings), so these numbers are saved but do not change stock yet.</b>}
+          </p>
+          <form action={saveStockBuffersAction} className="mt-3">
+            <div className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+              {products.map((p) => (
+                <label key={p.id} className="flex items-center justify-between gap-2">
+                  <span>{p.name}</span>
+                  <input name={`buffer_${p.id}`} type="number" min={0} defaultValue={buffers.get(p.id) ?? 0} className="input w-20" data-stock-buffer={p.id} />
+                </label>
+              ))}
+            </div>
+            <button className="btn-dark mt-3">Save Spare Units</button>
+          </form>
+        </details>
       )}
 
       {owner && (

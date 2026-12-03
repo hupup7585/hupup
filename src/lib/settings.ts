@@ -299,6 +299,8 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  stockBufferOn: false, // new plan WF-5-4: keep spare units back (Equipment Units); Off = as today
+  stockBuffers: "", // "item ID: units" per line
   stockBlocksOn: false, // new plan: Blocked dates (Equipment Units) take units out of stock; Off = as today
   dashboardCardsOptIn: "", // new plan WF-4.1: Inventory Problems and Money Problems cards, off until ticked
   /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */

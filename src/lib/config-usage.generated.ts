@@ -810,6 +810,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "stockBufferOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/availability.ts"
+ ],
+ "stockBuffers": [
+  "app/admin/(app)/units/actions.ts",
+  "app/admin/(app)/units/page.tsx",
+  "lib/availability.ts"
+ ],
  "stockBlocksOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/availability.ts",
