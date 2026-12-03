@@ -13,7 +13,7 @@ import { parseBudget } from "@/lib/books-budget-parse";
  *  - Forecast: starts from the books' cash today; adds balances due on upcoming bookings (on the event day) and open
  *    invoices (on their due date); takes off open bills (due date), recurring expenses (next dates) and the sales tax
  *    owed (on the next return's due date). Bookings not yet made, and late payments, are not in it.
- *  - Free to spend: the books' cash, less bills due in the next 30 days, sales tax collected and not paid, deposits held
+ *  - Free to spend: the books' cash, less bills due in the next 30 days (Books Options "Free to Spend Bill Days"), sales tax collected and not paid, deposits held
  *    for future events (when the accountant turned that view on) and the cushion in Books Options.
  */
 export async function planningOn(): Promise<boolean> {
@@ -99,7 +99,9 @@ export async function freeToSpend(today: string) {
   const { balanceSheet } = await import("@/lib/books-reports");
   const bs = await balanceSheet(today);
   const { openBills } = await import("@/lib/books");
-  const end = addDays(today, 30);
+  const { parseDays } = await import("@/lib/books-list-parse");
+  const billDays = parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksFreeToSpendDays"), 1, 90).days ?? 30; // rule R2: empty = 30 (today)
+  const end = addDays(today, billDays);
   const bills = (await openBills()).filter((b) => b.balanceCents > 0 && b.dueDate <= end).reduce((t, b) => t + b.balanceCents, 0);
   const { heldDeposits } = await import("@/lib/books-deposits-held");
   const held = (await heldDeposits(today))?.totalCents ?? 0;
@@ -108,6 +110,7 @@ export async function freeToSpend(today: string) {
   return {
     cashCents: bs.cash,
     billsCents: bills,
+    billDays,
     taxCents: bs.taxPayable,
     heldCents: held,
     cushionCents: cushion,

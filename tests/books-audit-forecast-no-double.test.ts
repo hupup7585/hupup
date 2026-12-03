@@ -27,3 +27,22 @@ describe("Books audit: the cash forecast counts a booking's invoice once", () =>
     expect(inflow(await cashForecast("2026-12-03"))).toBe(16500);
   });
 });
+
+/* Books deep audit (Dec 3, 2026; rule R2): Free to Spend's 30 days of bills is a Books Options field; empty keeps 30. */
+describe("Books audit: Free to Spend bill days", () => {
+  it("empty: bills due in 30 days; set: that many days; the field checks its number", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const { freeToSpend } = await import("@/lib/books-planning");
+    const { BOOKS_OPTIONS } = await import("@/lib/books-options");
+    await db.insert(schema.bookBills).values([
+      { vendor: "Near", amountCents: 1000, billDate: "2026-12-01", dueDate: "2026-12-20" },
+      { vendor: "Far", amountCents: 5000, billDate: "2026-12-01", dueDate: "2027-01-20" },
+    ] as never);
+    expect(await freeToSpend("2026-12-03")).toMatchObject({ billDays: 30, billsCents: 1000 });
+    await saveSetting("booksFreeToSpendDays", "60");
+    expect(await freeToSpend("2026-12-03")).toMatchObject({ billDays: 60, billsCents: 6000 });
+    const o = BOOKS_OPTIONS.find((x) => x.key === "booksFreeToSpendDays")!;
+    expect(o.text!.check!("")).toBeNull();
+    expect(o.text!.check!("91")).toBeTruthy();
+  });
+});
