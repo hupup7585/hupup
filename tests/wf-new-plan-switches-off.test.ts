@@ -16,6 +16,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   stockBufferOn: "WF-5-4 spare units kept back",
   inspectOnReturnOn: "WF-5-12 inspection after pickup",
   stockViewOn: "WF-5-9 Stock by Day grid",
+  packingListOn: "WF-8-4 packing list on Deliveries",
   supportAccessOn: "WF-13-6 time-limited staff access",
   mfaRequiredOn: "WF-13-8 two-step sign-in",
 };
