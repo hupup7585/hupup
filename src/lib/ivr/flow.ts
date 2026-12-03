@@ -1418,7 +1418,7 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     await db.insert(schema.auditLog).values(ids.map((id) => ({ action: CLOSING_HOLD, entityType: "order", entityId: String(id), after: { until: until.toISOString(), reason, callSid: ctx.callSid } })));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString(), closingLine: { reason, until: until.toISOString(), ids } } }, ctx.session);
     await track(ctx.callSid, "step", `${reason} closing at ${where}: ${ids.length} rental day(s) reserved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}; the closing line`).catch(() => undefined);
-    closingLine(vr, ctx, reason, until, 0);
+    closingLine(vr, ctx, reason, until, 0, await closingNwd(ctx, reason));
     return vr;
   }
   await track(ctx.callSid, "step", `Booking closed (${cut.reason ?? "Shabbes"} cut-off): stopped at ${where}`).catch(() => undefined);
@@ -1443,13 +1443,21 @@ function closingDate(end: Date): string {
  * 2-second wait for a key (Admin timer), part 5 ("A good Shabbes!") and the call ends. Key 1: the payment-link steps;
  * star: the whole line once more (`replay` 1), then the call ends.
  */
-function closingLine(vr: VR, ctx: Ctx, reason: "Shabbes" | "Yom Tov", end: Date, replay: number) {
+function closingLine(vr: VR, ctx: Ctx, reason: "Shabbes" | "Yom Tov", end: Date, replay: number, nwd = false) {
   const yt = reason === "Yom Tov";
   const g = keypad(vr, url("closing-key", { r: replay }), { timeout: T(vr, "timerClosingPause") });
   const time = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-  sp(g, ctx, yt ? "yt_closing_line" : "closing_line", { date: closingDate(end), time, end: time });
+  // Item 10: with the next working day rule, its own line (never "right after Shabbes"), once approved
+  const key = yt ? (nwd ? "yt_closing_line_nwd" : "yt_closing_line") : nwd ? "closing_line_nwd" : "closing_line";
+  sp(g, ctx, key, { date: closingDate(end), time, end: time });
   sp(vr, ctx, yt ? "yt_closing_p5" : "closing_p5");
   vr.hangup();
+}
+
+/** Item 10: the next working day closing line is used (Admin rule on, and its line approved for this reason). */
+async function closingNwd(ctx: Ctx, reason: "Shabbes" | "Yom Tov"): Promise<boolean> {
+  if (String(((await getSettings()) as Record<string, unknown>).payLinkReopenRule ?? "q21").trim() !== "next_working_day") return false;
+  return !promptWaiting(ctx.prompts, reason === "Yom Tov" ? "yt_closing_line_nwd" : "closing_line_nwd");
 }
 
 /**
@@ -3638,7 +3646,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "finalize");
     }
     if (line && d === "*" && Number(ctx.query.get("r") || 0) < 1) {
-      closingLine(vr, ctx, reason, new Date(line.until), 1);
+      closingLine(vr, ctx, reason, new Date(line.until), 1, await closingNwd(ctx, reason));
       return vr;
     }
     sp(vr, ctx, reason === "Yom Tov" ? "yt_closing_p5" : "closing_p5");

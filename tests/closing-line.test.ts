@@ -2,13 +2,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 /* Shabbos / Yom Tov closing line, cut-off timing and call-back line (Hark for Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM
    ET, approved, exact). Simulated calls, in-memory database, the calendar clock pinned (Monroe NY 10950). */
-const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string }[] }));
+const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string }[], ov: {} as Record<string, unknown> }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
+vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => h.ov }));
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
   sendSms: async () => ({ sent: true }),
@@ -24,7 +24,7 @@ import { db, schema } from "@/lib/db";
 import { handleCallStatus, handleVoice } from "@/lib/ivr/flow";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { reserveItem } from "@/lib/orders";
-import { getSettings, saveSetting } from "@/lib/settings";
+import { SETTING_DEFAULTS, getSettings, saveSetting } from "@/lib/settings";
 import { bookingCutoff, erevCandleLighting, shabbesEndsAt, sunsetOn } from "@/lib/jewish-calendar";
 import { checkBookable } from "@/lib/availability";
 import { ensureSession } from "@/lib/ivr/session";
@@ -382,5 +382,28 @@ describe("Admin: every slot, time and number", () => {
     const { PHONE_TIMERS } = await import("@/lib/ivr/timers");
     expect(PHONE_TIMERS.find((t) => t.key === "timerClosingPause")?.default).toBe(2);
     expect(await checkBookable(pid, 1, "2030-01-01")).toBeGreaterThan(0);
+  });
+});
+
+describe("item 10: the next working day closing line (draft, waiting for Abraham)", () => {
+  // runs once Main's payment link reopen rule (fcf9816f, payLinkReopenRule) is merged in
+  it.runIf("payLinkReopenRule" in (SETTING_DEFAULTS as object))("rule on: today's line until the new one is approved; then the new words, never \"right after Shabbes\"", async () => {
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    await saveSetting("payLinkReopenRule" as never, "next_working_day" as never);
+    try {
+      const from = newFrom();
+      await cartCall("CAnwd1", from);
+      at(new Date(sunset.getTime() - 15 * 60_000));
+      expect(said(await call("CAnwd1", from, "cart"))).toContain(P3);
+      h.ov = { closing_line_nwd: { text: PROMPTS.closing_line_nwd.text, approvedAt: new Date() } };
+      const from2 = newFrom();
+      await cartCall("CAnwd2", from2);
+      const x = said(await call("CAnwd2", from2, "cart"));
+      expect(x).toContain("The link will open when our office opens");
+      expect(x).not.toContain("right after Shabbes");
+    } finally {
+      h.ov = {};
+      await saveSetting("payLinkReopenRule" as never, "q21" as never);
+    }
   });
 });

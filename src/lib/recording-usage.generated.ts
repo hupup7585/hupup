@@ -504,6 +504,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "closing_line": [
   "lib/ivr/flow.ts"
  ],
+ "closing_line_nwd": [
+  "lib/ivr/flow.ts"
+ ],
  "closing_p1": [],
  "closing_p2_at": [],
  "closing_p3": [],
@@ -1839,6 +1842,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "yomtov_cutoff_saved": [],
  "yt_closing_line": [
+  "lib/ivr/flow.ts"
+ ],
+ "yt_closing_line_nwd": [
   "lib/ivr/flow.ts"
  ],
  "yt_closing_p1": [],
