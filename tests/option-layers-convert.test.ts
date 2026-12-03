@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layersToAdminRules, mergeCopied } from "@/lib/option-layers-convert";
+import { layersToAdminRules, mergeCopied, uncopiedLayers } from "@/lib/option-layers-convert";
 
 const words = (k: string) => k === "siteFormDownLineOwn";
 const types: Record<string, string> = { siteReviewsOn: "bool", siteTextsPerDayMax: "int", siteFormDownLineOwn: "text", websiteHoldMinutes: "int" };
@@ -7,7 +7,7 @@ const typeOf = (k: string) => types[k];
 
 describe("website option rules copied onto Admin's one list (nothing deleted)", () => {
   it("no website rules = nothing to copy", () => {
-    expect(layersToAdminRules({}, words, typeOf)).toEqual({ rules: [], changeRoles: {}, keptOff: [] });
+    expect(layersToAdminRules({}, words, typeOf)).toEqual({ rules: [], changeRoles: {}, keptOff: [], notCopied: [] });
   });
 
   it("keeps where and when, and reverses the order (first match wins becomes lower one wins)", () => {
@@ -73,5 +73,16 @@ describe("website option rules copied onto Admin's one list (nothing deleted)", 
     expect(once).toHaveLength(2);
     expect(mergeCopied(once as { id: string }[], rules)).toEqual(once);
     expect(once[0]).toBe(admin[0]);
+  });
+  it("rules Admin's list cannot take (customer words) are not copied, only listed", () => {
+    const r = layersToAdminRules({ siteFormDownLineOwn: { rules: [{ when: {}, value: "x" }] }, siteReviewsOn: { rules: [{ when: {}, value: "on" }] } }, words, typeOf, (k) => !words(k));
+    expect(r.rules.map((x) => x.key)).toEqual(["siteReviewsOn"]);
+    expect(r.notCopied).toEqual(["siteFormDownLineOwn #1"]);
+  });
+
+  it("the website keeps applying only the rules not yet copied", () => {
+    const layers = { siteReviewsOn: { rules: [{ when: {}, value: "on" }, { when: {}, value: "off" }] }, siteTextsPerDayMax: { rules: [{ when: {}, value: 1 }] } };
+    expect(uncopiedLayers(layers, new Set())).toEqual(layers);
+    expect(uncopiedLayers(layers, new Set(["web-siteReviewsOn-1", "web-siteReviewsOn-2"]))).toEqual({ siteTextsPerDayMax: layers.siteTextsPerDayMax });
   });
 });

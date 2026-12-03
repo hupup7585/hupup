@@ -1338,7 +1338,10 @@ export async function getSettings(): Promise<Settings> {
   if (!raw || raw === "{}") return base;
   try {
     const L = await import("@/lib/option-layers");
-    const layers = L.parseLayers(raw);
+    // the move onto Admin's one list (Dec 3, 2026): rules already copied into optionRules are applied there, not twice
+    const { uncopiedLayers } = await import("@/lib/option-layers-convert");
+    const { parseOptionRules } = await import("@/lib/setting-options");
+    const layers = uncopiedLayers(L.parseLayers(raw), new Set(parseOptionRules((base as Record<string, unknown>).optionRules).map((r) => r.id)));
     if (!Object.keys(layers).length) return base;
     const at = new Date();
     let shabbos = false;

@@ -8,7 +8,7 @@ import { isMoneyKey, type Layers } from "@/lib/option-layers";
  * Differences it takes care of:
  * - order: on the website list the first matching rule wins; on Admin's list the lower one wins, so the order is reversed;
  * - a daily time window (start and end time) goes into the rule's hours (a window with only a start or an end is copied Off);
- * - a rule with customer words: Admin's rules never change customer words, so it is copied Off, with a note;
+ * - a rule with customer words: Admin's list takes none (it refuses them), so it is not copied and is listed instead;
  * - who may change it: Owner only (or nothing saved) = nothing on Admin's list; money settings stay the Owner's alone.
  * Each copied rule gets an id from the setting and its place, so copying twice never makes two of the same rule.
  */
@@ -30,16 +30,19 @@ export type CopiedRule = {
   shabbos: "any" | "only" | "never";
   note?: string;
 };
-export type CopyResult = { rules: CopiedRule[]; changeRoles: Record<string, string[]>; keptOff: string[] };
+export type CopyResult = { rules: CopiedRule[]; changeRoles: Record<string, string[]>; keptOff: string[]; notCopied: string[] };
 
 const list = (v?: number[]) => (v && v.length ? [...v] : undefined);
 
-export function layersToAdminRules(layers: Layers, isWords: (key: string) => boolean, typeOf: (key: string) => string | undefined): CopyResult {
+export function layersToAdminRules(layers: Layers, isWords: (key: string) => boolean, typeOf: (key: string) => string | undefined, eligible: (key: string) => boolean = () => true): CopyResult {
   const rules: CopiedRule[] = [];
   const changeRoles: Record<string, string[]> = {};
   const keptOff: string[] = [];
+  const notCopied: string[] = [];
   for (const [key, layer] of Object.entries(layers)) {
-    const own = layer.rules ?? [];
+    // Admin's list never takes rules for customer words (they keep their own approval steps): listed for the Owner instead
+    const own = eligible(key) ? (layer.rules ?? []) : [];
+    if (!eligible(key)) (layer.rules ?? []).forEach((_, i) => notCopied.push(`${key} #${i + 1}`));
     own.forEach((r, i) => {
       const w = r.when ?? {};
       const why: string[] = [];
@@ -74,7 +77,17 @@ export function layersToAdminRules(layers: Layers, isWords: (key: string) => boo
   // the website list: first match wins; Admin's list: the lower one wins. Per setting, reverse the order.
   const byKey = new Map<string, CopiedRule[]>();
   for (const r of rules) byKey.set(r.key, [...(byKey.get(r.key) ?? []), r]);
-  return { rules: [...byKey.values()].flatMap((rs) => rs.reverse()), changeRoles, keptOff };
+  return { rules: [...byKey.values()].flatMap((rs) => rs.reverse()), changeRoles, keptOff, notCopied };
+}
+
+/** The website rules not yet on Admin's list (by the copy's id), so the website layer keeps applying only those. */
+export function uncopiedLayers(layers: Layers, adminIds: Set<string>): Layers {
+  const out: Layers = {};
+  for (const [key, layer] of Object.entries(layers)) {
+    const rules = (layer.rules ?? []).filter((_, i) => !adminIds.has(`web-${key}-${i + 1}`));
+    if (rules.length) out[key] = { ...layer, rules };
+  }
+  return out;
 }
 
 /** Adds the copies to Admin's saved list, leaving every rule already there as it is (same id = already copied). */

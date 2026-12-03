@@ -1723,14 +1723,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-discounts.ts"
  ],
  "optionRules": [
+  "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
+  "app/admin/(app)/config/page.tsx",
   "lib/option-layers-convert.ts",
   "lib/setting-change-roles.ts",
   "lib/setting-options.ts",
   "lib/unit-care.ts"
  ],
  "settingChangeRoles": [
+  "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
   "lib/option-layers-convert.ts",
@@ -4116,7 +4119,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "optionLayers": [
-  "app/admin/(app)/account/settings/page.tsx",
   "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/page.tsx",
   "lib/option-layers-convert.ts",
