@@ -71,7 +71,7 @@ describe("A-01: the ticks are checked on the server", () => {
   it("Change prices: services list and sales tax refuse without the tick", async () => {
     as("plain");
     expect((await addCatalogServiceAction({ name: "Setup", price: "150", taxable: true })).message).toMatch(REFUSED);
-    expect((await saveSalesTaxAction(null, Object.assign(new FormData(), {}))).message).toMatch(REFUSED);
+    expect((await saveSalesTaxAction(null, Object.assign(new FormData(), {})))?.message).toMatch(REFUSED);
     as("rich");
     expect((await addCatalogServiceAction({ name: "Setup A01", price: "150", taxable: true })).message).not.toMatch(REFUSED);
     asOwner();

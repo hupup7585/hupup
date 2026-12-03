@@ -9,7 +9,7 @@ export const metadata = { title: "Settings | Hup Up Attractions" };
  * The search finds any setting by name on All settings. Each setting keeps its explanation, history, Undo last
  * change and Reset to original.
  */
-import { NOT_EDITABLE_YET } from "@/lib/settings-not-editable";
+import { notEditableList } from "@/lib/settings-not-editable";
 
 export default async function OwnerSettingsPage() {
   await requireOwner("/admin/owner-settings");
@@ -41,8 +41,8 @@ export default async function OwnerSettingsPage() {
         <h2 className="text-lg font-bold">Not Editable Yet</h2>
         <p className="mb-3 mt-1 text-sm text-muted">These parts cannot be changed from Settings yet. Each line goes away once it is built. Until then, ask for a change and it is done for you.</p>
         <ul className="grid gap-2 text-sm">
-          {NOT_EDITABLE_YET.map((n) => (
-            <li key={n.area} data-not-editable={n.area}>
+          {(await notEditableList((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)).map((n, i) => (
+            <li key={`${n.area}-${i}`} data-not-editable={n.area}>
               <b>{n.area}:</b> {n.what}
               {n.why && <span className="text-muted"> {n.why}</span>}
             </li>

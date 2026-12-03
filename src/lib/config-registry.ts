@@ -61,6 +61,7 @@ type Spec = Partial<Omit<ConfigDef, "key" | "default" | "usedBy" | "explain" | "
 
 const PROTECTED = "Shabbos and Yom Tov closures are protected and cannot be switched off from Admin.";
 const NOT_IN_USE = "Not in use: nothing reads this setting now (Needs Claude to connect before it can be changed).";
+export const CONFIG_LOCK_NOT_IN_USE = NOT_IN_USE;
 const SYSTEM = "Filled in by the system; nothing to change by hand.";
 
 const page = (path: string, group: string, extra: Partial<Spec> = {}): Spec => ({ mode: "page", page: path, group, ...extra });
@@ -225,6 +226,7 @@ const EXACT: Record<string, Spec> = {
   jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
   businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
   // item 65 + item 37 (Dec 2, 2026): the info@ texts number moved to Owner Alerts (ownerAlertRoutes); nothing reads this one
+  holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),

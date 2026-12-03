@@ -1021,7 +1021,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
   "app/admin/(app)/settings/fees-actions.ts",
-  "lib/fees-tax.ts"
+  "lib/fees-tax.ts",
+  "lib/settings-not-editable.ts"
  ],
  "laserAddonsMazeOnly": [
   "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
