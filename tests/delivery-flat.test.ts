@@ -187,6 +187,11 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(flatDelivery(n({ laser: 1 }), true, ON).cents).toBe(1000);
     expect(flatDelivery(n({ laser: 2, paddle: 3, bounce: 1 }), false, ON)).toEqual({ cents: 1500, baseCents: 1500, extras: 0, extraCents: 0, itemExtrasCents: 0 });
     expect(flatDelivery(n({ ocean: 1 }), true, ON).cents).toBe(1000);
+    // open question for Abraham, built as a choice (Off = the zone fee): ocean balls only stays free
+    expect(SETTING_DEFAULTS.deliveryTwoZoneOceanFree).toBe(false);
+    expect(flatDelivery(n({ ocean: 2 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(0);
+    expect(flatDelivery(n({ ocean: 1, bounce: 1 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(1500);
+    expect(flatDelivery(n({ ocean: 1 }), true, { deliveryTwoZoneOceanFree: true }).cents).toBe(0); // two-zone off: today
     expect(flatDelivery(n({ laser: 1 }), true, { ...ON, deliveryFeeKjCents: "1200" }).cents).toBe(1200); // the Admin zone price
     await saveSetting("deliveryTwoZoneOnly" as never, true as never);
     try {

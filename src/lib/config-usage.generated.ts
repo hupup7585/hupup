@@ -1326,6 +1326,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
+ "deliveryTwoZoneOceanFree": [
+  "lib/delivery-flat.ts"
+ ],
  "deliveryTwoZoneOnly": [
   "lib/delivery-flat.ts"
  ],
