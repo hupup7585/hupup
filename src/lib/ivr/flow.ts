@@ -3577,7 +3577,10 @@ async function promoJoin(ctx: Ctx, vr: VR, to: string) {
       await spConsentStopped(vr, ctx);
       return back(vr, "goodbye");
     }
-    sp(vr, ctx, r.reason === "already_enrolled" ? "promo_joined" : "promo_final");
+    // audit: "We just sent a text" only when a YES request went out (now, or one still waiting from earlier); another
+    // reason (an order-text YES request waiting) = no line (no new words), straight to the goodbye
+    if (r.reason === "already_enrolled") sp(vr, ctx, "promo_joined");
+    else if (r.sent || r.reason === "already_pending") sp(vr, ctx, "promo_final");
     return back(vr, "goodbye");
   }
   const chosen = to === caller ? "the number calling (pressed 1)" : "a different number, entered and confirmed (pressed 2, then 1)";
