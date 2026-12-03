@@ -1998,10 +1998,10 @@ async function MoneyExceptions({ today }: { today: string }) {
         <PlanDownloads report="daily-reconciliation" from={addDaysISO(today, -13)} to={today} />
         <div data-daily-reconciliation>
           <Table
-            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"]}
+            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits", ...(days.some((d) => d.invoicesIssuedCents !== undefined) ? ["Invoices Issued", "Invoice Payments"] : [])]}
             empty="No money in these days."
             minWidth={560}
-            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents)])}
+            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents), ...(d.invoicesIssuedCents !== undefined ? [money(d.invoicesIssuedCents), money(d.invoicePaymentsCents ?? 0)] : [])])}
           />
         </div>
       </Card>

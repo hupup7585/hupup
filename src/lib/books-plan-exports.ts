@@ -17,7 +17,9 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     const X = await import("@/lib/money-exceptions");
     if (!(await X.exceptionsOn())) return null;
     if (report === "money-exceptions") return [{ name: "Money Exceptions", header: ["Date", "Kind", "What", "Amount", "Booking"], rows: (await X.moneyExceptions(today)).map((e) => [e.date, e.kind, e.label, $(e.cents), e.orderId]) }];
-    return [{ name: "Daily Reconciliation", header: ["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"], rows: (await X.dailyReconciliation(from, to)).map((d) => [d.day, $(d.bookedCents), $(d.payoutsCents), d.payoutsUnmatched, $(d.bankDepositsCents)]) }];
+    const rec = await X.dailyReconciliation(from, to);
+    const inv = (await (await import("@/lib/books-options")).booksOptionNow("booksDailyReconInvoices")) === "on"; // D5
+    return [{ name: "Daily Reconciliation", header: ["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits", ...(inv ? ["Invoices Issued", "Invoice Payments"] : [])], rows: rec.map((d) => [d.day, $(d.bookedCents), $(d.payoutsCents), d.payoutsUnmatched, $(d.bankDepositsCents), ...(inv ? [$(d.invoicesIssuedCents ?? 0), $(d.invoicePaymentsCents ?? 0)] : [])]) }];
   }
   if (report === "unit-values") {
     const U = await import("@/lib/books-unit-values");

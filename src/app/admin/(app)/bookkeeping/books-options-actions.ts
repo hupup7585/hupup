@@ -94,6 +94,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDuplicatePayDays: true,
   booksUnusualExpense: true,
   booksSettingsWho: true,
+  booksDailyReconInvoices: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

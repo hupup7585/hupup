@@ -1457,6 +1457,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Settings, Sola Rate and Reminders. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; the values saved do not change.",
   },
+  booksDailyReconInvoices: {
+    what: "Empty (today): the daily reconciliation shows the books, card payouts and bank deposits. On: also invoices issued and invoice payments received each day. Read only.",
+    where: "Staff only: Bookkeeping, Overview, Daily Reconciliation and its download. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
