@@ -43,7 +43,7 @@ const shownPhone = (e164: string) => `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-
  * number. Nothing is signed up yet: no consent record, no confirmation text, no offers (only a pending row for 10
  * minutes). The sign-up happens in verifySignUpCode once the right code is typed.
  */
-export async function signUpForTexts(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+async function signUpForTextsInner(_prev: SignUpState, form: FormData): Promise<SignUpState> {
   // honeypot: bots fill hidden fields; they see the code step, and nothing is sent or saved
   if (String(form.get("company") || "")) return { codeSent: true, phone: "" };
   // Extra check E2 (Nov 27, 2026): US and Canadian numbers only (+1 and 10 digits), as the message says; a "+44..."
@@ -104,7 +104,7 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
  * 5 wrong tries) signs the number up, with the boxes, page and internet address from step 1, and the consent record
  * says "verified by code". Then the usual approved confirmation texts go out.
  */
-export async function verifySignUpCode(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+async function verifySignUpCodeInner(_prev: SignUpState, form: FormData): Promise<SignUpState> {
   if (String(form.get("company") || "")) return { codeSent: true, phone: "", error: undefined };
   const { SIGNUP_CODE_WORDS, checkSignUpCode, signupCodeActive } = await import("@/lib/signup-code");
   const digits = String(form.get("phone") || "").replace(/\D/g, "");
@@ -244,4 +244,16 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   }
   await (await import("@/lib/site-visits")).countVisit("signup"); // deep check W-09 (Off by default)
   return { ok: true, orders, promo: promoNew, alreadyPromo, verified };
+}
+
+/** WB-46: on a failure, the line chosen in Admin (default: as today). */
+export async function signUpForTexts(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+  const { withDownLine } = await import("@/lib/form-down-line");
+  return withDownLine(() => signUpForTextsInner(_prev, form), (line): SignUpState => ({ error: line }));
+}
+
+/** WB-46: on a failure, the line chosen in Admin (default: as today). */
+export async function verifySignUpCode(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+  const { withDownLine } = await import("@/lib/form-down-line");
+  return withDownLine(() => verifySignUpCodeInner(_prev, form), (line): SignUpState => ({ error: line }));
 }

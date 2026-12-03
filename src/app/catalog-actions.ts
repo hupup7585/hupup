@@ -13,7 +13,7 @@ async function catalogWords() {
 }
 
 /** "Email me the catalog" on the website: the real catalog email (PDF attached), once per address per day. */
-export async function requestCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
+async function requestCatalogActionInner(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
   if (!(await catalogCardOn())) return { ok: false, message: (await catalogWords()).failed };
   if (String(form.get("website") ?? "")) return { ok: true, message: (await catalogWords()).sent }; // a robot filled the hidden box
   // Deep check C3: the preview site shares the live database: nothing is sent or recorded from it
@@ -42,7 +42,7 @@ export async function requestCatalogAction(_prev: { ok: boolean; message: string
  * "Text me the catalog" on the website (Abraham, Nov 18, 2026): the same catalog texts as key 8 and texting CATALOG
  * (the first text, then each photo), once per number per day, never after STOP; from the hotline number only.
  */
-export async function textCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
+async function textCatalogActionInner(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
   if (!(await catalogCardOn())) return { ok: false, message: (await catalogWords()).failed };
   if (String(form.get("website") ?? "")) return { ok: true, message: (await catalogWords()).textSent };
   const { toE164 } = await import("@/lib/phone");
@@ -108,3 +108,15 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   return { ok: false, message: (await catalogWords()).failed };
 }
 
+
+/** WB-46: on a failure, the line chosen in Admin (default: as today). */
+export async function requestCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
+  const { withDownLine } = await import("@/lib/form-down-line");
+  return withDownLine(() => requestCatalogActionInner(_prev, form), (line): { ok: boolean; message: string } => ({ ok: false, message: line }));
+}
+
+/** WB-46: on a failure, the line chosen in Admin (default: as today). */
+export async function textCatalogAction(_prev: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string }> {
+  const { withDownLine } = await import("@/lib/form-down-line");
+  return withDownLine(() => textCatalogActionInner(_prev, form), (line): { ok: boolean; message: string } => ({ ok: false, message: line }));
+}

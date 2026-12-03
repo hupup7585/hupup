@@ -1853,6 +1853,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteFormDownLine: {
+    what: "What the text sign-up and catalog forms say if our system fails while a visitor sends them. today (now): the website's error page, as today. draft: Sorry, we could not finish that right now. Please try again in a few minutes or call us at our number. own: your own line from the box below. errorpage: the approved error-page sentence (Please try again in a few minutes. For reservations or any questions, please call us at our number). The visitor stays on the form either way except today.",
+    where: "Website visitors using the text sign-up or the catalog card, only when something fails.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFormDownLineOwn: {
+    what: "Your own line for the sign-up and catalog forms when something fails, used only with own. {phone} becomes our number. Empty (now): as today.",
+    where: "Website visitors, only when something fails.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteGoogleFriday: {
     what: "Whether Friday is in the business hours Google reads from the website. out (now): Friday is left out, as it closes at chatzos, which moves every week. earliest: Friday from the office's Friday opening until the earliest chatzos of the coming year (never later than the real time). weekly: Friday until this week's chatzos, worked out again at least every hour. No Google key or paid service is needed.",
     where: "Google's listing (business hours); visitors see no change on the page.",
