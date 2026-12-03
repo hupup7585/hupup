@@ -123,11 +123,15 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
 
 async function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string; to: string; extra?: React.ReactNode; group?: string }) {
   const start = await fiscalStart(); // Books audit Dec 2, 2026: quarter and year presets follow the fiscal year start
+  // Books deep check B-40: the extra choices (the NY tax period follows the filing frequency)
+  const { morePresets } = await import("@/lib/books-reports");
+  const { booksSettings, salesTaxFrequency } = await import("@/lib/books-settings");
+  const freq = salesTaxFrequency(await booksSettings());
   return (
     <>
     <p className="mb-1 text-sm font-semibold text-muted">Pick a period, or choose your own dates below and press Show these dates.</p>
     <div className="mb-2 flex flex-wrap gap-2" data-date-presets>
-      {datePresets(todayISO(), start).map((p) => (
+      {[...datePresets(todayISO(), start), ...morePresets(todayISO(), start, freq)].map((p) => (
         <Link key={p.key} href={`/admin/bookkeeping?tab=${tab}&from=${p.from}&to=${p.to}${group ? `&group=${group}` : ""}`} className={`pill rounded-full text-sm font-semibold ring-1 ring-line ${p.from === from && p.to === to ? "bg-navy text-white" : "bg-white text-navy hover:bg-bg"}`}>
           {p.label}
         </Link>

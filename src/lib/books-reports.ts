@@ -727,6 +727,34 @@ export function datePresets(today: string, start = 1): { key: string; label: str
   ];
 }
 
+/**
+ * Books deep check B-40 (Dec 3, 2026): more date choices, shown after today's five: today, yesterday, this week and
+ * last week (Sunday to Shabbos), last quarter (of the fiscal year), this and last NY sales tax period (Dec - Feb runs
+ * across the new year), and this calendar year.
+ */
+export function morePresets(today: string, start = 1, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): { key: string; label: string; from: string; to: string }[] {
+  const day = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
+  const sun = day(today, -dow);
+  const quarter = datePresets(today, start).find((p) => p.key === "quarter")!;
+  const lastQEnd = day(quarter.from, -1);
+  const lastQ = datePresets(lastQEnd, start).find((p) => p.key === "quarter")!;
+  const y = Number(today.slice(0, 4));
+  const periods = [y - 1, y, y + 1].flatMap((yr) => salesTaxPeriods(yr, frequency === "annual" ? "annual" : "quarterly"));
+  const thisP = periods.find((p) => today >= p.from && today <= p.to)!;
+  const lastP = periods.filter((p) => p.to < thisP.from).sort((a, b) => b.to.localeCompare(a.to))[0];
+  return [
+    { key: "today", label: "Today", from: today, to: today },
+    { key: "yesterday", label: "Yesterday", from: day(today, -1), to: day(today, -1) },
+    { key: "this-week", label: "This week (Sunday to Shabbos)", from: sun, to: day(sun, 6) },
+    { key: "last-week", label: "Last week", from: day(sun, -7), to: day(sun, -1) },
+    { key: "last-quarter", label: "Last quarter", from: lastQ.from, to: lastQ.to },
+    { key: "tax-period", label: `This NY tax period (${thisP.label})`, from: thisP.from, to: thisP.to },
+    { key: "last-tax-period", label: `Last NY tax period (${lastP.label})`, from: lastP.from, to: lastP.to },
+    { key: "this-year", label: "This year", from: `${y}-01-01`, to: `${y}-12-31` },
+  ];
+}
+
 /* ---------------- exports ---------------- */
 
 const $ = (c: number) => Math.round(c) / 100;
