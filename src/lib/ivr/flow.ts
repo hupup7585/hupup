@@ -106,7 +106,7 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { takenKeys, phoneOffers } from "@/lib/phone-offers";
-import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
+import { attractionLines, attractionMenuGate, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
@@ -2027,8 +2027,20 @@ const ATTRACTIONS = {
   "3": { label: "paddle boats", instr: "instr_paddle", learn: "learn_paddle", match: /paddle|boat/i },
 } as const;
 
-function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
+async function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
   const g = keypad(vr, url("attraction-choice", { m }));
+  // MN-04: with the Owner's "draft words" answer, a list with an added attraction and no recording on the menu line
+  // hears the suggested words in the computer voice (never on unless the Owner picks it; as today otherwise)
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (st.attractionMenuWordsMode === "draft_voice") {
+    const draft = (await attractionGate(ctx, m, st)).draftWords;
+    if (draft) {
+      if (m === "l" && !ctx.query.get("again")) sp(g, ctx, "learn_intro");
+      say(g, draft);
+      backLine(g, ctx);
+      return repeatMenu(vr, ctx, m === "i" ? "instructions" : "learn", { again: 1 });
+    }
+  }
   if (m === "i") {
     menuRun(g, ctx, "instr_menu", ["instr_menu", "star"]);
     return repeatMenu(vr, ctx, "instructions", { again: 1 });
@@ -2048,8 +2060,12 @@ async function attractionNames(): Promise<Record<string, string>> {
 }
 /** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
 async function attractionKeys(ctx: Ctx, m: "i" | "l") {
+  return (await attractionGate(ctx, m, (await getSettings()) as Record<string, unknown>)).keys;
+}
+/** MN-04: the keys (and any draft words) a menu offers under the Owner's answer for new attraction lists. */
+async function attractionGate(ctx: Ctx, m: "i" | "l", st: Record<string, unknown>) {
   const line = m === "i" ? "instr_menu" : "attraction_choice";
-  return attractionMenuKeys((await getSettings()) as Record<string, unknown>, m, heardWords(ctx.prompts[line], promptText(ctx.prompts, line)), await attractionNames()).keys;
+  return attractionMenuGate(st, m, ctx.prompts[line], promptText(ctx.prompts, line), await attractionNames());
 }
 
 /** The Admin category for a type (by name, so a rename in Admin still works; else the one on that booking key). */

@@ -635,6 +635,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/screens/combined/page.tsx",
   "lib/combined-ready.ts"
  ],
+ "attractionMenuWordsMode": [
+  "lib/attraction-lines.ts",
+  "lib/ivr/flow.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",

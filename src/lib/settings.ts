@@ -231,6 +231,11 @@ export const SETTING_DEFAULTS = {
    *  literal y per file (today); "batch" = one y for a listed batch (the Combined Recordings page lists file name and
    *  screen). A third answer, automatic when every line is ready, needs Abraham's rule change and is not selectable. */
   combinedUploadApproval: "each" as "each" | "batch",
+  /** MN-04 (owner options, Dec 3, 2026): how keys 2 and 6 treat an attraction list the Owner changed. "as_today" = the
+   *  list once the menu line's words say it (today); "none" = added attractions never offered; "draft_voice" = the
+   *  suggested words in the computer voice until recorded (not approved words: off unless picked); "approved_only" =
+   *  only once the menu line has a recording that says the list. */
+  attractionMenuWordsMode: "as_today" as "as_today" | "none" | "draft_voice" | "approved_only",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
