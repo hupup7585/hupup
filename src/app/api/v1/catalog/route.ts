@@ -17,11 +17,12 @@ export async function GET() {
   const s = (await getSettings()) as Record<string, unknown>;
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
   if (s.siteCatalogApiOn !== true) return Response.json({ error: "not available" }, { status: 404, headers });
-  const cats = await db.select(publicCategoryColumns).from(schema.categories).where(eq(schema.categories.active, true)).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
+  const shown = (t: string) => !/\bmiddletown\b/i.test(t); // Middletown is served but never shown publicly (as the website pages)
+  const cats = (await db.select(publicCategoryColumns).from(schema.categories).where(eq(schema.categories.active, true)).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name))).filter((c) => shown(`${c.name} ${c.description ?? ""}`));
   const ids = new Set(cats.map((c) => c.id));
   const items = (
     await db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name))
-  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId));
+  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && shown(`${i.name} ${i.description ?? ""}`));
   return Response.json(
     {
       version: 1,

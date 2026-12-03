@@ -27,6 +27,7 @@ describe("catalog api v1", () => {
       { categoryId: c.id, name: "Castle", priceCents: 20000, quantity: 3, active: true, sortOrder: 1 },
       { categoryId: c.id, name: "Old Slide", priceCents: 10000, quantity: 1, active: false, sortOrder: 2 },
       { categoryId: off.id, name: "Secret", priceCents: 5000, quantity: 1, active: true, sortOrder: 1 },
+      { categoryId: c.id, name: "Local Slide", description: "Middletown only", priceCents: 5000, quantity: 1, active: true, sortOrder: 3 },
     ]);
     await saveSetting("siteCatalogApiOn" as never, true as never);
     const body = await (await GET()).json();
