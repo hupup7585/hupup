@@ -399,6 +399,28 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
   }
 }
 
+/**
+ * Payments question 5 (Website-First p7 "no automatic money movement"; conflict 2 of the Payments plan, built Dec 3,
+ * 2026): Admin "Every Void Waits for the Owner" (everyVoidWaitsForOwner, Off = today). The system's own voids (a wrong
+ * phone amount, an unconfirmed phone charge after a link payment, a charge found on a released order, a late Sola sale
+ * after a Stripe backup payment) go through here. On: Sola is never asked; the void is refused like one Sola did not
+ * answer, so each caller's own "could NOT be voided, please void or refund it in Sola" email reaches the Owner. A void
+ * staff start themselves (Admin's Sola void) does not come here.
+ */
+export const VOID_WAITS_MESSAGE = 'the Owner\'s switch "Every Void Waits for the Owner" is on, so nothing was voided automatically';
+export async function autoSolaVoid(refNum: string, fetcher: typeof fetch = fetch, orderId?: number | null): Promise<{ ok: boolean; error: string | null }> {
+  let waits = false;
+  try {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    waits = st.everyVoidWaitsForOwner === true || st.everyVoidWaitsForOwner === "true";
+  } catch {
+    waits = false;
+  }
+  if (!waits) return solaVoid(refNum, fetcher);
+  await db.insert(schema.auditLog).values({ action: "payment.auto_void_waits", entityType: "order", entityId: orderId != null ? String(orderId) : null, after: { solaRef: refNum, switch: "everyVoidWaitsForOwner" } }).catch(() => undefined);
+  return { ok: false, error: VOID_WAITS_MESSAGE };
+}
+
 /** Deep check 06:00 M26: did this call count the payment (not only find it already counted)? Then the paid notice goes out. */
 function newlyCounted(rows: object[]): boolean {
   // Phone pass 4 #2: a second charge on an order already paid in full (overpaid) sends the customer no new "paid"
@@ -556,7 +578,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
       voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): NOT voided, because ${someoneElse ? "another caller was paying by phone at the same time" : (c?.wrong.length ?? 0) > 1 ? "more than one such charge was found" : "it does not carry this caller's phone number (it may be a charge typed in Sola by staff)"}. Please check it in Sola`);
       continue;
     }
-    const v = await solaVoid(t.refNum, deps.fetcher);
+    const v = await autoSolaVoid(t.refNum, deps.fetcher, orderId);
     voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
   }
   if (voids.length) await mail(`Hup Up Attractions: wrong phone payment amount, order #${num}`, `A caller paying order #${num} by phone was charged an amount that is not the order total ($${(dueCents / 100).toFixed(2)}).\n\n${voids.join("\n")}\n\nThat charge does not count as payment.`);
@@ -703,7 +725,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       await note(`Unconfirmed phone charge ${amount} not voided (switch off; reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: false, reason: "switch_off" });
     }
     else {
-      const v = await solaVoid(ref, fetcher);
+      const v = await autoSolaVoid(ref, fetcher, orderId);
       const amount = `$${(t.amountCents / 100).toFixed(2)}`;
       lines.push(`${amount} (Sola reference ${ref}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
       if (!v.ok) failed = true;

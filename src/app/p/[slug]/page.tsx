@@ -50,7 +50,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ slug: st
   const prices = (await getSettings()) as unknown as Record<string, unknown>; // W-06 / new plan P1-9: the price display setting (today: as the prices switch)
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-owner-page={p.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(p.title)}</h1>
         <div className="mt-8 space-y-5 text-lg leading-relaxed">

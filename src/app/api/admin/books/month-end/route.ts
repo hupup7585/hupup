@@ -8,6 +8,9 @@ export const maxDuration = 60;
 /** GET /api/admin/books/month-end?month=2026-11: the accountant's month-end package (Books Spec P5-5); 404 while off. */
 export async function GET(req: Request) {
   const s = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): Books downloads ask for the password again when the last proof is too old
+  const reauth = s ? await (await import("@/lib/reauth")).reauthRedirect(s, req) : null;
+  if (reauth) return reauth;
   if (!s || !(await canUseBooks(s)) || !(await canExportBooks(s))) return new Response("Not allowed", { status: 403 });
   const Y = await import("@/lib/books-year-end");
   if (!(await Y.monthEndOn())) return new Response("The month-end package is turned off (Books Options).", { status: 404 });

@@ -458,6 +458,12 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     "12": { label: "Every 12 Hours", note: "The full set of jobs runs every 12 hours." },
     "24": { label: "Every 24 Hours", note: "The full set of jobs runs every 24 hours." },
   },
+  catalogPhotoCrop: {
+    off: { label: "Off", note: "New photos keep their own shape (today)." },
+    "4:3": { label: "4:3", note: "Cut to the website card shape, from the middle." },
+    "1:1": { label: "1:1 Square", note: "Cut to a square, from the middle." },
+    "16:9": { label: "16:9 Wide", note: "Cut to a wide shape, from the middle." },
+  },
   setupPriceMode: {
     tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },
     flat: { label: "Flat", note: "One setup price whatever the item count." },

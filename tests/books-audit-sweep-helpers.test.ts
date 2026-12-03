@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 /* Books audit (Dec 3, 2026), O26 audit sweep: the Books helpers the sweep accepts as "writes its own record" really do
    write the Activity log (bookAudit) in their own body. If one ever stops, this fails and the sweep must drop it. */
 const HELPERS: [string, string][] = [
+  ["src/lib/books-accounting-sync.ts", "recordSyncSent"],
+  ["src/lib/books-staff-pay.ts", "clock"],
+  ["src/lib/books-staff-pay.ts", "fixShift"],
   ["src/lib/books-records.ts", "addRecord"],
   ["src/lib/books-records.ts", "decideRecord"],
   ["src/lib/books-cash-count.ts", "recordCashCount"],
@@ -12,6 +15,20 @@ const HELPERS: [string, string][] = [
   ["src/lib/books-chargebacks.ts", "setChargebackStatus"],
   ["src/lib/invoices.ts", "createDoc"],
   ["src/lib/invoices.ts", "setManualStatus"],
+  // Books plan Q10, Q13, Q14, Q15 and the new-plan items approved Dec 3, 2026, 2:52 PM ET
+  ["src/lib/books-unit-values.ts", "setUnitValues"],
+  ["src/lib/books-bill-credits.ts", "addBillCredit"],
+  ["src/lib/books-tax-ids.ts", "addTaxId"],
+  ["src/lib/books-tax-ids.ts", "retireTaxId"],
+  ["src/lib/books-retention.ts", "removeOldFile"],
+  ["src/lib/books-documents.ts", "saveDocFields"],
+  ["src/lib/books-service-costs.ts", "saveMeter"],
+  ["src/lib/books-service-costs.ts", "recordUsage"],
+  ["src/lib/books-service-costs.ts", "markReviewed"],
+  ["src/lib/books-vendors.ts", "addContract"],
+  ["src/lib/books-vendors.ts", "endContract"],
+  ["src/lib/books-vendors.ts", "saveTemplate"],
+  ["src/lib/books-vendors.ts", "retireTemplate"],
 ];
 
 function body(file: string, fn: string): string {

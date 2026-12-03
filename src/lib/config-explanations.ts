@@ -1474,6 +1474,208 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksSettingsWho: {
+    what: "Empty (today): any Books staff who can add entries may change the Sola rate and fee, reminder days and invoice terms. Owner only: only the Owner. The opening cash is always Owner only.",
+    where: "Staff only: Bookkeeping, Settings, Sola Rate and Reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; the values saved do not change.",
+  },
+  booksDailyReconInvoices: {
+    what: "Empty (today): the daily reconciliation shows the books, card payouts and bank deposits. On: also invoices issued and invoice payments received each day. Read only.",
+    where: "Staff only: Bookkeeping, Overview, Daily Reconciliation and its download. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksQbDiscountLines: {
+    what: "Empty (today): the QuickBooks files show what was paid. On (with the accountant's tick): a booking's offer discount is its own line on its first payment, rentals at the full price and the discount to Discounts Given.",
+    where: "Staff only: the QuickBooks downloads in Bookkeeping, Reports, and the year-end and month-end packages. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next QuickBooks download uses it; the books do not change.",
+    askAccountant: true,
+  },
+  booksAlertsEmail: {
+    what: "Empty (today): the alerts are shown on Bookkeeping, Overview only. Daily: the new ones are also emailed to the Owner once a day, never on Shabbos or Yom Tov.",
+    where: "The Owner's Admin email, from the daily job. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next daily run sends the alerts that are new.",
+  },
+  booksUnitValuesWho: {
+    what: "Empty (today): a unit's cost and replacement value are entered when the unit is added. Owner, or office staff who can add Books entries: also as a list under Equipment Value and Repairs.",
+    where: "Staff only: Bookkeeping, Reports, Equipment Value and Repairs. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; values already entered do not change.",
+  },
+  booksSupplierCredits: {
+    what: "Empty (today): a supplier credit is recorded by hand the way the accountant says. On (with the accountant's tick): each open bill has an Add Credit box that lowers what is still owed on it.",
+    where: "Staff only: Bookkeeping, Bills, and every place bills are counted. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; credits already added keep counting.",
+    askAccountant: true,
+  },
+  booksTelecomTwilio: {
+    what: "Empty (today): the Phone and Text Costs report shows the bills typed in. Also: it also reads Twilio's monthly usage report, read only and free.",
+    where: "Staff only: Bookkeeping, Reports, Phone and Text Costs. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing at Twilio changes.",
+  },
+  booksTaxIds: {
+    what: "Empty (today): tax numbers (the business employer number and the numbers on contractors' W-9 forms) are kept with the accountant. Stored: the Owner can keep them here, encrypted, last 4 digits shown, each full view logged.",
+    where: "Owner only: Bookkeeping, Settings, the tax numbers card. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; numbers kept stay encrypted if it is turned off.",
+    askAccountant: true,
+  },
+  booksRetentionRemove: {
+    what: "Empty (today): Books files are kept for good. After review: the Owner may remove one file older than the years kept by typing the word remove; its record stays.",
+    where: "Owner only: Bookkeeping, Settings, Files Older Than. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is removed by itself.",
+  },
+  booksRptPay: {
+    what: "Empty (today): no pay report. On: the Owner sees contractor payments and wage expenses by person and month. A report only; it never pays anyone.",
+    where: "Owner only: Bookkeeping, Reports, Pay by Person. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksAccountingSync: {
+    what: "Empty (today): the books go to the accountant as downloaded files. QuickBooks Online or Xero: Reports shows a preview of what a sync would send. Nothing is connected or sent; a sync is a paid subscription and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Reports, Sync Preview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent anywhere.",
+    askAccountant: true,
+  },
+  booksBankFeed: {
+    what: "Empty (today): bank and card statements are uploaded as files. Plaid files: Upload a Statement also reads a Plaid transactions file. A live Plaid connection costs money and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; lines already uploaded stay.",
+  },
+  booksLocations: {
+    what: "Empty (today): one location. Lines: each location, up to 10; the Add forms ask which one each entry is for and Reports shows By Location with the combined total.",
+    where: "Staff only: Bookkeeping, the Add forms and Reports, By Location. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; entries already saved show as Not Chosen.",
+  },
+  booksDocPriceQty: {
+    what: "Shown (today): invoices, quotes and credit notes show each line's quantity and price. Hidden: only each line's amount and the totals.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocDescriptions: {
+    what: "Shown (today): the small line under each item (its date or second-day note). Hidden: the item name only.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocEventInfo: {
+    what: "Not shown (today). Shown: a document made from a booking shows its guest count and event type, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes made from a booking. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocSender: {
+    what: "Not shown (today). Shown: the name of the staff member who made the invoice, quote or credit note, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocCustomFields: {
+    what: "Empty (today): none. The Owner's own lines, like Permit number: 12345, printed on every invoice, quote and credit note; each document can add its own lines.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the lines at once; nothing in the books changes.",
+  },
+  booksDocLanguage: {
+    what: "English (today). Spanish or French: the fixed words on invoices, quotes and credit notes in that language, in draft translations that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once that language's words are approved; nothing in the books changes.",
+  },
+  booksDocWordsApproved: {
+    what: "Empty (today): no draft document words approved, so documents stay in today's words. The groups Abraham approved: event, sender, es (Spanish) or fr (French).",
+    where: "Customers: invoices, quotes and credit notes, only for the choices above. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The approved words show at once on every document whose choice is on.",
+  },
+  booksUsageAlerts: {
+    what: "Off (today). On: each paid service can have a monthly limit and the site it is billed for; each month's usage is typed in and an alert shows at each level reached, before the limit. The Owner marks the monthly review done.",
+    where: "Staff only: Bookkeeping, Overview, Settings and the Books alerts. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is bought or changed at any service.",
+  },
+  booksUsageAlertLevels: {
+    what: "Empty: 50, 75 and 90 percent of a service's monthly limit. Or the Owner's own, up to 5.",
+    where: "Staff only: the usage alerts on Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next look at the alerts uses the new levels.",
+  },
+  booksCostPackets: {
+    what: "Not shown (today). Shown: one printable card per paid service with its base fee, rate per order, free tier, the monthly cost at 100, 500 and 1,000 orders, overage, cancellation and privacy.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows at once; nothing is bought or turned on.",
+  },
+  booksGiftCards: {
+    what: "Like any money in (today). Taxed when used: money in under the category Gift Card Sale is left out of the sales tax report and shown as gift cards still to be used. Needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, the sales tax report and Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every period is counted again at once; no entry changes. Ask the accountant first.",
+    askAccountant: true,
+  },
+  booksTipSplit: {
+    what: "Not split (today): tips stay in the books as the business's money. Evenly, or to the delivery crew: Reports shows each person's share of the tips on the bookings they worked.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "A report only: nothing is paid and nothing goes to payroll by itself.",
+  },
+  booksVendorContracts: {
+    what: "Off (today). On: each supplier contract is kept (what it covers, dates, amount, renewal, notes); contracts ending within 30 days show on Overview.",
+    where: "Staff only: Bookkeeping, Settings and Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; ending a contract keeps it.",
+  },
+  booksVendorEmails: {
+    what: "Off (today). On: the Owner's own email wordings for suppliers, filled in with the vendor's name and the date, open in the Owner's own email program.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent from here.",
+  },
+  booksPdfAttach: {
+    what: "Link only (today): the invoice or quote email carries the link to the customer's page. Also attached: the email also carries the document as a printable file, in the same words.",
+    where: "Customers: invoice and quote emails. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next email sent carries the printable file; emails kept for after Shabbos go with the link only.",
+  },
+  booksRptInventory: {
+    what: "Off (today). On: Reports has an inventory download with every item's category, units owned, price, size and image link.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
+  booksDocItemPhotos: {
+    what: "Not shown (today). Shown: each item's photo shows beside its line on invoices and quotes.",
+    where: "Customers: invoices and quotes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the photos at once; nothing in the books changes.",
+  },
+  booksTimeClock: {
+    what: "Off (today). On: Settings has a time clock for staff hours (clock in, breaks, clock out); only the Owner fixes a shift, with a reason. Never payroll by itself.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The time clock shows at once; turning it off keeps the hours already kept.",
+  },
+  booksStaffItemCost: {
+    what: "Off (today). On: Reports shows the Owner each day's clocked hours at each person's rate, shared over that day's items.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing in the books changes.",
+  },
+  booksCommissions: {
+    what: "Empty (today): none. Lines like Sarah: 5% show the Owner each person's commission on the bookings they took. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
+  },
+  booksContractorSplit: {
+    what: "Empty (today): none. Lines like Castle: Moshe: 30% show the Owner each rule's share of that item's rentals. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
+  },
+  booksIncomeByCategory: {
+    what: "Empty (today): all rentals go to one income account. Lines like Bounce Houses: Bounce House Income add a download that splits rentals over those accounts.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; the books and the QuickBooks files stay as they are.",
+  },
+  booksPoExport: {
+    what: "Off (today). On: Reports has a Purchase Orders download for the accountant.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksTaxOverrideFlag: {
+    what: "Off (today). On: Reports has a download listing booking payments with no sales tax, for the accountant to check.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksOrderListDue: {
+    what: "Off (today). On: the Orders list shows what is still due under each booking's payment status.",
+    where: "Staff only: Admin, Orders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The Orders list shows it at once; nothing in the books changes.",
+  },
+  booksRptFulfillment: {
+    what: "Off (today). On: Reports has a download of the items going out and coming back each day.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
@@ -2003,6 +2205,7 @@ const OTHER: Record<string, Explanation> = {
   invoiceCreditNoteWords: { what: "Payments decision Y49 alternative. The words of the credit note line (a draft until Abraham approves them).", where: "Invoices, only when Invoice After a Change is set to the credit note style.", ifChanged: "Empty (the default): nothing new is shown. Words typed here show on customer invoices, so they need Abraham's approval first." },
   invoiceBadgeOn: { what: "Payments decision Y50 alternative. The green Paid or red Unpaid badge next to the invoice title.", where: "Invoices and receipts in Admin, the customer's invoice link and the printed copy.", ifChanged: "On (the default, today): the badge is shown. Off: the badge is left out; every other word stays the same." },
   oldSolaSalesMode: { what: "Payments open question PA-14 (Dec 2, 2026). Approved Sola card sales from before Sunday, November 29, 2026, 7:15 PM that never reached their order.", where: "Admin, System status, Sola Sales Not on Their Order, and the hourly Sola check.", ifChanged: "list (the default, today): they are only listed, for the Owner or Hark to record by hand. auto: the hourly check records them on their order by itself, like newer sales. button: they are listed, each with an Owner button to record it on its order (one press per sale). Orders 1094, 1097, 1100 and 1101 are never recorded by the check, a sale refunded or voided in Sola is never recorded as paid, a sale is never recorded twice, and nothing is ever charged, voided or refunded." },
+  everyVoidWaitsForOwner: { what: "Payments question 5 (Website-First page 7: no automatic money movement). Whether the system may void a Sola charge by itself.", where: "The four voids the system makes today: a wrong phone payment amount that is clearly the caller's, an unconfirmed phone charge after a link payment (when that switch is on), a charge found on a released order (when that switch is on), and a late Sola sale on an order already paid through the Stripe backup.", ifChanged: "Off (the default, today): those voids happen as decided before. On: Sola is never asked to void by itself; the Owner gets the same email as when a void does not go through, and voids or refunds it in Sola. A void staff start in Admin is not changed." },
   payLinkQrOn: { what: "Payments phase plan, second step (payment QR code). The order's payment link shown as a QR code for a customer in the office to scan.", where: "The Admin order page, while the order is waiting for payment and money is due.", ifChanged: "Off (the default, today): no code. On: the code opens the same payment page as the texted link; nothing is sent, no status changes and nothing is charged. Never on the preview site." },
   refundOwnerAboveDollars: { what: "Phase plan item 4 (Website-First page 7): an amount above which a refund is the Owner's own.", where: "The Refund box, Refund Anytime and the cancel question on an order.", ifChanged: "Empty (the default, today): no amount limit. A dollar amount such as 250 or 500: when the refunds on one order would add up to more than it, a refund by anyone but the Owner is refused and nothing is refunded (card, cash or check); up to it nothing changes. It never refunds anything by itself." },
   liveRefundsWho: { what: "Payments open question PA-15 (Dec 2, 2026). Once live refunds are on, who may send real money back to a card.", where: "The Refund box and the cancel question on an order.", ifChanged: "permitted (the default, today): the Owner and staff the Owner allowed to refund (Can Refund). owner: the Owner only; staff see the reason and nothing is refunded. Live refunds stay off until Abraham turns them on (Bookkeeping, Settings)." },
@@ -2926,7 +3129,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
   siteCustomerServiceLabel: {
-    what: "The label above customer service's own hours in Our Hours (now \"Customer Service\").",
+    what: "The label above customer service's own hours in Our Hours (now \"Customer Service\"). Not shown now: since Dec 3, 2026 the whole Our Hours card is customer service hours, so it has no separate row. Kept in case the row comes back.",
     where: "Website visitors, on the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
@@ -3556,7 +3759,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
   },
   siteHoursHidden: {
-    what: "Hours lines to leave off the website's Our Hours list (W9), by the name before the colon, one per line, for example Sunday, or Customer Service. Empty (now) = every line shows.",
+    what: "Hours lines to leave off the website's Our Hours list and the footer (W9), by the name before the colon, one per line, for example Friday, or Sunday - Thursday. The list shows the customer service hours from the Hours page. Empty (now) = every line shows.",
     where: "Website visitors: the Our Hours section.",
     ifChanged: "The website changes within about a minute. Undo puts back the list before.",
   },
@@ -3865,6 +4068,296 @@ const OTHER: Record<string, Explanation> = {
     what: "A form from the same phone or email as an open inquiry from the last this many days is kept and linked to the first one, with no second alert to you. 30 (now). From 1 to 365.",
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  siteAvailabilityInfoOn: {
+    what: "Adds a Check a Date box to each item page. It answers only likely free or likely booked for that date (never how many, never who), says it is only a guide, and that the team confirms every date by phone. Nothing is held or booked. Off (now): the website never shows availability, as today. On the live site it shows only once every one of its words is yours.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The box shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAvailabilityWords: {
+    what: "Your words for the Check a Date box, one per line as name: words (label, button, free, booked, note, badDate). Empty (now): the draft words, shown on the preview site only.",
+    where: "The item pages, while the box is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemVideosOn: {
+    what: "Shows a video on an item's page when one is listed for it below (from YouTube or Vimeo, so nothing is stored or paid). YouTube plays from its privacy-enhanced address. Off (now): item pages show photos only, as today.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The videos show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemVideos: {
+    what: "The videos, one per line as item name | link, for example: Castle Bounce House | https://youtu.be/abc123XYZ. The item name is as it is in the catalog (capitals do not matter). Empty (now): no videos.",
+    where: "The item pages, while item videos are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteSubCategoriesOn: {
+    what: "Lets a category have sub-categories, listed below. A parent's page then links to its sub-categories, and each sub-category's page links back to its parent. Only names already in the catalog are used, so there are no new words. Off (now): every category stands alone, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The links show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSubCategories: {
+    what: "The sub-categories, one line per parent, for example: Bounce Houses: Water Slides, Combo Units. Use the category names as they are in the catalog. One level only. Empty (now): none.",
+    where: "The category pages, while sub-categories are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteCollectionsOn: {
+    what: "Adds a page for each collection listed below: a hand-picked group of rentals (for example, summer favorites), at hupupattractions.com/collections/ followed by its address-word. It shows the items' names, photos and prices as the rest of the website does. Off (now): no collection pages, as today.",
+    where: "The collection pages, and the sitemap search engines read.",
+    ifChanged: "The pages appear at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCollections: {
+    what: "The collections, one per line, for example: Summer Favorites | summer-favorites | Castle Bounce House, Water Slide. The name is the page title (your words); items are named as in the catalog. Empty (now): none.",
+    where: "The collection pages, while collections are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  catalogPhotoBgRemoveOn: {
+    what: "Sends each item or category photo you upload in the Catalog to remove.bg and keeps the photo without its background. remove.bg is a paid service you would sign up for yourself: about $9 a month for 40 photos (one credit per photo). Its key goes in Vercel only (REMOVE_BG_API_KEY), never here. If remove.bg cannot do a photo, the original is kept and you are told. Off (now): photos are kept as uploaded, as today.",
+    where: "Catalog photo uploads (items and categories), and so the website and catalog pictures.",
+    ifChanged: "The next uploaded photo follows it. Photos already saved do not change. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteHiddenItems: {
+    what: "Items to keep off the website, for example wholesale or private items, one item name per line as in the catalog (capitals do not matter). They stay in the catalog, on the phone and bookable by staff; they are only left off the website pages, the sitemap and the app and partner addresses. Empty (now): every active item shows, as today.",
+    where: "The item, category, collection and town pages, the sitemap, and the catalog and partner addresses.",
+    ifChanged: "The website follows at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteHoverPreviewOn: {
+    what: "On a category page, an item's catalog description shows over its card while the mouse is on it, or while it is selected with the keyboard. It uses the description already in the catalog, so there are no new words. Off (now): the cards show names, photos and prices only, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The cards change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePortfolioOn: {
+    what: "Adds a Past Events page (hupupattractions.com/past-events) with your photos of past parties and events, each with your caption. Off (now): no such page, as today. On the live site it shows only once its title and intro are your words.",
+    where: "The page /past-events, and the sitemap search engines read.",
+    ifChanged: "The page appears at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePortfolio: {
+    what: "The photos, one per line as photo link | caption, for example a photo from the Catalog or the media library. The caption is your words and is also read out to screen readers. Empty (now): none.",
+    where: "The Past Events page, while it is on.",
+    ifChanged: "The new photos show at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePortfolioWords: {
+    what: "Your title and intro for the Past Events page, one per line as name: words (heading, intro). Empty (now): the draft words, shown on the preview site only.",
+    where: "The Past Events page.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteVisitorCityOn: {
+    what: "Shows a line above the Service Area for the town the visitor is in, as their internet provider reports it (nothing is saved and there is no cookie). A visitor in a town we serve sees the inArea line with the town's name; one from elsewhere, for example from an ad, sees the outArea line. Middletown is never named. Off (now): nothing is shown, as today. On the live site it shows only once both lines are your words.",
+    where: "The home page, above the Service Area.",
+    ifChanged: "The line shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteVisitorCityWords: {
+    what: "Your two lines, one per line as name: words: inArea (put {town} where the town name goes) and outArea. Empty (now): the draft words, shown on the preview site only.",
+    where: "The home page, while the visitor's town line is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemQuantityOn: {
+    what: "Shows on each item page how many of that rental you own, for example 3. It never shows how many are free or booked. The website plan says counts stay hidden, so this stays Off unless you choose it. Off (now): hidden, as today. On the live site it shows only once its label is your words.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The count shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemQuantityWords: {
+    what: "Your label before the count on item pages, for example How many we have. Empty (now): the draft label, shown on the preview site only.",
+    where: "The item pages, while the count is on.",
+    ifChanged: "The new label shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemFiltersOn: {
+    what: "Shows filter pills at the top of each category page, one for each tag you give your items below, and one to show them all. Off (now): no filters, as today. On the live site the pills show only once the show-all label is your words.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The pills show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemFilters: {
+    what: "Your tags for each rental, one line per item, for example Toddler Castle | Toddlers, Indoor. Each tag becomes a filter pill on that item's category page.",
+    where: "The category pages, while the filters are on.",
+    ifChanged: "The pills change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemFilterAllLabel: {
+    what: "The label of the pill that shows every item again, for example All. Empty (now): the draft label, shown on the preview site only.",
+    where: "The category pages, while the filters are on.",
+    ifChanged: "The label changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutOn: {
+    what: "Puts a badge on the picture of each rental you list below as booked up. It is your own list: the website never reads the bookings, so it never shows what is free. Off (now): no badge, as today. On the live site it shows only once its label is your words.",
+    where: "The category pages.",
+    ifChanged: "The badge shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutItems: {
+    what: "The rentals that get the badge, one item name per line, exactly as in the catalog. Empty (now): none.",
+    where: "The category pages, while the badge is on.",
+    ifChanged: "The badges change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutLabel: {
+    what: "The words on the badge, for example Booked Up. Empty (now): the draft words, shown on the preview site only.",
+    where: "The category pages, while the badge is on.",
+    ifChanged: "The badge changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMegaMenuOn: {
+    what: "Adds one entry to the website menu that opens a list of all your category pages. It shows only while category pages are on. Off (now): today's menu. On the live site it shows only once its label is your words.",
+    where: "The menu at the top of every website page, on computers and phones.",
+    ifChanged: "The menu changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMegaMenuLabel: {
+    what: "The name of the menu entry that opens the category list, for example Rentals. Empty (now): the draft name, shown on the preview site only.",
+    where: "The menu at the top of every website page, while the categories menu is on.",
+    ifChanged: "The name changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  inquiryTasksOn: {
+    what: "Lets staff add a follow-up task or an appointment (a call back or a visit at a date and time) to a website inquiry. It goes into Tasks, assigned to whoever the inquiry is assigned to, and shows under the inquiry. The customer is not told and nothing is booked. Off (now): today's page.",
+    where: "Admin > Website Inquiries and Admin > Tasks.",
+    ifChanged: "The form shows or hides at once; tasks already added stay in Tasks. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteVisitDetailOn: {
+    what: "While Count website visits is on, the same counter also keeps how many views each website page had and which links and buttons were tapped, by where they go (for example phone, /faq). Nothing about who visited is sent or kept, and no cookies. Admin's home shows a page map and the top taps. Off (now): only the four daily totals, as today.",
+    where: "Admin home, the Website Visits card.",
+    ifChanged: "Counting starts or stops at once; counts already kept stay. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLeadPagesOn: {
+    what: "While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before asking in the inquiry's staff notes. Off (now): nothing is counted, as today. The Privacy Policy may need a line about it first.",
+    where: "The website, and Admin > Website Inquiries (staff notes).",
+    ifChanged: "Counting starts or stops at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  catalogPhotoCrop: {
+    what: "Cuts every new item or category photo to one shape from its middle before it is uploaded, so all the cards line up: 4:3 (like the website cards), 1:1 (square) or 16:9 (wide). Photos already uploaded stay as they are. off (now): kept in their own shape, as today.",
+    where: "Admin > Catalog, when you upload a photo; then the website and the catalog.",
+    ifChanged: "New uploads use the new shape at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteTranslateOn: {
+    what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
+    where: "Every public page (never Admin or a customer's private links).",
+    ifChanged: "The button shows on the next page load. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteWeglotCode: {
+    what: "The project code from your own Weglot account (it starts with wg_). Empty (now): nothing loads. Languages and translations are chosen in Weglot.",
+    where: "Website translation, while it is on.",
+    ifChanged: "The new code is used on the next page load. Every change is in the history and Undo puts back the code before.",
+  },
+  siteInquiryPhotosOn: {
+    what: "Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same stop as every other upload (new uploads stop at 9 GB of the free 10 GB), so nothing is ever charged. Off (now): the form takes no files, as today. On the live site it shows only once every one of its words is yours.",
+    where: "The contact form (Ask Us About a Rental), and Open Photo links in Website Inquiries.",
+    ifChanged: "The field shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryPhotoWords: {
+    what: "Your words for the photo field, one per line as name: words (label, help, tooBig, notPhoto). Empty (now): the draft words, shown on the preview site only.",
+    where: "The contact form, while photos are on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteApiPartnersOn: {
+    what: "Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is saved. Off (now): the address answers not available, as today. Free: nothing is bought.",
+    where: "The address /api/v1/availability (no page on the website shows it).",
+    ifChanged: "It answers at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteApiPartners: {
+    what: "The partners allowed in, one per line as partner name | key. A key is 24 to 100 letters, digits, - or _; give each partner its own. Deleting a line ends that partner's access at once. Empty (now): nobody.",
+    where: "Partner access, while it is on.",
+    ifChanged: "The new list is used for the next question. Every change is in the history and Undo puts back the list before.",
+  },
+  siteApiPartnerPerHour: {
+    what: "How many questions each partner key may ask in one hour. 120 (now). From 1 to 10000.",
+    where: "Partner access, while it is on.",
+    ifChanged: "The new number is used at once. Every change is in the history and Undo puts back the number before.",
+  },
+  siteInquiryExtraOn: {
+    what: "Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to tick that it is a request, not a booking. The answers are added to the inquiry's message. Off (now): today's short form. On the live site it shows only once every extra question's words are yours.",
+    where: "The contact form (Ask Us About a Rental), and the message in Website Inquiries.",
+    ifChanged: "The form changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryExtraWords: {
+    what: "Your words for the extra contact form questions and their choices, one per line as name: words. Empty (now): the draft words, shown on the preview site only.",
+    where: "The contact form, while the extra questions are on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBlogOn: {
+    what: "A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours.",
+    where: "The website, at /blog (add it to the menu links if you want a link to it).",
+    ifChanged: "The page shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBlogPosts: {
+    what: "Which of your pages are blog posts, one per line: the page's address from Your pages | its date. A post shows only while its page is on, and not before its date. Empty (now): no posts.",
+    where: "The blog page.",
+    ifChanged: "The list changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBlogWords: {
+    what: "Your words for the blog page, one per line as name: words (heading, intro, more). Empty (now): the draft words, shown on the preview site only.",
+    where: "The blog page.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAnalyticsOn: {
+    what: "Turns on Google Analytics, Google Ads or the Meta (Facebook) pixel on the live website, for the codes typed below. All three are free. A cookie notice asks each visitor first; nothing from Google or Meta loads unless they tap Accept. Off (now): no outside analytics, only our own daily counts. Please add a line about it to the Privacy Policy before turning it on.",
+    where: "Every public website page (never Admin or a customer's pay, invoice or unsubscribe links).",
+    ifChanged: "The notice shows from the next page (only once the notice words and at least one code are filled in). Every change is in the history and Undo puts back the setting before.",
+  },
+  siteGa4Id: {
+    what: "Your Google Analytics 4 measurement code, like G-ABC123XYZ. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAdsId: {
+    what: "Your Google Ads conversion code, like AW-123456789. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMetaPixelId: {
+    what: "Your Meta (Facebook) pixel code, numbers only. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCookieWords: {
+    what: "Your words for the cookie notice, one per line as name: words (text, accept, decline). Empty (now): no notice and nothing loads. A draft to start from: text: We use cookies to see how our website is used and to improve it. Is that OK with you? / accept: Accept / decline: No thanks.",
+    where: "The bottom of the website, once per visitor, while the analytics switch is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAnnouncementStyle: {
+    what: "How the announcement shows on the home page. banner (now): a yellow line at the top, as today. popup: a small window with the same words and a close button, once per visit. On the live site the popup shows only once the popup words are yours; until then the banner shows.",
+    where: "The home page, while an announcement is showing.",
+    ifChanged: "The home page shows the new way at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteContactButtonOn: {
+    what: "A Text Us and a Call Us button that stays in the corner of every website page. They open the phone's own text or call screen with the business number; no chat service and nothing saved. Off (now): no button. On the live site it shows only once the button words are yours.",
+    where: "Every website page, bottom right.",
+    ifChanged: "The button shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteWidgetWords: {
+    what: "Your words for the popup's close button and the corner buttons, one per line as name: words (close, text, call). Empty (now): the draft words (Close, Text us, Call us), shown on the preview site only.",
+    where: "The announcement popup and the corner button.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteIconColor: {
+    what: "The colors of the small icon tiles on the website (rentals, how it works and others). color (now): today's yellow and light blue tiles. mono: black icons on white tiles, as the rental system document suggests.",
+    where: "Every icon tile on the website.",
+    ifChanged: "The website shows the new look at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteUtmOn: {
+    what: "Keeps the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from, for example from an ad or a flyer link, with the inquiry. Nothing else about the visitor, no cookies. Off (now): only the form's page is kept.",
+    where: "Website Inquiries (Came from), and the funnel's sources.",
+    ifChanged: "Forms sent after the change keep the codes. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFunnelOn: {
+    what: "Shows a box at the top of Website Inquiries with the last 30 days: page views and taps (while the visit counter is on), inquiries, inquiries turned into orders, and inquiries by source. Off (now): no box.",
+    where: "Admin > Website Inquiries (staff only).",
+    ifChanged: "The box shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLeadScoreOn: {
+    what: "Shows a score from 0 to 100 and Hot, Warm or Cool on each inquiry, from what the form says: how soon the event is, a school or organization, how many people, details filled in. A guide for who to call first; it changes nothing by itself. Off (now): no score.",
+    where: "Admin > Website Inquiries (staff only).",
+    ifChanged: "The scores show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCatalogToolsOn: {
+    what: "Adds a search box, a sort choice (our picks, name A to Z, price low to high when prices show) and a grid or list view to each category page, with the badges and featured items below. Off (now): the plain list, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The category pages show the tools at once (on the live site only once the tool words are yours). Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCatalogToolsWords: {
+    what: "Your words for the category page tools, one per line as name: words. Empty (now): the draft words, shown on the preview site only, so the live site shows no tools until you approve the words here.",
+    where: "The category pages, above the items.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemBadges: {
+    what: "A small badge on an item (for example New or Most Popular) and items shown first, one line per item: the item's name | the badge words | featured. Empty (now): no badges.",
+    where: "The category pages, while the category page tools are on.",
+    ifChanged: "The badges show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSloganCapsOn: {
+    what: "Shows the slogan at the top of the home page in capitals, as the Website-First and rental system documents ask. Off (now): the slogan in Title Case, as the capitals style guide says. Only the capitals change, never the words.",
+    where: "The home page, the big slogan at the top.",
+    ifChanged: "The home page shows the new look at once. Every change is in the history and Undo puts back the setting before.",
   },
   siteVisitsPerIpHour: {
     what: "The most visit counts (page views, phone taps, text taps) one internet address adds in an hour, so nobody can make the daily numbers look bigger than they are. The address is never saved. Now: 60.",
