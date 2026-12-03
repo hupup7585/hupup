@@ -61,6 +61,13 @@ export async function saveEventDetails(orderId: number, details: Record<string, 
   const [o] = await db.select({ d: schema.orders.eventDetails }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) throw new EventDetailsError("Order not found.");
   const before = (o.d ?? {}) as Record<string, string>;
+  // New plan A458: the setup surface picked on New Booking or Edit Order and its free accessories are kept (they are
+  // changed only there); with none picked, the box's own surface field works as before
+  if (before.surfaceKey) {
+    const acc = (before as Record<string, unknown>).surfaceAccessories;
+    details = { ...details, surfaceKey: before.surfaceKey, ...(before.surface ? { surface: before.surface } : {}) };
+    if (acc) (details as Record<string, unknown>).surfaceAccessories = acc;
+  }
   const same = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
   if (same(before) === same(details)) return false; // jsonb keeps its own key order
   await db.update(schema.orders).set({ eventDetails: details }) /* audit: not updatedAt, so an open Edit Order is not refused for it */.where(eq(schema.orders.id, orderId));

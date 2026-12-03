@@ -33,6 +33,8 @@ import { checkHoldKinds } from "@/lib/held-email-kinds";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { accessoryNeedsRule } from "@/lib/accessory-needs";
+import { surfaceRulesRule } from "@/lib/surface-rules";
+import { loadTargetsRule } from "@/lib/load-test";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
 import { packageContentsRule } from "@/lib/package-contents";
 import { stopOrderRule } from "@/lib/stop-order";
@@ -339,6 +341,7 @@ const EXACT: Record<string, Spec> = {
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
   weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day", group: "System", type: "bool" },
   pageLoadTargetSeconds: { mode: "edit", label: "Website speed: target seconds for a page to load on a phone (blank = no target)", group: "System", type: "text", rule: (v) => (!v.trim() || /^(?:[1-9]|10)$/.test(v.trim()) ? null : "Write a whole number of seconds from 1 to 10, or leave it blank (no target).") },
+  loadTestTargets: { mode: "edit", label: "Load Test: Targets (Blank = the Proposed Defaults)", group: "System", type: "text", rule: (v) => loadTargetsRule(v) }, // CR-B141
   incidentBackupContact: { mode: "edit", label: "Emergencies: who to call after Abraham (name and phone; blank = Abraham only)", group: "System", type: "text", rule: (v) => (v.length <= 120 && !/[\r\n]/.test(v) ? null : "Write one line of up to 120 characters (a name and phone), or leave it blank.") },
   budgetAlertsOn: { mode: "edit", label: "Email me at 50%, 75% and 90% of the free database and email limits (and the text budget)", group: "System", type: "bool" },
   textBudgetDollars: { mode: "edit", label: "Text budget per month in dollars, for the 50/75/90% emails (blank = none)", group: "System", type: "text", rule: (v) => (!v.trim() || (/^\$?\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim().replace(/^\$/, "")) > 0) ? null : "Write a dollar amount such as 25 or 25.50, or leave it blank (no text budget).") },
@@ -384,6 +387,10 @@ const EXACT: Record<string, Spec> = {
   orderArchiveOn: { mode: "edit", label: "Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept)", group: "Orders", type: "bool" }, // CR-4, migration 0174
   fractionalSpanOn: { mode: "edit", label: "Save Closed-Day Spans as Exact Numbers (Exact to the Cent)", group: "Offers and discounts", type: "bool" }, // CR-5, migration 0175
   equipmentDetailsPublicOn: { mode: "edit", label: "Catalog: Equipment Details Marked Public Show on the Website", group: "Catalog", type: "bool" }, // WF-26, migration 0176
+  surfaceAccessoriesOn: { mode: "edit", label: "Setup Surface Adds Free Stakes, Sandbags and Other Accessories (Staff Pick the Surface)", group: "Bookings", type: "bool" }, // A458
+  surfaceAccessoryRules: { mode: "edit", label: "Accessories for Each Setup Surface (One Rule per Line)", group: "Bookings", type: "text", rule: (v) => surfaceRulesRule(v) }, // A458
+  surfaceQuestionWordsDraft: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Draft)" }), // A458
+  surfaceQuestionWords: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Approved)" }), // A458
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
