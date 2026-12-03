@@ -12,4 +12,8 @@ describe("D7 Sola auth-only is not a payment", () => {
     for (const command of ["cc:sale", "CC:Sale", "check:sale", "cc:capture", null]) expect(isSaleTxn({ command, voided: false, amountCents: 1000 }), String(command)).toBe(true);
     for (const command of ["cc:refund", "cc:voidrefund", "cc:credit"]) expect(isSaleTxn({ command, voided: false, amountCents: 1000 }), command).toBe(false);
   });
+  it("a charge made with an authorization code (cc:postauth) moves money and counts (Payments audit, Dec 3, 2026)", () => {
+    for (const command of ["cc:postauth", "CC:PostAuth", "cc:splitcapture"]) expect(isSaleTxn({ command, voided: false, amountCents: 1000 }), command).toBe(true);
+    for (const command of ["cc:auth-only", "cc:auth_only", "cc:pre-auth", "cc:voidrelease"]) expect(isSaleTxn({ command, voided: false, amountCents: 1000 }), command).toBe(false);
+  });
 });
