@@ -335,7 +335,6 @@ const EXACT: Record<string, Spec> = {
   backupFilesOn: { mode: "edit", label: "Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage)", group: "Backups", type: "bool" },
   backupLockOn: { mode: "edit", label: "Backups: lock backups with a password (BACKUP_PASSWORD on the API Keys page)", group: "Backups", type: "bool" },
   bugReportOn: { mode: "edit", label: "Report a Problem: staff can send a problem report from Admin", group: "System", type: "bool" },
-  scheduledTextsOn: { mode: "edit", label: "Messages: the Owner can choose when a typed text goes out (Send At)", group: "Texts and emails", type: "bool" },
   inboxHideOn: { mode: "edit", label: "Inbox: the Owner can hide one email from other staff", group: "Texts and emails", type: "bool" },
   campaignLinksOn: { mode: "edit", label: "Campaigns: link builder with UTM tags, QR codes and short links", group: "Texts and emails", type: "bool" },
   surveyOn: { mode: "edit", label: "Survey after the event: on", group: "Texts and emails", type: "bool" }, // A533
@@ -385,7 +384,6 @@ const EXACT: Record<string, Spec> = {
   automationListOn: { mode: "edit", label: "Automations list (every job: schedule, on or off, last run, failures)", group: "System", type: "bool" }, // CR-B33 / CR-B148
   adminAutosaveOn: { mode: "edit", label: "Admin: keep what is typed in long forms if the page reloads (autosave)", group: "System", type: "bool" }, // A610
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
-  shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },
   helpReplyByApp: { mode: "edit", label: "Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first)", group: "Texts and emails", type: "bool" },
   helpReplyText: { mode: "edit", label: "Text rules: HELP reply words (empty = today's)", group: "Texts and emails", type: "text", wording: true, rule: (v) => checkHelpText(v, HELP_EMAIL) },

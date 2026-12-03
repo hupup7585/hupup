@@ -3338,15 +3338,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/owner-alert-routes.ts",
   "lib/setting-scope.ts"
  ],
- "shortNoticeHours": [
-  "lib/owner-alert-routes.ts",
-  "lib/short-notice-alert.ts"
- ],
- "scheduledTextsOn": [
-  "app/admin/(app)/messages/actions.ts",
-  "app/admin/(app)/messages/page.tsx",
-  "lib/scheduled-texts.ts"
- ],
  "inboxHideOn": [
   "app/admin/(app)/inbox/[id]/page.tsx",
   "app/admin/(app)/inbox/actions.ts",

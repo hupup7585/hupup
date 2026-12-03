@@ -27,7 +27,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (328; money or costs: 12)
+## Switches That Start Off (327; money or costs: 12)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -253,7 +253,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ringShowHotline8: Which number staff phones show when the Schools, Corporate Events and Organizations line rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it 
 - [ ] savedCardWaitsForSola: Open question for Abraham (card statuses, Dec 2, 2026). When on, a charge to a saved card that Sola approves is Card Approved until it is found in Sola's records (checked right away, then every few minutes), like every o
 - [ ] savedVenuesOn: Whether staff can link an order to one of its customer's saved venues. A venue is one of the addresses saved in the customer's Contacts box, and its label is the venue's name (for example a school's main building and its
-- [ ] scheduledTextsOn: Under a text conversation, the Owner's reply box gets "Send At": the text is kept and goes out by itself at that time (New York time, up to 60 days ahead). It is checked again for STOP and consent when it goes; a time du
 - [ ] signedCopyPdfOn: Whether the order page shows Signed Terms: each time the customer accepted the rental terms (how, when, which version), with a printable file of the exact terms, the fingerprint that proves the wording, and who accepted.
 - [ ] signupConfirmEveryJoin: Sends the sign-up confirmation text each time a number signs up again on the website (W20). Off (now, Abraham's decision): only the first time a number ever signs up.
 - [ ] siteA11yExtrasOn: Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey s

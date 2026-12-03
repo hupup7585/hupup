@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1568 keys.
+1566 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1046,7 +1046,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sameDayHoursFar | Same Day Hours Far | Hours and calendar | its own page |
 | savedCardWaitsForSola | Saved Card Charge: Wait for Sola's Records (Card Approved) | Payments | All Settings |
 | savedVenuesOn | Orders: link an order to one of its customer's saved venues | Customers | All Settings |
-| scheduledTextsOn | Messages: the Owner can choose when a typed text goes out (Send At) | Texts and emails | All Settings |
 | schedulerCron | Scheduler (free Cloudflare): how often it calls the site (applied at the next live build) | System | All Settings |
 | screenSafetyMode | Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only) | Phone: menus | All Settings |
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |
@@ -1078,7 +1077,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
-| shortNoticeHours | Owner alerts: hours before an order's day that make it a short-notice order | Texts and emails | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |

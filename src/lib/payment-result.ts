@@ -124,8 +124,6 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
     await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
   }
-  // New plan A50 (Dec 3, 2026): a separate alert for a short-notice order (Owner alerts, Off until turned on)
-  await (await import("@/lib/short-notice-alert")).shortNoticeAlert(num, days.map((d) => d.order.eventDate));
   // The business gets the full order details by email
   if (config.adminEmail()) {
     const { getSettings } = await import("@/lib/settings");

@@ -62,28 +62,12 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (files.length !== fileIds.length) return { error: "A file could not be found. Remove it and attach it again." };
   const total = files.reduce((t, f) => t + f.sizeBytes, 0);
   if (total > MMS_MAX_TOTAL_BYTES) return { error: `These files are ${(total / 1024 / 1024).toFixed(1)} MB together. One text can carry 5 MB in all: remove a file or send it in another text.` };
-  // New plan A39 (Dec 3, 2026): "Send At", only while scheduledTextsOn is on (off = sent at once, as today)
-  const sendAtRaw = String(form.get("sendAt") || "").trim();
-  let holdUntil: Date | null = null;
-  if (sendAtRaw) {
-    const { getSettings } = await import("@/lib/settings");
-    if (((await getSettings()) as unknown as Record<string, unknown>).scheduledTextsOn !== true) return { error: "Scheduled texts are off (All Settings, scheduledTextsOn)." };
-    const { checkSendAt, nyLocalToDate } = await import("@/lib/scheduled-texts");
-    holdUntil = nyLocalToDate(sendAtRaw);
-    const bad = checkSendAt(holdUntil);
-    if (bad) return { error: bad };
-  }
   const [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null, ...(holdUntil ? { holdUntil } : {}) });
+  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
   // Every file stays with the message in the history, sent or not
   if (r.messageId) await linkFilesToMessage(files.map((f) => f.id), r.messageId);
   revalidatePath("/admin/messages");
   // Q59: typed during the Shabbos / Yom Tov pause: held, and sent by itself after it
-  if (holdUntil && !r.sent && r.held && r.messageId) {
-    const [m] = await db.select({ sendAfter: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.id, r.messageId)).limit(1);
-    const at = m?.sendAfter ?? holdUntil;
-    return { ok: true, notice: `Scheduled for ${at.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.` };
-  }
   if (!r.sent && r.held && r.messageId) {
     const [m] = await db.select({ sendAfter: schema.messages.sendAfter }).from(schema.messages).where(eq(schema.messages.id, r.messageId)).limit(1);
     return { ok: true, notice: (await import("@/lib/staff-pause")).heldNotice(m?.sendAfter ?? null) };

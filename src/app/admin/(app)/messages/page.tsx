@@ -20,9 +20,8 @@ const when = (d: Date | string) => dualDateTime(d);
 /** Text conversations with customers (Owner and Secretary). Owner can reply free-form. */
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ p?: string; q?: string; v?: string; cok?: string; cerr?: string }> }) {
   const staff = await requireStaff(["owner", "secretary"]);
-  // New plan A39 and A41 (Dec 3, 2026): scheduled texts and "Save as Customer", each only while its switch is on
+  // New plan A41 (Dec 3, 2026): "Save as Customer", only while its switch is on
   const switches = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-  const scheduleOn = switches.scheduledTextsOn === true;
   const fromTextOn = switches.customerFromTextOn === true;
   // decided item A44 (Off): Send Now on held staff texts, for the Owner
   const sendNowOn = staff.role === "owner" && (await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
@@ -165,7 +164,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 ))}
               </ol>
               {staff.role === "owner" ? (
-                <ReplyForm phone={phone} scheduleOn={scheduleOn} />
+                <ReplyForm phone={phone} />
               ) : (
                 <p className="mt-4 text-sm text-muted">Secretaries send approved messages (booking confirmation, payment link) from the order page.</p>
               )}
