@@ -261,6 +261,7 @@ export const SETTING_DEFAULTS = {
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
   deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
+  closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)

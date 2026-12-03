@@ -717,6 +717,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoStops": [
   "app/admin/deliveries/actions.ts"
  ],
+ "closeAreasField": [
+  "app/admin/(app)/holidays/page.tsx"
+ ],
  "websiteHoldFrom": [],
  "websiteHoldMinutes": [],
  "deliveryPhotoDrivers": [
