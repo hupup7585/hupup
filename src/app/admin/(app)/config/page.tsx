@@ -57,6 +57,10 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   const byKey = new Map<string, typeof versions>();
   for (const v of versions) byKey.set(v.key, [...(byKey.get(v.key) ?? []), v]);
   const groups = [...new Set(defs.map((d) => d.group))].sort();
+  // decided item A6 (Nov 26-29, 2026): short, simple explanations (the decision); the alternative, a detailed view
+  // (configDetailedView, Off), also shows each setting's own name and the screens and files that read it
+  const detailed = live.configDetailedView === true;
+  const usage = detailed ? (await import("@/lib/config-usage.generated")).CONFIG_USAGE : {};
   return (
     <div className="w-full" data-config-page>
       <h1 className="text-2xl font-black sm:text-3xl">All Settings</h1>
@@ -105,6 +109,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         {d.explain.example && <div><dt className="inline font-semibold">Example: </dt><dd className="inline text-muted">{d.explain.example}</dd></div>}
                         <div><dt className="inline font-semibold">If You Change It: </dt><dd className="inline text-muted">{d.explain.ifChanged}</dd></div>
                         {d.explain.askAccountant && <div className="font-semibold text-[#5C4600]">{ACCOUNTANT_NOTE}</div>}
+                        {detailed && (
+                          <>
+                            <div data-config-detail-name><dt className="inline font-semibold">Setting Name: </dt><dd className="inline text-muted">{d.key}</dd></div>
+                            <div data-config-detail-used><dt className="inline font-semibold">Read By: </dt><dd className="inline text-muted">{(usage[d.key] ?? []).length ? (usage[d.key] ?? []).join(", ") : "Not read by any screen yet"}</dd></div>
+                          </>
+                        )}
                       </dl>
                     ) : (
                       d.help && <p className="text-sm text-muted">{d.help}</p>

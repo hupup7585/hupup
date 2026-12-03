@@ -83,3 +83,12 @@ describe("A18: New Booking's item list", () => {
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain('pickerStyle={(["full", "nameOnly", "list"] as const).find(');
   });
 });
+
+describe("A6: All Settings explanations", () => {
+  it("short by default; the detailed view (Off) adds the setting's name and where it is read", () => {
+    expect(D.configDetailedView).toBe(false);
+    const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
+    expect(page).toContain("const detailed = live.configDetailedView === true;");
+    expect(page).toMatch(/\{detailed && \(\s*<>\s*<div data-config-detail-name>/);
+  });
+});
