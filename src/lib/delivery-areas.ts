@@ -153,7 +153,7 @@ export const withState = (a: string) => (/\b(ny|new york)\b/i.test(a) ? a : `${a
 const GEO_MEMO = new Map<string, GeoHit>();
 export type GeoHit = { lng: number; lat: number; source: string; county?: string | null };
 export type GeoLookup = { found: GeoHit | null; allAnswered: boolean; tried: string[] };
-export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean };
+export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean; /** OT-15: Google Maps first only when the Owner turned it on (costs money past the free credit) */ google?: boolean };
 
 /** About 4.5 seconds per map service, so all three stay well under Twilio's 15 seconds (Abraham, Nov 27, 2026). */
 export const GEO_TRY_MS = 4500;
@@ -216,7 +216,7 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
     }
   };
   const steps: [string, () => Promise<Look>][] = [];
-  if (process.env.GOOGLE_MAPS_API_KEY) steps.push(["google", google]);
+  if (process.env.GOOGLE_MAPS_API_KEY && opts.google !== false) steps.push(["google", google]);
   if (opts.census !== false) steps.push(["census", census]);
   if (opts.osm !== false) steps.push(["openstreetmap", osm]);
   for (const [name, run] of steps) {
@@ -374,7 +374,7 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   }
   // The house decides (Abraham, Nov 15, 2026): its spot on the map. Main service, then the two free backups (Nov 27, 2026)
   const on = (v: unknown) => v !== false && v !== "false";
-  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn) };
+  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (s as { geoGoogleOn?: unknown }).geoGoogleOn === true };
   const first = await geocodeDetail(address, fetcher, opts);
   let at = first.found;
   // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): one more try without the unit ("unit 103" can stop a lookup); found =

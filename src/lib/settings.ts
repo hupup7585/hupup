@@ -290,6 +290,8 @@ export const SETTING_DEFAULTS = {
   backupLockOn: false,
   // O-20 (Dec 2, 2026): switches that were in the code; blank = today's values (src/lib/code-switches.ts)
   codeSwitchOverrides: "",
+  // OT-15 (Dec 2, 2026): Google Maps first for addresses, only when on (needs a key with a card: costs past the free credit)
+  geoGoogleOn: false,
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",

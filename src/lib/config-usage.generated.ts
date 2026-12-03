@@ -764,6 +764,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "codeSwitchOverrides": [
   "lib/code-switches.ts"
  ],
+ "geoGoogleOn": [
+  "lib/address-checks.ts",
+  "lib/delivery-areas.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
@@ -1389,6 +1393,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/closing-line.ts",
+  "lib/holy-times.ts",
   "lib/jewish-calendar.ts",
   "lib/payments-closed.ts"
  ],

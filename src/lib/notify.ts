@@ -70,6 +70,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
       const { eq } = await import("drizzle-orm");
       const [gone] = await db.select().from(schema.emailUnsubscribes).where(eq(schema.emailUnsubscribes.email, to.trim().toLowerCase())).limit(1);
       if (gone) return { sent: false, error: "This address unsubscribed from promotional emails." };
+      // OT-14 (deep check, Dec 2, 2026): the law needs a mailing address in every promotional email; while it is empty
+      // (Admin > General settings > emailMailingAddress) no promotional email goes out
+      if (!String(s?.emailMailingAddress ?? "").trim()) return { sent: false, error: "Promotional emails need the business mailing address first (All Settings: emailMailingAddress)." };
       const { unsubscribeLink } = await import("@/lib/signed-link");
       promo = { address: String(s?.emailMailingAddress ?? ""), unsubscribeUrl: unsubscribeLink(to.trim(), config.siteUrl()) };
       opts = { ...opts, headers: { ...(opts.headers ?? {}), "List-Unsubscribe": `<${promo.unsubscribeUrl.replace("/unsubscribe?", "/api/unsubscribe?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
