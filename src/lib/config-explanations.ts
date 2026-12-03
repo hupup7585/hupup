@@ -562,8 +562,8 @@ const OTHER: Record<string, Explanation> = {
   },
   pronunciations: {
     what: "Words the live voice says differently from how they are written, for example Chanukah said \"Hanukkah\" and Chol Hamoed said \"Hola moed\" (today's two).",
-    where: "Callers: the live voice on the phone line, once Claude connects the list. Set in Phone, Pronunciation.",
-    ifChanged: "Once connected, the live voice says each word that is on the new way. Recordings do not change.",
+    where: "Callers: the live voice on the phone line (connected, deep check A-25). Set in Phone, Pronunciation.",
+    ifChanged: "The live voice says each word that is on the new way from the next call. Recordings do not change.",
   },
   statusLists: {
     what: "The order of the order statuses, delivery stages, unit statuses and unit conditions, which are turned off, and entries added by the Owner. Statuses the system sets stay on.",
