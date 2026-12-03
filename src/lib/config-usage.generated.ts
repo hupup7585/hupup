@@ -1725,6 +1725,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "optionRules": [
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/setting-change-roles.ts",
   "lib/setting-options.ts",
   "lib/unit-care.ts"
@@ -1732,6 +1733,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "settingChangeRoles": [
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/setting-change-roles.ts",
   "lib/setting-options.ts"
  ],
