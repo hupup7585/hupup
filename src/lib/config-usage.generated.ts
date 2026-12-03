@@ -1675,6 +1675,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/refunds.ts"
  ],
+ "payLinkQrOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/pay-link-qr.ts"
+ ],
  "refundOwnerAboveDollars": [
   "lib/refunds.ts"
  ],

@@ -879,6 +879,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           return <DeliveryInfoPanel orderId={o.id} text={o.deliveryInfo ?? ""} lastEdit={last ? `Last changed${last.by ? ` by ${last.by}` : ""}${last.at ? ` on ${last.at}` : ""}.` : null} />;
         })()}
         {!["CANCELLED", "HOLD_EXPIRED"].includes(o.status) && <ChangedTimePanel orderId={o.id} time={o.deliveryTime ?? ""} />}
+        {await (async () => {
+          // Payments second step: the payment link as a QR code to scan in the office (payLinkQrOn, Off = today)
+          const svg = await (await import("@/lib/pay-link-qr")).payLinkQrSvg((await getSettings()) as unknown as Record<string, unknown>, { id: o.id, status: o.status, dueCents: due });
+          if (!svg) return null;
+          return (
+            <div className="card mb-4 p-5" data-pay-link-qr>
+              <h2 className="mb-2 text-lg font-bold">Payment Link QR Code</h2>
+              <p className="mb-3 text-sm text-muted">The customer scans it to open the same payment page as the texted link. Nothing is sent and nothing is charged here.</p>
+              <div className="mx-auto w-[220px]" dangerouslySetInnerHTML={{ __html: svg }} />
+            </div>
+          );
+        })()}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}
           orderId={o.id}
