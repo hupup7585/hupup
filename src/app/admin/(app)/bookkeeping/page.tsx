@@ -131,6 +131,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "reports" && <CustomerGroups from={from} to={to} />}
       {tab === "reports" && <SeasonIncome from={from} to={to} />}
+      {tab === "reports" && <Scorecard today={today} />}
       {tab === "reports" && <Planning today={today} month={/^\d{4}-\d{2}$/.test((sp as Record<string, string | undefined>).budgetMonth ?? "") ? (sp as Record<string, string>).budgetMonth : today.slice(0, 7)} />}
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
@@ -927,6 +928,28 @@ async function CustomerGroups({ from, to }: { from: string; to: string }) {
     <Card title="Customer Groups" note={`Money paid from ${from} to ${to} (less refunds) and what is still owed on open invoices, by group and member.`}>
       <div data-customer-groups>
         <Table head={["Group or Member", "Paid", "Still Owed"]} empty="" minWidth={480} rows={g.flatMap((x) => [[<b key="p">{x.parent}</b>, <b key="a">{money(x.paidCents)}</b>, <b key="o">{money(x.owedCents)}</b>], ...x.members.map((m) => [<span key="m" className="pl-4">{m.name}</span>, money(m.paidCents), money(m.owedCents)])])} />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P5-10: this month and last month against the Owner's goals (only with goals set). */
+async function Scorecard({ today }: { today: string }) {
+  const G = await import("@/lib/books-goals");
+  const month = today.slice(0, 7);
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const [now, before] = await Promise.all([G.scorecard(month), G.scorecard(last)]);
+  if (!now || !before) return null;
+  const show = (r: { actual: number; money: boolean }) => (r.money ? money(r.actual) : String(r.actual));
+  return (
+    <Card title="Goals" note={`This month (${month}, so far) and last month (${last}) against your monthly goals. Income is before sales tax, less refunds.`}>
+      <div data-scorecard>
+        <Table
+          head={["Goal", "Target", "This Month So Far", "Last Month"]}
+          empty=""
+          minWidth={560}
+          rows={now.map((r, i) => [r.name, r.money ? money(r.goal) : String(r.goal), <span key="n" className={r.met ? "font-bold text-[#13895C]" : ""}>{show(r)}</span>, <span key="l" className={before[i].met ? "font-bold text-[#13895C]" : "font-bold text-[#C83A2F]"}>{show(before[i])}</span>])}
+        />
       </div>
     </Card>
   );
