@@ -83,6 +83,7 @@ export async function GET(req: Request) {
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
   await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting("3-hourly check"));
   await runJob("Card Approved banners on orders paid in full", async () => (await import("@/lib/sola-automatch")).clearStaleCardBanners());
+  await runJob("info@ emails digest text", async () => (await import("@/lib/info-digest")).sendInfoDigest()); // decided item A25 (does nothing unless chosen)
   await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job", { lookBackDays: await (await import("@/lib/sola-sweep")).sweepLookbackDays(), timeoutMs: 20_000 }));
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
@@ -109,6 +110,9 @@ export async function GET(req: Request) {
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());
   // O52: serious weather alerts on booked days, emailed to the Owner (switch weatherAlertsOn, off = today)
   await runJob("Weather alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWeatherAlerts());
+  await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
+  // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
+  await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)

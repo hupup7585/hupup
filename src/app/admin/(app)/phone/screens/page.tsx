@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
 import { SCREENS, screenLabel } from "@/lib/ivr/screens";
 import { screenHasDraft, screensInCallerOrder, searchScreens } from "@/lib/ivr/screen-order";
 import { draftChanges, editingEditor } from "@/lib/screen-drafts";
-import { addOwnScreenAction } from "./actions";
+import { addOwnScreenAction, loadDocMenuDraftAction } from "./actions";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
@@ -99,6 +99,10 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
             ))}
           </tbody>
         </table>
+        <form action={loadDocMenuDraftAction} className="mt-3" data-doc-menu-load>
+          <button type="submit" className="btn-ghost !py-1">Load These Keys Into the Draft</button>
+          <span className="ml-2 text-muted">Draft only: callers keep the live menu. Publishing waits until the main menu words say the new keys and are approved.</span>
+        </form>
       </details>
 
       <form method="get" className="mb-5 flex flex-wrap items-end gap-2" role="search" data-screens-search>

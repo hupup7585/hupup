@@ -59,6 +59,9 @@ export const products = pgTable(
     stockGroup: text("stock_group"),
     /** WF-5-13..16 / WF-12-2 (migration 0160): equipment details by the Owner's field names (staff only; itemDetailsOn) */
     details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+    /** New plan WF-26 (migration 0176): the detail names the Owner marked public on this item; empty = all internal
+     *  (src/lib/equipment-details-public.ts; read only while equipmentDetailsPublicOn is on) */
+    detailsPublic: jsonb("details_public").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("products_category_idx").on(t.categoryId)],
@@ -150,6 +153,8 @@ export const orders = pgTable(
     deliveryTime: text("delivery_time"),
     /** WF-4.4-3 (migration 0162): venue, on-site contact and phone, event type, surface, power, guests (staff only; eventDetailsOn) */
     eventDetails: jsonb("event_details").$type<Record<string, string>>().notNull().default({}),
+    /** CR-A-315 (migration 0171): a note the customer may see (pay page), apart from the staff-only notes; customerNoteOn */
+    customerNote: text("customer_note"),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
     deliveryInfo: text("delivery_info"),
     subtotalCents: integer("subtotal_cents").notNull().default(0),
@@ -191,6 +196,9 @@ export const orders = pgTable(
     servicesTaxCents: integer("services_tax_cents").notNull().default(0),
     /** A closed day booked from the day before to the day after (Nov 20, 2026): charged as this many days */
     spanDays: real("span_days"),
+    /** New plan CR-5 (migration 0175): the same span as an exact number (two decimals), written and read only while
+     *  fractionalSpanOn is on (src/lib/span-days.ts). span_days is still written either way. */
+    spanDaysExact: numeric("span_days_exact", { precision: 5, scale: 2 }),
     /** When the customer first opened the payment link (Abraham, Nov 17, 2026: then 4 more minutes, once) */
     linkOpenedAt: timestamp("link_opened_at", { withTimezone: true }),
     /** Who sent the last payment link (Abraham, Nov 26, 2026, 14:04): "phone" (the phone line's hold, 10 minutes) or
@@ -214,6 +222,10 @@ export const orders = pgTable(
     callSid: text("call_sid"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** New plan CR-4 (migration 0174): archived by the Owner (hidden from the order lists, everything kept) and by whom;
+     *  null = not archived. Read only while orderArchiveOn is on (src/lib/order-archive.ts). */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    archivedBy: text("archived_by"),
   },
   (t) => [
     index("orders_event_date_idx").on(t.eventDate),
@@ -237,6 +249,8 @@ export const orderItems = pgTable(
       .references(() => products.id),
     qty: integer("qty").notNull(),
     unitPriceCents: integer("unit_price_cents").notNull(),
+    /** WF-27 (migration 0170): the price rule and its version that priced this line; null = not recorded (switch priceRuleVersionsOn Off) */
+    priceRule: jsonb("price_rule").$type<{ id: string; name: string; version: number; unitCents: number; at: string } | null>(),
   },
   (t) => [index("order_items_order_idx").on(t.orderId), index("order_items_product_idx").on(t.productId)],
 );
@@ -2454,4 +2468,28 @@ export const catalogDrafts = pgTable(
     discardedBy: integer("discarded_by"),
   },
   (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
+);
+
+/**
+ * New plan WF-8 / CA-1 / ED-1 (migration 0173): staff keys for /api/v1/staff (apiV1On, Off). One staff member per key;
+ * kind "office" or "delivery" (a delivery key never gets money fields); scopes = what it may do. Only a hash of the key
+ * is kept. Revoked keys stay on record (revokedAt); nothing is deleted.
+ */
+export const staffApiKeys = pgTable(
+  "staff_api_keys",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull(),
+    label: text("label").notNull(),
+    kind: text("kind").$type<"office" | "delivery">().notNull().default("delivery"),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+    keyPrefix: text("key_prefix").notNull(),
+    keyHash: text("key_hash").notNull(),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: integer("revoked_by"),
+  },
+  (t) => [uniqueIndex("staff_api_keys_hash_idx").on(t.keyHash), index("staff_api_keys_user_idx").on(t.userId)],
 );

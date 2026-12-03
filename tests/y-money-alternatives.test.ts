@@ -130,6 +130,18 @@ describe("Y46 Secretary correction with the Owner's approval", () => {
     expect((await orderRow(orderId)).paidCents).toBe(9500);
     expect((await alt.decideCorrection(orderId, pend[0].id, true, owner)).ok).toBe(false); // answered already
   });
+  it("an Approve and a Decline at the same moment: exactly one decision is made (Payments audit, Dec 3, 2026)", async () => {
+    const { orderId } = await paidOrder(12000);
+    const sec = { userId: null, name: "Leah" };
+    const owner = { userId: null, name: "Owner" };
+    await alt.requestCorrection(orderId, 11000, "Typed wrong", sec);
+    const [p] = await alt.pendingCorrections(orderId);
+    const [a, d] = await Promise.all([alt.decideCorrection(orderId, p.id, true, owner), alt.decideCorrection(orderId, p.id, false, owner)]);
+    expect([a.ok, d.ok].filter(Boolean)).toHaveLength(1);
+    const decided = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "order.payment_correct_decided"));
+    expect(decided.filter((r) => Number((r.after as { requestId?: number }).requestId) === p.id)).toHaveLength(1);
+    expect((await orderRow(orderId)).paidCents).toBe(a.ok ? 11000 : 12000);
+  });
   it("approve is refused, nothing changed, when the amount paid moved since the request (Admin audit, Dec 3, 2026)", async () => {
     const { orderId } = await paidOrder(15000);
     const sec = { userId: null, name: "Leah" };

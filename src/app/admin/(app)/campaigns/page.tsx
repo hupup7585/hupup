@@ -37,6 +37,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const unproven = owner ? await listUnproven() : [];
   const uMode = unprovenMode(liveSettings as unknown as Record<string, unknown>);
   const eligible = eligibleOf(signups);
+  // plan O43 (Dec 3, 2026): the yearly limit shown is the Admin setting, the same number the send uses
+  const yearCap = await (await import("@/lib/promo-limit")).promosPerYear();
   const canSend = campaignsCanSend();
   const messages = new Map(await Promise.all(campaigns.map(async (c) => [c.id, await campaignMessage(c)] as const)));
   const catalog = owner
@@ -54,10 +56,11 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       {sp.msg && <p className="rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-3" data-promo-counts>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-promo-counts>
         <div className="card p-4"><div className="text-sm text-muted">Signed up for promos</div><div className="text-2xl font-black">{signups.length}</div></div>
         <div className="card p-4"><div className="text-sm text-muted">Can get the next campaign</div><div className="text-2xl font-black">{eligible.length}</div></div>
-        <div className="card p-4"><div className="text-sm text-muted">Reached {PROMOS_PER_YEAR} this year</div><div className="text-2xl font-black">{signups.filter((s) => s.status === "At yearly limit").length}</div></div>
+        <div className="card p-4"><div className="text-sm text-muted">Reached {yearCap} this year</div><div className="text-2xl font-black">{signups.filter((s) => s.status === "At yearly limit").length}</div></div>
+        <div className="card p-4" data-promo-stopped><div className="text-sm text-muted">Stopped all texts</div><div className="text-2xl font-black">{signups.filter((s) => s.status === "Stopped all texts").length}</div></div>
       </div>
 
       {owner && (

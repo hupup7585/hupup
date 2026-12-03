@@ -4904,7 +4904,8 @@ const handlers: Record<string, Handler> = {
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
       const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: l.pickup });
       if (r.ok && l.span) {
-        await db.update(orders).set({ spanDays: l.span }).where(eq(orders.id, r.orderId));
+        const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+        await db.update(orders).set(SD.spanColumns(l.span, await SD.fractionalSpanOn())).where(eq(orders.id, r.orderId));
         await refreshOrderTotals(r.orderId);
       }
       lines.push({ p: l.productId, name: l.name, qty: l.qty, d: l.date, holdId: r.ok ? r.orderId : null, state: r.ok ? "free" : "taken", pk: l.pickup, span: l.span });
@@ -5871,7 +5872,8 @@ const handlers: Record<string, Handler> = {
     // A closed day booked from the day before (Nov 20, 2026): the booking is charged as its days (1.5 or 2)
     const span = ctx.session?.data.spanDays?.[date];
     if (span?.days) {
-      await db.update(schema.orders).set({ spanDays: span.days }).where(eq(schema.orders.id, r.orderId));
+      const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+      await db.update(schema.orders).set(SD.spanColumns(span.days, await SD.fractionalSpanOn())).where(eq(schema.orders.id, r.orderId));
       const { refreshOrderTotals } = await import("@/lib/orders");
       await refreshOrderTotals(r.orderId);
     }
@@ -7627,7 +7629,7 @@ const handlers: Record<string, Handler> = {
     const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
     // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
     const { orderUntaxedCents } = await import("@/lib/orders");
-    const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
+    const untaxedOn = (await import("@/lib/tax-categories")).untaxedActive(settings as unknown as Record<string, unknown>); // Books B4, WF-34 tax categories
     const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
     const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), data.address /* B-09: the county rate when that switch is on */, untaxed[i]));
     const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;
@@ -7670,6 +7672,11 @@ const handlers: Record<string, Handler> = {
           updatedAt: new Date(),
         })
         .where(and(eq(orders.id, o.order.id), eq(orders.status, "HOLD")));
+    }
+    // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order; never stops a checkout
+    {
+      const { applyPricingOrderSpec71 } = await import("@/lib/price-pipeline");
+      for (const { o } of perDay) await applyPricingOrderSpec71(db, o.order.id).catch((e) => console.error("pricingOrderSpec71", e));
     }
     await updateSession(ctx.callSid, { outcome: "checked_out" }, ctx.session);
     // Address check with two backups (Abraham, Nov 27, 2026): a house no map service could place is priced by its town
@@ -8933,20 +8940,36 @@ const handlers: Record<string, Handler> = {
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
     const parts = ["key7_cs_hours", "delivery_charges"];
+    // WF-31 (Off to start): while the two-zone delivery fee is on, the per-item delivery charges are never spoken; the
+    // Owner's own words are read instead ({kj} {area} in dollars), or nothing while they are empty
+    const sx = settings as unknown as Record<string, unknown>;
+    const twoZone = sx.deliveryTwoZoneOnly === true || sx.deliveryTwoZoneOnly === "true";
+    const deliveryCharges = () => {
+      if (!twoZone) return playRef(vr, ctx, "delivery_charges");
+      const dollars = (v: unknown, d: number) => {
+        const c = Number(v);
+        const n = Number.isInteger(c) && c >= 0 ? c : d;
+        return n % 100 === 0 ? `${n / 100} dollars` : `${(n / 100).toFixed(2)} dollars`;
+      };
+      const words = String(sx.deliveryTwoZonePhoneWords ?? "").replace(/\{kj\}/g, dollars(sx.deliveryFeeKjCents, 1000)).replace(/\{area\}/g, dollars(sx.deliveryFeeAreaCents, 1500)).trim();
+      if (words) playText(vr, ctx, words, "delivery_charges_two_zone");
+    };
     // Deep check MN-03 (Dec 3, 2026): the Owner's choice of what key 7 says; "recording" (the starting value) is today
     const source = String((settings as Record<string, unknown>).key7HoursSource ?? "recording");
     if (source !== "recording") {
       for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
-      playRef(vr, ctx, "delivery_charges");
+      deliveryCharges();
       shortPause(vr);
       return back(vr, "menu");
     }
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
-    if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    // (WF-31: never the combined recording while the two-zone fee is on: it has the per-item delivery charges in it)
+    if (!twoZone && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
       for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);
+        else if (part === "delivery_charges") deliveryCharges();
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
     shortPause(vr);

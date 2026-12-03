@@ -36,8 +36,11 @@ export async function editRights(s: { userId: number | null; role: string }, st?
   const who = { userId: s.userId, role: s.role as "secretary" };
   return { add: await can(who, "action:editOrderAdd"), full: await can(who, "action:editOrderFull") };
 }
+/** Decided item A28 (Dec 1-2, 2026): Edit Order for the Owner and Secretary (the decision); the alternative, the Owner
+ *  only, is a switch (editOrderOwnerOnly, Off). */
+export const editOwnerOnly = (st?: Record<string, unknown> | null) => st?.editOrderOwnerOnly === true;
 export const canEditOrder = (role: string, status: string, st?: Record<string, unknown> | null, rights?: EditRights) =>
-  (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status) && (!addOnly(status) || (editDeliveredOn(st) && (!rights || rights.add || rights.full)));
+  (role === "owner" || (role === "secretary" && !editOwnerOnly(st))) && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status) && (!addOnly(status) || (editDeliveredOn(st) && (!rights || rights.add || rights.full)));
 /** Add items only on this order for this person (a Delivered or Picked-up order, without the full-edit right). */
 export const addOnlyFor = (status: string, rights?: EditRights) => addOnly(status) && !rights?.full;
 

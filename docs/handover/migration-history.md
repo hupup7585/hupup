@@ -156,4 +156,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 159 | 0159_catalog_drafts |
 | 160 | 0160_product_details |
 | 162 | 0162_order_event_details |
-| 163 | 0163_book_entry_location |
+| 170 | 0170_line_price_rule |
+| 171 | 0171_order_customer_note |
+| 173 | 0173_staff_api_keys |
+| 174 | 0174_order_archive |
+| 175 | 0175_span_days_exact |
+| 176 | 0176_product_details_public |
+| 177 | 0177_book_entry_location |

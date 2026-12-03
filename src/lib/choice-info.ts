@@ -180,6 +180,25 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
     none: { label: "No Text", note: "No text; the email and the paid page only." },
   },
+  switchStyle: {
+    pill: { label: "Two-Button Pill", note: "On | Off side by side (today)." },
+    toggle: { label: "Sliding Switch", note: "A sliding switch with On or Off written beside it." },
+  },
+  infoTextMode: {
+    each: { label: "Each Email", note: "A text right away for every info@ email (today)." },
+    digest: { label: "Digest Every 3 Hours", note: "One text every 3 hours listing the new emails (who from and the subject)." },
+    daily: { label: "Once a Day", note: "One text a day listing the new emails since the last one." },
+  },
+  guardConfirmMode: {
+    both: { label: "Code and Typed Words", note: "A code sent to your phone and the typed words (today)." },
+    code: { label: "Code Only", note: "Only the code sent to your phone; no typed words. Money switches still ask for both." },
+    typed: { label: "Typed Words Only", note: "Only the typed words; no code. Money switches still ask for both." },
+  },
+  posPickerStyle: {
+    full: { label: "Full", note: "Photo, \"Category - Item\", price and how many are owned (today)." },
+    nameOnly: { label: "Name Only", note: "The item's own name without its category; photo and price stay." },
+    list: { label: "Short List", note: "One line per item: its name, how many are available and the buttons; no photo." },
+  },
   editOrderAddedCollect: {
     link: { label: "New Payment Link", note: "The customer gets a new payment link for the added amount only (today). Owner only." },
     chargeNow: { label: "Charge Card Now", note: "No link; staff press Charge Card Now and type the card on Sola's secure page." },

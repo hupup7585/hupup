@@ -49,12 +49,16 @@ payment logic. `tests/wf-payments-api-doc.test.ts` checks that every route below
 | `/api/admin/sola/transactions` | GET | Lists Sola sales for up to 31 days. Needs the `x-admin-api-key` header to match `SOLA_BRIDGE_API_KEY`. Read only. |
 | `/api/admin/sola/void` | POST | Voids one Sola sale by its reference. Needs the same `x-admin-api-key` header. It is recorded on the order and in Books, and goes in the audit log. |
 
+| `/api/admin/export/[report]` | GET | Downloads as Excel, or CSV with `?format=csv`. The payment ones, Owner only and read only: `balances` (outstanding balances) and `payment-exceptions` (the Payment Exceptions List). While Payment Exceptions List is Off each holds only a note that it is off. |
+
 Admin's own payment actions are server actions, which check the staff role and permissions on the server:
 - Record a Payment (cash, check, Zelle, other);
 - Charge Card Now;
 - the refund question after Edit Order;
 - Refund Anytime;
 - Correct a Payment.
+
+A refund that takes the order's refunds above "Refunds Above This Amount: Owner Only" (empty = no limit; counted per order) is refused for anyone but the Owner, by card, cash or check. The order page can show the payment link as a QR code (Payment Link QR Code, Off); it opens the same `/pay/[orderId]` page as the texted link and sends nothing.
 
 Hiding a button is never the only protection.
 

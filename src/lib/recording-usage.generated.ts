@@ -6,7 +6,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/payment-methods-actions.ts",
   "lib/books.ts",
   "lib/db/schema.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/word-diff.ts"
  ],
  "addr_house": [
   "lib/ivr/flow.ts",
@@ -955,7 +956,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "main_menu": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/screen-drafts.ts"
  ],
  "menu_cart": [],
  "menu_category": [],
@@ -1309,12 +1311,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "removed": [
+  "app/admin/(app)/account/page.tsx",
+  "app/admin/(app)/config/page.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
   "lib/area-line.ts",
   "lib/choice-info.ts",
   "lib/config-registry.ts",
   "lib/ivr/flow.ts",
-  "lib/pay-breakdown.ts"
+  "lib/pay-breakdown.ts",
+  "lib/word-diff.ts"
  ],
  "resume_offer": [
   "lib/ivr/flow.ts"

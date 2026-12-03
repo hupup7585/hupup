@@ -232,7 +232,8 @@ describe("server-side guards", () => {
     const auth = readFileSync("src/lib/auth.ts", "utf8");
     expect(auth).toMatch(/if \(s\.role === "delivery"\) redirect\("\/admin\/deliveries"\)/); // Delivery never reaches booking or money pages
     // Owner-only, unless the Owner ticked that Owner-only screen for the person (roles and permissions, Dec 1, 2026)
-    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true, at\)\) === true\) \{/); // deep check A-01: buttons there also need Approve settings
+    // (decided item A3's All Settings view for the Secretary sits between them; its exact shape is in decided-admin-alternatives)
+    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n(?:  \/\/[^\n]*\n)*  if \(s\.role === "secretary" && at === "\/admin\/config" && \(await configSecretaryView\(\)\)\) \{\n    if \(!\(await isButtonPress\(\)\)\) return s;\n    redirect\(homeFor\(s\.role\)\);\n  \}\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true, at\)\) === true\) \{/); // deep check A-01: buttons there also need Approve settings
     expect(auth).toMatch(/redirect\(homeFor\(s\.role\)\)/);
   });
 });

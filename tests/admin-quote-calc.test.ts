@@ -109,7 +109,9 @@ describe("today's Admin prices, the services' tax choice, staff only, nothing sa
     const action = readFileSync("src/app/admin/(app)/quote-calc-actions.ts", "utf8");
     expect(action).not.toMatch(/\.(insert|update|delete)\(/);
     const ui = readFileSync("src/components/QuoteCalc.tsx", "utf8");
-    expect(ui.match(/\w+Action\(/g)).toEqual(["quoteCatalogAction("]);
+    // decided item A19 (Off): Email Quote is the only other call, in its own file (it writes only the Activity line)
+    expect(ui.match(/\w+Action\(/g)).toEqual(["quoteCatalogAction(", "quoteSendAction("]);
+    expect(readFileSync("src/app/admin/(app)/quote-send-actions.ts", "utf8").match(/\.(insert|update|delete)\(/g)).toEqual([".insert("]);
   });
   it("the Quote tab is next to the plain calculator for the Owner and the Secretary (not on the Delivery screen)", () => {
     const calc = readFileSync("src/components/Calculator.tsx", "utf8");

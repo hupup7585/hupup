@@ -97,3 +97,38 @@ describe("the page, the menu entry and the Calendar", () => {
     expect(s < "2025-11-01").toBe(true);
   });
 });
+
+describe("decided item A15: a date range, print and Download CSV (Off by default)", () => {
+  it("Off by default; the page offers a To date, Print and Download CSV only while it is on", async () => {
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    const { rangeOn } = await import("@/lib/bookings-by-date");
+    expect(rangeOn(SETTING_DEFAULTS as unknown as Record<string, unknown>)).toBe(false);
+    const page = readFileSync("src/app/admin/(app)/bookings-by-date/page.tsx", "utf8");
+    expect(page).toContain("const range = ranged && sp.to && sp.to !== day ? rangeDays(day, sp.to) : null;");
+    expect(page).toMatch(/\{ranged && \(\s*<label className="block">\s*<span className="label">To \(Optional\)<\/span>/);
+  });
+  it("a range is every day in turn, at most 31 days; a backwards or bad range is not a range", async () => {
+    const { rangeDays } = await import("@/lib/bookings-by-date");
+    expect(rangeDays("2026-11-01", "2026-11-03")).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
+    expect(rangeDays("2026-01-01", "2026-12-31")).toHaveLength(31);
+    expect(rangeDays("2026-11-03", "2026-11-01")).toBeNull();
+    expect(rangeDays("2026-11-03", "nope")).toBeNull();
+  });
+  it("the CSV lists each day's rentals and pickups with the date (no abandoned phone carts)", async () => {
+    const { bookingsForRange, rangeDays, rangeSheet } = await import("@/lib/bookings-by-date");
+    const sheet = rangeSheet(await bookingsForRange(rangeDays("2026-11-01", PAST)!), (id) => `#${id}`);
+    expect(sheet.header).toEqual(["Date", "Kind", "Order Number", "Customer", "Phone", "Items", "Delivery Time", "Address", "Total", "Paid", "Status"]);
+    const kinds = sheet.rows.map((r) => `${r[0]} ${r[1]} ${r[2]}`);
+    expect(kinds).toContain(`2026-11-01 Rental #${ids.earlier}`);
+    expect(kinds).toContain(`${PAST} Pickup #${ids.earlier}`);
+    expect(kinds).toContain(`${PAST} Rental #${ids.delivered}`);
+    expect(kinds.some((k) => k.endsWith(`#${ids.abandoned}`))).toBe(false);
+    expect(sheet.rows.find((r) => r[2] === `#${ids.delivered}`)!.slice(8)).toEqual(["216.25", "216.25", "PICKED_UP"]);
+  });
+  it("the download checks the page's own permission and the switch, and is logged", () => {
+    const route = readFileSync("src/app/api/admin/bookings-by-date/export/route.ts", "utf8");
+    expect(route).toContain('canAny(s, ["/admin/bookings-by-date"])');
+    expect(route).toContain("if (!rangeOn(");
+    expect(route).toContain('logExport(s.userId, "bookings-by-date")');
+  });
+});

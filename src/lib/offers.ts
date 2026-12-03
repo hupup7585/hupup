@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { OCEAN_SECOND_DAY_LIVE } from "@/lib/second-day";
 import { db } from "@/lib/db";
 import { addDays } from "@/lib/dates";
+import { extraCents, fractionalSpanOnIn, spanOf } from "@/lib/span-days";
 import { guessCategoryKind as guessKind } from "@/lib/item-types";
 import { byCategoryName, fourthSundayCents, fourthSundayInRange, oceanExtraTimes, parseTimesMap, timesForType, yChoice } from "@/lib/y-options";
 
@@ -15,12 +16,12 @@ import { byCategoryName, fourthSundayCents, fourthSundayInRange, oceanExtraTimes
  *    had different items). A Thursday to Sunday booking does not count as one of the Sundays. Delivery still has a
  *    minimum: $20 in Kiryas Joel, $30 in the nearby towns, $40 anywhere else in Orange County.
  */
-export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown; laserPackMultiDay?: unknown; mutzeOverHundredScope?: unknown };
+export type OfferSettings = { fractionalSpanOn?: boolean | string; offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown; laserPackMultiDay?: unknown; mutzeOverHundredScope?: unknown };
 const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules', 'laserPackMultiDay', 'mutzeOverHundredScope', 'fourthSundayReward', 'fourthSundayPercent', 'fourthSundayFrom', 'fourthSundayTo', 'dollarDiscountDays', 'oceanSecondDay', 'twoDayAddons', 'shabbosTimesByCategory', 'closedDayTimesByType', 'friMutzeDates')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules', 'laserPackMultiDay', 'mutzeOverHundredScope', 'fourthSundayReward', 'fourthSundayPercent', 'fourthSundayFrom', 'fourthSundayTo', 'dollarDiscountDays', 'oceanSecondDay', 'twoDayAddons', 'shabbosTimesByCategory', 'closedDayTimesByType', 'friMutzeDates', 'fractionalSpanOn')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -140,14 +141,14 @@ export async function bestOffer(exec: Exec, orderId: number, s: OfferSettings): 
 
 /** bestOffer with what was applied and left out (the combine rules). */
 export async function bestOfferChoice(exec: Exec, orderId: number, s: OfferSettings): Promise<OfferChoice> {
-  const r = await exec.execute(sql`SELECT id, customer_id, event_date::text AS event_date, pickup_date::text AS pickup_date, span_days, offer_note FROM orders WHERE id = ${orderId}`);
-  const o = r.rows[0] as { id: number; customer_id: number | null; event_date: string; pickup_date: string; span_days: number | null; offer_note: string | null } | undefined;
+  const r = await exec.execute(sql`SELECT id, customer_id, event_date::text AS event_date, pickup_date::text AS pickup_date, span_days, span_days_exact, offer_note FROM orders WHERE id = ${orderId}`);
+  const o = r.rows[0] as { id: number; customer_id: number | null; event_date: string; pickup_date: string; span_days: number | null; span_days_exact: string | null; offer_note: string | null } | undefined;
   if (!o) return { discountCents: 0, note: null, applied: [], leftOut: [] };
   const { discountForOrder } = await import("@/lib/customer-discounts");
   const { todayISO } = await import("@/lib/dates");
   return offerChoice(
     exec,
-    { id: Number(o.id), customerId: o.customer_id ? Number(o.customer_id) : null, eventDate: o.event_date, pickupDate: o.pickup_date, spanDays: Number(o.span_days ?? 0), offerNote: o.offer_note ?? null },
+    { id: Number(o.id), customerId: o.customer_id ? Number(o.customer_id) : null, eventDate: o.event_date, pickupDate: o.pickup_date, spanDays: spanOf({ spanDays: o.span_days, spanDaysExact: o.span_days_exact }, fractionalSpanOnIn(s as Record<string, unknown>)) ?? 0, offerNote: o.offer_note ?? null }, // CR-5: the exact span while fractionalSpanOn is on
     await lines(exec, orderId),
     s,
     () => discountForOrder(exec as never, Number(o.id), todayISO()),
@@ -360,7 +361,8 @@ export function closedDayExtra(ls: Line[], span: number, o: { eventDate: string;
       const own = byCategoryName(byCat, l.category) ?? (byType.size ? timesForType(byType, l.kind ?? guessKind(l.category)) : undefined);
       if (own !== undefined) times = own;
     }
-    return t + Math.round(l.qty * l.unitPriceCents * (isOcean(l) ? oceanExtraTimes(times, s) : times - 1));
+    // CR-5: while fractionalSpanOn is on, in whole hundredths (exact to the cent); off = Math.round, as today
+    return t + extraCents(l.qty * l.unitPriceCents, isOcean(l) ? oceanExtraTimes(times, s) : times - 1, fractionalSpanOnIn(s));
   }, 0);
 }
 

@@ -49,8 +49,11 @@ function hebrewMonths(days: CalendarDay[]): string {
   return names.join(" – ");
 }
 
-export default function MonthCalendar({ today, value, onPick, initialDays }: { today: string; value: string; onPick: (iso: string) => void; initialDays?: CalendarDay[] }) {
-  const firstStart = pickerStart(today, value);
+/** Decided item A17 alternatives (both Off): `monthView` shows whole months (the arrows move a month); `pastOk` lets the
+ *  Owner pick a past day (the switch in All Settings; the booking is logged). */
+export default function MonthCalendar({ today, value, onPick, initialDays, monthView = false, pastOk = false }: { today: string; value: string; onPick: (iso: string) => void; initialDays?: CalendarDay[]; monthView?: boolean; pastOk?: boolean }) {
+  const firstStart = monthView ? gridStart((value || today).slice(0, 7)) : pickerStart(today, value);
+  const weeksShown = monthView ? 6 : WEEKS_SHOWN;
   const thisWeek = weekStart(today);
   const [start, setStart] = useState(firstStart);
   const [days, setDays] = useState<CalendarDay[]>(initialDays ?? []);
@@ -59,15 +62,22 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
   function goTo(iso: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
     setFound(iso);
-    setStart(iso < today ? thisWeek : weekStart(iso));
+    setStart(monthView ? gridStart(iso.slice(0, 7)) : iso < today && !pastOk ? thisWeek : weekStart(iso));
   }
   // Never before this week: past days can't be booked
-  const move = (to: string) => setStart(to < thisWeek ? thisWeek : to);
+  const move = (to: string) => setStart(to < thisWeek && !pastOk && !monthView ? thisWeek : to);
+  // month view: the month on show (the middle of the grid) and one month back or on
+  const shownMonth = shiftMonth(start.slice(0, 7), start.slice(8) === "01" ? 0 : 1);
+  const byMonth = (n: number) => {
+    const to = gridStart(shiftMonth(shownMonth, n));
+    if (n < 0 && !pastOk && to < gridStart(today.slice(0, 7))) return;
+    setStart(to);
+  };
 
   useEffect(() => {
     if (initialDays && start === firstStart && days === initialDays) return;
     let live = true;
-    calendarFor(start, WEEKS_SHOWN * 7).then((d) => live && setDays(d));
+    calendarFor(start, weeksShown * 7).then((d) => live && setDays(d));
     return () => {
       live = false;
     };
@@ -82,15 +92,15 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
     <div className="mb-3" data-month-calendar>
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex gap-1">
-          <button type="button" className="btn-ghost !px-2" disabled={start <= thisWeek} onClick={() => move(shiftMonthWeeks(start, -1))} aria-label="Previous month" title="Previous month" data-prev-month>
+          <button type="button" className="btn-ghost !px-2" disabled={monthView ? !pastOk && gridStart(shownMonth) <= gridStart(today.slice(0, 7)) : start <= thisWeek && !pastOk} onClick={() => (monthView ? byMonth(-1) : move(shiftMonthWeeks(start, -1)))} aria-label="Previous month" title="Previous month" data-prev-month>
             <ChevronsLeft className="h-5 w-5" />
           </button>
-          <button type="button" className="btn-ghost !px-2" disabled={start <= thisWeek} onClick={() => move(shiftWeeks(start, -1))} aria-label="Previous week" title="Previous week" data-prev-week>
+          <button type="button" className="btn-ghost !px-2" disabled={start <= thisWeek && !pastOk} onClick={() => move(shiftWeeks(start, -1))} aria-label="Previous week" title="Previous week" data-prev-week>
             <ChevronLeft className="h-5 w-5" />
           </button>
         </div>
         <div className="text-center">
-          <div className="text-base font-bold text-navy" data-month-title>{monthsTitle(shown)}</div>
+          <div className="text-base font-bold text-navy" data-month-title>{monthView ? new Date(`${shownMonth}-01T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" }) : monthsTitle(shown)}</div>
           <bdi dir="rtl" lang="yi" className="block text-sm font-semibold text-muted" data-hebrew-months>
             {hebrewMonths(days)}
           </bdi>
@@ -99,7 +109,7 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
           <button type="button" className="btn-ghost !px-2" onClick={() => move(shiftWeeks(start, 1))} aria-label="Next week" title="Next week" data-next-week>
             <ChevronRight className="h-5 w-5" />
           </button>
-          <button type="button" className="btn-ghost !px-2" onClick={() => move(shiftMonthWeeks(start, 1))} aria-label="Next month" title="Next month" data-next-month>
+          <button type="button" className="btn-ghost !px-2" onClick={() => (monthView ? byMonth(1) : move(shiftMonthWeeks(start, 1)))} aria-label="Next month" title="Next month" data-next-month>
             <ChevronsRight className="h-5 w-5" />
           </button>
         </div>
@@ -136,7 +146,7 @@ export default function MonthCalendar({ today, value, onPick, initialDays }: { t
               const past = d.date < today;
               const isToday = d.date === today;
               // Mutze Shabbes by staff (Nov 26, 2026): a Saturday can be booked for Saturday night
-              const off = (d.closed && !d.mutze) || past;
+              const off = (d.closed && !d.mutze) || (past && !pastOk);
               // Closed days get their own color and a "Closed" tag; past days stay grey
               const chosen = d.date === value;
               // Abraham, Nov 26, 2026: a Saturday that staff can book looks like a normal day (Mutze Shabbes shows only

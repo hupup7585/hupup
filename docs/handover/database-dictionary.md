@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 114 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 115 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1023,6 +1023,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | product_id | integer | yes |  | products.id |
 | qty | integer | yes |  |  |
 | unit_price_cents | integer | yes |  |  |
+| price_rule | jsonb |  |  |  |
 
 ## order_refunds
 
@@ -1132,6 +1133,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | delivery_helper_id | integer |  |  | admin_users.id |
 | pickup_helper_id | integer |  |  | admin_users.id |
 | event_details | jsonb | yes | '{}' |  |
+| customer_note | text |  |  |  |
+| archived_at | timestamp with time zone |  |  |  |
+| archived_by | text |  |  |  |
+| span_days_exact | numeric |  |  |  |
 
 ## paid_services
 
@@ -1247,6 +1252,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stock_group | text |  |  |  |
 | dimensions | text | yes | '' |  |
 | details | jsonb | yes | '{}' |  |
+| details_public | jsonb | yes | '[]' |  |
 
 ## promo_picture_chunks
 
@@ -1506,6 +1512,23 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | order_id | integer |  |  |  |
 | customer_id | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+
+## staff_api_keys
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('staff_api_keys_id_seq') |  |
+| user_id | integer | yes |  |  |
+| label | text | yes |  |  |
+| kind | text | yes | 'delivery' |  |
+| scopes | jsonb | yes | '[]' |  |
+| key_prefix | text | yes |  |  |
+| key_hash | text | yes |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| last_used_at | timestamp with time zone |  |  |  |
+| revoked_at | timestamp with time zone |  |  |  |
+| revoked_by | integer |  |  |  |
 
 ## staff_rates
 

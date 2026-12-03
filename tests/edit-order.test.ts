@@ -138,6 +138,10 @@ describe("Edit Order", () => {
     expect(canEditOrder("owner", "CONFIRMED")).toBe(true);
     expect(canEditOrder("secretary", "PENDING_PAYMENT")).toBe(true);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
+    // decided item A28: Owner Only (Off by default) leaves the Owner alone with Edit Order
+    expect(canEditOrder("secretary", "CONFIRMED", { editOrderOwnerOnly: false })).toBe(true);
+    expect(canEditOrder("secretary", "CONFIRMED", { editOrderOwnerOnly: true })).toBe(false);
+    expect(canEditOrder("owner", "CONFIRMED", { editOrderOwnerOnly: true })).toBe(true);
     expect(canEditOrder("owner", "CANCELLED")).toBe(false);
     expect(canEditOrder("owner", "HOLD")).toBe(false); // a phone cart still being built (deep audit, Dec 1)
     for (const s of ["DELIVERED", "PICKED_UP"]) expect(canEditOrder("owner", s)).toBe(true);

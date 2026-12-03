@@ -23,7 +23,7 @@ const live = async (k: string) => ((await getSettings()) as Record<string, unkno
 
 describe("the registry: an explicit entry for every setting", () => {
   it("every setting (never a secret) has an explicit entry, label, group and mode; nothing is guessed", () => {
-    const keys = Object.keys(SETTING_DEFAULTS).filter((k) => !/(apikey|api_key|secret|token|password|pin$|webhook)/i.test(k));
+    const keys = Object.keys(SETTING_DEFAULTS).filter((k) => !/(apikey|api_key|secret(?!ary)|token|password|pin$|webhook)/i.test(k));
     expect(configDefs().map((d) => d.key).sort()).toEqual(keys.sort());
     for (const k of keys) expect(specFor(k), k).not.toBeNull();
     for (const d of configDefs()) {

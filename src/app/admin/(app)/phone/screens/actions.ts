@@ -255,3 +255,15 @@ export async function setScreenTimingAction(fd: FormData) {
   revalidatePath(`/admin/phone/screens/${encodeURIComponent(screen)}`);
   back(screen, `ok=${encodeURIComponent(ids.length > 1 ? `Saved on ${ids.length} screens. Undo it on All Settings (Phone screen timing).` : "Saved. Undo it on All Settings (Phone screen timing).")}`);
 }
+
+/**
+ * New plan F4 (b) (Dec 3, 2026): load the Rental Specification's main menu keys into the DRAFT (one click). Callers
+ * keep the live menu; publishing is refused until the main menu words are changed and approved (screen-drafts.ts).
+ */
+export async function loadDocMenuDraftAction() {
+  const o = await requireOwner("/admin/phone/screens");
+  const { withDocMenu } = await import("@/lib/ivr/doc-menu-preset");
+  const r = await edit("menu", o.userId, "phone.screen_doc_menu_loaded", (d) => withDocMenu(d));
+  if (r.error) return redirect(`/admin/phone/screens?err=${encodeURIComponent(r.error)}`);
+  redirect(`/admin/phone/screens?ok=${encodeURIComponent("The Rental Specification menu keys are in the draft. Callers still hear the live menu. Change and approve the main menu words before publishing, or discard the draft.")}`);
+}

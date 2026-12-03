@@ -32,6 +32,23 @@ beforeAll(async () => {
   await call("incoming");
 });
 
+describe("WF-31: key 7 with the two-zone delivery fee (Off to start)", () => {
+  it("On: never the per-item charges; the Owner's own words with the prices in dollars, or nothing while empty", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    h.overrides = {};
+    await saveSetting("deliveryTwoZoneOnly" as never, true as never);
+    try {
+      expect(said(await call("hours"))).toEqual([KEY7]); // no words written yet: no delivery charges at all
+      await saveSetting("deliveryTwoZonePhoneWords" as never, "Delivery is {kj} in Kiryas Joel and {area} in the nearby towns." as never);
+      expect(said(await call("hours"))).toEqual([KEY7, "Delivery is 10 dollars in Kiryas Joel and 15 dollars in the nearby towns."]);
+    } finally {
+      await saveSetting("deliveryTwoZoneOnly" as never, false as never);
+      await saveSetting("deliveryTwoZonePhoneWords" as never, "" as never);
+    }
+    expect(said(await call("hours"))).toEqual([KEY7, PROMPTS.delivery_charges.text]); // Off: as today
+  });
+});
+
 describe("1. main menu key 7: customer service hours with Friday", () => {
   it("its own Admin slot with the exact text (editable like every slot)", () => {
     expect(PROMPTS.key7_cs_hours.text).toBe(KEY7);

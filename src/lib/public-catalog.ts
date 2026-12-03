@@ -9,7 +9,7 @@ import { schema } from "@/lib/db";
 export const PUBLIC_ITEM_KEYS = ["id", "categoryId", "name", "description", "dimensions", "priceCents", "imageUrl", "sortOrder"] as const;
 export const PUBLIC_CATEGORY_KEYS = ["id", "name", "description", "emoji", "imageUrl", "sortOrder"] as const;
 /** Never public (WF p4: replacement cost, purchase cost, internal notes, supplier data, stock-unit IDs, bookings). */
-export const PRIVATE_ITEM_KEYS = ["quantity", "stockGroup", "trashedAt", "spokenDescription", "sizeOrder", "active", "createdAt"] as const;
+export const PRIVATE_ITEM_KEYS = ["quantity", "stockGroup", "trashedAt", "spokenDescription", "sizeOrder", "active", "createdAt", "details", "detailsPublic"] as const;
 
 export const publicItemColumns = {
   id: schema.products.id,

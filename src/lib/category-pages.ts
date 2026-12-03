@@ -68,3 +68,14 @@ export async function categoryPaths(s: Record<string, unknown>): Promise<string[
     return [];
   }
 }
+
+/**
+ * Where a category link on a town page goes (website audit, Dec 3, 2026): its own page while category pages are on,
+ * else its spot in Our Rentals on the home page while that section shows, else nowhere (the link is left out, so it
+ * never goes to a section that is hidden). Today: Our Rentals shows, so the links stay as they were (/#slug).
+ */
+export function categoryHref(cat: { id: number; slug: string }, pages: readonly { id: number; slug: string }[] | null, rentalsOn: boolean): string | null {
+  const own = pages?.find((p) => p.id === cat.id);
+  if (own) return `/categories/${own.slug}`;
+  return rentalsOn ? `/#${cat.slug}` : null;
+}

@@ -7,18 +7,24 @@ import { TZ } from "@/lib/dates";
 import { liveCallers } from "@/lib/caller-popup";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { OrderStatus } from "@/lib/db/schema";
+import { clickToCallOn } from "@/lib/click-to-call";
+import ClickToCallForm from "./ClickToCallForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Calls on the Line · Hup Up Attractions", robots: { index: false } };
 
 /** New plan C2 (Rental spec 10.2, checklist #1): the caller pop-up. Admin "callerPopup" (off by default). */
 export default async function LiveCallsPage() {
-  await requireStaff(["owner", "secretary"]);
-  const on = ((await getSettings()) as { callerPopup?: unknown }).callerPopup === true;
+  const me = await requireStaff(["owner", "secretary"]);
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const on = st.callerPopup === true;
+  // New plan F8: the Owner's click-to-call (Settings "Click-to-Call", Off; costs money per call)
+  const callForm = me.role === "owner" && clickToCallOn(st) ? <ClickToCallForm staffPhone={me.phone ? formatPhone(me.phone) : ""} /> : null;
   if (!on) {
     return (
       <div className="w-full max-w-2xl">
         <h1 className="mb-2 text-2xl font-black sm:text-3xl">Calls on the Line</h1>
+        {callForm}
         <p className="text-muted">This page is off. The Owner can turn it on in Settings, &ldquo;Calls on the Line (Caller Pop-Up)&rdquo;.</p>
       </div>
     );
@@ -30,6 +36,7 @@ export default async function LiveCallsPage() {
       <h1 className="mb-2 text-2xl font-black sm:text-3xl">Calls on the Line</h1>
       <p className="mb-4 text-muted">The hotline calls happening now, with the customer saved under the caller&rsquo;s number. Press Check Again to see the latest (the page does not check by itself, to keep the database asleep when no one is using it). A matching number does not prove who is calling: confirm the caller&rsquo;s identity before giving any order or address details.</p>
       <p className="mb-4"><Link href="/admin/phone/live" className="btn-ghost !py-1" data-live-again>Check Again</Link></p>
+      {callForm}
       {calls.length === 0 ? (
         <p className="card p-4 text-sm text-muted" data-live-none>No calls on the line right now.</p>
       ) : (

@@ -578,7 +578,7 @@ Books Options); Abraham changes it with one click. Each has its own test.
 | Q13 Tax ID numbers | e4799d95 | Tax ID Numbers: With the accountant (today) / Kept here, encrypted, Owner only, each view logged | books-q13-tax-ids |
 | Q14 Old files | 4e502e1b | Remove Old Files After Review: Kept for good (today) / Owner removes one at a time, typing REMOVE (record kept) | books-q14-remove-after-review |
 | Y3 Pay reports | 3eb03332 | Pay Report: None (today) / Pay by Person, Owner only (never pays anyone) | books-y3-pay-report |
-| Q18 Locations | 6a909aca | Locations: empty = one location (today) / a list: entries get a location, Reports By Location (migration 0163, empty column) | books-q18-locations |
+| Q18 Locations | 6a909aca | Locations: empty = one location (today) / a list: entries get a location, Reports By Location (migration 0177, empty column) | books-q18-locations |
 | D1 Accounting sync | 780155ea | Accounting Sync: Downloaded files (today) / Preview for QuickBooks Online / Preview for Xero. Preview only | books-d1-sync-preview |
 | Q5 Bank feed | f1889352 | Bank Feed: Statement files (today) / Also Plaid transactions files. No Plaid connection | books-q5-plaid-file |
 
