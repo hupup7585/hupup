@@ -15,7 +15,7 @@ import { getSettings } from "@/lib/settings";
 export const ALERTS_KEY = "ownerAlertRoutes";
 export const INFO_TEXT_PHONE_DEFAULT = "+18457777585";
 
-export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean };
+export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean; /** new alert: off until the Owner turns it on */ offByDefault?: boolean };
 export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "missed_call", label: "Missed call", today: "Email (and text once texting is on) to the Voicemail box's alert addresses", ownSwitch: { page: "/admin/voicemail", label: "Voicemail page (Missed-call alerts and the box's alert addresses)" } },
   { id: "card_failed", label: "Card payment failed (second-to-last and last try)", today: "Email to the Owner", money: "it is about a customer's payment" },
@@ -31,6 +31,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
+  // O-09 (deep check, Dec 2, 2026): CANCEL is a carrier opt-out word; a customer with a booking may mean the booking
+  { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", offByDefault: true },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
 
@@ -83,7 +85,7 @@ export async function loadAlerts(): Promise<AlertState> {
 
 export function routeOf(state: AlertState, id: string): AlertRoute {
   const def = OWNER_ALERT_LIST.find((a) => a.id === id);
-  const r = state.routes[id] ?? DEFAULT_ROUTE;
+  const r = state.routes[id] ?? (def?.offByDefault ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE);
   // a broken or edited value can never switch a money alert off or take the Owner's email away
   return def?.money ? { on: true, via: r.via === "text" ? "both" : r.via, staff: r.staff } : r;
 }
@@ -99,7 +101,7 @@ export async function infoTextPhone(): Promise<string> {
  */
 export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
-  let route: AlertRoute = DEFAULT_ROUTE;
+  let route: AlertRoute = OWNER_ALERT_LIST.find((a) => a.id === id)?.offByDefault ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE;
   try {
     route = routeOf(await loadAlerts(), id);
   } catch {

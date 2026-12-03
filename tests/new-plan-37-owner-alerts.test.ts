@@ -43,12 +43,16 @@ describe("with nothing changed (R5)", () => {
   it("the setting is empty and every alert is one email to the Owner", async () => {
     expect(SETTING_DEFAULTS.ownerAlertRoutes).toBe("");
     expect(await loadAlerts()).toEqual(EMPTY_ALERTS);
-    for (const a of OWNER_ALERT_LIST.filter((x) => !x.ownSwitch && !x.textOnly)) {
+    for (const a of OWNER_ALERT_LIST.filter((x) => !x.ownSwitch && !x.textOnly && !x.offByDefault)) {
       h.emails = [];
       expect((await ownerAlertEmail(a.id, "owner@example.com", "s", "b")).sent).toBe(true);
       expect(h.emails).toEqual(["owner@example.com"]);
     }
     expect(h.texts).toEqual([]);
+    // O-09: a new alert that starts off sends nothing until the Owner turns it on
+    h.emails = [];
+    expect((await ownerAlertEmail("cancel_text", "owner@example.com", "s", "b")).sent).toBe(false);
+    expect(h.emails).toEqual([]);
   });
   it("info@ texts still go to (845) 777-7585", async () => {
     expect(INFO_TEXT_PHONE_DEFAULT).toBe("+18457777585");

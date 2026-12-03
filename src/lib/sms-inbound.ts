@@ -241,6 +241,9 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     } catch (e) {
       console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
     }
+  // O-09: CANCEL from a number with an upcoming booking: the Owner's alert (off by default); the opt-out stays as it is
+  if (keyword === "stop" && !resume && customer)
+    await import("@/lib/cancel-text-alert").then((m) => m.cancelTextAlert(from, text, customer.id)).catch((e) => console.error("[cancel alert] failed:", (e as Error).message));
   // Immediately after the opt-out is saved: no promotion that was queued, held or scheduled may still go out.
   if (effects.cancelAll) await cancelQueuedMessages(from);
   else if (effects.cancelPromos) await cancelQueuedPromotions(from);
