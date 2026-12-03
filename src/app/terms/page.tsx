@@ -7,8 +7,12 @@ import { BUSINESS_NAME_NB } from "@/lib/site-copy";
 
 /** Title and description from Admin (website Phase W3, search listing), starting as today's; the rest as before. */
 export async function generateMetadata() {
+  // audit Dec 2, 2026: while Terms are off on this site the page is a 404, so it tells Google noindex only (not the
+  // site's index, follow as well)
+  const live = await (await import("@/lib/legal-pages")).termsLiveNow();
   return seoMetadata("terms", {
     alternates: { canonical: "/terms" },
+    ...(live ? {} : { robots: { index: false, follow: true } }),
   });
 }
 export const revalidate = 3600;

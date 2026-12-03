@@ -36,3 +36,17 @@ describe("the share picture", () => {
     expect(renderToStaticMarkup(h.og as never).toLowerCase()).toContain("#a0d4ff");
   });
 });
+
+describe("/terms while the Terms are off", () => {
+  it("says noindex only; with the switch on, it follows the site", async () => {
+    const prev = { v: process.env.VERCEL_ENV };
+    process.env.VERCEL_ENV = "production";
+    const { termsLiveNow } = await import("@/lib/legal-pages");
+    const { generateMetadata } = await import("@/app/terms/page");
+    if (!(await termsLiveNow())) expect((await generateMetadata()).robots).toEqual({ index: false, follow: true });
+    await saveSetting("termsLiveOn" as never, true as never);
+    expect(await termsLiveNow()).toBe(true);
+    expect((await generateMetadata()).robots).toBeUndefined();
+    process.env.VERCEL_ENV = prev.v;
+  });
+});
