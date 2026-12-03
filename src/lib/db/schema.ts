@@ -159,11 +159,11 @@ export const orders = pgTable(
     eventDetails: jsonb("event_details").$type<Record<string, string>>().notNull().default({}),
     /** Payments A74 (migration 0190): the customer's purchase order number (staff; poNumberOn) */
     poNumber: text("po_number"),
-    /** Payments A61 (migration 0191): this order's own deposit in cents, set by the Owner (depositPerOrderOn) */
+    /** Payments A61 (migration 0193): this order's own deposit in cents, set by the Owner (depositPerOrderOn) */
     depositOverrideCents: integer("deposit_override_cents"),
-    /** Payments A65 (migration 0191): this order's own payment policy (paymentPolicyPerOrderOn), else the customer's */
+    /** Payments A65 (migration 0193): this order's own payment policy (paymentPolicyPerOrderOn), else the customer's */
     paymentPolicyId: text("payment_policy_id"),
-    /** Payments A85 (migration 0191): cash left off this order's pay page (cashPerOrderOn) */
+    /** Payments A85 (migration 0193): cash left off this order's pay page (cashPerOrderOn) */
     cashHidden: boolean("cash_hidden").notNull().default(false),
     /** CR-A-315 (migration 0171): a note the customer may see (pay page), apart from the staff-only notes; customerNoteOn */
     customerNote: text("customer_note"),
