@@ -10,7 +10,7 @@ export type OrderNumberResult = { ok: boolean; message: string; needsConfirm?: b
 
 /** Item 45 (new plan, Abraham, Dec 2, 2026): the next order number (only up) and the prefix. Owner only, logged. */
 export async function saveOrderNumberAction(v: { next: string; prefix: string; confirmed?: boolean }): Promise<OrderNumberResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/order-number");
   const raw = String(v.next ?? "").trim();
   if (!/^\d{1,8}$/.test(raw)) return { ok: false, message: "The next order number is a whole number." };
   const r = await setNextOrderNumber(db as never, Number(raw), Boolean(v.confirmed));
@@ -33,7 +33,7 @@ export async function saveOrderNumberAction(v: { next: string; prefix: string; c
 
 /** Undo the last change (R6): only the prefix can be undone; the order number never goes back. */
 export async function undoOrderNumberAction(): Promise<OrderNumberResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/order-number");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["orderNumberPrefix"] as never, me.userId ?? null, "Settings: Order number");
   revalidatePath("/admin/owner-settings/order-number");

@@ -6,6 +6,10 @@ import { pageDescription, sitePages } from "@/lib/site-pages";
 import { titleCase } from "@/lib/title-case";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
+import { faqJsonLd, type PageBlock } from "@/lib/site-page-blocks";
+import { jsonLdHtml } from "@/lib/json-ld";
+import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
+import { formatMoney } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -26,18 +30,76 @@ export default async function OwnerPage({ params }: { params: Promise<{ slug: st
   const p = await findPage((await params).slug);
   if (!p) notFound();
   const c = await getSiteContent();
+  const faq = faqJsonLd(p.blocks);
+  const prices = (await getSettings())["sitePageItemPricesOn" as never] === (true as never); // W-06: Off = no prices, as on the site today
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-owner-page={p.slug}>
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-owner-page={p.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(p.title)}</h1>
         <div className="mt-8 space-y-5 text-lg leading-relaxed">
-          {p.paragraphs.map((t, i) => (
-            <p key={i}>{t}</p>
-          ))}
+          {/* Deep check W-06: blocks (plain paragraphs show as before) */}
+          {await Promise.all(p.blocks.map((b, i) => block(b, i, c.phoneE164, prices)))}
         </div>
+        {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(faq) }} />}
       </main>
       <SiteFooter c={c} />
     </div>
   );
+}
+
+/** Catalog items of one category (deep check W-06 "Items" block): active, not in Garbage; photo, name and price. */
+async function categoryItems(name: string) {
+  try {
+    const { db, schema } = await import("@/lib/db");
+    const { and, asc, eq, isNull, sql } = await import("drizzle-orm");
+    const [cat] = await db.select().from(schema.categories).where(and(sql`lower(${schema.categories.name}) = ${name.toLowerCase()}`, eq(schema.categories.active, true))).limit(1);
+    if (!cat) return [];
+    return db.select().from(schema.products).where(and(eq(schema.products.categoryId, cat.id), eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.name));
+  } catch {
+    return [];
+  }
+}
+
+async function block(b: PageBlock, i: number, phoneE164: string, prices: boolean) {
+  const btn = "inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90";
+  switch (b.kind) {
+    case "h2":
+      return <h2 key={i} className="pt-4 text-2xl font-extrabold">{titleCase(b.text)}</h2>;
+    case "list":
+      return <ul key={i} className="list-disc space-y-1 pl-6">{b.items.map((t, j) => <li key={j}>{t}</li>)}</ul>;
+    case "button": {
+      const href = /^call$/i.test(b.target) ? `tel:${phoneE164}` : /^text$/i.test(b.target) ? `sms:${TEXTING_NUMBER_E164}` : b.target;
+      const ext = href.startsWith("https://");
+      return <p key={i}><a href={href} className={btn} data-page-button {...(ext ? { rel: "noopener", target: "_blank" } : {})}>{titleCase(b.label)}</a></p>;
+    }
+    case "picture":
+      // eslint-disable-next-line @next/next/no-img-element
+      return <img key={i} src={b.src} alt={b.alt} loading="lazy" decoding="async" className="w-full rounded-2xl" data-page-picture />;
+    case "faq":
+      return (
+        <div key={i} data-page-faq>
+          <h3 className="text-xl font-bold">{b.q}</h3>
+          <p className="mt-1">{b.a}</p>
+        </div>
+      );
+    case "items": {
+      const items = await categoryItems(b.category);
+      if (!items.length) return null;
+      return (
+        <ul key={i} className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-page-items>
+          {items.map((x) => (
+            <li key={x.id} className="rounded-2xl border border-hu-deep/10 bg-white p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {x.imageUrl && <img src={x.imageUrl} alt={x.name} loading="lazy" decoding="async" className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
+              <h3 className="text-lg font-bold">{titleCase(x.name)}</h3>
+              {prices && <p className="font-semibold" data-item-price>{formatMoney(x.priceCents)}</p>}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    default:
+      return <p key={i}>{b.text}</p>;
+  }
 }

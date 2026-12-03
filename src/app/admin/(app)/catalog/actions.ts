@@ -29,13 +29,13 @@ function done(msg: string, isError = false): never {
 /** Deep check Dec 2 item 21: words the phone speaks are checked for contractions (tick = an approved exception). */
 async function spokenWordsCheck(fd: FormData, texts: string[], entityType: string, id: number) {
   const { contractionGate } = await import("@/lib/no-contractions");
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const refused = await contractionGate(texts, { exception: fd.get("allowContraction") === "on", userId: owner.userId ?? null, entityType, entityId: String(id || "new") });
   if (refused) done(refused, true);
 }
 
 export async function saveCategoryAction(fd: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   if (!name) done("Category name is required", true);
@@ -48,6 +48,15 @@ export async function saveCategoryAction(fd: FormData) {
       .from(schema.categories)
       .where(id ? and(eq(schema.categories.ivrDigit, ivrDigit), ne(schema.categories.id, id)) : eq(schema.categories.ivrDigit, ivrDigit));
     if (clash.length) done(`Phone key ${ivrDigit} is already used by "${clash[0].name}"`, true);
+  }
+  // deep check A-13 (Dec 3, 2026): a name that changes which price rules the category gets needs a tick first
+  {
+    const { categoryRuleKind, RULE_KIND_LABEL } = await import("@/lib/orders");
+    const [was] = id ? await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, id)).limit(1) : [];
+    const before = was ? categoryRuleKind(was.name) : "other";
+    const after = categoryRuleKind(name);
+    if (before !== after && fd.get("ruleKindOk") !== "on")
+      done(`Not saved. With this name the category gets ${RULE_KIND_LABEL[after]} instead of ${RULE_KIND_LABEL[before]}, because prices and the phone find them by the words "laser" and "paddle" in the name. To save it anyway, tick the box under the name and save again.`, true);
   }
   const values = {
     name,
@@ -77,7 +86,7 @@ export async function saveCategoryAction(fd: FormData) {
 }
 
 export async function saveProductAction(fd: FormData) {
-  await requireOwner();
+  const me = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   const priceCents = parseMoneyToCents(s(fd, "price"));
@@ -107,6 +116,11 @@ export async function saveProductAction(fd: FormData) {
   };
   await spokenWordsCheck(fd, [name, values.spokenDescription], "product", id);
   const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  // deep check A-01 (Dec 3, 2026): a new item or a changed price needs the Change Prices tick (Staff > Roles)
+  if (!was || was.priceCents !== priceCents) {
+    const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices");
+    if (noPrices) done(noPrices, true);
+  }
   // S22 (Nov 29, 2026): the jumping balloons phone menu finds each balloon by its name (each key has its own
   // recordings). Renaming a balloon that is on the phone menu takes it off the menu, so it needs a tick first.
   {
@@ -126,7 +140,7 @@ export async function saveProductAction(fd: FormData) {
   // the "Units owned" box (a page opened before a unit was marked Damaged would make it bookable again)
   if (id) await (await import("@/lib/units")).syncQuantity(id);
   if (was && "stockGroup" in values && (was.stockGroup ?? null) !== (values.stockGroup ?? null))
-    await db.insert(schema.auditLog).values({ userId: (await requireOwner()).userId ?? null, action: "catalog.stock_group_changed", entityType: "product", entityId: String(id), before: { stockGroup: was.stockGroup }, after: { stockGroup: values.stockGroup ?? null } });
+    await db.insert(schema.auditLog).values({ userId: (await requireOwner("/admin/catalog")).userId ?? null, action: "catalog.stock_group_changed", entityType: "product", entityId: String(id), before: { stockGroup: was.stockGroup }, after: { stockGroup: values.stockGroup ?? null } });
   // A price spoken inside recordings (ocean balls, Nov 27, 2026): changed = those recordings are flagged
   if (was && was.priceCents !== values.priceCents) {
     const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, values.categoryId));
@@ -140,7 +154,7 @@ export async function saveProductAction(fd: FormData) {
  * shrinks big phone photos first), kept in Cloudflare R2 and shown on the website through /api/catalog-photo/.
  */
 export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: boolean; message: string }> {
-  await requireOwner();
+  await requireOwner("/admin/catalog");
   const k = String(fd.get("kind"));
   const kind = k === "category" ? "categories" : k === "text" ? "text" : "products";
   const id = Number(fd.get("id"));
@@ -177,12 +191,17 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
   else await db.update(schema.products).set({ imageUrl }).where(eq(schema.products.id, id));
   revalidatePath("/admin", "layout");
   revalidatePath("/");
+  // Deep check W-16 (Dec 2, 2026): a big photo slows the website on phones; saved, with a warning to use a smaller one
+  if (data.length > PHOTO_WARN_BYTES) return { ok: true, message: `Photo saved. It is ${(data.length / 1_048_576).toFixed(1)} MB, over 1 MB, so it may load slowly on phones. A smaller photo (under 1 MB) loads faster.` };
   return { ok: true, message: "Photo saved." };
 }
 
+/** Deep check W-16: photos over this size are saved with a warning (1 MB). */
+const PHOTO_WARN_BYTES = 1_048_576;
+
 /** Owner only: put an item in Garbage (off the catalog list, website and phone menu) or restore it. Audited. */
 export async function trashProductAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id"));
   const restore = fd.get("restore") === "1";
   if (!isDbId(id)) done("Item not found", true); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
@@ -198,7 +217,7 @@ export async function trashProductAction(fd: FormData) {
  * a maze and without one (dollars; blank = as before). Owner only; one wrong price saves nothing; logged in Activity.
  */
 export async function saveLaserAddonsAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const { getSettings, saveSetting } = await import("@/lib/settings");
   const { pageSaveTag } = await import("@/lib/page-undo");
   const { parseAddonRules } = await import("@/lib/laser-addon-rules");
@@ -231,7 +250,7 @@ export async function saveLaserAddonsAction(fd: FormData) {
 
 /** Item 52: undo the last change to the laser tag add-on settings (rule R6). */
 export async function undoLaserAddonsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {

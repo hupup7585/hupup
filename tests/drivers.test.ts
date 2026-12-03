@@ -13,7 +13,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/notify", () => ({ sendOrderText: async () => ({ texted: true, emailed: false, message: "" }), sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
 
 import { readFileSync } from "node:fs";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { todayISO } from "@/lib/dates";
 import { db, schema } from "@/lib/db";
 import { assignDriver, isMyStop, overlapsFor } from "@/lib/drivers";
@@ -21,7 +21,7 @@ import { markDoneAction } from "@/app/admin/deliveries/actions";
 
 let moshe: number, dovid: number, secretary: number;
 beforeEach(async () => {
-  await db.delete(schema.auditLog);
+  await db.execute(sql`TRUNCATE audit_log`); // Books deep check B-19: the activity log refuses DELETE; this test DB is emptied instead
   if (!moshe) {
     const rows = await db
       .insert(schema.adminUsers)

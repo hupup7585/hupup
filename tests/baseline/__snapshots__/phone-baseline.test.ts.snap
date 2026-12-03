@@ -326,6 +326,8 @@ exports[`baseline: every phone step as it plays today > pay-consent 1`] = `"<?xm
 
 exports[`baseline: every phone step as it plays today > pay-consent-answer 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/paylink</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > pay-digits 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
+
 exports[`baseline: every phone step as it plays today > pay-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > pay-keypad 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
@@ -631,6 +633,7 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "pay-confirm-how-choice",
   "pay-consent",
   "pay-consent-answer",
+  "pay-digits",
   "pay-done",
   "pay-keypad",
   "pay-leg",

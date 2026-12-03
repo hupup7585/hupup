@@ -4,9 +4,10 @@
  * said "Hola moed"), so nothing changes (R5). Dates ("Sunday, November twenty-second"), Saturday said "Shabbes" and
  * "1 dollar" are recordings and stay as they are. The phone reads this list once Claude connects it
  * (PRONUNCIATION_CONNECTED; today the phone uses spokenSpelling in src/lib/ivr/flow.ts with the same two words).
+ * Deep check A-25 (Dec 3, 2026): connected. Each call reads the list; with nothing saved it is today's two words.
  */
 export type Pronunciation = { written: string; spoken: string; on: boolean };
-export const PRONUNCIATION_CONNECTED = false;
+export const PRONUNCIATION_CONNECTED = true;
 export const DEFAULT_PRONUNCIATIONS: Pronunciation[] = [
   { written: "Chanukah", spoken: "Hanukkah", on: true },
   { written: "Chol Hamoed", spoken: "Hola moed", on: true },
@@ -56,4 +57,12 @@ export function applyPronunciation(text: string, list: Pronunciation[]): string 
   const say = new Map(on.map((p) => [p.written.toLowerCase(), p.spoken]));
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${on.map((p) => esc(p.written)).join("|")})(?![\\p{L}\\p{N}])`, "giu");
   return text.replace(re, (m) => say.get(m.toLowerCase()) ?? m);
+}
+
+/** Deep check A-25: the voice's spelling of a line: every word on the list that is on, as the voice says it (exact
+ *  case, every time it appears, in list order), the same way the phone did with its two fixed words. */
+export function applyPronunciations(text: string, list: Pronunciation[]): string {
+  let out = text;
+  for (const p of list) if (p.on && p.written) out = out.split(p.written).join(p.spoken);
+  return out;
 }

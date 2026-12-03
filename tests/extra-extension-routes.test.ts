@@ -53,6 +53,6 @@ describe("added extensions: which phones they ring", () => {
     expect(flow.split('async "ext-pick-choice"')[1].split("\n  },\n")[0]).toContain('back(vr, "ext"');
     const fns = readFileSync("src/app/admin/(app)/phone/settings/extension-actions.ts", "utf8").split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
 });

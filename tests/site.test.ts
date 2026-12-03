@@ -179,7 +179,7 @@ describe("Jumping Balloons and no slashes", () => {
     expect(all.match(/bounce house/gi) ?? []).toEqual([]); // never in visible copy
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(readFileSync("src/lib/site-seo.ts", "utf8")).toContain("Jumping Balloons (bounce houses)"); // meta description (website W3)
-    expect(page).toContain("Jumping Balloon (bounce house)");
+    expect(readFileSync("src/lib/site-schema.ts", "utf8")).toContain("Jumping Balloon (bounce house)"); // structured data description (deep check W-05: Admin default)
   });
   it("starter category data uses the new name and description", async () => {
     const sql = readFileSync("drizzle/0003_rename_jumping_balloons.sql", "utf8");
@@ -423,7 +423,9 @@ describe("Service Area in the hero card style (Abraham, live on the home page)",
     expect(readFileSync("src/app/admin/mockups/service-area/page.tsx", "utf8")).toContain("<ServiceAreaC");
     const c = readFileSync("src/components/site/ServiceAreaC.tsx", "utf8");
     // Even border on every side, plus the hero card's solid navy offset shadow (no soft or blurred shadow)
-    expect(c).toContain('const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8"');
+    // WB-38: today's style (C) is the default; Admin can pick A or B (site-logo-look.ts)
+    expect(c).toContain('const CARD_C = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8"');
+    expect(c).toContain('const CARD = style === "today" ? CARD_C : AREA_CARD_CLASS[style];');
     expect(readFileSync("src/app/page.tsx", "utf8")).toContain("shadow-[8px_8px_0_#123D73]"); // same shadow as the hero card
     expect(c.match(/shadow-\[[^\]]*\]/g)).toEqual(["shadow-[8px_8px_0_#123D73]"]);
     expect(c).toContain("grid auto-rows-fr grid-cols-2 gap-3");

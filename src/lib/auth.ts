@@ -51,7 +51,14 @@ export async function staffForPhone(rawPhone: string): Promise<StaffUser | null>
   if (!phone) return null;
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.phone, phone)).limit(1);
   if (u) return u.active ? { userId: u.id, role: u.role, name: u.name, phone } : null;
-  if (toE164(config.adminPhone()) === phone) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone };
+  if (toE164(config.adminPhone()) === phone) {
+    // deep check A-05 (Dec 3, 2026): the phone saved in Vercel only starts the very first Owner account. Once an active
+    // Owner account exists (for example after the Owner changed his phone in Staff), the old number is refused like
+    // any unknown number, so it can never make a second Owner.
+    const [owner] = await db.select({ id: adminUsers.id }).from(adminUsers).where(and(eq(adminUsers.role, "owner"), eq(adminUsers.active, true))).limit(1);
+    if (!owner) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone };
+    await audit("login.admin_phone_refused", null, { reason: "owner_account_exists" }).catch(() => undefined);
+  }
   return null;
 }
 
@@ -328,8 +335,10 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   // Owner allows it for this role (Admin settings); otherwise the normal 12 hours
   const { getSettings } = await import("@/lib/settings");
   const st = await getSettings();
-  // keepSignedInOffice = the Secretary, keepSignedInDriver = delivery drivers
-  const allowed = staff.role === "owner" ? st.keepSignedInOwner : staff.role === "secretary" ? st.keepSignedInOffice : st.keepSignedInDriver;
+  // keepSignedInOffice = the Secretary, keepSignedInDriver = delivery drivers; deep check A-07: a role made in
+  // Staff > Roles may have its own choice (keepSignedInRoles), otherwise it follows its base switch as before
+  const roleId = staff.userId && staff.role !== "owner" ? ((await db.select({ roleId: adminUsers.roleId }).from(adminUsers).where(eq(adminUsers.id, staff.userId)).limit(1))[0]?.roleId ?? null) : null;
+  const allowed = (await import("@/lib/keep-signed-in")).keepAllowed(st as never, staff.role, roleId);
   const kept = trustDevice && Boolean(allowed);
   const kd = await import("@/lib/known-devices");
   const expiresAt = kept ? new Date(Date.now() + KEPT_YEARS * 365 * 86_400_000) : new Date(Date.now() + signInNumbers(st as unknown as Record<string, unknown>).sessionHours * 3_600_000);
@@ -468,7 +477,9 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
 }
 
 export async function hashPassword(pw: string) {
-  if (pw.length < MIN_PASSWORD_LENGTH) throw new Error(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`);
+  // deep check A-29 (Dec 2, 2026): the shortest password comes from Admin (Staff > Sign-In Rules); never below 10
+  const min = Math.max(MIN_PASSWORD_LENGTH, await (await import("@/lib/sign-in-rules")).passwordMinimum().catch(() => MIN_PASSWORD_LENGTH));
+  if (pw.length < min) throw new Error(`Passwords need at least ${min} characters.`);
   return bcrypt.hash(pw, 12);
 }
 
@@ -524,11 +535,11 @@ const isRedirect = (e: unknown) => String((e as { digest?: unknown })?.digest ??
  * The section gate (roles and permissions): for anyone but the Owner, true = the Owner ticked this screen for them,
  * false = not (they are sent to their own first screen), null = not a ticked screen (the older role rules decide).
  */
-async function sectionGate(s: StaffUser, ownerPage: boolean): Promise<boolean | null> {
+async function sectionGate(s: StaffUser, ownerPage: boolean, at?: string): Promise<boolean | null> {
   if (s.role === "owner") return null;
   try {
     const { pathAllowed, homeOf } = await import("@/lib/staff-perms");
-    const ok = await pathAllowed(s, await adminPath(), ownerPage);
+    const ok = await pathAllowed(s, at ?? (await adminPath()), ownerPage);
     if (ok === false) redirect(await homeOf(s));
     return ok;
   } catch (e) {
@@ -553,13 +564,31 @@ export async function requireAdmin() {
 /**
  * Owner only (settings, staff, catalog, hotline prompts, finances). Someone else gets in only on a screen that was the
  * Owner's alone and that the Owner ticked for them (Admin > Staff > Roles).
+ * `at` is the Admin address the page or button belongs to (deep check A-02, Dec 3, 2026): it is judged by that
+ * address, never by the page a post came from, so a tick for one Owner screen opens only that screen's buttons.
+ * An address that is no ticked section (OWNER_ONLY) stays the Owner's alone.
  */
-export async function requireOwner() {
+export async function requireOwner(at: string) {
   const s = await currentStaff();
   if (!s) redirect("/admin/login");
   if (s.role === "owner") return s;
-  if (s.role !== "delivery" && (await sectionGate(s, true)) === true) return s;
+  if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {
+    // deep check A-01 (Dec 3, 2026): on an Owner screen the Owner ticked for them, a button that changes something live
+    // (a server action) also needs the "Approve settings" tick; without it the screen is view only
+    if (!(await isButtonPress())) return s;
+    const { can } = await import("@/lib/staff-perms");
+    if (await can(s, "action:approveSettings")) return s;
+  }
   redirect(homeFor(s.role));
+}
+
+/** A button press (a Next.js server action post), as opposed to opening a page. */
+async function isButtonPress(): Promise<boolean> {
+  try {
+    return Boolean((await headers()).get("next-action"));
+  } catch {
+    return false;
+  }
 }
 
 /** Any of the given roles. */
@@ -631,6 +660,16 @@ export async function setOwnPassword(current: string, next: string): Promise<{ o
  */
 export async function shortenKeptSessions(role: Role, now = new Date()): Promise<number> {
   const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.role, role))).map((u) => u.id);
+  return shortenKeptSessionsOf(users, now);
+}
+
+/** Deep check A-07: the same for the people of one role made in Staff > Roles. */
+export async function shortenKeptSessionsOfRole(roleId: number, now = new Date()): Promise<number> {
+  const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.roleId, roleId))).map((u) => u.id);
+  return shortenKeptSessionsOf(users, now);
+}
+
+async function shortenKeptSessionsOf(users: number[], now: Date): Promise<number> {
   if (!users.length) return 0;
   const hours = sql.raw(`interval '${Math.trunc(signInNumbers(await signInSettings()).sessionHours)} hours'`);
   const at = now.toISOString();

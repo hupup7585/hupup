@@ -14,7 +14,7 @@ import { msgQuery } from "@/lib/url-message";
  */
 const BACK = new Set(["/admin/owner-settings/payment-link"]);
 async function run(f: FormData, fn: (key: string, userId: number | null) => Promise<{ id: number }>, ok: string) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings");
   const key = String(f.get("key") ?? "");
   const back = BACK.has(String(f.get("back") ?? "")) ? String(f.get("back")) : "/admin/owner-settings";
   let msg = ok;

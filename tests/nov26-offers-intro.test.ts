@@ -34,7 +34,7 @@ describe("Offers page intro", () => {
     expect((await getSettings()).offersIntro).toBe("Our offers, on or off.");
     await save("");
     expect((await getSettings()).offersIntro).toBe(LINE);
-    expect(readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8")).toMatch(/saveOffersIntroAction[\s\S]*await requireOwner\(\)[\s\S]*settings\.offers_intro_updated/);
+    expect(readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8")).toMatch(/saveOffersIntroAction[\s\S]*await requireOwner\("[^"]+"\)[\s\S]*settings\.offers_intro_updated/);
   });
   it("nothing else on the page changed: the switches and the holiday rentals are still there", () => {
     const page = readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8");

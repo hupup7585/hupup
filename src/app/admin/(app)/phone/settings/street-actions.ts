@@ -13,7 +13,7 @@ import { undoLastSettingsChange } from "@/lib/undo-settings";
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "sm")}#address-steps`);
 
 export async function saveStreetMatchesAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const n = Number(String(form.get("phoneStreetMatchesMax") ?? "").trim());
   if (!(Number.isInteger(n) && n >= 1 && n <= 9)) back("Not saved: the most streets read must be a whole number from 1 to 9.");
   // Hotline item 26: the letters compared (2 to 8; default 4)
@@ -28,7 +28,7 @@ export async function saveStreetMatchesAction(form: FormData) {
 }
 
 export async function undoStreetMatchesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneStreetMatchesMax", "phoneStreetLetters"], owner.userId, "Phone settings: address steps");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
@@ -37,7 +37,7 @@ export async function undoStreetMatchesAction() {
 /* New plan 9C item 26: the zip menu's towns (remove, reorder; only zips with a street list). Used on the phone once the
    zip menu's words name the list. */
 export async function saveZipMenuAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const list = [...new Set(String(form.get("phoneZipMenu") ?? "").split(/[\s,]+/).filter(Boolean))];
   if (!list.length) back("Not saved: add at least one zip code.");
   for (const z of list) if (!ZIP_CODES.includes(z)) back(`Not saved: ${z} has no street list on the phone yet (zip codes: ${ZIP_CODES.join(", ")}).`);
@@ -49,7 +49,7 @@ export async function saveZipMenuAction(form: FormData) {
 }
 
 export async function undoZipMenuAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneZipMenu"], owner.userId, "Phone settings: zip menu");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
@@ -58,7 +58,7 @@ export async function undoZipMenuAction() {
 /* Hotline item 44 (Abraham, Dec 2, 2026): star at once on the house number and unit steps; off by default (question for
    Abraham: pound then waits the typing time). */
 export async function saveStarNowHouseUnitAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const on = form.get("phoneStarNowHouseUnit") === "on";
   if ((await getSettings()).phoneStarNowHouseUnit === on) back("Nothing changed.");
   await saveSetting("phoneStarNowHouseUnit", on, owner.userId, "Phone settings: star on house number and unit");
@@ -67,7 +67,7 @@ export async function saveStarNowHouseUnitAction(form: FormData) {
 }
 
 export async function undoStarNowHouseUnitAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneStarNowHouseUnit"], owner.userId, "Phone settings: star on house number and unit");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

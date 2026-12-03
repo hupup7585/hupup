@@ -39,7 +39,7 @@ describe("deep check 06:00 M2: a refund on an order with services gives back the
 
 describe("deep check 06:00 M3: a refund on a tax-exempt order", () => {
   it("is booked as exempt in the order's county, so taxable sales never go negative", async () => {
-    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 10000, deliveryFeeCents: 0, taxCents: 0, totalCents: 10000, paidCents: 10000, paymentMethod: "sola", solaRefNum: "R-M3", cardLast4: "1111", paymentResult: "approved", paymentResultAt: new Date(), deliveryAddress: "1 Main St, Monroe NY 10950" }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 10000, deliveryFeeCents: 0, taxCents: 0, totalCents: 10000, paidCents: 10000, taxExempt: true /* B-24: exempt by its tick, never guessed from $0 tax */, paymentMethod: "sola", solaRefNum: "R-M3", cardLast4: "1111", paymentResult: "approved", paymentResultAt: new Date(), deliveryAddress: "1 Main St, Monroe NY 10950" }).returning();
     await refundOrder(o.id, "full", 1, solaOk);
     const [r] = (await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, o.id))).filter((e) => e.kind === "refund");
     expect(r.taxExempt).toBe(true);

@@ -51,7 +51,7 @@ const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString
 export function prefillFor(primary: PrefillOrder, days: PrefillOrder[] = [primary], orderNumber?: string): Prefill {
   const c = primary.customer ?? {};
   const address = primary.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
-  const lines = days.map((d) => `${[...d.items.map((i) => `${i.qty} x ${i.name}`), ...(d.services ?? []).map((s) => `${s.name} $${(s.amountCents / 100).toFixed(2)}`)].join(", ")}: delivery ${dayText(d.order.eventDate)}, pickup ${dayText(d.order.pickupDate)}`);
+  const lines = days.map((d) => `${[...d.items.map((i) => `${i.qty} x ${i.name}`), ...(d.services ?? []).map((s) => `${s.name} ${s.amountCents < 0 ? "-" : ""}$${(Math.abs(s.amountCents) / 100).toFixed(2)}`)].join(", ")}: delivery ${dayText(d.order.eventDate)}, pickup ${dayText(d.order.pickupDate)}`);
   const description = `${orderNumber ? `Order ${orderNumber}: ` : ""}${lines.join("; ")}`.slice(0, 250);
   return {
     ...(c.name ? { name: c.name } : {}),

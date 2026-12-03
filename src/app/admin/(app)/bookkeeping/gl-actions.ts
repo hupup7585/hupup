@@ -16,7 +16,7 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const back = (msg: string, err = false): never => redirect(`/admin/bookkeeping?tab=gl&${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 async function run(fn: (userId: number | null) => Promise<string>, ownerOnly = false) {
-  const staff = ownerOnly ? await requireOwner() : await requireBooks();
+  const staff = ownerOnly ? await requireOwner("/admin/bookkeeping") : await requireBooks();
   if (!(await canWriteBooks(staff))) return back(BOOKS_READ_ONLY, true); // Books deep check B-01
   let msg: string;
   try {
@@ -38,6 +38,9 @@ export async function saveAccountAction(f: FormData) {
     if (!/^[A-Za-z0-9.\-]{1,20}$/.test(code)) throw new BooksError("Enter the account code the accountant gave (letters, numbers, dots or dashes).");
     if (!name) throw new BooksError("Enter the account name.");
     if (!(ACCOUNT_TYPES as readonly string[]).includes(type)) throw new BooksError("Choose the account type.");
+    // decision B3 (Q58): Owner only; BK-07: locked after the accountant's approval when chosen
+    const { currentStaff } = await import("@/lib/auth");
+    await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: (await currentStaff())?.role, unlockTyped: s(f, "unlock") });
     const parentId = s(f, "parentId") ? Number(s(f, "parentId")) : null;
     const id = s(f, "id") ? Number(s(f, "id")) : null;
     if (id) {

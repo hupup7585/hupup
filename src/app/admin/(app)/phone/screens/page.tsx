@@ -63,7 +63,7 @@ const DOC_MENU: [string, string, string][] = [
 ];
 
 export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string; q?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens");
   const sp = (await searchParams) ?? {};
   const q = String(sp.q ?? "").slice(0, 100);
   const slots = allSlots(await catalogItems(), {}, await customSlots());

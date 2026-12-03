@@ -15,7 +15,7 @@ const KEYS = ["phoneWithheldList", "phoneBlockedAction", "phoneBlockedLine"] as 
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "km")}#blocked-callers`);
 
 export async function saveBlockedCallersAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const words = String(form.get("phoneWithheldList") ?? "").split(/[\n,]+/).map((w) => w.trim().toLowerCase()).filter(Boolean);
   for (const w of words) if (!/^(\+?\d{3,15}|[a-z][a-z -]{1,30})$/.test(w)) back(`Not saved: "${w}" is not a word or a number.`);
   const action = String(form.get("phoneBlockedAction") ?? "").trim();
@@ -32,7 +32,7 @@ export async function saveBlockedCallersAction(form: FormData) {
 }
 
 export async function undoBlockedCallersAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: blocked and withheld callers");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

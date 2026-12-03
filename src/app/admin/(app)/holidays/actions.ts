@@ -13,7 +13,7 @@ export type RowInput = { date: string; choice: "default" | "open" | "closed"; ho
 
 /** Owner: save the listed days. "Default" removes the Owner's entry; Open/Closed (with optional hours and notes) wins. */
 export async function saveHolidayRowsAction(rows: RowInput[], allowContraction = false): Promise<{ ok: boolean; message: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/holidays");
   // Deep check Dec 2 item 21: a day's own name is spoken on the phone: no contractions (tick = an approved exception)
   const { contractionGate } = await import("@/lib/no-contractions");
   const refused = await contractionGate(rows.slice(0, 500).map((r) => r.name), { exception: allowContraction, userId: owner.userId ?? null, entityType: "settings", entityId: "calendar_day_names" });
@@ -66,14 +66,14 @@ export async function saveHolidayRowsAction(rows: RowInput[], allowContraction =
 
 /** Owner: details for a day he wants to add to the list. */
 export async function dayRowAction(date: string): Promise<HolidayRow | null> {
-  await requireOwner();
+  await requireOwner("/admin/holidays");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return rowFor(date, await getSettings());
 }
 
 /** Undo the last change (R6): the last save of this page's days, names and lines, or of the calendar settings below. */
 export async function undoHolidaysAction(): Promise<{ ok: boolean; message: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/holidays");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const { CALENDAR_KEYS } = await import("../settings/calendar-keys");
   const r = await undoLastSettingsChange([...new Set([...CALENDAR_KEYS, "calendarDayExtras" as const])], owner.userId, "Business hours & holidays");

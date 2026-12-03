@@ -24,7 +24,7 @@ describe("Changing parts", () => {
   });
   it("the page is Owner only, filed under Phone screens, and linked from it", () => {
     const page = readFileSync("src/app/admin/(app)/phone/screens/changing-parts/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("data-part-missing");
     expect(readFileSync("src/lib/permissions.ts", "utf8")).toContain('["/admin/phone/screens/changing-parts", "/admin/phone/screens"]');
     expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain('href="/admin/phone/screens/changing-parts"');

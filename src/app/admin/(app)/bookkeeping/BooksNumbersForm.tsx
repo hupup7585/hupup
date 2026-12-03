@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { saveBooksNumbersAction, undoBooksNumbersAction, type BooksNumbers, type BooksNumbersResult } from "./books-numbers-actions";
 
 /** Item 72 (new plan, Abraham, Dec 2, 2026): aging buckets, bank match days and the 1099 amount. Owner only. */
-export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksNumbers; law1099: string }) {
+export default function BooksNumbersForm({ initial, law1099, periodLocked = false }: { initial: BooksNumbers; law1099: string; periodLocked?: boolean }) {
   const [f, setF] = useState<BooksNumbers>(initial);
   const [msg, setMsg] = useState<BooksNumbersResult | null>(null);
   const [pending, start] = useTransition();
@@ -37,7 +37,7 @@ export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksN
         </label>
         <label className="block">
           <span className="label">Sales Tax Filing</span>
-          <select className="input" value={f.salesTaxFrequency ?? "quarterly"} onChange={(e) => setF({ ...f, salesTaxFrequency: e.target.value as "quarterly" | "annual" | "monthly" })} data-sales-tax-frequency>
+          <select className="input" disabled={periodLocked} value={f.salesTaxFrequency ?? "quarterly"} onChange={(e) => setF({ ...f, salesTaxFrequency: e.target.value as "quarterly" | "annual" | "monthly" })} data-sales-tax-frequency>
             <option value="quarterly">Every Quarter (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov)</option>
             <option value="annual">Once a Year (Mar-Feb)</option>
             <option value="monthly">Every Month (Part-Quarterly)</option>

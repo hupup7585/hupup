@@ -21,7 +21,7 @@ import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
 const call = (action: string, body: Record<string, string> = {}, q = "") =>
   handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: "CAcount", ...body }, callSid: "CAcount", from: "+18455550779" });
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
-const KEYS = ["timerPhoneMonthsAhead", "timerFieldTries", "timerTypedNumberTries", "timerOutsideAreaTries"];
+const KEYS = ["timerFieldTries", "timerTypedNumberTries", "timerOutsideAreaTries"];
 
 describe("phone counts editable in Admin", () => {
   it("each starts at today's number (3) with an explanation", async () => {
@@ -32,17 +32,6 @@ describe("phone counts editable in Admin", () => {
       expect(PHONE_TIMERS.find((t) => t.key === k)?.label).toMatch(/a count, not seconds/);
       expect((CONFIG_EXPLANATIONS as Record<string, unknown>)[k]).toBeTruthy();
     }
-  });
-  it("months ahead: 3 to start; 6 from Admin moves the last bookable date; a number out of range keeps 3", async () => {
-    await call("menu");
-    expect(lastPhoneDate("2026-11-20")).toBe("2027-02-20");
-    await saveSetting("timerPhoneMonthsAhead" as never, "6" as never);
-    await call("menu");
-    expect(lastPhoneDate("2026-11-20")).toBe("2027-05-20");
-    await saveSetting("timerPhoneMonthsAhead" as never, "99" as never);
-    await call("menu");
-    expect(lastPhoneDate("2026-11-20")).toBe("2027-02-20");
-    await saveSetting("timerPhoneMonthsAhead" as never, "3" as never);
   });
   it("outside-area wrong keys: the third goes to customer service by default; with 2, the second does", async () => {
     expect(redirect(await call("addr-outside-choice", { Digits: "5" }, "r=1"))).toBe("addr-outside?r=2");

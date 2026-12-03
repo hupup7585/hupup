@@ -27,21 +27,21 @@ const where = (fd: FormData) => {
 };
 
 export async function moveLineAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   await edit(screen, o.userId, "phone.screen_line_moved", (d) => moveLine(d, where(fd), Number(fd.get("index")), fd.get("dir") === "up" ? -1 : 1));
   back(screen, "ok=1");
 }
 
 export async function toggleLineAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   await edit(screen, o.userId, "phone.screen_line_switched", (d) => toggleLine(d, where(fd), Number(fd.get("index")), fd.get("on") === "1"));
   back(screen, "ok=1");
 }
 
 export async function removeLineAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   await edit(screen, o.userId, "phone.screen_line_removed", (d) => removeLine(d, where(fd), Number(fd.get("index"))));
   back(screen, "ok=1");
@@ -49,7 +49,7 @@ export async function removeLineAction(fd: FormData) {
 
 /** Add a line: any recording from the list, or a new one (its exact text; it gets its own slot for a recording). Starts off. */
 export async function addLineAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   let ref = String(fd.get("ref") ?? "");
   const name = String(fd.get("name") ?? "").trim();
@@ -73,7 +73,7 @@ export async function addLineAction(fd: FormData) {
 }
 
 export async function setKeyAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const type = String(fd.get("type") ?? "") as KeyAction["type"];
   if (!(type in KEY_ACTIONS)) return back(screen, "err=Choose what the key does.");
@@ -104,7 +104,7 @@ export async function setKeyAction(fd: FormData) {
 }
 
 export async function removeKeyAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   if (!SCREENS[screen] && !screen.startsWith("own:")) return back(screen, "err=Unknown screen.");
   await edit(screen, o.userId, "phone.screen_key_removed", (d) => removeKey(d, screen, String(fd.get("key") ?? "")));
@@ -113,7 +113,7 @@ export async function removeKeyAction(fd: FormData) {
 
 /** Publish, discard and undo the draft (all screens at once). */
 async function draftAction(fd: FormData, fn: (userId: number | null) => Promise<unknown>, done: string) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   let q = `ok=${encodeURIComponent(done)}`;
   try {
@@ -126,7 +126,14 @@ async function draftAction(fd: FormData, fn: (userId: number | null) => Promise<
   return screen ? back(screen, q) : redirect(`/admin/phone/screens?${q}`);
 }
 export async function publishScreensAction(fd: FormData) {
-  await draftAction(fd, (u) => publishScreens(u, String(fd.get("reason") ?? ""), { approveWords: fd.get("approveWords") === "on" }), "Published. Callers hear the new screens from the next call step.");
+  await draftAction(fd, async (u) => {
+    // deep check A-01 (Dec 3, 2026): approving the words needs the Approve Wording tick
+    if (fd.get("approveWords") === "on") {
+      const no = await (await import("@/lib/staff-perms")).actionRefusal(await requireOwner("/admin/phone/screens"), "action:approveWording");
+      if (no) throw new ScreenDraftError(no);
+    }
+    return publishScreens(u, String(fd.get("reason") ?? ""), { approveWords: fd.get("approveWords") === "on" });
+  }, "Published. Callers hear the new screens from the next call step.");
 }
 export async function discardScreensAction(fd: FormData) {
   await draftAction(fd, (u) => discardScreens(u), "Draft discarded. The live screens did not change.");
@@ -137,7 +144,7 @@ export async function undoScreensAction(fd: FormData) {
 
 /** New plan 3A item 6: undo one published change on this screen; its lines and keys from before it become a draft. */
 export async function undoScreenChangeAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const version = Number(fd.get("version"));
   if ((!SCREENS[screen] && !screen.startsWith("own:")) || !Number.isInteger(version)) return back(screen, "err=Unknown change."); // the Owner's own screens can be undone too (audit, Dec 3)
@@ -150,7 +157,7 @@ export async function undoScreenChangeAction(fd: FormData) {
 
 /** New plan 3B item 1h: the pause after a line (none, half a second, three quarters, one second); a draft change. */
 export async function setLinePauseAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const { LINE_PAUSES, setLinePause } = await import("@/lib/ivr/menu-editor");
   const ms = Number(fd.get("pause"));
@@ -161,7 +168,7 @@ export async function setLinePauseAction(fd: FormData) {
 
 /** New plan 3B item 1g: when a line plays (every time, or only in one case); a draft change. */
 export async function setLineWhenAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const { LINE_WHENS, setLineWhen } = await import("@/lib/ivr/menu-editor");
   const v = String(fd.get("when") ?? "");
@@ -180,7 +187,7 @@ export async function setLineWhenAction(fd: FormData) {
  * keys set in Admin on it; built keys are code and are not copied). A draft change, like every edit here.
  */
 export async function addOwnScreenAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
   const from = String(fd.get("copyFrom") ?? "");
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "screen";
@@ -212,7 +219,7 @@ export async function addOwnScreenAction(fd: FormData) {
 
 /** Rename, or turn on or off (kept, never deleted), one of the Owner's own screens; a draft change. */
 export async function setOwnScreenAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const id = screen.replace(/^own:/, "");
   const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
@@ -231,7 +238,7 @@ export async function setOwnScreenAction(fd: FormData) {
  * Saved to Phone Line's per-screen timing list with a history row, so All Settings shows it and Undo works there.
  */
 export async function setScreenTimingAction(fd: FormData) {
-  const o = await requireOwner();
+  const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   if (!SCREENS[screen] || !SCREENS[screen].keys.length) return back(screen, `err=${encodeURIComponent("Not saved. This screen does not wait for a key.")}`);
   const num = (k: string) => {

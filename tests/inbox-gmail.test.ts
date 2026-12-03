@@ -86,7 +86,7 @@ describe("Gmail-style Inbox", () => {
     const view = readFileSync("src/app/admin/(app)/inbox/[id]/page.tsx", "utf8");
     expect(view).toContain("data-email-toolbar");
     expect(view).toContain("data-forward");
-    for (const p of ["src/app/admin/(app)/inbox/page.tsx", "src/app/admin/(app)/inbox/[id]/page.tsx", "src/app/admin/(app)/inbox/new/page.tsx"]) expect(readFileSync(p, "utf8")).toContain("await requireOwner()");
-    expect(readFileSync("src/app/admin/(app)/inbox/actions.ts", "utf8").match(/await requireOwner\(\)/g)!.length).toBeGreaterThanOrEqual(10);
+    for (const p of ["src/app/admin/(app)/inbox/page.tsx", "src/app/admin/(app)/inbox/[id]/page.tsx", "src/app/admin/(app)/inbox/new/page.tsx"]) expect(readFileSync(p, "utf8")).toContain("await requireOwner(");
+    expect(readFileSync("src/app/admin/(app)/inbox/actions.ts", "utf8").match(/await requireOwner\("[^"]+"\)/g)!.length).toBeGreaterThanOrEqual(10);
   });
 });

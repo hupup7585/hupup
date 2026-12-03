@@ -43,7 +43,7 @@ describe("Book It fix", () => {
     expect(button).toContain("disabled={pending || Boolean(blockedWhy)}");
     expect(button).not.toContain("quoting");
     expect(f).toContain("data-pos-blocked-why");
-    expect(f).toMatch(/\[date, qtyKey, form\.address, form\.phone, thuSun, isThursday, total, exempt\.on, setupOn, setupKey\]/);
+    expect(f).toMatch(/\[date, qtyKey, form\.address, form\.phone, thuSun, isThursday, total, exempt\.on, setupOn, setupKey(, discKey)?\]/);
     expect(f).toMatch(/\[date, result, editResult, thuSun, editId\]/);
     expect(f).not.toMatch(/setupOn, props\.setup\]/);
   });

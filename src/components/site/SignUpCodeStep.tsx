@@ -2,7 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import { verifySignUpCode, type SignUpState } from "@/app/text-alerts/actions";
-import { SIGNUP_CODE_WORDS } from "@/lib/signup-code-copy";
+import { DRAFT_CODE_WORDS, fillPhone, type CodeWords } from "@/lib/signup-code-copy";
 import { keepFormSubmit } from "@/lib/keep-form-submit";
 
 /**
@@ -10,14 +10,14 @@ import { keepFormSubmit } from "@/lib/keep-form-submit";
  * number. The sign-up is saved only when the right code is typed; then `done` shows the result. The box's words are
  * SIGNUP_CODE_WORDS (proposed, waiting for Abraham's OK).
  */
-export default function SignUpCodeStep({ phone, done, onStartOver, idPrefix }: { phone: string; done: (s: SignUpState) => ReactNode; onStartOver: () => void; idPrefix: string }) {
+export default function SignUpCodeStep({ phone, done, onStartOver, idPrefix, words: SIGNUP_CODE_WORDS = DRAFT_CODE_WORDS }: { phone: string; done: (s: SignUpState) => ReactNode; onStartOver: () => void; idPrefix: string; words?: CodeWords }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(verifySignUpCode, { codeSent: true, phone });
   if (state.ok || state.stopped) return <>{done(state)}</>; // signed up, or the number replied STOP meanwhile
   const canTry = state.codeSent === true; // a wrong code may be tried again; an expired or ended one needs Start Over
   const id = `${idPrefix}-code`;
   return (
     <div data-signup-code className="space-y-4">
-      {phone && <p data-signup-code-sent className="text-lg">{SIGNUP_CODE_WORDS.sentLine(phone)}</p>}
+      {phone && <p data-signup-code-sent className="text-lg">{fillPhone(SIGNUP_CODE_WORDS.sentLine, phone)}</p>}
       {state.error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 font-semibold text-red-800">
           {state.error}

@@ -8,7 +8,6 @@ import { canEditOrder } from "@/lib/edit-order";
 import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
-import { orderNumber } from "@/lib/orders";
 import { StatusBadge, STATUS_LABEL } from "@/components/StatusBadge";
 import { db, schema } from "@/lib/db";
 import DualDate from "@/components/DualDate";
@@ -16,6 +15,7 @@ import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
+import { adminOrderNumber } from "@/lib/order-number";
 import { shownStatuses } from "@/lib/status-lists";
 import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
 import { saveCsvColumnsAction } from "./csv-actions";
@@ -44,15 +44,20 @@ export default async function OrdersPage({
   const hiddenCancelled = status === "ALL" && !sp.q && !showCancelled ? await hiddenCancelledCount({ from: sp.from, to: sp.to }) : 0;
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
   const editSt = (await getSettings()) as unknown as Record<string, unknown>; // the Owner's switch for Delivered orders
+  const editR = await (await import("@/lib/edit-order")).editRights(staff, editSt); // deep check A-01: the person's ticks
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
-  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default
+  const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
+  const { exportButtons } = await import("@/lib/export-buttons");
+  const excelOn = exportButtons((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).excel;
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">All Orders</h1>
         <div className="flex flex-wrap gap-2">
           <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}`}><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
+          {/* WB-38: an Excel button too, when the Owner turns it on (off = today) */}
+          {excelOn && <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}${csv ? "&" : ""}format=xlsx`} data-orders-xlsx><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download Excel</a>}
           <Link className="btn" href="/admin/pos">+ New Booking</Link>
         </div>
       </div>
@@ -123,7 +128,7 @@ export default async function OrdersPage({
           <tbody>
             {list.map((o) => (
               <tr key={o.id} className="hover:bg-bg">
-                <td className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{orderNumber(o.id)}</Link></td>
+                <td className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{adminOrderNumber(o.id, editSt)}</Link></td>
                 <td className="td">
                   {o.customer_name ?? <span className="text-muted">Caller in progress</span>}
                   <div className="text-xs text-muted">{formatPhone(o.customer_phone)}</div>
@@ -163,7 +168,7 @@ export default async function OrdersPage({
                 </td>
                 {/* Message 82 item 1 (Abraham, START EDIT ORDER, Dec 2, 2026): Edit Order on every row it is allowed on */}
                 <td className="td whitespace-nowrap">
-                  {canEditOrder(staff.role, o.status, editSt) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
+                  {canEditOrder(staff.role, o.status, editSt, editR) && <Link className="btn-ghost px-3 py-1 text-xs" href={`/admin/pos?edit=${o.id}`} data-orders-edit>Edit Order</Link>}
                 </td>
               </tr>
             ))}

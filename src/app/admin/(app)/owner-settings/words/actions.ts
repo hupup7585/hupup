@@ -13,7 +13,7 @@ import { msgQuery } from "@/lib/url-message";
  * change steps back and Reset to original puts back today's words. Every change is in the audit log.
  */
 async function run(section: string, id: string, fn: (key: string, userId: number | null) => Promise<{ id: number } | null>, ok: string) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/words");
   const key = WORD_KEY(id);
   let msg = ok;
   let good = true;

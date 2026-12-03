@@ -40,8 +40,11 @@ describe("the lock is used everywhere booking or paying can happen", () => {
     const { PROMPTS } = await import("@/lib/ivr/prompts");
     expect(PROMPTS).not.toHaveProperty("booking_closed_shabbos");
     expect(PROMPTS).not.toHaveProperty("booking_closed_yomtov");
-    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("await paymentsClosed()");
-    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain("await paymentsClosed()");
+    // PA-01 (Dec 2, 2026): the pay page and its button use payLinkClosed, which is paymentsClosed first, then the Admin
+    // lead minutes before the cut-off (0 = today)
+    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("await payLinkClosed()");
+    expect(readFileSync("src/app/pay/[orderId]/actions.ts", "utf8")).toContain("await payLinkClosed()");
+    expect(readFileSync("src/lib/payments-closed.ts", "utf8")).toMatch(/export async function payLinkClosed[^]*?const now = await paymentsClosed\(at\);\s*if \(now\) return now;/);
     const { paymentsClosedLine } = await import("@/lib/payments-closed");
     expect(await paymentsClosedLine(new Date("2027-04-22T16:00:00Z"))).toBe("Payments are closed at this time."); // Yom Tov placeholder (Nov 27, 2026)
     expect(await paymentsClosedLine(new Date("2026-11-21T17:00:00Z"))).toMatch(/^Our payments are closed for Shabbos,/); // Abraham, Nov 29, 2026

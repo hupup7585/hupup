@@ -34,7 +34,7 @@ describe("Not active yet", () => {
     expect(readFileSync("src/app/admin/(app)/messages/page.tsx", "utf8")).toContain('<NotActive k="sms" />');
     expect(readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8")).toContain('<NotActive k="payments" />');
     expect(readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8")).toContain('<NotActive k="recording" />');
-    expect(readFileSync("src/app/admin/(app)/status/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/status/page.tsx", "utf8")).toContain("await requireOwner(");
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
     expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/status", "System status"]');
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');

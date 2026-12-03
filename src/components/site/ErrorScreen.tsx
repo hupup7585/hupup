@@ -25,7 +25,7 @@ export default function ErrorScreen({ contact }: { contact?: { phoneDisplay: str
   return (
     <div className="flex min-h-screen flex-col bg-white font-display text-hu-deep" data-error-page>
       <SiteHeader logoUrl={null} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
-      <main className="flex flex-1 items-center justify-center bg-hu-tint px-4 py-16 sm:px-6 sm:py-24">
+      <main id="main-content" className="flex flex-1 items-center justify-center bg-hu-tint px-4 py-16 sm:px-6 sm:py-24">
         <section className="w-full max-w-xl rounded-3xl border border-hu-deep/10 bg-white px-6 py-10 text-center shadow-[0_12px_40px_rgba(18,61,115,0.10)] sm:px-12 sm:py-14" data-error-card>
           <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl">{ERROR_PAGE_HEADING}</h1>
           <p className="mx-auto mt-5 max-w-md font-sans text-lg leading-relaxed text-hu-deep/85 sm:text-xl" data-error-text>

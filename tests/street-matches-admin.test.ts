@@ -83,7 +83,7 @@ describe("9C item 26: the most streets read", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/street-actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(6); // the most streets read, the zip menu (item 26), star on house and unit (Hotline 44)
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
   it("Hotline item 26: letters compared (default 4); 6 on the live line (the intro line not played) finds only Smithfield; preview (the intro says four) keeps 4", async () => {
     const SMITHF = "77776444844333"; // s m i t h f

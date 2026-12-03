@@ -1,4 +1,5 @@
 import { signingSecret } from "@/lib/secret";
+import { paymentTiming } from "@/lib/payment-timing";
 import twilio from "twilio";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, inArray, isNull, sql } from "drizzle-orm";
@@ -101,7 +102,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     securityCode: true,
     postalCode: "true",
     maxAttempts: 2,
-    timeout: (await keypadTimes()).timerStripeKeypad, // deep check Dec 2 item 25 (default 10)
+    timeout: paymentTiming("stripePayCardWaitSeconds"),
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
     action: payUrl("result", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max), c: due, ca: amountTok(orderId, sid, due) }),
   });
@@ -114,20 +115,8 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
 }
 
 /** "Sorry, that card did not go through. To try again, press 1. ... press 2." (pound arrives as a key, not as no key) */
-/** Deep check Dec 2 item 25: the keypad's waits from Admin (defaults 10 and 8 seconds). */
-async function keypadTimes() {
-  const { getSettings } = await import("@/lib/settings");
-  const { timerValues } = await import("@/lib/ivr/timers");
-  return timerValues((await getSettings().catch(() => ({}))) as Record<string, unknown>);
-}
-
-async function dialTimes() {
-  const tv = await keypadTimes();
-  return { ringSeconds: tv.timerPhonePayDialRing, maxSeconds: tv.timerPhonePayMaxCall };
-}
-
-function declinedMenu(vr: VR, orderId: number, sid: string, tries: number, max: number, prompts: PromptOverrides, r: number, wait = 8) {
-  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: wait, finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
+function declinedMenu(vr: VR, orderId: number, sid: string, tries: number, max: number, prompts: PromptOverrides, r: number) {
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: paymentTiming("stripePayRetryWaitSeconds"), finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
   speak(g as never, prompts, "pay_declined");
   vr.hangup();
 }
@@ -157,7 +146,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         vr.hangup();
         return vr.toString();
       }
-      phonePayDialTwiml(vr, s.solaPhonePayBackup, buildSendDigits(custom ? s.solaPhonePayCustomDigits : s.solaPhonePayDigits, { pin, amountCents: cents, orderNumber: o ? orderNumber(o) : "" }), null, await dialTimes());
+      phonePayDialTwiml(vr, s.solaPhonePayBackup, buildSendDigits(custom ? s.solaPhonePayCustomDigits : s.solaPhonePayDigits, { pin, amountCents: cents, orderNumber: o ? orderNumber(o) : "" }), null);
       vr.hangup();
       return vr.toString();
     }
@@ -179,7 +168,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
     }
     const custom = v.kind === "custom";
     const digits = buildSendDigits(custom ? s.solaPhonePayCustomDigits : s.solaPhonePayDigits, { pin, amountCents: v.cents, orderNumber: v.orderId ? orderNumber(v.orderId) : "" });
-    phonePayDialTwiml(vr, s.solaPhonePayNumber, digits, payUrl("phonepay-backup", { o: v.orderId, c: v.cents, k: v.kind, t: tok(v.orderId, sid) }), await dialTimes());
+    phonePayDialTwiml(vr, s.solaPhonePayNumber, digits, payUrl("phonepay-backup", { o: v.orderId, c: v.cents, k: v.kind, t: tok(v.orderId, sid) }));
     return vr.toString();
   }
   const { getSettings } = await import("@/lib/settings");
@@ -201,7 +190,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup();
       return vr.toString();
     }
-    return (await payTwiml(vr, v.orderId, sid, 1, prompts, v.maxTries)).toString();
+    // Payments deep check item 16: Admin can lower the tries per hand-off (1 to 3; the lower limit is signed like T31)
+    return (await payTwiml(vr, v.orderId, sid, 1, prompts, Math.min(v.maxTries, paymentTiming("stripePayMaxTries")))).toString();
   }
 
   const orderId = Number(query.get("o"));
@@ -270,7 +260,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup(); // the hotline emails the payment link
       return vr.toString();
     }
-    declinedMenu(vr, orderId, sid, tries, max, prompts, 0, (await keypadTimes()).timerStripeKeypadAgain);
+    declinedMenu(vr, orderId, sid, tries, max, prompts, 0);
     return vr.toString();
   }
 
@@ -286,7 +276,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         return vr.toString();
       }
       speak(vr as never, prompts, "not_valid");
-      declinedMenu(vr, orderId, sid, tries, max, prompts, r, (await keypadTimes()).timerStripeKeypadAgain);
+      declinedMenu(vr, orderId, sid, tries, max, prompts, r);
       return vr.toString();
     }
     if (d === "1") {

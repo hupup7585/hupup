@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireOwner } from "@/lib/auth";
+import { promptsAccess } from "@/lib/prompt-drafters";
 import { PROMPTS, loadPromptOverrides, promptArea, promptRecordable, type PromptDef, type PromptKey } from "@/lib/ivr/prompts";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
@@ -37,7 +37,8 @@ const AREA_ORDER = [
  * straight from the prompt list, so any new line appears here automatically.
  */
 export default async function PromptsPage({ searchParams }: { searchParams: Promise<{ area?: string; q?: string }> }) {
-  await requireOwner();
+  // M1 alternative (Dec 3, 2026): a Secretary let in by the Owner's switch sees drafts only
+  const { draftOnly } = await promptsAccess();
   const { area, q } = await searchParams;
   const [rows, overrides, recs, versions, users] = await Promise.all([
     db.select().from(schema.voicePrompts),
@@ -85,7 +86,12 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         Every line the phone system says, and every text and email it sends. Voice: <b className="text-navy">{config.voice().replace(/^Google\./, "")}</b>. Edit saves a
         draft waiting for your approval; the live line keeps playing until you approve it. Every version is kept.
       </p>
-      <a href="/admin/phone/prompts/slots" className="btn-dark mb-3 inline-flex" data-slots-link>Recording text list: confirm each text, then Hark records and uploads it</a>
+      {draftOnly && (
+        <p className="card mb-3 border-l-4 border-sky p-3 text-sm" data-draft-only>
+          You can save new wording as a draft. Only the Owner approves a draft and makes it live; the live line keeps playing until then.
+        </p>
+      )}
+      {!draftOnly && <a href="/admin/phone/prompts/slots" className="btn-dark mb-3 inline-flex" data-slots-link>Recording text list: confirm each text, then Hark records and uploads it</a>}
       <form action="/admin/phone/prompts" className="card mb-3 flex flex-wrap gap-2 p-3" data-prompt-search>
         {area && <input type="hidden" name="area" value={area} />}
         <input name="q" defaultValue={q ?? ""} className="input min-w-0 flex-1" placeholder="Search the wording" aria-label="Search the wording" />
@@ -130,7 +136,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
           GOOGLE_TTS_API_KEY). Until then the phone speaks the same Google voice live.
         </p>
       )}
-      {(!area || area === "Main menu") && !term && <VoiceSamples text={VOICE_SAMPLE_TEXT} samples={samples} ttsReady={ttsReady} liveVoice={config.voice().replace(/^Google\./, "")} />}
+      {!draftOnly && (!area || area === "Main menu") && !term && <VoiceSamples text={VOICE_SAMPLE_TEXT} samples={samples} ttsReady={ttsReady} liveVoice={config.voice().replace(/^Google\./, "")} />}
       {areas
         .map((a) => [a, lines.filter((l) => l.area === a)] as const)
         .filter(([, ls]) => ls.length)
@@ -163,6 +169,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
                     uploads={all.filter((r) => r.source === "upload")}
                     google={all.find((r) => r.source === "google" && r.wording === l.live) ?? null}
                     ttsReady={ttsReady}
+                    draftOnly={draftOnly}
                   />
                 );
               })}

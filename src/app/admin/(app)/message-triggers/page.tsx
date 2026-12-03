@@ -31,7 +31,7 @@ const Locked = ({ why }: { why: string }) => <span className="rounded-full bg-bg
 
 /** Messages and triggers (new plan items 33-39, Abraham, Dec 2, 2026). Owner only. */
 export default async function MessageTriggersPage({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/message-triggers");
   const sp = await searchParams;
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);

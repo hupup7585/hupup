@@ -16,7 +16,7 @@ const ORDER: CombinedStatus[] = ["out-of-date", "ready", "missing", "in-use"];
  * combined recording only after Abraham's y; nothing on this page changes the phone line.
  */
 export default async function CombinedRecordingsPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens/combined");
   const rows = combinedReadiness(await loadPromptOverrides().catch(() => ({})));
   const count = (s: CombinedStatus) => rows.filter((r) => r.status === s).length;
   // MN-01: how Abraham approves uploads (All settings, combinedUploadApproval); this page only lists, it never uploads

@@ -77,9 +77,9 @@ describe("Admin bug 1: % and _ in Admin searches", () => {
   it("Messages, Customers, Activity and the Directory search use the shared helper (no raw %…% patterns left)", () => {
     expect(readFileSync("src/lib/messages.ts", "utf8")).toContain("likeContains(q)");
     expect(readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8")).toContain("likeContains(q)");
-    expect(readFileSync("src/app/admin/(app)/activity/page.tsx", "utf8")).toContain("likeContains(sp.who)");
+    expect(readFileSync("src/lib/activity-log.ts", "utf8")).toContain("likeContains(f.who)"); // deep check A-32: the Activity query moved here
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("likeEscape(w)");
-    for (const f of ["src/lib/messages.ts", "src/lib/search.ts", "src/lib/inbox.ts", "src/lib/inbox-folders.ts", "src/lib/admin-queries.ts", "src/app/admin/(app)/customers/page.tsx", "src/app/admin/(app)/activity/page.tsx", "src/app/admin/(app)/pos/actions.ts"]) {
+    for (const f of ["src/lib/messages.ts", "src/lib/search.ts", "src/lib/inbox.ts", "src/lib/inbox-folders.ts", "src/lib/admin-queries.ts", "src/app/admin/(app)/customers/page.tsx", "src/lib/activity-log.ts", "src/app/admin/(app)/pos/actions.ts"]) {
       const src = readFileSync(f, "utf8");
       expect(src, f).not.toMatch(/`%\$\{(?!likeEscape\(|e\})/); // `e` = likeEscape(w) in the Directory search
     }

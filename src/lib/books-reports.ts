@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { bookKindName, bookMethodName } from "@/lib/bookkeeping-tab-names";
 import { todayISO } from "@/lib/dates";
 import { KIND_LABEL, REPLACES_BUILT_IN, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
@@ -11,6 +12,7 @@ import { agingDays, booksSettings, fiscalStart, law1099Cents, threshold1099For }
 type Entry = typeof schema.bookEntries.$inferSelect;
 
 export async function entriesBetween(from: string, to: string): Promise<Entry[]> {
+  await loadPhoneCardWord();
   const rows = await db
     .select()
     .from(schema.bookEntries)
@@ -238,6 +240,272 @@ export async function incomeByItem(entries: Entry[]) {
   return [...m.values()].map((r) => ({ ...r, profitCents: r.incomeCents - r.repairsCents - r.costCents })).sort((a, b) => b.incomeCents - a.incomeCents);
 }
 
+/**
+ * Books deep check B-30 (Dec 3, 2026): income by category (Jumping Balloons, Ocean Balls, Laser Tag, ...), Services
+ * and Delivery, per month, quarter or year. Each booking payment's rentals are spread over its items' categories the
+ * same way as Income by Item (B-05: list price with the second day, largest remainder to the cent), so every column
+ * adds up to the P&L's rental, delivery and services for the same dates. Rentals with no item list are "Other rentals".
+ */
+export async function incomeByCategory(entries: Entry[], group: "month" | "quarter" | "year" = "month", start = 1) {
+  const paid = entries.filter((e) => e.kind === "income" && (e.rentalCents || e.deliveryCents || e.servicesCents));
+  const ids = [...new Set(paid.map((e) => e.orderId).filter((x): x is number => x != null))];
+  const items = ids.length
+    ? await db
+        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` })
+        .from(schema.orderItems)
+        .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
+        .where(inArray(schema.orderItems.orderId, ids))
+    : [];
+  const orders = ids.length ? await db.select({ id: schema.orders.id, subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote, offerDiscountCents: schema.orders.offerDiscountCents, eventDate: schema.orders.eventDate }).from(schema.orders).where(inArray(schema.orders.id, ids)) : [];
+  const { secondDayItemLines } = await import("@/lib/second-day");
+  // each order's weight per category (list price plus its second day), as Income by Item spreads it
+  const weights = new Map<number, [string, number][]>();
+  for (const o of orders) {
+    const mine = items.filter((i) => i.orderId === o.id);
+    const sd = secondDayItemLines(mine.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+    const sdLeft = [...(sd?.lines ?? [])];
+    const w = new Map<string, number>();
+    for (const i of mine) {
+      const at = sdLeft.findIndex((l) => l.name === i.name && l.qty === i.qty);
+      const second = at >= 0 ? sdLeft.splice(at, 1)[0].cents : 0;
+      const cat = i.categoryName || "Other rentals";
+      w.set(cat, (w.get(cat) ?? 0) + i.qty * i.unit + second);
+    }
+    weights.set(o.id, [...w.entries()]);
+  }
+  const spread = (cents: number, w: [string, number][]): [string, number][] => {
+    const total = w.reduce((t, [, v]) => t + v, 0);
+    if (!w.length || total <= 0) return [["Other rentals", cents]];
+    const raw = w.map(([, v]) => (cents * v) / total);
+    const got = raw.map(Math.floor);
+    let rest = cents - got.reduce((t, c) => t + c, 0);
+    for (const k of raw.map((v, k) => [v - Math.floor(v), k] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, k]) => k)) {
+      if (rest <= 0) break;
+      got[k]++;
+      rest--;
+    }
+    return w.map(([name], k) => [name, got[k]]);
+  };
+  const cells = new Map<string, Map<string, number>>();
+  const add = (name: string, period: string, cents: number) => {
+    if (!cents) return;
+    const r = cells.get(name) ?? (cells.set(name, new Map()), cells.get(name)!);
+    r.set(period, (r.get(period) ?? 0) + cents);
+  };
+  for (const e of paid) {
+    const k = periodKey(e.entryDate, group, start);
+    for (const [name, c] of spread(e.rentalCents, (e.orderId && weights.get(e.orderId)) || [])) add(name, k, c);
+    add("Services", k, e.servicesCents);
+    add("Delivery", k, e.deliveryCents);
+  }
+  const periods = [...new Set(paid.map((e) => periodKey(e.entryDate, group, start)))].sort();
+  const last = new Set(["Other rentals", "Services", "Delivery"]);
+  const names = [...cells.keys()].sort((a, b) => Number(last.has(a)) - Number(last.has(b)) || (last.has(a) ? [...last].indexOf(a) - [...last].indexOf(b) : a.localeCompare(b)));
+  const rows = names.map((name) => {
+    const byPeriod = Object.fromEntries(periods.map((p) => [p, cells.get(name)!.get(p) ?? 0]));
+    return { name, byPeriod, totalCents: Object.values(byPeriod).reduce((t, v) => t + v, 0) };
+  });
+  return { periods, rows, totalCents: rows.reduce((t, r) => t + r.totalCents, 0) };
+}
+
+/**
+ * Books deep check B-35 (Dec 3, 2026): every refund and void of the period, once each: a refund sent (with its
+ * overpayment part, when there is one, in the same line), a Sola void, a payment kept as a cancellation fee, and a lost
+ * chargeback. With the booking, customer, amount, sales tax part, method, reason, who, and whether the refund is final
+ * or was added back to the balance due. Entries fixed by a correction are left out.
+ */
+export async function refundsReport(entries: Entry[]) {
+  const corrected = new Set(entries.filter((e) => e.correctsId != null).map((e) => e.correctsId!));
+  const refunds = entries.filter((e) => e.kind === "refund" && e.correctsId == null && !corrected.has(e.id));
+  const base = (ref: string | null) => (ref ?? "").replace(/:overpayment$/, "");
+  const groups = new Map<string, Entry[]>();
+  for (const e of refunds) {
+    const k = e.ref ? `${e.orderId ?? ""}|${base(e.ref)}` : `id:${e.id}`;
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  const refIds = [...new Set(refunds.map((e) => base(e.ref)).filter(Boolean))];
+  const rows = refIds.length ? await db.select().from(schema.orderRefunds).where(inArray(schema.orderRefunds.stripeRefundId, refIds)) : [];
+  const byRef = new Map(rows.map((r) => [r.stripeRefundId!, r]));
+  const orderIds = [...new Set(refunds.map((e) => e.orderId).filter((x): x is number => x != null))];
+  const names = orderIds.length ? ((await db.execute(sql`SELECT o.id, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(orderIds.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; name: string | null }[]) : [];
+  const customer = new Map(names.map((n) => [Number(n.id), n.name]));
+  const userIds = [...new Set([...rows.map((r) => r.userId), ...refunds.map((e) => e.createdBy)].filter((x): x is number => x != null))];
+  const users = userIds.length ? await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(inArray(schema.adminUsers.id, userIds)) : [];
+  const userName = new Map(users.map((u) => [u.id, u.name]));
+  return [...groups.values()]
+    .map((g) => {
+      const e = g[0];
+      const r = byRef.get(base(e.ref));
+      const ref = base(e.ref);
+      const type = ref.startsWith("sola-void:") ? "Void" : g.some((x) => x.category === "Chargeback") ? "Chargeback" : g.some((x) => x.category === "Kept as cancellation fee") ? "Kept as cancellation fee" : g.every((x) => x.category === "Overpayment (refund due)") ? "Overpayment given back" : "Refund";
+      const who = r?.userId != null ? userName.get(r.userId) : e.createdBy != null ? userName.get(e.createdBy) : null;
+      return {
+        date: g.reduce((m, x) => (x.entryDate < m ? x.entryDate : m), e.entryDate),
+        type,
+        orderId: e.orderId,
+        customer: e.orderId ? (customer.get(e.orderId) ?? null) : e.party,
+        cents: g.reduce((t, x) => t + x.amountCents, 0),
+        taxCents: g.reduce((t, x) => t + x.taxCents, 0),
+        method: methodLabel(e),
+        reason: g.map((x) => x.notes).filter(Boolean).join("; ") || e.category || "",
+        who: who ?? (r?.source === "stripe_dashboard" ? "Stripe dashboard" : e.source === "auto" ? "Automatic" : ""),
+        balance: type === "Refund" || type === "Overpayment given back" ? (r?.balanceMode === "balance" ? "Added back to balance due" : "Final") : "",
+        ref: ref || null,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Books deep check B-36 (Dec 3, 2026): money still to collect: every booking that is not cancelled (nor a staff hold
+ * that ran out) with a balance due above $0 (balanceDueCents: a refund added back to the balance counts), by event
+ * date. Holds (phone and staff holds: not booked yet) are totalled apart from booked orders.
+ */
+export const NOT_BOOKED_YET = ["HOLD", "ON_HOLD"] as const;
+/**
+ * Books deep check B-20 (Dec 3, 2026): with deposits on, the balances due in the next 7 days (or already past their
+ * day), by the day the rest is due (the delivery day less the days set under the deposit rule). Read only.
+ */
+export async function balancesDueThisWeek(today = todayISO()) {
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { depositRule, balanceDueDate } = await import("@/lib/deposit-rules");
+  if (!depositRule(st).on) return null;
+  const end = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const rows = (await moneyToCollect()).rows
+    .filter((r) => !r.onHold && r.eventDate && r.eventDate >= today)
+    .map((r) => ({ ...r, dueDate: balanceDueDate(String(r.eventDate), st) }))
+    .filter((r) => r.dueDate <= end)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.orderId - b.orderId);
+  return { rows, totalCents: rows.reduce((t, r) => t + r.dueCents, 0) };
+}
+
+export async function moneyToCollect() {
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const rows = await db
+    .select({ id: schema.orders.id, status: schema.orders.status, eventDate: schema.orders.eventDate, totalCents: schema.orders.totalCents, subtotalCents: schema.orders.subtotalCents, paidCents: schema.orders.paidCents, refundDueAgainCents: schema.orders.refundDueAgainCents, customer: sql<string | null>`(SELECT c.name FROM customers c WHERE c.id = ${schema.orders.customerId})` })
+    .from(schema.orders)
+    .where(sql`${schema.orders.status} NOT IN ('CANCELLED', 'HOLD_EXPIRED')`);
+  const list = rows
+    .map((o) => ({ orderId: o.id, status: o.status, eventDate: o.eventDate, customer: o.customer, dueCents: balanceDueCents(o), onHold: (NOT_BOOKED_YET as readonly string[]).includes(o.status) }))
+    .filter((o) => o.dueCents > 0)
+    .sort((a, b) => String(a.eventDate ?? "").localeCompare(String(b.eventDate ?? "")) || a.orderId - b.orderId);
+  return { rows: list, bookedCents: list.filter((o) => !o.onHold).reduce((t, o) => t + o.dueCents, 0), onHoldCents: list.filter((o) => o.onHold).reduce((t, o) => t + o.dueCents, 0) };
+}
+
+/**
+ * Books deep check B-37 (Dec 3, 2026): card money vs the bank. Each Stripe payout (its payments, refunds and Stripe's
+ * actual fees from the balance lines; the bank line of the same amount within 5 days, if any) and each Sola deposit
+ * (a bank line the matcher matched to Sola payments: payments, refunds, the fee estimated from the Sola fee rate, and
+ * the difference to what the bank received). Sola payment days not matched to any bank line are listed too.
+ */
+export type PayoutRow = { provider: "Stripe" | "Sola"; date: string; ref: string; grossCents: number; refundsCents: number; feesCents: number; feesEstimated: boolean; expectedCents: number; bankCents: number | null; matched: boolean; differenceCents: number | null };
+export async function payoutReconciliation(from: string, to: string): Promise<PayoutRow[]> {
+  const out: PayoutRow[] = [];
+  const near = (a: string, b: string, days: number) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) <= days * 86_400_000;
+  const bank = await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.account, "bank"), gte(schema.bookBankLines.lineDate, from), sql`${schema.bookBankLines.amountCents} > 0`));
+  const nyDay = (d: Date | null) => (d ? d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
+  // Stripe payouts
+  const payouts = (await db.select().from(schema.stripePayouts)).filter((p) => { const d = nyDay(p.arrivalDate ?? p.createdAt); return d >= from && d <= to; });
+  const lines = payouts.length ? await db.select().from(schema.stripeBalanceLines).where(inArray(schema.stripeBalanceLines.payoutId, payouts.map((p) => p.id))) : [];
+  const usedBank = new Set<number>();
+  for (const p of payouts) {
+    const mine = lines.filter((l) => l.payoutId === p.id && l.type !== "payout");
+    const date = nyDay(p.arrivalDate ?? p.createdAt);
+    const b = bank.find((l) => !usedBank.has(l.id) && l.amountCents === p.amountCents && near(l.lineDate, date, 5));
+    if (b) usedBank.add(b.id);
+    const gross = mine.filter((l) => l.amountCents > 0).reduce((t, l) => t + l.amountCents, 0);
+    const refunds = mine.filter((l) => l.amountCents < 0).reduce((t, l) => t - l.amountCents, 0);
+    const fees = mine.reduce((t, l) => t + l.feeCents, 0);
+    const expected = mine.length ? mine.reduce((t, l) => t + l.netCents, 0) : p.amountCents;
+    out.push({ provider: "Stripe", date, ref: p.id, grossCents: gross, refundsCents: refunds, feesCents: fees, feesEstimated: false, expectedCents: expected, bankCents: b?.amountCents ?? null, matched: Boolean(b), differenceCents: b ? b.amountCents - expected : null });
+  }
+  // Sola deposits: bank lines matched to Sola payments
+  const st = await getSettings();
+  const entries = await db.select().from(schema.bookEntries).where(and(gte(schema.bookEntries.entryDate, new Date(Date.parse(`${from}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)), lte(schema.bookEntries.entryDate, to), inArray(schema.bookEntries.method, ["sola", "sola_phonepay"])));
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const inDeposit = new Set<number>();
+  for (const l of bank.filter((x) => x.status === "matched" && x.lineDate <= to)) {
+    const mine = (l.matchedEntryIds ?? []).map((i) => byId.get(i)).filter((e): e is NonNullable<typeof e> => Boolean(e));
+    if (!mine.length || !mine.some((e) => e.kind === "income")) continue;
+    mine.forEach((e) => inDeposit.add(e.id));
+    const gross = mine.filter((e) => e.kind !== "refund").reduce((t, e) => t + e.amountCents, 0);
+    const refunds = mine.filter((e) => e.kind === "refund").reduce((t, e) => t + e.amountCents, 0);
+    const fees = mine.filter((e) => e.kind !== "refund").reduce((t, e) => t + solaFee(e.amountCents, st.solaFeePercent, st.solaFeeCents), 0);
+    const expected = gross - refunds - fees;
+    out.push({ provider: "Sola", date: l.lineDate, ref: `Bank line ${l.id}`, grossCents: gross, refundsCents: refunds, feesCents: fees, feesEstimated: true, expectedCents: expected, bankCents: l.amountCents, matched: true, differenceCents: l.amountCents - expected });
+  }
+  const loose = new Map<string, typeof entries>();
+  for (const e of entries) if (e.entryDate >= from && e.kind === "income" && e.correctsId == null && !inDeposit.has(e.id)) loose.set(e.entryDate, [...(loose.get(e.entryDate) ?? []), e]);
+  for (const [day, mine] of loose) {
+    const gross = mine.reduce((t, e) => t + e.amountCents, 0);
+    const fees = mine.reduce((t, e) => t + solaFee(e.amountCents, st.solaFeePercent, st.solaFeeCents), 0);
+    out.push({ provider: "Sola", date: day, ref: `Payments of ${day}`, grossCents: gross, refundsCents: 0, feesCents: fees, feesEstimated: true, expectedCents: gross - fees, bankCents: null, matched: false, differenceCents: null });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.provider.localeCompare(b.provider));
+}
+
+/**
+ * Books deep check B-38 (Dec 3, 2026): expenses above the Owner's amount ("Ask for a Receipt Over", Books Options; empty
+ * = off, today) that have no receipt file, from the given date on. Corrected expenses are left out.
+ */
+export function parseReceiptOver(raw: unknown): number | null {
+  const m = /^\s*\$?(\d{1,7}(?:\.\d{1,2})?)\s*$/.exec(String(raw ?? ""));
+  return m ? Math.round(Number(m[1]) * 100) : null;
+}
+export async function missingReceipts(from: string, to = todayISO()) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const over = parseReceiptOver(await booksOptionNow("booksReceiptOver"));
+  if (over == null) return null;
+  const list = (await entriesBetween(from, to)).filter((e) => (e.kind === "expense" || e.kind === "contractor") && e.amountCents > over && e.fileId == null);
+  const corrected = new Set((await entriesBetween(from, "2999-12-31")).filter((e) => e.correctsId != null).map((e) => e.correctsId!));
+  return { overCents: over, rows: list.filter((e) => e.correctsId == null && !corrected.has(e.id)) };
+}
+
+/**
+ * Books deep check B-39 (Dec 3, 2026): discounts given, per booking (by event date, cancelled left out): the list price
+ * of the items, the offer applied (one discount per order: its name and amount, the customer discount included), the
+ * change from a price set by hand, and the second day at 50% (an extra charge, shown apart); totals per offer per month.
+ * Read from the order as saved (offerNote, offerDiscountCents, handPriceCents), so no new field is needed.
+ */
+export async function discountsGiven(from: string, to: string) {
+  const orders = await db
+    .select({ id: schema.orders.id, eventDate: schema.orders.eventDate, status: schema.orders.status, subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote, offerDiscountCents: schema.orders.offerDiscountCents, handPriceCents: schema.orders.handPriceCents, handPriceReason: schema.orders.handPriceReason })
+    .from(schema.orders)
+    .where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to), sql`${schema.orders.status} NOT IN ('CANCELLED', 'HOLD_EXPIRED')`));
+  const ids = orders.map((o) => o.id);
+  const items = ids.length
+    ? await db.select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(inArray(schema.orderItems.orderId, ids))
+    : [];
+  const { secondDayItemLines } = await import("@/lib/second-day");
+  const rows = orders
+    .map((o) => {
+      const mine = items.filter((i) => i.orderId === o.id);
+      const listCents = mine.reduce((t, i) => t + i.qty * i.unit, 0);
+      const sd = secondDayItemLines(mine.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+      const secondDayCents = sd ? sd.lines.reduce((t, l) => t + l.cents, 0) : 0;
+      const offerCents = o.handPriceCents == null && o.offerDiscountCents > 0 ? o.offerDiscountCents : 0;
+      const handCents = o.handPriceCents != null ? listCents + secondDayCents - o.handPriceCents : 0;
+      return { orderId: o.id, eventDate: o.eventDate, listCents, offer: offerCents ? (o.offerNote ?? "Offer") : "", offerCents, handCents, handReason: o.handPriceReason ?? "", secondDayCents, totalCents: offerCents + handCents };
+    })
+    .filter((r) => r.offerCents || r.handCents || r.secondDayCents)
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
+  const totals = new Map<string, { month: string; name: string; count: number; cents: number }>();
+  const add = (month: string, name: string, cents: number) => {
+    if (!cents) return;
+    const k = `${month}|${name}`;
+    const t = totals.get(k) ?? { month, name, count: 0, cents: 0 };
+    t.count++;
+    t.cents += cents;
+    totals.set(k, t);
+  };
+  for (const r of rows) {
+    add(r.eventDate.slice(0, 7), r.offer, r.offerCents);
+    add(r.eventDate.slice(0, 7), "Price set by hand", r.handCents);
+  }
+  return { rows, totals: [...totals.values()].sort((a, b) => a.month.localeCompare(b.month) || b.cents - a.cents) };
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -249,9 +517,41 @@ export async function payablesAging(today = todayISO(), asOf?: string) {
 }
 
 /** Sales tax for a period: taxable and tax-exempt sales, tax collected by county. */
-export async function salesTaxSummary(from: string, to: string) {
+/**
+ * Books deep check B-23 (Dec 3, 2026): which money counts in a sales tax period. "Date paid" (today): the payments made
+ * in it. "Rental date" (the accountant's OK, Books Options): a booking's money counts in the period of its delivery day,
+ * whenever it was paid; money with no booking stays by the date paid. Over a whole year of bookings the totals match.
+ */
+export const TAX_BASIS_LABEL = { paid: "Counted by the date paid", rental: "Counted by the rental date" } as const;
+export async function taxBasis(): Promise<keyof typeof TAX_BASIS_LABEL> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksTaxBasis")) === "rental" ? "rental" : "paid";
+}
+export async function salesEntries(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
+  const b = basis ?? (await taxBasis());
   // Deep check A13: a second charge on a paid order (refund due) is not a sale
-  const entries = (await entriesBetween(from, to)).filter((e) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)");
+  // BK-06: bank interest and owner money left out when the Owner chose "Not sales at all" (with the accountant's OK)
+  const O = await import("@/lib/books-options");
+  const io = await O.booksOptionNow("booksInterestOwnerMoney");
+  const own = await O.booksOptionNow("booksNotSalesCategories");
+  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && !(io === "notSales" && !e.orderId && O.isInterestOrOwnerMoney(e.category, own));
+  if (b === "paid") return (await entriesBetween(from, to)).filter(isSale);
+  const inRange = new Set((await db.select({ id: schema.orders.id }).from(schema.orders).where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to)))).map((o) => o.id));
+  const wideFrom = new Date(Date.parse(`${from}T12:00:00Z`) - 3 * 366 * 86_400_000).toISOString().slice(0, 10);
+  const wideTo = new Date(Date.parse(`${to}T12:00:00Z`) + 3 * 366 * 86_400_000).toISOString().slice(0, 10);
+  const all = (await entriesBetween(wideFrom, wideTo)).filter(isSale);
+  const withOrder = all.filter((e) => e.orderId);
+  const ordersKnown = new Set(withOrder.length ? (await db.select({ id: schema.orders.id }).from(schema.orders).where(inArray(schema.orders.id, [...new Set(withOrder.map((e) => e.orderId!))]))).map((o) => o.id) : []);
+  return all.filter((e) => (e.orderId && ordersKnown.has(e.orderId) ? inRange.has(e.orderId) : e.entryDate >= from && e.entryDate <= to));
+}
+
+/** B-24: why a booking had no sales tax though it is not tax exempt. */
+export function nonTaxableReason(taxPercent: string | null | undefined) {
+  return taxPercent != null && String(taxPercent).trim() !== "" && Number(taxPercent) === 0 ? "Tax rate 0% (zone or county rate)" : "No sales tax on the booking";
+}
+
+export async function salesTaxSummary(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
+  const used = basis ?? (await taxBasis());
+  const entries = await salesEntries(from, to, used);
   const ids = [...new Set(entries.filter((e) => e.orderId && !e.county).map((e) => e.orderId!))];
   const addr = ids.length ? new Map((await db.select({ id: schema.orders.id, a: schema.orders.deliveryAddress }).from(schema.orders).where(inArray(schema.orders.id, ids))).map((o) => [o.id, o.a])) : new Map();
   // Books audit Dec 2, 2026: the towns the Owner added (Bookkeeping, Settings); a payment booked as "Orange (check)"
@@ -262,24 +562,49 @@ export async function salesTaxSummary(from: string, to: string) {
   const replaced = Boolean((extra as { [REPLACES_BUILT_IN]?: boolean })[REPLACES_BUILT_IN]);
   const unsure = Object.keys(extra).length ? [...new Set(entries.filter((e) => e.orderId && (replaced || e.county === "Orange (check)") && !addr.has(e.orderId)).map((e) => e.orderId!))] : [];
   if (unsure.length) for (const o of await db.select({ id: schema.orders.id, a: schema.orders.deliveryAddress }).from(schema.orders).where(inArray(schema.orders.id, unsure))) addr.set(o.id, o.a);
-  const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number }>();
+  // Books deep check B-24 (Dec 3, 2026): a booking with $0 tax that is not ticked Tax exempt (a zone rate of 0%, say) is a
+  // non-taxable sale, never an exempt one with no certificate (payments booked before were guessed exempt from the $0)
+  const bookingIds = [...new Set(entries.filter((e) => e.orderId).map((e) => e.orderId!))];
+  const zeroTax = new Map<number, string>();
+  if (bookingIds.length)
+    for (const o of await db.select({ id: schema.orders.id, taxExempt: schema.orders.taxExempt, taxCents: schema.orders.taxCents, taxPercent: schema.orders.taxPercent, subtotalCents: schema.orders.subtotalCents }).from(schema.orders).where(inArray(schema.orders.id, bookingIds)))
+      if (!o.taxExempt && o.taxCents === 0 && o.subtotalCents > 0) zeroTax.set(o.id, nonTaxableReason(o.taxPercent));
+  const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number; nonTaxableCents: number }>();
+  const nonTaxable: { date: string; orderId: number; cents: number; reason: string }[] = [];
+  // BK-06: "Their own tax-exempt line"
+  const O6 = await import("@/lib/books-options");
+  const ownLine = (await O6.booksOptionNow("booksInterestOwnerMoney")) === "ownLine";
+  const ownCats = await O6.booksOptionNow("booksNotSalesCategories");
   for (const e of entries) {
+    if (ownLine && !e.orderId && O6.isInterestOrOwnerMoney(e.category, ownCats)) {
+      const r = by.get(O6.INTEREST_OWNER_LINE) ?? { county: O6.INTEREST_OWNER_LINE, taxableCents: 0, taxCents: 0, exemptCents: 0, nonTaxableCents: 0 };
+      r.exemptCents += (e.amountCents - e.taxCents - e.tipCents) * (e.kind === "refund" ? -1 : 1);
+      by.set(O6.INTEREST_OWNER_LINE, r);
+      continue;
+    }
     const county = (e.county && !((replaced || e.county === "Orange (check)") && e.orderId && Object.keys(extra).length) ? e.county : null) || (e.orderId ? countyFor(addr.get(e.orderId), extra) : "Orange (check)");
-    const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0 };
+    const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0, nonTaxableCents: 0 };
     const sign = e.kind === "refund" ? -1 : 1;
     const sale = (e.amountCents - e.taxCents - e.tipCents) * sign;
+    if (e.orderId && zeroTax.has(e.orderId) && e.taxCents === 0) {
+      r.nonTaxableCents += sale;
+      nonTaxable.push({ date: e.entryDate, orderId: e.orderId, cents: sale, reason: zeroTax.get(e.orderId)! });
+    }
     // Books deep check B-02: a hand line with no tax counts as exempt only when it is not for a booking (a booking's
     // own correction line follows the booking's Tax exempt tick)
-    if (e.taxExempt || (e.taxCents === 0 && e.source === "manual" && !e.orderId)) r.exemptCents += sale;
+    else if (e.taxExempt || (e.taxCents === 0 && e.source === "manual" && !e.orderId)) r.exemptCents += sale;
     else r.taxableCents += sale;
     r.taxCents += e.taxCents * sign;
     by.set(county, r);
   }
   const rows = [...by.values()].sort((a, b) => a.county.localeCompare(b.county));
   return {
+    basis: used,
     rows,
+    nonTaxable,
     taxableCents: rows.reduce((s, r) => s + r.taxableCents, 0),
     exemptCents: rows.reduce((s, r) => s + r.exemptCents, 0),
+    nonTaxableCents: rows.reduce((s, r) => s + r.nonTaxableCents, 0),
     taxCents: rows.reduce((s, r) => s + r.taxCents, 0),
   };
 }
@@ -300,9 +625,13 @@ export async function depreciation(year: number, throughMonth = 12) {
     const perYear = Math.round(cost / Math.max(1, q.lifeYears));
     const start = Number(q.purchaseDate.slice(0, 4));
     const firstMonth = Number(q.purchaseDate.slice(5, 7));
+    // Books deep check B-44 (Dec 3, 2026): sold or thrown away: depreciation runs through that month, then stops
+    const goneY = q.disposedOn ? Number(q.disposedOn.slice(0, 4)) : null;
+    const goneM = q.disposedOn ? Number(q.disposedOn.slice(5, 7)) : 12;
     const months = (y: number) => {
+      if (goneY != null && y > goneY) return 0;
       const from = y === start ? firstMonth : 1;
-      const to = y === year ? upTo : 12;
+      const to = Math.min(y === year ? upTo : 12, goneY === y ? goneM : 12);
       return Math.max(0, to - from + 1);
     };
     const portion = (y: number) => (y < start ? 0 : months(y) === 12 ? perYear : Math.round((perYear * months(y)) / 12));
@@ -313,7 +642,10 @@ export async function depreciation(year: number, throughMonth = 12) {
     };
     const accumulated = through(year);
     const thisYear = accumulated - through(year - 1);
-    return { ...q, totalCostCents: cost, thisYearCents: thisYear, accumulatedCents: accumulated, bookValueCents: cost - accumulated };
+    // gone by the end of the period read: no value left on the balance sheet; the gain or loss in the year it went
+    const gone = goneY != null && (goneY < year || (goneY === year && goneM <= upTo));
+    const gainLossCents = goneY === year && gone ? (q.disposedCents ?? 0) - (cost - accumulated) : null;
+    return { ...q, totalCostCents: cost, thisYearCents: thisYear, accumulatedCents: accumulated, bookValueCents: gone ? 0 : cost - accumulated, gainLossCents };
   });
 }
 
@@ -371,6 +703,26 @@ export function processorView(entries: Entry[], percent: string, fixed: string) 
  * owe, and sales tax collected but not yet paid (payments entered as expenses in a "Sales tax" category). Equity is
  * what's left.
  */
+/** Books deep check B-28 (Dec 3, 2026): said on the balance sheet and its download while no opening balance is set. */
+export const OPENING_NOT_SET = "Opening balance not set: cash is only what the books recorded.";
+
+/** "12,345.67 on 2027-03-01" (the bank balance from a statement, Books Options); null when empty or wrong. */
+export function parseBankBalance(raw: unknown): { cents: number; date: string } | null {
+  const m = /^\s*(-?)\$?([\d,]{1,12}(?:\.\d{1,2})?)\s+on\s+(\d{4}-\d{2}-\d{2})\s*$/i.exec(String(raw ?? ""));
+  if (!m || Number.isNaN(Date.parse(`${m[3]}T12:00:00Z`))) return null;
+  const cents = Math.round(Number(m[2].replace(/,/g, "")) * 100);
+  return Number.isFinite(cents) ? { cents: m[1] ? -cents : cents, date: m[3] } : null;
+}
+
+/** B-28: the bank's balance (from the Owner's statement) next to the books' cash on the same day, and the difference. */
+export async function bankCheck() {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const bank = parseBankBalance(await booksOptionNow("booksBankBalance"));
+  if (!bank) return null;
+  const books = (await balanceSheet(bank.date)).cash;
+  return { date: bank.date, bankCents: bank.cents, booksCents: books, differenceCents: bank.cents - books };
+}
+
 export async function balanceSheet(asOf: string) {
   const st = await getSettings();
   const opening = Number(st.bookOpeningCashCents) || 0;
@@ -415,11 +767,39 @@ export function datePresets(today: string, start = 1): { key: string; label: str
   ];
 }
 
+/**
+ * Books deep check B-40 (Dec 3, 2026): more date choices, shown after today's five: today, yesterday, this week and
+ * last week (Sunday to Shabbos), last quarter (of the fiscal year), this and last NY sales tax period (Dec - Feb runs
+ * across the new year), and this calendar year.
+ */
+export function morePresets(today: string, start = 1, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): { key: string; label: string; from: string; to: string }[] {
+  const day = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
+  const sun = day(today, -dow);
+  const quarter = datePresets(today, start).find((p) => p.key === "quarter")!;
+  const lastQEnd = day(quarter.from, -1);
+  const lastQ = datePresets(lastQEnd, start).find((p) => p.key === "quarter")!;
+  const y = Number(today.slice(0, 4));
+  const periods = [y - 1, y, y + 1].flatMap((yr) => salesTaxPeriods(yr, frequency === "annual" ? "annual" : "quarterly"));
+  const thisP = periods.find((p) => today >= p.from && today <= p.to)!;
+  const lastP = periods.filter((p) => p.to < thisP.from).sort((a, b) => b.to.localeCompare(a.to))[0];
+  return [
+    { key: "today", label: "Today", from: today, to: today },
+    { key: "yesterday", label: "Yesterday", from: day(today, -1), to: day(today, -1) },
+    { key: "this-week", label: "This week (Sunday to Shabbos)", from: sun, to: day(sun, 6) },
+    { key: "last-week", label: "Last week", from: day(sun, -7), to: day(sun, -1) },
+    { key: "last-quarter", label: "Last quarter", from: lastQ.from, to: lastQ.to },
+    { key: "tax-period", label: `This NY tax period (${thisP.label})`, from: thisP.from, to: thisP.to },
+    { key: "last-tax-period", label: `Last NY tax period (${lastP.label})`, from: lastP.from, to: lastP.to },
+    { key: "this-year", label: "This year", from: `${y}-01-01`, to: `${y}-12-31` },
+  ];
+}
+
 /* ---------------- exports ---------------- */
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect", "payouts", "discounts"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -437,6 +817,11 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "payments-received": "Payments received",
   "by-method": "Payments by method",
   "tax-exempt": "Tax-exempt sales",
+  "by-category": "Income by category",
+  refunds: "Refunds and voids",
+  "to-collect": "Money still to collect",
+  payouts: "Card money and the bank",
+  discounts: "Discounts given",
 };
 
 /**
@@ -446,13 +831,14 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
  * sales tax summary for booking payments (hand-entered exempt lines are listed too, with no booking).
  */
 export async function taxExemptSales(from: string, to: string) {
-  const entries = (await entriesBetween(from, to)).filter((e) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && e.taxExempt);
+  const entries = (await salesEntries(from, to)).filter((e) => e.taxExempt);
   const ids = [...new Set(entries.map((e) => e.orderId).filter((x): x is number => x != null))];
   const orders = ids.length
-    ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; name: string | null }[])
+    ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, o.tax_exempt, o.tax_cents, o.subtotal_cents, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; tax_exempt: boolean; tax_cents: number; subtotal_cents: number; name: string | null }[])
     : [];
   const byId = new Map(orders.map((o) => [Number(o.id), o]));
-  const rows = entries.map((e) => {
+  // B-24: a booking with $0 tax that is not ticked Tax exempt is non-taxable, not an exempt sale
+  const rows = entries.filter((e) => { const o = e.orderId ? byId.get(e.orderId) : undefined; return !(o && !o.tax_exempt && Number(o.tax_cents) === 0 && Number(o.subtotal_cents) > 0); }).map((e) => {
     const o = e.orderId ? byId.get(e.orderId) : undefined;
     const sign = e.kind === "refund" ? -1 : 1;
     const sent = o?.exempt_form_sent_at ? new Date(o.exempt_form_sent_at as string).toISOString().slice(0, 10) : null;
@@ -482,7 +868,26 @@ export const METHOD_LABEL: Record<string, string> = { cash: "Cash", check: "Chec
 /** The method's name: the Owner's own method by its name ("Paid by Venmo."), else the books' name. */
 export function methodLabel(e: Pick<Entry, "method" | "notes">): string {
   const own = (e.method ?? "") === "other" ? /Paid by ([^.]+)\./.exec(e.notes ?? "")?.[1]?.trim() : null;
-  return own || METHOD_LABEL[e.method ?? ""] || e.method || "Other";
+  // B-26: the Owner's name for the method (Settings, Wording, Bookkeeping words)
+  if (e.method === "sola_phonepay" && phoneCardReportWord) return phoneCardReportWord; // BK-04
+  return own || (METHOD_LABEL[e.method ?? ""] ? bookMethodName(e.method) : "") || e.method || "Other";
+}
+/** BK-04: the Owner's name for card payments by phone in the reports (Books Options), read with the report's lines. */
+let phoneCardReportWord = "";
+let overpaymentShown = "Overpayment (refund due)";
+export async function loadPhoneCardWord() {
+  try {
+    const O = await import("@/lib/books-options");
+    phoneCardReportWord = await O.phoneCardWordNow();
+    overpaymentShown = await O.overpaymentNameNow(); // BK-08
+  } catch {
+    phoneCardReportWord = "";
+    overpaymentShown = "Overpayment (refund due)";
+  }
+}
+/** BK-08: a category as Bookkeeping shows it (the overpayment line by the Owner's chosen name; the entry never changes). */
+export function categoryShown(c: string | null | undefined): string | null {
+  return c === "Overpayment (refund due)" ? overpaymentShown : (c ?? null);
 }
 
 const RECEIVED = ["income", "deposit", "cancellation_fee", "refund"];
@@ -494,6 +899,22 @@ export function paymentsReceived(entries: Entry[]) {
     const sign = e.kind === "refund" ? -1 : 1;
     return { id: e.id, date: e.entryDate, kind: e.kind, orderId: e.orderId, party: e.party, method: methodLabel(e), checkNo: e.checkNo, cents: sign * e.amountCents, rentalCents: sign * e.rentalCents, deliveryCents: sign * e.deliveryCents, servicesCents: sign * e.servicesCents, taxCents: sign * e.taxCents, tipCents: sign * e.tipCents, ref: e.ref, createdBy: e.createdBy ?? null };
   });
+}
+
+/** B-45: staff names by id, for "Recorded by". */
+export async function recordedByNames(ids: (number | null | undefined)[]): Promise<Map<number, string>> {
+  const want = [...new Set(ids.filter((x): x is number => x != null))];
+  if (!want.length) return new Map();
+  return new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(inArray(schema.adminUsers.id, want))).map((u) => [u.id, u.name]));
+}
+/** B-45: the staff member, else where an automatic payment came from. */
+export function recordedByLabel(p: { createdBy: number | null; method: string | null; ref?: string | null }, names: Map<number, string>): string {
+  if (p.createdBy != null) return names.get(p.createdBy) ?? `Staff ${p.createdBy}`;
+  const m = (p.method ?? "").toLowerCase();
+  if (m.includes("phone")) return "Phone line";
+  if (m.includes("sola")) return "Sola (online)";
+  if (m.includes("stripe")) return "Stripe (online)";
+  return "Automatic";
 }
 
 export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "month" | "year" = "day") {
@@ -519,7 +940,8 @@ export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "mont
   return { methods, rows: list };
 }
 
-export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month"): Promise<Sheet[]> {
+export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month", payGroup?: "day" | "week"): Promise<Sheet[]> {
+  await (await import("@/lib/customer-words")).loadWords(); // B-26: the Owner's Bookkeeping words
   const entries = await entriesBetween(from, to);
   switch (report) {
     case "ledger":
@@ -527,9 +949,29 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         {
           name: "Ledger",
           header: ["#", "Date", "Type", "Category", "Party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Booking", "Invoice", "Bill", "Person", "County", "Tax exempt", "Ref", "Notes", "Source", "Corrects #"],
-          rows: entries.map((e) => [e.id, e.entryDate, KIND_LABEL[e.kind as EntryKind] ?? e.kind, e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
+          rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), categoryShown(e.category), e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "discounts": {
+      const d = await discountsGiven(from, to);
+      return [
+        { name: "Discounts given", header: ["Event date", "Booking", "List price total", "Offer", "Offer discount", "Price set by hand (change)", "Hand price reason", "Second day (50%, extra)", "Total discount"], rows: d.rows.map((r) => [r.eventDate, r.orderId, $(r.listCents), r.offer, $(r.offerCents), $(r.handCents), r.handReason, $(r.secondDayCents), $(r.totalCents)]) },
+        { name: "By offer and month", header: ["Month", "Offer", "Bookings", "Discount"], rows: d.totals.map((t) => [t.month, t.name, t.count, $(t.cents)]) },
+      ];
+    }
+    case "payouts":
+      return [{ name: "Card money and the bank", header: ["Date", "Card company", "Payout or deposit", "Payments", "Refunds", "Fees", "Fees are", "Expected in the bank", "Bank received", "Matched", "Difference"], rows: (await payoutReconciliation(from, to)).map((r) => [r.date, r.provider, r.ref, $(r.grossCents), $(r.refundsCents), $(r.feesCents), r.feesEstimated ? "estimated" : "actual", $(r.expectedCents), r.bankCents == null ? null : $(r.bankCents), r.matched ? "yes" : "no", r.differenceCents == null ? null : $(r.differenceCents)]) }];
+    case "to-collect": {
+      const { STATUS_LABEL } = await import("@/lib/status-history");
+      const c = await moneyToCollect();
+      return [{ name: "Money still to collect", header: ["Event date", "Booking", "Customer", "Status", "Balance due", "On hold (not booked yet)"], rows: [...c.rows.map((r) => [r.eventDate, r.orderId, r.customer, STATUS_LABEL[r.status] ?? r.status, $(r.dueCents), r.onHold ? "yes" : ""]), ["Total booked", null, null, null, $(c.bookedCents), null], ["Total on hold", null, null, null, $(c.onHoldCents), null]] }];
+    }
+    case "refunds":
+      return [{ name: "Refunds and voids", header: ["Date", "Type", "Booking", "Customer", "Amount", "Sales tax part", "Method", "Reason", "Who", "Final or added back", "Ref"], rows: (await refundsReport(entries)).map((r) => [r.date, r.type, r.orderId, r.customer, $(r.cents), $(r.taxCents), r.method, r.reason, r.who, r.balance, r.ref]) }];
+    case "by-category": {
+      const c = await incomeByCategory(entries, group, await fiscalStart());
+      return [{ name: "Income by category", header: ["Category", ...c.periods, "Total"], rows: [...c.rows.map((r) => [categoryShown(r.name), ...c.periods.map((p) => $(r.byPeriod[p])), $(r.totalCents)]), ["Total", ...c.periods.map((p) => $(c.rows.reduce((t, r) => t + r.byPeriod[p], 0))), $(c.totalCents)]] }];
+    }
     case "pnl": {
       const rows = pnl(entries, group, await fiscalStart());
       const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
@@ -550,6 +992,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: [
             ["Assets", null],
             [`Cash${b.openingDate ? ` (opening balance ${b.openingDate} plus the books)` : " (from the books; set the opening balance in Settings)"}`, $(b.cash)],
+            ...(b.openingDate ? [] : [[OPENING_NOT_SET, null]]),
             ["Customers owe (open invoices)", $(b.ar)],
             ["Equipment (book value)", $(b.equipment)],
             ["Total assets", $(b.assets)],
@@ -578,17 +1021,22 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         },
       ];
     }
-    case "payments-received":
+    case "payments-received": {
+      // Books deep check B-45 (Dec 3, 2026): who recorded each payment (automatic: the pay page, the phone line, Stripe)
+      const list = paymentsReceived(entries);
+      const who = await recordedByNames(list.map((p) => p.createdBy));
       return [
         {
           name: "Payments received",
-          header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference"],
-          rows: paymentsReceived(entries).map((p) => [p.date, p.id, KIND_LABEL[p.kind as EntryKind] ?? p.kind, p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref]),
+          header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference", "Recorded by"],
+          rows: list.map((p) => [p.date, p.id, bookKindName(p.kind), p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref, recordedByLabel(p, who)]),
         },
       ];
+    }
     case "by-method": {
       const g = group === "quarter" ? "month" : group;
-      const b = paymentsByMethod(entries, g === "month" || g === "year" ? g : "day");
+      // B-32: the Payments tab downloads by day or week too
+      const b = paymentsByMethod(entries, payGroup ?? (g === "month" || g === "year" ? g : "day"));
       return [{ name: "Payments by method", header: ["Period", ...b.methods, "Refunds", "Net"], rows: b.rows.map((r) => [r.period, ...b.methods.map((m) => $(r.byMethod[m] ?? 0)), $(r.refundsCents), $(r.netCents)]) }];
     }
     case "by-channel":
@@ -610,9 +1058,10 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [
         {
           name: "Sales tax",
-          header: ["County", "Taxable sales", "Tax-exempt sales", "Sales tax collected"],
-          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.taxCents)]],
+          header: ["County", "Taxable sales", "Tax-exempt sales", "Non-taxable sales", "Sales tax collected"],
+          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.nonTaxableCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.nonTaxableCents), $(s.taxCents)], ...(s.basis === "rental" ? [[TAX_BASIS_LABEL.rental, null, null, null, null]] : [])],
         },
+        ...(s.nonTaxable.length ? [{ name: "Non-taxable sales", header: ["Date paid", "Booking", "Amount", "Why no tax"], rows: s.nonTaxable.map((n) => [n.date, n.orderId, $(n.cents), n.reason]) }] : []),
       ];
     }
     case "equipment": {
@@ -620,8 +1069,8 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [
         {
           name: `Depreciation ${year}`,
-          header: ["Item", "Purchased", "Qty", "Cost", "Life (years)", `Depreciation ${year}`, "Accumulated", "Book value", "Notes"],
-          rows: (await depreciation(year)).map((q) => [q.name, q.purchaseDate, q.qty, $(q.totalCostCents), q.lifeYears, $(q.thisYearCents), $(q.accumulatedCents), $(q.bookValueCents), q.notes]),
+          header: ["Item", "Purchased", "Qty", "Cost", "Life (years)", `Depreciation ${year}`, "Accumulated", "Book value", "Notes", "Sold or thrown away", "Amount received", "Gain or loss"],
+          rows: (await depreciation(year)).map((q) => [q.name, q.purchaseDate, q.qty, $(q.totalCostCents), q.lifeYears, $(q.thisYearCents), $(q.accumulatedCents), $(q.bookValueCents), q.notes, q.disposedOn, q.disposedCents == null ? null : $(q.disposedCents), q.gainLossCents == null ? null : $(q.gainLossCents)]),
         },
       ];
     }

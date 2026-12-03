@@ -56,8 +56,9 @@ describe("the code check's approval switch", () => {
     expect(c.response).toBe("checked");
     // no promotion is held back for a missing code while the check is off
     expect(await unprovenWebPromo("+18455552801")).toBe(true); // the record itself is unproven ...
-    const sms = readFileSync("src/lib/sms.ts", "utf8");
-    expect(sms).toContain("if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec)))"); // ... but only counts once the check runs
+    // ... but only counts once the check runs (WB-54: or when the Owner chose exclude; default leave)
+    expect(readFileSync("src/lib/sms.ts", "utf8")).toContain('unprovenBlocksPromo(to, input.exec)) return "no_marketing_consent"');
+    expect(await (await import("@/lib/unproven-signups")).unprovenBlocksPromo("+18455552801")).toBe(false);
   });
 
   it("live site, not approved: a number already on the list gets Abraham's D18 line as today (no second record or text)", async () => {

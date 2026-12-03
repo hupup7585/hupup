@@ -1,6 +1,7 @@
 import { signingSecret } from "@/lib/secret";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { paymentTiming } from "@/lib/payment-timing";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
@@ -28,6 +29,8 @@ export const PHONEPAY_DIGITS_DEFAULT = "wwwwwwwwww{pin}#wwwwwwwwwwwwwwwwwwwwwwww
 
 export type PhonePaySettings = {
   solaPhonePayOn: boolean;
+  solaDownAutoLinkOnly?: boolean;
+  solaHealthDown?: boolean;
   solaPhonePayOwnerOnly: boolean;
   solaPhonePayNumber: string;
   solaPhonePayBackup: string;
@@ -47,8 +50,16 @@ export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string
 /** Is PhonePay offered to this caller right now? Off by default; Owner-test only by default. */
 export function phonePayOffered(caller: string | null | undefined, s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): boolean {
   if (!s.solaPhonePayOn) return false;
+  // Payments deep check item 20 (Admin switch, Off): Sola marked down by the health check = the payment link instead
+  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true) return false;
   // The hotline dials PhonePay itself (Abraham, Nov 17, 2026): only the PIN is needed, no payment subaccount
   if (!env.SOLA_PHONEPAY_PIN) return false;
+  // Payments open question PA-28 (Dec 2, 2026), option (c): the Owner's own number only (not the test numbers). Off by
+  // default: the "Only test calls" box decides, as today (unticked = every caller, ticked = the test numbers)
+  if ((s as Record<string, unknown>).solaPhonePayOwnerNumberOnly === true) {
+    const c = toE164(caller);
+    return Boolean(c && c === (toE164(env.ADMIN_PHONE) ?? "+18457777585"));
+  }
   if (s.solaPhonePayOwnerOnly !== false) {
     const c = toE164(caller);
     return Boolean(c && paymentTestList(s, env).includes(c));
@@ -277,10 +288,14 @@ export function pickMatch(txns: SolaTxn[], want: { amountCents: number; orderNum
   return { match: null, reason: inWindow.some((t) => isPhonePayInvoice(t.invoice)) ? "amount_mismatch" : "not_found" };
 }
 
-export async function usedSolaRefs(): Promise<Set<string>> {
-  const rows = await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts);
+export async function usedSolaRefs(refs?: string[]): Promise<Set<string>> {
+  // Payments deep check Dec 2 item 10: given the references just read from Sola's report, only those are looked up
+  // (an IN list), never both whole tables on every card check; no list = everything, as before
+  const list = refs ? [...new Set(refs.filter(Boolean))] : null;
+  if (list && !list.length) return new Set();
+  const rows = await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts).where(list ? inArray(schema.phonepayAttempts.solaRef, list) : undefined);
   // Code audit M7: a Sola payment already recorded on any order is used too (website link or staff POS payments)
-  const paid = await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(isNotNull(schema.orders.solaRefNum));
+  const paid = await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(list ? inArray(schema.orders.solaRefNum, list) : isNotNull(schema.orders.solaRefNum));
   return new Set([...rows.map((r) => r.ref), ...paid.map((r) => r.ref)].filter((r): r is string => Boolean(r)));
 }
 
@@ -293,69 +308,7 @@ export const PHONEPAY_CUSTOM_METHOD = "sola_phonepay_custom";
 export const paymentSourceLabel = (m: string | null | undefined) =>
   m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
 
-/**
- * After the caller is back from PhonePay: look for the payment in Sola (Sola may take a few seconds to list it, so it
- * looks up to 3 times). Found = Paid with status, amount, last 4, card type, Sola reference and time. Not found, a
- * decline or a different amount = Payment pending: a high-priority callback task, an email to the Owner, and the
- * caller gets the secure payment link.
- */
-export async function matchPhonePay(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<{ paid: boolean; reason: string }> {
-  const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
-  const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
-  const started = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
-  // Deep check 06:00 M10: an earlier try of this order whose charge Sola could not be checked (check_failed) may have
-  // gone through. Its time is looked at too, so that charge is found (paid once) or, with a second charge, both are
-  // set aside as unclear (Owner emailed, voided after a later payment); never left unseen and never voided.
-  const unchecked = await db
-    .select({ startedAt: schema.phonepayAttempts.startedAt })
-    .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
-  const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
-  // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
-  // failed: then its charge must still be found here, deep check 06:00 M10)
-  const { previousTryEnd } = await import("@/lib/phonepay-watch");
-  const notBefore = attempt && !unchecked.length ? await previousTryEnd(attempt) : null;
-  const num = orderNumber(orderId);
-  let reason = "not_found";
-  let found: SolaTxn | null = null;
-  for (let i = 0; i < 3 && !found; i++) {
-    if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
-    try {
-      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), deps.now?.() ?? new Date(), deps.fetcher);
-      const r = pickMatch(txns, { amountCents: dueCents, orderNumber: num, from, to: deps.now?.() ?? new Date() }, await usedSolaRefs());
-      reason = r.reason;
-      found = r.match;
-    } catch (e) {
-      reason = `lookup_failed: ${(e as Error).message}`.slice(0, 200);
-    }
-  }
-  if (found) {
-    if (attemptId) await finishAttempt(attemptId, { matched: true, solaRef: found.refNum, last4: found.last4, cardType: found.cardType, note: "Paid" });
-    const waited = await waitingDayIds(orderId);
-    const counted = await markGroupPaid(orderId, found.amountCents, PHONEPAY_METHOD, found.refNum);
-    const group = await getPaymentGroup(orderId);
-    const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
-    const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
-    await recordPaymentResult(ids, "approved", found.last4, found.refNum, found.at, found.cardType);
-    if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, found.amountCents, found.refNum, found.at); // Q19
-    if (newlyCounted(counted)) await paymentReceivedNotices(orderId, found.amountCents);
-    return { paid: true, reason: "found" };
-  }
-  if (attemptId) await finishAttempt(attemptId, { matched: false, note: reason });
-  const why = reason === "amount_mismatch" ? "a Sola payment was found, but not for the order total" : reason === "ambiguous" ? "two Sola payments with the same amount were found" : reason.startsWith("lookup_failed") ? "Sola could not be checked" : "no Sola payment was found";
-  await db.insert(schema.tasks).values({
-    title: `Call back: phone payment not confirmed, order #${num}`,
-    notes: `The caller went to Sola PhonePay for $${(dueCents / 100).toFixed(2)}, but ${why}. Check Sola, then mark the order paid or call the customer. The secure payment link was sent.`,
-    priority: "high",
-    dueDate: new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
-  });
-  const to = config.adminEmail();
-  if (to) {
-    const { sendEmail } = await import("@/lib/notify");
-    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, `Hup Up Attractions: phone payment not confirmed, order #${num}`, `A caller paid by phone through Sola PhonePay for order #${num} ($${(dueCents / 100).toFixed(2)}), but ${why}.\n\nThe order is Payment pending and the customer was sent the secure payment link. A callback task is in Admin > Tasks.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
-  }
-  return { paid: false, reason };
-}
+// Payments deep check Dec 2 item 11: the old matchPhonePay (no callers since the card retry flow) was taken out.
 
 /* ---- Card payment on the phone line, approved plan (Abraham, Nov 15, 2026) ---- */
 
@@ -371,22 +324,27 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
  */
 export function classifyTry(
   txns: SolaTxn[],
-  want: { amountCents: number; from: Date; to: Date; phone?: string | null; notBefore?: Date | null },
+  want: { amountCents: number; from: Date; to: Date; phone?: string | null; notBefore?: Date | null; orderNumber?: string | null },
   used: Set<string>,
-): { kind: "paid" | "ambiguous" | "wrong_amount" | "none"; paid: SolaTxn | null; matches: SolaTxn[]; wrong: SolaTxn[]; byPhone: boolean } {
+): { kind: "paid" | "ambiguous" | "wrong_amount" | "none"; paid: SolaTxn | null; matches: SolaTxn[]; wrong: SolaTxn[]; byPhone: boolean; byOrder?: boolean } {
+  // Payments deep check Dec 2 item 5 (phonePayMatchByOrder, Off): Sola's Invoice holding this order's number (keyed to
+  // Sola with {order} in the PhonePay digits) makes the charge this caller's, before the phone and the amount
+  const forOrder = (t: SolaTxn) => Boolean(want.orderNumber) && invoiceIsOrderNumber(t.invoice, want.orderNumber);
   // This try's own window: from when its call to Sola started to now (Abraham, Nov 18, 2026: never guess)
   let mine = txns
     // Extra check HS1: never a charge from before this call's previous try ended (that try already handled it: a wrong
     // amount it voided is not voided again, with a false "could NOT be voided" email)
     // Deep check Nov 30 W (V39-2 rest): only a card sale that still stands; a refund or voided sale in the window is never
     // the caller's payment (it marked the order Paid with no money) and never a "wrong amount" to void (a refund cancelled)
-    .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
+    .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && (isPhonePayInvoice(t.invoice) || forOrder(t)) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   // The customer's phone in Sola's Invoice field: only charges with that phone are this caller's
   const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
-  const byPhone = Boolean(phone) && mine.some((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
-  if (byPhone) mine = mine.filter((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
-  const withPhone = <T extends object>(r: T) => ({ ...r, byPhone });
+  const byOrder = mine.some(forOrder);
+  const byPhone = byOrder || (Boolean(phone) && mine.some((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone));
+  if (byOrder) mine = mine.filter(forOrder);
+  else if (byPhone) mine = mine.filter((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
+  const withPhone = <T extends object>(r: T) => ({ ...r, byPhone, ...(byOrder ? { byOrder } : {}) });
   // Safer check (Abraham, Nov 15, 2026): the exact order total, and only one such charge
   const matches = mine.filter((t) => t.amountCents === want.amountCents);
   const wrong = mine.filter((t) => t.amountCents !== want.amountCents);
@@ -400,13 +358,20 @@ export function classifyTry(
  * to Sola comes from the hotline). Never one of our order numbers (the website link and the staff POS send those).
  * Abraham, Nov 17, 2026: Sola puts a phone number in Invoice, so "empty only" would miss every PhonePay payment.
  */
+export function invoiceIsOrderNumber(invoice: string | null | undefined, orderNumber: string | null | undefined): boolean {
+  const n = String(orderNumber ?? "").replace(/\D/g, "");
+  const inv = String(invoice ?? "").trim();
+  // just the number (1438), or a short prefix and the number (HU-1438), never a phone number that ends in it
+  return Boolean(n) && (inv === n || new RegExp(`^[A-Z]{1,6}-?${n}$`, "i").test(inv));
+}
+
 export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
   const d = (invoice ?? "").replace(/\D/g, "");
   return d.length === 0 || d.length === 10 || (d.length === 11 && d.startsWith("1"));
 }
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
-export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = VOID_TIMEOUT_MS): Promise<{ ok: boolean; error: string | null }> {
+export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = paymentTiming("payVoidTimeoutMs")): Promise<{ ok: boolean; error: string | null }> {
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {
@@ -474,7 +439,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   const unchecked = await db
     .select({ startedAt: schema.phonepayAttempts.startedAt })
     .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
+    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - paymentTiming("payCheckFailedWindowMinutes") * 60_000))));
   const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
   // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
   // failed: then its charge must still be found here, deep check 06:00 M10)
@@ -490,20 +455,22 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .flatMap((r) => (r.refs ?? "").split(",").filter(Boolean));
   let c: ReturnType<typeof classifyTry> | null = null;
   let failed = "";
+  const matchByOrder = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).phonePayMatchByOrder === true;
   // Hotline deep check B item 3 (Dec 1, 2026): the caller waits in silence while Sola is checked, and Twilio drops the
   // call after 15 seconds, so the whole check (up to 3 looks) stays under CHECK_BUDGET_MS: shorter waits between looks,
   // and each look of Sola's report gets only the time left (a slow Sola = "could not be checked", never a dropped call)
   const checkStart = Date.now();
   for (let i = 0; i < 3 && c?.kind !== "paid"; i++) {
-    const left = CHECK_BUDGET_MS - (Date.now() - checkStart);
+    const left = paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart);
     if (i && left < 2_500) break;
     if (i) await new Promise((r) => setTimeout(r, Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000))));
     try {
       const now = deps.now?.() ?? new Date();
-      const used = await usedSolaRefs();
+      const lookMs = Math.max(1_500, Math.min(5_000, paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart)));
+      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
+      const used = await usedSolaRefs(txns.map((t) => t.refNum));
       for (const r of setAside) used.add(r);
-      const lookMs = Math.max(1_500, Math.min(5_000, CHECK_BUDGET_MS - (Date.now() - checkStart)));
-      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
+      c = classifyTry(txns, { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore, orderNumber: matchByOrder ? num : null }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
@@ -516,7 +483,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     await db
       .update(schema.phonepayAttempts)
       .set({ result: "check_failed_seen" })
-      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
+      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - paymentTiming("payCheckFailedWindowMinutes") * 60_000))));
   const mail = async (subject: string, text: string) => {
     const to = config.adminEmail();
     if (!to) return;
@@ -572,7 +539,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   // Sola's Invoice field) is voided by itself; a charge typed by staff in Sola during the try, or with no phone, is never
   // voided automatically: the Owner is emailed to check it
   const callerTen = (attempt?.callerPhone ?? "").replace(/\D/g, "").slice(-10);
-  const isCallers = (t: { invoice: string | null }) => Boolean(callerTen) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === callerTen;
+  const isCallers = (t: { invoice: string | null }) => (Boolean(callerTen) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === callerTen) || (matchByOrder && invoiceIsOrderNumber(t.invoice, num));
   const safeToVoid = (c?.wrong.length ?? 0) === 1 && !someoneElse && isCallers(c!.wrong[0]);
   const voids: string[] = [];
   for (const t of c?.wrong ?? []) {
@@ -596,7 +563,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
     // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
     const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));
-    const left = Math.max(500, ANSWER_BUDGET_MS - (Date.now() - checkStart));
+    const left = Math.max(500, paymentTiming("payAnswerBudgetMs") - (Date.now() - checkStart));
     let done = false;
     await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, left))]);
     if (!done) {
@@ -664,11 +631,11 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   if (!tries.length) return;
   const since = new Date(Math.min(...tries.map((a) => a.startedAt.getTime())) - 60_000);
   const approved = await solaApprovedBetween(since, new Date(Date.now() + 60_000), fetcher).catch(() => null);
-  const used = await usedSolaRefs();
+  const used = await usedSolaRefs(approved ? approved.map((t) => t.refNum) : undefined);
   // Deep check Nov 29 14:58 V26: two callers paying the same amount at the same moment both get the same unclear
   // charges; a charge still unclear on another unpaid order may be that caller's own payment, so it is left alone
   // (their own check sorts it out when they pay) instead of voiding another customer's real charge
-  const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000)))));
+  const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - paymentTiming("payTryLookbackHours") * 3600_000)))));
   const otherOrder = new Map<string, number>();
   for (const a of others) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) if (a.orderId) otherOrder.set(r, a.orderId);
   // the charges to void: refs set aside on a try, plus the charges found in the time of a try that kept none
@@ -756,19 +723,57 @@ export async function triesSoFar(callSid: string, orderId: number) {
  */
 export function phonePayDirectDial(
   vr: { dial: (attrs: Record<string, unknown>) => DialTarget },
-  input: { number: string; digits: string; action: string; hangupOnStar?: boolean; ringSeconds?: number; maxSeconds?: number },
+  input: { number: string; digits: string; action: string; hangupOnStar?: boolean; digitsUrl?: string | null },
 ) {
-  // deep check Dec 2 item 25: ring time and longest call from Admin (defaults 30 and 900)
-  const dial = vr.dial({ action: input.action, method: "POST", timeout: input.ringSeconds ?? 30, timeLimit: input.maxSeconds ?? 900, answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
-  dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
+  const dial = vr.dial({ action: input.action, method: "POST", timeout: paymentTiming("payDialTimeoutSeconds"), timeLimit: paymentTiming("payDialTimeLimitSeconds"), answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
+  // Payments deep check item 18 (phonePayPinOneTimeUrl on): the PIN is not in this answer; Sola's side fetches its key
+  // tones once from a short-lived signed URL when it answers (Twilio runs the Number url on the answered call)
+  if (input.digitsUrl) dial.number({ url: input.digitsUrl, method: "POST" }, toE164(input.number) ?? input.number);
+  else dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
   return vr;
+}
+
+/**
+ * Payments deep check (Dec 2, 2026) item 18: the Sola merchant PIN out of the TwiML answers Twilio keeps for the whole
+ * call. With phonePayPinOneTimeUrl on, the key tones (PIN, amount, order number) come from a signed URL that works once
+ * and only for a few minutes: the second fetch, a wrong signature or a late fetch gets a hang-up. Twilio still logs that
+ * one answer (only on Sola's leg). Every use is in the activity log. Off (the default): the key tones are sent as today.
+ */
+export const ONE_TIME_DIGITS_TTL_MS = 3 * 60_000;
+export type OneTimeDigitsKind = "leg" | "dial" | "custom";
+const oneTimeSig = (a: number, k: string, x: number, nn: string) => createHmac("sha256", signingSecret()).update(`pin-once:${a}:${k}:${x}:${nn}`).digest("hex").slice(0, 32);
+export function oneTimeDigitsParams(attemptId: number, kind: OneTimeDigitsKind, now = Date.now()) {
+  const x = now + ONE_TIME_DIGITS_TTL_MS;
+  const nn = randomBytes(12).toString("hex");
+  return { a: attemptId, k: kind, x, nn, sg: oneTimeSig(attemptId, kind, x, nn) };
+}
+export function verifyOneTimeDigits(q: URLSearchParams, now = Date.now()): { attemptId: number; kind: OneTimeDigitsKind; nonce: string } | null {
+  const a = Number(q.get("a"));
+  const k = q.get("k") ?? "";
+  const x = Number(q.get("x"));
+  const nn = q.get("nn") ?? "";
+  const sg = q.get("sg") ?? "";
+  if (!Number.isInteger(a) || a <= 0 || !["leg", "dial", "custom"].includes(k) || !Number.isFinite(x) || x < now || !/^[0-9a-f]{24}$/.test(nn)) return null;
+  const want = Buffer.from(oneTimeSig(a, k, x, nn));
+  const got = Buffer.from(sg);
+  return want.length === got.length && timingSafeEqual(want, got) ? { attemptId: a, kind: k as OneTimeDigitsKind, nonce: nn } : null;
+}
+/** The first fetch of a one-time URL claims it (one statement under a lock, so two fetches at once give one answer). */
+export async function claimOneTimeDigits(v: { attemptId: number; kind: string; nonce: string }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`pin-once:${v.nonce}`}))`);
+    const used = await tx.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "payment.pin_url_used"), eq(schema.auditLog.entityId, v.nonce))).limit(1);
+    if (used.length) return false;
+    await tx.insert(schema.auditLog).values({ action: "payment.pin_url_used", entityType: "phonepay_attempt", entityId: v.nonce, after: { attempt: v.attemptId, kind: v.kind } });
+    return true;
+  });
 }
 
 /** Dial results where PhonePay never answered: the backup number is tried once on the same card try. */
 export const PHONEPAY_NOT_REACHED = ["failed", "busy", "no-answer", "canceled"];
 
 /** The payment call on the main account ends for sure (it normally already has when the Dial action runs). */
-export async function endMainPayLeg(sid: string | null | undefined, waitMs = END_LEG_WAIT_MS) {
+export async function endMainPayLeg(sid: string | null | undefined, waitMs = paymentTiming("payEndLegWaitMs")) {
   if (!sid) return;
   const job = (async () => {
     try {
@@ -792,15 +797,15 @@ export async function endMainPayLeg(sid: string | null | undefined, waitMs = END
 /** How long the caller's line waits for Twilio to hang up an old Sola call (the rest finishes after the reply). */
 export const END_LEG_WAIT_MS = 3_000;
 
-type DialTarget = { number: (attrs: { sendDigits?: string }, phone: string) => unknown };
+type DialTarget = { number: (attrs: { sendDigits?: string; url?: string; method?: string }, phone: string) => unknown };
 type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };
 
 /**
  * In the payment subaccount: dial PhonePay and send the digits once it answers. Never recorded. With an action URL,
  * an unanswered or failed call goes on to the backup number.
  */
-export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, action: string | null, times: { ringSeconds?: number; maxSeconds?: number } = {}) {
-  const dial = vr.dial({ timeout: times.ringSeconds ?? 30, timeLimit: times.maxSeconds ?? 900, record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
+export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, action: string | null) {
+  const dial = vr.dial({ timeout: paymentTiming("payDialTimeoutSeconds"), timeLimit: paymentTiming("payDialTimeLimitSeconds"), record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
   dial.number({ sendDigits: digits }, toE164(phone) ?? phone);
   return vr;
 }
@@ -873,7 +878,7 @@ export async function matchCustomCharge(attemptId: number, cents: number | null,
       const now = deps.now?.() ?? new Date();
       const lookMs = budget ? Math.max(1_500, Math.min(5_000, budget - (Date.now() - start))) : 5_000;
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
-      const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
+      const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs(txns.map((t) => t.refNum))) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs(txns.map((t) => t.refNum)));
       reason = r.reason;
       found = r.match;
     } catch (e) {
@@ -935,7 +940,7 @@ export async function customChargeMadeBy(fromNumber: string | null | undefined, 
  * Returns false when the call to Sola could not be started (the caller then gets the direct way, as before).
  */
 export const payQueueName = (callerSid: string) => `pay-${callerSid}`;
-export async function startPayLegWithMusic(input: { callerSid: string; number: string; attemptId: number; baseUrl: string; redial?: boolean; waitMs?: number; ringSeconds?: number; maxSeconds?: number }): Promise<boolean> {
+export async function startPayLegWithMusic(input: { callerSid: string; number: string; attemptId: number; baseUrl: string; redial?: boolean; waitMs?: number }): Promise<boolean> {
   try {
     // A second call right after the first one can be dropped by Sola (Nov 23, 2026): a short wait first
     if (input.waitMs) await new Promise((r) => setTimeout(r, input.waitMs));
@@ -951,8 +956,8 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
       statusCallback: `${input.baseUrl}/api/voice/pay-leg-status?a=${input.attemptId}${input.redial ? "&r=1" : ""}`,
       statusCallbackMethod: "POST",
       statusCallbackEvent: ["completed"],
-      timeout: input.ringSeconds ?? 30,
-      timeLimit: input.maxSeconds ?? 900,
+      timeout: paymentTiming("payDialTimeoutSeconds"),
+      timeLimit: paymentTiming("payDialTimeLimitSeconds"),
     });
     await db.update(schema.phonepayAttempts).set({ payLegSid: leg.sid }).where(eq(schema.phonepayAttempts.id, input.attemptId));
     return true;
@@ -973,7 +978,7 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   const rows = await db
     .select()
     .from(schema.phonepayAttempts)
-    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
+    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - paymentTiming("payTryLookbackHours") * 3600_000))));
   // Hotline deep check B item 10 / Abraham Dec 1: before every new card try the previous try is looked at again too
   // (alsoTryIds), whatever it was recorded as, so a late approval is found (paid) instead of charging the card again
   const also = new Set(deps.alsoTryIds ?? []);
@@ -1016,7 +1021,7 @@ export async function checkOpenPhoneTries(where: { callSid?: string; orderIds?: 
         and(
           isNull(schema.phonepayAttempts.result),
           isNotNull(schema.phonepayAttempts.orderId),
-          gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - 48 * 3600_000)),
+          gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - paymentTiming("payTryLookbackHours") * 3600_000)),
           where.callSid ? eq(schema.phonepayAttempts.callSid, where.callSid) : undefined,
           where.orderIds?.length ? inArray(schema.phonepayAttempts.orderId, where.orderIds) : undefined,
         ),

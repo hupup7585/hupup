@@ -5,6 +5,7 @@ import { blockers, scanForTestData } from "@/lib/system-status";
 import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
 import JobsForm from "./JobsForm";
+import ReprocessButton from "./ReprocessButton";
 import { JOB_LIST, WEEKDAY_NAMES, backupDay, jobsOff, voicemailKeepDays } from "@/lib/job-settings";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +14,13 @@ export const metadata = { title: "System status | Hup Up Attractions" };
 
 /** Owner only (Abraham EE): what runs for real, what's waiting on an outside step, and any test data in this database. */
 export default async function StatusPage({ searchParams }: { searchParams?: Promise<{ sola?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/status");
   const sp = (await searchParams) ?? {};
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola sales not on their order, last 14 days (read only, on request)
   let solaList: Awaited<ReturnType<typeof import("@/lib/sola-sweep").unrecordedSolaSales>> | null = null;
   let solaError: string | null = null;
+  const oldSalesButton = (await (await import("@/lib/sola-sweep")).oldSalesMode()) === "button"; // PA-14 (c)
+  const RecordOldSaleButton = (await import("./RecordOldSaleButton")).default;
   if (sp.sola === "1") {
     try {
       solaList = await (await import("@/lib/sola-sweep")).unrecordedSolaSales();
@@ -27,10 +30,25 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
   }
   const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
+  // Payments deep check Dec 2 item 20: the Sola health tile, only while the health check is switched on
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const healthOn = st.solaHealthCheck === true;
+  const health = healthOn ? await (await import("@/lib/payments-daily")).readState().catch(() => null) : null;
+  const solaDown = healthOn && (st.solaHealthDown === true || Boolean(health?.healthDownSince));
   return (
     <div className="w-full" data-status>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">System Status</h1>
-      <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data.</p>
+      <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data unless you press one of its buttons.</p>
+      {healthOn && (
+        <section className={`card mb-5 p-5 ${solaDown ? "border-2 border-[#C83A2F]" : ""}`} data-sola-health>
+          <h2 className="mb-1 text-lg font-bold">Sola Health Check</h2>
+          {solaDown ? (
+            <p className="text-sm font-semibold text-[#C83A2F]">Sola is not answering since {new Date(health?.healthDownSince ?? Date.now()).toLocaleString("en-US", { timeZone: "America/New_York" })} ({health?.healthFails ?? 0} failed checks in a row).</p>
+          ) : (
+            <p className="text-sm font-semibold text-[#13895C]">Sola answers{health?.healthLastAt ? ` (last check ${new Date(health.healthLastAt).toLocaleString("en-US", { timeZone: "America/New_York" })})` : " (no check yet)"}.</p>
+          )}
+        </section>
+      )}
       <section className="card mb-5 p-5" data-backup>
         <h2 className="mb-1 text-lg font-bold">Backups</h2>
         <p className="mb-3 text-sm text-muted">
@@ -129,7 +147,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                     <td className="td">{money(u.cents)}</td>
                     <td className="td font-mono text-xs">{u.refNum}</td>
                     <td className="td">{u.status ? `${u.status.replace(/_/g, " ").toLowerCase()}, paid ${money(u.paidCents ?? 0)} of ${money(u.totalCents ?? 0)}` : "order not found"}</td>
-                    <td className="td">{u.handRecorded ? "Being recorded by hand (Hark)" : u.givenBack ? "Refunded or voided in Sola, so not recorded as paid" : u.auto ? "Will be recorded by itself" : "Check with Abraham, then record it"}</td>
+                    <td className="td">{u.handRecorded ? "Being recorded by hand (Hark)" : u.givenBack ? "Refunded or voided in Sola, so not recorded as paid" : u.auto ? "Will be recorded by itself" : "Check with Abraham, then record it"}{oldSalesButton && !u.auto && !u.handRecorded && !u.givenBack && u.status && <RecordOldSaleButton orderId={u.orderId} orderNumber={u.orderNumber} refNum={u.refNum} />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -188,7 +206,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                     <td className="td font-mono text-xs">{x.ref ?? "none"}</td>
                     <td className="td">{[x.command, x.result].filter(Boolean).join(", ") || "-"}</td>
                     <td className="td">{x.amount ? `$${x.amount}` : "-"}</td>
-                    <td className={`td font-semibold ${x.status >= 200 && x.status < 300 ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{x.status >= 200 && x.status < 300 ? x.answer : `Refused (${x.status}): ${x.reason ?? x.answer}`}</td>
+                    <td className={`td font-semibold ${x.status >= 200 && x.status < 300 ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{x.status >= 200 && x.status < 300 ? x.answer : `Refused (${x.status}): ${x.reason ?? x.answer}`}{x.status >= 500 && x.id ? <ReprocessButton id={x.id} /> : null}</td>
                   </tr>
                 ))}
               </tbody>

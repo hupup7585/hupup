@@ -55,5 +55,9 @@ export async function GET(req: Request) {
   // Deep check Dec 2 item 28: one email a day listing slow or failed phone steps (only when the list has any)
   await runJob("Old call recordings (Owner's keep days; 0 = keep)", async () => (await import("@/lib/call-recording")).removeOldCallRecordings()); // new plan C3
   await runJob("Slow or failed phone steps email", async () => (await import("@/lib/phone-health")).emailProblemSummary());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
+  // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
+  const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
+  const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders });
 }

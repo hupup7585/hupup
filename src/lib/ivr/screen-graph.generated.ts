@@ -937,6 +937,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-choice",
    "pay-consent",
    "phonepay-go",
+   "phonepay-retry",
    "terms",
    "tx-which"
   ],
@@ -1037,6 +1038,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   ],
   "next": [
    "menu",
+   "paylink",
    "phonepay-go"
   ]
  },

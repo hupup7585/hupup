@@ -3,15 +3,15 @@
  * shared numbers the Owner can add to and remove from. Blank = today's number.
  *  - infoAlertPhone: the old info@ texts number. It moved to Owner Alerts (item 37, src/lib/owner-alert-routes.ts),
  *    and nothing reads this one now.
- *  - callbackCallerId: the number customers see when called back from the voicemail menu. The phone reads it once
- *    Claude connects it (CALLBACK_ID_CONNECTED; connected Dec 2, deep check item 24: the voicemail call-out by phone
- *    shows it); the call-back itself is off until Abraham approves it.
+ *  - callbackCallerId: the number customers see when called back from the voicemail menu. Connected (deep check A-24,
+ *    Dec 3, 2026): the phone uses it; a new number is saved only if it is one of the Twilio account's own numbers (a
+ *    read-only check of the Twilio number list), so a call can always show it. Blank = (845) 777-7585, as before.
  *  - hotline: the number printed on the website, texts and emails. Kept here; changing where customers see it waits
  *    for Abraham's OK on the wording (HOTLINE_CONNECTED).
  *  - sharedNumbers: other numbers staff share (label and number), for the Owner's own list.
  */
 export const BUSINESS_NUMBER_DEFAULTS = { hotline: "+18457777585", infoAlertPhone: "+18457777585", callbackCallerId: "+18457777585" } as const;
-export const CALLBACK_ID_CONNECTED = true; // deep check Dec 2 item 24: the voicemail call-out reads it (blank = today's number)
+export const CALLBACK_ID_CONNECTED = true;
 export const HOTLINE_CONNECTED = false;
 export type SharedNumber = { label: string; number: string };
 type St = Record<string, unknown> | null | undefined;
@@ -48,3 +48,24 @@ export function parseSharedNumbers(raw: unknown): SharedNumber[] {
   return out;
 }
 
+
+/**
+ * Deep check A-24 (Dec 3, 2026): is this number one of the Twilio account's own numbers? A read-only look at the
+ * account's number list (free). "unknown" when Twilio is not set up or does not answer.
+ */
+export async function twilioHasNumber(e164: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<"yes" | "no" | "unknown"> {
+  const sid = env.TWILIO_ACCOUNT_SID;
+  const tok = env.TWILIO_AUTH_TOKEN;
+  if (!sid || !tok) return "unknown";
+  try {
+    const res = await fetcher(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(e164)}`, {
+      headers: { authorization: `Basic ${Buffer.from(`${sid}:${tok}`).toString("base64")}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return "unknown";
+    const j = (await res.json().catch(() => ({}))) as { incoming_phone_numbers?: { phone_number?: string }[] };
+    return (j.incoming_phone_numbers ?? []).some((n) => n.phone_number === e164) ? "yes" : "no";
+  } catch {
+    return "unknown";
+  }
+}

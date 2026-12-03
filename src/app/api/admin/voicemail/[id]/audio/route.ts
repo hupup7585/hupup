@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { isDbId } from "@/lib/db-id";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
+import { canAny } from "@/lib/staff-perms";
 import { fetchRecordingAudio } from "@/lib/voicemail";
 import { canSeeVoicemail } from "@/lib/vm-privacy";
 
@@ -12,6 +13,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
   if (staff.role === "delivery") return new Response("Forbidden", { status: 403 });
+  // deep check A-03 (Dec 3, 2026): also the tick for the screen this belongs to (Staff > Roles)
+  if (!(await canAny(staff, ["/admin/voicemail"]))) return new Response("Forbidden", { status: 403 });
   const id = Number((await ctx.params).id);
   const [v] = isDbId(id) /* S36 */ ? await db.select().from(schema.voicemails).where(eq(schema.voicemails.id, id)).limit(1) : [];
   // Deleted messages are hidden, not gone: only the Owner can still play them, until deleted for good

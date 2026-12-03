@@ -52,7 +52,11 @@ export function cutoffTimeline(candles: Date | null, st: St): { at: Date; what: 
   return rows.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-/** The zman the link opens after: "rabbeinu_tam" (the calendar's reopen time) or "tzeis" (nightfall). */
+/**
+ * The zman the link opens after: "rabbeinu_tam" (the calendar's reopen time) or "tzeis" (nightfall). PA-24 (Dec 2,
+ * 2026): "phone_reopen" is Rabbeinu Tam too, opened at the same moment the phone reopens (its reopen extra minutes, 2)
+ * instead of closingLinkOpenAfterMinutes.
+ */
 export const closingZman = (st: St): "rabbeinu_tam" | "tzeis" => (String(st.closingLinkZman ?? "").trim() === "tzeis" ? "tzeis" : "rabbeinu_tam");
 
 /**
@@ -63,6 +67,6 @@ export function closingEnd(opensAt: Date, st: St, windowMinutes: number): { zman
   const lastReopen = new Date(opensAt.getTime() - reopenExtraMinutes(st) * 60_000);
   const lastDay = localISO(lastReopen);
   const zman = shabbesEndsAt(lastDay, closingZman(st) === "tzeis" ? { ...st, reopenAfter: "tzeis" } : st) ?? lastReopen;
-  const after = int(st.closingLinkOpenAfterMinutes, 1, 0, 60);
+  const after = String(st.closingLinkZman ?? "").trim() === "phone_reopen" ? reopenExtraMinutes(st) : int(st.closingLinkOpenAfterMinutes, 1, 0, 60);
   return { zman, end: new Date(zman.getTime() + (after + windowMinutes) * 60_000) };
 }

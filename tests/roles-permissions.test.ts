@@ -51,7 +51,7 @@ describe("the permission list", () => {
   it("starts Secretary with approvals but no money, refunds, prices or staff changes (Q61)", () => {
     expect(PRESET_PERMS.secretary).toEqual(expect.arrayContaining(["action:approveOrders", "action:approveWording", "action:approveSettings", "action:editOrderAdd", "/admin/orders"]));
     for (const k of ["action:charge", "refunds", "action:prices", "action:manageStaff", "action:manageRoles", "action:editOrderFull", "/admin/bookkeeping", "/admin/staff"]) expect(PRESET_PERMS.secretary).not.toContain(k);
-    expect(PRESET_PERMS.delivery).toEqual(["/admin/deliveries", "/admin/tasks"]);
+    expect(PRESET_PERMS.delivery).toEqual(["/admin/deliveries", "/admin/tasks", "action:driver"]); // A-06: Delivery can be given stops
   });
   it("puts a person's own changes on top of the role", () => {
     const p = effective(["/admin/orders", "/admin/calendar"], [{ permission: "/admin/calendar", allowed: false }, { permission: "refunds", allowed: true }, { permission: "made-up", allowed: true }]);

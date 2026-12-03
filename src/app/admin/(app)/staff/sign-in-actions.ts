@@ -6,9 +6,9 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { DEFAULT_WAYS, SIGN_IN_WAYS, type SignInWay } from "@/lib/sign-in-rules";
 
-const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInCodeSends", "signInPassTries", "signInCodeTriesPerDay", "signInWays"] as const;
+const KEYS = ["signInLockMinutes", "signInCodeMinutes", "signInCodeTries", "signInSessionHours", "signInCodeSends", "signInPassTries", "signInCodeTriesPerDay", "signInMinChars", "signInWays"] as const;
 export type SignInResult = { ok: boolean; message: string };
-export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; codeSends?: string; passTries?: string; codeTriesDay?: string; ways: Record<string, SignInWay[]> };
+export type SignInForm = { lockMinutes: string; codeMinutes: string; codeTries: string; sessionHours: string; codeSends?: string; passTries?: string; codeTriesDay?: string; passwordMin?: string; ways: Record<string, SignInWay[]> };
 
 const LIMITS = {
   lockMinutes: ["signInLockMinutes", 5, 120, "Minutes a sign-in stays locked after too many wrong passwords"],
@@ -18,13 +18,14 @@ const LIMITS = {
   codeSends: ["signInCodeSends", 3, 10, "Codes one person can ask for in 10 minutes"],
   passTries: ["signInPassTries", 3, 20, "Wrong passwords in a row before the lock"],
   codeTriesDay: ["signInCodeTriesPerDay", 5, 100, "Wrong codes in 24 hours before a 24-hour lock"],
+  passwordMin: ["signInMinChars", 10, 64, "Shortest password"],
 } as const;
 /** Fields older forms may not send: today's value (R5). */
-const TODAY: Record<keyof typeof LIMITS, string> = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHours: "12", codeSends: "5", passTries: "5", codeTriesDay: "20" };
+const TODAY: Record<keyof typeof LIMITS, string> = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHours: "12", codeSends: "5", passTries: "5", codeTriesDay: "20", passwordMin: "10" };
 
 /** Item 64 (new plan, Abraham, Dec 2, 2026): the sign-in numbers and ways for each role. Owner only, checked, logged. */
 export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   const next: Record<string, string> = {};
   for (const [field, [key, lo, hi, label]] of Object.entries(LIMITS)) {
     const t = String(v[field as keyof typeof LIMITS] ?? "").trim() || TODAY[field as keyof typeof LIMITS]; // blank = today's number
@@ -53,7 +54,7 @@ export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult
 }
 
 export async function undoSignInRulesAction(): Promise<SignInResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Staff: Sign-in rules");
   revalidatePath("/admin/staff");

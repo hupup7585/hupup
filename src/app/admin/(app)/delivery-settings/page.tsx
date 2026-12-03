@@ -21,7 +21,7 @@ const usd = (c: number | string) => `$${(Number(c) / 100).toFixed(2)}`;
 import { word } from "@/lib/customer-words";
 
 export default async function DeliverySettingsPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/delivery-settings");
   await (await import("@/lib/customer-words")).loadWords(); // the delivery texts in the Owner's words (Settings > Wording)
   const settings = await getSettings();
   const sp0 = await searchParams;

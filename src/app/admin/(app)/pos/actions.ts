@@ -19,8 +19,7 @@ import { addDays, isValidISO, todayISO } from "@/lib/dates";
 import { createOrderWithItems, getOrderWithItems, minutesFromNow, orderNumber, PAYMENT_HOLD_MINUTES, POS_LINK_HOLD_MINUTES } from "@/lib/orders";
 import { parseMoneyToCents } from "@/lib/money";
 import { toE164 } from "@/lib/phone";
-import { CURRENT_TERMS_VERSION, payPageLink, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
+import { payPageLink, recordTermsAcceptance } from "@/lib/rental-terms";
 
 const TERMS_VIA = ["phone", "text", "email", "in_person"] as const;
 import { sendOrderText } from "@/lib/notify";
@@ -79,7 +78,13 @@ export async function checkDateFor(date: string): Promise<DateCheck | null> {
 export type PosResult = { ok: boolean; message: string; orderId?: number; /** Credit card by staff: Sola's secure card page for this order */ cardUrl?: string; cardCents?: number };
 
 /** The live total on the booking screen (Nov 24, 2026): the same math the saved booking gets. */
-export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean; setup?: boolean }): Promise<(import("@/lib/order-pricing").BookingQuote & { setup?: { name: string; cents: number } }) | null> {
+export async function quoteAction(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean; setup?: boolean; discount?: { type: string; value: string; afterDelivery?: boolean; reason?: string } | null }): Promise<(import("@/lib/order-pricing").BookingQuote & { setup?: { name: string; cents: number }; discountCents?: number; discountProblem?: string }) | null> {
+  const q0 = await quoteCore(input);
+  // Add Discount (Abraham, Dec 2, 2026): the live total with the discount typed on New Booking
+  return q0 ? (await import("@/lib/order-discounts")).quoteWithDiscount(q0, input.discount) : q0;
+}
+
+async function quoteCore(input: { date: string; items: Record<string, number>; phone: string; address: string; thuSun: boolean; taxExempt?: boolean; setup?: boolean }): Promise<(import("@/lib/order-pricing").BookingQuote & { setup?: { name: string; cents: number } }) | null> {
   await requireAdmin();
   if (!isValidISO(input.date)) return null;
   const s = await getSettings();
@@ -137,6 +142,8 @@ export async function createBookingAction(input: {
   thuSun?: boolean;
   /** Setup (Abraham, Dec 1, 2026): add the Owner's Setup service from Admin > Services to the order */
   setup?: boolean;
+  /** Add Discount (Abraham, Dec 2, 2026): dollars or percent on the whole order, before or after delivery, with a reason */
+  discount?: { type: string; value: string; afterDelivery?: boolean; reason?: string } | null;
 }): Promise<PosResult> {
   {
     // Abraham, Nov 14, 2026: no booking on Shabbes or Yom Tov (candle lighting until Rabbeinu Tam)
@@ -165,7 +172,8 @@ export async function createBookingAction(input: {
   if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isInteger(i.productId))) return { ok: false, message: "Each quantity must be a whole number from 1 to 99." };
   if (!items.length) return { ok: false, message: "Add at least one item." };
   if (!input.name.trim()) return { ok: false, message: "Enter the customer's name." };
-  if (termsActive() && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
+  const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
+  if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
   const phone = input.phone ? toE164(input.phone) : null;
   if (input.phone && !phone) return { ok: false, message: "Phone number doesn't look right." };
   if (input.payment === "link" && !phone) return { ok: false, message: "A phone number is needed to text a payment link." };
@@ -189,6 +197,19 @@ export async function createBookingAction(input: {
   // Setup (Abraham, Dec 1, 2026): only with the Owner's Setup service (a price in Admin > Services); checked before saving
   const setupSvc = input.setup ? await (await import("@/lib/setup-addon")).setupService() : null;
   if (input.setup && !setupSvc) return { ok: false, message: "Not booked. Setup has no price yet: the Owner adds a Setup service with its price in Admin > Services." };
+  // Add Discount (Abraham, Dec 2, 2026): checked before anything is saved (who may, and the amount or percent)
+  const wantDiscount = input.discount && String(input.discount.value ?? "").trim() ? input.discount : null;
+  let discountMax: number | null = null;
+  if (wantDiscount) {
+    const D = await import("@/lib/order-discounts");
+    const p = D.parseDiscount({ type: wantDiscount.type, value: wantDiscount.value, afterDelivery: wantDiscount.afterDelivery, reason: wantDiscount.reason });
+    if (!p.ok) return { ok: false, message: `Not booked. Discount: ${p.message}` };
+    const stD = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const no = await D.discountRefusal(session, stD, p.spec.type === "amount" ? p.spec.amountCents : undefined);
+    if (no) return { ok: false, message: `Not booked. ${no}` };
+    const own = session.role === "owner";
+    discountMax = own ? null : parseMoneyToCents(String(stD.officeDiscountMax ?? "").replace(/[$,\s]/g, "")) || null;
+  }
   // Put on hold: the end is checked before anything is saved
   let holdEnd: Date | null = null;
   if (input.payment === "hold") {
@@ -264,6 +285,17 @@ export async function createBookingAction(input: {
     const { refreshOrderTotals } = await import("@/lib/orders");
     await refreshOrderTotals(r.orderId);
   }
+  // Add Discount (Abraham, Dec 2, 2026): after any offer or promo (it counts on what is left), before the price, the
+  // payment link, the card page or a payment, so every one of them shows the discounted total
+  let discountNote = "";
+  if (wantDiscount) {
+    try {
+      const d = await (await import("@/lib/order-discounts")).addDiscount(r.orderId, { type: wantDiscount.type, value: wantDiscount.value, afterDelivery: wantDiscount.afterDelivery, reason: wantDiscount.reason }, session.userId ?? null, { maxCents: discountMax });
+      discountNote = ` Discount of $${(d.cents / 100).toFixed(2)} added.`;
+    } catch (e) {
+      discountNote = ` The discount was not added: ${e instanceof Error ? e.message : "something went wrong"} Add it on the order page.`;
+    }
+  }
   // Code audit M5 (Nov 24, 2026): a cash, check or pay-later booking is confirmed right away, so it gets its units now
   if (status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(r.orderId);
   // Cash or check taken now (Admin list 1-3): paid in full confirms it (and assigns units); less is Needs attention
@@ -281,20 +313,22 @@ export async function createBookingAction(input: {
         .where(eq(schema.orders.id, r.orderId));
     }
     const { markPaid } = await import("@/lib/orders");
-    await markPaid(r.orderId, paidCents, input.payment);
+    await markPaid(r.orderId, paidCents, input.payment, null, { book: { userId: session.userId ?? null } }); // B-45: who recorded it
     await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.payment_recorded", entityType: "order", entityId: String(r.orderId), after: { cents: paidCents, method: input.payment, at: "new booking" } });
   }
 
   // Log the customer's acceptance of the Terms, as chosen by staff (only while the Terms flow is on).
   const reqHeaders = await headers();
-  if (termsActive()) await recordTermsAcceptance({
+  const termsOnNow = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
+  const shown = termsOnNow ? await (await import("@/lib/terms-scope")).termsToRecord() : null;
+  if (termsOnNow && shown) await recordTermsAcceptance({
     orderId: r.orderId,
     phone,
     // The staff member's device (who entered it is userId); the customer's own channel is in the method
     ip: (reqHeaders.get("x-forwarded-for") || "").split(",")[0].trim() || null,
     userAgent: reqHeaders.get("user-agent")?.slice(0, 500) ?? null,
-    termsVersion: CURRENT_TERMS_VERSION,
-    termsText: TERMS_TEXT,
+    termsVersion: shown.version,
+    termsText: shown.text,
     method: `staff_${input.termsVia}` as "staff_phone",
     acceptanceStatement: `Staff recorded that the customer accepted the Terms and Conditions by ${input.termsVia.replace("_", " ")} for reservation #${orderNumber(r.orderId)}`,
     userId: session.userId ?? null,
@@ -310,7 +344,7 @@ export async function createBookingAction(input: {
     ip: (reqHeaders.get("x-forwarded-for") || "").split(",")[0].trim() || null,
     userAgent: reqHeaders.get("user-agent")?.slice(0, 500) ?? null,
   });
-  let message = `Booked order number ${orderNumber(r.orderId)}.`;
+  let message = `Booked order number ${orderNumber(r.orderId)}.${discountNote}`;
   if (holdEnd) {
     const { holdUntilLabel } = await import("@/lib/staff-hold");
     message = `Order number ${orderNumber(r.orderId)}: ${holdUntilLabel(holdEnd)}. The items are reserved until then; book it from the order page.`;

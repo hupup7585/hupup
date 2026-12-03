@@ -73,7 +73,7 @@ describe("a change reaches the next call", () => {
 describe("Admin", () => {
   it("Phone timing page, Owner only, every timer with its explanation and a Change link to All settings", () => {
     const page = readFileSync("src/app/admin/(app)/phone/timing/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("PHONE_TIMERS.map");
     for (const s of ["What It Does:", "Where the Caller Meets It:", "If You Change It:", "Now:", "/admin/config"]) expect(page).toContain(s);
   });

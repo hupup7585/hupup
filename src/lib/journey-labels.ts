@@ -184,6 +184,7 @@ export const SHORT_STEP: Record<string, string> = {
   "pay-confirm-how-choice": "Payment confirmation",
   "pay-keypad": "Card typed on keypad",
   "pay-leg": "Card payment line",
+  "pay-digits": "Card payment code tones",
   "pay-leg-joined": "Card payment line joined",
   "pay-leg-status": "Card payment line ended",
   "pay-leg-wait": "Waiting for the payment line",

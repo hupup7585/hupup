@@ -22,7 +22,7 @@ async function store(before: HoursData, after: HoursData, userId: number | null,
 }
 
 export async function saveScheduleAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const line = String(fd.get("line") ?? "");
   const group = String(fd.get("group") ?? "");
@@ -65,7 +65,7 @@ export async function saveScheduleAction(fd: FormData) {
 }
 
 export async function addGroupAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const members = fd.getAll("members").map(String).filter(isLine);
   const r = addGroup(data, String(fd.get("name") ?? ""), members);
@@ -75,7 +75,7 @@ export async function addGroupAction(fd: FormData) {
 }
 
 export async function removeFromGroupAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const member = String(fd.get("member") ?? "");
   if (!isLine(member)) return back("err=Unknown line.");
@@ -90,11 +90,23 @@ const ALWAYS_CLOSED_SWITCHES = ["closePurim", "closeTishaBav", "closeMutzeShabbo
 
 /** Owner only: save the always-closed switches. Each change is one history row (so Undo knows the value before) and one Activity entry. */
 export async function saveAlwaysClosedAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const s = await getSettings();
   const changed: Record<string, { before: string; after: string }> = {};
   for (const k of ALWAYS_CLOSED_SWITCHES) {
     const after = fd.get(k) === "on" ? "yes" : "no";
+    const before = String(s[k] ?? "");
+    if (before === after) continue;
+    await saveSetting(k, after, owner.userId, "Hours page: always-closed days");
+    changed[k] = { before, after };
+  }
+  // BK-10: the evening before Purim or Tisha B'Av (as today, closed from sunset, or own hours)
+  const eve = String(fd.get("holidayEveBefore") ?? "");
+  if (!["", "closedAtSunset", "ownHours"].includes(eve)) back("err=Choose how the evening before is handled.");
+  const eveHours = String(fd.get("holidayEveHours") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n");
+  const { parseHolidayEveHours } = await import("@/lib/hours-schedule");
+  if (!parseHolidayEveHours(eveHours)) back(`err=${encodeURIComponent("Own hours: one per line, like Purim: 19:00-21:00 or Tisha B'Av: closed.")}`);
+  for (const [k, after] of [["holidayEveBefore", eve], ["holidayEveHours", eveHours]] as const) {
     const before = String(s[k] ?? "");
     if (before === after) continue;
     await saveSetting(k, after, owner.userId, "Hours page: always-closed days");
@@ -108,9 +120,9 @@ export async function saveAlwaysClosedAction(fd: FormData) {
 
 /** Undo the last change (R6): the last change to these switches (from any page) goes back to the value before it. */
 export async function undoAlwaysClosedAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
-  const r = await undoLastSettingsChange(ALWAYS_CLOSED_SWITCHES, owner.userId, "Hours page: always-closed days");
+  const r = await undoLastSettingsChange([...ALWAYS_CLOSED_SWITCHES, "holidayEveBefore", "holidayEveHours"], owner.userId, "Hours page: always-closed days");
   revalidatePath("/", "layout");
   if (!r.restored.length) back(`err=${encodeURIComponent(r.skipped.length ? "That switch was changed again since. Nothing changed." : "Nothing has been changed here yet.")}`);
   back("ok=1");

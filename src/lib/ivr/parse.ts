@@ -22,13 +22,19 @@ const ORDINAL_WORDS: Record<string, number> = {
 /** Phone bookings: up to the next three months (Abraham, Nov 20, 2026; was a year). Staff in Admin have no limit. */
 export const PHONE_MONTHS_AHEAD = 3;
 
-/** The last date the phone books: the same day three months from today (the month's last day when it is shorter). */
-let monthsAhead = PHONE_MONTHS_AHEAD;
-/** Long list C (Dec 3, 2026): the Admin number (Phone timing, timerPhoneMonthsAhead), set for each phone request. */
-export function setPhoneMonthsAhead(n: number) {
-  monthsAhead = Number.isInteger(n) && n >= 1 && n <= 24 ? n : PHONE_MONTHS_AHEAD;
+/**
+ * Deep check A-25 (Dec 3, 2026): the phone booking window from Admin (Phone booking window), used only while the
+ * Owner's switch phoneWindowFromAdmin is on; set once per call by the phone flow. Off (default) = three months, as today.
+ */
+let WINDOW: { months: number; days: number | null } = { months: PHONE_MONTHS_AHEAD, days: null };
+export function setPhoneWindow(w: { months: number; days: number | null } | null) {
+  WINDOW = w ?? { months: PHONE_MONTHS_AHEAD, days: null };
 }
-export function lastPhoneDate(todayISO: string, months = monthsAhead): string {
+
+/** The last date the phone books: the same day three months from today (the month's last day when it is shorter). */
+export function lastPhoneDate(todayISO: string, monthsIn?: number): string {
+  if (monthsIn === undefined && WINDOW.days !== null) return new Date(Date.parse(`${todayISO}T12:00:00Z`) + WINDOW.days * 86_400_000).toISOString().slice(0, 10);
+  const months = monthsIn ?? WINDOW.months;
   const [y, m, d] = todayISO.split("-").map(Number);
   const mm = m - 1 + months;
   const year = y + Math.floor(mm / 12);

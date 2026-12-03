@@ -73,7 +73,7 @@ describe("capitals style guide (rule 8)", () => {
   });
 
   it("Abraham's approved exact words (Nov 30, 2026, 12:52 AM ET)", async () => {
-    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain('title: "Review and Pay | Hup Up Attractions"');
+    expect(readFileSync("src/lib/page-meta.ts", "utf8")).toContain('pay: { title: "Review and Pay | Hup Up Attractions"'); // WB-44: from page-meta
     const { ERROR_PAGE_BUTTON } = await import("@/lib/error-page-copy");
     expect(ERROR_PAGE_BUTTON).toBe("Back to Homepage");
     const { SLOGAN } = await import("@/lib/site-copy");

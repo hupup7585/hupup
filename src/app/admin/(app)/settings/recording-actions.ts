@@ -7,7 +7,7 @@ import { getSettings, saveSetting } from "@/lib/settings";
 
 /** Owner only: call recording on/off. Turning it on needs the Owner to approve the notice wording. Audited. */
 export async function saveRecordingAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const on = form.get("callRecording") === "on";
   if (on && form.get("approveNotice") !== "on") return { ok: false, message: "To turn recording on, first approve the notice wording above." };
   const before = (await getSettings()).callRecording;

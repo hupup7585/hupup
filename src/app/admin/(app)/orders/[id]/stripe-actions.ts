@@ -15,7 +15,10 @@ type R = { ok: boolean; message: string };
 /** Refund full or part of a Stripe phone payment (Owner only; the button asks to confirm first). */
 export async function refundAction(orderId: number, kind: "full" | "part", amount: string, mode?: string): Promise<R> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
+  // Books Spec rule 4 (Dec 3, 2026): the Owner's own click is the approval of this exact refund; no one else (a section
+  // opened to a Secretary does not count) unless the Owner chose the earlier rule in Books Options
+  if (s.role !== "owner" && (await (await import("@/lib/refund-requests")).mustRequest(s))) return { ok: false, message: "Not refunded: only the Owner approves a refund. Use the Refund box to send the Owner a request." };
   const cents = kind === "full" ? "full" : parseMoneyToCents(amount);
   if (cents === null) return { ok: false, message: "Enter the amount to refund." };
   try {
@@ -40,6 +43,17 @@ export async function refundPaymentAction(orderId: number, key: string, amount: 
   if (!isDbId(orderId) || typeof key !== "string") return { ok: false, message: "Order not found" };
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null) return { ok: false, message: "Enter the amount to refund (at least $0.01)." };
+  // Books Spec rule 4 (Dec 3, 2026): anyone but the Owner prepares a request; nothing is refunded until the Owner approves it
+  const RR = await import("@/lib/refund-requests");
+  if (await RR.mustRequest(s)) {
+    try {
+      await RR.requestRefund({ orderId, key, cents, reason: String(reason ?? ""), mode: refundBalanceMode(mode), userId: s.userId ?? null });
+      revalidatePath("/admin", "layout");
+      return { ok: true, message: `Sent to the Owner to approve a refund of $${(cents / 100).toFixed(2)}. Nothing is refunded until the Owner approves it.` };
+    } catch (e) {
+      return { ok: false, message: e instanceof RR.RefundRequestError ? `Not sent: ${e.message}` : "Not sent: something went wrong. Nothing was refunded." };
+    }
+  }
   try {
     const r = await refundPayment({ orderId, key, cents, reason: String(reason ?? ""), userId: s.userId ?? null, mode: refundBalanceMode(mode) }); // decision 88 / D17
     revalidatePath("/admin", "layout");
@@ -52,7 +66,7 @@ export async function refundPaymentAction(orderId: number, key: string, amount: 
 
 export async function disputeEvidenceAction(orderId: number, disputeRowId: number): Promise<R> {
   if (!isDbId(disputeRowId)) return { ok: false, message: "Not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   try {
     await sendDisputeEvidence(disputeRowId, s.userId);
     revalidatePath(orderPath(orderId));

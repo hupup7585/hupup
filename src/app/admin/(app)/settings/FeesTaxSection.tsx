@@ -4,7 +4,7 @@ import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 import { savedAreas } from "@/lib/delivery-areas";
 import { applyZoneList } from "@/lib/delivery-zone-list";
-import { FEES_PAGE_KEYS, FEE_PENDING, feeStatus, FEE_WHEN, FEE_WHEN_LABEL, describeFee, parseFees, parseTaxRates, promoCents, type AddedFee, BUILT_IN_ZONES, orphanTaxZones } from "@/lib/fees-tax";
+import { FEES_PAGE_KEYS, FEE_WHEN, feeStatus, isAutoFeesOn, FEE_WHEN_LABEL, describeFee, parseFees, parseTaxRates, promoCents, type AddedFee, BUILT_IN_ZONES, orphanTaxZones } from "@/lib/fees-tax";
 import { canUndoPage } from "@/lib/page-undo";
 import { feeCommandAction, saveFeeAction, savePromoPricesAction, saveZoneTaxAction, undoFeesAction } from "./fees-actions";
 
@@ -19,6 +19,7 @@ export default async function FeesTaxSection({ message }: { message: string | nu
   const zoneNames = [...new Set([...zones, ...BUILT_IN_ZONES, ...rates.map((r) => r.zone)])]; // payments audit: the built-in zones too
   const orphans = orphanTaxZones(rates, zones);
   const fees = parseFees(s.addedFees);
+  const autoOn = isAutoFeesOn(s as unknown as Record<string, unknown>); // deep check A-22
   const canUndo = await canUndoPage(FEES_PAGE_KEYS);
   return (
     <section className="card mb-6 p-5" id="fees-tax" data-fees-tax>
@@ -50,12 +51,12 @@ export default async function FeesTaxSection({ message }: { message: string | nu
       </form>
 
       <h3 className="mt-5 font-bold">Added Fees</h3>
-      <p className="mb-2 text-sm text-muted">Late pickup, setup, cancellation, holiday and any other fee: its amount, when it applies, taxed or not, and whether the phone says it. A fee &ldquo;{FEE_WHEN_LABEL.manual}&rdquo; that is on is listed under Added Fees in the order page&rsquo;s Add Service list, with its name, amount and taxed choice; staff pick it there, and nothing is charged by itself. &ldquo;{FEE_WHEN_LABEL.every_order}&rdquo; and &ldquo;{FEE_WHEN_LABEL.dates}&rdquo; fees wait as &ldquo;{FEE_PENDING}&rdquo; before they are charged by themselves, because they need words for the customer (Abraham&rsquo;s OK) and the order, pay and phone screens; until then staff add such a charge to an order from Add Service, too.</p>
+      <p className="mb-2 text-sm text-muted">Late pickup, setup, cancellation, holiday and any other fee: its amount, when it applies, taxed or not, and whether the phone says it. A fee &ldquo;{FEE_WHEN_LABEL.manual}&rdquo; that is on is listed under Added Fees in the order page&rsquo;s Add Service list, with its name, amount and taxed choice; staff pick it there, and nothing is charged by itself. &ldquo;{FEE_WHEN_LABEL.every_order}&rdquo; and &ldquo;{FEE_WHEN_LABEL.dates}&rdquo; fees are added to new bookings only while the switch Automatic Added Fees (All Settings, Payments) is on; it is {autoOn ? "on" : "off"} now. Saying a fee on the phone still waits for phone words Abraham approves.</p>
       {fees.length === 0 ? <p className="text-sm text-muted">No fees on the list yet.</p> : (
         <ol className="grid gap-2">
           {fees.map((f, i) => (
             <li key={f.id} className="rounded-xl border border-line p-3" data-added-fee={f.id}>
-              <div className="flex flex-wrap items-center gap-2"><b>{i + 1}. {f.name}</b>{feeStatus(f).connected ? <span className="rounded-full bg-mint/15 px-2 text-xs font-bold text-[#13895C]" data-fee-connected>{feeStatus(f).label}</span> : <span className="rounded-full bg-coral/15 px-2 text-xs font-bold text-coral" data-fee-pending>{FEE_PENDING}</span>}<span className="text-xs text-muted">{f.on ? "On" : "Off"}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><b>{i + 1}. {f.name}</b>{(() => { const st = feeStatus(f, autoOn ? true : String(s.addedFeesAutomatic)); return <span className={`rounded-full px-2 text-xs font-bold ${st.connected ? "bg-mint/15 text-[#13895C]" : "bg-coral/15 text-coral"}`} data-fee-status {...(st.connected ? { "data-fee-connected": true } : { "data-fee-pending": true })}>{st.label}</span>; })()}<span className="text-xs text-muted">{f.on ? "On" : "Off"}</span></div>
               <p className="mt-1 text-sm text-muted">{describeFee(f)}</p>
               <div className="mt-2 flex flex-wrap gap-2 text-sm">
                 {(["toggle", "up", "down"] as const).map((cmd) => (

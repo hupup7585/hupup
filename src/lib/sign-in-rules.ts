@@ -15,13 +15,14 @@ const n = (v: unknown, d: number, lo: number, hi: number) => {
   return Number.isFinite(x) && x > 0 ? Math.min(hi, Math.max(lo, x)) : d;
 };
 
-export function signInNumbers(st: St): { lockMinutes: number; codeMinutes: number; codeTries: number; sessionHours: number; codeSends: number } {
+export function signInNumbers(st: St): { lockMinutes: number; codeMinutes: number; codeTries: number; sessionHours: number; codeSends: number; passwordMin: number } {
   return {
     lockMinutes: n(st?.signInLockMinutes, 15, 5, 120),
     codeMinutes: n(st?.signInCodeMinutes, 10, 5, 30),
     codeTries: n(st?.signInCodeTries, 5, 3, 10),
     sessionHours: n(st?.signInSessionHours, 12, 1, 24),
     codeSends: n(st?.signInCodeSends, 5, 3, 10),
+    passwordMin: n(st?.signInMinChars, 10, 10, 64), // deep check A-29
   };
 }
 
@@ -57,4 +58,9 @@ export async function signInSettings(): Promise<Record<string, unknown>> {
   } catch {
     return {};
   }
+}
+
+/** Deep check A-29 (Dec 2, 2026): the shortest staff password, from Admin (Staff > Sign-In Rules); never below 10. */
+export async function passwordMinimum(): Promise<number> {
+  return Math.max(10, signInNumbers(await signInSettings().catch(() => ({}))).passwordMin);
 }

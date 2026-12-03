@@ -10,7 +10,7 @@ export type StatusesResult = { ok: boolean; message: string };
 
 /** Item 44 (new plan, Abraham, Dec 2, 2026): save all four lists in one step. Owner only, checked, logged; undo below. */
 export async function saveStatusListsAction(lists: Partial<Record<StatusGroup, StatusEntry[]>>): Promise<StatusesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/statuses");
   const before = (await getSettings()) as unknown as Record<string, unknown>;
   const next: Record<string, unknown> = { ...parseStatusLists(before.statusLists) };
   for (const g of Object.keys(STATUS_GROUPS) as StatusGroup[]) {
@@ -30,7 +30,7 @@ export async function saveStatusListsAction(lists: Partial<Record<StatusGroup, S
 }
 
 export async function undoStatusListsAction(): Promise<StatusesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/statuses");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["statusLists"] as never, me.userId ?? null, "Settings: Statuses");
   revalidatePath("/admin/owner-settings/statuses");
