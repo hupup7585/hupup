@@ -720,6 +720,8 @@ const EXACT: Record<string, Spec> = {
   ordersTermsFilterOn: { mode: "edit", label: "Orders List: Terms Filter", group: "Orders", type: "bool", }, // new plan A351
   ordersDueColumnOn: { mode: "edit", label: "Orders List: Amount Due Column", group: "Orders", type: "bool", }, // new plan A765
   ordersBulkOn: { mode: "edit", label: "Orders List: Bulk Actions", group: "Orders", type: "bool", }, // new plan A349
+  screenLabelsOn: { mode: "edit", label: "Rename Screen Labels", group: "Look", type: "bool", }, // new plan A837
+  screenLabelRenames: { mode: "edit", label: "Screen Label Renames", group: "Look", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A837
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

@@ -238,6 +238,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/page.tsx",
   "lib/orders-list-views.ts"
  ],
+ "screenLabelsOn": [
+  "lib/screen-labels.ts"
+ ],
+ "screenLabelRenames": [
+  "lib/screen-labels.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
