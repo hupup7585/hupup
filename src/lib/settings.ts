@@ -519,6 +519,7 @@ export const SETTING_DEFAULTS = {
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
+  everyVoidWaitsForOwner: false, // Payments Q5: the system's own Sola voids wait for the Owner (Off = today: they void as decided before)
   payLinkQrOn: false, // Payments second step: the order's payment link as a QR code on the Admin order page (Off = today)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)

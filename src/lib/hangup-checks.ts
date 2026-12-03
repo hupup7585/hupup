@@ -230,8 +230,8 @@ async function backupFound(r: Rec) {
     const { getSettings } = await import("@/lib/settings");
     const { hangupAutoVoidOn } = await import("@/lib/pay-alternatives");
     if (hangupAutoVoidOn((await getSettings()) as Record<string, unknown>)) {
-      const { solaVoid } = await import("@/lib/sola-phonepay");
-      const v = await solaVoid(a.solaRef).catch((e: Error) => ({ ok: false, error: e.message }));
+      const { autoSolaVoid } = await import("@/lib/sola-phonepay");
+      const v = await autoSolaVoid(a.solaRef, undefined, r.orderId).catch((e: Error) => ({ ok: false, error: e.message }));
       await db.insert(schema.auditLog).values({ action: "pay.hangup_auto_void", entityType: "order", entityId: String(r.orderId), after: { attempt: r.attemptId, solaRef: a.solaRef, cents: a.amountCents, voided: v.ok, error: v.error ?? null, switch: "hangupAutoVoid" } });
       voidLine = v.ok
         ? `The charge was voided in Sola (the Owner's switch "void a charge found on a released order" is on). The payment recorded on the order was not changed: please correct it on the order.`
