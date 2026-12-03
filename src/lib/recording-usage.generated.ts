@@ -1633,6 +1633,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/settings.ts"
  ],
+ "went_wrong_plain": [
+  "lib/ivr/flow.ts"
+ ],
  "went_wrong_try": [
   "lib/ivr/flow.ts"
  ],

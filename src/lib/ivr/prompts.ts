@@ -393,6 +393,7 @@ export const PROMPTS = {
   // went_wrong says "back to the main menu", which was untrue there. Waits for Abraham's words (silent until approved).
   went_wrong_try: { group: "Errors & retries", pending: true, label: "Something went wrong, staying in booking (not the main menu)", text: "Sorry, something went wrong. Please try again." },
   went_wrong: { group: "Errors & retries", label: "Something went wrong, back to menu", text: "Sorry, something went wrong. Let us head back to the main menu." },
+  went_wrong_plain: { group: "Errors & retries", pending: true, label: "Something went wrong, with no word of where the call goes (draft, waiting for Abraham; PH-21)", text: "Sorry, something went wrong." },
 
   // Browsing
   category_intro: { group: "Browsing", label: "Category intro", text: "Awesome, {category}!", vars: ["category"] },

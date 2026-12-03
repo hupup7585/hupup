@@ -2965,6 +2965,10 @@ async function vmGreeting(x: string | null | undefined, prompts: PromptOverrides
   // Deep check Nov 29 03:00 T20: a line that rings after office hours (e.g. delivery problems until 10:30 PM) and was
   // not answered gets the standard "unable to answer" greeting, never "our office is closed" right after "connecting you"
   if (x && (RING_KEYS as readonly string[]).includes(x) && (await lineRingsNowFor(x as RingKey, settings))) return "vm_greeting";
+  // PH-21 (Admin "vmAfterHoursLine"): "today" (default), "after_hours" (always the Nov 13 greeting) or "closed"
+  const pick = String((settings as Record<string, unknown>).vmAfterHoursLine ?? "today");
+  if (pick === "closed") return "vm_closed";
+  if (pick === "after_hours") return "vm_after_hours";
   // Abraham's draft after-hours greeting replaces the closed greeting only once he approves it in Admin
   return promptWaiting(prompts, "vm_after_hours") ? "vm_closed" : "vm_after_hours";
 }
@@ -8884,6 +8888,14 @@ export async function handleVoiceWithDeadline(input: Omit<Ctx, "session" | "prom
 }
 
 async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, action: ErrorAction, why: string) {
+  // PH-21 (Admin "wentWrongMode"): went_wrong says "Let us head back to the main menu". With another action chosen in
+  // Phone settings > Errors: "today" plays it as is; "menu" goes to the main menu as the words say; "plain" plays the
+  // draft "Sorry, something went wrong." instead (today's until approved)
+  if (line === "went_wrong" && action !== "menu") {
+    const mode = String(((await getSettings()) as Record<string, unknown>).wentWrongMode ?? "today");
+    if (mode === "menu") action = "menu";
+    else if (mode === "plain" && !promptWaiting(ctx.prompts, "went_wrong_plain")) line = "went_wrong_plain";
+  }
   if (line) sp(vr, ctx, line as PromptKey);
   await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? "voicemail" : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);
   if (action === "operator") vr.redirect({ method: "POST" }, url("ring", { k: "0", er: "1" }));

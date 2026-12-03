@@ -149,6 +149,16 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     confirm_ending: { label: "The Shared Confirm Ending", note: "Key 1 is correct, 2 tries again and 3 adds more, once its two lines are approved." },
     custom: { label: "Your Own Words", note: "The keys follow the words you write for this line on Hotline Prompts." },
   },
+  wentWrongMode: {
+    today: { label: "As Today", note: "The line plays as it is, whatever the error action." },
+    menu: { label: "Go to the Main Menu", note: "The call goes to the main menu, as the line says." },
+    plain: { label: "Plain Words", note: "A shorter line with no word of the main menu plays, once approved." },
+  },
+  vmAfterHoursLine: {
+    today: { label: "As Today", note: "The after-hours greeting of November 13 plays." },
+    after_hours: { label: "The After-Hours Greeting", note: "Always the after-hours greeting of November 13." },
+    closed: { label: "The Closed Greeting", note: "The shorter office-closed greeting plays instead." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

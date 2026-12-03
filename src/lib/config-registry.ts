@@ -375,6 +375,8 @@ const EXACT: Record<string, Spec> = {
   phoneThuSunOn: { mode: "edit", label: "Thursday to Sunday on the Phone", group: "Phone: offers", type: "bool" }, // PH-18
   unpaidExitGoodbye: { mode: "edit", label: "Payment Ends Without Paying: The Goodbye", group: "Phone: after payment", type: "choice", choices: ["thanks_bye", "silent", "disconnect", "offer_link"] }, // PH-19
   catalogGotKeys: { mode: "edit", label: "Catalog Email Read-Back: Keys", group: "Phone: menus", type: "choice", choices: ["today", "confirm_ending", "custom"] }, // PH-20
+  wentWrongMode: { mode: "edit", label: "Something Went Wrong: Words and Where the Call Goes", group: "Phone: errors", type: "choice", choices: ["today", "menu", "plain"] }, // PH-21
+  vmAfterHoursLine: { mode: "edit", label: "Voicemail After Hours: Which Greeting", group: "Phone: voicemail", type: "choice", choices: ["today", "after_hours", "closed"] }, // PH-21
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

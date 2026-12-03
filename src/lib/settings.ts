@@ -612,6 +612,8 @@ export const SETTING_DEFAULTS = {
   phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
   unpaidExitGoodbye: "thanks_bye", // PH-19: "thanks_bye" (today), "silent", "disconnect" or "offer_link"
   catalogGotKeys: "today", // PH-20: "today" (pound, 1, 2), "confirm_ending" (1, 2, 3 once approved) or "custom" (the words' keys)
+  wentWrongMode: "today", // PH-21: went_wrong with an error action other than the main menu: "today", "menu" or "plain"
+  vmAfterHoursLine: "today", // PH-21: after-hours greeting: "today", "after_hours" (vm_after_hours) or "closed" (vm_closed)
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

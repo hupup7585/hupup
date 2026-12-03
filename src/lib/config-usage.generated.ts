@@ -1955,6 +1955,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "wentWrongMode": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "vmAfterHoursLine": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
