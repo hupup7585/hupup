@@ -21,6 +21,9 @@ describe("O8 Admin internet address list", () => {
     const d = configDef("adminIpAllowList")!;
     expect(d.rule!("203.0.113.7\n203.0.113.*")).toBeNull();
     expect(checkIpList("office wifi")).toBeTruthy();
+    // audit Dec 3, 2026
+    for (const bad of ["face", "abc", "300.1.1.1", "203.0.113", "1.2.3.4.5"]) expect(checkIpList(bad), bad).toBeTruthy();
+    for (const ok of ["203.0.113.7", "203.0.113.*", "10.*", "2001:db8::1", "2001:db8:*", "::1"]) expect(checkIpList(ok), ok).toBeNull();
   });
   it("matching: exact, network with *, the first forwarded address", () => {
     expect(ipAllowed("203.0.113.7", parseIpList("203.0.113.7"))).toBe(true);

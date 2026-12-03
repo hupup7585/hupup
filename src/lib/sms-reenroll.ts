@@ -203,6 +203,16 @@ export async function requestPromoByCustomer(phone: string, how: string): Promis
     const [locked] = await tx.select().from(s.customers).where(eqq(s.customers.id, c.id)).for("update");
     return requestPromoConfirmation(tx as unknown as Exec, locked, phone, how);
   });
-  if (r.sendConfirmation) await sendMessage({ to: phone, body: promoConfirmRequestSms(), kind: "system", event: "promo_confirm_request", customerId: c.id });
-  return { sent: r.sendConfirmation, reason: r.reason };
+  if (!r.sendConfirmation) return { sent: false, reason: r.reason };
+  const res = await sendMessage({ to: phone, body: promoConfirmRequestSms(), kind: "system", event: "promo_confirm_request", customerId: c.id });
+  if ((res as { sent?: boolean } | undefined)?.sent !== false) return { sent: true, reason: r.reason };
+  // Main's finding (Dec 3, 2026): the YES text was blocked or failed, so the waiting request is closed as "failed"
+  // (never deleted) and the person can ask again; the reason is logged
+  const { and: andd } = await import("drizzle-orm");
+  await d
+    .update(s.smsReenrollRequests)
+    .set({ status: "canceled", resolvedAt: new Date(), resolution: `YES text not sent: ${String(res.error ?? "unknown").slice(0, 200)}` })
+    .where(andd(eqq(s.smsReenrollRequests.phone, phone), eqq(s.smsReenrollRequests.scope, "marketing"), eqq(s.smsReenrollRequests.status, "pending")));
+  await d.insert(s.auditLog).values({ action: "sms.promo_confirm_not_sent", entityType: "customer", entityId: String(c.id), after: { phoneLast4: phone.slice(-4), error: String(res.error ?? "unknown").slice(0, 200), how: how.slice(0, 200) } }).catch(() => null);
+  return { sent: false, reason: "send_failed" };
 }

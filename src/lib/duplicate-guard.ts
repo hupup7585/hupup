@@ -37,10 +37,15 @@ export async function duplicateEmail(to: string, subject: string, body: string, 
   if (kind === "code") return null;
   const m = await minutes();
   if (!m) return null;
+  // audit Dec 3, 2026: while the email test address is set, the sent copy is kept under the test address and the
+  // "[Test, for ...]" subject, so the check looks for it the same way
+  const { getSettings } = await import("@/lib/settings");
+  const { emailTestRoute } = await import("@/lib/email-test-route");
+  const route = emailTestRoute(to, subject, kind, ((await getSettings()) as unknown as Record<string, unknown>).emailTestOnlyTo);
   const [row] = await db
     .select({ at: schema.inboxReplies.createdAt })
     .from(schema.inboxReplies)
-    .where(and(eq(schema.inboxReplies.toAddress, to), eq(schema.inboxReplies.subject, subject), eq(schema.inboxReplies.body, body), eq(schema.inboxReplies.sent, true), ne(schema.inboxReplies.kind, "code"), gt(schema.inboxReplies.createdAt, new Date(now.getTime() - m * 60_000))))
+    .where(and(eq(schema.inboxReplies.toAddress, route.to), eq(schema.inboxReplies.subject, route.subject), eq(schema.inboxReplies.body, body), eq(schema.inboxReplies.sent, true), ne(schema.inboxReplies.kind, "code"), gt(schema.inboxReplies.createdAt, new Date(now.getTime() - m * 60_000))))
     .limit(1);
   return row?.at ?? null;
 }
