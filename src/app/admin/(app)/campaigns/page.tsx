@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGNS_NOT_ACTIVE, campaignMessage, campaignRecipients, campaignsCanSend, eligibleOf, listCampaigns, promoSignups, segments } from "@/lib/campaigns";
@@ -49,6 +50,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("campaigns.title")}</h1>
         <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
+        {owner && liveSettings.campaignLinksOn === true && <Link href="/admin/campaigns/links" className="mt-1 inline-block text-sm font-semibold underline" data-campaign-links>Campaign Links and QR Codes</Link>}
       </div>
       {!canSend && (
         <p data-not-active="campaigns" className="rounded-xl bg-[#FFF8E1] px-4 py-3 text-sm text-[#5C4600]"><b>{CAMPAIGNS_NOT_ACTIVE}</b><span className="block">You can write and approve campaigns now; sending starts once texting is approved.</span></p>

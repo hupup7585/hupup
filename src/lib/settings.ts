@@ -878,6 +878,7 @@ export const SETTING_DEFAULTS = {
   /** New plan A39 (Dec 3, 2026): the Owner may choose when a typed text goes out (Off = sent at once, as today). */
   scheduledTextsOn: false,
   inboxHideOn: false,
+  campaignLinksOn: false,
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

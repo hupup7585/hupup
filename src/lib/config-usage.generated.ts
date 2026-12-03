@@ -2789,6 +2789,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/inbox-hide.ts"
  ],
+ "campaignLinksOn": [
+  "app/admin/(app)/campaigns/links/actions.ts",
+  "app/admin/(app)/campaigns/links/page.tsx",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/campaign-links.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",
