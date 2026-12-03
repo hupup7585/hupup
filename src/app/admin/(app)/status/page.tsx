@@ -75,6 +75,25 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // O46: the email domain's SPF, DKIM and DMARC (switch emailDnsCheckOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).emailDnsCheckOn !== true) return null;
+        const { checkEmailDns, emailDomain } = await import("@/lib/email-dns");
+        const checks = await checkEmailDns().catch(() => []);
+        return (
+          <section className="card mb-5 p-5" data-email-dns>
+            <h2 className="mb-1 text-lg font-bold">Email Domain Check ({emailDomain()})</h2>
+            <ul className="space-y-1 text-sm">
+              {checks.map((c) => (
+                <li key={c.name} className="flex items-start gap-2">
+                  {c.ok ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#13895C]" aria-hidden /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C83A2F]" aria-hidden />}
+                  <span><b>{c.name}:</b> {c.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O47: Resend's delivery problems (bounced, marked as spam, delayed, failed) in the last 30 days
         const ee = await import("@/lib/email-events");
         const rows = await ee.recentProblems().catch(() => []);

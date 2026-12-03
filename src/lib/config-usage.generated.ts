@@ -1613,6 +1613,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/rerun-actions.ts",
   "lib/job-rerun.ts"
  ],
+ "emailDnsCheckOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-dns.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",
