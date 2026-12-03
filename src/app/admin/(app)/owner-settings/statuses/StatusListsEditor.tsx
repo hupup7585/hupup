@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveStatusListsAction, undoStatusListsAction, type StatusesResult } from "./actions";
 import { newStatusId, type StatusEntry, type StatusGroup } from "@/lib/status-lists";
+import Segmented from "@/components/Segmented";
 
 type Group = { id: StatusGroup; title: string; help: string; entries: (StatusEntry & { shown: string })[] };
 
@@ -45,9 +46,7 @@ export default function StatusListsEditor({ groups }: { groups: Group[] }) {
                 {e.locked ? (
                   <span className="text-xs text-muted" data-locked>Locked: {e.locked}</span>
                 ) : (
-                  <label className="flex items-center gap-1 text-sm">
-                    <input type="checkbox" checked={e.on} onChange={(ev) => edit(g.id, (l) => l.map((x, j) => (j === i ? { ...x, on: ev.target.checked } : x)))} /> On
-                  </label>
+                  <Segmented on={e.on} onChange={(v) => edit(g.id, (l) => l.map((x, j) => (j === i ? { ...x, on: v } : x)))} ariaLabel={`${e.name ?? e.id} on or off`} />
                 )}
                 <span className="ml-auto flex gap-1">
                   <button type="button" className="btn-ghost px-2 py-1 text-sm" disabled={i === 0} onClick={() => move(g.id, i, -1)} aria-label={`Move ${e.shown} up`}>Move Up</button>

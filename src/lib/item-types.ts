@@ -114,7 +114,12 @@ export function missingRequiredAddOns(chosen: { id: number; name: string }[], ty
   const all = typeDefs(types);
   const have = new Set(chosen.map((c) => categoryTypeId(c, types)));
   const out = new Set<string>();
-  for (const c of chosen) for (const r of typeDefFor(c, types).required ?? []) if (!have.has(r)) out.add(all.find((d) => d.id === r)?.name ?? r);
+  // audit Dec 3, 2026: a required type the Owner turned off or removed is never asked for (staff could never add it)
+  for (const c of chosen)
+    for (const r of typeDefFor(c, types).required ?? []) {
+      const def = all.find((d) => d.id === r);
+      if (def && def.on && !have.has(r)) out.add(def.name);
+    }
   return [...out];
 }
 /** What a type works like (a new way not connected yet works like Other). */
