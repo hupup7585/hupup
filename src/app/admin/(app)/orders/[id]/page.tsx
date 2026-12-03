@@ -501,7 +501,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                         {sel("helper:delivery", "Delivery Helper", o.deliveryHelperId, hOpts)}
                         {sel("helper:pickup", "Pickup Helper", o.pickupHelperId, hOpts)}
                       </div>
-                      {!all.length && <p className="mt-2 text-sm text-muted">No vehicles yet. <a className="font-semibold underline" href="/admin/delivery-settings#vehicles">Add them in Delivery Settings</a>.</p>}
+                      {!all.length && <p className="mt-2 text-sm text-muted">No vehicles yet. <a className="font-semibold underline" href="/admin/delivery-settings#vehicles">Add Them in Delivery Settings</a>.</p>}
                       {crewWarn.length > 0 && (
                         <ul className="mt-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]" data-crew-warnings>
                           {crewWarn.map((w) => <li key={w}>{w}</li>)}
