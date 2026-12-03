@@ -81,6 +81,8 @@ export function secretaryMaySendInvoices(s: S, role: string): boolean {
 
 /** Y45: Owner and Secretary (today's decision); "Owner only" when the switch is on. Delivery never. */
 export function payMethodChangeAllowed(s: S, role: string): boolean {
+  // Standing rule 2 (anything new starts Off): the panel itself waits for the Admin switch payMethodChangeOn
+  if (!isOn(s.payMethodChangeOn)) return false;
   if (role === "owner") return true;
   return role === "secretary" && !isOn(s.payMethodChangeOwnerOnly);
 }

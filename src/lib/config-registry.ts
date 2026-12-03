@@ -146,6 +146,7 @@ const EXACT: Record<string, Spec> = {
   chargeCardAnyAmountOn: { mode: "edit", label: "Charge Card Now: Any Amount (Owner Only)", group: "Payments", type: "bool" },
   chargeCardOwnerOnly: { mode: "edit", label: "Charge Card Now: Owner Only", group: "Payments", type: "bool" },
   storeCreditOn: { mode: "edit", label: "Store Credit Instead of a Refund (Owner Only)", group: "Payments", type: "bool" },
+  payMethodChangeOn: { mode: "edit", label: "Change Payment Method After Payment", group: "Payments", type: "bool" },
   payMethodChangeOwnerOnly: { mode: "edit", label: "Change Payment Method: Owner Only", group: "Payments", type: "bool" },
   correctPaymentAskOwner: { mode: "edit", label: "Secretary May Correct a Payment with the Owner's Approval", group: "Payments", type: "bool" },
   setupAdminOn: { mode: "edit", label: "Setup Offered in Admin New Booking", group: "Payments", type: "bool" },

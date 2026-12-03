@@ -812,6 +812,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "storeCreditOn": [
   "lib/money-alternatives.ts"
  ],
+ "payMethodChangeOn": [
+  "lib/money-alternatives.ts"
+ ],
  "payMethodChangeOwnerOnly": [
   "lib/money-alternatives.ts"
  ],

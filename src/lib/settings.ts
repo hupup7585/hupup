@@ -263,6 +263,7 @@ export const SETTING_DEFAULTS = {
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
   chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
   storeCreditOn: false, // Y43: no store credit (today: refunds only)
+  payMethodChangeOn: false, // Y45: the Change Payment Method panel (new; Off until Abraham turns it on)
   payMethodChangeOwnerOnly: false, // Y45: Owner and Secretary may change a recorded payment method
   correctPaymentAskOwner: false, // Y46: only the Owner corrects a payment amount (today)
   setupAdminOn: true, // Y47: Setup offered in Admin New booking (today)

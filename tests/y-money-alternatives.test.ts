@@ -100,12 +100,16 @@ describe("Y43 store credit instead of a refund", () => {
 });
 
 describe("Y45 change of payment method (no money moves)", () => {
-  it("default: Owner and Secretary; Owner only when the switch is on; Delivery never", () => {
-    expect(alt.payMethodChangeAllowed(D, "owner")).toBe(true);
-    expect(alt.payMethodChangeAllowed(D, "secretary")).toBe(true);
-    expect(alt.payMethodChangeAllowed(D, "delivery")).toBe(false);
-    expect(alt.payMethodChangeAllowed({ ...D, payMethodChangeOwnerOnly: true }, "secretary")).toBe(false);
-    expect(alt.payMethodChangeAllowed({ ...D, payMethodChangeOwnerOnly: true }, "owner")).toBe(true);
+  it("new, so Off by default (nobody sees the panel); On: Owner and Secretary; Owner only with the second switch; Delivery never", () => {
+    expect((D as Record<string, unknown>).payMethodChangeOn).toBe(false);
+    expect(alt.payMethodChangeAllowed(D, "owner")).toBe(false);
+    expect(alt.payMethodChangeAllowed(D, "secretary")).toBe(false);
+    const on = { ...D, payMethodChangeOn: true };
+    expect(alt.payMethodChangeAllowed(on, "owner")).toBe(true);
+    expect(alt.payMethodChangeAllowed(on, "secretary")).toBe(true);
+    expect(alt.payMethodChangeAllowed(on, "delivery")).toBe(false);
+    expect(alt.payMethodChangeAllowed({ ...on, payMethodChangeOwnerOnly: true }, "secretary")).toBe(false);
+    expect(alt.payMethodChangeAllowed({ ...on, payMethodChangeOwnerOnly: true }, "owner")).toBe(true);
   });
   it("changes only the recorded way, logged with old and new; paid amount unchanged", async () => {
     const { orderId } = await paidOrder(5000, "cash");
