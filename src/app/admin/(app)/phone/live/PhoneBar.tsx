@@ -18,10 +18,11 @@ export default function PhoneBar() {
   const call = useRef<SoftphoneCall | null>(null);
 
   useEffect(() => {
+    // the on-screen call clock only (no request to the site); one tick at a time, only during a call
     if (st.s !== "in_call") return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [st.s]);
+    const t = setTimeout(() => setNow(Date.now()), 1000);
+    return () => clearTimeout(t);
+  }, [st.s, now]);
   useEffect(() => () => device.current?.destroy(), []);
 
   async function check() {
