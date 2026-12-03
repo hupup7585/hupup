@@ -126,6 +126,10 @@ const EXACT: Record<string, Spec> = {
   taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
+  freeDeliveryOverOn: { mode: "edit", label: "Free delivery when the rentals come to at least the amount below", group: "Delivery", type: "bool" }, // new plan WF-6-8
+  freeDeliveryOverDollars: { mode: "edit", label: "Free delivery: the rentals amount, in dollars (empty = not used)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  minOrderOn: { mode: "edit", label: "New Booking: a minimum order (the amount below)", group: "Payments", type: "bool" }, // new plan WF-6-8
+  minOrderDollars: { mode: "edit", label: "Minimum order: the rentals amount, in dollars (empty = not used)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
   identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
   moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
   posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5

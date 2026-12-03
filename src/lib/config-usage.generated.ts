@@ -1302,6 +1302,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "freeDeliveryOverOn": [
+  "lib/order-thresholds.ts"
+ ],
+ "freeDeliveryOverDollars": [
+  "lib/order-thresholds.ts"
+ ],
+ "minOrderOn": [
+  "lib/order-thresholds.ts"
+ ],
+ "minOrderDollars": [
+  "lib/order-thresholds.ts"
+ ],
+ "identityCheckOn": [
+  "app/admin/(app)/calls/page.tsx",
+  "lib/identity-check.ts"
+ ],
+ "moreDriverStagesOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/delivery-stages.ts"
+ ],
+ "posAlternativesOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/pos-alternatives.ts"
+ ],
+ "posReadBackOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/read-back.ts"
+ ],
  "packingListOn": [
   "app/admin/deliveries/page.tsx",
   "lib/packing-list.ts"
@@ -1608,6 +1641,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
   "app/api/cron/frequent/route.ts",
+  "lib/choice-info.ts",
   "lib/cron-schedule.ts"
  ],
  "ownerCodeEmail": [

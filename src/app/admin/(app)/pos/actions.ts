@@ -188,6 +188,10 @@ export async function createBookingAction(input: {
   {
     const noReadBack = (await import("@/lib/read-back")).readBackRefusal(((await getSettings()) as unknown as Record<string, unknown>).posReadBackOn, input.readBackConfirmed);
     if (noReadBack) return { ok: false, message: noReadBack };
+    // New plan WF-6-8: the Owner's minimum order (switch, Off = as today)
+    const { minOrderProblem, rentalsCents } = await import("@/lib/order-thresholds");
+    const under = minOrderProblem((await getSettings()) as unknown as Record<string, unknown>, await rentalsCents(items));
+    if (under) return { ok: false, message: under };
   }
   const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
   if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };

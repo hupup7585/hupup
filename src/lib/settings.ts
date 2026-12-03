@@ -458,6 +458,10 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
+  freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
+  minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
+  minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
   identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
   moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
   posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
