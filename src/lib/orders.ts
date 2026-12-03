@@ -705,7 +705,10 @@ export async function getOrderWithItems(orderId: number) {
   return { order: o, items, customer, services };
 }
 
-export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }) {
+export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }): Promise<{ ok: true } | { ok: false; message: string }> {
+  // New plan WF-17 (orderStatusRulesOn, Off = today): a change outside the allowed table is refused and logged
+  const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { by: why?.userId ?? null, via: why?.userId ? "admin" : "system" });
+  if (refused) return { ok: false, message: refused };
   await db
     .update(orders)
     .set({ status, updatedAt: new Date(), ...extra })
@@ -721,6 +724,7 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
     if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
   }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
+  return { ok: true };
 }
 
 /** Empty a held cart (keeps the order row as CANCELLED for the call log). */

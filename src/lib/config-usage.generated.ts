@@ -1331,6 +1331,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-field-history.ts",
   "lib/orders.ts"
  ],
+ "orderStatusRulesOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "app/admin/deliveries/actions.ts",
+  "lib/order-status-rules.ts",
+  "lib/orders.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"

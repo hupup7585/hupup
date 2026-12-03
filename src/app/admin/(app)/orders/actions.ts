@@ -51,6 +51,11 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
+  // New plan WF-17 (orderStatusRulesOn, Off = today): a jump that skips a step is refused (and logged) before anything changes
+  {
+    const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { from: full.order.status, by: staff.userId ?? null, via: "admin" });
+    if (refused) return { ok: false, message: refused };
+  }
   // Deep check A-01 (Dec 3, 2026): confirming an order that was waiting (a hold, payment pending, on hold or needs
   // attention) is approving it: the "Approve orders" tick on Staff > Roles (the Secretary preset has it, as today)
   if (status === "CONFIRMED" && ["HOLD", "PENDING_PAYMENT", "ON_HOLD", "NEEDS_ATTENTION"].includes(full.order.status)) {
@@ -123,7 +128,8 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   // order moved to Payment pending kept no hold end, so it held its items for good and the ended-hold job never freed it.
   const needsHoldEnd = (status === "HOLD" || status === "PENDING_PAYMENT") && wasOccupying && !(full.order.holdExpiresAt && full.order.holdExpiresAt > new Date());
   const extra = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : keepsStaffHold ? { linkHoldKind: "staff_hold" as const } : needsHoldEnd ? { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) } : {};
-  await setOrderStatus(orderId, status, extra, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  const set = await setOrderStatus(orderId, status, extra, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  if (!set.ok) return set;
   // Deep check Nov 30 17:58 D22: one delivery charge per booking sits on its first day; a booking day cancelled here
   // moves it: the booking's days still waiting with nothing paid are priced again together (in date order), so the
   // new first day carries it (the other days' link charged no delivery at all)
