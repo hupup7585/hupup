@@ -44,3 +44,13 @@ describe("visit counter: per-address hourly limit", () => {
     expect(lib).not.toMatch(/insert\([^)]*\)[\s\S]{0,200}ip:/);
   });
 });
+
+describe("visit counter: only website pages", () => {
+  it("Admin and a customer's private links (pay, paid, invoice, unsubscribe) are never counted", () => {
+    const src = readFileSync("src/components/site/VisitBeacon.tsx", "utf8");
+    expect(src).toContain("/^\\/(admin|pay|paid|invoice|unsubscribe)(\\/|$)/");
+    const skip = (p: string) => /^\/(admin|pay|paid|invoice|unsubscribe)(\/|$)/.test(p);
+    for (const p of ["/admin", "/admin/orders", "/pay/123", "/paid", "/invoice/9", "/unsubscribe/x"]) expect(skip(p)).toBe(true);
+    for (const p of ["/", "/faq", "/payments-info", "/p/party-tips", "/rentals/x"]) expect(skip(p)).toBe(false);
+  });
+});
