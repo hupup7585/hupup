@@ -68,3 +68,21 @@ describe("Books audit: the statement card shows the match window in use", () => 
     expect(card).not.toContain("within 5 days");
   });
 });
+
+/* Books audit (Dec 3, 2026; from Main's data dictionary): book_entries.order_id has no foreign key on purpose (the ledger
+   is never cascaded away). The Books Check lists an entry whose booking is not in the bookings any more; nothing changes. */
+describe("Books audit: ledger entry for a booking that no longer exists", () => {
+  it("is listed with the booking number; an entry for a real booking is not", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-11-10", pickupDate: "2026-11-11", subtotalCents: 1000, totalCents: 1000, paidCents: 1000 }).returning();
+    await db.insert(schema.bookEntries).values([
+      { entryDate: "2026-11-10", kind: "income", party: "Real", amountCents: 1000, orderId: o.id },
+      { entryDate: "2026-11-12", kind: "income", party: "Gone", amountCents: 777, orderId: 987654 },
+    ] as never);
+    const before = await db.select().from(schema.bookEntries);
+    const gone = (await booksCheck("2026-12-03")).filter((h) => h.kind === "missing_booking");
+    const { orderNumber } = await import("@/lib/order-number");
+    expect(gone).toHaveLength(1);
+    expect(gone[0].label).toContain(`booking ${orderNumber(987654)}`);
+    expect(await db.select().from(schema.bookEntries)).toEqual(before);
+  });
+});
