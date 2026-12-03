@@ -295,69 +295,7 @@ export const PHONEPAY_CUSTOM_METHOD = "sola_phonepay_custom";
 export const paymentSourceLabel = (m: string | null | undefined) =>
   m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
 
-/**
- * After the caller is back from PhonePay: look for the payment in Sola (Sola may take a few seconds to list it, so it
- * looks up to 3 times). Found = Paid with status, amount, last 4, card type, Sola reference and time. Not found, a
- * decline or a different amount = Payment pending: a high-priority callback task, an email to the Owner, and the
- * caller gets the secure payment link.
- */
-export async function matchPhonePay(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date } = {}): Promise<{ paid: boolean; reason: string }> {
-  const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
-  const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
-  const started = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
-  // Deep check 06:00 M10: an earlier try of this order whose charge Sola could not be checked (check_failed) may have
-  // gone through. Its time is looked at too, so that charge is found (paid once) or, with a second charge, both are
-  // set aside as unclear (Owner emailed, voided after a later payment); never left unseen and never voided.
-  const unchecked = await db
-    .select({ startedAt: schema.phonepayAttempts.startedAt })
-    .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
-  const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
-  // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
-  // failed: then its charge must still be found here, deep check 06:00 M10)
-  const { previousTryEnd } = await import("@/lib/phonepay-watch");
-  const notBefore = attempt && !unchecked.length ? await previousTryEnd(attempt) : null;
-  const num = orderNumber(orderId);
-  let reason = "not_found";
-  let found: SolaTxn | null = null;
-  for (let i = 0; i < 3 && !found; i++) {
-    if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
-    try {
-      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), deps.now?.() ?? new Date(), deps.fetcher);
-      const r = pickMatch(txns, { amountCents: dueCents, orderNumber: num, from, to: deps.now?.() ?? new Date() }, await usedSolaRefs(txns.map((t) => t.refNum)));
-      reason = r.reason;
-      found = r.match;
-    } catch (e) {
-      reason = `lookup_failed: ${(e as Error).message}`.slice(0, 200);
-    }
-  }
-  if (found) {
-    if (attemptId) await finishAttempt(attemptId, { matched: true, solaRef: found.refNum, last4: found.last4, cardType: found.cardType, note: "Paid" });
-    const waited = await waitingDayIds(orderId);
-    const counted = await markGroupPaid(orderId, found.amountCents, PHONEPAY_METHOD, found.refNum);
-    const group = await getPaymentGroup(orderId);
-    const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
-    const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
-    await recordPaymentResult(ids, "approved", found.last4, found.refNum, found.at, found.cardType);
-    if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, found.amountCents, found.refNum, found.at); // Q19
-    if (newlyCounted(counted)) await paymentReceivedNotices(orderId, found.amountCents);
-    return { paid: true, reason: "found" };
-  }
-  if (attemptId) await finishAttempt(attemptId, { matched: false, note: reason });
-  const why = reason === "amount_mismatch" ? "a Sola payment was found, but not for the order total" : reason === "ambiguous" ? "two Sola payments with the same amount were found" : reason.startsWith("lookup_failed") ? "Sola could not be checked" : "no Sola payment was found";
-  await db.insert(schema.tasks).values({
-    title: `Call back: phone payment not confirmed, order #${num}`,
-    notes: `The caller went to Sola PhonePay for $${(dueCents / 100).toFixed(2)}, but ${why}. Check Sola, then mark the order paid or call the customer. The secure payment link was sent.`,
-    priority: "high",
-    dueDate: new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
-  });
-  const to = config.adminEmail();
-  if (to) {
-    const { sendEmail } = await import("@/lib/notify");
-    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, `Hup Up Attractions: phone payment not confirmed, order #${num}`, `A caller paid by phone through Sola PhonePay for order #${num} ($${(dueCents / 100).toFixed(2)}), but ${why}.\n\nThe order is Payment pending and the customer was sent the secure payment link. A callback task is in Admin > Tasks.\n\n${config.baseUrl()}${orderPath(orderId)}`).catch(() => null);
-  }
-  return { paid: false, reason };
-}
+// Payments deep check Dec 2 item 11: the old matchPhonePay (no callers since the card retry flow) was taken out.
 
 /* ---- Card payment on the phone line, approved plan (Abraham, Nov 15, 2026) ---- */
 
