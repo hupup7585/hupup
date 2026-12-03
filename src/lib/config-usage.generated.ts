@@ -1823,6 +1823,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "addOfferSaysPrice": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "phoneCacheSeconds": [
   "lib/ivr/prompts.ts"
  ],

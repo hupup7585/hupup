@@ -420,6 +420,10 @@ export const PROMPTS = {
   box25_added: { group: "Booking by item (key 1)", label: "Box 25: Successfully added to your cart (every item)", text: "Successfully added to your cart: {qty} {item}.", vars: ["qty", "item"] }, // Nov 25, 2026, 2:02 PM: no date, no item number
   second_laser: { group: "Booking by item (key 1)", label: "Box 25, laser tag: To add another, press 1 (while another set is free)", text: "To add another, press 1." },
   second_paddle: { group: "Booking by item (key 1)", label: "Box 25, paddle boats: To add a second one, press 1", text: "To add a second one, press 1." },
+  // Deep check Dec 2 item 15 (rule: the price in every add offer): drafts, played only with Admin "addOfferSaysPrice"
+  // on and once Abraham approves the exact words; until then the lines above
+  second_laser_price: { group: "Booking by item (key 1)", label: "Box 25, laser tag, with the price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add another for {price}, press 1.", vars: ["price"], pending: true },
+  second_paddle_price: { group: "Booking by item (key 1)", label: "Box 25, paddle boats, with the price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add a second one for {price}, press 1.", vars: ["price"], pending: true },
   stay_on_line: { group: "Booking by item (key 1)", label: "Shared: Otherwise, stay on the line (add-on offers)", text: "Otherwise, stay on the line." },
   box25_keep: { group: "Booking by item (key 1)", label: "Box 25: keep shopping (every item)", text: "To keep shopping, for same day, press 1. For another day, press 2." },
   // Jumping balloons list (Nov 19, 2026, replaces box 153): the opening, then one line per balloon, then the cart line
@@ -539,6 +543,7 @@ export const PROMPTS = {
   // Ocean balls v2 (Abraham, Nov 25, 2026, 14:08-14:12): once per call after the first jumping balloon, 9 opens the
   // amounts menu; the cart offers it while a balloon is in the cart. Each line its own slot.
   ocean_offer: { group: "Cart", label: "Ocean balls: offer after the first jumping balloon of the call", text: "To add ocean balls, press 9." },
+  ocean_offer_price: { group: "Cart", label: "Ocean balls offer with the starting price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add ocean balls, starting at {price}, press 9.", vars: ["price"], pending: true }, // deep check Dec 2 item 15
   ocean_200: { group: "Cart", label: "Ocean balls menu: 200 balls", text: "To add 200 balls for only {price}, press 1.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
   ocean_200_full: { group: "Cart", label: "Ocean balls menu: 200 balls (charged its full price: no \"only\")", text: "To add 200 balls for {price}, press 1.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   ocean_500: { group: "Cart", label: "Ocean balls menu: 500 balls", text: "To add 500 balls for only {price}, press 2.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
@@ -546,6 +551,7 @@ export const PROMPTS = {
   ocean_700: { group: "Cart", label: "Ocean balls menu: 700 balls", text: "To add 700 balls for only {price}, press 3.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
   ocean_700_full: { group: "Cart", label: "Ocean balls menu: 700 balls (charged its full price: no \"only\")", text: "To add 700 balls for {price}, press 3.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   cart_ocean: { group: "Cart", label: "Cart: add ocean balls (while a jumping balloon is in the cart)", text: "To add ocean balls, press 9." },
+  cart_ocean_price: { group: "Cart", label: "Cart: add ocean balls with the starting price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add ocean balls, starting at {price}, press 9.", vars: ["price"], pending: true }, // deep check Dec 2 item 15
   ocean_balls: { group: "Cart", label: "Ocean balls (after every jumping balloon)", text: "Would you like to add ocean balls? To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3." }, // then the shared skip line (Nov 19, 2026)
   // The one shared skip recording (Abraham, Nov 19, 2026): after every add-on offer with a skip
   skip_pound: { group: "Cart", label: "Shared: skip (after ocean balls, laser guns, delivery directions, promo texts)", text: "To skip, press pound." },
@@ -872,6 +878,15 @@ export const PROMPTS = {
     textOnly: true,
     text: "By pressing #, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press #.",
   },
+  // Deep check Dec 2 item 16: the voice reads "#" as "hash" or "number sign"; every other line says "pound". Draft for
+  // Abraham: plays instead of the line above once he approves these exact words
+  terms_notice_pound: {
+    group: "Checkout",
+    label: "Terms notice saying \"pound\" instead of \"#\" (draft for Abraham; replaces the Terms notice once approved)",
+    textOnly: true,
+    text: "By pressing pound, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press pound.",
+    pending: true,
+  },
   terms_link_sent: { group: "Checkout", label: "Terms link texted", text: "We just texted you the link to our Terms and Conditions." },
   terms_link_no_text: { group: "Checkout", label: "Can't text the Terms link (no text consent)", text: "We cannot text you, because you did not agree to text messages, but you can read our Terms at hupupattractions.com/terms." },
   terms_required: { group: "Checkout", label: "Terms not accepted", text: "To finish your booking, you need to accept our Terms and Conditions. Please call us back anytime. Goodbye!" },
@@ -893,7 +908,7 @@ export const PROMPTS = {
   pay_card_line: { group: "Pay by card (Sola PhonePay)", label: "Box 140: card line (no key: the hold line, then the payment line; 0: a payment link)", text: "If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0." }, // approved Nov 24, 2026
   // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): the line before the payment link in the last minutes before the Shabbos cut-off;
   // his exact words are coming (Hark sends them): not played until approved in Admin
-  card_cutoff_soon: { group: "Pay by card (Sola PhonePay)", label: "Card payment too close to the Shabbos or Yom Tov cut-off (before the payment link), NOT APPROVED yet: Abraham's words are coming", text: "Card payments by phone are closed now before Shabbos. We will send you the payment link instead.", pending: true },
+  card_cutoff_soon: { group: "Pay by card (Sola PhonePay)", label: "Card payment too close to the Shabbos or Yom Tov cut-off (before the payment link), NOT APPROVED yet: Abraham's words are coming", text: "Card payments by phone are closed now before {reason}. We will send you the payment link instead.", vars: ["reason"], pending: true }, // deep check Dec 2 item 14: draft, {reason} = "Shabbes" or "Yom Tov"
   pay_link_how: { group: "Pay by card (Sola PhonePay)", label: "Box 141: payment link by text or email", text: "To receive the payment link by text, press 1. To receive by email, press 2." },
   pay_link_sent: { group: "Pay by card (Sola PhonePay)", label: "Box 146: payment link sent", text: "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!" } /* Abraham's exact words, Nov 30, 2026, 10:25 PM ET (approved); the whole recording at hold minutes 10 */,
   // Box 56's last line (Abraham, Nov 25, 2026, approved): one recording, right before the secure payment line

@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  addOfferSaysPrice: {
+    what: "Whether the offers to add one more (another laser set, a second paddle boat, ocean balls) say the price, for example \"To add another for seventy five dollars, press 1.\" Off (today) plays the lines without a price.",
+    where: "The phone line, after an item is added and in the cart.",
+    ifChanged: "Each priced line plays only once Abraham has approved its words on the Recordings page; until then the line without a price plays.",
+  },
   phoneCacheSeconds: {
     what: "How many seconds the phone line keeps the list of recordings and wordings it has loaded, instead of reading them all again on every key press. 0 (today) reads them every time; 30 is a good value.",
     where: "Every step of every call.",

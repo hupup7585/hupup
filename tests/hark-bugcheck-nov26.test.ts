@@ -46,6 +46,6 @@ describe("Hark's bug check", () => {
     expect(s).toContain("ringableTargets(list, from).length) * ringAttempts(settings, k)");
     expect(s).toContain("const steps = ringSteps(settings, k, ctx.from);");
     expect(s).not.toContain("list.targets.length) * ringAttempts");
-    expect(s).toContain('sp(g, ctx, "terms_notice");');
+    expect(s).toContain("sp(g, ctx, termsKey(ctx));"); // deep check Dec 2 item 16: the "pound" draft once approved
   });
 });

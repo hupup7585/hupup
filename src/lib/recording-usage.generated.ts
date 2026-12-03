@@ -367,6 +367,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cart_ocean": [
   "lib/ivr/flow.ts"
  ],
+ "cart_ocean_price": [
+  "lib/ivr/flow.ts"
+ ],
  "cart_options": [
   "lib/ivr/flow.ts"
  ],
@@ -948,6 +951,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "ocean_offer": [
   "lib/ivr/flow.ts"
  ],
+ "ocean_offer_price": [
+  "lib/ivr/flow.ts"
+ ],
  "office_closed": [
   "lib/ivr/flow.ts"
  ],
@@ -1199,7 +1205,13 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "second_laser": [
   "lib/ivr/flow.ts"
  ],
+ "second_laser_price": [
+  "lib/ivr/flow.ts"
+ ],
  "second_paddle": [
+  "lib/ivr/flow.ts"
+ ],
+ "second_paddle_price": [
   "lib/ivr/flow.ts"
  ],
  "shabbes_cutoff_part1": [],
@@ -1284,6 +1296,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "terms_notice": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
+ ],
+ "terms_notice_pound": [
+  "lib/ivr/flow.ts"
  ],
  "terms_required": [
   "lib/ivr/flow.ts"

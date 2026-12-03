@@ -2222,7 +2222,40 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
     }),
   );
 }
+/** Deep check Dec 2 item 16: the Terms line that says "pound" (draft) plays once Abraham approves it; until then "#". */
+const termsKey = (ctx: { prompts: PromptOverrides }): PromptKey => (promptWaiting(ctx.prompts, "terms_notice_pound") ? "terms_notice" : "terms_notice_pound");
 const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
+/**
+ * Deep check Dec 2 item 15 (rule: the price in every add offer): Admin "addOfferSaysPrice" (default off, today) plays
+ * the priced draft of an add offer, but only once Abraham has approved its words; otherwise today's line. The price is
+ * what it adds to that day's booking (a two-day booking: one and a half times), worked out by the cart's own pricing.
+ */
+async function addOfferLine(target: VR | Gather, ctx: Ctx, plain: PromptKey, priced: PromptKey, cents: () => Promise<number | null>) {
+  if ((await getSettings()).addOfferSaysPrice === true && !promptWaiting(ctx.prompts, priced)) {
+    const c = await cents().catch(() => null);
+    if (c && c > 0) return sp(target, ctx, priced, { price: spokenMoney(c) });
+  }
+  sp(target, ctx, plain);
+}
+/** What one more of an item adds to that day's booking (the Admin price when no booking is found). */
+async function addOnCents(ctx: Ctx, date: string | null | undefined, productId: number): Promise<number | null> {
+  const admin = (await getProduct(productId))?.priceCents ?? null;
+  const day = date ? await dayOrder(ctx, date).catch(() => null) : null;
+  if (!day) return admin;
+  const { addOnChargeCents } = await import("@/lib/orders");
+  return addOnChargeCents(day.order.id, productId).catch(() => admin);
+}
+/** The ocean balls offer's "starting at" price: the smallest set still free that day. */
+async function oceanFromCents(ctx: Ctx, date: string | null | undefined): Promise<number | null> {
+  const sets = date ? await oceanSetsFree(ctx, date) : await oceanBallSlots();
+  const first = sets.find(Boolean);
+  if (!first) return null;
+  const day = date ? await oceanDay(ctx, date).catch(() => null) : null;
+  const admin = (await getProduct(first.id))?.priceCents ?? null;
+  if (!day) return admin;
+  const { addOnChargeCents } = await import("@/lib/orders");
+  return addOnChargeCents(day.order.id, first.id).catch(() => admin);
+}
 /** 9C item 24: the ocean balls offer is on, and (default) not yet made on this call, or the Owner chose after every balloon. */
 async function oceanMayOffer(ctx: Ctx, productId: number) {
   const o = phoneOffers((await getSettings()) as Record<string, unknown>);
@@ -4323,7 +4356,7 @@ const handlers: Record<string, Handler> = {
    * Old cart, an item added (Nov 19, 2026): "This item was successfully added to your cart. To go to your shopping
    * cart, press 0. To keep shopping, for same day, press 1. For another day, press 2." No key: the next old item.
    */
-  "resume-added"(ctx, vr) {
+  async "resume-added"(ctx, vr) {
     const d = ctx.query.get("d") ?? undefined;
     const n = ctx.query.get("n") ?? undefined;
     const o = ctx.query.get("o") ?? undefined;
@@ -4333,7 +4366,7 @@ const handlers: Record<string, Handler> = {
     if (n) sp(g, ctx, "box25_keep"); // the added line already played (Batch 3 item 4)
     else {
       if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
-      if (o) sp(g, ctx, "ocean_offer"); // the first balloon of the call (Nov 25, 2026, 14:08)
+      if (o) await addOfferLine(g, ctx, "ocean_offer", "ocean_offer_price", () => oceanFromCents(ctx, isoDay(o))); // the first balloon of the call (Nov 25, 2026, 14:08)
       sp(g, ctx, "box25_keep");
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
@@ -5223,7 +5256,7 @@ const handlers: Record<string, Handler> = {
     const said = addedBeforeKeys(vr, ctx, a);
     const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
     if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
-    sp(g, ctx, kind === "laser" ? "second_laser" : "second_paddle");
+    await addOfferLine(g, ctx, kind === "laser" ? "second_laser" : "second_paddle", kind === "laser" ? "second_laser_price" : "second_paddle_price", () => addOnCents(ctx, date, p.id));
     sp(g, ctx, "stay_on_line");
     return back(vr, "added-menu", { n: 1 }); // no key: on to the keep-shopping line
   },
@@ -5266,7 +5299,7 @@ const handlers: Record<string, Handler> = {
     if (n) sp(g, ctx, "box25_keep");
     else {
       if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
-      if (o) sp(g, ctx, "ocean_offer"); // right after the added line, once per call
+      if (o) await addOfferLine(g, ctx, "ocean_offer", "ocean_offer_price", () => oceanFromCents(ctx, o)); // right after the added line, once per call
       if (offer) spPrice(g, ctx, offer.key, offer.priceCents, offer.unitCents); // before the same-day and another-day lines
       sp(g, ctx, "box25_keep");
     }
@@ -5415,7 +5448,7 @@ const handlers: Record<string, Handler> = {
     sp(g, ctx, "cart_options");
     // Ocean balls from the cart (Abraham, Nov 25, 2026, 14:08): while a jumping balloon is in the cart, even after balls
     const balDay = await cartBalloonDay(ctx);
-    if (balDay && (await oceanOnOffer(ctx, balDay))) sp(g, ctx, "cart_ocean"); // E14: only while a set is left
+    if (balDay && (await oceanOnOffer(ctx, balDay))) await addOfferLine(g, ctx, "cart_ocean", "cart_ocean_price", () => oceanFromCents(ctx, balDay)); // E14: only while a set is left
     backLine(g, ctx);
     // From an item list: once the cart has been read, the same item list plays again (Abraham, Phone Menu v3)
     if (c) return back(vr, "category", { c, f });
@@ -6410,7 +6443,7 @@ const handlers: Record<string, Handler> = {
   terms(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("terms-answer", { n }), { timeout: TC(vr, "timerTermsWait") });
-    sp(g, ctx, "terms_notice"); // its recording when uploaded (Hark's bug 22); same words
+    sp(g, ctx, termsKey(ctx)); // its recording when uploaded (Hark's bug 22); same words
     // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
     // too, so the caller can reach a person before the call ends
     if (Number(n || 0) > 0) sp(g, ctx, "book_r3a");
@@ -6443,7 +6476,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "terms", { n: ctx.query.get("n") ?? undefined });
     }
     if (ctx.body.Digits === "#") {
-      const notice = promptText(ctx.prompts, "terms_notice");
+      const notice = promptText(ctx.prompts, termsKey(ctx)); // the words the caller heard
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
       for (const day of await callOrders(ctx)) {
         await recordTermsAcceptance({
@@ -8342,7 +8375,9 @@ export const handlerNames = () => Object.keys(handlers);
 /** Q19: the line before the payment link near the cut-off, played only once Abraham approves its words (Admin). */
 async function cardCutoffLine(ctx: Ctx, vr: VR) {
   if (promptWaiting(ctx.prompts, "card_cutoff_soon")) return;
-  if (await (await import("@/lib/payments-closed")).cardPayStopsSoon()) sp(vr, ctx, "card_cutoff_soon");
+  // Deep check Dec 2 item 14: the line names the day (spoken "Shabbes" or "Yom Tov"), never the written "Shabbos"
+  const reason = await (await import("@/lib/payments-closed")).cardPayStopsSoonFor();
+  if (reason) sp(vr, ctx, "card_cutoff_soon", { reason });
 }
 
 /**
@@ -8432,10 +8467,9 @@ export async function handleVoiceWithDeadline(input: Omit<Ctx, "session" | "prom
   const started = Date.now();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), secs * 1000)));
-  const xml = await Promise.race([run, late]);
-  clearTimeout(timer);
+  const xml = await Promise.race([run, late]).finally(() => clearTimeout(timer));
   if (xml !== null) return xml;
-  keep(run.catch(() => undefined));
+  void keep(run.catch(() => undefined)); // the slow step still finishes after the answer
   console.error(`[voice] step over deadline: ${input.action} ${Date.now() - started} ms`);
   const vr = new twilio.twiml.VoiceResponse();
   if (input.query.get("rt") === "1") {
@@ -8542,7 +8576,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const allSettings = (await getSettings()) as Record<string, unknown>;
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
-  setPhoneMonthsAhead(timing.timerPhoneMonthsAhead); // long list C: how far ahead the phone books (3 to start)
+  void setPhoneMonthsAhead(timing.timerPhoneMonthsAhead); // long list C: how far ahead the phone books (3 to start)
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   VOICE_OF.set(vr, { voice: typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null, rate: voiceRate(allSettings.hotlineVoiceRate) });
   const prompts = await loadPromptOverrides();

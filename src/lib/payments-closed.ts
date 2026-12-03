@@ -327,10 +327,17 @@ export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promis
  * keeps the order held and gets the payment link, which pauses over Shabbos and reopens after it (Q18 / Q21).
  */
 export async function cardPayStopsSoon(at: Date = calendarNow()): Promise<boolean> {
+  return (await cardPayStopsSoonFor(at)) !== null;
+}
+
+/** Deep check Dec 2 item 14: which day the card payment cut-off coming in the next minutes is for, or null. */
+export async function cardPayStopsSoonFor(at: Date = calendarNow()): Promise<"Shabbes" | "Yom Tov" | null> {
   const st = await getSettings();
   const w0 = Number((st as Record<string, unknown>).phoneCardStopMinutes ?? 10);
   const w = Number.isInteger(w0) && w0 >= 0 && w0 <= 60 ? w0 : 10;
-  if (!w) return false;
+  if (!w) return null;
   const m = cutoffMinutesBeforeCandlesSync(st as never);
-  return !bookingCutoff(at, st as never, m).cut && bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m).cut;
+  if (bookingCutoff(at, st as never, m).cut) return null;
+  const later = bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m);
+  return later.cut ? (later.reason ?? "Shabbes") : null;
 }
