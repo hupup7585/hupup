@@ -48,7 +48,7 @@ import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
 import { alertMissedCall } from "@/lib/owner-alerts";
 import { alertSharedPhoneOrder, isSharedNumber } from "@/lib/shared-phones";
 import { addressParts, townPhrase } from "@/lib/spoken-address";
-import { lookupByPhone } from "@/lib/directory";
+import { lookupByPhone, type DirectoryEntry } from "@/lib/directory";
 import { makeVmHandlers } from "./vmail";
 import { findStreet, streetSlotKey, unitSlotKey } from "@/lib/streets";
 import { closestStreet, exactStreet, streetLetterCount, streetsByPrefix, streetsForZip } from "@/lib/street-search";
@@ -2038,6 +2038,49 @@ function addrStepsActive(ctx: Ctx, env: Record<string, string | undefined> = pro
  * Enter the address manually (or nobody found): the name first, with its tone and retry (box 31), then the house
  * number; when the name is already given, straight to the house number (Nov 23, 2026).
  */
+/** PH-28: the words each key 4 way needs (customer service needs none). */
+const HALL_WORDS: Record<string, PromptKey[]> = {
+  speech: ["hall_say", "hall_got", "hall_none"],
+  list: ["hall_press", "hall_none"],
+  letters: ["hall_letters", "hall_got", "hall_press", "hall_none"],
+  cs: [],
+};
+/** PH-28: key 4 on lookup screen 1, or null when it is off (today) or its words are still drafts. */
+function hallKeyMode(ctx: Ctx, s: Record<string, unknown>): "speech" | "list" | "letters" | "cs" | null {
+  const m = String(s.lookupHallKey ?? "off");
+  if (!(m in HALL_WORDS) || promptWaiting(ctx.prompts, "lookup_hall")) return null;
+  return HALL_WORDS[m].some((k) => promptWaiting(ctx.prompts, k)) ? null : (m as "speech" | "list" | "letters" | "cs");
+}
+/** PH-28: the Directory entries that are halls (the listed entry numbers, or entries with no first name and no phone). */
+async function hallEntries(s: Record<string, unknown>) {
+  const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
+  const rows = await db.select().from(schema.directoryEntries);
+  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && !r.phone);
+  return halls.sort((a, b) => a.lastName.localeCompare(b.lastName));
+}
+/** PH-28: the closest hall name to what was said, or null. */
+function closestHall<T extends { lastName: string }>(heard: string, halls: T[]): T | null {
+  const name = closestStreet(heard, halls.map((h) => h.lastName));
+  return name ? (halls.find((h) => h.lastName === name) ?? null) : null;
+}
+/** PH-28: halls whose name starts with the letters typed (keypad letters, the street search way). */
+function hallsByKeys<T extends { lastName: string }>(digits: string, halls: T[]): T[] {
+  const KEYS: Record<string, string> = { a: "2", b: "2", c: "2", d: "3", e: "3", f: "3", g: "4", h: "4", i: "4", j: "5", k: "5", l: "5", m: "6", n: "6", o: "6", p: "7", q: "7", r: "7", s: "7", t: "8", u: "8", v: "8", w: "9", x: "9", y: "9", z: "9" };
+  const d = digits.replace(/\D/g, "");
+  if (!d) return [];
+  return halls.filter((h) => [...h.lastName.toLowerCase().replace(/[^a-z]/g, "")].map((c) => KEYS[c]).join("").startsWith(d));
+}
+
+/** The caller picked a Directory entry (a family or a hall): its address and name, then the area check. */
+async function useDirectoryEntry(ctx: Ctx, vr: VR, pick: DirectoryEntry, note: string) {
+  const street = findStreet(pick.street)?.spoken ?? pick.street;
+  // The order name from the directory: last name, then first name (Nov 23, 2026); no name question
+  const dirName = [pick.lastName, pick.firstName].filter(Boolean).join(", ");
+  await updateSession(ctx.callSid, { data: { lookupDone: true, ...(dirName ? { name: dirName, nameFromDirectory: true } : {}), house: pick.house, street: pick.street, unit: pick.unit ?? undefined, unitUnverified: undefined /* bug 8: the directory's own address */, zip: pick.zip, town: pick.town, dirArea: pick.areaPrinted ?? undefined, dirPick: `${pick.house} ${street}${pick.unit ? `, unit ${pick.unit}` : ""}` } }, ctx.session);
+  await track(ctx.callSid, "step", note);
+  return back(vr, "addr-check", { dir: 1 });
+}
+
 async function manualAddress(ctx: Ctx, vr: VR) {
   const data = ctx.session?.data ?? {};
   await updateSession(ctx.callSid, { data: { lookupDone: true, ...(data.nameFromDirectory ? { name: undefined, nameFromDirectory: undefined } : {}) } }, ctx.session);
@@ -6241,9 +6284,11 @@ const handlers: Record<string, Handler> = {
   },
 
   /** Lookup screen 1: 1 = the number calling, 2 = a different phone number, 3 = enter the address manually. */
-  "addr-lookup"(ctx, vr) {
+  async "addr-lookup"(ctx, vr) {
     const g = keypad(vr, url("addr-lookup-choice"));
-    menuRun(g, ctx, "lookup_intro", ["lookup_intro", "lookup_options", "star"]);
+    // PH-28: "To find an address for a hall, press 4." after the three choices, only with key 4 on (off today)
+    const hall = hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>);
+    menuRun(g, ctx, "lookup_intro", hall ? ["lookup_intro", "lookup_options", "lookup_hall", "star"] : ["lookup_intro", "lookup_options", "star"]);
     return repeatMenu(vr, ctx, "addr-lookup");
   },
 
@@ -6259,8 +6304,90 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "2") return back(vr, "addr-phone");
     if (d === "3") return manualAddress(ctx, vr);
+    const hall = d === "4" ? hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>) : null; // PH-28
+    if (hall === "cs") return toCustomerService(vr);
+    if (hall) return back(vr, "hall-find");
     sp(vr, ctx, "not_valid");
     return back(vr, "addr-lookup");
+  },
+
+  /** PH-28: key 4, a hall: say the name, the list of halls, or the first letters (Admin). */
+  async "hall-find"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const mode = hallKeyMode(ctx, s);
+    if (!mode || mode === "cs") return back(vr, "addr-lookup");
+    if (mode === "speech") {
+      const halls = await hallEntries(s);
+      const g = speech(vr, url("hall-heard"), halls.map((h) => h.lastName).join(", "));
+      sp(g, ctx, "hall_say");
+      return vr;
+    }
+    if (mode === "letters") {
+      const g = keypad(vr, url("hall-heard"), { numDigits: 20, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+      sp(g, ctx, "hall_letters");
+      return repeatMenu(vr, ctx, "hall-find");
+    }
+    const halls = await hallEntries(s);
+    await updateSession(ctx.callSid, { data: { hallMatches: halls.map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** PH-28: what was said or typed: one hall (read back), several (a list), or none. */
+  async "hall-heard"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    if ((ctx.body.Digits ?? "") === "*") return back(vr, "addr-lookup");
+    const halls = await hallEntries(s);
+    const found = ctx.body.SpeechResult !== undefined && !ctx.body.Digits ? [closestHall(ctx.body.SpeechResult ?? "", halls)].filter((h): h is (typeof halls)[number] => Boolean(h)) : hallsByKeys(ctx.body.Digits ?? "", halls);
+    if (!found.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "addr-lookup");
+    }
+    await updateSession(ctx.callSid, { data: { hallMatches: found.map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** PH-28: one hall: its name and address, then the shared confirm ending; several: each with its key. */
+  async "hall-pick"(ctx, vr) {
+    const ids = ctx.session?.data.hallMatches ?? [];
+    const rows = ids.length ? await db.select().from(schema.directoryEntries) : [];
+    const list = ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is (typeof rows)[number] => Boolean(r));
+    if (!list.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "addr-lookup");
+    }
+    const g = keypad(vr, url("hall-pick-choice", { n: list.length }));
+    if (list.length === 1) {
+      sp(g, ctx, "hall_got", { hall: list[0].lastName });
+      for (const part of addressParts({ house: list[0].house, street: list[0].street, unit: list[0].unit, town: list[0].town, zip: list[0].zip, areaPrinted: list[0].areaPrinted })) {
+        const urls = part.options.map((keys) => clipUrls(ctx.prompts, keys)).find(Boolean); // the recorded pieces, as the phone lookup
+        if (urls) urls.forEach((u) => g.play(u));
+        else say(g, part.text);
+      }
+      sp(g, ctx, "confirm_ending");
+    } else for (const [i, h] of list.entries()) sp(g, ctx, "hall_press", { hall: h.lastName, key: i + 1 });
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "hall-pick");
+  },
+
+  async "hall-pick-choice"(ctx, vr) {
+    const k = ctx.query.get("k");
+    const d = k ? k + (ctx.body.Digits ?? "").replace(/[^0-9]/g, "") : (ctx.body.Digits ?? "");
+    const n = Number(ctx.query.get("n") || 0);
+    if (d === "*") return back(vr, "addr-lookup");
+    if (!k && n > 9 && waitSecondDigit(vr, d, n, (x) => url("hall-pick-choice", { n, k: x }))) return vr;
+    const ids = ctx.session?.data.hallMatches ?? [];
+    if (n === 1 && d === "2") return back(vr, "hall-find"); // the shared confirm ending: 2 = try again
+    const id = n === 1 ? (d === "1" ? ids[0] : undefined) : /^\d{1,2}$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
+    const [pick] = id ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.id, id)) : [];
+    if (!pick) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "hall-pick");
+    }
+    // A hall: the caller's own name stays the order name when they gave one; otherwise the hall's name (staff can change it)
+    const own = ctx.session?.data.name && !ctx.session.data.nameFromDirectory;
+    const r = await useDirectoryEntry(ctx, vr, own ? { ...pick, lastName: "", firstName: "" } : pick, `Address lookup: the caller picked a hall (${pick.lastName})`);
+    await updateSession(ctx.callSid, { data: { hallName: pick.lastName } }).catch(() => undefined);
+    return r;
   },
 
   /** A different phone number: 10 digits, starting with the area code; pound when done. */
@@ -6350,12 +6477,7 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "not_valid");
       return back(vr, "addr-found");
     }
-    const street = findStreet(pick.street)?.spoken ?? pick.street;
-    // The order name from the directory: last name, then first name (Nov 23, 2026); no name question
-    const dirName = [pick.lastName, pick.firstName].filter(Boolean).join(", ");
-    await updateSession(ctx.callSid, { data: { lookupDone: true, ...(dirName ? { name: dirName, nameFromDirectory: true } : {}), house: pick.house, street: pick.street, unit: pick.unit ?? undefined, unitUnverified: undefined /* bug 8: the directory's own address */, zip: pick.zip, town: pick.town, dirArea: pick.areaPrinted ?? undefined, dirPick: `${pick.house} ${street}${pick.unit ? `, unit ${pick.unit}` : ""}` } }, ctx.session);
-    await track(ctx.callSid, "step", `Address lookup: the caller confirmed an address${n > 1 ? ` (${n} on the number)` : ""}`);
-    return back(vr, "addr-check", { dir: 1 });
+    return useDirectoryEntry(ctx, vr, pick, `Address lookup: the caller confirmed an address${n > 1 ? ` (${n} on the number)` : ""}`);
   },
 
   // Address steps 2 to 4 (Abraham, Nov 22, 2026, final): keypad only, the shared pound line, then the shared star line

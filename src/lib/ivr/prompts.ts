@@ -815,6 +815,11 @@ export const PROMPTS = {
   consent_stopped: { group: "Text message consent", label: "Number replied STOP before", text: "This number has opted out of our messages. To get messages again, text the word START to 8 4 5 4 1 5 7 5 8 5." }, // approved Nov 24, 2026, 8:38 PM (one recording)
   // Lookup screen 1, key 4 (Abraham, Nov 25, 2026: approved and recorded); NOT on the menu yet, what it does is pending
   lookup_hall: { group: "Checkout", label: "Lookup screen 1: key 4 hall line (not on the menu yet)", text: "To find an address for a hall, press 4." },
+  hall_say: { group: "Checkout", pending: true, label: "Hall lookup: say the name (draft, waiting for Abraham)", text: "Please say the name of the hall." }, // PH-28 (b)
+  hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
+  hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
+  hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
+  hall_none: { group: "Checkout", pending: true, label: "Hall lookup: no hall found (draft, waiting for Abraham)", text: "Sorry, we could not find that hall." }, // PH-28
   consent_marketing_yes: { group: "Text message consent", label: "Signed up for promotional texts", text: "Thank you, you are signed up for promotional texts. We just texted you a confirmation." },
   consent_marketing_no: { group: "Text message consent", label: "Said no to promotional texts", text: "No problem, you will not get promotional texts." },
   // No booking on Shabbes or Yom Tov (Abraham, Nov 14, 2026): the day and time booking opens again

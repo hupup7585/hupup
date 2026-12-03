@@ -1984,6 +1984,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/closing-line.ts"
  ],
+ "lookupHallKey": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "lookupHallIds": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

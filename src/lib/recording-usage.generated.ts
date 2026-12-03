@@ -649,6 +649,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
  ],
+ "hall_got": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_letters": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_none": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_press": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_say": [
+  "lib/ivr/flow.ts"
+ ],
  "heard": [
   "lib/ivr/flow.ts",
   "lib/ivr/screen-explanations.ts"
@@ -767,7 +782,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "lookup_for": [
   "lib/ivr/flow.ts"
  ],
- "lookup_hall": [],
+ "lookup_hall": [
+  "lib/ivr/flow.ts"
+ ],
  "lookup_hold": [
   "lib/ivr/flow.ts"
  ],

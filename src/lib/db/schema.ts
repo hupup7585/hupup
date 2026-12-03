@@ -349,6 +349,9 @@ export type CallData = {
   /** Phone-number lookup (Nov 23, 2026): the number looked up, and the address the caller picked (for the owner alert) */
   dirPhone?: string;
   dirPick?: string;
+  /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
+  hallMatches?: number[];
+  hallName?: string;
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */
   lookupDone?: boolean;
   /** The order name came from the directory (no name question) */

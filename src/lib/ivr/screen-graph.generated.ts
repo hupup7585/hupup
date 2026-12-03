@@ -719,16 +719,12 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "addr-phone"
   ],
   "next": [
-   "addr-house",
    "addr-lookup",
-   "addr-phone",
-   "addr-readback",
-   "addr-street"
+   "addr-phone"
   ]
  },
  "addr-house": {
   "from": [
-   "addr-found",
    "addr-readback",
    "addr-unit",
    "addr-unit-ask",
@@ -787,7 +783,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-street": {
   "from": [
-   "addr-found",
    "addr-street-keys",
    "addr-street-none",
    "addr-street-pick",
@@ -864,7 +859,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-readback": {
   "from": [
-   "addr-found",
    "addr-unit",
    "addr-unit-ask"
   ],

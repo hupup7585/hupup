@@ -177,6 +177,13 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
   },
+  lookupHallKey: {
+    off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },
+    speech: { label: "Say the Hall Name", note: "The caller says the name, hears it read back and presses 1, once the words are approved." },
+    list: { label: "List the Halls", note: "Each hall is read with its own key, once the words are approved." },
+    letters: { label: "Type the First Letters", note: "The caller types the start of the name, like the street search, once the words are approved." },
+    cs: { label: "Customer Service", note: "Key 4 rings customer service. No new words." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

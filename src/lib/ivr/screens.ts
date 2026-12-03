@@ -925,6 +925,8 @@ export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = 
   "box18-choice": { screen: "date-ask", what: "Box 18: book the item on this date, add the next day, or choose another date (when the item is already chosen)." },
   "nearest-choice": { screen: "nearest-date", what: "The item is taken: choose one of the nearest free days." },
   "balloon-extra-choice": { screen: "balloon", what: "PH-11: the short added balloons screen (off by default), one key for each balloon set." },
+  "hall-heard": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the first letters of the hall name typed." },
+  "hall-pick-choice": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the hall found: 1 correct, 2 try again, or one key for each hall." },
 };
 /** Key steps kept out of the editor on purpose: the Shabbos and Yom Tov closing hold stays locked in code (3J item 5). */
 export const LOCKED_KEY_STEPS: Record<string, string> = {
