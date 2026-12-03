@@ -167,6 +167,22 @@ describe("payment reminder emails", () => {
     expect(h.emails[0].text).toBe("Test words: $100.00 due Friday, July 9, 2027.");
   });
 
+  it("question (b), built with today as the default: before the deposit, the reminder may name the deposit still missing", async () => {
+    const DEP = { ...APPROVED, paymentReminderWords: "Test words: {balance} due {date}.", depositOn: "yes", depositWords: "Approved deposit words.", depositKind: "percent", depositValue: "25" };
+    const o = await mkOrder("2027-09-17", { total: 20000 });
+    h.s = DEP; // default "balance": the whole balance, as today
+    await sendPaymentReminderNow(o.id, null, at("2027-09-14"));
+    expect(h.emails.at(-1)!.text).toBe("Test words: $200.00 due Friday, September 17, 2027.");
+    h.s = { ...DEP, paymentReminderBeforeDeposit: "deposit" };
+    await sendPaymentReminderNow(o.id, null, at("2027-09-15"));
+    expect(h.emails.at(-1)!.text).toBe("Test words: $50.00 due Friday, September 17, 2027.");
+    // deposits off: the balance as today, whatever the choice
+    h.s = { ...DEP, depositOn: "no", paymentReminderBeforeDeposit: "deposit" };
+    await sendPaymentReminderNow(o.id, null, at("2027-09-16"));
+    expect(h.emails.at(-1)!.text).toBe("Test words: $200.00 due Friday, September 17, 2027.");
+    expect(SETTING_DEFAULTS.paymentReminderBeforeDeposit).toBe("balance");
+  });
+
   it("audit: with Balance by Link on, a confirmed day paid at its deposit gets the link (the link takes that balance)", async () => {
     const BAL = { ...APPROVED, depositOn: "yes", depositWords: "Approved deposit words.", depositBalanceByLink: true };
     const conf = await mkOrder("2027-08-13", { status: "CONFIRMED", total: 20000, paid: 10000 });

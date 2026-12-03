@@ -1547,6 +1547,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paymentExceptionsStuckMinutes": [
   "lib/payment-exceptions.ts"
  ],
+ "bridgeVoidUnderGuard": [
+  "app/api/admin/sola/void/route.ts"
+ ],
  "depositBalanceByLink": [
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",
@@ -1569,6 +1572,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-plan.ts",
   "lib/payment-reminders.ts"
  ],
+ "paymentPlanLinkPart": [
+  "lib/payment-plan.ts"
+ ],
  "paymentRemindersOn": [
   "lib/payment-reminder-rules.ts"
  ],
@@ -1577,6 +1583,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "paymentReminderMax": [
   "lib/payment-reminder-rules.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderBeforeDeposit": [
+  "lib/choice-info.ts",
   "lib/payment-reminders.ts"
  ],
  "paymentReminderSubjectDraft": [

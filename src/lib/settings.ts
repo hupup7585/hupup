@@ -490,15 +490,18 @@ export const SETTING_DEFAULTS = {
   paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
   paymentExceptionsDays: "30", // audit (Dec 3, 2026): how many days back the Payment Exceptions List and its card look (1 to 365)
   paymentExceptionsStuckMinutes: "10", // audit (Dec 3, 2026): a refund still sending, or a Stripe notice still being handled, after this many minutes is listed (1 to 1440)
+  bridgeVoidUnderGuard: false, // question (a), Dec 3, 2026: the admin-key Sola void tool also stops while the Money Guard is on (Off = today: not guarded)
   depositBalanceByLink: false, // B-20 gap: the balance after a deposit paid by the payment link (Off = today: not payable by link)
   depositSplitRule: "firstDay", // B-20: a set-dollar deposit over several days, by each day's total; leftover cent on the first day (Books)
   receiptRefLineOn: false, // Books P2-13: the receipt shows the transaction number and the balance left (Off = today)
   phoneDepositOn: false, // B-20 phone: the phone card payment takes the deposit (Off = today: the full amount; needs the spoken deposit line approved)
   paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
+  paymentPlanLinkPart: false, // question (c), Dec 3, 2026: while a plan is active, the payment link takes the next part (Off = today: the whole balance)
   /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
   paymentRemindersOn: false,
   paymentReminderDays: "3,1",
   paymentReminderMax: "2",
+  paymentReminderBeforeDeposit: "balance", // question (b), Dec 3, 2026: before the deposit is paid, {balance} is the whole balance (today) or the deposit still missing
   paymentReminderSubjectDraft: "",
   paymentReminderSubject: "",
   paymentReminderWordsDraft: "",

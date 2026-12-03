@@ -162,7 +162,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // due as today) and, only then, the Owner's approved deposit words (never a draft, never new words)
   const depositSt = (await getSettings()) as unknown as Record<string, unknown>;
   const DR = await import("@/lib/deposit-rules");
-  const charge = balance ? balance.cents : DR.linkChargeCents(group.orders, due, depositSt);
+  // Question (c), built Off: a one-day order with a plan pays its next part (the same as the pay button's server action)
+  const planPart = !balance && group.orders.length === 1 ? await (await import("@/lib/payment-plan")).planLinkPart(depositSt, group.orders[0].order) : null;
+  const charge = balance ? balance.cents : planPart ? Math.min(due, planPart.cents) : DR.linkChargeCents(group.orders, due, depositSt);
   // B-20 gap: the balance line only from the Owner's approved balance words (empty = nothing new shown)
   const depositLine = balance ? BL.balanceWordsText(depositSt, { paidCents: group.orders.filter((d) => balance.orderIds.includes(d.order.id)).reduce((n, d) => n + d.order.paidCents, 0), balanceCents: balance.cents, dueDate: balance.dueDate }) : charge < due ? DR.depositWordsText(depositSt, { depositCents: charge, balanceCents: due - charge, dueDate: DR.balanceDueDate([...group.orders].filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.eventDate).sort()[0] ?? full.order.eventDate, depositSt) }) : null;
   // paid in full and confirmed (no day still waiting): the link is closed
