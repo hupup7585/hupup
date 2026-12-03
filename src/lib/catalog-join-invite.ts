@@ -1,5 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { toE164 } from "@/lib/phone";
 
 /*
  * OT-12 (deep check, Dec 3, 2026): where the JOIN invite goes with the catalog text (catalogJoinInvite).
@@ -30,14 +31,15 @@ export async function catalogInviteEligible(phone: string): Promise<boolean> {
 }
 
 /** The invite for this catalog text, or null (mode none / after_order, or the number may not get it). */
-export async function catalogInvite(phone: string | undefined): Promise<{ mode: "appended" | "separate"; words: string } | null> {
+export async function catalogInvite(phoneIn: string | undefined): Promise<{ mode: "appended" | "separate"; words: string; phone: string } | null> {
+  const phone = toE164(phoneIn) ?? phoneIn; // one format, so "once per number" holds whichever way the number came in
   if (!phone) return null;
   const { getSettings } = await import("@/lib/settings");
   const mode = catalogInviteMode((await getSettings()).catalogJoinInvite);
   if (mode !== "appended" && mode !== "separate") return null;
   if (!(await catalogInviteEligible(phone))) return null;
   const { joinInviteTemplate, joinInviteText } = await import("@/lib/join-invite");
-  return { mode, words: joinInviteText(await joinInviteTemplate()) };
+  return { mode, words: joinInviteText(await joinInviteTemplate()), phone };
 }
 
 /** Saved once the invite went out, so the number never gets it again. */

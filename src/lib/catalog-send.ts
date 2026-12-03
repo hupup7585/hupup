@@ -332,10 +332,10 @@ export async function sendCatalogMessages(words: string, send: (body: string, me
   const { catalogInvite, markCatalogInvite } = await import("@/lib/catalog-join-invite");
   const invite = await catalogInvite(opts.to).catch(() => null);
   const first = await send(invite?.mode === "appended" ? `${msgs[0].body}\n\n${invite.words}` : msgs[0].body, msgs[0].mediaUrls);
-  if (first.sent && invite?.mode === "appended") await markCatalogInvite(opts.to!, invite.mode);
+  if (first.sent && invite?.mode === "appended") await markCatalogInvite(invite.phone, invite.mode);
   const rest = async () => {
     for (const m of msgs.slice(1)) await send(m.body, m.mediaUrls);
-    if (invite?.mode === "separate" && (await send(invite.words, [])).sent) await markCatalogInvite(opts.to!, invite.mode);
+    if (invite?.mode === "separate" && (await send(invite.words, [])).sent) await markCatalogInvite(invite.phone, invite.mode);
   };
   if (first.sent) {
     if (opts.later) opts.later(rest);

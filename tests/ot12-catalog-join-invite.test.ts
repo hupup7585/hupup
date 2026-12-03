@@ -45,6 +45,7 @@ describe("JOIN invite with the catalog", () => {
     await mode("separate");
     expect(await run("+18455550103")).toEqual(["Here is our catalog", "Picture 1", "Picture 2", JOIN_INVITE_APPROVED]);
     expect(await run("+18455550103")).toHaveLength(3);
+    expect(await run("(845) 555-0103")).toHaveLength(3); // the same number written another way
   });
   it("never to a number that sent STOP or already joined", async () => {
     await db.insert(schema.customers).values([{ name: "A", phone: "+18455550104", smsOptOut: true }, { name: "B", phone: "+18455550105", marketingOptIn: true }] as never);
