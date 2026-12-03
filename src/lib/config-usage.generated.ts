@@ -1634,6 +1634,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts",
   "lib/ip-allow.ts"
  ],
+ "weatherAlertsOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/weather-alerts.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",
