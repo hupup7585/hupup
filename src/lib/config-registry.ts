@@ -89,6 +89,7 @@ const EXACT: Record<string, Spec> = {
   emailAutoReplyWho: { mode: "edit", label: "Email auto-replies: who gets them (real = today; signed, customers, list or off)", group: "Texts and emails", type: "choice", choices: ["real", "signed", "customers", "list", "off"] },
   ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
   fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice" }),
+  dashboardJobHealth: { mode: "edit", label: "Dashboard: show the Scheduled Jobs card (each job's last run, failures first)", group: "System", type: "bool" },
   schedulerCron: { mode: "edit", label: "Scheduler (free Cloudflare): how often it calls the site (applied at the next live build)", group: "System", type: "choice", choices: ["*/5 * * * *", "0 */3 * * *"] },
   emailAutoReplyTrustCatalog: { mode: "edit", label: "Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today)", group: "Texts and emails", type: "bool", rule: (v) => (["on", "off", "true", "false", ""].includes(v) ? null : "On or off.") },
   emailAutoReplyTrusted: { mode: "edit", label: "Email auto-replies: trusted addresses and domains (one per line; used when who = list)", group: "Texts and emails", type: "list", rule: (v) => checkTrustedList(v) },

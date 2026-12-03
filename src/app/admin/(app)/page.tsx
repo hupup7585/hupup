@@ -1,6 +1,7 @@
 import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
+import JobHealthCard from "./JobHealthCard";
 import SearchBar from "@/components/SearchBar";
 import { Download, Trophy } from "lucide-react";
 import { requireOwner } from "@/lib/auth";
@@ -106,6 +107,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
+      {((await getSettings()) as { dashboardJobHealth?: unknown }).dashboardJobHealth === true && <JobHealthCard />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
