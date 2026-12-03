@@ -943,6 +943,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once.",
     askAccountant: true,
   },
+  booksBankFileDetails: {
+    what: "Empty (today): every CSV line, the first date column. On: pending lines left out, the posting date used, the bank's transaction ID kept on each line.",
+    where: "Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "On the next upload; lines already uploaded stay as they are.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

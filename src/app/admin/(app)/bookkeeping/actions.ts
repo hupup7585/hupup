@@ -630,7 +630,9 @@ export async function importStatementAction(f: FormData) {
     const O = await import("@/lib/bank-ofx");
     const ofx = O.looksLikeOfx(file.name, text);
     if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
-    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text);
+    const details = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileDetails")) === "on";
+    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
+    const pending = "pendingSkipped" in lines ? (lines.pendingSkipped ?? 0) : 0;
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
     // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
@@ -660,7 +662,7 @@ export async function importStatementAction(f: FormData) {
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
-    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
+    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${pending ? ` ${pending} pending left out: they come in once the bank posts them.` : ""}${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
   });
 }
 

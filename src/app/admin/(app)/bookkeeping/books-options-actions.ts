@@ -43,6 +43,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksBusinessAddress: true,
   booksSetupHelper: true,
   booksProtectAccounts: true,
+  booksBankFileDetails: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

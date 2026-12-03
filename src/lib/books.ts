@@ -746,13 +746,23 @@ export async function recurringAnchorDay(recurringId: number): Promise<number | 
  * Bank or card statement CSV -> lines. Finds the date, description and amount columns by their headers
  * (Amount, or Debit/Credit, or Withdrawal/Deposit). Dates as MM/DD/YYYY or YYYY-MM-DD.
  */
-export function parseStatementCsv(text: string): { lineDate: string; description: string; amountCents: number }[] {
+/**
+ * Books Spec P1-20 (Dec 3, 2026), with Books Options "Bank File Details" on (`details`): lines whose Status column says
+ * pending are left out (they come again once posted; counted in `pendingSkipped`), the posting date column is used when
+ * the file has one next to the transaction date, and the bank's own transaction ID (a Reference, Transaction ID or
+ * Check Number column) is kept at the end of the description, as OFX files already do.
+ */
+export function parseStatementCsv(text: string, details = false): { lineDate: string; description: string; amountCents: number }[] & { pendingSkipped?: number } {
   const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
   const hi = rows.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /amount|debit|credit|withdrawal|deposit/i.test(c)));
   if (hi < 0) throw new BooksError("Couldn't find the Date and Amount columns in that file.");
   const h = rows[hi].map((c) => c.trim().toLowerCase());
   const col = (re: RegExp) => h.findIndex((c) => re.test(c));
-  const di = col(/date/);
+  const postCol = details ? col(/^post(ed|ing)? ?date$/) : -1;
+  const di = postCol >= 0 ? postCol : col(/date/);
+  const statusCol = details ? col(/^(status|transaction status|state)$/) : -1;
+  const idCol = details ? col(/^(reference( number| no\.?| #)?|transaction id|fitid|check( number| no\.?| #|num)?|check or slip #|bank id)$/) : -1;
+  let pendingSkipped = 0;
   // Deep check Nov 30 03:00 Z10: the description is looked for in this order and never a date column (a Chase card file's
   // "Transaction Date" was taken as the description); the single Amount column is never a Debit / Credit Amount column
   // (with "Debit Amount" and "Credit Amount" the debit was read as money in)
@@ -762,6 +772,10 @@ export function parseStatementCsv(text: string): { lineDate: string; description
   const credit = col(/credit|deposit/);
   const out: { lineDate: string; description: string; amountCents: number }[] = [];
   for (const r of rows.slice(hi + 1)) {
+    if (statusCol >= 0 && /pending/i.test(r[statusCol] ?? "") && toIso(r[col(/date/)])) {
+      pendingSkipped++;
+      continue;
+    }
     const date = toIso(r[di]);
     if (!date) continue;
     let cents: number | null = null;
@@ -772,11 +786,12 @@ export function parseStatementCsv(text: string): { lineDate: string; description
       cents = amt >= 0 && r[amt]?.trim() ? parseMoney(paren(r[amt])) : cr - Math.abs(dr);
     }
     if (cents === null || cents === 0) continue;
-    const description = (desc >= 0 ? r[desc] : r.filter((_, i) => i !== di && i !== amt).join(" ")).trim().slice(0, 300);
+    const ref = idCol >= 0 ? (r[idCol] ?? "").trim().slice(0, 60) : "";
+    const description = `${(desc >= 0 ? r[desc] : r.filter((_, i) => i !== di && i !== amt).join(" ")).trim().slice(0, 300 - (ref ? ref.length + 6 : 0))}${ref ? ` (ID ${ref})` : ""}`;
     assertNoCardNumber(description);
     out.push({ lineDate: date, description, amountCents: cents });
   }
-  return out;
+  return Object.assign(out, details ? { pendingSkipped } : {});
 }
 const paren = (s: string | undefined) => {
   const t = (s ?? "").trim();
