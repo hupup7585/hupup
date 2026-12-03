@@ -272,6 +272,11 @@ export async function salesEntries(from: string, to: string, basis?: keyof typeo
   return all.filter((e) => (e.orderId && ordersKnown.has(e.orderId) ? inRange.has(e.orderId) : e.entryDate >= from && e.entryDate <= to));
 }
 
+/** B-24: why a booking had no sales tax though it is not tax exempt. */
+export function nonTaxableReason(taxPercent: string | null | undefined) {
+  return taxPercent != null && String(taxPercent).trim() !== "" && Number(taxPercent) === 0 ? "Tax rate 0% (zone or county rate)" : "No sales tax on the booking";
+}
+
 export async function salesTaxSummary(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
   const used = basis ?? (await taxBasis());
   const entries = await salesEntries(from, to, used);
@@ -285,15 +290,27 @@ export async function salesTaxSummary(from: string, to: string, basis?: keyof ty
   const replaced = Boolean((extra as { [REPLACES_BUILT_IN]?: boolean })[REPLACES_BUILT_IN]);
   const unsure = Object.keys(extra).length ? [...new Set(entries.filter((e) => e.orderId && (replaced || e.county === "Orange (check)") && !addr.has(e.orderId)).map((e) => e.orderId!))] : [];
   if (unsure.length) for (const o of await db.select({ id: schema.orders.id, a: schema.orders.deliveryAddress }).from(schema.orders).where(inArray(schema.orders.id, unsure))) addr.set(o.id, o.a);
-  const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number }>();
+  // Books deep check B-24 (Dec 3, 2026): a booking with $0 tax that is not ticked Tax exempt (a zone rate of 0%, say) is a
+  // non-taxable sale, never an exempt one with no certificate (payments booked before were guessed exempt from the $0)
+  const bookingIds = [...new Set(entries.filter((e) => e.orderId).map((e) => e.orderId!))];
+  const zeroTax = new Map<number, string>();
+  if (bookingIds.length)
+    for (const o of await db.select({ id: schema.orders.id, taxExempt: schema.orders.taxExempt, taxCents: schema.orders.taxCents, taxPercent: schema.orders.taxPercent, subtotalCents: schema.orders.subtotalCents }).from(schema.orders).where(inArray(schema.orders.id, bookingIds)))
+      if (!o.taxExempt && o.taxCents === 0 && o.subtotalCents > 0) zeroTax.set(o.id, nonTaxableReason(o.taxPercent));
+  const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number; nonTaxableCents: number }>();
+  const nonTaxable: { date: string; orderId: number; cents: number; reason: string }[] = [];
   for (const e of entries) {
     const county = (e.county && !((replaced || e.county === "Orange (check)") && e.orderId && Object.keys(extra).length) ? e.county : null) || (e.orderId ? countyFor(addr.get(e.orderId), extra) : "Orange (check)");
-    const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0 };
+    const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0, nonTaxableCents: 0 };
     const sign = e.kind === "refund" ? -1 : 1;
     const sale = (e.amountCents - e.taxCents - e.tipCents) * sign;
+    if (e.orderId && zeroTax.has(e.orderId) && e.taxCents === 0) {
+      r.nonTaxableCents += sale;
+      nonTaxable.push({ date: e.entryDate, orderId: e.orderId, cents: sale, reason: zeroTax.get(e.orderId)! });
+    }
     // Books deep check B-02: a hand line with no tax counts as exempt only when it is not for a booking (a booking's
     // own correction line follows the booking's Tax exempt tick)
-    if (e.taxExempt || (e.taxCents === 0 && e.source === "manual" && !e.orderId)) r.exemptCents += sale;
+    else if (e.taxExempt || (e.taxCents === 0 && e.source === "manual" && !e.orderId)) r.exemptCents += sale;
     else r.taxableCents += sale;
     r.taxCents += e.taxCents * sign;
     by.set(county, r);
@@ -302,8 +319,10 @@ export async function salesTaxSummary(from: string, to: string, basis?: keyof ty
   return {
     basis: used,
     rows,
+    nonTaxable,
     taxableCents: rows.reduce((s, r) => s + r.taxableCents, 0),
     exemptCents: rows.reduce((s, r) => s + r.exemptCents, 0),
+    nonTaxableCents: rows.reduce((s, r) => s + r.nonTaxableCents, 0),
     taxCents: rows.reduce((s, r) => s + r.taxCents, 0),
   };
 }
@@ -473,10 +492,11 @@ export async function taxExemptSales(from: string, to: string) {
   const entries = (await salesEntries(from, to)).filter((e) => e.taxExempt);
   const ids = [...new Set(entries.map((e) => e.orderId).filter((x): x is number => x != null))];
   const orders = ids.length
-    ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; name: string | null }[])
+    ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, o.tax_exempt, o.tax_cents, o.subtotal_cents, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; tax_exempt: boolean; tax_cents: number; subtotal_cents: number; name: string | null }[])
     : [];
   const byId = new Map(orders.map((o) => [Number(o.id), o]));
-  const rows = entries.map((e) => {
+  // B-24: a booking with $0 tax that is not ticked Tax exempt is non-taxable, not an exempt sale
+  const rows = entries.filter((e) => { const o = e.orderId ? byId.get(e.orderId) : undefined; return !(o && !o.tax_exempt && Number(o.tax_cents) === 0 && Number(o.subtotal_cents) > 0); }).map((e) => {
     const o = e.orderId ? byId.get(e.orderId) : undefined;
     const sign = e.kind === "refund" ? -1 : 1;
     const sent = o?.exempt_form_sent_at ? new Date(o.exempt_form_sent_at as string).toISOString().slice(0, 10) : null;
@@ -634,9 +654,10 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [
         {
           name: "Sales tax",
-          header: ["County", "Taxable sales", "Tax-exempt sales", "Sales tax collected"],
-          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.taxCents)], ...(s.basis === "rental" ? [[TAX_BASIS_LABEL.rental, null, null, null]] : [])],
+          header: ["County", "Taxable sales", "Tax-exempt sales", "Non-taxable sales", "Sales tax collected"],
+          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.nonTaxableCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.nonTaxableCents), $(s.taxCents)], ...(s.basis === "rental" ? [[TAX_BASIS_LABEL.rental, null, null, null, null]] : [])],
         },
+        ...(s.nonTaxable.length ? [{ name: "Non-taxable sales", header: ["Date paid", "Booking", "Amount", "Why no tax"], rows: s.nonTaxable.map((n) => [n.date, n.orderId, $(n.cents), n.reason]) }] : []),
       ];
     }
     case "equipment": {

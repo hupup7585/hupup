@@ -744,7 +744,8 @@ async function Tax({ year }: { year: number }) {
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
             <Stat label="Sales Tax Collected" value={money(sums[i].taxCents)} />
           </div>
-          <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.taxCents)])} />
+          <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
+          {sums[i].nonTaxable.length > 0 && <p className="mt-2 text-sm text-muted" data-non-taxable>Non-taxable sales are bookings with no sales tax that are not tax exempt: {[...new Set(sums[i].nonTaxable.map((n) => n.reason))].join("; ")}.</p>}
           <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable Filing Summary</a>
         </Card>
       ))}

@@ -43,6 +43,6 @@ describe("count sales tax by", () => {
     await saveSetting("booksOptionsAccountantOk", "booksTaxBasis");
     expect(await R.taxBasis()).toBe("rental");
     const [sheet] = await R.buildBookReport("sales-tax", "2026-12-01", "2027-02-28");
-    expect(sheet.rows.at(-1)).toEqual(["Counted by the rental date", null, null, null]);
+    expect(sheet.rows.at(-1)).toEqual(["Counted by the rental date", null, null, null, null]);
   });
 });
