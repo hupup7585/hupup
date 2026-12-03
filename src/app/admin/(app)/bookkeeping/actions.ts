@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray, ne, sql, type AnyColumn } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 import { saveSetting } from "@/lib/settings";
 import { getSettings } from "@/lib/settings";
 import {
@@ -13,6 +14,7 @@ import {
   addEntry,
   assertNoCardNumber,
   autoMatch,
+  invoicePaidCents,
   bookMethod,
   paidByNote,
   bookAudit,
@@ -278,6 +280,14 @@ export async function voidInvoiceAction(f: FormData) {
     // statement kept the credit and ended below zero): the credit notes are voided first
     const credits = await db.select({ id: schema.bookInvoices.id, number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "credit_note"), eq(schema.bookInvoices.relatedInvoiceId, id), eq(schema.bookInvoices.status, "open")));
     if (credits.length) throw new BooksError(`This invoice has ${credits.length === 1 ? "a credit note" : `${credits.length} credit notes`} (${credits.map((c) => c.number ?? `number ${c.id}`).join(", ")}). Void ${credits.length === 1 ? "it" : "them"} first, then the invoice.`);
+    // Books audit Dec 2, 2026: an invoice (not from a booking) with money still paid on it is not voided on its own: the
+    // payment stayed in the books but left the customer's statement. A booking's invoice is fine (its payments move to
+    // the booking's next invoice, D7).
+    const [inv] = await db.select({ orderId: schema.bookInvoices.orderId }).from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
+    if (inv && inv.orderId == null) {
+      const paid = (await invoicePaidCents([id])).get(id) ?? 0;
+      if (paid > 0) throw new BooksError(`This invoice has payments on it (${formatMoney(paid)}). Correct them, or record the refund, first, then void the invoice.`);
+    }
     // Deep check Nov 29 U14: the earlier notes are kept under the VOID line (they were overwritten and lost)
     // Deep check Nov 29 08:58 D24: only an invoice that exists and is not void already (a second void added a second line)
     const done = await db.update(schema.bookInvoices).set({ status: "void", notes: voidNotes(schema.bookInvoices.notes, s(f, "reason")) }).where(and(eq(schema.bookInvoices.id, id), ne(schema.bookInvoices.status, "void"))).returning({ id: schema.bookInvoices.id });
