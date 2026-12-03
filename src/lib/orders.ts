@@ -559,6 +559,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
+  // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays after the tax is worked out again, like the hand price
+  await (await import("@/lib/tax-override")).reapplyTaxOverride(tx, orderId);
 }
 
 /**

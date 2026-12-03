@@ -2442,6 +2442,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/fees-tax.ts",
   "lib/orders.ts"
  ],
+ "taxOverrideOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/order-pricing.ts",
+  "lib/order-services.ts",
+  "lib/orders.ts",
+  "lib/tax-exempt.ts",
+  "lib/tax-override.ts"
+ ],
  "taxExemptRulesOn": [
   "lib/tax-exempt.ts"
  ],
