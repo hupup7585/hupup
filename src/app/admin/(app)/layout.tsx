@@ -5,6 +5,7 @@ import { inboxUnreadCount } from "@/lib/inbox";
 import Sidebar from "@/components/Sidebar";
 import RecordingFlagsBanner from "@/components/staff/RecordingFlagsBanner";
 import DateInputHints from "@/components/DateInputHints";
+import { SwitchStyleProvider } from "@/components/Segmented";
 import { logoutAction } from "../login/actions";
 import { after } from "next/server";
 import { runWhileAwake } from "@/lib/cron-schedule";
@@ -27,8 +28,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // decided item A3 (Off by default): All Settings, read only, in the Secretary's menu
   if (staff.role === "secretary" && (await (await import("@/lib/auth")).configSecretaryView())) extra.push("/admin/config");
   // Staff are using Admin, so the database is awake anyway: the time-sensitive jobs get a chance to run, after the page
+  // decided item A4: the switch style (the pill by default)
+  const switchStyle = (await (await import("@/lib/settings")).getSettings().catch(() => null) as unknown as Record<string, unknown> | null)?.switchStyle === "toggle" ? "toggle" : "pill";
   after(() => runWhileAwake().catch((e) => console.error("[run while awake]", e)));
   return (
+    <SwitchStyleProvider value={switchStyle}>
     <div className="min-h-screen bg-bg lg:flex">
       <Suspense fallback={null}>
         <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} sections={sections} extra={extra} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
@@ -41,5 +45,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
       <DateInputHints />
     </div>
+    </SwitchStyleProvider>
   );
 }

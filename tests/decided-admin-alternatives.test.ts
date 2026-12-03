@@ -121,3 +121,24 @@ describe("A2: settings history", () => {
     expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain("{compareOn && d.type !== \"bool\" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (");
   });
 });
+
+describe("A4: the switch style", () => {
+  it("the two-button pill by default (the decision); the sliding switch is one global setting; choices stay pills", async () => {
+    expect(D.switchStyle).toBe("pill");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: Segmented, SwitchStyleProvider } = await import("@/components/Segmented");
+    const html = (style: "pill" | "toggle", p: Parameters<typeof Segmented>[0]) => renderToStaticMarkup(createElement(SwitchStyleProvider, { value: style, children: createElement(Segmented, p) }));
+    expect(html("pill", { name: "x", defaultOn: true })).toContain('role="radiogroup"');
+    const t = html("toggle", { name: "x", defaultOn: true, ariaLabel: "Thursday to Sunday" });
+    expect(t).toMatch(/role="switch" aria-checked="true" aria-label="Thursday to Sunday"/);
+    expect(t).toContain('<input type="hidden" name="x" value="on"/>');
+    expect(t).toContain(">On</span>");
+    const off = html("toggle", { name: "x", defaultOn: false });
+    expect(off).not.toContain('name="x"');
+    expect(off).toContain(">Off</span>");
+    // a two-way choice keeps the pill
+    expect(html("toggle", { name: "via", labels: ["Email", "Text"] })).toContain('role="radiogroup"');
+    expect(readFileSync("src/app/admin/(app)/layout.tsx", "utf8")).toContain("<SwitchStyleProvider value={switchStyle}>");
+  });
+});

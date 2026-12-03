@@ -122,6 +122,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "switchStyle": [
+  "app/admin/(app)/layout.tsx",
+  "components/Segmented.tsx",
+  "lib/choice-info.ts"
+ ],
  "infoTextMode": [
   "lib/choice-info.ts",
   "lib/inbox.ts",

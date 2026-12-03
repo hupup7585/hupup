@@ -661,6 +661,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Calls made from the voicemail menu by phone (call out and call-back). Connected: a new number is saved only if it is one of the Twilio account's numbers.",
     ifChanged: "Customers see the new number on those calls. Blank: (845) 777-7585, as before.",
   },
+  switchStyle: { what: "How every On / Off switch in Admin looks: the two-button pill \"On | Off\", or a sliding switch with On or Off written beside it. Two-way choices (like Email | Text) always stay pills.", where: "Staff only: every Admin page.", ifChanged: "Pill (the default, as decided): the two-button pill, as today." },
   infoTextMode: { what: "How you are texted about emails to info@: a text for each email, one digest text every 3 hours listing the emails since the last one (who from and the subject), or one such text a day.", where: "Staff only: your phone (the number on Owner Alerts). Turning the texts off is on Owner Alerts.", ifChanged: "Each email (the default, as decided): a text right away for every email, as today." },
   orderWatchNumbers: { what: "Phone numbers you want to watch, one per line. An order from one of them (phone or New booking) alerts you right away by email, and by text once texting is active, the same way as the shared number 845-238-2784.", where: "Staff only: your alert email and text.", ifChanged: "Empty (the default): only the shared numbers alert you, as today." },
   sharedNumbers: {
