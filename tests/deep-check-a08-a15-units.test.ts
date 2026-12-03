@@ -89,6 +89,6 @@ describe("A-08 / A-15: units for every order that holds stock", () => {
   });
   it("Edit Order and the driver's Delivered button use the same rule", () => {
     expect(readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8")).toMatch(/else if \(holdsUnits\(o\)\)[\s\S]{0,200}await assignUnits\(orderId\)/);
-    expect(readFileSync("src/app/admin/deliveries/actions.ts", "utf8")).toMatch(/if \(to === "DELIVERED"\) await \(await import\("@\/lib\/units"\)\)\.assignUnits\(orderId, \{ quiet: true \}\)/);
+    expect(readFileSync("src/lib/delivery-stop-steps.ts", "utf8")).toMatch(/if \(to === "DELIVERED"\) await \(await import\("@\/lib\/units"\)\)\.assignUnits\(orderId, \{ quiet: true \}\)/);
   });
 });
