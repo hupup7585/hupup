@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1406 keys.
+1409 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -386,6 +386,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | errorAfterPaid | Technical Error After a Payment Went Through | Phone: errors | All Settings |
 | eventDayDriverRoute | Event Day: The Driver Rings First | Phone: ringing | All Settings |
 | eventDetailsOn | Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests) | Orders | All Settings |
+| everyVoidWaitsForOwner | Every Void Waits for the Owner | Payments | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
 | extraBalloonsMode | Extra Balloons on the Phone (Past the 12 Recorded) | Phone: booking | All Settings |
@@ -1234,6 +1235,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaPhonePayOwnerNumberOnly | Sola PhonePay: the Owner's Number Only | Payments | All Settings |
 | solaPhonePayOwnerOnly | Sola Phone Pay Owner Only | Payments | its own page |
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
+| solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
+| solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |
 | staffDndPhones | Do Not Disturb: Staff Phones Not Rung | Phone: ringing | All Settings |

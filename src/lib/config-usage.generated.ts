@@ -1850,6 +1850,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/pay-link-qr.ts"
  ],
+ "solaWaitBeforeDeclineOn": [
+  "lib/ivr/flow.ts",
+  "lib/sola-phonepay.ts",
+  "lib/sola-wait.ts"
+ ],
+ "solaWaitBeforeDeclineSeconds": [
+  "lib/sola-wait.ts"
+ ],
  "refundOwnerAboveDollars": [
   "lib/refunds.ts"
  ],
