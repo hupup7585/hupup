@@ -586,6 +586,7 @@ export const SETTING_DEFAULTS = {
   closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
+  callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
   stopInSentence: "promo", // deep check Dec 2 item 29: "promo" (today: promotional texts only) or "all" (a full STOP)
   ownerPhoneFallback: "+18457777585", // deep check Dec 2 item 24: the Owner's phone when ADMIN_PHONE is missing (today's)
   nameVoice: "en-US-Chirp3-HD-Puck", // deep check Dec 2 item 23: the Google voice for names and live lines (today Puck)

@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  callEventsKeepDays: {
+    what: "How many days the call journey keeps each step of a call (every key pressed and line heard). 0 (today) keeps them forever. The summary lines (booking finished, hung up, staff voicemail access) are always kept. A number from 7 up.",
+    where: "The call journey on the Calls page, and the nightly cleanup.",
+    ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
+  },
   stopInSentence: {
     what: "What a text with the word STOP inside a sentence does (for example \"please stop sending these\"). \"promo\" (today): it stops promotional texts only, and order texts keep coming. \"all\": it stops every text, like a reply of STOP. A clear request to stop all texts always stops everything.",
     where: "Texts customers send to the texting number.",

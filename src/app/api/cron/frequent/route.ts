@@ -76,6 +76,12 @@ export async function GET(req: Request) {
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted(new Date(), (await import("@/lib/job-settings")).voicemailKeepDays(await (await import("@/lib/job-settings")).jobSettings())));
+  // Deep check Dec 2 item 30: old call events erased after the Admin days (0 = keep forever, today)
+  await runJob("Erase old call events (Admin days; off when 0)", async () => {
+    const { callEventsKeepDays, purgeOldCallEvents } = await import("@/lib/call-journey");
+    const { getSettings } = await import("@/lib/settings");
+    return purgeOldCallEvents(new Date(), callEventsKeepDays((await getSettings()) as Record<string, unknown>));
+  });
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)

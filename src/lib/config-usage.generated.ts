@@ -1839,6 +1839,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "callEventsKeepDays": [
+  "app/api/cron/frequent/route.ts",
+  "lib/call-journey.ts"
+ ],
  "stopInSentence": [
   "lib/sms-inbound.ts"
  ],
