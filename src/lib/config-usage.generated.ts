@@ -2444,6 +2444,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
  ],
+ "editAddKeepDeliveryOn": [
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/order-pricing.ts"
+ ],
  "confirmUnpaidNeedsReason": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/actions.ts"

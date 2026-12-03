@@ -764,6 +764,7 @@ export const SETTING_DEFAULTS = {
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
+  editAddKeepDeliveryOn: false, // open question (Dec 3, 2026): On = items added to a paid order keep the delivery charge it was paid with; Off = priced again as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
